@@ -113,8 +113,7 @@ type previewPage struct {
 	SpeakerName string              `json:"speakerName"`
 	RoundTag    string              `json:"roundTag"`
 	Roll        string              `json:"roll"`
-	Dice        []d20Die            `json:"dice,omitempty"`      // the d20s its roll shows, both for Advantage or Disadvantage (d20_face_2024.go); none: no die
-	RollLabel   string              `json:"rollLabel,omitempty"` // Roll or Cast (rollLabel)
+	Rolls       []rollPart          `json:"rolls"` // each d20 its roll line rolled, with its label (Attack, Save, Check), or one Cast or Roll part (d20_face_2024.go)
 	Starred     bool                `json:"starred"`
 	Featured    *previewCreatureRef `json:"featuredCreature,omitempty"`
 	Text        string              `json:"text"`
@@ -298,7 +297,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		chapter := e(ch.Num + " — " + ch.Title)
 		for _, p := range ch.Entries {
 			page++
-			pg := previewPage{Page: page, ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Dice: d20Dice(p.Dice), RollLabel: rollLabel(p.kind, p.Dice)}
+			pg := previewPage{Page: page, ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice)}
 			switch {
 			case p.Type == "gm" && p.Speaker == "":
 				pg.SpeakerID, pg.SpeakerName = "narrator", e(gmNarrationName(t.GM.Name))
