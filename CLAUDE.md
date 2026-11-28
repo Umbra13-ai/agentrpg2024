@@ -1062,7 +1062,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `/live` (the Current tab on `featuredCampaign`), `/campaign/{id}` (Current on that campaign, behind its watch password), `/campaigns`, `/universe`,
   `/settings`; each route opens its tab (`LIVE.initialTab`). The owner's file is used as it is, its Tailwind compiled into `data/preview_table_2024.css`
   from it; its demo constants are filled by `fillPreviewTable` from `loadLiveTable`, `loadStory` and the stat blocks, every value HTML-escaped, a
-  monster shown by its look, never its Hit Points. Its only changes are hooks, each marked `hook (site, Nov 26)` in it and counted by
+  monster shown by its look, never its Hit Points, Armor Class or Hit Dice (`previewMonster` never reads them: owner, Nov 28). Its only changes are hooks, each marked `hook (site, Nov 26)` in it and counted by
   `TestOwnerFileChangesAreHooks`: the tab the route opens and the address a tab click sets (`history`, Back), a campaign opened by its page, the
   theme kept under the site's one key, the status pills on the party cards (`cardPills`, `live_cards_2024.go`: conditions, Concentration, dying with its
   saves, stable, dead, Temp HP, Heroic Inspiration, companions; a monster card its conditions only), the SRD compendium's lists on the Universe tab
