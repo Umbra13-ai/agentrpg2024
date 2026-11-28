@@ -97,8 +97,8 @@ func TestPostgresAppShell(t *testing.T) {
 		t.Fatalf("the fight's creatures: %+v", data.Enemies)
 	}
 	for _, m := range data.Enemies {
-		if m.HP != 0 || m.MaxHP != 0 || m.HPText != "Healthy" || !m.IsEnemy || m.AC == "" || len(m.Actions) == 0 {
-			t.Errorf("a monster's card shows its look, never its Hit Points: %+v", m)
+		if m.HP != 0 || m.MaxHP != 0 || m.HPText != "Healthy" || !m.IsEnemy || m.AC != "" || m.HD != "" || len(m.Actions) == 0 {
+			t.Errorf("a monster's card shows its look, never its Hit Points, Armor Class or Hit Dice: %+v", m)
 		}
 	}
 	found := false
@@ -140,7 +140,7 @@ func TestPostgresAppShell(t *testing.T) {
 // TestOwnerFileChangesAreHooks: every change to the owner's file is a marked hook: the file's script keeps the mock-up's own render
 // functions, and each line the site added carries the mark (counted, so a new unmarked change shows up as a different count).
 func TestOwnerFileChangesAreHooks(t *testing.T) {
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 35 {
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 37 {
 		t.Errorf("the owner's file has %d marked hooks; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",

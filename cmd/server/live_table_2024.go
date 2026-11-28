@@ -387,12 +387,13 @@ func previewMonster(key string) previewUnit {
 	if u.Avatar == "" {
 		u.Avatar = previewIconAvatar("👹")
 	}
-	var name, size, typ, align, hd string
-	var ac, hp, init int
+	// a monster's or NPC's Armor Class, Hit Dice and Hit Points are never sent (owner, Nov 28): the players learn them in play
+	var name, size, typ, align string
+	var init int
 	var entries []byte
-	if monsterQueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''), COALESCE(ac,10), COALESCE(hp,0), COALESCE(hit_dice,''),
+	if monsterQueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''),
 		COALESCE(initiative_mod,0), COALESCE(action_entries,'[]') FROM monsters WHERE slug = $1`, key).
-		Scan(&name, &size, &typ, &align, &ac, &hp, &hd, &init, &entries) != nil {
+		Scan(&name, &size, &typ, &align, &init, &entries) != nil {
 		return u
 	}
 	kind := strings.TrimSpace(titleCase(size) + " " + titleCase(typ))
@@ -400,7 +401,7 @@ func previewMonster(key string) previewUnit {
 	if align != "" {
 		u.Role = e(kind + " · " + align)
 	}
-	u.AC, u.HD, u.MaxHP, u.Init = strconv.Itoa(ac), e(hd), hp, signedBonus(init)
+	u.Init = signedBonus(init)
 	var list []struct{ Name, Text string }
 	json.Unmarshal(entries, &list)
 	for _, a := range list {
