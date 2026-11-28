@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // d20Twos: the forms of a roll of two d20s (Advantage or Disadvantage) and the die that counted: "d20s 12 and 7: 12", "d20s 12 and 7
@@ -118,4 +119,13 @@ func d20FaceURL(line string) string {
 		}
 	}
 	return ""
+}
+
+// rollLabel: the word in front of a story line's roll box: "Cast" for a spell cast that rolled no d20 (a cantrip such as Mage Hand, a spell whose
+// targets made no save), "Roll" for everything else (an attack, a save, a check, a move: the owner's word, Nov 28).
+func rollLabel(kind, line string) string {
+	if !d20Mention.MatchString(line) && (kind == "cast" || strings.HasPrefix(line, "Cast ")) {
+		return "Cast"
+	}
+	return "Roll"
 }

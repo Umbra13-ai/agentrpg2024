@@ -71,3 +71,19 @@ func TestNaturalD20(t *testing.T) {
 		t.Errorf("no roll: %q", u)
 	}
 }
+
+// TestRollLabel: the box says Cast for a spell that rolled no d20, Roll otherwise.
+func TestRollLabel(t *testing.T) {
+	for _, c := range []struct{ kind, line, want string }{
+		{"cast", "Cast Mage Hand! A spectral, floating hand appears", "Cast"},
+		{"cast", "Cast Sleep! (DC 13) Each creature of your choice", "Cast"},
+		{"cast", "Cast Fire Bolt! 17 to hit (d20 12 + 5). HIT", "Roll"},
+		{"gm", "Cast Hold Person! Wisdom save d20 7 + 1: fails", "Roll"},
+		{"attack", "Attack with Longsword: 17 to hit (d20 12 + 5). HIT", "Roll"},
+		{"move", "Movement", "Roll"},
+	} {
+		if got := rollLabel(c.kind, c.line); got != c.want {
+			t.Errorf("%s %q: %q, want %q", c.kind, c.line, got, c.want)
+		}
+	}
+}
