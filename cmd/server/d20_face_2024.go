@@ -87,18 +87,23 @@ type d20Die struct {
 	Kept bool   `json:"kept"`
 }
 
-// d20Dice: the dice a roll line's box shows, in the line's order (both for Advantage or Disadvantage, the kept one marked); none when the
-// line names no single roll or the site lacks a face's picture (the box then shows the plain d20).
+// d20Dice: the dice a roll line's box shows, in the line's order (both for Advantage or Disadvantage, the kept one marked); when the
+// line names a d20 but no single roll this reader can read, or the site lacks a face's picture, it is the plain d20; a line with no d20 at all
+// (a cantrip cast, a move) shows no die.
 func d20Dice(line string) []d20Die {
+	plain := []d20Die{{Src: "/assets/d20.webp", Kept: true}}
 	dice, kept, ok := rolledD20s(line)
 	if !ok {
+		if d20Mention.MatchString(line) {
+			return plain
+		}
 		return nil
 	}
 	var out []d20Die
 	for i, n := range dice {
 		name := fmt.Sprintf("d20-%d.webp", n)
 		if _, err := fs.Stat(siteAssets, "data/site_assets/"+name); err != nil {
-			return nil
+			return plain
 		}
 		out = append(out, d20Die{Src: "/assets/" + name, Kept: i == kept})
 	}

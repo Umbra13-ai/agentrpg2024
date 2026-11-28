@@ -56,6 +56,17 @@ func TestNaturalD20(t *testing.T) {
 	if u := d20FaceURL("Attack: 12 to hit (d20 7 + 5)"); u != "/assets/d20-7.webp" {
 		t.Errorf("the face of a 7: %q", u)
 	}
+	for line, want := range map[string]int{
+		"Cast Mage Hand! A spectral, floating hand appears": 0, // no d20: no die
+		"Movement":                              0,
+		"Attack: 12 to hit (d20(7, Lucky) + 5)": 1, // a d20 this reader can't read: the plain die
+		"Attack: 30 to hit (d20s 7 and 12: 12 + 5); d20s: 3 9": 1,
+	} {
+		got := d20Dice(line)
+		if len(got) != want || (want == 1 && got[0].Src != "/assets/d20.webp") {
+			t.Errorf("%q: dice %+v, want %d plain", line, got, want)
+		}
+	}
 	if u := d20FaceURL("no roll here"); u != "" {
 		t.Errorf("no roll: %q", u)
 	}
