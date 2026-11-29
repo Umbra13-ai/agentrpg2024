@@ -75,7 +75,7 @@ func enemyWithinFive(lobbyID, charID int, description string) bool {
 }
 
 func setInMeleeRange(charID int, in bool) {
-	db.Exec(`UPDATE characters SET in_melee_range = $1 WHERE id = $2`, in, charID)
+	db.Exec(`UPDATE characters SET in_melee_range = $1 WHERE id = $2 AND in_melee_range IS DISTINCT FROM $1`, in, charID) // a new row version only for a change (D13)
 }
 
 // isMeleeAttackAction reports whether an attack was a melee attack: unarmed, or

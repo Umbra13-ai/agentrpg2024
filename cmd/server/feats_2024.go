@@ -356,12 +356,12 @@ func savageAttackerReroll(charID int, dice string, crit bool, mod, current int) 
 	if dice == "" || !hasSpecificFeat(charID, "savage_attacker") {
 		return current, ""
 	}
-	var used bool
-	db.QueryRow(`SELECT COALESCE(savage_attacker_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	if used {
+	// the once-a-turn use is claimed in one statement (database review D13: a read, then a write anyone could race)
+	if res, err := db.Exec(`UPDATE characters SET savage_attacker_used = true WHERE id = $1 AND NOT COALESCE(savage_attacker_used, false)`, charID); err != nil {
+		return current, ""
+	} else if n, _ := res.RowsAffected(); n == 0 {
 		return current, ""
 	}
-	db.Exec(`UPDATE characters SET savage_attacker_used = true WHERE id = $1`, charID)
 	again := game.RollDamage(dice, crit) + mod
 	if again > current {
 		return again, fmt.Sprintf(" [Savage Attacker: second roll %d is higher]", again)

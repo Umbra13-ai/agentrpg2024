@@ -59,6 +59,34 @@ type attackCtx struct {
 	targetConds   []string
 	oathAdv       *bool // the Oathbow's ruling for this attack, asked once
 	oathDis       bool
+	effectKinds   map[int]map[string]bool // each creature's combat effects by kind, read once per attack (take)
+}
+
+// take uses up a one-roll effect on a creature (takeCombatEffectFrom), asking the database only when the creature has an effect of
+// that kind: the attack reads each creature's effects once (database review D13: six probes per attack that found nothing).
+func (c *attackCtx) take(id int, kind string, notFrom int) (bool, string) {
+	if id == 0 || c.lobby <= 0 {
+		return false, ""
+	}
+	if c.effectKinds == nil {
+		c.effectKinds = map[int]map[string]bool{}
+	}
+	kinds, read := c.effectKinds[id]
+	if !read {
+		kinds = map[string]bool{}
+		for _, e := range combatEffectsOn(c.lobby, id) {
+			kinds[e.Kind] = true
+		}
+		c.effectKinds[id] = kinds
+	}
+	if !kinds[kind] {
+		return false, ""
+	}
+	took, origin := takeCombatEffectFrom(c.lobby, id, kind, notFrom)
+	if took {
+		delete(c.effectKinds, id) // another of the kind may be left: the next take reads again
+	}
+	return took, origin
 }
 
 // oathbow: the Oathbow's effect on this attack: Advantage against the sworn enemy, Disadvantage with any other weapon while it
@@ -231,13 +259,14 @@ var attackSources = []attackSource{
 	{true, "the target attacked recklessly", func(c *attackCtx) (bool, string) { return yes(hasCond(c.targetConds, "reckless")) }}, // Reckless Attack
 	{true, "Faerie Fire", func(c *attackCtx) (bool, string) { return yes(c.target != 0 && outlined(c.lobby, c.target)) }},
 	{true, "Help", func(c *attackCtx) (bool, string) { // the Help action: the next attack roll against the creature by an ally of the helper
-		return yes(c.target != 0 && takeCombatEffect(c.lobby, c.target, "assisted", c.attacker))
+		took, _ := c.take(c.target, "assisted", c.attacker)
+		return yes(took)
 	}},
 	{true, "the target is exposed", func(c *attackCtx) (bool, string) { // a saved Stunning Strike, Guiding Bolt: the next attack roll against it
 		if c.target == 0 {
 			return false, ""
 		}
-		took, origin := takeCombatEffectFrom(c.lobby, c.target, "exposed", 0)
+		took, origin := c.take(c.target, "exposed", 0)
 		return took, effectReason(origin, "the target is exposed")
 	}},
 	// ---- Advantage: the attacker's state
@@ -277,7 +306,8 @@ var attackSources = []attackSource{
 		return yes(a)
 	}},
 	{true, "the GM's ruling", func(c *attackCtx) (bool, string) { // POST /api/gm/grant-advantage: the character's next attack roll
-		return yes(c.attacker > 0 && takeCombatEffect(c.lobby, c.attacker, "gm_advantage", 0))
+		took, _ := c.take(max(c.attacker, 0), "gm_advantage", 0)
+		return yes(took)
 	}},
 	// ---- Advantage: a character's features and items
 	{true, "Vex", func(c *attackCtx) (bool, string) { // the Vex mastery: the next attack roll against the creature it hit
@@ -339,7 +369,7 @@ var attackSources = []attackSource{
 		if c.attacker == 0 {
 			return false, ""
 		}
-		took, origin := takeCombatEffectFrom(c.lobby, c.attacker, "sap", 0)
+		took, origin := c.take(c.attacker, "sap", 0)
 		return took, effectReason(origin, "Disadvantage on its next attack roll")
 	}},
 	{false, "a Disadvantage rider on its next attack roll", func(c *attackCtx) (bool, string) { // "Disadvantage on the next attack roll it makes before the end of its next turn": used up
@@ -363,7 +393,8 @@ var attackSources = []attackSource{
 		return yes(d)
 	}},
 	{false, "the GM's ruling", func(c *attackCtx) (bool, string) {
-		return yes(c.attacker > 0 && takeCombatEffect(c.lobby, c.attacker, "gm_disadvantage", 0))
+		took, _ := c.take(max(c.attacker, 0), "gm_disadvantage", 0)
+		return yes(took)
 	}},
 	{false, "another weapon while the Oathbow's sworn enemy lives", func(c *attackCtx) (bool, string) {
 		_, d := c.oathbow()
@@ -541,7 +572,7 @@ func (c *attackCtx) gather() game.AttackRoll {
 			}
 		}
 	}
-	if c.target != 0 && takeCombatEffect(c.lobby, c.target, "sundering", c.attacker) { // Sundering Blow: the next attack roll against it by another creature
+	if took, _ := c.take(c.target, "sundering", c.attacker); took { // Sundering Blow: the next attack roll against it by another creature
 		a.Adjust = append(a.Adjust, game.RollAdjust{Amount: 5, Why: "Sundering Blow +5"})
 	}
 	// a hit on a Paralyzed or Unconscious creature is a Critical Hit when the attacker is within 5 feet
