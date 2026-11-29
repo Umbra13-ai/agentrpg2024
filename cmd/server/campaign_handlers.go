@@ -2857,6 +2857,9 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 		case "story.json": // the story the Live Table's reader runs on
 			serveStoryJSON(w, r, campaignID)
 			return
+		case "actions.json": // a character's actions, read when its sheet panel opens (live_table_2024.go)
+			serveCardActions(w, r, campaignID)
+			return
 		}
 	}
 	serveCampaignPage(w, r, campaignID)

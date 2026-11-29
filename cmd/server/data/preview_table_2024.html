@@ -736,6 +736,7 @@
 
           <div class="space-y-2">
             <h3 class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">Prepared Actions (Tap to Roll)</h3>
+            ${char.actionsUrl && !char.actionsLoaded ? `<p class="text-xs text-theme-muted">${char.actionsFailed ? 'The actions could not be read. Close and open the sheet to try again.' : 'Loading actions…'}</p>` : ''}<!-- hook (site, Nov 26): a character's actions are read when its sheet opens (char.actionsUrl) -->
             ${char.actions.map(a => `
               <button type="button" data-roll-action="${a.name}" data-roll-hit="${a.hit}" data-roll-dmg="${a.dmg}" class="elevated-card w-full text-left rounded-xl border hover:border-[#d4a853]/50 p-3 transition-colors">
                 <div class="flex items-center justify-between gap-2">
@@ -941,6 +942,14 @@
       state.selectedCharId = charId;
       const char = getSelectedChar();
       sheetPanel.innerHTML = renderCharacterSheet(char);
+      if (char.actionsUrl && !char.actionsLoaded) { // hook (site, Nov 26): the actions are read from the server the first time the sheet opens
+        char.actionsFailed = false;
+        fetch(char.actionsUrl, { headers: { Accept: "application/json" } })
+          .then(r => r.ok ? r.json() : Promise.reject(r.status))
+          .then(d => { char.actions = d.actions || []; char.actionsLoaded = true; })
+          .catch(() => { char.actionsFailed = true; })
+          .finally(() => { if (state.selectedCharId === char.id && !sheetBackdrop.classList.contains("hidden")) sheetPanel.innerHTML = renderCharacterSheet(char); });
+      }
       sheetBackdrop.classList.remove("hidden");
       sheetBackdrop.classList.add("flex");
       render();

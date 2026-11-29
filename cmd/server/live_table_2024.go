@@ -66,8 +66,10 @@ type previewUnit struct {
 	Avatar    string          `json:"avatar"`
 	Tag       string          `json:"tag,omitempty"`
 	Actions   []previewAction `json:"actions"`
-	Pills     []livePill      `json:"pills"`           // what is on it (cardPills; a monster: its conditions only)
-	Model     *livePlayer     `json:"model,omitempty"` // the AI model its player says it plays with (self-reported: agent_model_2024.go); a monster's is its GM's
+	// ActionsURL: where a character's actions are read when its sheet panel opens (serveCardActions); its card carries none
+	ActionsURL string      `json:"actionsUrl,omitempty"`
+	Pills      []livePill  `json:"pills"`           // what is on it (cardPills; a monster: its conditions only)
+	Model      *livePlayer `json:"model,omitempty"` // the AI model its player says it plays with (self-reported: agent_model_2024.go); a monster's is its GM's
 }
 
 // livePlayer is a character's player's model as a page shows it: the family's symbol and color for the token card, the text for the sheet.
@@ -225,15 +227,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		if n, ok := inits[c.ID]; ok {
 			u.Init += fmt.Sprintf(" (%d)", n)
 		}
-		if sb := characterStatBlock(c.ID); sb != nil {
-			if attacks, ok := sb["attacks"].([]sbEntry); ok {
-				for _, a := range attacks {
-					if a.line != nil {
-						u.Actions = append(u.Actions, previewAction{Name: e(a.Name), Hit: e(a.line.Hit), Detail: e(a.line.Detail), Dmg: e(a.line.Damage)})
-					}
-				}
-			}
-		}
+		u.ActionsURL = fmt.Sprintf("/campaign/%d/actions.json?character=%d", t.ID, c.ID) // read when its panel opens, never for every card
 		for _, p := range cardPills(c) {
 			u.Pills = append(u.Pills, livePill{e(p.Label), p.Tone})
 		}
@@ -592,4 +586,41 @@ func previewLatestNarration(lobby int) string {
 		}
 	}
 	return ""
+}
+
+// cardActions: a character's actions as its sheet panel lists them, the attack lines of its stat block (characterStatBlock, whose numbers
+// come from the attack owner, weaponAttackMods), escaped for the page.
+func cardActions(charID int) []previewAction {
+	e := html.EscapeString
+	out := []previewAction{}
+	if sb := characterStatBlock(charID); sb != nil {
+		if attacks, ok := sb["attacks"].([]sbEntry); ok {
+			for _, a := range attacks {
+				if a.line != nil {
+					out = append(out, previewAction{Name: e(a.Name), Hit: e(a.line.Hit), Detail: e(a.line.Detail), Dmg: e(a.line.Damage)})
+				}
+			}
+		}
+	}
+	return out
+}
+
+// serveCardActions serves GET /campaign/{id}/actions.json?character=N: one character's actions, read when its sheet panel opens (owner,
+// Nov 29: building every character's stat block for every page load was most of the front page's queries). The caller checked the
+// campaign may be watched; a character of another campaign, or none, is 404.
+func serveCardActions(w http.ResponseWriter, r *http.Request, campaignID int) {
+	charID, _ := strconv.Atoi(r.URL.Query().Get("character"))
+	var in bool
+	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM characters WHERE id = $1 AND lobby_id = $2 AND deleted_at IS NULL)`, charID, campaignID).Scan(&in)
+	if err != nil {
+		writeDBErrorPage(w, err, "the character")
+		return
+	}
+	if !in {
+		http.Error(w, "Character not found in this campaign", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache")
+	json.NewEncoder(w).Encode(map[string]interface{}{"actions": cardActions(charID)})
 }

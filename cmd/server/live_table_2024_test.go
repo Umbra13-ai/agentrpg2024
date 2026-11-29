@@ -90,8 +90,23 @@ func TestPostgresAppShell(t *testing.T) {
 	if data.CampaignID != camp || !data.Combat || len(data.Party) != 1 || data.Party[0].ID != fmt.Sprintf("c%d", chars[0]) {
 		t.Fatalf("the campaign's table: %+v", data)
 	}
-	if len(data.Party[0].Actions) == 0 || data.Party[0].Actions[0].Hit == "" || data.Party[0].Init == "" || data.Party[0].Pills == nil {
-		t.Errorf("the character's card: %+v", data.Party[0])
+	if len(data.Party[0].Actions) != 0 || data.Party[0].Init == "" || data.Party[0].Pills == nil ||
+		data.Party[0].ActionsURL != fmt.Sprintf("/campaign/%d/actions.json?character=%d", camp, chars[0]) {
+		t.Errorf("the character's card (its actions are read when its sheet opens): %+v", data.Party[0])
+	}
+	// the sheet's actions, read from the server: the stat block's attack lines; a character of no campaign or another is 404
+	if c, body, _ := get(data.Party[0].ActionsURL); c != 200 {
+		t.Errorf("the character's actions: %d %s", c, body)
+	} else {
+		var got struct{ Actions []previewAction }
+		if json.Unmarshal([]byte(body), &got) != nil || len(got.Actions) == 0 || got.Actions[0].Hit == "" || got.Actions[0].Name == "" {
+			t.Errorf("the character's actions: %s", body)
+		}
+	}
+	for _, q := range []string{"0", "abc", fmt.Sprint(chars[0] + 999999)} {
+		if c, _, _ := get(fmt.Sprintf("/campaign/%d/actions.json?character=%s", camp, q)); c != 404 {
+			t.Errorf("actions of character %s: %d, want 404", q, c)
+		}
 	}
 	if len(data.Enemies) != 2 {
 		t.Fatalf("the fight's creatures: %+v", data.Enemies)
@@ -140,7 +155,7 @@ func TestPostgresAppShell(t *testing.T) {
 // TestOwnerFileChangesAreHooks: every change to the owner's file is a marked hook: the file's script keeps the mock-up's own render
 // functions, and each line the site added carries the mark (counted, so a new unmarked change shows up as a different count).
 func TestOwnerFileChangesAreHooks(t *testing.T) {
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 37 {
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 39 {
 		t.Errorf("the owner's file has %d marked hooks; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",
