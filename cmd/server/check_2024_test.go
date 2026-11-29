@@ -174,7 +174,7 @@ func TestNoOtherCheckRoll(t *testing.T) {
 		"combat_handlers.go:handleRoll":              "the public dice roller",
 		"legendary_items_2024.go:addMonstersToFight": "Initiative",
 		"magic_item_use_2024.go:spendCharges":        "the d20 for an item's last charge",
-		"spell_resolution.go:resolveSpellOnMonster":  "Seeking Spell's reroll of an attack roll, judged by game.AttackRoll",
+		"attack_2024.go:roll":                        "Seeking Spell's reroll of a missed spell attack roll, judged by game.AttackRoll",
 		"time_conditions_2024.go:handleGMRoll":       "the GM's dice roller",
 		"check_2024.go:rollCheckD20":                 "the one check d20",
 	}
