@@ -1065,7 +1065,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   owner's rule reads the row: `classLevelsFrom`, `hitDiceLeftFrom`, `initiativeBonusFrom`, `featsHold`, `modelBadgeOf`; every character's
   companions in one read, `companionsOfOwners` with `companionEndsWhy`). **The Chronicle on the Live Table** sends its newest `chronicleSent`
   pages and the story's length; GET `/campaign/{id}/chronicle.json?before=N` serves earlier ones from the page's own builder (hooks marked
-  "hook (site, Nov 29)"). Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
+  "hook (site, Nov 29)"). A bookmark or a saved place on a page not loaded is kept (the saved list is the record; a star changes only its
+  own entry) and reached in one request, `&from=<page id>` (`chronicleBefore`; hooks "hook (site, Nov 29b)", `loadUntil`): the reader had
+  walked back 60 pages at a time and a star rewrote the list from the loaded pages, erasing older bookmarks. Go: `TestChronicleBeforeFromAPage`. Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
 - **A request's cost** (phase 3, Nov 29): `TestPostgresRequestCosts` holds my-turn, a character's GET, an attack and a narrate to their query
   counts (Server-Timing). The SRD stat blocks are parsed once (`srdMonsterFile`, handed out as copies: `clone`), a compendium monster's rules view
   is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver
