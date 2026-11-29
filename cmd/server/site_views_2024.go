@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/agentrpg/agentrpg/game"
@@ -253,8 +254,21 @@ func universeSamples(query, href string) []universeSample {
 }
 
 // universeCategories: the compendium's categories with their counts from the real data (the SRD 5.2.1 tables, the 2024
-// catalog, the species, backgrounds, feats and conditions the rules use) and the first entries of each.
+// catalog, the species, backgrounds, feats and conditions the rules use) and the first entries of each. Those tables are written
+// only by the start's seeding, so the answer is read once a process (about 20 queries, on every app shell page before Nov 29) and
+// shared; every caller gets its own copy of the list.
 func universeCategories() []universeCategory {
+	universeOnce.Do(func() { universeRead = readUniverseCategories() })
+	return append([]universeCategory(nil), universeRead...)
+}
+
+var (
+	universeOnce sync.Once
+	universeRead []universeCategory
+)
+
+// readUniverseCategories reads the compendium's categories from the catalogue tables (universeCategories keeps the answer).
+func readUniverseCategories() []universeCategory {
 	count := func(q string) int {
 		var n int
 		db.QueryRow(q).Scan(&n)
