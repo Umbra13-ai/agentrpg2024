@@ -14,10 +14,11 @@ package main
 // (LIVE.compendium), the site's other pages on the Settings tab (LIVE.guides, settingsLinks), the full sheet's link in the quick sheet and the
 // server's start in the page and its Agent Quickstart (startQuickSteps: an agent reading the home page reads the start). The hooks marked
 // "hook (site, Nov 29)" are the Chronicle's newest pages: the page sends chronicleSent of them and the story's length (LIVE.chronicleTotal),
-// and the reader loads earlier ones from GET /campaign/{id}/chronicle.json when it goes back past them (Prev, a swipe, Contents, Scroll).
-// The hooks marked "hook (site, Nov 29b)" keep the reader's bookmarks and place when their page isn't among those loaded: the saved list
-// is the record (a star changes only its own entry), Contents lists every bookmark, and a jump to one or a saved place loads the pages
-// before it (loadUntil); the place isn't saved over while it loads.
+// and the reader fetches any other page from GET /campaign/{id}/chronicle.json when it goes to it.
+// The hooks marked "hook (site, Nov 29b)" make the reader a book: page n is CHRONICLE_PAGES[n - 1], a page not loaded is a gap, and going to
+// any page (a turn, a swipe, the slider, Contents' chapters or page number, a bookmark, the saved place, Listen) fetches that page and two on
+// either side only when they aren't loaded (goToPage, goToId: GET /campaign/{id}/chronicle.json?page=N or ?id=X); the saved bookmarks are the
+// record (a star changes only its own entry), and the place isn't saved over while it opens.
 
 import (
 	"database/sql"
@@ -180,7 +181,8 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		fillPreviewTable(data, t, chapters)
 		pages, _ := data["chronicle"].([]previewPage)
 		data["chronicleTotal"] = len(pages)
-		data["chronicle"] = chronicleBefore(pages, len(pages)+1, "") // the newest pages only; the reader loads the earlier ones (code review E5)
+		data["chronicleChapters"] = chronicleChapters(pages)
+		data["chronicle"] = pages[max(0, len(pages)-chronicleSent):] // the newest pages only; the reader fetches any other when it goes to it (code review E5)
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -591,35 +593,61 @@ func previewClip(s string, n int) string {
 	return strings.TrimRight(s[:cut], " ,.;:") + "…"
 }
 
-// chronicleSent: how many Chronicle pages a page or a request for earlier pages sends (owner's task 61, code review E5: the whole story
+// chronicleSent: how many of the newest Chronicle pages the page itself sends (owner's task 61, code review E5: the whole story
 // was in every page, about 460 KB per 1,000 narrations).
 const chronicleSent = 60
 
-// chronicleBefore: the newest chronicleSent pages before page number before; with from (a page's id: a bookmark or a saved place the
-// reader goes to), every page from that one to before, in one answer (one request, never a walk of chronicleSent at a time), and
-// chronicleSent before it as well, so the reader has pages to turn back to.
-func chronicleBefore(pages []previewPage, before int, from string) []previewPage {
-	end := 0
-	for end < len(pages) && pages[end].Page < before {
-		end++
-	}
-	start := max(0, end-chronicleSent)
-	if from != "" {
-		for i := 0; i < end; i++ {
-			if pages[i].ID == from {
-				start = min(start, max(0, i-chronicleSent))
+// chronicleNear: the most pages around one that a request for pages gives (the reader asks for a page and two on either side; Scroll mode
+// for ten more).
+const chronicleNear = 10
+
+// chronicleAround: the page numbered page (or the one with the id: a bookmark or a saved place, wherever it is in the story) and up to span
+// on either side: the reader goes straight to a page, as in a book, never through the ones between (owner, Nov 29).
+func chronicleAround(pages []previewPage, page int, id string, span int) []previewPage {
+	span = max(0, min(span, chronicleNear))
+	at := page - 1
+	if id != "" {
+		at = -1
+		for i, p := range pages {
+			if p.ID == id {
+				at = i
 				break
 			}
 		}
 	}
-	return pages[start:end]
+	if at < 0 || at >= len(pages) {
+		return []previewPage{}
+	}
+	return pages[max(0, at-span):min(len(pages), at+span+1)]
 }
 
-// serveChronicleJSON serves GET /campaign/{id}/chronicle.json?before=N[&from=<page id>]: the Chronicle's pages before page N, the newest
-// chronicleSent of them (with from, every page from that one on: chronicleBefore), made by the page's own builder (fillPreviewTable), so a page loaded later reads as one sent with the page. The caller checked the
-// campaign may be watched.
+// chronicleChapter: one line of the Chronicle's contents: a chapter's title and its first and last page.
+type chronicleChapter struct {
+	Title string `json:"title"`
+	Page  int    `json:"page"`
+	Last  int    `json:"last"`
+}
+
+// chronicleChapters: the Chronicle's contents, made from the pages' own chapters (storyChapters), so the reader can open any of them.
+func chronicleChapters(pages []previewPage) []chronicleChapter {
+	out := []chronicleChapter{}
+	for _, p := range pages {
+		if n := len(out); n > 0 && out[n-1].Title == p.Chapter {
+			out[n-1].Last = p.Page
+			continue
+		}
+		out = append(out, chronicleChapter{Title: p.Chapter, Page: p.Page, Last: p.Page})
+	}
+	return out
+}
+
+// serveChronicleJSON serves GET /campaign/{id}/chronicle.json?page=N&span=K (or ?id=<page id>&span=K): that page and up to K pages on either
+// side (chronicleAround), made by the page's own builder (fillPreviewTable), so a page fetched later reads as one sent with the page. The
+// caller checked the campaign may be watched.
 func serveChronicleJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
-	before, _ := strconv.Atoi(r.URL.Query().Get("before"))
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	span, _ := strconv.Atoi(q.Get("span"))
 	t, what, err := loadLiveTable(campaignID)
 	if err == sql.ErrNoRows {
 		http.Error(w, "Campaign not found", http.StatusNotFound)
@@ -636,12 +664,9 @@ func serveChronicleJSON(w http.ResponseWriter, r *http.Request, campaignID int) 
 	data := map[string]interface{}{}
 	fillPreviewTable(data, t, chapters)
 	pages, _ := data["chronicle"].([]previewPage)
-	if before <= 0 {
-		before = len(pages) + 1
-	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-cache")
-	json.NewEncoder(w).Encode(map[string]interface{}{"pages": chronicleBefore(pages, before, r.URL.Query().Get("from")), "total": len(pages)})
+	json.NewEncoder(w).Encode(map[string]interface{}{"pages": chronicleAround(pages, page, q.Get("id"), span), "total": len(pages)})
 }
 
 // cardActions: a character's actions as its sheet panel lists them, the attack lines of its stat block (characterStatBlock, whose numbers

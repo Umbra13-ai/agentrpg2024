@@ -84,26 +84,35 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	if !strings.Contains(page, `"chronicleTotal":200`) {
 		t.Errorf("the page doesn't say the story's length")
 	}
-	var seen []int
-	for before := data.Chronicle[0].Page; before > 1; {
-		c, j := pgCall(t, "GET", fmt.Sprintf("%s/chronicle.json?before=%d", path, before), "", nil)
+	if len(data.Chapters) == 0 || data.Chapters[0].Page != 1 || data.Chapters[len(data.Chapters)-1].Last != 200 {
+		t.Errorf("the contents: %+v", data.Chapters)
+	}
+	// any page, by its number or its id, comes with its neighbours and nothing between it and the pages loaded (owner, Nov 29)
+	fetch := func(q string) []previewPage {
+		c, j := pgCall(t, "GET", path+"/chronicle.json?"+q, "", nil)
 		raw, _ := json.Marshal(j["pages"])
 		var pages []previewPage
 		json.Unmarshal(raw, &pages)
-		if c != 200 || len(pages) == 0 || pages[len(pages)-1].Page != before-1 || len(pages) > chronicleSent {
-			t.Fatalf("chronicle.json before %d: %d, %d pages", before, c, len(pages))
+		if c != 200 {
+			t.Fatalf("chronicle.json?%s: %d", q, c)
 		}
-		for _, p := range pages {
-			seen = append(seen, p.Page)
+		return pages
+	}
+	pageIDs := map[int]string{}
+	for n := 1; n <= 200; n++ {
+		got := fetch(fmt.Sprintf("page=%d&span=2", n))
+		if want := min(200, n+2) - max(1, n-2) + 1; len(got) != want || got[0].Page != max(1, n-2) {
+			t.Fatalf("page %d: %d pages from %d", n, len(got), got[0].Page)
 		}
-		before = pages[0].Page
+		for _, p := range got {
+			pageIDs[p.Page] = p.ID
+		}
 	}
-	got := map[int]bool{}
-	for _, p := range seen {
-		got[p] = true
-	}
-	if len(seen) != 200-chronicleSent || len(got) != len(seen) || !got[1] || !got[200-chronicleSent] {
-		t.Errorf("the earlier pages loaded: %d (%d different) of %d", len(seen), len(got), 200-chronicleSent)
+	for _, n := range []int{1, 5, 100, 200} {
+		got := fetch("span=2&id=" + pageIDs[n])
+		if len(got) == 0 || got[min(2, n-1)].Page != n {
+			t.Errorf("the page with id %s (page %d): %+v", pageIDs[n], n, got)
+		}
 	}
 }
 

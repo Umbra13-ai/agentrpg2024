@@ -12,15 +12,16 @@ import (
 
 // appShellPage: the app shell's data as a test reads it.
 type appShellPage struct {
-	CampaignID int               `json:"campaignId"`
-	InitialTab string            `json:"initialTab"`
-	Party      []previewUnit     `json:"party"`
-	Enemies    []previewUnit     `json:"enemies"`
-	Chronicle  []previewPage     `json:"chronicle"`
-	Campaigns  []previewCampaign `json:"campaigns"`
-	Combat     bool              `json:"combat"`
-	Lore       []previewLore     `json:"lore"`
-	Compendium []compendiumLink  `json:"compendium"`
+	CampaignID int                `json:"campaignId"`
+	InitialTab string             `json:"initialTab"`
+	Party      []previewUnit      `json:"party"`
+	Enemies    []previewUnit      `json:"enemies"`
+	Chronicle  []previewPage      `json:"chronicle"`
+	Chapters   []chronicleChapter `json:"chronicleChapters"`
+	Campaigns  []previewCampaign  `json:"campaigns"`
+	Combat     bool               `json:"combat"`
+	Lore       []previewLore      `json:"lore"`
+	Compendium []compendiumLink   `json:"compendium"`
 	Guides     []struct {
 		Label, Href string
 	} `json:"guides"`
@@ -158,10 +159,10 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 39 {
 		t.Errorf("the owner's file has %d marked hooks; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 13 { // the Chronicle's newest pages (code review E5)
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 3 { // the Chronicle's newest pages (code review E5)
 		t.Errorf("the owner's file has %d hooks of Nov 29; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 29b)"); n != 10 { // the bookmarks and the place kept when their page isn't loaded
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 29b)"); n != 36 { // the reader as a book: any page fetched directly, the bookmarks and the place kept
 		t.Errorf("the owner's file has %d hooks of Nov 29b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",
@@ -234,12 +235,13 @@ func TestGMNarrationName(t *testing.T) {
 	}
 }
 
-// TestChronicleBeforeFromAPage: the earlier pages are chronicleSent at a time, and with from (a bookmark or a saved place) every page
-// back to that one, in one answer, plus chronicleSent before it (the reader had walked back 60 at a time: 13 seconds to a bookmark on page 5).
-func TestChronicleBeforeFromAPage(t *testing.T) {
+// TestChronicleAroundAPage: a page is fetched with its neighbours, by its number or its id, wherever it is in the story, never with the pages
+// between it and those loaded (the reader had walked back 60 at a time: 13 seconds to a bookmark on page 5 of 1,219); the contents are the
+// chapters with their first and last pages.
+func TestChronicleAroundAPage(t *testing.T) {
 	var pages []previewPage
 	for i := 1; i <= 1219; i++ {
-		pages = append(pages, previewPage{Page: i, ID: fmt.Sprintf("e%d", i)})
+		pages = append(pages, previewPage{Page: i, ID: fmt.Sprintf("e%d", i), Chapter: fmt.Sprintf("Part %d", (i-1)/100+1)})
 	}
 	span := func(got []previewPage) string {
 		if len(got) == 0 {
@@ -248,20 +250,26 @@ func TestChronicleBeforeFromAPage(t *testing.T) {
 		return fmt.Sprintf("%d-%d", got[0].Page, got[len(got)-1].Page)
 	}
 	for _, c := range []struct {
-		before int
-		from   string
-		want   string
+		page int
+		id   string
+		span int
+		want string
 	}{
-		{1160, "", "1100-1159"},
-		{1160, "e5", "1-1159"},
-		{1160, "e500", "440-1159"},
-		{1160, "e1150", "1090-1159"}, // within the newest chronicleSent: still chronicleSent before it
-		{1160, "e1200", "1100-1159"}, // a page after before: not among those asked for
-		{1160, "nope", "1100-1159"},
-		{1, "e5", "none"},
+		{5, "", 2, "3-7"},
+		{1, "", 2, "1-3"},
+		{1219, "", 2, "1217-1219"},
+		{0, "e5", 2, "3-7"},
+		{999, "e600", 2, "598-602"}, // the id wins
+		{600, "", 50, "590-610"},    // never more than chronicleNear on either side
+		{0, "nope", 2, "none"},
+		{1300, "", 2, "none"},
 	} {
-		if got := span(chronicleBefore(pages, c.before, c.from)); got != c.want {
-			t.Errorf("before %d from %q: pages %s, want %s", c.before, c.from, got, c.want)
+		if got := span(chronicleAround(pages, c.page, c.id, c.span)); got != c.want {
+			t.Errorf("page %d id %q span %d: pages %s, want %s", c.page, c.id, c.span, got, c.want)
 		}
+	}
+	ch := chronicleChapters(pages)
+	if len(ch) != 13 || ch[0] != (chronicleChapter{"Part 1", 1, 100}) || ch[12] != (chronicleChapter{"Part 13", 1201, 1219}) {
+		t.Errorf("chapters: %+v", ch)
 	}
 }
