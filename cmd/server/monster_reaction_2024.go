@@ -78,6 +78,6 @@ func monsterHasteAttack(lobbyID, id int, apply bool) bool {
 // resetMonsterTurnUses: a new turn of the monster begins: its Bonus Action, Reaction and Haste attack are back.
 func resetMonsterTurnUses(lobbyID, id int) {
 	if db != nil {
-		db.Exec(`UPDATE combat_monster_state SET bonus_used = 0, reaction_used = false, haste_used = false WHERE lobby_id = $1 AND monster_id = $2`, lobbyID, id)
+		db.Exec(`UPDATE combat_monster_state SET bonus_used = 0, reaction_used = false, haste_used = false, optional_used = false WHERE lobby_id = $1 AND monster_id = $2`, lobbyID, id)
 	}
 }

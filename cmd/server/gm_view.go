@@ -67,6 +67,9 @@ func monsterStatBlock(slug string) map[string]interface{} {
 	if c := replaceChoicesView(monsterMetaFor(slug)); len(c) > 0 { // what an entry can replace part of itself with: monster_action's "use"
 		m["action_choices"] = c
 	}
+	if o := optionalEffectsView(monsterMetaFor(slug)); len(o) > 0 { // what the creature may also choose on a hit, once a turn: monster_action's "use"
+		m["optional_effects"] = o
+	}
 	for k, v := range map[string][]byte{"traits": traits, "bonus_actions": bonus, "reactions": reactions, "legendary_actions": legendary} {
 		if len(v) > 2 && string(v) != "null" {
 			m[k] = json.RawMessage(v)
@@ -109,6 +112,9 @@ func gmCombatants(turnOrderJSON []byte, lobbyID int) []map[string]interface{} {
 			}
 			if ef := combatEffectViews(lobbyID, e.ID); len(ef) > 0 {
 				c["effects"] = ef
+			}
+			if optionalRiderUsed(lobbyID, e.ID) {
+				c["optional_effect_used_this_turn"] = true // its once-a-turn optional hit effect is spent until its next turn
 			}
 		}
 		if sp := spellEffectViews(lobbyID, e.ID); len(sp) > 0 {

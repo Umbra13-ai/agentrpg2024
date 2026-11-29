@@ -55,6 +55,8 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"curseHPMaxRe":             curseHPMaxRe,             // curse_records_2024.go
 	"curseHPMaxStaysRe":        curseHPMaxStaysRe,        // curse_records_2024.go
 	"optionalStandardRe":       optionalStandardRe,       // monster_standard_actions_2024.go
+	"optionalLeadRe":           optionalLeadRe,           // monster_optional_rider_2024.go
+	"optionalDoesSoRe":         optionalDoesSoRe,         // monster_optional_rider_2024.go
 	"embeddedDamageClauseRe":   embeddedDamageClauseRe,   // monster_direct_damage_2024.go
 	"entryLastingRe":           entryLastingRe,           // gm_handover_2024.go
 	"recurringTraitRe":         recurringTraitRe,         // gm_handover_2024.go

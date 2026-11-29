@@ -32,6 +32,9 @@ type monsterActionRow struct {
 	// ChosenTypes: the damage types the GM picks from in use for the untyped amounts of the Hit (a chosen_damage_type mechanic,
 	// monster_mechanics_2024.go); prepareMonsterAttack writes the pick in.
 	ChosenTypes []string `json:"chosen_types,omitempty"`
+	// OptionalTaken: the hit's optional rider ("can also cause ... If it does so") is in this attack because the GM's use named it
+	// (monster_optional_rider_2024.go); never stored.
+	OptionalTaken bool `json:"-"`
 	// Alts: "..., or 18 (4d6 + 4) Piercing damage if the chimera had Advantage on the attack roll": the damage that replaces the
 	// primary one when its condition holds (parsed from Desc by parseMonsterAttack, never stored).
 	Alts []damageAlt `json:"-"`
@@ -664,6 +667,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			return stopAttack(r, problem, map[string]interface{}{"refused": true, "reason": problem})
 		}
 		chosen[i] = prepared
+	}
+	if why, ok := settleOptionalRiders(r, campaignID, attackerID, apply, chosen, monsterUseIn(r)); !ok { // an optional rider is taken once a turn, before anything is rolled
+		return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 	}
 	// An attack the stat block locks while it is attached to a creature or swallowing one ("While attached, the
 	// stirge can't make Proboscis attacks"): refused here, in the one attack entry every route uses, before a use

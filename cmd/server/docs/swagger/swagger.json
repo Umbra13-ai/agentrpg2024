@@ -3606,6 +3606,10 @@
              "name": {
               "type": "string"
              },
+             "optional_effect_used_this_turn": {
+              "description": "its once-a-turn optional hit effect is spent until its next turn",
+              "type": "boolean"
+             },
              "spell_effects": {
               "items": {
                "type": "object"
@@ -3633,6 +3637,12 @@
                 "type": "string"
                },
                "entry_rules": {
+                "items": {
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "optional_effects": {
                 "items": {
                  "type": "object"
                 },
@@ -4135,6 +4145,10 @@
                },
                "name": {
                 "type": "string"
+               },
+               "optional_effect_used_this_turn": {
+                "description": "its once-a-turn optional hit effect is spent until its next turn",
+                "type": "boolean"
                },
                "spell_effects": {
                 "items": {
