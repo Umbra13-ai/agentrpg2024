@@ -162,3 +162,40 @@ func TestNoDiscardedQueryError(t *testing.T) {
 		}
 	}
 }
+
+// TestServerTimingCountsTheRequestsQueries: every reply says how many database calls its request made and their time (Server-Timing),
+// a failed one too, and a call made in another goroutine isn't the request's.
+func TestServerTimingCountsTheRequestsQueries(t *testing.T) {
+	d := fakeDB(t)
+	timing := regexp.MustCompile(`^db;dur=[0-9.]+;desc="(\d+) queries", total;dur=[0-9.]+$`)
+	queries := func(w *httptest.ResponseRecorder) string {
+		m := timing.FindStringSubmatch(w.Header().Get("Server-Timing"))
+		if m == nil {
+			t.Fatalf("Server-Timing %q", w.Header().Get("Server-Timing"))
+		}
+		return m[1]
+	}
+	w := serve(func(w http.ResponseWriter, r *http.Request) {
+		var n int
+		d.QueryRow("SELECT n").Scan(&n)
+		d.Exec("UPDATE x SET n = 1")
+		d.QueryRow("SELECT n").Scan(&n)
+		done := make(chan bool)
+		go func() { d.Exec("INSERT INTO request_log"); done <- true }() // another goroutine's work
+		<-done
+		w.Write([]byte(`{}`))
+	})
+	if got := queries(w); got != "3" {
+		t.Errorf("a request of 3 queries says %s", got)
+	}
+	if got := queries(serve(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })); got != "0" {
+		t.Errorf("a request with no query says %s", got)
+	}
+	w = serve(func(w http.ResponseWriter, r *http.Request) {
+		d.Exec("UPDATE FAIL SET x = 1")
+		w.Write([]byte(`{"success":true}`))
+	})
+	if w.Code != 500 || queries(w) != "1" {
+		t.Errorf("a failed request: %d, %q", w.Code, w.Header().Get("Server-Timing"))
+	}
+}

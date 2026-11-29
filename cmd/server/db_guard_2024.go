@@ -51,6 +51,8 @@ type dbWatch struct {
 	answered   bool           // the handler answered a database failure through the owner (db_errors_2024.go)
 	req        *http.Request  // the request being served (requestAuthor reads who sent it)
 	as         []int          // the agents of the requests the server makes for an agent inside it, innermost last (serveAs)
+	calls      int            // the database calls made for this request (the reply's Server-Timing)
+	dbTime     time.Duration  // the time they took, until each answered
 }
 
 var (
@@ -86,6 +88,34 @@ func noteDBError(err error, what string) {
 	wch.mu.Lock()
 	wch.errors = append(wch.errors, err.Error()+" | "+strings.Join(strings.Fields(what), " "))
 	wch.mu.Unlock()
+}
+
+// noteDBCall: one database call of the request the calling goroutine serves, counted with the time it took to answer (the reply's
+// Server-Timing header, serverTiming), and its failure noted. A call the driver passes back (driver.ErrSkip: database/sql then
+// prepares the statement and runs it again) isn't counted twice.
+func noteDBCall(start time.Time, err error, q string) {
+	if errors.Is(err, driver.ErrSkip) {
+		return
+	}
+	if wch := watchOf(); wch != nil {
+		d := time.Since(start)
+		wch.mu.Lock()
+		wch.calls++
+		wch.dbTime += d
+		wch.mu.Unlock()
+	}
+	noteDBError(err, q)
+}
+
+// serverTiming: the reply's Server-Timing header (a standard header a browser's network panel and curl show): how many database
+// calls the request made, the time they took and the request's whole time, so a slow page says where its time went on the server
+// that served it (Nov 29: the live front page's time was its queries' round trips, which a local database doesn't show).
+func serverTiming(h http.Header, wch *dbWatch, start time.Time) {
+	wch.mu.Lock()
+	calls, dbTime := wch.calls, wch.dbTime
+	wch.mu.Unlock()
+	ms := func(d time.Duration) string { return strconv.FormatFloat(float64(d.Microseconds())/1000, 'f', 1, 64) }
+	h.Set("Server-Timing", `db;dur=`+ms(dbTime)+`;desc="`+strconv.Itoa(calls)+` queries", total;dur=`+ms(time.Since(start)))
 }
 
 // watchOf: the watch of the request the calling goroutine serves (nil: none).
@@ -148,6 +178,7 @@ func (h *heldReply) Write(b []byte) (int, error) {
 
 // guardDB serves one request with its database calls watched (see the file comment).
 func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
+	start := time.Now()
 	id := goroutineID()
 	wch := &dbWatch{req: r}
 	watchMu.Lock()
@@ -183,11 +214,13 @@ func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
 		}
 		h.Set("Content-Type", "application/json")
 		h.Set("Cache-Control", "no-store")
+		serverTiming(h, wch, start)
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(`{"error":"database_error","message":"The server had a database problem while answering (a problem on the server, not with your request). Part of what you asked may have been saved: check before trying again."}`))
 		return
 	}
 	addDeathTriggersToReply(w.Header(), held.status, &held.body) // a death the request caused acts before its reply (monster_death_trigger_2024.go)
+	serverTiming(w.Header(), wch, start)
 	w.WriteHeader(held.status)
 	w.Write(held.body.Bytes())
 }
@@ -374,8 +407,9 @@ func (c *checkedConn) ExecContext(ctx context.Context, q string, args []driver.N
 	}
 	checkSchemaChange(q)
 	c.checkOutside(q)
+	start := time.Now()
 	res, err := e.ExecContext(ctx, q, args)
-	noteDBError(err, q)
+	noteDBCall(start, err, q)
 	return res, err
 }
 
@@ -386,8 +420,9 @@ func (c *checkedConn) QueryContext(ctx context.Context, q string, args []driver.
 	}
 	checkSchemaChange(q)
 	c.checkOutside(q)
+	start := time.Now()
 	rows, err := qc.QueryContext(ctx, q, args)
-	noteDBError(err, q)
+	noteDBCall(start, err, q)
 	return rows, err
 }
 
@@ -429,38 +464,42 @@ func (s *checkedStmt) Close() error  { return s.s.Close() }
 func (s *checkedStmt) NumInput() int { return s.s.NumInput() }
 
 func (s *checkedStmt) Exec(args []driver.Value) (driver.Result, error) { //nolint:staticcheck
+	start := time.Now()
 	res, err := s.s.Exec(args) //nolint:staticcheck
-	noteDBError(err, s.q)
+	noteDBCall(start, err, s.q)
 	return res, err
 }
 
 func (s *checkedStmt) Query(args []driver.Value) (driver.Rows, error) { //nolint:staticcheck
+	start := time.Now()
 	rows, err := s.s.Query(args) //nolint:staticcheck
-	noteDBError(err, s.q)
+	noteDBCall(start, err, s.q)
 	return rows, err
 }
 
 func (s *checkedStmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
 	var res driver.Result
 	var err error
+	start := time.Now()
 	if e, ok := s.s.(driver.StmtExecContext); ok {
 		res, err = e.ExecContext(ctx, args)
 	} else {
 		res, err = s.s.Exec(namedToValues(args)) //nolint:staticcheck
 	}
-	noteDBError(err, s.q)
+	noteDBCall(start, err, s.q)
 	return res, err
 }
 
 func (s *checkedStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
 	var rows driver.Rows
 	var err error
+	start := time.Now()
 	if q, ok := s.s.(driver.StmtQueryContext); ok {
 		rows, err = q.QueryContext(ctx, args)
 	} else {
 		rows, err = s.s.Query(namedToValues(args)) //nolint:staticcheck
 	}
-	noteDBError(err, s.q)
+	noteDBCall(start, err, s.q)
 	return rows, err
 }
 
