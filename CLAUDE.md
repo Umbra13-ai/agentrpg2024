@@ -1023,9 +1023,16 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   returns `dbFailureError(err, what)` (its text is the owner's words) and the handler answers it with `answerHelperDBFailure`.
   `guardDB` also replaces a 5xx a handler wrote itself over a failed call (only the owner's replies keep their words).
   `publicError` (a guess from the error's text) is gone; `TestNoDatabaseErrorTextInReplies` scans every function (go/ast).
-- **The schema:** `schemaSteps` (`cmd/server/database_init.go`) is the one list of every table, column and index, run in order and
-  idempotent by `migrate()` at each start, before the server serves. A new column or table is one step at the end; no request
-  creates or alters anything (audit AUD-11: ~130 lazy `ALTER TABLE` / `CREATE` in handlers, each an ACCESS EXCLUSIVE lock).
+- **The schema:** `schemaSteps` (`cmd/server/database_init.go`) is the one list of every table, column and index, idempotent, run by
+  `migrate()` (`migrate_ledger_2024.go`) at each start before the server serves. A new column or table is one step at the end; no request
+  creates or alters anything (audit AUD-11: ~130 lazy `ALTER TABLE` / `CREATE` in handlers, each an ACCESS EXCLUSIVE lock). **A start runs
+  only the steps it hasn't** (database review D3, Nov 29: every start re-ran all 201, each no-op ALTER queueing for an ACCESS EXCLUSIVE lock
+  while the old instance served): the ledger `schema_steps_done` records each step by the SHA-256 of its text (editing a step runs it again);
+  one migration at a time (`pg_advisory_lock` on a connection of its own); each step in its own transaction with a 2 s `lock_timeout`, tried
+  again on a lock timeout or deadlock (`runStepTries`). **An index on a table that grows** (`growingTables` in the test) is a step of its own,
+  `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS` (D14): run outside a transaction with no `statement_timeout`, an INVALID index of its
+  name (a cancelled build) dropped first, any invalid index logged at the start. Go: `TestPostgresMigrateRunsOnlyNewSteps`,
+  `TestSchemaStepsBuildIndexesSafely`.
   `TestNoSchemaChangeOutsideTheMigrations` reads every string literal; the checked driver logs `schema change outside startup`
   for one sent while `migrate()` isn't running.
 - **Starting the server:** `startDatabase` (`cmd/server/startup_2024.go`): no `DATABASE_URL`, no start; reaching Postgres, the
