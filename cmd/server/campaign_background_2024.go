@@ -97,14 +97,30 @@ func hasBackground(campaignID int) bool {
 // backgroundURL is the picture the Live Table shows: the administrator's upload (with its change time, so a new one is fetched), else the
 // campaign's pick from the library (background_library_2024.go), else the default.
 func backgroundURL(campaignID int) string {
-	var updated sql.NullTime
-	var n int
-	db.QueryRow(`SELECT COALESCE(length(background_image), 0), background_updated_at FROM lobbies WHERE id = $1`, campaignID).Scan(&n, &updated)
-	if n > 0 {
-		return fmt.Sprintf("/api/campaigns/%d/background?v=%d", campaignID, updated.Time.Unix())
+	var b storedBackground
+	db.QueryRow(`SELECT `+storedBackgroundColumns+` FROM lobbies l LEFT JOIN background_library b ON b.key = l.background_key WHERE l.id = $1`, campaignID).
+		Scan(&b.ImageLen, &b.ImageAt, &b.Key, &b.KeyAt)
+	return b.url(campaignID)
+}
+
+// storedBackground: what a campaign row holds of its picture (its own upload, its pick from the library); storedBackgroundColumns reads
+// it over lobbies l LEFT JOIN background_library b, so a list of campaigns reads it with each row.
+type storedBackground struct {
+	ImageLen int
+	ImageAt  sql.NullTime
+	Key      sql.NullString
+	KeyAt    sql.NullTime
+}
+
+const storedBackgroundColumns = `COALESCE(length(l.background_image), 0), l.background_updated_at, l.background_key, b.updated_at`
+
+// url: the administrator's upload, else the pick from the library, else the default scene.
+func (b storedBackground) url(campaignID int) string {
+	if b.ImageLen > 0 {
+		return fmt.Sprintf("/api/campaigns/%d/background?v=%d", campaignID, b.ImageAt.Time.Unix())
 	}
-	if key, at := libraryBackgroundOf(campaignID); key != "" {
-		return fmt.Sprintf("/backgrounds/%s.webp?v=%d", key, at.Unix())
+	if b.Key.Valid && b.KeyAt.Valid && b.Key.String != "" {
+		return fmt.Sprintf("/backgrounds/%s.webp?v=%d", b.Key.String, b.KeyAt.Time.Unix())
 	}
 	return defaultBackground
 }

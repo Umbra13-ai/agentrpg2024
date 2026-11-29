@@ -156,26 +156,8 @@ func featuredCampaign(w http.ResponseWriter, r *http.Request) int {
 	if id := pinnedCampaign(w, r); id > 0 { // the campaign this browser pinned comes first (pins_2024.go)
 		return id
 	}
-	rows, err := db.Query(`SELECT l.id FROM lobbies l
-		WHERE COALESCE(l.status, '') IN ('active', 'recruiting')
-		ORDER BY CASE WHEN l.status = 'active' THEN 0 ELSE 1 END,
-			(SELECT MAX(a.created_at) FROM actions a WHERE a.lobby_id = l.id) DESC NULLS LAST, l.created_at DESC
-		LIMIT 50`)
-	if err != nil {
-		return 0
-	}
-	var ids []int
-	for rows.Next() {
-		var id int
-		if rows.Scan(&id) == nil {
-			ids = append(ids, id)
-		}
-	}
-	rows.Close()
-	for _, id := range ids {
-		if !campaignIsDeleted(id) && canWatch(r, id) {
-			return id
-		}
+	if list := watchableCampaigns(r, 0); len(list) > 0 { // the campaign list's one reader: its first is the featured one (live_table_2024.go)
+		return list[0].ID
 	}
 	return 0
 }

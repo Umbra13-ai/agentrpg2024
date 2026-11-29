@@ -113,6 +113,16 @@ func campaignTableRules(lobbyID int) map[string]string {
 	if db.QueryRow(`SELECT COALESCE(table_rules, '{}') FROM lobbies WHERE id = $1`, lobbyID).Scan(&raw) != nil {
 		return out
 	}
+	return tableRulesFrom(raw)
+}
+
+// tableRulesFrom: a campaign's table rules from its stored table_rules, each unset or unknown value its rule's default (a list that read
+// the column with its campaign row asks this, never the column itself).
+func tableRulesFrom(raw []byte) map[string]string {
+	out := map[string]string{}
+	for _, d := range tableRuleDefs {
+		out[d.Key] = d.Default
+	}
 	var set map[string]string
 	json.Unmarshal(raw, &set)
 	for k, v := range set {

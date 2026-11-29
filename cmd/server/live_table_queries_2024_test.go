@@ -1,0 +1,132 @@
+package main
+
+import (
+	"fmt"
+	"net/http/httptest"
+	"regexp"
+	"strconv"
+	"testing"
+	"time"
+)
+
+// pgPage sends a GET through the whole server and returns its status, the queries its Server-Timing counts (the database calls that
+// reached the database) and the reply's size.
+func pgPage(t *testing.T, path string) (code, queries, size int, body string) {
+	t.Helper()
+	r := httptest.NewRequest("GET", path, nil)
+	r.RemoteAddr = "10.8.1.1:1234"
+	w := httptest.NewRecorder()
+	newServer("").Handler.ServeHTTP(w, r)
+	m := regexp.MustCompile(`desc="(\d+) queries`).FindStringSubmatch(w.Header().Get("Server-Timing"))
+	if m == nil {
+		t.Fatalf("%s: no Server-Timing (%q)", path, w.Header().Get("Server-Timing"))
+	}
+	n, _ := strconv.Atoi(m[1])
+	return w.Code, n, w.Body.Len(), w.Body.String()
+}
+
+// liveTableFixture: a campaign in a fight with four characters and four monsters, and a story of n narrations.
+func liveTableFixture(t *testing.T, label string, narrations int) (camp int, chars, monsters []int) {
+	t.Helper()
+	gm, _, camp, chars, monsters := pgFightWith(t, label, 4)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{
+		{"name": "Third Goblin", "monster_key": "goblin-warrior", "hp": 7, "ac": 15},
+		{"name": "Fourth Goblin", "monster_key": "goblin-boss", "hp": 21, "ac": 17}}}); c != 200 {
+		t.Fatalf("add: %d %v", c, j)
+	}
+	monsters = nil
+	for _, e := range combatEntries(camp) {
+		if id := asInt(e["id"]); id < 0 {
+			monsters = append(monsters, id)
+		}
+	}
+	base := time.Now().Add(-time.Duration(narrations) * time.Minute)
+	for i := 0; i < narrations; i++ {
+		pgExec(t, `INSERT INTO actions (lobby_id, action_type, description, result, created_at) VALUES ($1, 'narration', $2, $2, $3)`,
+			camp, fmt.Sprintf("The goblins circle closer, step %d of an invented scene.", i), base.Add(time.Duration(i)*time.Minute))
+	}
+	return
+}
+
+// E3, E4, E5: what the Live Table costs, by the request's own count. MEASURE_LIVE_TABLE=1 prints the figures.
+func TestPostgresLiveTableQueryCounts(t *testing.T) {
+	testPostgres(t)
+	camp, _, _ := liveTableFixture(t, "lt count", 200)
+	path := fmt.Sprintf("/campaign/%d", camp)
+	pgPage(t, path) // a first load: the process's one-time reads (the compendium lists) are not the page's
+	code, one, size, _ := pgPage(t, path)
+	if code != 200 {
+		t.Fatalf("%s: %d", path, code)
+	}
+	for i := 0; i < 5; i++ {
+		other, _, _ := liveTableFixture(t, fmt.Sprintf("lt other %d", i), 3)
+		_ = other
+	}
+	_, six, size6, _ := pgPage(t, path)
+	t.Logf("one campaign: %d queries, %d bytes; six campaigns: %d queries, %d bytes", one, size, six, size6)
+	if one > liveTableQueryLimit {
+		t.Errorf("the Live Table of a four-character fight made %d queries (limit %d)", one, liveTableQueryLimit)
+	}
+	if six-one > 2 {
+		t.Errorf("five more campaigns cost the page %d more queries: the Campaigns tab reads its list in one query", six-one)
+	}
+	if size > liveTablePageLimit {
+		t.Errorf("a story of 200 records made the page %d bytes (limit %d): only its newest pages are sent", size, liveTablePageLimit)
+	}
+}
+
+const (
+	liveTableQueryLimit = 1000
+	liveTablePageLimit  = 10 << 20
+)
+
+// R48: a campaign the page shows is in its campaign list whatever its status, so the header and the pin are its own; R65: the Campaigns
+// tab's page count is the Chronicle's own count (storyRecordKind and storyRecordSQL are one rule).
+func TestPostgresShownCampaignAndItsPageCount(t *testing.T) {
+	testPostgres(t)
+	camp, chars, _ := liveTableFixture(t, "lt shown", 3)
+	// records of every kind: a narration, an empty one, a monster's turn, a player's own action, a GM's record under a character, the
+	// fight's end, the party chat and bookkeeping
+	for _, rec := range []struct {
+		typ, desc string
+		char      int
+		byPlayer  bool
+	}{{"narration", "  ", 0, false}, {"monster_attack", "Goblin: slashes", 0, false}, {"attack", "Swings", chars[0], true},
+		{"attack", "The GM rules", chars[1], false}, {actionFightOver, "The fight ends", 0, false}, {"message", "hello", chars[0], true},
+		{"join", "Joined", chars[2], true}, {"gm_narration_extra", "More scene", 0, false}} {
+		var char interface{}
+		if rec.char > 0 {
+			char = rec.char
+		}
+		pgExec(t, `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player) VALUES ($1, $2, $3, $4, 'ok', $5)`,
+			camp, char, rec.typ, rec.desc, rec.byPlayer)
+	}
+	pgExec(t, `UPDATE lobbies SET status = 'completed' WHERE id = $1`, camp)
+	code, _, _, page := pgPage(t, fmt.Sprintf("/campaign/%d", camp))
+	if code != 200 {
+		t.Fatalf("the page of a completed campaign: %d", code)
+	}
+	data := appShellData(t, page)
+	var shown *previewCampaign
+	for i, c := range data.Campaigns {
+		if c.ID == camp {
+			shown = &data.Campaigns[i]
+		}
+	}
+	if shown == nil {
+		t.Fatalf("a completed campaign's own page doesn't list it: its header and pin would be another campaign's")
+	}
+	_, _, chapters, _, _ := loadStory(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil), camp)
+	passages := 0
+	for _, ch := range chapters {
+		passages += len(ch.Entries)
+	}
+	if shown.Pages != passages || len(data.Chronicle) != passages {
+		t.Errorf("the Campaigns tab counts %d pages, the Chronicle has %d (sent: %d)", shown.Pages, passages, len(data.Chronicle))
+	}
+	for _, c := range appShellData(t, func() string { _, _, _, p := pgPage(t, "/campaigns"); return p }()).Campaigns {
+		if c.ID == camp {
+			t.Errorf("a completed campaign is listed on a page that doesn't show it")
+		}
+	}
+}

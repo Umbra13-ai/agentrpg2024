@@ -82,27 +82,54 @@ func storySkipTypes() []string {
 // storySpeaker: how a character shows in the story: its class icon and its portrait's address ("" without one).
 type storySpeaker struct{ Icon, Portrait string }
 
+// storyRecordKind: what passage a log record makes ("narration", "monster", "pc"; "" for none), the one rule of which records are the
+// story. storyRecordSQL says the same over the table, for a count of the pages (the Campaigns tab's unread count: code review R65);
+// TestStoryRecordSQLIsTheRule holds them together. A record whose words come out empty for a reader (webText) makes none either.
+func storyRecordKind(typ string, charID int, byPlayer bool, description string) string {
+	switch {
+	case containsStr(storySkipTypes(), typ), typ == actionFightOver:
+		return ""
+	case typ == actionNarration || strings.Contains(strings.ToLower(typ), "narrat"):
+		if strings.TrimSpace(description) == "" {
+			return ""
+		}
+		return "narration"
+	case strings.HasPrefix(typ, "monster_"):
+		return "monster"
+	case charID > 0 && byPlayer:
+		return "pc"
+	}
+	return ""
+}
+
+// storyRecordSQL: storyRecordKind as a condition on the actions row x, with the skipped types as the parameter $<skip>.
+func storyRecordSQL(skip int) string {
+	return fmt.Sprintf(`(x.action_type <> ALL($%d) AND x.action_type <> '%s' AND ((x.action_type ILIKE '%%narrat%%' AND btrim(COALESCE(x.description, '')) <> '')
+		OR x.action_type LIKE 'monster\_%%' OR (COALESCE(x.character_id, 0) > 0 AND COALESCE(x.by_player, x.character_id IS NOT NULL))))`, skip, actionFightOver)
+}
+
 func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPassage {
 	var out []storyPassage
-	skip := storySkipTypes()
 	for _, a := range recs {
-		if containsStr(skip, a.Type) { // not the story, whatever a caller read (the read leaves them out too, for the size)
-			continue
-		}
-		desc, res := webText(a.Description), webText(a.Result)
-		p := storyPassage{ID: fmt.Sprintf("e%d", a.ID), at: a.At, kind: a.Type}
-		switch {
-		case a.Type == actionFightOver:
+		if a.Type == actionFightOver {
 			if n := len(out); n > 0 {
 				out[n-1].endsFor = true
 			}
 			continue
-		case a.Type == actionNarration || strings.Contains(strings.ToLower(a.Type), "narrat"):
+		}
+		kind := storyRecordKind(a.Type, a.CharacterID, a.ByPlayer, a.Description)
+		if kind == "" { // not the story, whatever a caller read (the read leaves the skipped types out too, for the size)
+			continue
+		}
+		desc, res := webText(a.Description), webText(a.Result)
+		p := storyPassage{ID: fmt.Sprintf("e%d", a.ID), at: a.At, kind: a.Type}
+		switch kind {
+		case "narration":
 			if desc == "" {
 				continue
 			}
 			p.Type, p.Text = "gm", desc
-		case strings.HasPrefix(a.Type, "monster_"): // a monster's turn: the GM's, in the monster's name
+		case "monster": // a monster's turn: the GM's, in the monster's name
 			who, said := strings.TrimSpace(strings.TrimSuffix(desc, ":")), ""
 			if i := strings.Index(desc, ":"); i >= 0 {
 				who, said = strings.TrimSpace(desc[:i]), strings.TrimSpace(desc[i+1:])
@@ -113,7 +140,7 @@ func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPa
 			} else {
 				p.Text = res
 			}
-		case a.CharacterID > 0 && a.ByPlayer: // a character in its player's words
+		case "pc": // a character in its player's words
 			sp := speakers[a.CharacterID]
 			p.Type, p.Speaker, p.Icon, p.Portrait = "pc", a.Actor, sp.Icon, sp.Portrait
 			if desc != "" && !strings.HasPrefix(desc, "Action:") {

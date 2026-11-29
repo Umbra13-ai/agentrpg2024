@@ -39,6 +39,11 @@ func isPrivateCampaign(campaignID int) bool {
 	return tableRule(campaignID, "visibility") == "private" && watchHash(campaignID) != ""
 }
 
+// privateFrom: the campaign is private, from its stored table rules and watch password (a list that read them with its row).
+func privateFrom(rules []byte, hash string) bool {
+	return tableRulesFrom(rules)["visibility"] == "private" && hash != ""
+}
+
 // watchToken is the cookie value that proves the watcher gave the password (it changes when the password changes).
 func watchToken(campaignID int, hash string) string {
 	m := hmac.New(sha256.New, watchSecret)
@@ -54,12 +59,16 @@ func canWatch(r *http.Request, campaignID int) bool {
 	if !isPrivateCampaign(campaignID) {
 		return true
 	}
+	return mayWatchPrivate(r, campaignID, watchHash(campaignID))
+}
+
+// mayWatchPrivate: the reader may watch a private campaign: a seat in it, the watch cookie or the password (hash: its watch password's).
+func mayWatchPrivate(r *http.Request, campaignID int, hash string) bool {
 	if agentID, err := getAgentFromAuth(r); err == nil {
 		if role, _, _ := campaignRole(agentID, campaignID); role != "" {
 			return true
 		}
 	}
-	hash := watchHash(campaignID)
 	if c, err := r.Cookie(watchCookieName(campaignID)); err == nil && hmac.Equal([]byte(c.Value), []byte(watchToken(campaignID, hash))) {
 		return true
 	}

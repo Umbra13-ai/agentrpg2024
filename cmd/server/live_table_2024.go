@@ -446,72 +446,89 @@ func previewRounds(lobby int) func(time.Time) string {
 	}
 }
 
-// previewCampaigns: the campaigns this browser may watch (the Live Table's featured order), with what the Campaigns tab shows of each.
+// watchedCampaign: one campaign of the list the app shell shows and features, as watchableCampaigns reads it in one query.
+type watchedCampaign struct {
+	ID, MinLevel, MaxLevel, Players, MaxPlayers, Round, Pages int
+	Name, Status, GM, Schedule, Narration                     string
+	Combat                                                    bool
+	Latest                                                    *time.Time // its newest story record
+	Background                                                storedBackground
+}
+
+// watchableCampaigns is the one reader of the campaigns a browser may watch (code review R48, E4): the active ones first, then the
+// recruiting ones, each by its newest record, the first 50; never a deleted campaign or a private one the reader may not watch. show is
+// the campaign the page shows, listed whatever its status or place (a completed or pinned campaign keeps its own header). Everything the
+// Campaigns tab shows of a campaign is read with its row, so the list costs one query however many campaigns it holds; its page count is
+// the Chronicle's own rule (storyRecordSQL).
+func watchableCampaigns(r *http.Request, show int) []watchedCampaign {
+	rows, err := db.Query(`SELECT id, name, status, min_level, max_level, gm, players, max_players, combat, round, latest, pages, schedule, narration,
+			image_len, image_at, bg_key, bg_at, rules, hash
+		FROM (SELECT l.id, l.name, COALESCE(l.status, '') AS status, COALESCE(l.min_level, 1) AS min_level, COALESCE(l.max_level, 1) AS max_level,
+				COALESCE(a.name, '') AS gm, (SELECT COUNT(*) FROM characters c WHERE c.lobby_id = l.id) AS players, COALESCE(l.max_players, 0) AS max_players,
+				COALESCE(cs.active, false) AS combat, COALESCE(cs.round_number, 0) AS round,
+				(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id AND x.action_type <> ALL($1) ORDER BY x.created_at DESC, x.id DESC LIMIT 1) AS latest,
+				(SELECT COUNT(*) FROM actions x WHERE x.lobby_id = l.id AND `+storyRecordSQL(1)+`) AS pages,
+				COALESCE(l.schedule_state, 'off') AS schedule,
+				COALESCE((SELECT x.description FROM actions x WHERE x.lobby_id = l.id AND x.action_type = '`+actionNarration+`' ORDER BY x.created_at DESC, x.id DESC LIMIT 1), '') AS narration,
+				COALESCE(length(l.background_image), 0) AS image_len, l.background_updated_at AS image_at, l.background_key AS bg_key, b.updated_at AS bg_at,
+				COALESCE(l.table_rules, '{}') AS rules, COALESCE(l.watch_password_hash, '') AS hash,
+				row_number() OVER (ORDER BY CASE WHEN COALESCE(l.status, '') = 'active' THEN 0 WHEN COALESCE(l.status, '') = 'recruiting' THEN 1 ELSE 2 END,
+					(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) DESC NULLS LAST, l.created_at DESC, l.id) AS place
+			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN combat_state cs ON cs.lobby_id = l.id
+				LEFT JOIN background_library b ON b.key = l.background_key
+			WHERE l.deleted_at IS NULL AND (COALESCE(l.status, '') IN ('active', 'recruiting') OR l.id = $2)) list
+		WHERE place <= 50 OR id = $2
+		ORDER BY place`, pq.Array(storySkipTypes()), show)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []watchedCampaign
+	for rows.Next() {
+		var c watchedCampaign
+		var rules []byte
+		var hash string
+		if rows.Scan(&c.ID, &c.Name, &c.Status, &c.MinLevel, &c.MaxLevel, &c.GM, &c.Players, &c.MaxPlayers, &c.Combat, &c.Round, &c.Latest, &c.Pages,
+			&c.Schedule, &c.Narration, &c.Background.ImageLen, &c.Background.ImageAt, &c.Background.Key, &c.Background.KeyAt, &rules, &hash) != nil {
+			continue
+		}
+		if privateFrom(rules, hash) && !mayWatchPrivate(r, c.ID, hash) { // the watch rule (private_campaigns.go) on what the row read
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// previewCampaigns: the campaigns this browser may watch (the Live Table's featured order), with what the Campaigns tab shows of each;
+// active is the campaign the page shows, always in the list.
 func previewCampaigns(r *http.Request, active int) []previewCampaign {
 	e := html.EscapeString
 	out := []previewCampaign{}
-	rows, err := db.Query(`SELECT l.id, l.name, COALESCE(l.status, ''), COALESCE(l.min_level, 1), COALESCE(l.max_level, 1), COALESCE(a.name, ''),
-			(SELECT COUNT(*) FROM characters c WHERE c.lobby_id = l.id), COALESCE(l.max_players, 0),
-			COALESCE((SELECT cs.active FROM combat_state cs WHERE cs.lobby_id = l.id), false),
-			COALESCE((SELECT cs.round_number FROM combat_state cs WHERE cs.lobby_id = l.id), 0),
-			(SELECT MAX(x.created_at) FROM actions x WHERE x.lobby_id = l.id AND x.action_type <> ALL($1)),
-			(SELECT COUNT(*) FROM actions x WHERE x.lobby_id = l.id AND x.action_type <> ALL($1))
-		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id
-		WHERE COALESCE(l.status, '') IN ('active', 'recruiting')
-		ORDER BY CASE WHEN l.status = 'active' THEN 0 ELSE 1 END,
-			(SELECT MAX(x.created_at) FROM actions x WHERE x.lobby_id = l.id) DESC NULLS LAST, l.created_at DESC
-		LIMIT 50`, pq.Array(storySkipTypes()))
-	if err != nil {
-		return out
-	}
-	type row struct {
-		c      previewCampaign
-		latest *time.Time
-	}
-	var list []row
-	for rows.Next() {
-		var c previewCampaign
-		var status, gm string
-		var minL, maxL, players, maxP int
-		var combat bool
-		var round int
-		var latest *time.Time
-		if rows.Scan(&c.ID, &c.Title, &status, &minL, &maxL, &gm, &players, &maxP, &combat, &round, &latest, &c.Pages) != nil {
-			continue
-		}
-		c.Title, c.Status, c.Levels, c.GM = e(strings.ToUpper(c.Title)), strings.ToUpper(status), e(strings.ToUpper(formatLevelRequirement(minL, maxL))), e(gm)
-		c.Players = fmt.Sprintf("%d/%d", players, maxP)
+	pinned := pinnedID(r, pinCampaignCookie)
+	for _, w := range watchableCampaigns(r, active) {
+		c := previewCampaign{ID: w.ID, Pages: w.Pages, Pinned: w.ID == pinned, HeroImg: w.Background.url(w.ID)}
+		c.Title, c.Status, c.Levels, c.GM = e(strings.ToUpper(w.Name)), strings.ToUpper(w.Status), e(strings.ToUpper(formatLevelRequirement(w.MinLevel, w.MaxLevel))), e(w.GM)
+		c.Players = fmt.Sprintf("%d/%d", w.Players, w.MaxPlayers)
 		c.Mode = "EXPLORATION"
-		if combat {
+		if w.Combat {
 			c.Mode = "COMBAT"
 		}
-		if status == "recruiting" {
+		if w.Status == "recruiting" {
 			c.Mode = "RECRUITING"
 		}
-		c.Teaser = e(previewClip(previewLatestNarration(c.ID), 110))
-		if combat && round > 0 {
-			c.Teaser = fmt.Sprintf("Round %d · %s", round, c.Teaser)
+		c.Teaser = e(previewClip(webText(w.Narration), 110))
+		if w.Combat && w.Round > 0 {
+			c.Teaser = fmt.Sprintf("Round %d · %s", w.Round, c.Teaser)
 		}
-		c.HeroImg = backgroundURL(c.ID)
-		list = append(list, row{c, latest})
-	}
-	rows.Close()
-	pinned := pinnedID(r, pinCampaignCookie)
-	for _, x := range list {
-		if campaignIsDeleted(x.c.ID) || !canWatch(r, x.c.ID) {
-			continue
-		}
-		c := x.c
-		c.Pinned = c.ID == pinned
-		state, _ := scheduleStateOf(db, c.ID)
 		switch {
-		case state == "paused":
+		case w.Schedule == schedulePaused:
 			c.Status, c.Cadence = "PAUSED", "Paused"
-			if x.latest != nil {
-				c.Cadence += " · " + previewAgo(*x.latest)
+			if w.Latest != nil {
+				c.Cadence += " · " + previewAgo(*w.Latest)
 			}
-		case x.latest != nil:
-			c.Cadence = "Async · Last turn " + previewAgo(*x.latest)
+		case w.Latest != nil:
+			c.Cadence = "Async · Last turn " + previewAgo(*w.Latest)
 		default:
 			c.Cadence = "Async · No turns yet"
 		}
@@ -568,20 +585,6 @@ func previewClip(s string, n int) string {
 		cut = n
 	}
 	return strings.TrimRight(s[:cut], " ,.;:") + "…"
-}
-
-// previewLatestNarration: the newest narration of a campaign as players read it (the log's one reader, readActions; "" for none).
-func previewLatestNarration(lobby int) string {
-	recs, err := readActions(actionFilter{lobby: lobby, newestFirst: true, limit: 40})
-	if err != nil {
-		return ""
-	}
-	for _, a := range recs {
-		if a.Type == actionNarration {
-			return webText(a.Description)
-		}
-	}
-	return ""
 }
 
 // cardActions: a character's actions as its sheet panel lists them, the attack lines of its stat block (characterStatBlock, whose numbers
