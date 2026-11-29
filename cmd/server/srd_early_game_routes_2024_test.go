@@ -379,8 +379,11 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 							break
 						}
 					}
-					// stored, or the rule's own answer that it does nothing to this target ("isn't a Beast, so Animal Friendship has no effect")
-					stored := run.hpLost > 0 || run.conds > 0 || run.fx > 0 || run.selfChanged || run.itemChanged || run.died || strings.Contains(run.result, "has no effect")
+					// stored, or the rule's own answer that it does nothing to this target ("isn't a Beast, so Animal Friendship has no effect";
+					// a Parry whose +2 AC never turned a hit into a miss in every retry: against the test's AC 1 only a very low roll can, and
+					// the reply shows its arithmetic, "Parry: +2 AC; ... (14 against AC 1 + 2 = 3) still hits")
+					stored := run.hpLost > 0 || run.conds > 0 || run.fx > 0 || run.selfChanged || run.itemChanged || run.died || strings.Contains(run.result, "has no effect") ||
+						(g.kind == "reaction" && (strings.Contains(run.result, "still hits") || strings.Contains(run.result, "still a hit")))
 					flagged := strings.Contains(run.result, "GM")
 					switch {
 					case run.code != 200 && !(swallow != nil && sizeOrder[strings.ToLower(heroSize)] > sizeOrder[swallow.maxSize] && strings.Contains(run.result, "swallows only a target of")):
