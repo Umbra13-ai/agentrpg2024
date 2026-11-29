@@ -128,8 +128,12 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 			}
 			flag := fmt.Sprintf("%d:%d", campaignID, 0)
 			opportunityInReach.Store(flag, true) // the attack happens just before the character leaves its reach
-			text, _, ok := resolveMonsterAttack(r, campaignID, key, action, fmt.Sprint(req.TargetID), true)
+			text, info, ok := resolveMonsterAttack(r, campaignID, key, action, fmt.Sprint(req.TargetID), true)
 			opportunityInReach.Delete(flag)
+			if refused, _ := info["refused"].(bool); ok && refused { // stopped before the roll (R5): nothing recorded
+				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "opportunity_attack_refused", "message": text + " Nothing was recorded."})
+				return
+			}
 			if !ok {
 				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "unknown_monster", "message": fmt.Sprintf("No stat block %q was found.", key)})
 				return

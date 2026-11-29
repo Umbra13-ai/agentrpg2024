@@ -182,8 +182,10 @@ func resolveMonsterReaction(r *http.Request, lobbyID, id int, meta *monsterMeta,
 		out = name + " uses " + base + "." + undoIfMiss(n, base)
 		missed := strings.Contains(out, "now a miss")
 		if m := reactRiposte.FindStringSubmatch(entry.Text); m != nil && missed && apply {
-			if t, _, ok := resolveMonsterAttack(r, lobbyID, name, m[1], charName, true); ok {
+			if t, ran := followUpAttack(r, lobbyID, name, m[1], charName, true); ran { // the Parry ran; a riposte that can't is told
 				out += " " + t
+			} else if t != "" {
+				out += " The riposte isn't made: " + t
 			}
 		}
 		if strings.Contains(low, "teleports") {

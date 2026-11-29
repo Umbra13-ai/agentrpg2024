@@ -436,6 +436,10 @@ func multiattackUseActions(actions []monsterActionRow) []monsterActionRow {
 // listed use. The counts are validated before anything is rolled (resolveMonsterAttack); the problem text here is a
 // backstop for a call path that skipped the validation.
 func multiattackUses(r *http.Request, campaignID, attackerID int, attackerName, action string, actions []monsterActionRow, target string, apply bool) string {
+	if rec := execIn(r); rec != nil { // the attacks before it ran: a use that stops leaves the request's record as it was (R5)
+		was := rec.targetBlocked
+		defer func() { rec.targetBlocked = was }()
+	}
 	if !strings.EqualFold(stripUsage(action), "Multiattack") || attackerID == 0 {
 		return ""
 	}
@@ -542,6 +546,32 @@ func characterByNameOrID(campaignID int, who string) (id int, name string, ac in
 // so a boss's Multiattack reported 85 damage and the character's Hit Points didn't move, while a Legendary Action dealt its damage).
 func damageApplies(p *bool) bool { return p == nil || *p }
 
+// stopAttack is resolveMonsterAttack's answer when it stopped before anything was rolled or spent (a refusal, a target it can't
+// attack, out of range): the request's record says so (blockedBeforeRoll), so every caller answers it as a refusal and a Bonus Action,
+// a Recharge or a day use it reserved is given back (code review R5: these came back as results, and narrate posted them).
+func stopAttack(r *http.Request, why string, info map[string]interface{}) (string, map[string]interface{}, bool) {
+	blockedBeforeRoll(r)
+	if info == nil {
+		info = map[string]interface{}{}
+	}
+	info["refused"] = true
+	return why, info, true
+}
+
+// followUpAttack is an attack made after something of the same request already ran (a riposte after its Parry, an option after the
+// Multiattack it replaces part of): its stop before the roll leaves the request's record as it was, since the request did run (R5).
+// ran is false for a stop or an attack that isn't the stat block's.
+func followUpAttack(r *http.Request, campaignID int, monster, action, target string, apply bool) (text string, ran bool) {
+	rec := execIn(r)
+	was := rec != nil && rec.targetBlocked
+	text, info, ok := resolveMonsterAttack(r, campaignID, monster, action, target, apply)
+	stopped, _ := info["refused"].(bool)
+	if rec != nil {
+		rec.targetBlocked = was
+	}
+	return text, ok && !stopped
+}
+
 func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, target string, apply bool) (string, map[string]interface{}, bool) {
 	chargeSaidNote := ""
 	ids := monsterIDsByKeyOrName(campaignID, monster) // "#-3" names one monster by its combat id (monsterIDsByKeyOrName)
@@ -584,7 +614,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 							dplan, _, dproblem := multiattackDeclaredPlan(spec, actions, declared)
 							if dproblem != "" {
 								refusal := refusalAudiences("The Multiattack could not be resolved. Nothing was rolled.", dproblem)
-								return refusal, map[string]interface{}{"refused": true, "reason": dproblem}, true
+								return stopAttack(r, refusal, map[string]interface{}{"refused": true, "reason": dproblem})
 							}
 							plan, problem = dplan, ""
 						}
@@ -593,7 +623,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 						// a plan/cap problem is a server limit or an adjudication detail: the GM reads the
 						// full reason, the shared log the player-safe refusal (docs/skill.md)
 						refusal := refusalAudiences("The Multiattack could not be resolved. Nothing was rolled.", problem)
-						return refusal, map[string]interface{}{"refused": true, "reason": problem}, true
+						return stopAttack(r, refusal, map[string]interface{}{"refused": true, "reason": problem})
 					}
 					chosen = withoutReplaced(campaignID, plan) // less what a replacement option takes (monster_replace_2024.go)
 				} else {
@@ -613,7 +643,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		for _, a := range multiattackUseActions(actions) {
 			if _, problem := multiattackUseCount(multi, strings.ToLower(stripUsage(a.Name))); problem != "" {
 				why := "The Multiattack is refused before anything is rolled: " + problem
-				return why, map[string]interface{}{"refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 			}
 		}
 	}
@@ -623,7 +653,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		_, meta, _ := monsterCombatant(campaignID, attackerID)
 		for _, a := range chosen {
 			if why := formRefusal(campaignID, attackerID, meta, a.Name); why != "" {
-				return why, map[string]interface{}{"refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 			}
 		}
 	}
@@ -631,7 +661,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	for i, a := range chosen {
 		prepared, problem := prepareMonsterAttack(a, monsterUseIn(r))
 		if problem != "" {
-			return problem, map[string]interface{}{"refused": true, "reason": problem}, true
+			return stopAttack(r, problem, map[string]interface{}{"refused": true, "reason": problem})
 		}
 		chosen[i] = prepared
 	}
@@ -641,7 +671,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	if attackerID != 0 {
 		for _, a := range chosen {
 			if why := monsterAttackLockout(campaignID, attackerID, actions, stripUsage(a.Name)); why != "" {
-				return why, map[string]interface{}{"refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 			}
 		}
 	}
@@ -655,11 +685,11 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			if apply {
 				if !reserveDayUse(campaignID, attackerID, dayKey, dayLimit) { // checked and reserved in one step (two requests cannot both take the last use)
 					why := dayUseRefusal(loadMonsterState(campaignID, attackerID), attackerName, srdMonsterEntry{Name: chosen[0].Name}, "", dayKey, dayLimit)
-					return why, map[string]interface{}{"refused": true, "reason": why}, true
+					return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 				}
 				dayReserved = true
 			} else if why := dayUseRefusal(loadMonsterState(campaignID, attackerID), attackerName, srdMonsterEntry{Name: chosen[0].Name}, "", dayKey, dayLimit); why != "" {
-				return why, map[string]interface{}{"refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 			}
 		}
 	}
@@ -681,7 +711,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	}
 	if found {
 		if why := etherealBlock(campaignID, tid); why != "" { // Plate Armor of Etherealness
-			return why, map[string]interface{}{"attacks": 0, "ethereal": true}, true
+			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "ethereal": true})
 		}
 	}
 	if key == "avatar-of-death" && attackerID != 0 { // the Mysterious Deck's Avatar of Death (legendary_items_2024.go)
@@ -693,7 +723,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		}
 		plan, why := avatarAttacks(campaignID, attackerID, tid, scythe)
 		if why != "" {
-			return why, map[string]interface{}{"attacks": 0, "avatar_targets_only_its_summoner": true}, true
+			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "avatar_targets_only_its_summoner": true})
 		}
 		if strings.EqualFold(stripUsage(action), "Multiattack") {
 			chosen = plan
@@ -710,25 +740,25 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		attackerConds = dropInvisible(attackerConds) // See Invisibility, True Seeing, Blindsight: an Invisible monster gains nothing
 	}
 	if game.IsIncapacitated(attackerConds) {
-		return attackerName + " is incapacitated (stunned, paralyzed, unconscious or the like) and can't attack.", map[string]interface{}{"attacks": 0, "incapacitated": true}, true
+		return stopAttack(r, attackerName+" is incapacitated (stunned, paralyzed, unconscious or the like) and can't attack.", map[string]interface{}{"attacks": 0, "incapacitated": true})
 	}
 	if attackerID != 0 {
 		if why := commandBlock(campaignID, attackerID, attackerName); why != "" {
-			return why, map[string]interface{}{"attacks": 0, "commanded": true}, true
+			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "commanded": true})
 		}
 	}
 	// "While attached to a target, it can attack only the target": refused here, at the one attack entry,
 	// before a use is reserved or anything is rolled; the roll itself grants the Advantage (attack_2024.go).
 	if found && attackerID != 0 {
 		if why := attachOnlyTargetRefusal(campaignID, attackerID, tid); why != "" {
-			return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
+			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 		}
 	}
 	other, otherFound := campaignCreature(campaignID, target) // a creature of the campaign that is no character: a monster ("-1", "#-1", "Goblin 2") or a companion
 	if !found && attackerID != 0 {
 		if mid := other.ID; otherFound && other.Kind == creatureMonster && mid != attackerID { // another monster or NPC of the fight (monster_vs_monster.go)
 			if why := attachOnlyTargetRefusal(campaignID, attackerID, mid); why != "" {
-				return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 			}
 			text, info := monsterAttacksMonster(r, campaignID, attackerID, attackerName, attackerConds, chosen, actions, mid, apply)
 			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
@@ -739,7 +769,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		}
 		if c, ok := companionByNameOrID(campaignID, strconv.Itoa(other.ID)); otherFound && other.Kind == creatureCompanion && ok { // a familiar, steed, summon or pet (companions_more_2024.go)
 			if why := attachOnlyTargetRefusal(campaignID, attackerID, c.CombatID); why != "" {
-				return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
+				return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 			}
 			text, info := monsterAttacksCompanion(campaignID, attackerID, attackerName, chosen, c, apply)
 			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
@@ -748,8 +778,8 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	}
 	if found && attackerID != 0 {
 		if sees, onMap := monsterSeesTarget(campaignID, attackerID, tid); onMap && !sees {
-			return fmt.Sprintf("%s has Total Cover from %s (a wall or closed door is in the way): it can't be targeted. Move the monster first.", tname, attackerName),
-				map[string]interface{}{"attacks": 0, "total_cover": true}, true
+			return stopAttack(r, fmt.Sprintf("%s has Total Cover from %s (a wall or closed door is in the way): it can't be targeted. Move the monster first.", tname, attackerName),
+				map[string]interface{}{"attacks": 0, "total_cover": true})
 		}
 	}
 	var slowNote string
@@ -764,6 +794,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	var lines []string
 	totalDamage := 0
 	hits := 0
+	rangeRefused := 0 // attacks refused for range before any roll: when every one is, nothing ran (R5)
 	for _, a := range chosen {
 		isMelee := meleeRe.MatchString(a.Desc) && !rangedOnlyRe.MatchString(a.Desc)
 		if isMelee && found {
@@ -776,6 +807,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			var refusal string
 			if withinFive, longRange, refusal = monsterAttackRange(campaignID, attackerID, tid, a.Desc, a.Name, tname, isMelee); refusal != "" {
 				lines = append(lines, refusal)
+				rangeRefused++
 				continue
 			}
 		}
@@ -965,6 +997,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			}
 		}
 		lines = append(lines, line)
+	}
+	if len(chosen) > 0 && rangeRefused == len(chosen) { // every attack was out of range: nothing was rolled (R5)
+		return stopAttack(r, strings.Join(lines, "; "), map[string]interface{}{"attacks": 0, "refused": true, "reason": "out_of_range"})
 	}
 	text := attackerName + " attacks"
 	if found {

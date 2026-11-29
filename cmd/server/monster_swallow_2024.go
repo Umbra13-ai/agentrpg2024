@@ -96,7 +96,7 @@ func resolveMonsterSwallow(r *http.Request, lobbyID, monsterID int, entryName, t
 	}
 	name := creatureName(lobbyID, monsterID)
 	if len(targets) != 1 {
-		return []string{fmt.Sprintf("%s: name the one target %s is grappling (target). Nothing was rolled.", entryName, name)}, true
+		return blockedBeforeRoll(r, fmt.Sprintf("%s: name the one target %s is grappling (target). Nothing was rolled.", entryName, name)), true
 	}
 	tid := targets[0]
 	tname := creatureName(lobbyID, tid)

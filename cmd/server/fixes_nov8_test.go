@@ -221,7 +221,10 @@ func TestPostgresMultiattackInvalidCountRefusesPlan(t *testing.T) {
 	if err := db.QueryRow(`SELECT hp FROM characters WHERE id=$1`, f.char).Scan(&hpBefore); err != nil {
 		t.Fatal(err)
 	}
-	j := narrateMultiattack(t, f, attacker, fmt.Sprintf("%d", f.char))
+	code, j := pgCall(t, "POST", "/api/gm/narrate", f.gm, map[string]interface{}{"campaign_id": f.camp, "narration": "An invented sequence.", "monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", attacker), "action": "Multiattack", "target": fmt.Sprintf("%d", f.char)}})
+	if code != 409 || j["narration_recorded"] != false { // a refusal, nothing posted (R5)
+		t.Fatalf("the refused plan: %d %v", code, j)
+	}
 	result := fmt.Sprint(j["monster_action_result"])
 	atk, _ := j["monster_attack"].(map[string]interface{})
 	if atk["refused"] != true {

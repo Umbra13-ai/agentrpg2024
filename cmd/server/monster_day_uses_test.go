@@ -469,7 +469,7 @@ func TestPostgresLegendaryDayUses(t *testing.T) {
 	if loadDayUses(camp, id)["action:gnaw"] != 1 {
 		t.Fatalf("the called limited attack was not counted: %v", loadDayUses(camp, id))
 	}
-	if _, res := take("Lunge", "1:2"); !strings.Contains(res, "Nothing was rolled") {
+	if code, res := take("Lunge", "1:2"); !strings.HasPrefix(code, "target_ineligible") || !strings.Contains(code, "Nothing was rolled") { // a refusal, never a result (R5)
 		t.Fatalf("the second Lunge made the 1/Day attack again: %s", res)
 	}
 	// a limited action a Legendary Action calls ("uses Howl"): the first Cry resolves it, the second is refused by the shared effect entry

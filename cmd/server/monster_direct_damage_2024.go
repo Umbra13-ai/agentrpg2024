@@ -71,10 +71,10 @@ func resolveMonsterDirectDamage(r *http.Request, lobby, monsterID int, name, ent
 	}
 	dice, dtype := normDice(m[2]), strings.ToLower(m[3])
 	if !validStatBlockDamage(dice, dtype, nil) {
-		return []string{"Unsupported damage expression. Nothing was rolled. [GM: resolve the damage as the stat block specifies.]"}, true
+		return blockedBeforeRoll(r, "Unsupported damage expression. Nothing was rolled. [GM: resolve the damage as the stat block specifies.]"), true
 	}
 	if len(targets) == 0 || (strings.EqualFold(m[1], "the") && len(targets) != 1) {
-		return []string{"Name the target or targets as specified in the action. Nothing was rolled."}, true
+		return blockedBeforeRoll(r, "Name the target or targets as specified in the action. Nothing was rolled."), true
 	}
 	amount := rollStatBlockDamage(dice, nil, false)
 	lines := []string{fmt.Sprintf("%s uses %s.", name, entry)}

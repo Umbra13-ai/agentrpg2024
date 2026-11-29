@@ -1812,6 +1812,9 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 				markExecuted(r)
 			}
 		}
+		if len(targets) == 0 && mfxAttackRe.MatchString(text) { // an entry that moves and attacks: the target first, so a stop grants no move (R5)
+			return blockedBeforeRoll(r, fmt.Sprintf("%s: name the target of its attack (target). Nothing was rolled or moved.", entryName))
+		}
 		if note := grantSpecialMove(lobbyID, monsterID, entryName, text, apply); note != "" { // the entry's own move (creature_movement_2024.go)
 			notes = append(notes, note)
 		}
@@ -1866,8 +1869,8 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 		if m[2] != "" && use != "" && strings.EqualFold(strings.TrimSpace(use), m[2]) {
 			atk = m[2]
 		}
-		if len(targets) == 0 {
-			return append([]string{fmt.Sprintf("%s: name the target of the %s attack (target).", entryName, atk)}, notes...)
+		if len(targets) == 0 { // nothing ran: a refusal (R5)
+			return blockedBeforeRoll(r, append([]string{fmt.Sprintf("%s: name the target of the %s attack (target). Nothing was rolled.", entryName, atk)}, notes...)...)
 		}
 		txt, _, ok := resolveMonsterAttack(withMonsterUse(r, use), lobbyID, fmt.Sprintf("#%d", monsterID), atk, strconv.Itoa(targets[0]), apply)
 		if !ok {
@@ -2033,8 +2036,8 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 		for _, a := range append(append([]srdMonsterEntry{}, meta.Actions...), meta.BonusActions...) {
 			if strings.EqualFold(stripUsage(a.Name), strings.TrimSpace(m[1])) {
 				if isAttackEntry(a.Text) {
-					if len(targets) == 0 {
-						return append([]string{fmt.Sprintf("%s: name the target of %s (target).", entryName, a.Name)}, notes...)
+					if len(targets) == 0 { // nothing ran: a refusal (R5)
+						return blockedBeforeRoll(r, append([]string{fmt.Sprintf("%s: name the target of %s (target). Nothing was rolled.", entryName, a.Name)}, notes...)...)
 					}
 					txt, _, ok := resolveMonsterAttack(withMonsterUse(r, use), lobbyID, fmt.Sprintf("#%d", monsterID), a.Name, strconv.Itoa(targets[0]), apply)
 					if ok {

@@ -261,8 +261,8 @@ func resolveMultiattackReplacement(r *http.Request, lobbyID, id int, meta *monst
 	}
 	lines := []string{text, fmt.Sprintf("In place of %s: %s.", replacedWords(rule), o.Name)}
 	if isAttackEntry(entry.Text) {
-		t, _, ok := resolveMonsterAttack(r, lobbyID, monster, entry.Name, target, apply)
-		if !ok {
+		t, ran := followUpAttack(r, lobbyID, monster, entry.Name, target, apply) // the other attacks ran; this one's stop is told
+		if !ran && t == "" {
 			t = fmt.Sprintf("%s makes one %s attack (the GM rolls it).", creatureName(lobbyID, id), stripUsage(entry.Name))
 		}
 		lines = append(lines, t)

@@ -1378,6 +1378,9 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 		if why != "" {
 			return "", true, why
 		}
+		if handled && rec.targetBlocked { // the reaction's attack or effect stopped before anything ran (R5): a refusal
+			return "", true, text
+		}
 		if handled && apply && recharge {
 			s = loadMonsterState(lobbyID, id)
 			s.RechargeSpent = append(s.RechargeSpent, base)
@@ -1400,9 +1403,12 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 			return "", true, problem
 		}
 
-		if apply && recharge {
-			s.RechargeSpent = append(s.RechargeSpent, base)
-			saveMonsterState(lobbyID, id, s)
+		if apply && recharge { // spent once the attack code has run it: an attack stopped before its roll keeps it (R5; the narrate route runs pending)
+			rec.pending = func() {
+				st := loadMonsterState(lobbyID, id)
+				st.RechargeSpent = append(st.RechargeSpent, base)
+				saveMonsterState(lobbyID, id, st)
+			}
 		}
 		return "", false, "" // the attack code resolves it
 	}
@@ -1414,10 +1420,8 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 	if kind == "reaction" && apply {
 		monsterReactionRound.Store(fmt.Sprintf("%d:%d", lobbyID, id), currentRound(lobbyID))
 	}
-	if joined := strings.Join(lines, " "); !strings.Contains(joined, "Nothing was rolled") { // a refusal does not use it up
-		if note := spendDay(rec.usedSince(0)); note != "" {
-			lines = append(lines, note)
-		}
+	if note := spendDay(rec.usedSince(0)); note != "" { // a stop before anything ran returned above; a hand-off to the GM is a use (I-WL-2, R5)
+		lines = append(lines, note)
 	}
 	s = loadMonsterState(lobbyID, id)
 	if apply && (recharge || once) {

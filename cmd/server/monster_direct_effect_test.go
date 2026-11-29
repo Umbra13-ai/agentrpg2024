@@ -108,8 +108,8 @@ func TestPostgresMonsterEmbeddedDamageNeedsGMAdjudication(t *testing.T) {
 		t.Fatalf("missing handoff: %d %v", code, j)
 	}
 	key, _ := monsterDayUse(effect, "")
-	if monsterHPNow(f.camp, target) != before || loadDayUses(f.camp, f.caster)[key] != 0 {
-		t.Fatal("unresolved trigger dealt damage or used a charge")
+	if monsterHPNow(f.camp, target) != before || loadDayUses(f.camp, f.caster)[key] != 1 { // a hand-off to the GM is the GM using it (owner, Nov 23, I-WL-2)
+		t.Fatal("unresolved trigger dealt damage, or its hand-off to the GM was not counted as the day's use")
 	}
 	code, j = pgCall(t, "GET", fmt.Sprintf("/api/gm/notices?campaign_id=%d", f.camp), f.gm, nil)
 	if code != 200 || !strings.Contains(fmt.Sprint(j), effect.Name) {

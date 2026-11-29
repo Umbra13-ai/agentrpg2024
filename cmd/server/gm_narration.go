@@ -1610,6 +1610,13 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			result = text // a saving throw effect, a spell or another action of the stat block (monster_effects_2024.go)
 			response["monster_effect"] = true
 		} else if text, info, ok := resolveMonsterAttack(withMonsterUse(withAllySaid(r, req.MonsterAction.AllyAdjacent), req.MonsterAction.Use), campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, req.MonsterAction.Target, damageApplies(req.MonsterAction.ApplyDamage)); ok {
+			if rec.targetBlocked { // stopped before anything was rolled (R5): a refusal, nothing posted, the Bonus Action back, the Recharge kept
+				refused(http.StatusConflict, "monster_action_refused", text, map[string]interface{}{"monster_attack": info})
+				return
+			}
+			if rec.pending != nil && damageApplies(req.MonsterAction.ApplyDamage) {
+				rec.pending() // what the entry spends once its attack ran (a Recharge: monster_features_2024.go)
+			}
 			// the stat block's own attack bonus and damage, against the target's Armor Class
 			result = text
 			response["monster_attack"] = info
