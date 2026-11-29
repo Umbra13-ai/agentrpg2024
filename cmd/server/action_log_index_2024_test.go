@@ -11,8 +11,8 @@ import (
 func TestPostgresActionLogIsIndexed(t *testing.T) {
 	testPostgres(t)
 	for name, cols := range map[string]string{
-		"actions_lobby_created":     "(lobby_id, created_at)",
-		"actions_character_created": "(character_id, created_at)",
+		"actions_lobby_time_id":     "(lobby_id, created_at, id) INCLUDE (action_type)",
+		"actions_character_time_id": "(character_id, created_at, id) INCLUDE (action_type)",
 	} {
 		var def string
 		if err := db.QueryRow(`SELECT indexdef FROM pg_indexes WHERE tablename = 'actions' AND indexname = $1`, name).Scan(&def); err != nil {
