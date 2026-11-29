@@ -119,10 +119,12 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 	if !f.withPolls {
 		q += " AND NOT (COALESCE(a.action_type, '') = 'poll' AND COALESCE(a.description, '') = 'Checked game status')"
 	}
+	// no NULLS clause, so the (campaign | character, created_at, id) indexes give the order without a sort (database review D4); a
+	// record's time is never NULL (the schema backfills the old ones and every write takes the column's default)
 	if f.newestFirst {
-		q += " ORDER BY a.created_at DESC NULLS LAST, a.id DESC"
+		q += " ORDER BY a.created_at DESC, a.id DESC"
 	} else {
-		q += " ORDER BY a.created_at ASC NULLS FIRST, a.id ASC"
+		q += " ORDER BY a.created_at ASC, a.id ASC"
 	}
 	if f.limit <= 0 {
 		f.limit = 100
