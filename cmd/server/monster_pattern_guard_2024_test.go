@@ -19,6 +19,7 @@ import (
 
 // notMonsterText: patterns of those files that read the server's own stored rows or request fields, not stat-block text.
 var notMonsterText = map[string]string{
+	"monsterSlugRe":           "folds a stat block's name into its slug (the characters that are not letters or digits), never its text",
 	"attachOwnedFromRowRe":    "reads the attach owner's own stored row (\"owns: ... @ ...\")",
 	"spellAreaWordRe":         "reads a spell's description (an area its effect fills), never a stat block",
 	"speedZeroWordsRe":        "reads a mechanic's covers in the GM's request (a Speed of 0 the flag must apply), never a stat block",
