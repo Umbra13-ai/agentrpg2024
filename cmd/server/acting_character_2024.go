@@ -18,6 +18,9 @@ func actingCharacter(q rowQuerier, r *http.Request, agentID, bodyChar, bodyCampa
 	err = q.QueryRow(`SELECT c.id, c.lobby_id FROM characters c JOIN lobbies l ON c.lobby_id = l.id
 		WHERE c.agent_id = $1 AND l.status = 'active' AND ($2 = 0 OR c.id = $2) AND ($3 = 0 OR c.lobby_id = $3)
 		ORDER BY l.id DESC, c.id DESC LIMIT 1`, agentID, char, camp).Scan(&id, &lobby)
+	if err == nil {
+		noteRequestFor(r, lobby, id) // the request's log row carries them (auth_and_logging.go)
+	}
 	if errors.Is(err, sql.ErrNoRows) { // seated in a campaign that hasn't started: the answer says so (playtest I-ROWAN-1)
 		var w waitingToStart
 		if q.QueryRow(`SELECT c.id, c.name, l.id, l.name FROM characters c JOIN lobbies l ON c.lobby_id = l.id

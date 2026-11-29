@@ -2,12 +2,14 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"regexp"
 	"strconv"
 	"testing"
+	"time"
 )
 
 // pgCost sends one request through the whole server and returns its status and what its Server-Timing counts: the database calls that
@@ -97,5 +99,50 @@ func TestSRDStatBlocksAreHandedOutAsCopies(t *testing.T) {
 	}
 	if fresh := srdMonsters2024(); fresh[0].Name == "changed" || (len(fresh[0].Traits) > 0 && fresh[0].Traits[0].Text == "changed") {
 		t.Errorf("a change to one list reached the next")
+	}
+}
+
+// D7, E12: a my-turn writes one request-log row, carrying its campaign and character (lastCheckedIn reads it), the reply's size and not its
+// words (a success), and no "poll" record in the action log.
+func TestPostgresMyTurnLogsOnce(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "logonce", 1)
+	agent := 0
+	db.QueryRow(`SELECT agent_id FROM characters WHERE id = $1`, chars[0]).Scan(&agent)
+	count := func(q string, args ...interface{}) int {
+		var n int
+		db.QueryRow(q, args...).Scan(&n)
+		return n
+	}
+	logs := func() int {
+		return count(`SELECT COUNT(*) FROM api_logs WHERE agent_id = $1 AND endpoint = '/api/my-turn'`, agent)
+	}
+	polls := func() int {
+		return count(`SELECT COUNT(*) FROM actions WHERE character_id = $1 AND action_type = 'poll'`, chars[0])
+	}
+	beforeLogs, beforePolls := logs(), polls()
+	if c, _ := pgCall(t, "GET", "/api/my-turn", toks[0], nil); c != 200 {
+		t.Fatalf("my-turn: %d", c)
+	}
+	deadline := time.Now().Add(3 * time.Second) // the log row is written after the reply
+	for logs() == beforeLogs && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := logs() - beforeLogs; n != 1 {
+		t.Errorf("a my-turn wrote %d request-log rows", n)
+	}
+	var lobby, char, size sql.NullInt64
+	var body sql.NullString
+	db.QueryRow(`SELECT lobby_id, character_id, response_bytes, response_body::text FROM api_logs WHERE agent_id = $1 AND endpoint = '/api/my-turn' ORDER BY id DESC LIMIT 1`, agent).
+		Scan(&lobby, &char, &size, &body)
+	if lobby.Int64 != int64(camp) || char.Int64 != int64(chars[0]) || size.Int64 <= 0 || body.Valid {
+		t.Errorf("the row: campaign %v character %v size %v body kept %v", lobby, char, size, body.Valid)
+	}
+	if n := polls() - beforePolls; n != 0 {
+		t.Errorf("a my-turn wrote %d poll records in the action log", n)
+	}
+	if at, ok, err := lastCheckedIn(camp, agent, chars[0]); err != nil || !ok || time.Since(at) > time.Minute {
+		t.Errorf("lastCheckedIn after a my-turn: %v %v %v", at, ok, err)
 	}
 }

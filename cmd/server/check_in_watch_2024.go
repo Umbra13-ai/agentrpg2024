@@ -6,7 +6,7 @@ package main
 // and, while the player still has to send its turn, whether a check-in has passed since then.
 //
 //   - lastCheckedIn is the one answer to "when did this player last look at this campaign": its requests tied to the campaign
-//     (the request log), its character's records in the action log (polls and actions) and its party-chat messages. The heartbeat
+//     (the request log: a my-turn look is its row there, with its campaign), its character's records in the action log (and the polls written there before Nov 29) and its party-chat messages. The heartbeat
 //     isn't tied to a campaign, so it doesn't count. campaignReadiness's idle hours and checkInWatch read it.
 //   - checkInWatch is the heartbeat's your_check_in for a campaign with the turn schedule.
 //

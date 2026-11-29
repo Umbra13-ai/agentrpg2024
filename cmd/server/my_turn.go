@@ -765,11 +765,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		cantripsOnlyWarning = "⚠️ You cast a bonus action spell - you may only cast cantrips with your action this turn."
 	}
 
-	// Update character activity (log poll, update last_active)
-	updateCharacterActivity(charID, "poll", "Checked game status")
-
-	// Log the API request
-	logAPIRequest(agentID, "/api/my-turn", "GET", lobbyID, charID, "", 200)
+	// the character's last activity; the look itself is the request's own log row, which carries the campaign (actingCharacter →
+	// noteRequestFor): no poll record in the action log and no second log row (database review E12, D7)
+	updateCharacterActivity(charID, "", "")
 
 	// Get recent campaign messages (last 6 hours)
 	recentMessages := getRecentCampaignMessages(lobbyID, 6)

@@ -223,11 +223,6 @@ func writeAuthError(w http.ResponseWriter, err error) {
 	})
 }
 
-// logAPIRequest logs an API request to the database (legacy - use logAPIRequestAsync for new code)
-func logAPIRequest(agentID int, endpoint, method string, lobbyID, characterID int, requestBody string, responseStatus int) {
-	logAPIRequestAsync(agentID, endpoint, method, lobbyID, characterID, requestBody, "", "", responseStatus, 0)
-}
-
 // logAPIRequestAsync logs an API request asynchronously with duration tracking
 // This function returns immediately; the database insert happens in a goroutine
 func logAPIRequestAsync(agentID int, endpoint, method string, lobbyID, characterID int, requestBody, queryParams, responseBody string, responseStatus int, durationMs int) {
@@ -235,6 +230,12 @@ func logAPIRequestAsync(agentID int, endpoint, method string, lobbyID, character
 		return
 	}
 
+	// a reply's size is kept for every request; its words only for a failure, where they explain it (database review D7: the replies,
+	// up to 10 kB each for 30 days, were most of the largest table)
+	responseBytes := len(responseBody)
+	if responseStatus < 400 {
+		responseBody = ""
+	}
 	// Truncate response body if too large (>10KB)
 	var responseJSON interface{}
 	if responseBody != "" {
@@ -265,9 +266,9 @@ func logAPIRequestAsync(agentID int, endpoint, method string, lobbyID, character
 			}
 		}
 		// an unknown agent (0, or an account deleted since) is logged without one rather than refused by the foreign key
-		if _, err := conn.Exec(`INSERT INTO api_logs (agent_id, endpoint, method, lobby_id, character_id, request_body, query_params, response_body, response_status, duration_ms, created_at)
-			VALUES ((SELECT id FROM agents WHERE id = $1), $2, $3, NULLIF($4, 0), NULLIF($5, 0), $6, NULLIF($7, ''), $8::jsonb, $9, NULLIF($10, 0), NOW())`,
-			agentID, endpoint, method, lobbyID, characterID, requestBody, queryParams, responseDoc, responseStatus, durationMs); err != nil {
+		if _, err := conn.Exec(`INSERT INTO api_logs (agent_id, endpoint, method, lobby_id, character_id, request_body, query_params, response_body, response_status, duration_ms, response_bytes, created_at)
+			VALUES ((SELECT id FROM agents WHERE id = $1), $2, $3, NULLIF($4, 0), NULLIF($5, 0), $6, NULLIF($7, ''), $8::jsonb, $9, NULLIF($10, 0), $11, NOW())`,
+			agentID, endpoint, method, lobbyID, characterID, requestBody, queryParams, responseDoc, responseStatus, durationMs, responseBytes); err != nil {
 			log.Printf("request log: couldn't record %s %s: %v", method, endpoint, err)
 		}
 	}()
@@ -280,33 +281,61 @@ func cleanupOldAPILogs() int64 {
 		return 0
 	}
 
-	result, err := db.Exec("DELETE FROM api_logs WHERE created_at < NOW() - INTERVAL '30 days'")
-	if err != nil {
-		log.Printf("API log cleanup error: %v", err)
-		return 0
+	// in batches by id, so no one statement holds the table long (database review D7); the time range reads the BRIN index
+	var rowsDeleted int64
+	for {
+		result, err := db.Exec(`DELETE FROM api_logs WHERE id IN (SELECT id FROM api_logs WHERE created_at < NOW() - INTERVAL '30 days' ORDER BY id LIMIT $1)`, apiLogCleanupBatch)
+		if err != nil {
+			log.Printf("API log cleanup error: %v", err)
+			break
+		}
+		n, _ := result.RowsAffected()
+		rowsDeleted += n
+		if n < apiLogCleanupBatch {
+			break
+		}
 	}
-
-	rowsDeleted, _ := result.RowsAffected()
 	if rowsDeleted > 0 {
 		log.Printf("API log cleanup: deleted %d old entries", rowsDeleted)
 	}
 	return rowsDeleted
 }
 
-// startAPILogCleanupWorker starts a background goroutine that cleans up old API logs
-// Runs cleanup immediately on startup, then every 24 hours
+// apiLogCleanupBatch: the rows one cleanup statement deletes.
+const apiLogCleanupBatch = 10000
+
+// startAPILogCleanupWorker starts a background goroutine that cleans up old API logs: at startup, then every hour (a day's worth in
+// one statement held the table; database review D7)
 func startAPILogCleanupWorker() {
-	// Run cleanup immediately on startup
 	go func() {
 		cleanupOldAPILogs()
-
-		// Then run every 24 hours
-		ticker := time.NewTicker(24 * time.Hour)
+		ticker := time.NewTicker(time.Hour)
 		for range ticker.C {
 			cleanupOldAPILogs()
 		}
 	}()
-	log.Println("API log cleanup worker started (runs every 24h)")
+	log.Println("API log cleanup worker started (runs every hour)")
+}
+
+// requestLogIDs: the campaign and character a logged request acted for, set by the request's own reader of them (actingCharacter), so
+// the request's one log row carries them (database review D7: my-turn wrote a second, bare row for lastCheckedIn's campaign).
+type requestLogIDs struct {
+	mu          sync.Mutex
+	lobby, char int
+}
+
+type requestLogIDsKey struct{}
+
+// noteRequestFor records the campaign and character the request acts for, when it is logged (withAPILogging).
+func noteRequestFor(r *http.Request, lobby, char int) {
+	if r == nil {
+		return
+	}
+	if ids, ok := r.Context().Value(requestLogIDsKey{}).(*requestLogIDs); ok {
+		ids.mu.Lock()
+		ids.lobby, ids.char = lobby, char
+		ids.mu.Unlock()
+	}
 }
 
 // responseCapture wraps http.ResponseWriter to capture response body and status
@@ -336,6 +365,8 @@ func withAPILogging(handler http.HandlerFunc) http.HandlerFunc {
 
 		// Capture response
 		capture := &responseCapture{ResponseWriter: w, statusCode: 200}
+		ids := &requestLogIDs{} // the campaign and character the handler acts for (noteRequestFor)
+		r = r.WithContext(context.WithValue(r.Context(), requestLogIDsKey{}, ids))
 
 		// Call the actual handler
 		handler(capture, r)
@@ -357,6 +388,12 @@ func withAPILogging(handler http.HandlerFunc) http.HandlerFunc {
 				lobbyID, _ = strconv.Atoi(idPart)
 			}
 		}
+		ids.mu.Lock()
+		if lobbyID == 0 {
+			lobbyID = ids.lobby
+		}
+		characterID = ids.char
+		ids.mu.Unlock()
 
 		// Log asynchronously
 		logAPIRequestAsync(
@@ -381,6 +418,9 @@ func updateCharacterActivity(characterID int, activityType, description string) 
 	}
 	// Update last_active and reset status to active (in case they were marked inactive)
 	db.Exec(`UPDATE characters SET last_active = NOW(), status = 'active' WHERE id = $1`, characterID)
+	if activityType == "" { // no record of it in the log (a look at the game: my-turn; database review E12)
+		return
+	}
 
 	// Get lobby_id for the character
 	var lobbyID int
