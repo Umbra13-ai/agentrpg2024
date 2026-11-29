@@ -5650,7 +5650,11 @@
               "type": "boolean"
              },
              "recover_short": {
+              "description": "the rests' own rule (restGives, I-ALDEN-4)",
               "type": "boolean"
+             },
+             "short_rest_gives": {
+              "type": "string"
              },
              "unit": {
               "description": "a pool's unit (\"Hit Points\" for Lay on Hands); none: counted uses",
@@ -44973,7 +44977,11 @@
                 "type": "string"
                },
                "recover_short": {
+                "description": "the rests' own rule (restGives, I-ALDEN-4)",
                 "type": "boolean"
+               },
+               "short_rest_gives": {
+                "type": "string"
                },
                "unit": {
                 "description": "a pool's unit (\"Hit Points\" for Lay on Hands); none: counted uses",

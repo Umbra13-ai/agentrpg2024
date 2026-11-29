@@ -398,28 +398,62 @@ func recoverClassResources(charID int, isLongRest bool) map[string]int {
 	return recovered
 }
 
-// restRecovery is what a rest gives back of each resource (used is changed to match).
+// restRecovery is what a rest gives back of each resource (used is changed to match): restGives, the one rule.
 func restRecovery(resources []game.ClassResource, used map[string]int, level int, isLongRest bool) map[string]int {
 	recovered := make(map[string]int)
 	for _, res := range resources {
-		// Check if this resource recovers on this type of rest
-		if (isLongRest && res.RecoverLong) || (!isLongRest && res.RecoverShort) {
-			// Special case: Bard's Bardic Inspiration only recovers on short rest at level 5+
-			if res.Key == "bardic_inspiration" && !isLongRest && level < 5 {
-				continue
-			}
-
-			if used[res.Key] > 0 {
-				back := used[res.Key]
-				if (res.Key == "rage" || res.Key == "second_wind" || res.Key == "channel_divinity" || res.Key == "wild_shape") && !isLongRest {
-					back = 1 // 2024: a Short Rest returns one expended use of Rage, Second Wind or Channel Divinity
-				}
-				recovered[res.Key] = back
-				used[res.Key] -= back
-			}
+		if back := restGives(res, level, isLongRest, used[res.Key]); back > 0 {
+			recovered[res.Key] = back
+			used[res.Key] -= back
 		}
 	}
 	return recovered
+}
+
+// shortRestOneUse: the resources a Short Rest gives one expended use of (SRD 5.2.1: Rage, Second Wind, Channel Divinity, Wild Shape).
+var shortRestOneUse = map[string]bool{"rage": true, "second_wind": true, "channel_divinity": true, "wild_shape": true}
+
+// restGives: how many of the used uses of res a rest gives back. The one rule (I-ALDEN-4): the rests spend by it, and the sheet, my-turn
+// and the reminders say it (shortRestGives), so the words can't differ from what the rest does.
+func restGives(res game.ClassResource, level int, long bool, used int) int {
+	if used <= 0 {
+		return 0
+	}
+	if long {
+		if res.RecoverLong {
+			return used
+		}
+		return 0
+	}
+	if !res.RecoverShort || (res.Key == "bardic_inspiration" && level < 5) { // a Bard's Font of Inspiration: level 5
+		return 0
+	}
+	if shortRestOneUse[res.Key] {
+		return 1
+	}
+	return used
+}
+
+// shortRestGives: what a Short Rest gives back of res, in words for a reader: "all", "one" or "none".
+func shortRestGives(res game.ClassResource, level int) string {
+	switch restGives(res, level, false, 2) {
+	case 0:
+		return "none"
+	case 1:
+		return "one"
+	}
+	return "all"
+}
+
+// restBackWords: when a used resource comes back, as the reminders say it.
+func restBackWords(res game.ClassResource, level int) string {
+	switch shortRestGives(res, level) {
+	case "all":
+		return "a Short Rest"
+	case "one":
+		return "a Short Rest (one use) or a Long Rest"
+	}
+	return "a Long Rest"
 }
 
 // getBardicInspirationDie returns the die size for Bardic Inspiration based on bard level

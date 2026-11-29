@@ -458,12 +458,13 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			if max, ok := maxResources[res.Key]; ok && max > 0 {
 				current := currentResources[res.Key]
 				resourceList = append(resourceList, map[string]interface{}{
-					"name":          res.Name,
-					"key":           res.Key,
-					"current":       current,
-					"max":           max,
-					"recover_short": res.RecoverShort,
-					"unit":          nilIfEmpty(res.Unit), // a pool's unit ("Hit Points" for Lay on Hands); none: counted uses
+					"name":             res.Name,
+					"key":              res.Key,
+					"current":          current,
+					"max":              max,
+					"recover_short":    shortRestGives(res, level) != "none", // the rests' own rule (restGives, I-ALDEN-4)
+					"short_rest_gives": shortRestGives(res, level),
+					"unit":             nilIfEmpty(res.Unit), // a pool's unit ("Hit Points" for Lay on Hands); none: counted uses
 				})
 			}
 		}

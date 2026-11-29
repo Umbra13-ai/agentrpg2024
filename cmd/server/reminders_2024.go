@@ -158,11 +158,7 @@ func resourceLines(charID int) []string {
 		if max[d.Key] <= 0 || d.Key == "arcane_recovery" || d.Key == "natural_recovery" {
 			continue
 		}
-		when := "a Long Rest"
-		if d.RecoverShort {
-			when = "a Short Rest"
-		}
-		out = append(out, fmt.Sprintf("%s %d/%d (back on %s)", d.Name, cur[d.Key], max[d.Key], when))
+		out = append(out, fmt.Sprintf("%s %d/%d (back on %s)", d.Name, cur[d.Key], max[d.Key], restBackWords(d, level)))
 	}
 	used := map[string]int{}
 	json.Unmarshal(usedRaw, &used)
@@ -462,11 +458,7 @@ func fightEnded(ids []int) []map[string]interface{} {
 		db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, id).Scan(&class)
 		for _, d := range characterResourceDefs(id, class) {
 			if start[d.Key] > 0 && cur[d.Key] >= start[d.Key] && d.Key != "arcane_recovery" && d.Key != "natural_recovery" {
-				when := "a Long Rest"
-				if d.RecoverShort {
-					when = "a Short Rest"
-				}
-				unused = append(unused, fmt.Sprintf("%s (back on %s)", d.Name, when))
+				unused = append(unused, fmt.Sprintf("%s (back on %s)", d.Name, restBackWords(d, level)))
 			}
 		}
 		note, _ := json.Marshal(map[string]interface{}{"unused": unused})
@@ -490,7 +482,7 @@ func shortRestRestores(charID int) []string {
 	cur := getCurrentClassResources(charID)
 	max := characterMaxResources(charID, class, level, game.Modifier(cha))
 	for _, d := range characterResourceDefs(charID, class) {
-		if d.RecoverShort && cur[d.Key] < max[d.Key] {
+		if shortRestGives(d, level) != "none" && cur[d.Key] < max[d.Key] {
 			out = append(out, d.Name)
 		}
 	}
