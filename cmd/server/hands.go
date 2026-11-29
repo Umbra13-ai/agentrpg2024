@@ -127,3 +127,16 @@ const (
 		"POST /api/characters/{id}/equipment/drop, then POST /api/characters/equip-weapon."
 	msgAlreadyUsed = "You have already equipped or unequipped a weapon this turn. You may do that once per turn, and it is not an action. Wait for your next turn, or drop what you are holding (dropping is free)."
 )
+
+// heldInTwoHands: the weapon is held in two hands for this attack (R35): a Two-Handed weapon, or a Versatile one in the main hand with
+// the other hand empty and no Shield. Great Weapon Fighting and the Versatile damage die read it; the attack's words never decide it.
+func heldInTwoHands(charID int, w SRDWeapon) bool {
+	if hasProperty(w.Properties, "two-handed") {
+		return true
+	}
+	if versatileDice(w.Properties) == "" {
+		return false
+	}
+	h := handsOf(charID)
+	return h.Main != "" && h.Off == "" && !h.Shield && !h.Blade
+}

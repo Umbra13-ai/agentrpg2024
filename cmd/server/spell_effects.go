@@ -301,15 +301,14 @@ func dartsOnCharacters(charID int, spellKey string, spell SRDSpell, count int, d
 			continue
 		}
 		total := 0
-		var rs []hitRider
 		bonusNote := ""
 		for d := 0; d < n; d++ {
 			roll, note := bonus.add(game.RollDamage(dice, false))
 			total += roll
 			bonusNote += note
-			rs = append(rs, hitRiders(charID, id, false)...)
 		}
-		lines = append(lines, fmt.Sprintf(" %s: %d of %d dart(s) hit%s, %s.", characterNameOf(id), n, count, bonusNote, damageCharacterWithRiders(id, total, "force", false, rs)))
+		// no Hex or Hunter's Mark: they need a hit with an attack roll, and a dart makes none (R34)
+		lines = append(lines, fmt.Sprintf(" %s: %d of %d dart(s) hit%s, %s.", characterNameOf(id), n, count, bonusNote, damageCharacterWithRiders(id, total, "force", false, nil)))
 	}
 	return strings.Join(lines, "")
 }

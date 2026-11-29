@@ -1712,19 +1712,19 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// three copies of about 140 lines each (an automatic Critical Hit, a Critical Hit, an ordinary hit).
 		damageDice := unarmedDice(class, level)
 		weaponName := "unarmed"
+		twoHands := hasWeapon && heldInTwoHands(charID, weapon) // hands.go (R35): the hands, never the attack's words
 		if hasWeapon {
 			damageDice = monkWeaponDice(charID, class, level, weapon) // the Martial Arts die for a Monk weapon
 			weaponName = weapon.Name
+			if v := versatileDice(weapon.Properties); twoHands && v != "" && damageDice == weapon.Damage {
+				damageDice = v // a Versatile weapon held in two hands rolls its larger die
+			}
 		}
 
-		// Great Weapon Fighting - reroll 1s and 2s on damage dice
+		// Great Weapon Fighting (SRD 5.2.1): a 1 or 2 on a damage die counts as a 3, for a Melee weapon held in two hands
 		gwfNote := ""
-		isTwoHanded := hasWeapon && (hasProperty(weapon.Properties, "two-handed") ||
-			(hasProperty(weapon.Properties, "versatile") && strings.Contains(descLower, "two hand")))
-
-		// Roll damage (with GWF rerolls if applicable)
 		var dmg int
-		if isTwoHanded && hasFightingStyle(charID, "great_weapon_fighting") {
+		if twoHands && weapon.Type == "melee" && !isRangedAttack && hasFightingStyle(charID, "great_weapon_fighting") {
 			dmg = game.RollDamageGWF(damageDice, crit) + damageMod
 			gwfNote = " (GWF)"
 		} else {
@@ -1763,42 +1763,6 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			rollExtra += bn
 		}
 
-		// Check for Hunter's Colossus Slayer
-		// Extra 1d8 damage once per turn against wounded targets
-		colossusSlayerDmg := 0
-		colossusSlayerNote := ""
-		if strings.ToLower(class) == "ranger" && subclass.Valid && subclass.String == "hunter" && level >= 3 {
-			// Check if they chose colossus_slayer
-			var choicesJSON []byte
-			db.QueryRow("SELECT COALESCE(subclass_choices, '{}') FROM characters WHERE id = $1", charID).Scan(&choicesJSON)
-			var choices map[string]string
-			json.Unmarshal(choicesJSON, &choices)
-			if choices["hunters_prey"] == "colossus_slayer" {
-				// Check if target is wounded (HP < max_hp)
-				if woundedTarget(charID, targetID) { // F146: a monster (negative id) too
-					colossusSlayerDmg = game.RollDamage("1d8", crit)
-					dmg += colossusSlayerDmg
-					colossusSlayerNote = fmt.Sprintf(" (+%d Colossus Slayer, %s vs wounded)", colossusSlayerDmg, critDice("1d8", crit))
-				}
-			}
-		}
-
-		// Check for Life Cleric's Divine Strike
-		// Extra 1d8 radiant damage once per turn on weapon attacks (level 8+), 2d8 at level 14+
-		divineStrikeNote := ""
-		if strings.ToLower(class) == "cleric" && level >= 7 && choseBlessedStrikesDivine(charID) {
-			var divineStrikeDmg int
-			if level >= 14 {
-				divineStrikeDmg = game.RollDamage("2d8", crit)
-				dmg += divineStrikeDmg
-				divineStrikeNote = fmt.Sprintf(" (+%d Divine Strike, %s radiant)", divineStrikeDmg, critDice("2d8", crit))
-			} else {
-				divineStrikeDmg = game.RollDamage("1d8", crit)
-				dmg += divineStrikeDmg
-				divineStrikeNote = fmt.Sprintf(" (+%d Divine Strike, %s radiant)", divineStrikeDmg, critDice("1d8", crit))
-			}
-		}
-
 		// Check for Rogue's Sneak Attack
 		// Extra damage once per turn with finesse/ranged weapon when have advantage or ally adjacent to target
 		sneakAttackNote := ""
@@ -1829,7 +1793,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				canSmite, smiteErr = consumeSpellSlotForSmite(charID, smiteSlot, wantsFreeSmite(description))
 			}
 			if canSmite {
-				isUndead := isUndeadOrFiend(targetID)
+				monsterLobby, monsterHit, _ := attackedMonster(charID) // the creature attacked, never a character named in the words (R8)
+				isUndead := fiendOrUndead(monsterLobby, monsterHit)
 				smiteDmg, smiteDice := calculateDivineSmiteDamage(smiteSlot, isUndead, crit)
 				dmg += smiteDmg
 				addRider(charID, "radiant", smiteDmg)
@@ -1852,15 +1817,23 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Hex, Hunter's Mark ... (hit_riders_2024.go): rolled after the outcome, on a hit. Against a monster (target_id) the hit is
 		// resolved by resolveAttackOnMonster, which adds them; at a character the GM applies the damage the reply says.
 		markNote := ""
-		if _, _, onMonster := attackedMonster(charID); !onMonster && atk.target > 0 && out.Hit {
-			rs := hitRiders(charID, atk.target, crit)
-			dmg += riderTotal(rs)
-			markNote = riderNote(rs)
+		if _, _, onMonster := attackedMonster(charID); !onMonster {
+			if atk.target > 0 && out.Hit {
+				rs := hitRiders(charID, atk.target, crit)
+				dmg += riderTotal(rs)
+				markNote = riderNote(rs)
+				// what a weapon hit adds once the hit is settled, at the character hit (weapon_hit_extras_2024.go, R8)
+				wd, wn := weaponHitExtras(lobbyID, charID, atk.target, "", weaponName, woundedTarget(charID, atk.target), crit, descLower, attackDamageType(hasWeapon, weapon))
+				dmg += wd
+				markNote += wn + spendLifedrinkerDie(charID)
+			} else {
+				lifedrinkerDie.Delete(charID) // no hit the server knows: the GM judges it, and no Hit Point Die is spent
+			}
 		}
 
 		// Include power attack note in normal hit result
-		recordAttackOutcome(charID, attackOutcome{Weapon: weaponName, Total: totalAttack, Natural: attackRoll, Crit: crit, Fumble: attackRoll == 1, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, Hit: out.Hit, Damage: dmg, DamageType: attackDamageType(hasWeapon, weapon), RollInfo: archeryNote + powerAttackNote + rollExtra, SneakUsed: sneakAttackNote != "", SneakNote: gwfNote + duelingNote + sneakAttackNote + colossusSlayerNote + divineStrikeNote + divineSmiteNote + lifedrinkerNote + markNote, Dice: damageDice, DiceMod: damageMod})
-		extras := gwfNote + duelingNote + colossusSlayerNote + divineStrikeNote + sneakAttackNote + divineSmiteNote + lifedrinkerNote + markNote
+		recordAttackOutcome(charID, attackOutcome{Weapon: weaponName, Total: totalAttack, Natural: attackRoll, Crit: crit, Fumble: attackRoll == 1, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, Hit: out.Hit, Damage: dmg, DamageType: attackDamageType(hasWeapon, weapon), RollInfo: archeryNote + powerAttackNote + rollExtra, SneakUsed: sneakAttackNote != "", SneakNote: gwfNote + duelingNote + sneakAttackNote + divineSmiteNote + lifedrinkerNote + markNote, Dice: damageDice, DiceMod: damageMod})
+		extras := gwfNote + duelingNote + sneakAttackNote + divineSmiteNote + lifedrinkerNote + markNote
 		head := rolled.HeadForAttacker("Attack with "+weaponName, out) + archeryNote + powerAttackNote + rollExtra
 		switch {
 		case autoCritReason != "":
@@ -4057,39 +4030,6 @@ func handleTriggerReadied(w http.ResponseWriter, r *http.Request) {
 
 	status, out := fireReadied(charID, lobbyID, "triggered by its player") // readied_2024.go
 	writeJSONStatus(w, status, out)
-}
-
-// getTargetCreatureType returns the creature type for a character/monster ID
-// Used for Divine Smite bonus damage against undead/fiend
-func getTargetCreatureType(targetID int) string {
-	// First check if it's a combat participant with a monster key
-	var monsterKey sql.NullString
-	err := db.QueryRow(`
-		SELECT cc.monster_key 
-		FROM combat_combatants cc 
-		WHERE cc.combatant_id = $1 AND cc.is_monster = true
-	`, targetID).Scan(&monsterKey)
-
-	if err == nil && monsterKey.Valid && monsterKey.String != "" {
-		// Look up monster type from monsters table
-		var monsterType string
-		monsterQueryRow("SELECT COALESCE(type, '') FROM monsters WHERE slug = $1", monsterKey.String).Scan(&monsterType)
-		return strings.ToLower(monsterType)
-	}
-
-	// Check if there's a creature_type stored on the character (for custom NPCs)
-	var creatureType string
-	db.QueryRow("SELECT COALESCE(creature_type, '') FROM characters WHERE id = $1", targetID).Scan(&creatureType)
-	return strings.ToLower(creatureType)
-}
-
-// isUndeadOrFiend checks if target is undead or fiend for Divine Smite bonus
-func isUndeadOrFiend(targetID int) bool {
-	if targetID <= 0 {
-		return false
-	}
-	creatureType := getTargetCreatureType(targetID)
-	return creatureType == "undead" || creatureType == "fiend"
 }
 
 // parseDivineSmiteSlot parses Divine Smite request from description

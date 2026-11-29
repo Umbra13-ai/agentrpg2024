@@ -57,19 +57,7 @@ func lifedrinker2024(charID int, class string, level int, ranged, crit bool, des
 	addRider(charID, dtype, dmg)
 	note := fmt.Sprintf(" [Lifedrinker +%d %s]", dmg, dtype)
 	if strings.Contains(d, "hit die") || strings.Contains(d, "hit point die") {
-		var spent, con int
-		db.QueryRow(`SELECT COALESCE(hit_dice_spent,0), con FROM characters WHERE id = $1`, charID).Scan(&spent, &con)
-		if spent < level {
-			heal := game.RollDie(game.HitDie("warlock")) + game.Modifier(con)
-			if heal < 1 {
-				heal = 1
-			}
-			db.Exec(`UPDATE characters SET hit_dice_spent = COALESCE(hit_dice_spent,0) + 1 WHERE id = $1`, charID)
-			_, before, after := healCharacter(charID, heal)
-			note += fmt.Sprintf(" [a Hit Point Die: +%d HP, %d -> %d]", after-before, before, after)
-		} else {
-			note += " [no Hit Point Dice left]"
-		}
+		lifedrinkerDie.Store(charID, true) // spent when the hit is known (spendLifedrinkerDie, weapon_hit_extras_2024.go: R8)
 	}
 	return dmg, note
 }

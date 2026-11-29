@@ -140,7 +140,10 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 			d, bonusNote := bonus.add(d)
 			total += d
 			hits++
-			beamRs := hitRiders(charID, monster, crit)
+			var beamRs []hitRider
+			if !auto { // Hex and Hunter's Mark need a hit with an attack roll: a dart has none (R34)
+				beamRs = hitRiders(charID, monster, crit)
+			}
 			rs = append(rs, beamRs...)
 			if auto {
 				line += fmt.Sprintf(" hits: %d %s damage%s%s.", d, dtype, bonusNote, riderNote(beamRs))

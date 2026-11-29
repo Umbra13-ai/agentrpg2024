@@ -65,8 +65,7 @@ func maceOfDisruptionHit(lobbyID, charID, targetID int, monsterKey, name string,
 	if _, ok := attunedTo(charID, "mace of disruption"); !ok {
 		return 0, false, " (the Mace of Disruption needs attunement for its Radiant damage)"
 	}
-	kind := monsterKind(monsterKey)
-	if kind != "fiend" && kind != "undead" {
+	if !fiendOrUndead(lobbyID, targetID) { // the one type answer (weapon_hit_extras_2024.go): a Polymorphed Fiend is still one
 		return 0, false, ""
 	}
 	d, how := adjustMonsterExtra(monsterKey, "radiant", game.RollDamage("2d6", crit))

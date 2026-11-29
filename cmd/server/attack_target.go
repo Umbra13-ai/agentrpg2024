@@ -301,7 +301,8 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		refundMissedSpends(charID) // Divine Smite, Paladin's Smite, Eldritch Smite are cast on a hit
 	} else {
 		frenzyPending.Delete(charID)
-		keepOnceAttack(charID) // the hit keeps Lifedrinker's and Primal Strike's once-a-turn use (F147)
+		keepOnceAttack(charID)                    // the hit keeps Lifedrinker's and Primal Strike's once-a-turn use (F147)
+		o.RollInfo += spendLifedrinkerDie(charID) // its Hit Point Die, now that the attack hit (R8)
 		clearPendingSpends(charID)
 	}
 	info := map[string]interface{}{"target_id": targetID, "target": name, "hit": hit}
@@ -438,8 +439,9 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		vorpalNote += wtext
 	}
 	if hp > 0 {
-		vorpalNote += remarkableAthleteNote(charID, o.Crit)                                                           // Champion (fighter_fixes_2024.go, F94)
-		if dx, dt := divineStrikeHit(lobbyID, charID, fmt.Sprint(t["monster_key"]), o.Crit, ""); dx > 0 || dt != "" { // Blessed Strikes (cleric_fixes_2024.go, F82)
+		vorpalNote += remarkableAthleteNote(charID, o.Crit) // Champion (fighter_fixes_2024.go, F94)
+		words, _ := attackDescriptions.Load(charID)
+		if dx, dt := weaponHitExtras(lobbyID, charID, targetID, fmt.Sprint(t["monster_key"]), o.Weapon, hpStart < maxHP, o.Crit, strings.ToLower(fmt.Sprint(words)), o.DamageType); dx > 0 || dt != "" { // Divine Strike, Colossus Slayer (weapon_hit_extras_2024.go, R8)
 			hp -= dx
 			extraDmg += dx
 			vorpalNote += dt
