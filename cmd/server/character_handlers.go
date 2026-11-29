@@ -1944,13 +1944,13 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	// Wizard Signature Spells (level 20)
 	wizardLevel := getWizardLevel(charID)
 	if wizardLevel >= 20 {
-		var signatureSpellsJSON, signatureSpellsUsedJSON []byte
-		db.QueryRow(`SELECT COALESCE(signature_spells, '[]'), COALESCE(signature_spells_used, '[]') FROM characters WHERE id = $1`, charID).Scan(&signatureSpellsJSON, &signatureSpellsUsedJSON)
-
-		var signatureSpells []string
-		var signatureSpellsUsed []string
-		json.Unmarshal(signatureSpellsJSON, &signatureSpells)
-		json.Unmarshal(signatureSpellsUsedJSON, &signatureSpellsUsed)
+		signatureSpells := jsonListOf(charID, "signature_spells")
+		var signatureSpellsUsed []string // the free casts spent: the one ledger (signatureUsed, wizard_fixes_2024.go: R41)
+		for _, sp := range signatureSpells {
+			if signatureUsed(charID, sp) {
+				signatureSpellsUsed = append(signatureSpellsUsed, sp)
+			}
+		}
 
 		// Build spell info with availability
 		spellInfo := []map[string]interface{}{}
@@ -1982,7 +1982,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			"needs_choice":         len(signatureSpells) < 2,
 			"spells":               spellInfo,
 			"free_casts_remaining": 2 - len(signatureSpellsUsed),
-			"recovers_on":          "long rest (free casts)",
+			"recovers_on":          signatureRecovery + " (free casts)",
 			"description":          "Two 3rd-level wizard spells you have mastered. Always prepared (don't count against limit), and you can cast each once at 3rd level without expending a spell slot.",
 			"how_to_use":           "POST /api/characters/signature-spells with action='cast', spell='spell-slug'",
 		}

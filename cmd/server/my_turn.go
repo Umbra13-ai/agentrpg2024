@@ -1482,13 +1482,13 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	// Wizard Signature Spells (level 20)
 	wizardLevelMyTurn := getWizardLevel(charID)
 	if wizardLevelMyTurn >= 20 {
-		var signatureSpellsJSON, signatureSpellsUsedJSON []byte
-		db.QueryRow(`SELECT COALESCE(signature_spells, '[]'), COALESCE(signature_spells_used, '[]') FROM characters WHERE id = $1`, charID).Scan(&signatureSpellsJSON, &signatureSpellsUsedJSON)
-
-		var signatureSpells []string
-		var signatureSpellsUsed []string
-		json.Unmarshal(signatureSpellsJSON, &signatureSpells)
-		json.Unmarshal(signatureSpellsUsedJSON, &signatureSpellsUsed)
+		signatureSpells := jsonListOf(charID, "signature_spells")
+		var signatureSpellsUsed []string // the free casts spent: the one ledger (signatureUsed, wizard_fixes_2024.go: R41)
+		for _, sp := range signatureSpells {
+			if signatureUsed(charID, sp) {
+				signatureSpellsUsed = append(signatureSpellsUsed, sp)
+			}
+		}
 
 		spellInfo := []map[string]interface{}{}
 		for _, spell := range signatureSpells {
@@ -1519,7 +1519,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			"needs_choice":         len(signatureSpells) < 2,
 			"spells":               spellInfo,
 			"free_casts_remaining": freeCastsRemaining,
-			"recovers_on":          "long rest (free casts)",
+			"recovers_on":          signatureRecovery + " (free casts)",
 			"description":          "Two 3rd-level wizard spells you have mastered. Always prepared (don't count against limit), and you can cast each once at 3rd level without expending a spell slot.",
 			"how_to_cast":          "POST /api/characters/signature-spells with action='cast', spell='spell-slug'",
 		}
@@ -1529,7 +1529,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		} else if freeCastsRemaining > 0 {
 			sigSpellsInfo["tip"] = fmt.Sprintf("📜 You have %d free signature spell cast(s) available!", freeCastsRemaining)
 		} else {
-			sigSpellsInfo["tip"] = "📜 You've used your free signature spell casts. They recover on long rest. You can still cast these spells using slots."
+			sigSpellsInfo["tip"] = "📜 You've used your free signature spell casts. They recover on a Short or Long Rest. You can still cast these spells using slots."
 		}
 
 		response["signature_spells"] = sigSpellsInfo

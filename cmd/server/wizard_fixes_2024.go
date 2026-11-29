@@ -88,6 +88,13 @@ func eversmokingBottle(charID int, it invItem) string {
 	return "You close the Eversmoking Bottle (a Magic action): the cloud stays where it is and disperses after 10 minutes (1 minute in a strong wind such as Gust of Wind)."
 }
 
+// signatureUsed: the Signature Spell's free cast is spent (the one ledger, class_resources_used "signature_<slug>", spent by POST /api/action's
+// free cast: code review R41, the route's own column was a second ledger, so each spell could be cast free twice).
+func signatureUsed(charID int, slug string) bool { return onceUsed(charID, "signature_"+slug) }
+
+// signatureRecovery: when a Signature Spell's free cast comes back, as every reader says it.
+const signatureRecovery = "a Short or Long Rest"
+
 // clearSignatureUses: a Short or Long Rest gives the Signature Spells back (F120).
 func clearSignatureUses(charID int) {
 	changeSpent(charID, func(s *spent) error { // resources_2024.go

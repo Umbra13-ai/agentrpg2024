@@ -27501,12 +27501,6 @@
           "character": {
            "type": "string"
           },
-          "description": {
-           "type": "string"
-          },
-          "free_casts_remaining": {
-           "type": "integer"
-          },
           "note": {
            "type": "string"
           },
@@ -27516,29 +27510,17 @@
            },
            "type": "array"
           },
-          "slot_used": {
-           "type": "boolean"
-          },
           "slots_remaining": {
            "type": "integer"
           },
-          "spell": {
-           "type": "string"
-          },
           "spell_chosen": {
            "type": "string"
-          },
-          "spell_level": {
-           "type": "integer"
           },
           "spell_slug": {
            "type": "string"
           },
           "success": {
            "type": "boolean"
-          },
-          "tip": {
-           "type": "string"
           }
          },
          "type": "object"

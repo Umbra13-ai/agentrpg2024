@@ -1609,7 +1609,6 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 
 	// 2024 Signature Spells (Wizard level 20): the free casts come back after a Short or a Long Rest
 	if strings.ToLower(class) == "wizard" && level >= 20 {
-		db.Exec("UPDATE characters SET signature_spells_used = '[]' WHERE id = $1", charID)
 		clearSignatureUses(charID) // F120
 	}
 
@@ -1845,13 +1844,13 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			mystic_arcanum_used = '[]',
 			stroke_of_luck_used = false,
 			eldritch_master_used = false,
-			signature_spells_used = '[]',
 			overchannel_used = false
 		WHERE id = $1
 	`, charID, newHitDiceSpent)
 	longRestConditions(charID) // the markers end, one level of Exhaustion goes (condition_owner_2024.go)
 	resetSpeciesUsesOnRest(charID, true)
-	if newHitDiceSpent == 0 { // a Long Rest gives back every Hit Point Die: the multiclass pools too
+	clearSignatureUses(charID) // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
+	if newHitDiceSpent == 0 {  // a Long Rest gives back every Hit Point Die: the multiclass pools too
 		db.Exec(`UPDATE characters SET hit_dice_spent_by_type = '{}' WHERE id = $1`, charID)
 	}
 	grantSpellChangesOnLongRest(charID, class) // 2024 spell preparation (prepared_spells_2024.go)

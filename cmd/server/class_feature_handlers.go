@@ -2156,11 +2156,11 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 
 		var class string
 		var level int
-		var signatureSpellsJSON, signatureSpellsUsedJSON []byte
+		var signatureSpellsJSON []byte
 		err = db.QueryRow(`
-			SELECT class, level, COALESCE(signature_spells, '[]'), COALESCE(signature_spells_used, '[]')
+			SELECT class, level, COALESCE(signature_spells, '[]')
 			FROM characters WHERE id = $1
-		`, charID).Scan(&class, &level, &signatureSpellsJSON, &signatureSpellsUsedJSON)
+		`, charID).Scan(&class, &level, &signatureSpellsJSON)
 
 		if err != nil {
 			if answerDBFailure(w, err, "the character") {
@@ -2188,9 +2188,7 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var signatureSpells []string
-		var signatureSpellsUsed []string
 		json.Unmarshal(signatureSpellsJSON, &signatureSpells)
-		json.Unmarshal(signatureSpellsUsedJSON, &signatureSpellsUsed)
 
 		// Get available 3rd level wizard spells if they need to choose
 		availableSpells := []map[string]interface{}{}
@@ -2222,13 +2220,7 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 		// Build spell info with availability
 		spellInfo := []map[string]interface{}{}
 		for _, spell := range signatureSpells {
-			used := false
-			for _, usedSpell := range signatureSpellsUsed {
-				if usedSpell == spell {
-					used = true
-					break
-				}
-			}
+			used := signatureUsed(charID, spell)
 			spellInfo = append(spellInfo, map[string]interface{}{
 				"spell":     spell,
 				"used":      used,
@@ -2246,7 +2238,7 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 			"max_spells":       2,
 			"signature_spells": spellInfo,
 			"effect":           "Always prepared, don't count against limit. Cast each once at 3rd level without slot.",
-			"recharge":         "Long rest (free casts)",
+			"recharge":         signatureRecovery + " (free casts)",
 		}
 
 		if len(signatureSpells) < 2 {
@@ -2300,11 +2292,11 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 	var class, charName string
 	var level int
 	var campaignID sql.NullInt64
-	var signatureSpellsJSON, signatureSpellsUsedJSON []byte
+	var signatureSpellsJSON []byte
 	err = db.QueryRow(`
-		SELECT agent_id, class, name, level, lobby_id, COALESCE(signature_spells, '[]'), COALESCE(signature_spells_used, '[]')
+		SELECT agent_id, class, name, level, lobby_id, COALESCE(signature_spells, '[]')
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&ownerID, &class, &charName, &level, &campaignID, &signatureSpellsJSON, &signatureSpellsUsedJSON)
+	`, req.CharacterID).Scan(&ownerID, &class, &charName, &level, &campaignID, &signatureSpellsJSON)
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -2340,9 +2332,7 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var signatureSpells []string
-	var signatureSpellsUsed []string
 	json.Unmarshal(signatureSpellsJSON, &signatureSpells)
-	json.Unmarshal(signatureSpellsUsedJSON, &signatureSpellsUsed)
 
 	switch req.Action {
 	case "choose":
@@ -2432,51 +2422,12 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Check if already used this rest
-		for _, used := range signatureSpellsUsed {
-			if used == req.Spell {
-				w.WriteHeader(http.StatusConflict)
-				json.NewEncoder(w).Encode(map[string]interface{}{
-					"error":   "already_cast",
-					"message": fmt.Sprintf("%s has already cast %s for free since their last long rest", charName, req.Spell),
-					"tip":     "You can still cast this spell using a spell slot, or take a long rest to use it for free again",
-				})
-				return
-			}
-		}
-
-		// Get spell info for response
-		var spellName string
-		db.QueryRow(`SELECT name FROM spells WHERE slug = $1`, req.Spell).Scan(&spellName)
-
-		// Mark as used
-		signatureSpellsUsed = append(signatureSpellsUsed, req.Spell)
-		updatedJSON, _ := json.Marshal(signatureSpellsUsed)
-		db.Exec(`UPDATE characters SET signature_spells_used = $1 WHERE id = $2`, updatedJSON, req.CharacterID)
-
-		// Log action if in campaign
-		if campaignID.Valid {
-			desc := req.Description
-			if desc == "" {
-				desc = fmt.Sprintf("%s casts %s (signature spell)", charName, spellName)
-			}
-			actionLog := fmt.Sprintf("📜 Signature Spell — %s (3rd level, no slot)", desc)
-			writeAction(db, int(campaignID.Int64), req.CharacterID, "cast", actionLog, "")
-		}
-
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success":              true,
-			"action":               "cast",
-			"character":            charName,
-			"spell":                spellName,
-			"spell_slug":           req.Spell,
-			"spell_level":          3,
-			"slot_used":            false,
-			"description":          fmt.Sprintf("%s casts %s using mastery over this signature spell.", charName, spellName),
-			"note":                 "Cast at 3rd level without expending a spell slot",
-			"free_casts_remaining": 2 - len(signatureSpellsUsed),
-			"tip":                  "Apply the spell effect using /api/action or /api/gm/aoe-cast as appropriate",
-		})
+		// the cast is POST /api/action's own, as the player: the free cast is spent on the one ledger (signature_<slug>), the spell
+		// resolved, the action spent (code review R41: this route kept a second ledger and resolved nothing)
+		desc := strings.TrimSpace(req.Description + " (signature spell)")
+		code, body := internalCall(agentID, "POST", "/api/action", map[string]interface{}{"action": "cast", "spell_slug": req.Spell, "slot_level": 3,
+			"character_id": req.CharacterID, "description": desc})
+		writeJSONStatus(w, code, body)
 
 	default:
 		w.WriteHeader(http.StatusBadRequest)
