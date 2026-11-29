@@ -33,6 +33,7 @@ import (
 	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
+	"github.com/lib/pq"
 )
 
 const companionIDBase = 1000000000 // companions' ids in a turn order (characters are small positive ids, monsters negative)
@@ -170,17 +171,68 @@ func syncCompanionEndings(ownerID int) {
 		var id int
 		var kind, need string
 		rows.Scan(&id, &kind, &need)
-		if need != "" && !strings.EqualFold(strings.TrimSpace(conc.String), need) {
-			ends = append(ends, end{id, "Concentration on " + need + " ended"})
-		}
-		if kind == "steed" && dead {
-			ends = append(ends, end{id, "its owner died"})
+		for _, why := range companionEndsWhy(conc.String, dead, kind, need) {
+			ends = append(ends, end{id, why})
 		}
 	}
 	rows.Close()
 	for _, e := range ends {
 		endCompanion(e.id, e.reason)
 	}
+}
+
+// companionEndsWhy: the rule of when a companion ends with its owner (the Concentration it needs is gone; a steed whose owner died),
+// for syncCompanionEndings and a reader of several owners at once (companionsOfOwners).
+func companionEndsWhy(ownerConc string, ownerDead bool, kind, need string) []string {
+	var why []string
+	if need != "" && !strings.EqualFold(strings.TrimSpace(ownerConc), need) {
+		why = append(why, "Concentration on "+need+" ended")
+	}
+	if kind == "steed" && ownerDead {
+		why = append(why, "its owner died")
+	}
+	return why
+}
+
+// companionOwner: what companionsOfOwners needs to know of an owner its caller already loaded.
+type companionOwner struct {
+	Conc string
+	Dead bool
+}
+
+// companionsOfOwners is companionsOf for several owners in one read: each owner's companions that haven't gone, after the ending rule
+// (companionEndsWhy) ended the ones it ends.
+func companionsOfOwners(owners map[int]companionOwner) map[int][]companion {
+	out := map[int][]companion{}
+	if len(owners) == 0 {
+		return out
+	}
+	ids := make([]int64, 0, len(owners))
+	for id := range owners {
+		ids = append(ids, int64(id))
+	}
+	rows, err := db.Query(`SELECT `+companionCols+` FROM companions WHERE owner_id = ANY($1) AND status <> 'gone' ORDER BY id`, pq.Array(ids))
+	if err != nil {
+		return out
+	}
+	var all []companion
+	for rows.Next() {
+		if c, err := scanCompanion(rows); err == nil {
+			all = append(all, c)
+		}
+	}
+	rows.Close()
+	for _, c := range all {
+		o := owners[c.OwnerID]
+		if why := companionEndsWhy(o.Conc, o.Dead, c.Kind, c.Concentration); len(why) > 0 {
+			for _, w := range why {
+				endCompanion(c.ID, w)
+			}
+			continue
+		}
+		out[c.OwnerID] = append(out[c.OwnerID], c)
+	}
+	return out
 }
 
 // casterNumbers: spellcasting ability modifier, spell attack bonus and spell save DC.

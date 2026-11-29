@@ -1981,14 +1981,19 @@ func handleSetCover(w http.ResponseWriter, r *http.Request, charID int) {
 // Bonus, a Bard's Jack of All Trades (Initiative is a Dexterity check) and Exhaustion's -2 per level. The roll at a fight's start and the
 // preview's sheet read it.
 func initiativeBonus(charID int, class string, level, stored int) int {
+	var exhaustion int
+	db.QueryRow(`SELECT COALESCE(exhaustion_level,0) FROM characters WHERE id = $1`, charID).Scan(&exhaustion)
+	return initiativeBonusFrom(class, level, stored, hasSpecificFeat(charID, "alert"), exhaustion)
+}
+
+// initiativeBonusFrom: the rule of initiativeBonus from what a reader already loaded (the stored bonus, Alert, Jack of All Trades, Exhaustion).
+func initiativeBonusFrom(class string, level, stored int, alert bool, exhaustion int) int {
 	b := stored
-	if hasSpecificFeat(charID, "alert") {
+	if alert {
 		b += game.ProficiencyBonus(level)
 	}
 	if strings.EqualFold(class, "bard") && level >= 2 {
 		b += game.ProficiencyBonus(level) / 2
 	}
-	var exhaustion int
-	db.QueryRow(`SELECT COALESCE(exhaustion_level,0) FROM characters WHERE id = $1`, charID).Scan(&exhaustion)
 	return b - 2*exhaustion
 }

@@ -3698,6 +3698,11 @@ func hasSpecificFeat(charID int, featSlug string) bool {
 	if err != nil {
 		return false
 	}
+	return featsHold(featsJSON, featSlug)
+}
+
+// featsHold: the stored feats list holds the feat (a reader that loaded the column asks this).
+func featsHold(featsJSON []byte, featSlug string) bool {
 	var feats []string
 	json.Unmarshal(featsJSON, &feats)
 	for _, f := range feats {

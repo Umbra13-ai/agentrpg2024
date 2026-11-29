@@ -48,6 +48,11 @@ func classLevelsOf(charID int) map[string]int {
 	var class string
 	var level int
 	db.QueryRow(`SELECT COALESCE(class_levels,'{}'), COALESCE(class,''), COALESCE(level,1) FROM characters WHERE id = $1`, charID).Scan(&raw, &class, &level)
+	return classLevelsFrom(raw, class, level)
+}
+
+// classLevelsFrom: the class levels from the character's stored columns (a reader that loaded the row asks this, never the column itself).
+func classLevelsFrom(raw []byte, class string, level int) map[string]int {
 	m := map[string]int{}
 	var in map[string]int
 	json.Unmarshal(raw, &in)
@@ -297,20 +302,30 @@ func charHasSubclassFeature(charID int, mechanic string) bool {
 // hitDiceLeftByType: the Hit Point Dice not spent yet, by type: what my-turn, the rest guide and GET short-rest show (a single
 // class: its one pool less hit_dice_spent; before, my-turn showed the pool and never went down: I-CALLA-9).
 func hitDiceLeftByType(charID int) map[string]int {
-	pools := hitDicePools(charID)
+	var spent int
+	var byType []byte
+	db.QueryRow(`SELECT COALESCE(hit_dice_spent, 0), COALESCE(hit_dice_spent_by_type, '{}') FROM characters WHERE id = $1`, charID).Scan(&spent, &byType)
+	return hitDiceLeftFrom(classLevelsOf(charID), spent, byType)
+}
+
+// hitDiceLeftFrom: the Hit Dice left of each die from the class levels and the stored spent counts (one pool: hit_dice_spent; several:
+// hit_dice_spent_by_type).
+func hitDiceLeftFrom(levels map[string]int, spent int, byType []byte) map[string]int {
+	pools := map[string]int{}
+	for c, l := range levels {
+		pools[fmt.Sprintf("d%d", game.HitDie(c))] += l
+	}
+	out := map[string]int{}
 	if len(pools) <= 1 {
-		var spent int
-		db.QueryRow(`SELECT COALESCE(hit_dice_spent, 0) FROM characters WHERE id = $1`, charID).Scan(&spent)
-		out := map[string]int{}
 		for k, n := range pools {
 			out[k] = max(n-spent, 0)
 		}
 		return out
 	}
-	spent := hitDiceSpentByType(charID)
-	out := map[string]int{}
+	m := map[string]int{}
+	json.Unmarshal(byType, &m)
 	for k, n := range pools {
-		out[k] = n - spent[k]
+		out[k] = n - m[k]
 	}
 	return out
 }
@@ -357,9 +372,5 @@ func spendHitDiceByType(charID, n int, first string) []int {
 
 // hitDicePools: Hit Point Dice by die type ("d10": 6, "d6": 12, "d8": 2); one class gives one pool.
 func hitDicePools(charID int) map[string]int {
-	out := map[string]int{}
-	for c, l := range classLevelsOf(charID) {
-		out[fmt.Sprintf("d%d", game.HitDie(c))] += l
-	}
-	return out
+	return hitDiceLeftFrom(classLevelsOf(charID), 0, nil)
 }
