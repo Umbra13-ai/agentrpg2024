@@ -177,16 +177,12 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	js, _ := json.Marshal(data)
-	page := strings.Replace(previewTableHTML, "{{TITLE}}", html.EscapeString(title), 1)
-	page = strings.Replace(page, "{{TAILWIND}}", previewTableCSS, 1)
-	page = strings.Replace(page, "{{THEME_SCRIPT}}", themeHeadScript(), 1)
 	var start strings.Builder // the server's start, the same steps the page shell's Agent Quickstart shows
 	for _, step := range startQuickSteps() {
 		start.WriteString("<li>" + step + "</li>")
 	}
-	page = strings.Replace(page, "{{AGENT_START}}", withBaseURL(start.String()), 1)
-	page = strings.Replace(page, "{{DATA}}", string(js), 1)
-	fmt.Fprint(w, page)
+	fmt.Fprint(w, fillSlots(previewTableHTML, "{{TITLE}}", html.EscapeString(title), "{{TAILWIND}}", previewTableCSS,
+		"{{THEME_SCRIPT}}", themeHeadScript(), "{{AGENT_START}}", withBaseURL(start.String()), "{{DATA}}", string(js)))
 }
 
 // handleSettingsPage serves the Settings tab (GET /settings).
@@ -323,7 +319,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 					u.ID, u.Avatar = fmt.Sprintf("cr%d", len(creatures)+1), c.Token
 					u.Model = gmModel
 					u.Name, u.ShortName = e(c.Name), e(shortName(c.Name))
-					u.HPText, u.Pct = fmt.Sprintf("%d", u.MaxHP), 100 // a creature out of the fight: its stat block's Hit Points
+					u.HPText, u.Pct = "—", 100 // a creature out of the fight: no Hit Points to show (previewMonster reads none: owner, Nov 28)
 					known[c.key], ref.ID = u.ID, u.ID
 					creatures = append(creatures, u)
 				}

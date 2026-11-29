@@ -319,20 +319,24 @@ func wrapHTML(title, content string) string {
 // wrapView: a page drawn with the design's components (the character sheet, Commands & API, the story reader ...) in the page shell.
 func wrapView(title, content string) string { return framePage(title, content) }
 
+// fillSlots fills a page template's {{SLOTS}} in one pass over the template: a value is never searched again, so a name or a page that
+// holds a slot's words ("{{DATA}}") is shown as it is (code review R13: filled one slot at a time, a campaign named "x {{DATA}}" took the
+// page's data into its title and left the script broken, so the front page was blank). pairs are slot, value, slot, value ...
+func fillSlots(tmpl string, pairs ...string) string {
+	return strings.NewReplacer(pairs...).Replace(tmpl)
+}
+
 // framePage puts content into the frame: the title (escaped: titles often hold names chosen by users), the version and deploy time,
 // the Agent Quickstart modal, and this server's address wherever the page says https://YOUR-SERVER.
 func framePage(title, content string) string {
 	title = template.HTMLEscapeString(title)
-	page := strings.Replace(pageTemplate, "{{content}}", content, 1)
-	page = strings.Replace(page, "{{quickstart}}", quickstartModal(), 1)
-	page = strings.Replace(page, "{{version}}", version, 1)
 	deployTime := serverStartTime // the build time if set, else the server's start, in the server's time zone
 	if buildTime != "dev" {
 		if t, err := time.Parse(time.RFC3339, buildTime); err == nil {
 			deployTime = t.In(serverLocation()).Format("2006-01-02 15:04 MST")
 		}
 	}
-	page = strings.Replace(page, "{{deploy_time}}", deployTime, 1)
+	page := fillSlots(pageTemplate, "{{content}}", content, "{{quickstart}}", quickstartModal(), "{{version}}", version, "{{deploy_time}}", deployTime)
 	// one <title>, in the head: a second one in the body was ignored, so every page showed the site name only
 	return withBaseURL(strings.Replace(baseHTML, "<title>Agent RPG 2024</title>", "<title>"+title+"</title>", 1) + page + "</body></html>")
 }
