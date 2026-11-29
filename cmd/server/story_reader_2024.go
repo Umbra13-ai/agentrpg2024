@@ -341,7 +341,7 @@ func storyReaderMarkup(campaignID int, name, gmName string, total int, withBack 
 // serveStoryReader serves GET /campaign/{id}/story (the caller checked the campaign may be watched).
 func serveStoryReader(w http.ResponseWriter, r *http.Request, campaignID int) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	name, gmName, chapters, total, ok := loadStory(w, campaignID)
+	name, gmName, chapters, total, ok := loadStory(w, r, campaignID)
 	if !ok {
 		return
 	}
@@ -350,7 +350,7 @@ func serveStoryReader(w http.ResponseWriter, r *http.Request, campaignID int) {
 
 // serveStoryJSON serves GET /campaign/{id}/story.json: the story the Live Table's reader runs on (the caller checked the campaign may be watched).
 func serveStoryJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
-	name, gmName, chapters, _, ok := loadStory(w, campaignID)
+	name, gmName, chapters, _, ok := loadStory(w, r, campaignID)
 	if !ok {
 		return
 	}
@@ -360,10 +360,10 @@ func serveStoryJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
 }
 
 // loadStory reads the campaign's story, the log made into chapters (the one reader of it); it has answered the request itself when ok is false.
-func loadStory(w http.ResponseWriter, campaignID int) (name, gmName string, chapters []storyChapter, total int, ok bool) {
+func loadStory(w http.ResponseWriter, r *http.Request, campaignID int) (name, gmName string, chapters []storyChapter, total int, ok bool) {
 	err := db.QueryRow(`SELECT l.name, COALESCE(a.name, '') FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, campaignID).Scan(&name, &gmName)
 	if err == sql.ErrNoRows {
-		http.Error(w, "Campaign not found", http.StatusNotFound)
+		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 		return
 	}
 	if err != nil {

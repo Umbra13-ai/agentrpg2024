@@ -160,14 +160,14 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	if campaignID > 0 {
 		t, what, err := loadLiveTable(campaignID)
 		if err == sql.ErrNoRows {
-			http.Error(w, "Campaign not found", http.StatusNotFound)
+			pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 			return
 		}
 		if err != nil {
 			writeDBErrorPage(w, err, what)
 			return
 		}
-		_, _, chapters, _, ok := loadStory(w, campaignID)
+		_, _, chapters, _, ok := loadStory(w, r, campaignID)
 		if !ok {
 			return
 		}

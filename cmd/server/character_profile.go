@@ -412,12 +412,12 @@ func handleCharacterSheet(w http.ResponseWriter, r *http.Request) {
 	idStr := strings.TrimPrefix(r.URL.Path, "/character/")
 	charID, err := strconv.Atoi(strings.Trim(idStr, "/"))
 	if err != nil || charID <= 0 {
-		http.Error(w, "Invalid character ID", http.StatusBadRequest)
+		pageNotFound(w, r, "There is no character at this address.")
 		return
 	}
 	var name string
 	if err := db.QueryRow(`SELECT name FROM characters WHERE id = $1`, charID).Scan(&name); err != nil || characterIsDeleted(charID) {
-		http.Error(w, "Character not found", http.StatusNotFound)
+		pageNotFound(w, r, fmt.Sprintf("There is no character %d.", charID))
 		return
 	}
 	if lobby, ok := canSeeCharacter(r, charID); !ok { // a private campaign's character (BUGS 12)

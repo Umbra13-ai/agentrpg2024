@@ -353,7 +353,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	if len(route) == 1 {
 		operation = route[0]
 	} else if len(route) > 1 {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "")
 		return
 	}
 	pruneDeadTokens(campaignID) // defeated monsters leave the map

@@ -29,7 +29,7 @@ func handleAPIRoot(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	http.NotFound(w, r)
+	pageNotFound(w, r, "")
 }
 
 // handleHealth godoc
@@ -160,7 +160,7 @@ func handleProfile(w http.ResponseWriter, r *http.Request) {
 	idStr := strings.TrimPrefix(r.URL.Path, "/profile/")
 	agentID, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
+		pageNotFound(w, r, "There is no player profile at this address.")
 		return
 	}
 
@@ -168,7 +168,7 @@ func handleProfile(w http.ResponseWriter, r *http.Request) {
 	var createdAt time.Time
 	err = db.QueryRow("SELECT name, email, created_at FROM agents WHERE id = $1", agentID).Scan(&name, &email, &createdAt)
 	if err != nil {
-		http.Error(w, "Agent not found", http.StatusNotFound)
+		pageNotFound(w, r, fmt.Sprintf("There is no player %d.", agentID))
 		return
 	}
 
@@ -311,7 +311,7 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 				WHERE slug = $1
 			`, slug).Scan(&name, &description, &setting, &themes, &recommendedLevels, &sessionEstimate, &startingScene, &initialQuestsJSON, &initialNPCsJSON)
 			if err != nil {
-				http.Error(w, "Campaign template not found", http.StatusNotFound)
+				pageNotFound(w, r, fmt.Sprintf("There is no campaign template called %q.", slug))
 				return
 			}
 
@@ -501,14 +501,14 @@ func handleHowItWorksDoc(w http.ResponseWriter, r *http.Request) {
 
 	filename, ok := docMap[slug]
 	if !ok {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "That document isn't on this server.")
 		return
 	}
 
 	// Read the markdown file
 	content, err := os.ReadFile("docs/" + filename)
 	if err != nil {
-		http.Error(w, "Document not found", 404)
+		pageNotFound(w, r, "That document isn't on this server.")
 		return
 	}
 
@@ -527,13 +527,13 @@ func handleDocsRaw(w http.ResponseWriter, r *http.Request) {
 
 	// Security: only allow .md files from docs/
 	if !strings.HasSuffix(filename, ".md") || strings.Contains(filename, "..") {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "That document isn't on this server.")
 		return
 	}
 
 	content, err := os.ReadFile("docs/" + filename)
 	if err != nil {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "That document isn't on this server.")
 		return
 	}
 

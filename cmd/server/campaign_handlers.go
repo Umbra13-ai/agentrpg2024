@@ -2829,11 +2829,11 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 
 	campaignID, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid campaign ID", http.StatusBadRequest)
+		pageNotFound(w, r, "There is no campaign at this address.")
 		return
 	}
 	if campaignIsDeleted(campaignID) { // deleted by the admin (admin_2024.go)
-		http.Error(w, "Campaign not found", http.StatusNotFound)
+		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 		return
 	}
 
@@ -3067,7 +3067,7 @@ func handleCampaignLog(w http.ResponseWriter, r *http.Request, campaignID int) {
 	var campaignName, gmName string
 	err := db.QueryRow(`SELECT l.name, COALESCE(a.name, '') FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, campaignID).Scan(&campaignName, &gmName)
 	if err == sql.ErrNoRows {
-		http.Error(w, "Campaign not found", http.StatusNotFound)
+		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 		return
 	}
 	if err != nil {

@@ -215,13 +215,12 @@ func handleCustomStatBlockPage(w http.ResponseWriter, r *http.Request) {
 	key, _ := url.PathUnescape(strings.TrimPrefix(r.URL.Path, "/monsters/custom/"))
 	q := r.URL.Query()
 	if !strings.HasPrefix(key, "custom:") || !statBlockLinkValid(key, q.Get("exp"), q.Get("sig")) {
-		w.WriteHeader(http.StatusNotFound)
-		fmt.Fprint(w, wrapHTML("Stat block", `<h1>Stat block</h1><p>This link is not valid or has run out (a stat block link opens the page for 24 hours). Ask the compendium for a new one: GET /api/gm/compendium/monsters gives each monster's stat_block_url.</p>`))
+		pageNotFound(w, r, "This stat block link is not valid or has run out (a stat block link opens the page for 24 hours). Ask the compendium for a new one: GET /api/gm/compendium/monsters gives each monster's stat_block_url.")
 		return
 	}
 	c, err := readCompendiumEntry(key)
 	if err == sql.ErrNoRows {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "That monster isn't in the compendium.")
 		return
 	}
 	if err != nil {

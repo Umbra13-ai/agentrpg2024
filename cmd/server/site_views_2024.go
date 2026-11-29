@@ -184,7 +184,7 @@ func featuredCampaign(w http.ResponseWriter, r *http.Request) int {
 // tab says no table is playing.
 func handleLive(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" && r.URL.Path != "/live" {
-		http.NotFound(w, r)
+		pageNotFound(w, r, "") // every address no route serves comes here (main.go's "/")
 		return
 	}
 	serveAppShell(w, r, "current", featuredCampaign(w, r))
