@@ -164,6 +164,9 @@ func pgFightWith(t *testing.T, label string, players int) (gm string, toks []str
 	if len(monsters) != 2 {
 		t.Fatalf("monsters: %v", monsters)
 	}
+	// Initiative is rolled, so whose turn it is would differ from run to run; in a fight a character acts on its own turn (R3), so
+	// the fight starts on the first player's, whom the tests act as. A test that acts as another creature gives it its turn (pgTurnTo).
+	pgTurnTo(t, camp, chars[0])
 	return
 }
 
