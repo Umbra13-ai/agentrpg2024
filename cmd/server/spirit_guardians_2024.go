@@ -99,8 +99,12 @@ func inEmanation(lobbyID int, a sgActive, monsterID int, m *encounterMap) bool {
 	return false
 }
 
-// spiritGuardiansSave makes the monster's save (once per turn) and applies the damage.
+// spiritGuardiansSave makes the monster's save (once per turn) and applies the damage; the creatures the caster chooses to spare are the fight's
+// Friendly and Indifferent ones (the one answer of who is the party's enemy), on entering and at a turn's end alike.
 func spiritGuardiansSave(lobbyID int, a sgActive, monsterID int, why string) string {
+	if !hostileInFight(fightAttitudes(lobbyID)[monsterID]) { // the caster's choice spares a Friendly or Indifferent creature (R43; attitudes_2024.go)
+		return ""
+	}
 	key := fmt.Sprintf("%d:%d", lobbyID, monsterID)
 	mark := sgTurnMarker(lobbyID)
 	if v, ok := sgSavedTurn.Load(key); ok && v.(string) == mark {

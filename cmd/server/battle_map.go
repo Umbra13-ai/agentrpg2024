@@ -377,11 +377,14 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	var turn int
 	var started time.Time
 	var raw, order []byte
+	lock := "" // a read (GET, a preview) takes no lock: it waited behind every write of the fight's row (database review E6)
+	if r.Method == http.MethodPut || (r.Method == http.MethodPost && operation == "move") {
+		lock = " FOR UPDATE OF c"
+	}
 	err = tx.QueryRow(`
   SELECT c.current_turn_index, c.turn_started_at, c.battle_map, c.turn_order
   FROM combat_state c JOIN lobbies l ON l.id=c.lobby_id
-  WHERE c.lobby_id=$1 AND c.active AND l.status='active' FOR UPDATE OF c
- `, campaignID).Scan(&turn, &started, &raw, &order)
+  WHERE c.lobby_id=$1 AND c.active AND l.status='active'`+lock, campaignID).Scan(&turn, &started, &raw, &order)
 	if errors.Is(err, sql.ErrNoRows) {
 		battleMapError(w, 404, "no_active_encounter")
 		return
@@ -451,9 +454,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 					return
 				}
 			}
-			req.Map.Revision = mapRevision()
-			updated, _ := json.Marshal(req.Map)
-			if _, err := tx.Exec("UPDATE combat_state SET battle_map=$1 WHERE lobby_id=$2", updated, campaignID); err != nil {
+			if err := writeBattleMapIn(tx, campaignID, &req.Map); err != nil { // the one map writer, in this locked transaction (battle_map_owner_2024.go)
 				battleMapError(w, 500, "map_write_failed")
 				return
 			}
@@ -499,9 +500,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 			for _, note := range attachSeparationNotes(campaignID, m, req.Map) { // a forced move or ruling can part an attached pair (monster_move_2024.go)
 				recordGMAction(db, campaignID, "monster_move", note, note)
 			}
-			for _, note := range spiritGuardiansEnter(campaignID, m, req.Map) { // entering Spirit Guardians (any movement)
-				recordGMAction(db, campaignID, "condition", note, note)
-			}
+			afterBattleMapChange(campaignID, m, req.Map) // entering Spirit Guardians (any movement)
 			for _, note := range circleNotes {
 				recordGMAction(db, campaignID, "spell_effect", note, note)
 			}
@@ -670,6 +669,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		cost += climb
 	}
 	startToken := m.Tokens[actorIndex]
+	before := cloneMap(m) // the map before this move, for what it sets off (afterBattleMapChange)
 	if actor.ShareSpaceWith != 0 {
 		host, ok := m.token(actor.ShareSpaceWith)
 		if !ok || !actor.fitsInSpaceOf(host) {
@@ -679,9 +679,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	opportunity := opportunityTriggers(campaignID, m, startToken, traversed) // monsters whose reach the character leaves
 	m.Tokens[actorIndex] = actor
 	carried := carryAttachedTokens(tx, campaignID, &m, actor.ID, actor.Name, startToken.Position, actor.Position, actor.Altitude) // an attached monster moves with it
-	m.Revision = mapRevision()
-	updated, _ := json.Marshal(m)
-	if _, err := tx.Exec("UPDATE combat_state SET battle_map=$1 WHERE lobby_id=$2", updated, campaignID); err != nil {
+	if err := writeBattleMapIn(tx, campaignID, &m); err != nil {                                                                  // the one map writer, in this locked transaction (battle_map_owner_2024.go)
 		battleMapError(w, 500, "map_write_failed")
 		return
 	}
@@ -704,6 +702,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		return
 	}
 	recordCreatureMove(campaignID, actor.ID, startToken.Position, actor.Position, actor.Size, len(traversed)*battleMapStepFeet) // a charge reads it (creature_movement_2024.go)
+	afterBattleMapChange(campaignID, before, m)                                                                                 // entering Spirit Guardians (R43: it ran only on the GM's update)
 	reply := map[string]any{"position": actor.Position, "traversed": traversed, "interrupted": actor.Paused, "distance_ft": len(traversed) * battleMapStepFeet, "cost_ft": cost, "movement_remaining_ft": movement - cost, "map": m.playerView(actor)}
 	if len(carried) > 0 {
 		reply["carried"] = carried

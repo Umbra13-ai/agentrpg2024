@@ -22,7 +22,6 @@ package main
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -267,11 +266,10 @@ func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campai
 		cost += step
 	}
 	opportunity := opportunityTriggers(campaignID, m, startToken, traversed)
+	before := cloneMap(m) // the map before this move, for what it sets off (afterBattleMapChange)
 	m.Tokens[idx] = actor
 	carried := carryAttachedTokens(tx, campaignID, &m, actor.ID, actor.Name, startToken.Position, actor.Position, actor.Altitude) // an attached monster moves with it
-	m.Revision = mapRevision()
-	updated, _ := json.Marshal(m)
-	if _, err := tx.Exec("UPDATE combat_state SET battle_map=$1 WHERE lobby_id=$2", updated, campaignID); err != nil {
+	if err := writeBattleMapIn(tx, campaignID, &m); err != nil {                                                                  // the one map writer, in this locked transaction (battle_map_owner_2024.go)
 		battleMapError(w, 500, "map_write_failed")
 		return
 	}
@@ -281,6 +279,7 @@ func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campai
 	}
 	companionMoved.Store(c.ID, fmt.Sprintf("%s|%d", marker, companionMoveUsed(c.ID, marker)+cost))
 	recordCreatureMove(campaignID, actor.ID, startToken.Position, actor.Position, actor.Size, len(traversed)*battleMapStepFeet) // a charge reads it (creature_movement_2024.go)
+	afterBattleMapChange(campaignID, before, m)                                                                                 // entering Spirit Guardians (R43)
 	reply := map[string]any{"position": actor.Position, "traversed": traversed, "cost_ft": cost, "movement_remaining_ft": movement - cost, "companion": c.Name, "map": m.playerView(actor)}
 	if len(carried) > 0 {
 		reply["carried"] = carried

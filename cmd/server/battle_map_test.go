@@ -77,7 +77,7 @@ func TestPostgresBattleMapRiver(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO combat_state (lobby_id, current_turn_index, turn_started_at, turn_order, active, round_number)
-		VALUES ($1, 0, CURRENT_TIMESTAMP, $2, true, 1)`, lobby, fmt.Sprintf(`[{"id":%d},{"id":-1}]`, charID)); err != nil {
+		VALUES ($1, 0, CURRENT_TIMESTAMP, $2, true, 1)`, lobby, fmt.Sprintf(`[{"id":%d},{"id":-1,"hp":7}]`, charID)); err != nil {
 		t.Fatal(err)
 	}
 	tokens := map[string]string{"1": gmTok, "2": plTok, "3": outTok}

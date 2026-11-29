@@ -387,19 +387,26 @@ func pruneDeadTokens(lobbyID int) {
 		return
 	}
 	dead := combatDeadFn(lobbyID)
-	kept := m.Tokens[:0:0]
+	gone := map[int]bool{} // read before the lock: the dead are dead whatever the map holds now
 	for _, t := range m.Tokens {
 		if t.ID < 0 && dead(t.ID) {
-			continue
+			gone[t.ID] = true
 		}
-		kept = append(kept, t)
 	}
-	if len(kept) == len(m.Tokens) {
+	if len(gone) == 0 {
 		return
 	}
-	m.Tokens = kept
-	b, _ := json.Marshal(m)
-	db.Exec(`UPDATE combat_state SET battle_map = $1 WHERE lobby_id = $2 AND active = true`, string(b), lobbyID)
+	changeBattleMap(lobbyID, func(m *encounterMap) bool { // the one map writer (battle_map_owner_2024.go, R19)
+		kept := m.Tokens[:0:0]
+		for _, t := range m.Tokens {
+			if !gone[t.ID] {
+				kept = append(kept, t)
+			}
+		}
+		changed := len(kept) != len(m.Tokens)
+		m.Tokens = kept
+		return changed
+	})
 }
 
 // hiddenMonsterIDs are the monsters the GM marked hidden on the battle map.

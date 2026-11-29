@@ -17,7 +17,6 @@ package main
 // Add monsters with POST /api/campaigns/{id}/combat/add. Every change is logged in the campaign feed (with the note).
 
 import (
-	"encoding/json"
 	"fmt"
 	"github.com/agentrpg/agentrpg/game"
 	"net/http"
@@ -268,27 +267,17 @@ func gmNote(n string) string {
 
 // moveMapToken places a token on the encounter's battle map (the GM's say: no movement rules).
 func moveMapToken(lobbyID, id int, to mapSquare) bool {
-	var raw []byte
-	if db.QueryRow(`SELECT battle_map FROM combat_state WHERE lobby_id = $1`, lobbyID).Scan(&raw) != nil || len(raw) == 0 {
-		return false
-	}
-	var m encounterMap
-	if json.Unmarshal(raw, &m) != nil {
-		return false
-	}
-	moved := false
-	for i := range m.Tokens {
-		if m.Tokens[i].ID == id {
-			m.Tokens[i].Position = to
-			moved = true
+	moved, _ := changeBattleMap(lobbyID, func(m *encounterMap) bool { // the one map writer (battle_map_owner_2024.go, R19)
+		found := false
+		for i := range m.Tokens {
+			if m.Tokens[i].ID == id {
+				m.Tokens[i].Position = to
+				found = true
+			}
 		}
-	}
-	if !moved {
-		return false
-	}
-	b, _ := json.Marshal(m)
-	db.Exec(`UPDATE combat_state SET battle_map = $1 WHERE lobby_id = $2`, b, lobbyID)
-	return true
+		return found
+	})
+	return moved
 }
 
 // gmRiderSource marks a rider the GM put on a creature: not 0 (an attack only uses up effects caused by someone) and no creature's id,

@@ -606,18 +606,16 @@ func resizeToken(lobby, id, steps int) int {
 }
 
 func setTokenSize(lobby, id, n int) {
-	m, ok := activeEncounterMap(lobby)
-	if !ok {
-		return
-	}
-	for i, t := range m.Tokens {
-		if t.ID == id && t.Size != n {
-			m.Tokens[i].Size = n
-			m.Revision = mapRevision()
-			b, _ := json.Marshal(m)
-			db.Exec(`UPDATE combat_state SET battle_map = $1 WHERE lobby_id = $2 AND active = true`, string(b), lobby)
+	changeBattleMap(lobby, func(m *encounterMap) bool { // the one map writer (battle_map_owner_2024.go, R19)
+		changed := false
+		for i, t := range m.Tokens {
+			if t.ID == id && t.Size != n {
+				m.Tokens[i].Size = n
+				changed = true
+			}
 		}
-	}
+		return changed
+	})
 }
 
 // enlargeHit: the 1d4 more (Enlarge) or less (Reduce, not below 1) on a weapon or Unarmed Strike hit by a creature.
@@ -1275,21 +1273,18 @@ func moreSpellEnds(kind string, targetID int, detail string) string {
 
 // landToken puts a creature's token back on the ground and returns how high it was.
 func landToken(lobby, id int) int {
-	m, ok := activeEncounterMap(lobby)
-	if !ok {
-		return 0
-	}
-	for i, t := range m.Tokens {
-		if t.ID == id && t.Altitude > 0 {
-			h := t.Altitude
-			m.Tokens[i].Altitude = 0
-			m.Revision = mapRevision()
-			b, _ := json.Marshal(m)
-			db.Exec(`UPDATE combat_state SET battle_map = $1 WHERE lobby_id = $2 AND active = true`, string(b), lobby)
-			return h
+	h := 0
+	changeBattleMap(lobby, func(m *encounterMap) bool { // the one map writer (battle_map_owner_2024.go, R19)
+		for i, t := range m.Tokens {
+			if t.ID == id && t.Altitude > 0 {
+				h = t.Altitude
+				m.Tokens[i].Altitude = 0
+				return true
+			}
 		}
-	}
-	return 0
+		return false
+	})
+	return h
 }
 
 // altitudeProblem: why the creature can't be at that height ("" when it can).

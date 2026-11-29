@@ -16,7 +16,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -247,14 +246,18 @@ func targetAtMostSize(lobby, target int, size string) bool {
 // hit). A wall, a closed door or another creature stops it; a pull stops next to the mover. It returns how many feet it moved and
 // whether there was a map with both tokens; the map's revision changes so stale path submissions are refused.
 func forceToken(lobbyID, moverID, targetID, feet int, toward bool) (int, bool) {
-	var raw []byte
-	if db.QueryRow(`SELECT battle_map FROM combat_state WHERE lobby_id = $1 AND active = true`, lobbyID).Scan(&raw) != nil || len(raw) == 0 {
+	moved, found := 0, false
+	if _, err := changeBattleMap(lobbyID, func(m *encounterMap) bool { // the one map writer, under the row lock (battle_map_owner_2024.go, R19)
+		moved, found = forceTokenOn(m, moverID, targetID, feet, toward)
+		return moved > 0
+	}); err != nil {
 		return 0, false
 	}
-	var m encounterMap
-	if json.Unmarshal(raw, &m) != nil {
-		return 0, false
-	}
+	return moved, found
+}
+
+// forceTokenOn moves the target's token on the map it is given (changeBattleMap's): how far, and whether both tokens are on it.
+func forceTokenOn(m *encounterMap, moverID, targetID, feet int, toward bool) (int, bool) {
 	var a, b *mapToken
 	for i := range m.Tokens {
 		switch m.Tokens[i].ID {
@@ -310,11 +313,6 @@ func forceToken(lobbyID, moverID, targetID, feet int, toward bool) (int, bool) {
 		}
 		b.Position = next
 		moved += battleMapStepFeet
-	}
-	if moved > 0 {
-		m.Revision = mapRevision()
-		out, _ := json.Marshal(m)
-		db.Exec(`UPDATE combat_state SET battle_map = $1 WHERE lobby_id = $2`, string(out), lobbyID)
 	}
 	return moved, true
 }
