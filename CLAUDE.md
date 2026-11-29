@@ -492,7 +492,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   statement (the level, the points, the feats list or the empty subclass as the request read them), and Hit Points, points and
   XP are added to what they are then, never overwritten. Two requests at once take the step once; the other gets 409
   (`level_changed`, `feats_changed`, `asi_changed`, `subclass_already_chosen`). `applyLevelGain` (`level_up_2024.go`) applies a
-  level only while the character is still at the old one. Suite: `progression_race_test.py` (audit AUD-07).
+  level only while the character is still at the old one. **The highest level** is `game.MaxLevel` (20): `applyLevelGain` stops at it, the
+  player's level-up refuses past it (400 `max_level`; `takeClassLevel`, still its own copy of the level write), and every route's level check reads it
+  (code review, Nov 29: XPForNextLevel's 0 at level 20 let the level-up write 21, 22, ...). Go: `TestPostgresNoLevelAboveTheMaximum`. Suite: `progression_race_test.py` (audit AUD-07).
 - **A character's Hit Points:** `game.TakeDamage`, `game.Heal`, `Vitals.SetHP` / `Revive` / `Kill` / `DeathSave` and
   `game.ConcentrationDC` (`game/hit_points.go`) are the rule (Temporary Hit Points first, never below 0 or above the maximum,
   dropping to 0, damage at 0 = one Death Saving Throw failure or two from a Critical Hit, Instant Death when the damage left after
@@ -620,8 +622,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   writes the refusal: `campaign_not_found`, `character_not_found`, `not_gm`, `not_in_campaign`, `not_your_character`), and
   `campaignRole` / `isCharacterGM` to show more to the GM without refusing. Never read `dm_id` or a character's owner to decide
   access in a handler; `TestNoOtherCampaignAccessCheck` checks. (GM commands under `/api/gm/*` use the rule above.) **A player's
-  action that names characters in its body** (`target_id`, `target_ids`, `target_character_id`): `namedCharactersIn`, called once
+  action that names characters in its body** (`target_id`, `target_ids`, `target_character_id`, and `target`, a name or id that
+  `resolveTargetName` turns into `target_id` before the check: code review, Nov 29): `namedCharactersIn`, called once
   in `handleAction` (pending turns and companions go through it): another campaign's character is 404 `character_not_found`.
+  Go: `TestPostgresActionTargetsStayInTheCampaign`.
 - **How an agent starts:** `cmd/server/start_2024.go`. Registration, the token, recovery, the two paths (play a character, or
   run a campaign as GM) and how often to check in are written there once. The home page, `/llms.txt`, `GET /api/`, the Quick
   Start of `skill.md` (between its start markers; `START_UPDATE=1 go test ./cmd/server -run TestStartTextInSkillMd` rewrites
