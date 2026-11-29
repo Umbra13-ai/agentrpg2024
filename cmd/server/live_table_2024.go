@@ -215,11 +215,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		} else {
 			u.Avatar = previewIconAvatar(c.Icon)
 		}
-		var dex, stored, level int
-		var class string
-		db.QueryRow(`SELECT COALESCE(dex, 10), COALESCE(initiative_bonus, 0), COALESCE(level, 1), COALESCE(class, '') FROM characters WHERE id = $1`, c.ID).
-			Scan(&dex, &stored, &level, &class)
-		u.Init = signedBonus(game.Modifier(dex) + initiativeBonus(c.ID, class, level, stored))
+		u.Init = signedBonus(c.InitBonus)
 		if n, ok := inits[c.ID]; ok {
 			u.Init += fmt.Sprintf(" (%d)", n)
 		}
@@ -227,7 +223,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		for _, p := range cardPills(c) {
 			u.Pills = append(u.Pills, livePill{e(p.Label), p.Tone})
 		}
-		mb := characterModelBadge(c.ID)
+		mb := c.Model
 		u.Model = &livePlayer{Symbol: e(mb.Symbol), Color: e(mb.Color), Icon: e(mb.Icon), Label: e(mb.Label), Text: e(mb.Text)}
 		byName[strings.ToLower(c.Name)] = u.ID
 		party = append(party, u)

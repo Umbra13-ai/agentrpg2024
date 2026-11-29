@@ -40,6 +40,8 @@ type liveCard struct {
 	DeathSucc, DeathFail int
 	Conds                []liveCond
 	Comps                []liveComp
+	InitBonus            int        // the Initiative bonus (initiativeBonusFrom with the Dexterity modifier)
+	Model                modelBadge // its player's self-reported model (agent_model_2024.go)
 }
 
 type liveGM struct {

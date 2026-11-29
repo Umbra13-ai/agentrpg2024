@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // liveCond is one pill of a card's condition row; Tone is its CSS class suffix (arcane, gold, crimson).
@@ -59,21 +61,37 @@ func companionPillLabel(label, owner string) string {
 	return label
 }
 
+// liveCardRow: the columns of a character's card besides the party list's, read with the party in one query (liveCardColumns, over
+// characters c JOIN agents a): each owner's rule then reads from it (code review E3: about eleven queries per character).
+type liveCardRow struct {
+	TempHP, DeathSucc, DeathFail, Level, Dex, StoredInit, Exhaustion, HitDiceSpent int
+	Inspired                                                                       bool
+	Conc, Class, ModelState, Model                                                 string
+	Conditions, ClassLevels, SpentByType, Feats                                    []byte
+}
+
+const liveCardColumns = `COALESCE(c.temp_hp, 0), COALESCE(c.death_save_successes, 0), COALESCE(c.death_save_failures, 0), COALESCE(c.level, 1),
+	COALESCE(c.dex, 10), COALESCE(c.initiative_bonus, 0), COALESCE(c.exhaustion_level, 0), COALESCE(c.hit_dice_spent, 0), COALESCE(c.inspiration, false),
+	COALESCE(c.concentrating_on, ''), COALESCE(c.class, ''), COALESCE(a.ai_model_state, ''), COALESCE(a.ai_model, ''),
+	COALESCE(c.conditions, '[]'), COALESCE(c.class_levels, '{}'), COALESCE(c.hit_dice_spent_by_type, '{}'), COALESCE(c.feats, '[]')`
+
+func (r *liveCardRow) dest() []interface{} {
+	return []interface{}{&r.TempHP, &r.DeathSucc, &r.DeathFail, &r.Level, &r.Dex, &r.StoredInit, &r.Exhaustion, &r.HitDiceSpent, &r.Inspired,
+		&r.Conc, &r.Class, &r.ModelState, &r.Model, &r.Conditions, &r.ClassLevels, &r.SpentByType, &r.Feats}
+}
+
 // liveCardExtras fills in what a card shows beyond the party query: Temporary Hit Points, Inspiration, the Death Saving Throws, Hit Dice
-// left, Concentration and the conditions from the character's own record list, and its companions.
-func liveCardExtras(c *liveCard) error {
-	var succ, fail int
-	var conc string
-	if err := db.QueryRow(`SELECT COALESCE(temp_hp, 0), COALESCE(inspiration, false), COALESCE(death_save_successes, 0), COALESCE(death_save_failures, 0),
-		COALESCE(concentrating_on, '') FROM characters WHERE id = $1`, c.ID).Scan(&c.TempHP, &c.Inspired, &succ, &fail, &conc); err != nil {
-		return err
-	}
-	c.DeathSucc, c.DeathFail = succ, fail
-	if conc != "" {
-		c.Conds = append(c.Conds, liveCond{"Conc: " + titleCase(strings.ReplaceAll(conc, "-", " ")), "arcane"})
+// left, Concentration and the conditions from the character's own record list (the condition owner's column), its companions, its
+// Initiative bonus and its player's model, each from its owner's rule over the row read with the party.
+func liveCardExtras(c *liveCard, row liveCardRow, comps []companion) {
+	c.TempHP, c.Inspired, c.DeathSucc, c.DeathFail = row.TempHP, row.Inspired, row.DeathSucc, row.DeathFail
+	c.InitBonus = game.Modifier(row.Dex) + initiativeBonusFrom(row.Class, row.Level, row.StoredInit, featsHold(row.Feats, "alert"), row.Exhaustion)
+	c.Model = modelBadgeOf(row.ModelState, row.Model)
+	if row.Conc != "" {
+		c.Conds = append(c.Conds, liveCond{"Conc: " + titleCase(strings.ReplaceAll(row.Conc, "-", " ")), "arcane"})
 	}
 	seen := map[string]bool{}
-	for _, cond := range getCharConditions(c.ID) { // the condition owner's list: the records, plus exhaustion:N and the markers
+	for _, cond := range normalizeConditionList(parseConditionsJSON(row.Conditions)) { // the condition owner's list: the records, plus exhaustion:N and the markers
 		base, detail := splitConditionEntry(cond)
 		if seen[base] { // two sources of one condition are one pill
 			continue
@@ -90,14 +108,14 @@ func liveCardExtras(c *liveCard) error {
 			c.Conds = append(c.Conds, liveCond{titleCase(base), "crimson"})
 		}
 	}
-	left := hitDiceLeftByType(c.ID)
+	left := hitDiceLeftFrom(classLevelsFrom(row.ClassLevels, row.Class, row.Level), row.HitDiceSpent, row.SpentByType)
 	var dice []string
 	for die, n := range left {
 		dice = append(dice, fmt.Sprintf("%d%s", n, die))
 	}
 	sort.Strings(dice)
 	c.HitDice = strings.Join(dice, "+")
-	for _, comp := range companionsOf(c.ID) {
+	for _, comp := range comps {
 		label := comp.Name
 		if comp.Nickname != "" {
 			label = comp.Nickname
@@ -106,7 +124,6 @@ func liveCardExtras(c *liveCard) error {
 		c.Comps = append(c.Comps, liveComp{Icon: companionIcon(comp.Kind), Label: label, Title: titleCase(comp.Kind) + " of " + c.Name,
 			HP: comp.HP, MaxHP: comp.MaxHP, Away: comp.Status == "dismissed"})
 	}
-	return nil
 }
 
 // livePill is one status pill of a party card on the Live Table (owner, Nov 26: the cards keep the mock-up's design with small pills

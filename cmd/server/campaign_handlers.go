@@ -2936,12 +2936,14 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		HasPortrait bool
 		PortraitAt  int64
 		AC          int
+		Row         liveCardRow // the rest of the card's columns, read with the party (live_cards_2024.go; code review E3)
 	}
 	var partyMembers []PartyMember
 	partyRows, qerr := db.Query(`
 		SELECT c.id, c.name, c.class, c.species, c.level, c.hp, c.max_hp, a.id, a.name,
 			GREATEST(c.last_active, a.last_seen), COALESCE(c.is_stable, false), COALESCE(c.is_dead, false),
-			COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), COALESCE(c.ac, 10)
+			COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), COALESCE(c.ac, 10),
+			`+liveCardColumns+`
 		FROM characters c
 		JOIN agents a ON c.agent_id = a.id
 		WHERE c.lobby_id = $1
@@ -2953,8 +2955,11 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 	if partyRows != nil {
 		for partyRows.Next() {
 			var pm PartyMember
-			partyRows.Scan(&pm.CharID, &pm.CharName, &pm.Class, &pm.Species, &pm.Level, &pm.HP, &pm.MaxHP, &pm.AgentID, &pm.AgentName, &pm.LastActive, &pm.Stable, &pm.Dead,
-				&pm.HasPortrait, &pm.PortraitAt, &pm.AC)
+			if err := partyRows.Scan(append([]interface{}{&pm.CharID, &pm.CharName, &pm.Class, &pm.Species, &pm.Level, &pm.HP, &pm.MaxHP, &pm.AgentID, &pm.AgentName, &pm.LastActive, &pm.Stable, &pm.Dead,
+				&pm.HasPortrait, &pm.PortraitAt, &pm.AC}, pm.Row.dest()...)...); err != nil {
+				partyRows.Close()
+				return liveTable{}, "the campaign's party", err
+			}
 			playerCount++
 			partyMembers = append(partyMembers, pm)
 		}
@@ -2998,6 +3003,11 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 	// The party: the encounter stage's tokens, the Party & Initiative rail's cards and the quick sheet's list, from the health owner
 	// (game.Vitals.Health) and the stored Hit Points and Armor Class; the order of the turn holder first, then the most recently active.
 	var cards []liveCard
+	owners := map[int]companionOwner{}
+	for _, pm := range partyMembers {
+		owners[pm.CharID] = companionOwner{Conc: pm.Row.Conc, Dead: pm.Dead}
+	}
+	comps := companionsOfOwners(owners) // every character's companions in one read (companions_2024.go)
 	for _, pm := range partyMembers {
 		health := game.Vitals{HP: pm.HP, Max: pm.MaxHP, Stable: pm.Stable, Dead: pm.Dead}.Health() // the health owner
 		activity := "No activity recorded"
@@ -3008,9 +3018,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 			Meta: fmt.Sprintf("Level %d %s %s", pm.Level, titleCase(pm.Species), titleCase(pm.Class)), HP: pm.HP, MaxHP: pm.MaxHP, AC: pm.AC,
 			Health: health, IsTurn: combatActive && pm.CharName == currentTurnName, HasPortrait: pm.HasPortrait, PortraitAt: pm.PortraitAt,
 			Activity: activity}
-		if err := liveCardExtras(&card); err != nil { // Temporary Hit Points, Inspiration, saves, Hit Dice, conditions, companions (live_cards_2024.go)
-			return liveTable{}, "the party's cards", err
-		}
+		liveCardExtras(&card, pm.Row, comps[pm.CharID]) // Temporary Hit Points, Inspiration, saves, Hit Dice, conditions, companions, Initiative, model (live_cards_2024.go)
 		cards = append(cards, card)
 	}
 	gm := liveGM{}
