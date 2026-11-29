@@ -1,0 +1,75 @@
+package main
+
+import (
+	"fmt"
+	"testing"
+)
+
+// TestPostgresAdminEditorUsesTheOwners (database review D9): the admin editor writes a character's level through setCharacterLevel and its
+// class through setCharacterClass, and a campaign's level range through newLevelRange, its seats with at least 1 and its status as one of
+// its own statuses. Written raw before: a lowered level made the next level-up jump, a class change made a second class, and a range
+// "10-3", no seats or a deleted campaign marked active were stored.
+func TestPostgresAdminEditorUsesTheOwners(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, _ := pgFightWith(t, "admin owners", 1)
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	char := chars[0]
+	pgExec(t, `UPDATE characters SET level = 5, class_levels = '{"rogue":5}', subclass = NULL, xp = 6500 WHERE id = $1`, char)
+	read := func() (level int, class, classLevels string) {
+		db.QueryRow(`SELECT level, class, class_levels::text FROM characters WHERE id = $1`, char).Scan(&level, &class, &classLevels)
+		return
+	}
+	if _, err := adminSet("characters", "character", char, map[string]interface{}{"level": float64(3)}, "test"); err != nil {
+		t.Fatalf("admin lowering the level: %v", err)
+	}
+	if l, _, cl := read(); l != 3 || cl != `{"rogue": 3}` {
+		t.Errorf("after the admin lowered the level: %d %s (want 3, {\"rogue\": 3})", l, cl)
+	}
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/level-up", char), toks[0], map[string]interface{}{}); c != 200 {
+		t.Fatalf("the level-up after it: %d %v", c, j)
+	}
+	if l, _, _ := read(); l != 4 {
+		t.Errorf("the level-up after the admin lowered to 3 gave level %d (want 4)", l)
+	}
+	for _, bad := range []float64{0, 21, -3} {
+		if _, err := adminSet("characters", "character", char, map[string]interface{}{"level": bad}, "test"); err == nil {
+			t.Errorf("the admin setting level %v was accepted", bad)
+		}
+	}
+	pgExec(t, `UPDATE characters SET subclass = 'thief' WHERE id = $1`, char)
+	if _, err := adminSet("characters", "character", char, map[string]interface{}{"class": "warlock"}, "test"); err == nil {
+		t.Errorf("a class change with a subclass set was accepted")
+	}
+	pgExec(t, `UPDATE characters SET subclass = NULL WHERE id = $1`, char)
+	if _, err := adminSet("characters", "character", char, map[string]interface{}{"class": "warlock"}, "test"); err != nil {
+		t.Fatalf("a class change: %v", err)
+	}
+	if l, c, cl := read(); c != "warlock" || cl != fmt.Sprintf(`{"warlock": %d}`, l) {
+		t.Errorf("after the admin's class change: class %q, class_levels %s (want warlock at level %d)", c, cl, l)
+	}
+
+	// a campaign: its level range, seats and status
+	for name, set := range map[string]map[string]interface{}{
+		"a range 10-3":     {"min_level": float64(10), "max_level": float64(3)},
+		"a level 25":       {"max_level": float64(25)},
+		"no seats":         {"max_players": float64(0)},
+		"a made-up status": {"status": "paused-forever"},
+	} {
+		if _, err := adminSet("lobbies", "campaign", camp, set, "test"); err == nil {
+			t.Errorf("the admin storing %s was accepted", name)
+		}
+	}
+	if _, err := adminSet("lobbies", "campaign", camp, map[string]interface{}{"min_level": float64(2), "max_level": float64(6)}, "test"); err != nil {
+		t.Errorf("a good range: %v", err)
+	}
+	var lo, hi int
+	db.QueryRow(`SELECT min_level, max_level FROM lobbies WHERE id = $1`, camp).Scan(&lo, &hi)
+	if lo != 2 || hi != 6 {
+		t.Errorf("the range stored: %d-%d (want 2-6)", lo, hi)
+	}
+	pgExec(t, `UPDATE lobbies SET deleted_at = NOW() WHERE id = $1`, camp)
+	if _, err := adminSet("lobbies", "campaign", camp, map[string]interface{}{"status": "active"}, "test"); err == nil {
+		t.Errorf("a deleted campaign was set active")
+	}
+	pgExec(t, `UPDATE lobbies SET deleted_at = NULL WHERE id = $1`, camp)
+}

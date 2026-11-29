@@ -487,6 +487,9 @@ func adminCapacityProblem(tx *sql.Tx, lobby int, text string) error {
 	if err != nil {
 		return fmt.Errorf("max_players: %q isn't a number", text)
 	}
+	if n < 1 { // a campaign has at least one seat, with the schedule or without it
+		return fmt.Errorf("max_players: a campaign has at least 1 seat")
+	}
 	if state != scheduleOff {
 		if p := seatCapacityProblem(n); p != "" {
 			return fmt.Errorf("max_players: %s", p)
@@ -563,12 +566,25 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 			}
 		}
 	}
+	// a character's level and class, a campaign's level range and status: through their owners, before the plain fields (database
+	// review D9: written raw, a lowered level made the next level-up jump, a class change made a second class, and a range "10-3",
+	// no seats or a deleted campaign marked active were stored)
+	var changed []string
+	ownerChanged, err := adminOwnedFields(table, kind, id, set, note)
+	if err != nil {
+		return nil, err
+	}
+	changed = append(changed, ownerChanged...)
+	keys = keys[:0]
+	for k := range set {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
-	var changed []string
 	var scoreChanges [][2]abilityRow // a score edited: what follows it once committed (abilitiesChanged: the Hit Points of a new Constitution modifier)
 	oldLobby := ""
 	// a character's Hit Points are one edit of the Hit Point owner (editVitalsIn, hit_points_2024.go), never plain columns: the values
@@ -693,6 +709,110 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 	}
 	return changed, nil
 }
+
+// adminOwnedFields writes the fields of set that have an owner and takes them out of set: a character's level (setCharacterLevel) and
+// class (setCharacterClass), a campaign's level range (newLevelRange) and status (a campaign's own statuses; a deleted campaign's status
+// is the delete and restore buttons'). Each change is logged like any other; it answers the fields it changed.
+func adminOwnedFields(table, kind string, id int, set map[string]interface{}, note string) ([]string, error) {
+	var changed []string
+	logChange := func(field, before, after string) {
+		if before != after {
+			db.Exec(`INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note) VALUES ($1,$2,$3,$4,$5,'admin',$6)`, kind, id, field, before, after, note)
+			changed = append(changed, field)
+		}
+	}
+	whole := func(field string) (int, error) {
+		_, text := adminValueText(set[field])
+		n, err := strconv.Atoi(strings.TrimSpace(text))
+		if err != nil {
+			return 0, fmt.Errorf("%s: %q isn't a whole number", field, text)
+		}
+		return n, nil
+	}
+	switch kind {
+	case "character":
+		if _, ok := set["level"]; ok {
+			to, err := whole("level")
+			if err != nil {
+				return nil, err
+			}
+			var from int
+			if err := db.QueryRow(`SELECT COALESCE(level,1) FROM characters WHERE id = $1`, id).Scan(&from); err != nil {
+				return nil, fmt.Errorf("character %d not found", id)
+			}
+			if _, err := setCharacterLevel(id, from, to, "set by the administrator"); err != nil {
+				return nil, fmt.Errorf("level: %w", err)
+			}
+			logChange("level", strconv.Itoa(from), strconv.Itoa(to))
+			delete(set, "level")
+		}
+		if v, ok := set["class"]; ok {
+			var before string
+			db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, id).Scan(&before)
+			if err := setCharacterClass(id, fmt.Sprint(v)); err != nil {
+				if errors.Is(err, classWithSubclass) {
+					return nil, fmt.Errorf("class: clear the subclass first (it belongs to %s)", before)
+				}
+				return nil, err
+			}
+			logChange("class", before, strings.ToLower(strings.TrimSpace(fmt.Sprint(v))))
+			delete(set, "class")
+		}
+	case "campaign":
+		_, hasMin := set["min_level"]
+		_, hasMax := set["max_level"]
+		if hasMin || hasMax {
+			var curMin, curMax int
+			if err := db.QueryRow(`SELECT COALESCE(min_level,1), COALESCE(max_level,1) FROM lobbies WHERE id = $1`, id).Scan(&curMin, &curMax); err != nil {
+				return nil, fmt.Errorf("campaign %d not found", id)
+			}
+			var minIn, maxIn *int
+			for field, ptr := range map[string]**int{"min_level": &minIn, "max_level": &maxIn} {
+				if _, ok := set[field]; ok {
+					n, err := whole(field)
+					if err != nil {
+						return nil, err
+					}
+					*ptr = &n
+				}
+			}
+			lo, hi, problem := newLevelRange(minIn, maxIn, curMin, curMax) // the one rule of a level range (campaign_levels_2024.go)
+			if problem != "" {
+				return nil, fmt.Errorf("%s", problem)
+			}
+			if _, err := db.Exec(`UPDATE lobbies SET min_level = $1, max_level = $2 WHERE id = $3`, lo, hi, id); err != nil {
+				return nil, dbFailureError(err, "the level range")
+			}
+			logChange("min_level", strconv.Itoa(curMin), strconv.Itoa(lo))
+			logChange("max_level", strconv.Itoa(curMax), strconv.Itoa(hi))
+			delete(set, "min_level")
+			delete(set, "max_level")
+		}
+		if v, ok := set["status"]; ok {
+			status := strings.ToLower(strings.TrimSpace(fmt.Sprint(v)))
+			if !campaignEditorStatuses[status] {
+				return nil, fmt.Errorf("status: %q is not one of recruiting, active, completed, archived (delete and restore have their own buttons)", status)
+			}
+			var before string
+			var deleted sql.NullTime
+			if err := db.QueryRow(`SELECT COALESCE(status,''), deleted_at FROM lobbies WHERE id = $1`, id).Scan(&before, &deleted); err != nil {
+				return nil, fmt.Errorf("campaign %d not found", id)
+			}
+			if deleted.Valid {
+				return nil, fmt.Errorf("status: the campaign is deleted: restore it first")
+			}
+			if _, err := db.Exec(`UPDATE lobbies SET status = $1 WHERE id = $2`, status, id); err != nil {
+				return nil, dbFailureError(err, "the status")
+			}
+			logChange("status", before, status)
+			delete(set, "status")
+		}
+	}
+	return changed, nil
+}
+
+// campaignEditorStatuses: the statuses the admin editor may set (deleted is the delete button's).
+var campaignEditorStatuses = map[string]bool{"recruiting": true, "active": true, "completed": true, "archived": true}
 
 // adminRow: one row as JSON (bytea columns left out).
 func adminRow(table string, id int) map[string]interface{} {
