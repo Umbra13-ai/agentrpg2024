@@ -382,10 +382,10 @@ func setItemCharges(it invItem, cur, max int) {
 func itemPlace(it invItem, u *magicItemUse) string {
 	loc := itemStr(it, "location")
 	if u != nil && u.Hold == "hold" && loc != "held" {
-		return fmt.Sprintf("Hold the %s first (POST /api/characters/{id}/equipment/move {\"item\": \"%s\", \"to\": \"held\"}).", itemStr(it, "name"), itemStr(it, "name"))
+		return fmt.Sprintf("Hold the %s first (POST /api/characters/{id}/equipment/move {\"item\": \"%s\", \"to\": \"held\"}).", playerItemName(it), playerItemName(it))
 	}
 	if loc != "held" && loc != "worn" {
-		return fmt.Sprintf("The %s is packed away: take it out first (equipment/move to \"held\" or \"worn\").", itemStr(it, "name"))
+		return fmt.Sprintf("The %s is packed away: take it out first (equipment/move to \"held\" or \"worn\").", playerItemName(it))
 	}
 	return ""
 }
@@ -631,8 +631,8 @@ func planItemCast(charID int, spellKey string, spell SRDSpell, req itemCastReq, 
 		if err != nil {
 			return nil, fmt.Sprintf("Cannot cast %s from %q: %v. Nothing was spent.", spell.Name, req.Item, err)
 		}
-		if itemUnidentified(found) { // its spells are learned with it (item_identity_2024.go)
-			return nil, fmt.Sprintf("Cannot cast %s from %s: it is unidentified, so you don't know what it casts: the Identify spell, or a Short Rest focused on it, tells you. Nothing was spent.", spell.Name, playerItemName(found))
+		if why := unknownItemUseRefusal(found); why != "" { // its spells are learned with it (item_identity_2024.go)
+			return nil, why
 		}
 		it = found
 	default:
@@ -1098,7 +1098,7 @@ func rechargeAtDawn(charID int) []string {
 				gain = max - cur
 			}
 			setItemCharges(it, cur+gain, max)
-			notes = append(notes, fmt.Sprintf("%s regains %d charge(s) (%d of %d)", itemStr(it, "name"), gain, cur+gain, max))
+			notes = append(notes, fmt.Sprintf("%s regains %d charge(s) (%d of %d)", playerItemName(it), gain, cur+gain, max)) // by its look (R15)
 		}
 		return inv
 	})
@@ -1199,7 +1199,11 @@ func handleItemUseCharge(w http.ResponseWriter, r *http.Request, charID int) {
 			refusal = err.Error()
 			return inv
 		}
-		name = itemStr(it, "name")
+		if why := unknownItemUseRefusal(it); why != "" { // the one gate (item_identity_2024.go, R15): nothing spent, no real name told
+			refusal = why
+			return inv
+		}
+		name = playerItemName(it)
 		u := itemUseFor(it)
 		if u == nil || u.Max == "" {
 			refusal = "The " + name + " has no charges."
@@ -1481,8 +1485,8 @@ func useItemAction(charID int, description string) string {
 	if out, tasted := tastePotion(charID, it, description); tasted { // a taste tells what a potion does (item_identify_2024.go)
 		return out
 	}
-	if itemUnidentified(it) && !isPotion(it) { // working it means knowing it; a potion is drunk all the same (item_identity_2024.go)
-		return featureRefusal(playerItemName(it), "it is unidentified, so you don't know how to use it yet: the Identify spell, or a Short Rest focused on it, tells you")
+	if why := unknownItemUseRefusal(it); why != "" { // working it means knowing it; a potion is drunk all the same (item_identity_2024.go)
+		return why
 	}
 	if out, ok := legendaryItemUse(charID, it, req, description); ok { // Horn of Valhalla, Ring of Djinni Summoning, Iron Flask, Sphere, Deck
 		return out

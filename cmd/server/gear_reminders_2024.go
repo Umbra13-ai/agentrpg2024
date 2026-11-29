@@ -142,9 +142,11 @@ func autoEquipArmor(charID int) map[string]interface{} {
 	if current.String == "" && hasInvocation(charID, "armor-of-shadows") {
 		bestAC = maxInt(bestAC, atWillMageArmorAC(charID, shield)) // Mage Armor at will: armor must beat 13 + Dexterity
 	}
-	for _, it := range inventoryOf(charID) {
+	inv := inventoryOf(charID)
+	lost := lostChecker(inv)
+	for _, it := range inv {
 		name := itemStr(it, "name")
-		if itemBool(it, "no_auto_equip") || itemBool(it, "destroyed") || sameArmor(name, current.String) || itemUnidentified(it) { // unknown armor: the player's choice (item_identity_2024.go)
+		if !armorCandidate(it, lost, current.String) { // the armor pickers' one filter (auto_equip_2024.go, R45)
 			continue
 		}
 		value, info := armorValueFor(name)

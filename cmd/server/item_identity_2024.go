@@ -150,3 +150,13 @@ func lookInText(inv []invItem, text string) invItem {
 	}
 	return nil
 }
+
+// unknownItemUseRefusal: an unidentified item isn't worked (its charges, its spells, its properties) until it is identified; a potion is drunk
+// all the same. The one gate (code review R15: equipment/use-charge had none and named the real item): use-charge, the use_item action and a
+// cast from an item ask it. "" when the item may be used; the refusal names it by its look.
+func unknownItemUseRefusal(it invItem) string {
+	if !itemUnidentified(it) || isPotion(it) {
+		return ""
+	}
+	return featureRefusal(playerItemName(it), "it is unidentified, so you don't know how to use it yet: the Identify spell, or a Short Rest focused on it, tells you")
+}

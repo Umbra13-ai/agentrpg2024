@@ -73,10 +73,10 @@ func equipPlan(charID int, choices map[string]string) (auto []string, questions 
 
 	// armor
 	for _, it := range inv {
-		if lost(it) || itemBool(it, "destroyed") || itemUnidentified(it) { // unknown gear is the player's own choice (item_identity_2024.go)
+		if !armorCandidate(it, lost, current.String) { // the one filter of the armor pickers (R45)
 			continue
 		}
-		if _, info := armorValueFor(itemStr(it, "name")); info != nil && !sameArmor(itemStr(it, "name"), current.String) {
+		if _, info := armorValueFor(itemStr(it, "name")); info != nil {
 			auto = append(auto, "Put on the best armor you are trained in, if it raises your AC.")
 			actions = append(actions, equipAction{Kind: "armor"})
 			break
@@ -560,7 +560,7 @@ func equipBestArmorAnswered(charID int) (did string, done bool, note string) {
 	lost := lostChecker(inv)
 	for _, it := range inv {
 		name := itemStr(it, "name")
-		if itemBool(it, "no_auto_equip") || itemBool(it, "destroyed") || lost(it) || sameArmor(name, current.String) {
+		if !armorCandidate(it, lost, current.String) { // the one filter (R45): unidentified armor was worn and named here
 			continue
 		}
 		value, info := armorValueFor(name)
@@ -660,4 +660,12 @@ func badEquipChoices(charID int, choices map[string]string) string {
 		}
 	}
 	return ""
+}
+
+// armorCandidate: an armor the pickers may choose (code review R45: the "yes, equip" picker wore unidentified armor, the automatic one could
+// wear lost armor): not lost, destroyed or unidentified, not marked no_auto_equip, not the armor worn. autoEquipPlan, equipBestArmorAnswered
+// and the gear reminder read it.
+func armorCandidate(it invItem, lost func(invItem) bool, worn string) bool {
+	return !(lost != nil && lost(it)) && !itemBool(it, "destroyed") && !itemUnidentified(it) && !itemBool(it, "no_auto_equip") &&
+		!sameArmor(itemStr(it, "name"), worn)
 }
