@@ -83,3 +83,21 @@ func TestPostgresHeAndSheReadAsIt(t *testing.T) {
 		t.Errorf("the lasting sentence written with his is not an open item: %v", got)
 	}
 }
+
+// I-ALDENQA-44: an entry worded he/him with a mechanic that covers those words is applied in the import report as on the stat block page:
+// readAsIt reads the mechanic's covers in the same words as the entry.
+func TestCoversReadAsItWithTheEntry(t *testing.T) {
+	words := "Test Hero halves the damage that he takes from an attack that hits him. He must be able to see the attacker."
+	m := inventedMonster("Test Hero", "Fey", nil, nil)
+	m.Reactions = []srdMonsterEntry{{Name: "Quick Duck", Text: words,
+		Mechanics: []entryMechanic{{"kind": "reaction", "response": "halve_damage", "covers": words}}}}
+	meta := metaFromMonster("test", m)
+	for _, v := range entryVerdicts("reaction", meta.Reactions[0]) {
+		if v.Status != "applied" {
+			t.Errorf("%q is %s (%s), want applied by the attached mechanic", v.Sentence, v.Status, v.Rule)
+		}
+	}
+	if m.Reactions[0].Mechanics[0]["covers"] != words {
+		t.Errorf("the GM's definition was changed: %v", m.Reactions[0].Mechanics[0]["covers"])
+	}
+}

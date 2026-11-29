@@ -66,6 +66,20 @@ func readAsIt(m srdMonster2024) srdMonster2024 {
 		out := make([]srdMonsterEntry, len(list))
 		for i, e := range list {
 			e.Text = itsWording(e.Text)
+			if len(e.Mechanics) > 0 { // what an attached mechanic covers is read in the same words, so its sentences still match (I-ALDENQA-44)
+				ms := make([]entryMechanic, len(e.Mechanics))
+				for j, m := range e.Mechanics {
+					c := entryMechanic{}
+					for k, v := range m {
+						c[k] = v
+					}
+					if cov, ok := c["covers"].(string); ok {
+						c["covers"] = itsWording(cov)
+					}
+					ms[j] = c
+				}
+				e.Mechanics = ms
+			}
 			out[i] = e
 		}
 		return out
