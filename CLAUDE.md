@@ -1064,10 +1064,12 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `TestPostgresShownCampaignAndItsPageCount`. **The Live Table's party cards** are read with the party (`liveCardColumns`, `liveCardRow`; each
   owner's rule reads the row: `classLevelsFrom`, `hitDiceLeftFrom`, `initiativeBonusFrom`, `featsHold`, `modelBadgeOf`; every character's
   companions in one read, `companionsOfOwners` with `companionEndsWhy`). **The Chronicle on the Live Table** sends its newest `chronicleSent`
-  pages and the story's length; GET `/campaign/{id}/chronicle.json?before=N` serves earlier ones from the page's own builder (hooks marked
-  "hook (site, Nov 29)"). A bookmark or a saved place on a page not loaded is kept (the saved list is the record; a star changes only its
-  own entry) and reached in one request, `&from=<page id>` (`chronicleBefore`; hooks "hook (site, Nov 29b)", `loadUntil`): the reader had
-  walked back 60 pages at a time and a star rewrote the list from the loaded pages, erasing older bookmarks. Go: `TestChronicleBeforeFromAPage`. Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
+  pages and the story's length; **the reader is a book** (owner, Nov 29: "If I'm on page 1200 and want to go to page 5, I don't read every page
+  between"): page n is `CHRONICLE_PAGES[n - 1]`, a page not loaded is a gap, and going to any page (a turn, a swipe, the slider, Contents' chapters
+  or page number, a bookmark, the saved place, Listen) fetches that page and two on either side only when they aren't loaded (`goToPage`,
+  `goToId`; GET `/campaign/{id}/chronicle.json?page=N` or `?id=X` with `span`, `chronicleAround`, never more than `chronicleNear`); Contents is
+  the chapters (`chronicleChapters`), a page number, the bookmarks, the first and latest pages; the saved bookmarks are the record (a star changes
+  only its own entry) and the place isn't saved over while it opens (hooks "hook (site, Nov 29b)"). Go: `TestChronicleAroundAPage`. Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
 - **A request's cost** (phase 3, Nov 29): `TestPostgresRequestCosts` holds my-turn, a character's GET, an attack and a narrate to their query
   counts (Server-Timing). The SRD stat blocks are parsed once (`srdMonsterFile`, handed out as copies: `clone`), a compendium monster's rules view
   is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver
