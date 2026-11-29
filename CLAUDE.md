@@ -464,6 +464,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   holds Enlarge and Reduce: nothing calls `enlargeHit` but it; `TestDamageRollsAskTheAdjust` lists the routes). "each creature that isn't
   currently affected by this breath" is `affectedBySource`, a gate on the targets. A new kind is one row (a pattern in
   `monsterTextPatterns`, a record name, the owner's reader). Go: `TestPostgresD20RidersOnEveryRoute`, `TestDamageRollsAskTheAdjust`.
+- **A curse's key** (fix plan phase 4, step 38; `toolbox_more_2024.go`): a character's curse follows the character (`curseKey`: kept under campaign 0,
+  read in any campaign: `curseInCampaign`); a monster's is its fight's and ends with it (`clearMonsterCursesIn`). Go: `TestPostgresCurseFollowsItsCharacter`.
 - **A curse or a wound a stat block gives** (`cmd/server/curse_records_2024.go`, `wound_records_2024.go`; the same records as the effects above, read by
   `readRider` for a hit and a failed save alike): a `cursed` record whose Detail is its flags (`no_regain`: `cantRegainHP`; `short_rest` and
   `long_rest`: `restBenefit`, which the Short and Long Rest handlers ask after the time has passed; `lycanthropy`: what the GM is told), ended by
@@ -590,7 +592,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   written back in the same transaction. On it: `place` / `insertAt` / `remove` / `setInitiative` (whose turn it is is kept),
   `newMonsterID` (a per-fight counter, `last_monster_id`: an id is never given twice in a fight, audit AUD-39), `editCombatant`
   (any field but Hit Points), `removeFromFight` (the GM's remove, adjust-monster, a kick, an Iron Flask), `startFight`,
-  `clearCombatInitiative`; `readFight` / `combatEntries` read. **A turn change** is `advanceTurn` (`turn_advance_2024.go`):
+  `clearCombatInitiative` (one transaction, the fight row locked: everything a fight's monsters leave behind ends in `clearFightMonstersIn`, their
+  conditions, effects, states, burning, Concentration and open ability reductions, so the next fight's monster with the same id starts clean;
+  `TestPostgresFightEndClosesMonsterReductions`); `readFight` / `combatEntries` read. **A turn change** is `advanceTurn` (`turn_advance_2024.go`):
   combat/next, combat/skip, narrate's `advance_turn`, the pending-turn walk (`ptAdvance`), the timeout worker and the removal of
   the creature whose turn it is call it. It claims the turn (`turn_claim`, under the lock: a second change of the same turn is 409
   `turn_change_in_progress`; a turn the request named in `expected_turn` {round, turn_index} that has ended is 409 `turn_already_moved`
@@ -716,6 +720,16 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   character its reader resolved (`noteRequestFor`, from `actingCharacter`); the reply's size always (`response_bytes`), its words only for a
   status of 400 or more; my-turn writes no poll record in the action log (`lastCheckedIn` reads the request log). Cleaned every hour in batches
   (`cleanupOldAPILogs`), each log's time BRIN-indexed. Go: `TestPostgresMyTurnLogsOnce`, `TestPostgresRequestLogsAreCleanedByTime`.
+- **What an account's name and email may be** (fix plan phase 4, step 34; `cmd/server/account_rules_2024.go`): `accountNameProblem` (1 to 64 characters,
+  no control character, no '@', no other account's name or name-in-the-email-column in any letter case) and `emailTaken` (any letter case; `validEmail`
+  keeps an email in lower case) are the one rule for registration (`name_taken` / `email_taken` with `field`), the admin's editor (`adminAccountValue`),
+  the moderator's rename and the email change; `accountNameWords` says the refusal. Go: `TestPostgresAccountNameAndEmailRules`.
+- **The live data report** (fix plan phase 4, step 32; `cmd/server/admin_data_report_2024.go`): GET `/api/admin/data-report`, read only, counts and names
+  the rows a planned constraint would refuse (`dataReportChecks`, newest first: names and emails differing in case, levels and `class_levels`, campaign
+  bounds, open monster reductions, curses kept under a campaign, invalid indexes, `weaponsOutsideTheTable`), each table's size and scans and the use of
+  the indexes the plan would drop. Run it on staging and live before a constraint or a drop. Go: `TestPostgresAdminDataReport`.
+- **Retention of finished bookkeeping rows** (fix plan phase 4, step 40; `cmd/server/retention_2024.go`): `runRetention`, once a day from
+  `startRetentionWorker`, deletes the rows whose work is done after their time; a new kept table is one row of its list. Go: `TestPostgresRetentionDeletesOnlyFinishedRows`.
 - **The admin's Logs, Settings and an account's activity** (owner, Nov 22; `cmd/server/admin_logs_2024.go`): **Reports** are `feature_requests` (what players and GMs send to
   POST /api/feature-requests), their status changed by POST `/api/admin/reports/{id}` and logged (kind `report`); **Errors** are `request_errors`, written by
   `failureRecorder` in `withProtections` (the shared layer: every /api reply of 400 and over but 401 and 429, with the reply's error code and the account
@@ -831,7 +845,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   checks; Go: `TestPostgresActingCharacter` (HANDOFF item 22).
 - **A weapon's data:** `findWeapon` (`cmd/server/character_attacks.go`) over `srdWeapons`: any spelling of a weapon (key, name,
   hyphens or underscores, a magic +N, a named weapon's base in parentheses). Never index `srdWeapons` with a key built by
-  hand and never read a weapon from the `weapons` table (a copy for the universe catalogue); `TestNoOtherWeaponLookup` checks.
+  hand and never read a weapon from the `weapons` table (an old copy nothing reads: the start no longer reads or writes it); `TestNoOtherWeaponLookup` checks.
+  `srdWeapons` is built from the SRD 5.2.1 printed weapon table alone (`srdWeaponsFromTable`, `srd_items_2024.go`: its properties normalised by
+  `weaponProperties`, an underscore alias for a name of more words; fix plan phase 4, step 41, D18); the Universe item page reads `findWeapon` too.
+  Go: `TestSRDWeaponsAreTheTable`.
 - **The action types a player can send:** `actionTypes` (`cmd/server/action_types_2024.go`), the one table: each type's name and
   aliases (Magic is `cast`, Utilize is `use_item`), cost, who has it, the fields it reads, what it does, an example, whether the GM
   rules on it (`GM`: a description is required and recorded), its feature-word group and kind tags (attack, spell, object, talk),
@@ -1119,6 +1136,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   returns `dbFailureError(err, what)` (its text is the owner's words) and the handler answers it with `answerHelperDBFailure`.
   `guardDB` also replaces a 5xx a handler wrote itself over a failed call (only the owner's replies keep their words).
   `publicError` (a guess from the error's text) is gone; `TestNoDatabaseErrorTextInReplies` scans every function (go/ast).
+- **A row lock an owner takes** is `FOR NO KEY UPDATE` (fix plan phase 4, step 39): it keeps the row's changes in order without blocking the inserts
+  whose foreign keys point at it (`FOR UPDATE` did, so a log line or a condition record waited behind every character change).
+  `TestOwnersLockForNoKeyUpdate` checks the owner files. **The dead `characters` columns** (`spell_slots`, `portrait_skipped`, `land_ready`,
+  `current_initiative`, `last_long_rest`, `wild_shape_equipment`, `eldritch_master_used`) are read and written by nothing and refused by the editors
+  (`editorWhereInstead`); they are dropped one deploy after the code that stopped writing them (step 43).
 - **The schema:** `schemaSteps` (`cmd/server/database_init.go`) is the one list of every table, column and index, idempotent, run by
   `migrate()` (`migrate_ledger_2024.go`) at each start before the server serves. A new column or table is one step at the end; no request
   creates or alters anything (audit AUD-11: ~130 lazy `ALTER TABLE` / `CREATE` in handlers, each an ACCESS EXCLUSIVE lock). **A start runs
