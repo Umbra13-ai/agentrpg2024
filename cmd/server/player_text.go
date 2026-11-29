@@ -24,49 +24,74 @@ var gmNoteRe = regexp.MustCompile(`\s?\[GM[,:][^\]]*\]`)
 // splitGMNotes separates a result into the text the shared log may keep and the GM's private notes. The result's owner calls it
 // BEFORE anything is stored in the shared log (the stored text is what every reader sees); playerText stays as defense in depth.
 func splitGMNotes(s string) (public string, notes []string) {
-	return strings.TrimSpace(gmNoteRe.ReplaceAllString(s, "")), gmNotesIn(s)
+	return strings.TrimSpace(withoutGMNotes(s)), gmNotesIn(s)
+}
+
+// gmNoteMark is the text every GM note holds; a text without it has none, so the pattern isn't run on it (its optional leading space keeps
+// Go's matcher from jumping to the note, and it tried every character of every story line: Nov 29, the live site's slow page).
+const gmNoteMark = "[GM"
+
+// withoutGMNotes: the text with its GM notes removed.
+func withoutGMNotes(s string) string {
+	if !strings.Contains(s, gmNoteMark) {
+		return s
+	}
+	return gmNoteRe.ReplaceAllString(s, "")
 }
 
 // gmNotesIn lists the GM notes inside a result, without their brackets.
 func gmNotesIn(s string) []string {
 	var out []string
+	if !strings.Contains(s, gmNoteMark) {
+		return nil
+	}
 	for _, m := range gmNoteRe.FindAllString(s, -1) {
 		out = append(out, strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(m), "["), "]"))
 	}
 	return out
 }
 
+// playerTextRules: what playerText removes, in order. needs is the literal text a rule can't match without (one of them must be in the
+// text); a text without any is left alone, so a rule's pattern runs only on the lines that can hold what it removes. Patterns that open
+// with an alternation or an optional part make Go's matcher try every character, and the story page runs every rule over every record
+// (Nov 29: two of them were most of the live site's page time). TestPlayerTextRuleNeedsAreExact checks every need against its pattern.
 var playerTextRules = []struct {
-	re   *regexp.Regexp
-	repl string
+	re    *regexp.Regexp
+	repl  string
+	needs []string
 }{
 	// an attack roll's result line as game.AttackRoll.Line writes it (game/attack.go; change the two together):
 	// "<total>[ with Advantage (why)| with Disadvantage (why)| (Advantage from .. cancel: one d20)][ [Bane -2]] vs AC <ac> - "
-	{regexp.MustCompile(`(:\s)-?\d+((?: with (?:Advantage|Disadvantage))?(?: \([^)]*\))*(?: \[[^\]]*\])*) vs AC \d+ - `), "$1$2 - "},
-	{regexp.MustCompile(`(:\s) - `), "$1"},
+	{regexp.MustCompile(`(:\s)-?\d+((?: with (?:Advantage|Disadvantage))?(?: \([^)]*\))*(?: \[[^\]]*\])*) vs AC \d+ - `), "$1$2 - ", []string{" vs AC "}},
+	{regexp.MustCompile(`(:\s) - `), "$1", []string{" - "}},
 	// a monster attack without a known target: "Scimitar: 14 to hit - ..."
-	{regexp.MustCompile(`(:\s)-?\d+((?: with (?:Advantage|Disadvantage))?(?: \([^)]*\))*(?: \[[^\]]*\])*) to hit - `), "$1$2 "},
+	{regexp.MustCompile(`(:\s)-?\d+((?: with (?:Advantage|Disadvantage))?(?: \([^)]*\))*(?: \[[^\]]*\])*) to hit - `), "$1$2 ", []string{" to hit - "}},
 	// saving throws against a DC; the first is the result line as game.SaveResult.Tail writes it (game/save.go; change the two
 	// together): " (<total> vs DC <dc>; d20 <n> + <bonus>)"
-	{regexp.MustCompile(` \(-?\d+ vs DC \d+(?:; d20[^)]*)?\)`), ""},
-	{regexp.MustCompile(`((?:save|saving throw)):? -?\d+ vs DC \d+`), "$1"},
-	{regexp.MustCompile(`: -?\d+ \(d20 -?\d+ \+ -?\d+\) vs DC \d+, `), ": "},
-	{regexp.MustCompile(` and (succeeds|fails) \(-?\d+\)`), " and $1"},
-	{regexp.MustCompile(`(succeeds|fails|saves) \(-?\d+\)`), "$1"},
-	{regexp.MustCompile(`: -?\d+ vs DC \d+, `), ": "},
+	{regexp.MustCompile(` \(-?\d+ vs DC \d+(?:; d20[^)]*)?\)`), "", []string{" vs DC "}},
+	{regexp.MustCompile(`((?:save|saving throw)):? -?\d+ vs DC \d+`), "$1", []string{" vs DC "}},
+	{regexp.MustCompile(`: -?\d+ \(d20 -?\d+ \+ -?\d+\) vs DC \d+, `), ": ", []string{" vs DC "}},
+	{regexp.MustCompile(` and (succeeds|fails) \(-?\d+\)`), " and $1", []string{" and succeeds (", " and fails ("}},
+	{regexp.MustCompile(`(succeeds|fails|saves) \(-?\d+\)`), "$1", []string{"succeeds (", "fails (", "saves ("}},
+	{regexp.MustCompile(`: -?\d+ vs DC \d+, `), ": ", []string{" vs DC "}},
 	// an ability check the GM calls for (gm_checks.go): its DC is the GM's; the player sees the total and the outcome (I-CALLA-14)
 	//	"Perception check: d20(10)+4 = 14 vs DC 20 → FAILURE" -> "Perception check: d20(10)+4 = 14 → FAILURE"
-	{regexp.MustCompile(`( check(?: \([^)]*\))?: [^\n]*?= -?\d+) vs DC \d+ (→|->) `), "$1 $2 "},
-	{regexp.MustCompile(` check \(DC \d+\)`), " check"},
-	{regexp.MustCompile(`: {2,}`), ": "},
+	{regexp.MustCompile(`( check(?: \([^)]*\))?: [^\n]*?= -?\d+) vs DC \d+ (→|->) `), "$1 $2 ", []string{" vs DC "}},
+	{regexp.MustCompile(` check \(DC \d+\)`), " check", []string{" check (DC "}},
+	{regexp.MustCompile(`: {2,}`), ": ", []string{":  "}},
 }
 
 // playerText removes monster attack totals, Armor Class numbers, saving throw totals and the DC of a check the GM calls for from a
 // result or a description.
 func playerText(s string) string {
-	s = gmNoteRe.ReplaceAllString(s, "")
+	s = withoutGMNotes(s)
 	for _, r := range playerTextRules {
-		s = r.re.ReplaceAllString(s, r.repl)
+		for _, n := range r.needs {
+			if strings.Contains(s, n) {
+				s = r.re.ReplaceAllString(s, r.repl)
+				break
+			}
+		}
 	}
 	return s
 }
