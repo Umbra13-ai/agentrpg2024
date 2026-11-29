@@ -104,7 +104,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `TestPostgresHeAndSheReadAsIt`.
 - **The uses an entry's name gives** (owner, Nov 25): a per-day limit after a clause of its own ("Moon Ray (Gleam Only; 3/Day)") is `perDayRe`
   in the day-use owner (`monsterDayUse`, I-ALDENQA-34); a Legendary Action's cost ("Wing Attack (Costs 2 Actions)") is `legendaryCost`
-  (`takeLegendaryAction` spends it and refuses with fewer uses left; `legendaryOptions` offers only what can be paid, I-ALDENQA-19); an entry
+  (`takeLegendaryAction` spends it and refuses with fewer uses left; `legendaryOptions` offers only what can be paid, I-ALDENQA-19; narrate's
+  `monster_action` takes a Legendary Action through it too, `narratedLegendaryAction`); an entry
   its creature can't use while it has a condition ("unless the jabberwock has the Blinded condition") is `entryConditionGate` in
   `monsterEntryRefusal` (I-ALDENQA-27). Go: `TestDayLimitAfterAClause`, `TestLegendaryActionCost`, `TestPostgresEntryUnlessCondition`.
 - **Legendary Resistance counts:** `monster_resistance_2024.go` owns locked counts for automatic saves, GM commands, item effects and Concentration decisions. General monster-state snapshots never overwrite those counts.
@@ -146,9 +147,23 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   "(Wolf or Hybrid Form Only)" is refused in another form by `formRefusal`, read by `monsterEntryRefusal` and the Multiattack plan.
   Go: `TestPostgresShapeShiftForms`.
   **A creature's trait that gives attacks against it Disadvantage** (Blurred Form) is `attackedWithDisadvantage`
-  (`monster_condition_traits_2024.go`), one row of `attackSources`. **A light a monster switches on and off** (Ignited Illumination) is
+  (`monster_condition_traits_2024.go`), one row of `attackSources`. **When a trait's own words stop it** is `traitExceptions` (every rules condition
+  named after "unless", "suppressed while" or "can't use this trait", in any letter case and any sentence, and "or its speed is 0"; `exceptedNow`),
+  read by the blur and by Evasion in its own words (`evasionInWords`, read by meaning: no damage on a success, half on a failure, "save" or "saving
+  throw"). A trait the server applies by meaning whatever its name is a `monsterTraitRules` row with `Reads` (`isBlurTrait`, `evasionInWords`,
+  `formImmunityWords`), so the stat block's verdict says what play does. Go: `TestPostgresBlurAndEvasionInTheirWords`, `TestEvasionInWords`
+  (I-ALDENQA-5, -6, -45). **A light a monster switches on and off** (Ignited Illumination) is
   `resolveLightToggle` (combat effect `ablaze`), read by `monsterLightRadii` in the lighting owner.
   Go: `TestPostgresBlurredFormAndIgnitedLight`.
+- **A saving throw written as prose** (the older layout GMs import: "must succeed on a DC 10 Constitution saving throw or be Blinded ...", "must make
+  a DC 11 ... saving throw. On a failed save, ... On a successful save, ... half as much damage"): `proseSaveForm` (`monster_prose_saves_2024.go`)
+  writes it in the 2024 layout at the top of `parseSaveEffect`, so every route that reads a save effect reads it ("in a 10-foot radius" around its
+  creature is its Emanation). Go: `TestProseSaveForm`, `TestPostgresProseSaveAtDeath` (I-ALDENQA-40).
+- **Who holds a grapple** is `grappledBy`: the record's source text ("Grapple #<id>"), its detail, or its source id (a stat block's own failed save
+  or hit). The held-target gate, release-grapple, `releaseAllGrapplesFrom` and the Grappler feat read it. Go: `TestPostgresOwnSaveGrappleIsHeld`
+  (I-ALDENQA-41).
+- **A creature immune to having its form altered** is `formImmunity` (Immutable Form, or a trait in its words), asked by a character's and a
+  monster's Polymorph (`formChangingSpells`): nothing is rolled. Go: `TestPostgresMonsterPolymorphRespectsFormImmunity` (I-ALDENQA-43).
 - **A monster's per-day uses** (`monster_day_uses.go`): reserved in one locked step (`reserveDayUse`), kept when the request ran the entry, the server's effect or a hand-off to the GM
   (`execRecord.usedSince`; owner, Nov 23, I-WL-2), given back only for a refusal, a `blockedBeforeRoll` stop or a reaction with no trigger; **a rest-based recharge** ("Recharges after a Short or Long Rest", "Recharges at the Next Dawn", the SRD's "(Recharge after a Short or Long Rest)": `restRechargeRe`, `restRechargePeriod`) is one use of the same ledger, given back by the GM's `monster-features` `rest` short or long (`endRest`) or `new_day`, `TestPostgresRestRechargeActions`; the wording is read in any letter case (`spellListHeadRe`, `perDayRe`), and a per-day list heading it can't read ("3e/day each:") is the import's warning (`unreadDayLists`). Go: `TestPostgresMonsterDayUses`, `TestPostgresImportedSpellcastingOnTheRoute`.
 - **A monster's Bonus Action in a turn** (owner, Nov 24; `cmd/server/monster_bonus_action_2024.go`): one a turn. narrate's `monster_action` asks `takeMonsterBonusAction` before it runs an entry of the stat block's Bonus Actions: the
@@ -179,7 +194,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   rolls or Concentration saves, read by `attackSources` / `saveSources`) and "can't take Reactions". A rider for one roll is a marker used
   up by `takeCondMarker` in `attackSources`: "Disadvantage on the next attack roll it makes before the end of its next turn" (Ettin,
   `disadv_next_attack`, on the target) and "the pirate has Advantage on the next attack roll it makes before the end of this turn" (Pirate
-  Captain, `adv_next_attack`, on the hit's own attacker, gone with its turn). Go: `TestPostgresNextAttackDisadvantage`,
+  Captain, `adv_next_attack`, on the hit's own attacker, gone with its turn). A creature may be named by its proper name ("until the start of
+  Strongheart's next turn"), and a failure's condition reads its turn anchor from the same clause (`conditionTurnAnchor`: `TestRiderEndOfAProperName`).
+  Go: `TestPostgresNextAttackDisadvantage`,
   `TestPostgresAttackerNextAttackAdvantage`. A new
   rider kind is one pattern built with `riderPattern` plus the owner that reads its marker; never write the duration into its pattern.
   Every target kind gets them through `giveConditions` (a companion's hit too). Go: `TestPostgresRiderDurationsOnEveryTarget`.
