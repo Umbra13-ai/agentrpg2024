@@ -225,9 +225,7 @@ func endedHow(id int) string {
 	if n, err := turnNeeds(id); err == nil && n.Kind == needNothing {
 		return howAutomatic
 	}
-	var acted bool
-	db.QueryRow(`SELECT COALESCE(action_used, false) OR COALESCE(bonus_action_used, false) FROM characters WHERE id = $1`, id).Scan(&acted)
-	if acted {
+	if use, _ := turnSpent(db, id); use.acted() {
 		return howOwn
 	}
 	return howSkipped
@@ -367,10 +365,11 @@ func gmEndsTurn(lobby int, named *turnRef) (check turnEndCheck, scheduled bool, 
 		refuse("pending_turn_waiting", fmt.Sprintf("%s submitted a turn for round %d: a submitted turn is resolved, never dropped. POST /api/campaigns/%d/combat/resolve resolves it.", name, f.Round, lobby))
 		return check, true, nil
 	}
-	var acted bool
-	if err := db.QueryRow(`SELECT COALESCE(action_used, false) OR COALESCE(bonus_action_used, false) FROM characters WHERE id = $1`, id).Scan(&acted); err != nil {
+	use, err := turnSpent(db, id)
+	if err != nil {
 		return check, true, err
 	}
+	acted := use.acted()
 	need, err := turnNeeds(id)
 	if err != nil {
 		return check, true, err

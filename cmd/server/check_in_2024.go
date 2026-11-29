@@ -341,6 +341,7 @@ type charTurn struct {
 	Submitted   bool
 	SubmittedAt time.Time // campaign time
 	PausedForGM bool      // its submitted turn no longer worked: paused for the GM to decide
+	Acted       bool      // in a fight, the current turn's character has taken part of it through its own requests (turnSpent): not waiting for it
 	Resolved    bool      // outside a fight: its turn has resolved (in a fight the turn order says it)
 	How         string    // how its turn ended this round, from turn_results (own, fallback, stand_in, death_save, automatic, skipped)
 }
@@ -365,6 +366,7 @@ const (
 	statusNotSubmitted = "not_submitted"
 	statusStandIn      = "needs_stand_in"
 	statusAutomatic    = "automatic"
+	statusActed        = "acted" // in a fight, the current turn taken through the character's own requests (turnSpent)
 	statusNotInFight   = "not_in_fight"
 )
 
@@ -662,12 +664,14 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 				resolved(st, t.How)
 			case t.Needs.Kind != needChoose:
 				automatic(st, t.Needs)
+			case t.Acted && !t.Submitted:
+				st.Status, st.Message = statusActed, "Taken through your own requests this turn: the GM narrates it and ends the turn at a check-in."
 			case t.Submitted:
 				var blocker *nameRef
 				for j := f.Current; j < i; j++ {
 					b := f.Slots[j]
 					bt := in.Turns[b.ID]
-					if b.Player && bt.Needs.Kind == needChoose && !bt.Submitted {
+					if b.Player && bt.Needs.Kind == needChoose && !bt.Submitted && !bt.Acted { // one who acted directly is not waited on
 						blocker = &nameRef{CharacterID: b.ID, Name: b.Name}
 						break
 					}
@@ -708,6 +712,8 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 			if t.SubmittedAt.After(since) {
 				since = t.SubmittedAt
 			}
+		case t.Acted:
+			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s has taken their turn (see the feed for what they did): the GM narrates it and ends the turn at a check-in; no stand-in is needed.", cur.Name)}
 		default:
 			resolvable = false
 			out.Due = &dueView{Kind: "player", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s's turn: waiting for their submission.", cur.Name)}
@@ -841,6 +847,16 @@ func loadCheckIn(lobby int) (checkInInputs, time.Time, error) {
 				cf.Slots = append(cf.Slots, checkInSlot{ID: id, Name: fmt.Sprint(e["name"]), Player: !monster && seated[id]})
 			}
 			in.Fight = cf
+			if cur := cf.Current; cur >= 0 && cur < len(cf.Slots) && cf.Slots[cur].Player { // a turn played through its own requests
+				use, err := turnSpent(db, cf.Slots[cur].ID)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return in, time.Time{}, err
+				}
+				if t, ok := in.Turns[cf.Slots[cur].ID]; ok && use.acted() {
+					t.Acted = true
+					in.Turns[cf.Slots[cur].ID] = t
+				}
+			}
 			rows, err := db.Query(`SELECT character_id, status, submitted_at FROM pending_turns WHERE lobby_id = $1 AND round = $2 AND status IN ('pending', 'needs_gm')`, lobby, f.Round)
 			if err != nil {
 				return in, time.Time{}, err

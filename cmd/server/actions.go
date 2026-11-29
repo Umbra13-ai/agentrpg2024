@@ -183,22 +183,13 @@ func parseTargetsFromDescription(description string, casterID int) []int {
 func checkActionEconomy(charID int, actionType string, movementCost int) (bool, string, string) {
 	resourceType := getActionResourceType(actionType)
 
-	var actionUsed, bonusActionUsed, reactionUsed bool
-	var movementRemaining int
-	var species string
-	var attacksRemaining sql.NullInt32
 	settleMovement(charID) // a Speed effect that arrived or ended during the turn (speed_owner_2024.go)
-	err := db.QueryRow(`
-		SELECT COALESCE(action_used, false), COALESCE(bonus_action_used, false), 
-		       COALESCE(reaction_used, false), COALESCE(movement_remaining, 30), COALESCE(species, 'human'),
-		       attacks_remaining
-		FROM characters WHERE id = $1
-	`, charID).Scan(&actionUsed, &bonusActionUsed, &reactionUsed, &movementRemaining, &species, &attacksRemaining)
-
+	use, err := turnSpent(db, charID)
 	if err != nil {
 		return false, resourceType, "Failed to check action economy"
 	}
-	movementRemaining = max(movementRemaining, 0) // a negative budget is movement already spent beyond a lowered Speed (speed_owner_2024.go)
+	actionUsed, bonusActionUsed, reactionUsed := use.Action, use.Bonus, use.Reaction
+	movementRemaining, species, attacksRemaining := max(use.MovementLeft, 0), use.Species, use.AttacksLeft // a negative budget is movement already spent beyond a lowered Speed (speed_owner_2024.go)
 
 	switch resourceType {
 	case "action":
@@ -266,6 +257,28 @@ func checkActionEconomy(charID int, actionType string, movementCost int) (bool, 
 	}
 
 	return true, resourceType, ""
+}
+
+// turnUse is what a character has spent of its turn in a fight: the columns the action owner writes (turnParts, spendResource) and the
+// turn's start clears. Species is read with them for the movement costs.
+type turnUse struct {
+	Action, Bonus, Reaction bool
+	MovementLeft            int
+	AttacksLeft             sql.NullInt32 // the attacks left of an Attack action begun (Extra Attack)
+	Species                 string
+}
+
+// acted: the character has taken part of its turn on its own (its action or its Bonus Action), so the turn is not waiting for it.
+func (u turnUse) acted() bool { return u.Action || u.Bonus }
+
+// turnSpent is the one reader of what a character has spent of its turn (I-ALDEN-2: the round view knew only submissions, so a turn played
+// through POST /api/action still read "waiting for their submission" while the action gate refused a second action).
+func turnSpent(q rowQuerier, charID int) (turnUse, error) {
+	var u turnUse
+	err := q.QueryRow(`SELECT COALESCE(action_used, false), COALESCE(bonus_action_used, false), COALESCE(reaction_used, false),
+		COALESCE(movement_remaining, 30), attacks_remaining, COALESCE(species, 'human') FROM characters WHERE id = $1`, charID).
+		Scan(&u.Action, &u.Bonus, &u.Reaction, &u.MovementLeft, &u.AttacksLeft, &u.Species)
+	return u, err
 }
 
 // turnParts: the parts of a turn an action can use (getActionResourceType's answers), their column and the refusal when used.

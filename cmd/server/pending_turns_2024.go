@@ -743,8 +743,8 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 			// a character with no turn in when its slot comes up has its turn taken by the GM as stand-in: at once without the turn
 			// schedule (Matt, Nov 14: a fight must not stall for hours on an agent whose scheduler is broken), once the round's final
 			// check-in has come with it (Matt, Nov 15). A player who is acting directly in this slot (POST /api/action) is left to it.
-			var acted bool
-			db.QueryRow(`SELECT COALESCE(action_used, false) OR COALESCE(bonus_action_used, false) FROM characters WHERE id = $1`, e.ID).Scan(&acted)
+			use, _ := turnSpent(db, e.ID)
+			acted := use.acted()
 			sc, err := standInNow(lobbyID, false)
 			switch {
 			case err != nil:
@@ -1188,7 +1188,7 @@ func ptRequireGM(w http.ResponseWriter, r *http.Request, campaignID int, what st
 
 // handleCombatStandIn godoc
 // @Summary Take a player's turn as stand-in (GM only)
-// @Description The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm). Send the turn the character would take, from its established intent and situation, not a passive default: {"steps": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn) and a turn that has already ended is never taken again (409 turn_already_resolved).
+// @Description The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm). Send the turn the character would take, from its established intent and situation, not a passive default: {"steps": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved).
 // @Tags Combat
 // @Accept json
 // @Produce json
@@ -1197,7 +1197,7 @@ func ptRequireGM(w http.ResponseWriter, r *http.Request, campaignID int, what st
 // @Body steps: list of action bodies
 // @Success 200 {object} map[string]interface{} "The steps' results, then the walk's report"
 // @Failure 400 {object} map[string]interface{} "A step was refused"
-// @Failure 409 {object} map[string]interface{} "gm_turn (a monster's slot), pending_turn_waiting, stand_in_too_early, automatic_turn, turn_already_resolved or no_active_combat"
+// @Failure 409 {object} map[string]interface{} "gm_turn (a monster's slot), pending_turn_waiting, stand_in_too_early, automatic_turn, turn_taken, turn_already_resolved or no_active_combat"
 // @Router /campaigns/{id}/combat/stand-in [post]
 func handleCombatStandIn(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if !ptRequireGM(w, r, campaignID, "take a turn as stand-in") {
@@ -1268,6 +1268,14 @@ func standInTurn(w http.ResponseWriter, campaignID int, steps []map[string]inter
 	}
 	if need.Kind != needChoose {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "automatic_turn", "message": fmt.Sprintf("%s's turn is automatic (%s): no submission or stand-in; POST /api/campaigns/%d/combat/resolve processes it. Nothing was changed.", e.Name, need.Why, campaignID)})
+		return nil, false
+	}
+	// a turn the player has taken through its own requests (turnSpent: its action or Bonus Action spent) is never taken again by a stand-in
+	// (I-ALDEN-2: the stand-in's steps were refused as "already used" yet the stand-in counted as taken); combat/next ends it
+	if use, err := turnSpent(db, e.ID); answerDBFailure(w, err, "the character's turn") {
+		return nil, false
+	} else if use.acted() && !paused {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "turn_taken", "message": fmt.Sprintf("%s has already taken this turn through their own requests (the feed shows what they did): no stand-in is taken. POST /api/campaigns/%d/combat/next ends the turn. Nothing was changed.", e.Name, campaignID)})
 		return nil, false
 	}
 	sc, err := standInNow(campaignID, paused)

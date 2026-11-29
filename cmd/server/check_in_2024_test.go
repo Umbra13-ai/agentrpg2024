@@ -372,3 +372,28 @@ func TestCapacityChangeKeepsJoinOrder(t *testing.T) {
 		t.Errorf("pending seats %v", seats)
 	}
 }
+
+// TestCheckInTurnTakenDirectly (I-ALDEN-2): a player who took the current fight turn through its own requests (an action or Bonus Action
+// spent, turnSpent) is not "waiting for their submission": the round says the GM ends the turn, the character's status is acted, a later
+// player who submitted is not waiting on it, and at the final check-in no stand-in is asked for.
+func TestCheckInTurnTakenDirectly(t *testing.T) {
+	in := exampleInputs(at("09:55:00"))
+	in.Fight.Current, in.Fight.SlotSince = 1, at("10:10:20") // Cara's turn
+	submit(&in, ann, at("10:12:00"))
+	c := checkInAt(in, at("10:20:00"))
+	if c.Due == nil || c.Due.Kind != "player" {
+		t.Fatalf("before Cara acts: due %+v", c.Due)
+	}
+	expect(t, "before", c, ann, statusWaiting, "Cara")
+	cara_ := in.Turns[cara]
+	cara_.Acted = true
+	in.Turns[cara] = cara_
+	c = checkInAt(in, at("10:22:00"))
+	if c.Due == nil || c.Due.Kind != "gm" || !strings.Contains(c.Due.Message, "has taken their turn") || strings.Contains(c.Due.Message, "waiting for their submission") {
+		t.Errorf("after Cara acted: due %+v", c.Due)
+	}
+	expect(t, "after", c, cara, statusActed, "your own requests")
+	expect(t, "after", c, ann, statusSubmitted, "")
+	c = checkInAt(in, at("10:55:00"))
+	expect(t, "final check-in", c, cara, statusActed, "")
+}
