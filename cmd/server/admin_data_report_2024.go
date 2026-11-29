@@ -72,6 +72,7 @@ func handleAdminDataReport(w http.ResponseWriter, r *http.Request) {
 	for _, c := range dataReportChecks {
 		findings = append(findings, readFinding(c.check, c.why, c.query))
 	}
+	findings = append(findings, weaponsOutsideTheTable()...)
 	tables := readFinding("tables", "each table's rows, size and scans (a growing table read by sequential scans wants an index)",
 		`SELECT relname AS table, n_live_tup AS rows, pg_total_relation_size(relid) AS bytes, COALESCE(seq_scan, 0) AS seq_scans,
 			COALESCE(idx_scan, 0) AS index_scans FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 40`)
@@ -128,4 +129,59 @@ func readFinding(check, why, query string) dataFinding {
 		handledDBError(err)
 	}
 	return f
+}
+
+// weaponsOutsideTheTable: the weapons table's rows that aren't SRD 5.2.1 weapons (srdWeapons is the printed table alone since step 41: D18),
+// and the characters whose hands or Weapon Mastery name one of them (those would read as no weapon).
+func weaponsOutsideTheTable() []dataFinding {
+	rows := dataFinding{Check: "weapons_table_rows_outside_the_srd", Why: "D18: a row of the old weapons table that isn't one of the 38 SRD 5.2.1 weapons (the game no longer reads the table)", Sample: []map[string]interface{}{}}
+	held := dataFinding{Check: "characters_holding_weapons_outside_the_srd", Why: "D18: a character whose hand or Weapon Mastery names one of those rows: it would read as no weapon", Sample: []map[string]interface{}{}}
+	outside := map[string]bool{}
+	if r, err := db.Query(`SELECT slug, name FROM weapons ORDER BY slug`); err == nil {
+		for r.Next() {
+			var slug, name string
+			if r.Scan(&slug, &name) == nil {
+				if _, _, ok := findWeapon(name); !ok {
+					outside[weaponNameKey(name)], outside[weaponNameKey(slug)] = true, true
+					rows.Count++
+					if len(rows.Sample) < dataReportSample {
+						rows.Sample = append(rows.Sample, map[string]interface{}{"slug": slug, "name": name})
+					}
+				}
+			}
+		}
+		r.Close()
+	} else {
+		rows.Error = "the read failed"
+		handledDBError(err)
+	}
+	if len(outside) > 0 {
+		if r, err := db.Query(`SELECT id, name, COALESCE(equipped_main_hand,''), COALESCE(equipped_off_hand,''), COALESCE(weapon_masteries,'[]')::text
+			FROM characters WHERE deleted_at IS NULL ORDER BY id DESC`); err == nil {
+			for r.Next() {
+				var id int
+				var name, main, off, masteries string
+				if r.Scan(&id, &name, &main, &off, &masteries) != nil {
+					continue
+				}
+				var hits []string
+				for _, v := range append([]string{main, off}, strings.FieldsFunc(masteries, func(c rune) bool { return c == '"' || c == ',' || c == '[' || c == ']' })...) {
+					if v = strings.TrimSpace(v); v != "" && outside[weaponNameKey(v)] {
+						hits = append(hits, v)
+					}
+				}
+				if len(hits) > 0 {
+					held.Count++
+					if len(held.Sample) < dataReportSample {
+						held.Sample = append(held.Sample, map[string]interface{}{"id": id, "name": name, "weapons": hits})
+					}
+				}
+			}
+			r.Close()
+		} else {
+			held.Error = "the read failed"
+			handledDBError(err)
+		}
+	}
+	return []dataFinding{rows, held}
 }

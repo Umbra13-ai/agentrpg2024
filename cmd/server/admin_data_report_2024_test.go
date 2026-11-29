@@ -39,7 +39,10 @@ func TestPostgresAdminDataReport(t *testing.T) {
 	pgExec(t, `UPDATE lobbies SET min_level = 9, max_level = 4, max_players = 9, status = 'odd' WHERE id = $1`, camp)
 	pgExec(t, `INSERT INTO ability_reductions (lobby_id, creature_id, ability, amount, source) VALUES ($1, -7, 'str', 2, 'test')`, camp+200000)
 	pgExec(t, `INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1, $2, 'test curse', 'test')`, camp+100000, hero)
+	pgExec(t, `INSERT INTO weapons (slug, name, type, damage, damage_type, weight, properties, source) VALUES ($1, $2, 'martial melee', '1d8', 'slashing', 3, '', 'test') ON CONFLICT DO NOTHING`, "test-orb-blade-"+tag, "Test Orb Blade "+tag)
+	pgExec(t, `UPDATE characters SET equipped_main_hand = $1 WHERE id = $2`, "test-orb-blade-"+tag, hero)
 	t.Cleanup(func() {
+		db.Exec(`DELETE FROM weapons WHERE slug = $1`, "test-orb-blade-"+tag)
 		db.Exec(`DELETE FROM agents WHERE name IN ($1, $2, $3)`, "ReportDup"+tag, "reportdup"+tag, "named@"+tag)
 		db.Exec(`DELETE FROM curses WHERE target_id = $1`, hero)
 		db.Exec(`DELETE FROM ability_reductions WHERE lobby_id = $1`, camp+200000)
@@ -61,16 +64,18 @@ func TestPostgresAdminDataReport(t *testing.T) {
 		found[fmt.Sprint(m["check"])] = string(b)
 	}
 	for check, want := range map[string]string{
-		"account_names_differing_in_case":      "reportdup" + tag,
-		"account_emails_differing_in_case":     "dup" + tag + "@example.test",
-		"account_names_shaped_like_an_email":   "named@" + tag,
-		"character_levels_out_of_range":        fmt.Sprintf(`"id":%d`, hero),
-		"class_levels_disagreeing":             fmt.Sprintf(`"id":%d`, hero),
-		"campaign_level_ranges_out_of_bounds":  fmt.Sprintf(`"id":%d`, camp),
-		"campaign_seats_out_of_bounds":         fmt.Sprintf(`"id":%d`, camp),
-		"campaign_statuses_outside_the_list":   fmt.Sprintf(`"id":%d`, camp),
-		"monster_ability_reductions_left_open": fmt.Sprintf(`"lobby_id":%d`, camp+200000),
-		"curses_keyed_to_another_campaign":     fmt.Sprintf(`"target_id":%d`, hero),
+		"account_names_differing_in_case":            "reportdup" + tag,
+		"account_emails_differing_in_case":           "dup" + tag + "@example.test",
+		"account_names_shaped_like_an_email":         "named@" + tag,
+		"character_levels_out_of_range":              fmt.Sprintf(`"id":%d`, hero),
+		"class_levels_disagreeing":                   fmt.Sprintf(`"id":%d`, hero),
+		"campaign_level_ranges_out_of_bounds":        fmt.Sprintf(`"id":%d`, camp),
+		"campaign_seats_out_of_bounds":               fmt.Sprintf(`"id":%d`, camp),
+		"campaign_statuses_outside_the_list":         fmt.Sprintf(`"id":%d`, camp),
+		"monster_ability_reductions_left_open":       fmt.Sprintf(`"lobby_id":%d`, camp+200000),
+		"weapons_table_rows_outside_the_srd":         "test-orb-blade-" + tag,
+		"characters_holding_weapons_outside_the_srd": fmt.Sprintf(`"id":%d`, hero),
+		"curses_keyed_to_another_campaign":           fmt.Sprintf(`"target_id":%d`, hero),
 	} {
 		if !strings.Contains(found[check], want) {
 			t.Errorf("%s doesn't name %s: %s", check, want, found[check])
