@@ -24,7 +24,6 @@ func TestMasteryCounts(t *testing.T) {
 }
 
 func TestEligibleMasteryWeapons(t *testing.T) {
-	applyWeaponMastery()
 	has := func(class, name string) bool {
 		for _, c := range eligibleMasteryWeapons(class) {
 			if strings.EqualFold(c.Name, name) {
@@ -54,7 +53,6 @@ func TestEligibleMasteryWeapons(t *testing.T) {
 }
 
 func TestValidateMasteryPicks(t *testing.T) {
-	applyWeaponMastery()
 	keys, err := validateMasteryPicks("fighter", 1, []string{"Longsword", "greatsword", "Light Crossbow"}, true)
 	if err != nil || len(keys) != 3 {
 		t.Fatalf("good picks: %v %v", keys, err)
@@ -80,7 +78,6 @@ func TestValidateMasteryPicks(t *testing.T) {
 // S2-02: the same weapon under two keys (the built-in "light_crossbow" and a database slug "light-crossbow") resolves to one key
 // every time, and two spellings of it are refused as the same weapon.
 func TestMasteryPickDeterministic(t *testing.T) {
-	applyWeaponMastery()
 	w, ok := srdWeapons["light_crossbow"]
 	if !ok {
 		t.Skip("no light_crossbow")

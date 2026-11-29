@@ -1513,40 +1513,9 @@ func loadSRDFromDB() error {
 	srdSpecies = speciesAsSRDSpecies() // the 2024 species
 	log.Printf("Loaded %d species", len(srdSpecies))
 
-	// Load weapons (SRD 5.2.1 corrections and the new firearms are applied first)
 	applyClassSkillChoices2024()
-	applySRD521Weapons()
 	ensureAvatarOfDeath() // the Mysterious Deck's Avatar of Death stat block (legendary_items_2024.go)
-	rows, err = db.Query("SELECT slug, name, type, damage, damage_type, COALESCE(weight, 0), COALESCE(properties, '') FROM weapons")
-	if err != nil {
-		return fmt.Errorf("reading the weapons: %w", err)
-	}
-	{
-		defer rows.Close()
-		for rows.Next() {
-			var slug, name, wtype, damage, damageType, props string
-			var weight float64
-			rows.Scan(&slug, &name, &wtype, &damage, &damageType, &weight, &props)
-			// The database stores "martial melee", "simple ranged", etc. The attack code
-			// expects Category ("simple"/"martial") and Type ("melee"/"ranged") separately.
-			category, rangeType := "simple", "melee"
-			lowerType := strings.ToLower(wtype)
-			if strings.Contains(lowerType, "martial") {
-				category = "martial"
-			}
-			if strings.Contains(lowerType, "ranged") {
-				rangeType = "ranged"
-			}
-			w := SRDWeapon{Name: name, Category: category, Type: rangeType, Damage: damage, DamageType: damageType, Weight: weight, Properties: strings.Split(props, ", ")}
-			if old, ok := srdWeapons[slug]; ok {
-				w.Cost = old.Cost
-			}
-			setWeapon(slug, w)
-		}
-		applyWeaponMastery()
-		syncWeaponsToSRDTable()
-		log.Printf("Loaded %d weapons from DB", len(srdWeapons))
-	}
+	log.Printf("%d SRD 5.2.1 weapons (the printed table, srd_items_2024.go)", len(srdWeapons))
 	backfillProficiencies()
 	backfillItemWeights()
 	cleanFocusPlaceholders()

@@ -27,7 +27,6 @@ func TestWeaponTableIsComplete(t *testing.T) {
 
 // The combat code and the printed table must agree on damage, damage type, Mastery and weight.
 func TestWeaponTableMatchesCombatData(t *testing.T) {
-	applyWeaponMastery()
 	bad := 0
 	for _, row := range srdWeaponTable() {
 		var found *SRDWeapon

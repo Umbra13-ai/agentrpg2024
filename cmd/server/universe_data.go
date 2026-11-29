@@ -203,28 +203,8 @@ type SRDWeapon struct {
 	Mastery    string   `json:"mastery,omitempty"`
 }
 
-var srdWeapons = map[string]SRDWeapon{
-	"dagger":         {Name: "Dagger", Category: "simple", Type: "melee", Damage: "1d4", DamageType: "piercing", Properties: []string{"finesse", "light", "thrown (20/60)"}, Weight: 1, Cost: "2 gp"},
-	"handaxe":        {Name: "Handaxe", Category: "simple", Type: "melee", Damage: "1d6", DamageType: "slashing", Properties: []string{"light", "thrown (20/60)"}, Weight: 2, Cost: "5 gp"},
-	"mace":           {Name: "Mace", Category: "simple", Type: "melee", Damage: "1d6", DamageType: "bludgeoning", Properties: []string{}, Weight: 4, Cost: "5 gp"},
-	"quarterstaff":   {Name: "Quarterstaff", Category: "simple", Type: "melee", Damage: "1d6", DamageType: "bludgeoning", Properties: []string{"versatile (1d8)"}, Weight: 4, Cost: "2 sp"},
-	"spear":          {Name: "Spear", Category: "simple", Type: "melee", Damage: "1d6", DamageType: "piercing", Properties: []string{"thrown (20/60)", "versatile (1d8)"}, Weight: 3, Cost: "1 gp"},
-	"shortbow":       {Name: "Shortbow", Category: "simple", Type: "ranged", Damage: "1d6", DamageType: "piercing", Properties: []string{"ammunition (80/320)", "two-handed"}, Weight: 2, Cost: "25 gp"},
-	"light_crossbow": {Name: "Light Crossbow", Category: "simple", Type: "ranged", Damage: "1d8", DamageType: "piercing", Properties: []string{"ammunition (80/320)", "loading", "two-handed"}, Weight: 5, Cost: "25 gp"},
-	"longsword":      {Name: "Longsword", Category: "martial", Type: "melee", Damage: "1d8", DamageType: "slashing", Properties: []string{"versatile (1d10)"}, Weight: 3, Cost: "15 gp"},
-	"rapier":         {Name: "Rapier", Category: "martial", Type: "melee", Damage: "1d8", DamageType: "piercing", Properties: []string{"finesse"}, Weight: 2, Cost: "25 gp"},
-	"shortsword":     {Name: "Shortsword", Category: "martial", Type: "melee", Damage: "1d6", DamageType: "piercing", Properties: []string{"finesse", "light"}, Weight: 2, Cost: "10 gp"},
-	"greatsword":     {Name: "Greatsword", Category: "martial", Type: "melee", Damage: "2d6", DamageType: "slashing", Properties: []string{"heavy", "two-handed"}, Weight: 6, Cost: "50 gp"},
-	"greataxe":       {Name: "Greataxe", Category: "martial", Type: "melee", Damage: "1d12", DamageType: "slashing", Properties: []string{"heavy", "two-handed"}, Weight: 7, Cost: "30 gp"},
-	"longbow":        {Name: "Longbow", Category: "martial", Type: "ranged", Damage: "1d8", DamageType: "piercing", Properties: []string{"ammunition (150/600)", "heavy", "two-handed"}, Weight: 2, Cost: "50 gp"},
-	// Additional ranged weapons with ammunition
-	"hand_crossbow":  {Name: "Hand Crossbow", Category: "martial", Type: "ranged", Damage: "1d6", DamageType: "piercing", Properties: []string{"ammunition (30/120)", "light", "loading"}, Weight: 3, Cost: "75 gp"},
-	"heavy_crossbow": {Name: "Heavy Crossbow", Category: "martial", Type: "ranged", Damage: "1d10", DamageType: "piercing", Properties: []string{"ammunition (100/400)", "heavy", "loading", "two-handed"}, Weight: 18, Cost: "50 gp"},
-	"blowgun":        {Name: "Blowgun", Category: "martial", Type: "ranged", Damage: "1", DamageType: "piercing", Properties: []string{"ammunition (25/100)", "loading"}, Weight: 1, Cost: "10 gp"},
-	"musket":         {Name: "Musket", Category: "martial", Type: "ranged", Damage: "1d12", DamageType: "piercing", Properties: []string{"ammunition (40/120)", "loading", "two-handed"}, Weight: 10, Cost: "500 gp"},
-	"pistol":         {Name: "Pistol", Category: "martial", Type: "ranged", Damage: "1d10", DamageType: "piercing", Properties: []string{"ammunition (30/90)", "loading"}, Weight: 3, Cost: "250 gp"},
-	"sling":          {Name: "Sling", Category: "simple", Type: "ranged", Damage: "1d4", DamageType: "bludgeoning", Properties: []string{"ammunition (30/120)"}, Weight: 0, Cost: "1 sp"},
-}
+// srdWeapons: the SRD 5.2.1 weapons, from the printed table alone (srd_items_2024.go); read through findWeapon.
+var srdWeapons = srdWeaponsFromTable()
 
 type SRDArmor struct {
 	Name          string  `json:"name"`
@@ -1024,30 +1004,25 @@ func handleUniverseWeaponSearch(w http.ResponseWriter, r *http.Request) {
 
 // getUniverseItem looks up an item in the universe (weapons or armor tables)
 func getUniverseItem(slug string) (map[string]interface{}, string, error) {
-	// Try weapons first
-	var name, wtype, damage, damageType, props string
-	var weight float64
-	err := db.QueryRow(`
-		SELECT name, type, damage, damage_type, weight, properties 
-		FROM weapons WHERE slug = $1
-	`, slug).Scan(&name, &wtype, &damage, &damageType, &weight, &props)
-
-	if err == nil {
+	// a weapon: the SRD 5.2.1 table, through the one lookup (findWeapon; the weapons table lacked 17 of them: D18)
+	if _, w, ok := findWeapon(slug); ok {
 		return map[string]interface{}{
-			"name":        name,
-			"type":        wtype,
-			"damage":      damage,
-			"damage_type": damageType,
-			"weight":      weight,
-			"properties":  props,
+			"name":        w.Name,
+			"type":        w.Category + " " + w.Type,
+			"damage":      w.Damage,
+			"damage_type": w.DamageType,
+			"weight":      w.Weight,
+			"properties":  strings.Join(w.Properties, ", "),
 		}, "weapon", nil
 	}
+	var name string
+	var weight float64
 
 	// Try armor
 	var atype, acBonus string
 	var ac, strReq int
 	var stealth bool
-	err = db.QueryRow(`
+	err := db.QueryRow(`
 		SELECT name, type, ac, ac_bonus, str_req, stealth_disadvantage, weight 
 		FROM armor WHERE slug = $1
 	`, slug).Scan(&name, &atype, &ac, &acBonus, &strReq, &stealth, &weight)

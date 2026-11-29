@@ -51,7 +51,10 @@ func diceWithMod(dice string, mod int) string {
 
 // setWeapon is the one way a weapon is stored in srdWeapons: its properties in one spelling (lower case, trimmed), whichever
 // source it came from (the built-in table, the database, the SRD 5.2.1 tables).
-func setWeapon(key string, w SRDWeapon) {
+func setWeapon(key string, w SRDWeapon) { putWeapon(srdWeapons, key, w) }
+
+// putWeapon stores a weapon in a map with its properties in the one spelling (lower case, trimmed).
+func putWeapon(m map[string]SRDWeapon, key string, w SRDWeapon) {
 	props := make([]string, 0, len(w.Properties))
 	for _, p := range w.Properties {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
@@ -59,7 +62,7 @@ func setWeapon(key string, w SRDWeapon) {
 		}
 	}
 	w.Properties = props
-	srdWeapons[key] = w
+	m[key] = w
 }
 
 // hasProperty: the weapon has the property (by its name: "finesse", "thrown", "two-handed").
