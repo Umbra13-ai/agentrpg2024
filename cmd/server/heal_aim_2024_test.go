@@ -27,8 +27,9 @@ func TestPostgresHealTargetLimitOverTheRestoringSpells(t *testing.T) {
 // names and the request's targets alike; a description that names only creatures the server doesn't track stays the GM's.
 func TestPostgresHealAimedAtMoreThanTheSpellReaches(t *testing.T) {
 	testPostgres(t)
-	_, toks, _, chars, _ := pgFightWith(t, "heal aim", 3)
+	_, toks, camp, chars, _ := pgFightWith(t, "heal aim", 3)
 	tok, healer, ally, other := toks[0], chars[0], chars[1], chars[2]
+	pgTurnTo(t, camp, healer) // in a fight a character acts on its own turn (R3)
 	pgExec(t, `UPDATE characters SET class = 'cleric', subclass = NULL, level = 9, wis = 18, spell_slots_used = '{}',
 		known_spells = '["sacred-flame"]', prepared_spells = '["cure-wounds","mass-healing-word"]' WHERE id = $1`, healer)
 	pgExec(t, `UPDATE characters SET hp = 5, max_hp = 60 WHERE id IN ($1, $2)`, ally, other)

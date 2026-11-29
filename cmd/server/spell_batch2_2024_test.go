@@ -195,8 +195,9 @@ func TestPostgresBefuddlementAndGlibness(t *testing.T) {
 // Reincarnate brings back a dead creature in a new body (a row of revivalSpells, the one revival owner), its species rolled on the spell's table.
 func TestPostgresReincarnateRevives(t *testing.T) {
 	testPostgres(t)
-	_, toks, _, chars, _ := pgFightWith(t, "reincarnate", 2)
+	_, toks, camp, chars, _ := pgFightWith(t, "reincarnate", 2)
 	tok, druid, ally := toks[0], chars[0], chars[1]
+	pgTurnTo(t, camp, druid) // in a fight a character acts on its own turn (R3)
 	pgExec(t, `UPDATE characters SET class = 'druid', subclass = NULL, level = 9, wis = 20, hp = max_hp, action_used = false, spell_slots_used = '{}'::jsonb,
 		known_spells = '["reincarnate"]'::jsonb, prepared_spells = '["reincarnate"]'::jsonb,
 		inventory = '[{"id":"i1","name":"Druidic Focus","type":"focus","spellcasting_focus":true},{"id":"i2","name":"Rare Oils","quantity":1,"value_gp":1000}]'::jsonb WHERE id = $1`, druid)
