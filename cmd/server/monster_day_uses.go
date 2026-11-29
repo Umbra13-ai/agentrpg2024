@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -349,7 +350,6 @@ type execRecord struct {
 	willing          bool   // the GM said the cast's target is willing: a spell with a save and no damage rolls none
 	targetBlocked    bool   // an explicit prerequisite blocked the action before it rolled (set only by blockedBeforeRoll)
 	dayHandled       bool   // monsterAction reserves its own entry's use; inner entries do not take it twice
-	fromCaller       bool   // the record came with the request (the narrate route), so it will settle a pending attack
 	pending          func() // the day use an attack settles after it was rolled (set by monsterAction, run by the narrate route)
 }
 
@@ -390,59 +390,85 @@ func (e *execRecord) wasExecuted() bool { return e != nil && atomic.LoadInt32(&e
 
 // reserveDayUse takes one use of the creature's day counter if one is left, in one database transaction (the row is locked), so two
 // requests cannot both take the last use. False: none left (or no database: the use is not limited then).
-func reserveDayUse(lobbyID, id int, key string, limit int) bool {
+func reserveDayUse(lobbyID, id int, key string, limit int) (bool, error) {
 	cid := dayCreatureID(lobbyID, id)
 	if db == nil || cid == "" {
-		return true
+		return true, nil // no database (a unit test) or no creature to count: not limited
 	}
 	name := monsterName(lobbyID, id) // read BEFORE the transaction: the counter's tx must not hold a
 	// pool connection while the name lookup asks the pool for another (db_guard_2024.go, AUD-02).
 	tx, err := db.Begin()
 	if err != nil {
-		return true
+		return false, err
 	}
 	defer tx.Rollback()
-	tx.Exec(`INSERT INTO monster_day_uses (campaign_id, creature_id, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, lobbyID, cid, name)
+	if _, err := tx.Exec(`INSERT INTO monster_day_uses (campaign_id, creature_id, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, lobbyID, cid, name); err != nil {
+		return false, err
+	}
 	var raw []byte
-	if tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw) != nil {
-		return true
+	if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
+		return false, err // a lock wait that times out included: the ledger fails closed (D17)
 	}
 	uses := map[string]int{}
 	json.Unmarshal(raw, &uses)
 	if uses[key] >= limit {
-		return false
+		return false, nil
 	}
 	uses[key]++
 	out, _ := json.Marshal(uses)
-	tx.Exec(`UPDATE monster_day_uses SET uses = $3 WHERE campaign_id = $1 AND creature_id = $2`, lobbyID, cid, string(out))
-	return tx.Commit() == nil
+	if _, err := tx.Exec(`UPDATE monster_day_uses SET uses = $3 WHERE campaign_id = $1 AND creature_id = $2`, lobbyID, cid, string(out)); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
-// releaseDayUse gives a reserved use back (the use was not executed).
+// dayLedgerFailure: the refusal when the day-use count could not be read or written: nothing ran (D17: the ledger used to grant the use).
+const dayLedgerFailure = "The day-use count could not be read, so nothing was rolled or spent; send it again."
+
+// dayReserveWords: the refusal of a reservation that wasn't granted: the ledger's failure, or the use's own refusal (none left).
+func dayReserveWords(err error, refusal string) string {
+	if err != nil {
+		return dayLedgerFailure
+	}
+	return refusal
+}
+
+// releaseDayUse gives a reserved use back (the use was not executed). A failure is logged and told to the GM: the use stays spent.
 func releaseDayUse(lobbyID, id int, key string) {
 	cid := dayCreatureID(lobbyID, id)
 	if db == nil || cid == "" {
 		return
 	}
-	tx, err := db.Begin()
+	err := func() error {
+		tx, err := db.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		var raw []byte
+		if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
+			return err
+		}
+		uses := map[string]int{}
+		json.Unmarshal(raw, &uses)
+		if uses[key] > 1 {
+			uses[key]--
+		} else {
+			delete(uses, key)
+		}
+		out, _ := json.Marshal(uses)
+		if _, err := tx.Exec(`UPDATE monster_day_uses SET uses = $3 WHERE campaign_id = $1 AND creature_id = $2`, lobbyID, cid, string(out)); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}()
 	if err != nil {
-		return
+		log.Printf("releaseDayUse %d/%s: %v", id, key, err)
+		addGMNotice(lobbyID, fmt.Sprintf("%s: a day use (%s) that ran nothing could not be given back; adjust it with POST /api/gm/monster-features if it should be.", monsterName(lobbyID, id), key))
 	}
-	defer tx.Rollback()
-	var raw []byte
-	if tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw) != nil {
-		return
-	}
-	uses := map[string]int{}
-	json.Unmarshal(raw, &uses)
-	if uses[key] > 1 {
-		uses[key]--
-	} else {
-		delete(uses, key)
-	}
-	out, _ := json.Marshal(uses)
-	tx.Exec(`UPDATE monster_day_uses SET uses = $3 WHERE campaign_id = $1 AND creature_id = $2`, lobbyID, cid, string(out))
-	tx.Commit()
 }
 
 // ensureExecution gives monsterAction the request's record, or a new one for an entry point that has none.

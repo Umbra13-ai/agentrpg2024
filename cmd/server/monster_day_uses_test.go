@@ -306,7 +306,7 @@ func TestPostgresMonsterDayUses(t *testing.T) {
 	claims := make(chan bool, 8)
 	start := make(chan struct{})
 	for i := 0; i < 8; i++ {
-		go func() { <-start; claims <- reserveDayUse(camp, id, "test:independent-owner", 1) }()
+		go func() { <-start; ok, _ := reserveDayUse(camp, id, "test:independent-owner", 1); claims <- ok }()
 	}
 	close(start)
 	taken := 0

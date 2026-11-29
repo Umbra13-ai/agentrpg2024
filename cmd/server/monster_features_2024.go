@@ -365,8 +365,8 @@ func takeLegendaryAction(r *http.Request, lobbyID int, req legendaryRequest, win
 	rec.willing = req.Willing
 	if key, limit := monsterDayUse(act, ""); key != "" {
 		if apply {
-			if !reserveDayUse(lobbyID, req.CombatantID, key, limit) {
-				return nil, "day_limit", dayUseRefusal(loadMonsterState(lobbyID, req.CombatantID), name, act, "", key, limit)
+			if ok, derr := reserveDayUse(lobbyID, req.CombatantID, key, limit); !ok {
+				return nil, "day_limit", dayReserveWords(derr, dayUseRefusal(loadMonsterState(lobbyID, req.CombatantID), name, act, "", key, limit))
 			}
 			defer func() {
 				if !rec.usedSince(0) {
@@ -1342,8 +1342,8 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 		// the limit is checked and the use reserved in one step in the database (two requests cannot both take the last use); a use that
 		// ran nothing (refusal, rejected target) gives the reservation back below; a hand-off to the GM is spent. A preview only reads the count.
 		if apply {
-			if !reserveDayUse(lobbyID, id, dayKey, dayLimit) {
-				return "", true, dayUseRefusal(loadMonsterState(lobbyID, id), creatureName(lobbyID, id), entry, use, dayKey, dayLimit)
+			if ok, derr := reserveDayUse(lobbyID, id, dayKey, dayLimit); !ok {
+				return "", true, dayReserveWords(derr, dayUseRefusal(loadMonsterState(lobbyID, id), creatureName(lobbyID, id), entry, use, dayKey, dayLimit))
 			}
 			reserved = true
 		} else if why := dayUseRefusal(s, creatureName(lobbyID, id), entry, use, dayKey, dayLimit); why != "" {

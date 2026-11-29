@@ -678,13 +678,15 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	// a "(N/Day)" attack: the limit is checked here, in the one attack entry every route uses (narrate, a Legendary Action's attack,
 	// the battle map), and the use is counted below once the attack was made against a target (monster_day_uses.go)
 	dayKey, dayLimit := "", 0
-	dayReserved, daySettled := false, false
+	dayReserved := false
+	r, rec := ensureExecution(r) // the day use is settled by what the request made (markExecuted, R22)
+	madeBefore := rec.count()
 	if attackerID != 0 && len(chosen) == 1 {
 		dayKey, dayLimit = monsterDayUse(srdMonsterEntry{Name: chosen[0].Name, Text: chosen[0].Desc}, "")
 		if dayKey != "" {
 			if apply {
-				if !reserveDayUse(campaignID, attackerID, dayKey, dayLimit) { // checked and reserved in one step (two requests cannot both take the last use)
-					why := dayUseRefusal(loadMonsterState(campaignID, attackerID), attackerName, srdMonsterEntry{Name: chosen[0].Name}, "", dayKey, dayLimit)
+				if ok, derr := reserveDayUse(campaignID, attackerID, dayKey, dayLimit); !ok { // checked and reserved in one step (two requests cannot both take the last use)
+					why := dayReserveWords(derr, dayUseRefusal(loadMonsterState(campaignID, attackerID), attackerName, srdMonsterEntry{Name: chosen[0].Name}, "", dayKey, dayLimit))
 					return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
 				}
 				dayReserved = true
@@ -693,9 +695,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			}
 		}
 	}
-	if dayReserved { // every way out without an attack made against a target gives the reservation back
+	if dayReserved { // every way out without an attack made against a target gives the reservation back; one made (it may miss) keeps it
 		defer func() {
-			if !daySettled {
+			if rec.count() == madeBefore {
 				releaseDayUse(campaignID, attackerID, dayKey)
 			}
 		}()
@@ -761,10 +763,10 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 				return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 			}
 			text, info := monsterAttacksMonster(r, campaignID, attackerID, attackerName, attackerConds, chosen, actions, mid, apply)
-			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
-			if made, _ := info["made"].(bool); made && dayReserved {
-				daySettled = true // a limited-use attack stays counted once it was made against a target
+			if made, _ := info["made"].(bool); !made { // every attack out of range: nothing was rolled (R5, R22)
+				return stopAttack(r, text, info)
 			}
+			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
 			return text, info, true
 		}
 		if c, ok := companionByNameOrID(campaignID, strconv.Itoa(other.ID)); otherFound && other.Kind == creatureCompanion && ok { // a familiar, steed, summon or pet (companions_more_2024.go)
@@ -772,6 +774,14 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 				return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 			}
 			text, info := monsterAttacksCompanion(campaignID, attackerID, attackerName, chosen, c, apply)
+			if refused, _ := info["refused"].(bool); refused {
+				return stopAttack(r, text, info)
+			}
+			if made, _ := info["made"].(bool); !made { // every attack out of range: nothing was rolled (R5, R22)
+				return stopAttack(r, text, info)
+			} else if apply {
+				markExecuted(r) // an attack was made against the companion: a limited use counts (R22)
+			}
 			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
 			return text, info, true
 		}
@@ -1025,9 +1035,6 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	}
 	// the non-attack actions the Multiattack lists ("uses Antennae twice"), resolved as many times as the text says
 	text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply)
-	if dayReserved && found { // a limited-use attack stays counted once it was made against a target (monster_day_uses.go)
-		daySettled = true
-	}
 	info := map[string]interface{}{"attacks": len(chosen), "hits": hits, "damage": totalDamage, "applied": apply && found}
 	if found {
 		info["target"] = tname
