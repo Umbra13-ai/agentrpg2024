@@ -73,9 +73,9 @@ FROM j JOIN a USING (character_id);
 -- 5. The size of my-turn and the heartbeat (the stored reply body, where it was kept).
 \echo '== 5. reply sizes (bytes)'
 SELECT endpoint, COUNT(*) AS reads,
-       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY LENGTH(response_body::text)) AS median_bytes,
-       PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY LENGTH(response_body::text)) AS p95_bytes
-FROM api_logs WHERE endpoint IN ('/api/my-turn', '/api/heartbeat') AND response_body IS NOT NULL
+       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY response_bytes) AS median_bytes,
+       PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY response_bytes) AS p95_bytes
+FROM api_logs WHERE endpoint IN ('/api/my-turn', '/api/heartbeat') AND response_bytes IS NOT NULL -- the size kept for every reply (its words only for a failure, Nov 29)
 GROUP BY endpoint ORDER BY endpoint;
 
 -- 6. The share of declares outside a fight. Recorded, never a target: play in the player's own words is intended.
