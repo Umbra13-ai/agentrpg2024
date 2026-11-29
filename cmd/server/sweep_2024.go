@@ -91,7 +91,10 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 	if len(targets) > 0 {
 		targets, note = areaFilter(lobby, req.CharacterID, SRDSpell{Name: "Breath Weapon", AoEShape: shape, AoESize: size}, targets)
 	}
-	spendBreathWeapon(req.CharacterID, level)
+	if !spendBreathWeapon(req.CharacterID, level) { // claimed before it acts (D8)
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_uses_left", "message": "Breath Weapon has no uses left until a Long Rest. Nothing was rolled."})
+		return
+	}
 	if inCombat {
 		consumeAttackAction(req.CharacterID)
 	}

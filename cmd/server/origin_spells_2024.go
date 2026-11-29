@@ -137,23 +137,21 @@ func originFreeCast(charID int, class string, level int, spellKey, description s
 	if !asked && !noSlots {
 		return "", "", false // cast with a spell slot, as the player chose
 	}
-	u := loadSpeciesUses(charID)
 	name := spellKey
 	if sp, ok := srdSpellsMemory[spellKey]; ok {
 		name = sp.Name
 	}
-	if u.Used[os.FreeKey] >= os.FreeMax {
+	left, claimed := claimSpeciesUse(charID, os.FreeKey, os.FreeMax) // one guarded statement (D8)
+	if !claimed {
 		if noSlots {
 			return "", fmt.Sprintf("Cannot cast %s: you have no free cast of it left (%s: %d per Long Rest) and no spell slots to cast it with.", name, os.Source, os.FreeMax), true
 		}
 		return "", fmt.Sprintf("Cannot cast %s free: you have no free cast of it left (%s: %d per Long Rest); finish a Long Rest or cast it with a spell slot.", name, os.Source, os.FreeMax), true
 	}
-	u.Used[os.FreeKey]++
-	saveSpeciesUses(charID, u)
 	if os.FreeMax == 1 {
 		return fmt.Sprintf(" [%s: no spell slot (once per Long Rest)]", os.Source), "", true
 	}
-	return fmt.Sprintf(" [%s: no spell slot, %d of %d left until a Long Rest]", os.Source, os.FreeMax-u.Used[os.FreeKey], os.FreeMax), "", true
+	return fmt.Sprintf(" [%s: no spell slot, %d of %d left until a Long Rest]", os.Source, left, os.FreeMax), "", true
 }
 
 // originSpellsInfo lists the origin spells for the prepare endpoint and the sheet.

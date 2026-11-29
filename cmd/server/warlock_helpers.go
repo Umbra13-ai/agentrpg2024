@@ -60,18 +60,16 @@ func hasUsedInvocationSpell(charID int, invocationSlug string) bool {
 	return false
 }
 
-// markInvocationSpellUsed marks a once-per-rest invocation spell as used
-func markInvocationSpellUsed(charID int, invocationSlug string) {
-	used := getInvocationSpellsUsed(charID)
-	// Check if already marked (shouldn't happen, but safety check)
-	for _, slug := range used {
-		if slug == invocationSlug {
-			return
-		}
+// markInvocationSpellUsed marks a once-per-rest invocation spell as used, in one guarded statement (database review D8); false when it
+// already was.
+func markInvocationSpellUsed(charID int, invocationSlug string) bool {
+	res, err := db.Exec(`UPDATE characters SET invocation_spells_used = COALESCE(invocation_spells_used, '[]'::jsonb) || jsonb_build_array($2::text)
+		WHERE id = $1 AND NOT (COALESCE(invocation_spells_used, '[]'::jsonb) @> jsonb_build_array($2::text))`, charID, invocationSlug)
+	if err != nil {
+		return false
 	}
-	used = append(used, invocationSlug)
-	usedJSON, _ := json.Marshal(used)
-	db.Exec("UPDATE characters SET invocation_spells_used = $1 WHERE id = $2", usedJSON, charID)
+	n, _ := res.RowsAffected()
+	return n == 1
 }
 
 // getOncePerRestInvocationForSpell finds the invocation slug that grants once-per-rest casting of a spell

@@ -274,19 +274,9 @@ func recordMultiattackDefenseHit(defenderID, attackerID int) {
 		return
 	}
 
-	hits := getMultiattackDefenseHits(defenderID)
-
-	// Check if already recorded
-	for _, id := range hits {
-		if id == attackerID {
-			return
-		}
-	}
-
-	// Add attacker to list
-	hits = append(hits, attackerID)
-	hitsJSON, _ := json.Marshal(hits)
-	db.Exec(`UPDATE characters SET multiattack_defense_hits = $1 WHERE id = $2`, hitsJSON, defenderID)
+	// one statement: an attacker added once, none lost when two hits land at once (database review D8)
+	db.Exec(`UPDATE characters SET multiattack_defense_hits = COALESCE(multiattack_defense_hits, '[]'::jsonb) || jsonb_build_array($2::int)
+		WHERE id = $1 AND NOT (COALESCE(multiattack_defense_hits, '[]'::jsonb) @> jsonb_build_array($2::int))`, defenderID, attackerID)
 }
 
 // multiattackDefenseApplies says whether the attacker already hit this defender this turn while the defender has Multiattack

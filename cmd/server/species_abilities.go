@@ -53,9 +53,49 @@ func loadSpeciesUses(charID int) speciesUses {
 	return u
 }
 
-func saveSpeciesUses(charID int, u speciesUses) {
-	b, _ := json.Marshal(u)
-	db.Exec(`UPDATE characters SET species_uses = $1 WHERE id = $2`, b, charID)
+// The writes of species_uses (database review D8: the document was read, changed and written back whole with no lock, so two uses at
+// once double-spent or lost a key: a Goliath's giant_ancestry and large_form at once lost one). Each write changes its own key in one
+// statement: claimSpeciesUse (guarded by the limit), releaseSpeciesUse, setSpeciesEffect, dropSpeciesEffect, resetSpeciesUses.
+
+// claimSpeciesUse takes one use of key while fewer than max are used; left is what remains, ok false when none is left.
+func claimSpeciesUse(charID int, key string, max int) (left int, ok bool) {
+	var used int
+	err := db.QueryRow(`UPDATE characters SET species_uses = jsonb_set(jsonb_set(COALESCE(species_uses, '{}'::jsonb), '{used}',
+			COALESCE(species_uses->'used', '{}'::jsonb)), ARRAY['used', $2::text], to_jsonb(COALESCE((species_uses->'used'->>$2)::int, 0) + 1))
+		WHERE id = $1 AND COALESCE((species_uses->'used'->>$2)::int, 0) < $3
+		RETURNING (species_uses->'used'->>$2)::int`, charID, key, max).Scan(&used)
+	if err != nil {
+		return 0, false
+	}
+	return max - used, true
+}
+
+// releaseSpeciesUse gives back a use claimed by a request that then ran nothing.
+func releaseSpeciesUse(charID int, key string) {
+	db.Exec(`UPDATE characters SET species_uses = jsonb_set(species_uses, ARRAY['used', $2::text], to_jsonb((species_uses->'used'->>$2)::int - 1))
+		WHERE id = $1 AND COALESCE((species_uses->'used'->>$2)::int, 0) > 0`, charID, key)
+}
+
+// setSpeciesEffect records when a species effect ends (outside a campaign's game clock).
+func setSpeciesEffect(charID int, key, until string) {
+	db.Exec(`UPDATE characters SET species_uses = jsonb_set(jsonb_set(COALESCE(species_uses, '{}'::jsonb), '{effects}',
+			COALESCE(species_uses->'effects', '{}'::jsonb)), ARRAY['effects', $2::text], to_jsonb($3::text)) WHERE id = $1`, charID, key, until)
+}
+
+// dropSpeciesEffect ends a species effect's record.
+func dropSpeciesEffect(charID int, key string) {
+	db.Exec(`UPDATE characters SET species_uses = COALESCE(species_uses, '{}'::jsonb) #- ARRAY['effects', $2::text] WHERE id = $1`, charID, key)
+}
+
+// resetSpeciesUses: a Long Rest gives every use back and ends every effect; a Short Rest gives back the uses keys names.
+func resetSpeciesUses(charID int, long bool, keys ...string) {
+	if long {
+		db.Exec(`UPDATE characters SET species_uses = '{"used": {}, "effects": {}}'::jsonb WHERE id = $1`, charID)
+		return
+	}
+	for _, k := range keys {
+		db.Exec(`UPDATE characters SET species_uses = COALESCE(species_uses, '{}'::jsonb) #- ARRAY['used', $2::text] WHERE id = $1`, charID, k)
+	}
 }
 
 // activeEffects returns the effects that have not run out.
@@ -138,9 +178,7 @@ func endSpeciesEffect(charID int, key string) {
 	if lobby := lobbyOfChar(charID); lobby != 0 {
 		db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = $3`, lobby, charID, key)
 	}
-	u := loadSpeciesUses(charID)
-	delete(u.Effects, key)
-	saveSpeciesUses(charID, u)
+	dropSpeciesEffect(charID, key)
 }
 
 // largeFormAdvantage: Large Form gives Advantage on Strength checks (SRD 5.2.1 Goliath).
@@ -239,23 +277,25 @@ func applyGiantBoon(lobbyID, charID, targetID int, dealt int, alive bool) string
 	if dealt <= 0 {
 		return " " + giantBoonName(ancestry) + ": the attack dealt no damage, so the boon isn't used."
 	}
+	_ = uses
+	left, ok := claimSpeciesUse(charID, "giant_ancestry", game.ProficiencyBonus(level)) // claimed before the boon acts (D8)
+	if !ok {
+		return " Giant Ancestry: " + giantBoonName(ancestry) + " has no uses left until a Long Rest."
+	}
 	text, _ := giantBoonOnTarget(lobbyID, charID, targetID, ancestry)
 	if text == "" {
+		releaseSpeciesUse(charID, "giant_ancestry")
 		return ""
 	}
-	uses.Used["giant_ancestry"]++
-	saveSpeciesUses(charID, uses)
-	return fmt.Sprintf(" %s (%d use(s) left)", text, game.ProficiencyBonus(level)-uses.Used["giant_ancestry"])
+	return fmt.Sprintf(" %s (%d use(s) left)", text, left)
 }
 
 // resetSpeciesUsesOnRest gives back species uses. A short rest restores only
 // what says so; a long rest restores everything and ends effects.
 func resetSpeciesUsesOnRest(charID int, long bool) {
-	u := loadSpeciesUses(charID)
 	if long {
 		db.Exec(`UPDATE characters SET mastery_swap_used = false WHERE id = $1`, charID) // a Weapon Mastery swap is available again
-		u.Used = map[string]int{}
-		u.Effects = map[string]string{}
+		resetSpeciesUses(charID, true)
 		// Human Resourceful: Heroic Inspiration after a Long Rest
 		var raw []byte
 		if db.QueryRow(`SELECT COALESCE(origin, '{}') FROM characters WHERE id = $1`, charID).Scan(&raw) == nil {
@@ -264,9 +304,8 @@ func resetSpeciesUsesOnRest(charID int, long bool) {
 			}
 		}
 	} else {
-		delete(u.Used, "adrenaline_rush")
+		resetSpeciesUses(charID, false, "adrenaline_rush")
 	}
-	saveSpeciesUses(charID, u)
 }
 
 // breathWeaponUses returns the uses spent and available (Proficiency Bonus).
@@ -274,13 +313,14 @@ func breathWeaponUses(charID, level int) (used, max int) {
 	return loadSpeciesUses(charID).Used["breath_weapon"], game.ProficiencyBonus(level)
 }
 
-// spendBreathWeapon counts one use and keeps the old "exhausted" flag in step.
-func spendBreathWeapon(charID, level int) {
-	u := loadSpeciesUses(charID)
-	u.Used["breath_weapon"]++
-	saveSpeciesUses(charID, u)
-	exhausted := u.Used["breath_weapon"] >= game.ProficiencyBonus(level)
-	db.Exec(`UPDATE characters SET breath_weapon_used = $1 WHERE id = $2`, exhausted, charID)
+// spendBreathWeapon claims one use (claimSpeciesUse) and keeps the old "exhausted" flag in step; false when none is left.
+func spendBreathWeapon(charID, level int) bool {
+	left, ok := claimSpeciesUse(charID, "breath_weapon", game.ProficiencyBonus(level))
+	if !ok {
+		return false
+	}
+	db.Exec(`UPDATE characters SET breath_weapon_used = $1 WHERE id = $2`, left <= 0, charID)
+	return true
 }
 
 // grantSpeciesLevelSpells adds the spells a lineage gives at character levels 3 and 5.
@@ -492,8 +532,14 @@ func handleSpeciesAbility(w http.ResponseWriter, r *http.Request) {
 	} else if strings.HasPrefix(cost, "reaction") {
 		cost = "reaction"
 	}
+	usesLeft, claimed := claimSpeciesUse(req.CharacterID, key, ab.Max) // claimed before anything acts (D8): two at once can't both use the last
+	if !claimed {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_uses_left", "message": ab.Name + " has no uses left until a " + ab.Recovery + "."})
+		return
+	}
 	if cost == "bonus action" || cost == "reaction" {
 		if serr := spendTurnResource(req.CharacterID, cost); serr != nil {
+			releaseSpeciesUse(req.CharacterID, key)
 			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "action_unavailable", "message": serr.Error()})
 			return
 		}
@@ -507,8 +553,9 @@ func handleSpeciesAbility(w http.ResponseWriter, r *http.Request) {
 			resp["lasts"] = "10 minutes of game time (100 rounds)"
 			return
 		}
-		uses.Effects[key] = now.Add(d).Format(time.RFC3339)
-		resp["lasts_until"] = uses.Effects[key]
+		until := now.Add(d).Format(time.RFC3339)
+		setSpeciesEffect(req.CharacterID, key, until)
+		resp["lasts_until"] = until
 	}
 	switch {
 	case key == "stonecunning":
@@ -565,9 +612,7 @@ func handleSpeciesAbility(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	uses.Used[key]++
-	saveSpeciesUses(req.CharacterID, uses)
-	resp["uses_left"] = ab.Max - uses.Used[key]
+	resp["uses_left"] = usesLeft
 
 	if campaignID.Valid {
 		writeAction(db, int(campaignID.Int64), req.CharacterID, "species_ability", fmt.Sprintf("%s uses %s", name, ab.Name), fmt.Sprint(resp["effect"]))

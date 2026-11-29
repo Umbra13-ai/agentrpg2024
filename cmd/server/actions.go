@@ -2256,10 +2256,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					}
 				}
 
-				// Mark as used
-				usedLevels = append(usedLevels, slotLevel)
-				usedJSONNew, _ := json.Marshal(usedLevels)
-				db.Exec("UPDATE characters SET mystic_arcanum_used = $1 WHERE id = $2", usedJSONNew, charID)
+				// Mark as used: one guarded statement (database review D8: two casts at once both used it)
+				if res, err := db.Exec(`UPDATE characters SET mystic_arcanum_used = COALESCE(mystic_arcanum_used, '[]'::jsonb) || jsonb_build_array($2::int)
+					WHERE id = $1 AND NOT (COALESCE(mystic_arcanum_used, '[]'::jsonb) @> jsonb_build_array($2::int))`, charID, slotLevel); err != nil {
+					return spendText(err, "Mystic Arcanum")
+				} else if n, _ := res.RowsAffected(); n != 1 {
+					return fmt.Sprintf("Cannot cast %s with Mystic Arcanum: the level %d Mystic Arcanum is used until you finish a Long Rest.", spell.Name, slotLevel)
+				}
 
 				mysticArcanumNote = fmt.Sprintf(" [Mystic Arcanum: %dth-level, no slot used]", slotLevel)
 				slotLevel = 0 // No slot consumption
@@ -2441,8 +2444,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			materialConsumedNote += takeSpellRecallNote(charID)
 
 			// Mark once-per-rest invocation spell as used
-			if oncePerRestInvocation != "" {
-				markInvocationSpellUsed(charID, oncePerRestInvocation)
+			if oncePerRestInvocation != "" && !markInvocationSpellUsed(charID, oncePerRestInvocation) {
+				materialConsumedNote += " [GM: another request used this invocation's once-per-rest spell at the same moment; rule on this cast]"
 			}
 
 			// Determine damage/healing dice based on slot level (upcasting)
