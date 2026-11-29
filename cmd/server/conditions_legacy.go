@@ -218,16 +218,17 @@ func getCharacterName(charID int) string {
 
 // grappledBy: the record is a grapple held by the creature (a grapple's source, or an old "grappled:ID" entry).
 func grappledBy(r conditionRecord, grapplerID int) bool {
-	return r.Condition == "grappled" && (r.Source == grappleSource(grapplerID) || r.Detail == strconv.Itoa(grapplerID))
+	return r.Condition == "grappled" && grapplerID != 0 &&
+		(r.Source == grappleSource(grapplerID) || r.Detail == strconv.Itoa(grapplerID) || r.SourceID == grapplerID) // the id of the creature that gave it: a stat block's own grapple (a failed save, a hit: I-ALDENQA-41)
 }
 
 // releaseAllGrapplesFrom ends every grapple the creature holds (SRD 5.2.1, Ending a Grapple: the grappler has the Incapacitated
 // condition). It returns the names of the creatures released.
 func releaseAllGrapplesFrom(lobbyID, grapplerID int) []string {
-	where := `condition = 'grappled' AND (source = $1 OR detail = $2)`
-	args := []interface{}{grappleSource(grapplerID), strconv.Itoa(grapplerID)}
+	where := `condition = 'grappled' AND (source = $1 OR detail = $2 OR source_id = $3)`
+	args := []interface{}{grappleSource(grapplerID), strconv.Itoa(grapplerID), grapplerID}
 	if grapplerID < 0 { // a monster's id is its campaign's
-		where += ` AND lobby_id = $3`
+		where += ` AND lobby_id = $4`
 		args = append(args, lobbyID)
 	}
 	var found []conditionRecord

@@ -310,9 +310,12 @@ func grapplerAdvantage(charID int) bool {
 	if !ok {
 		return false
 	}
-	var n int
-	db.QueryRow(`SELECT COUNT(*) FROM condition_records WHERE lobby_id = $1 AND target_id = $2 AND condition = 'grappled' AND source = $3`, lobby, target, grappleSource(charID)).Scan(&n)
-	return n > 0
+	for _, rec := range loadConditionRecords(lobby, target) { // who holds a grapple: the one rule (grappledBy)
+		if grappledBy(rec, charID) {
+			return true
+		}
+	}
+	return false
 }
 
 // energyBowHeld: the attack being resolved is with the Energy Bow (its arrows deal Force damage).
