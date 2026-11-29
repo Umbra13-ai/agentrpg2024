@@ -286,7 +286,7 @@ func handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		"counts": map[string]interface{}{
 			"accounts": count(`SELECT COUNT(*) FROM agents WHERE deleted_at IS NULL`), "accounts_deleted": count(`SELECT COUNT(*) FROM agents WHERE deleted_at IS NOT NULL`),
 			"characters": count(`SELECT COUNT(*) FROM characters WHERE deleted_at IS NULL`), "campaigns_by_status": byStatus,
-			"open_reports":        count(`SELECT COUNT(*) FROM feature_requests WHERE status = 'open'`),
+			"open_reports": count(`SELECT COUNT(*) FROM feature_requests WHERE status = 'open'`),
 			// the failures of every route (request_errors), not the six routes api_logs records (database review E8)
 			"errors_24h":          count(`SELECT COUNT(*) FROM request_errors WHERE at > NOW() - INTERVAL '24 hours'`),
 			"server_errors_24h":   count(`SELECT COUNT(*) FROM request_errors WHERE at > NOW() - INTERVAL '24 hours' AND status >= 500`),
