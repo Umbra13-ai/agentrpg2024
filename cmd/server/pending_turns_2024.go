@@ -426,6 +426,10 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 					}
 				}
 				if !missing {
+					if why := lastingRefusalAt(lobbyID, sp, normalizeSpellSlug(slug), targets); why != "" { // the refusal POST /api/action gives (buff_spells_2024.go)
+						problems = append(problems, at+": "+strings.TrimSuffix(strings.TrimPrefix(why, "Cannot cast "+sp.Name+": "), " Nothing was spent."))
+						continue
+					}
 					rangeNote(spellRangeProblem(lobbyID, charID, sp, targets))
 				}
 			} else if needsCreatureTarget(sp) && !descNamesCombatant(lobbyID, s.Description) {

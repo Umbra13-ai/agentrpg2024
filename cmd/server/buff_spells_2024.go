@@ -211,6 +211,9 @@ func lastingKindOf(key string) (kind string, self, ok bool) {
 	if key == "mage-armor" {
 		return "mage_armor", false, true
 	}
+	if _, hostile := hostileEffects[key]; hostile { // a save by each creature it is aimed at, monsters included (spell_effects_2024.go)
+		return "", false, false
+	}
 	if b, found := moreSpells[key]; found {
 		if moreActsOnAimedCreature[key] {
 			return "", false, false
@@ -225,15 +228,22 @@ func lastingKindOf(key string) (kind string, self, ok bool) {
 // the encounter whose effect the server applies to characters only is refused, in the refusal form, so nothing is spent (lastingSpellTargets says the same
 // later for a cast that reaches it another way).
 func lastingTargetRefusal(charID int, spell SRDSpell, key string) string {
+	return lastingRefusalAt(lobbyOfChar(charID), spell, key, spellMonsterTargets(charID))
+}
+
+// lastingRefusalAt is that refusal for the creatures a cast is aimed at (negative ids are creatures of the encounter): POST /api/action asks it
+// with the request's targets, a pending turn's cast step when it is submitted (validatePendingSteps), so both routes refuse the same cast.
+func lastingRefusalAt(lobby int, spell SRDSpell, key string, targets []int) string {
 	kind, self, ok := lastingKindOf(key)
 	if !ok || self || castEffectAnyCreature[kind] {
 		return ""
 	}
-	mons := spellMonsterTargets(charID)
-	if len(mons) == 0 {
-		return ""
+	for _, id := range targets {
+		if id < 0 {
+			return fmt.Sprintf("Cannot cast %s: the server applies this spell to characters, and %s is a creature of the encounter (the GM applies it there). Name a character with target_id, or none for yourself. Nothing was spent.", spell.Name, creatureName(lobby, id))
+		}
 	}
-	return fmt.Sprintf("Cannot cast %s: the server applies this spell to characters, and %s is a creature of the encounter (the GM applies it there). Name a character with target_id, or none for yourself. Nothing was spent.", spell.Name, creatureName(lobbyOfChar(charID), mons[0]))
+	return ""
 }
 
 func resolveBuffSpell(charID, lobby int, spell SRDSpell, spellKey string, slotLevel, saveDC int, description string) string {

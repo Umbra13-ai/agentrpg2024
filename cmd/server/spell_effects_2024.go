@@ -503,7 +503,8 @@ func resolveEffectSpell(charID int, spell SRDSpell, spellKey string, slotLevel, 
 			return fmt.Sprintf(" Guidance: %s adds 1d4 to ability checks using %s while you keep Concentration.", name, titleCase(skill))
 		}
 
-	case "bane", "faerie-fire", "slow", "command":
+	}
+	if h, ok := hostileEffects[spellKey]; ok {
 		ids := hostileSpellTargets(charID)
 		if len(ids) == 0 {
 			return ""
@@ -512,15 +513,9 @@ func resolveEffectSpell(charID int, spell SRDSpell, spellKey string, slotLevel, 
 		if spell.AoEShape != "" {
 			ids, areaNote = areaFilter(lobby, charID, spell, ids)
 		}
-		save, kind, limit, rounds, endSave := "cha", "bane", spellExtraTargets(slotLevel, 1, 3), 10, ""
+		save, kind, limit, rounds, endSave := h.Save, h.Kind, h.limit(slotLevel, len(ids)), h.Rounds, h.EndSave
 		word := ""
-		switch spellKey {
-		case "faerie-fire":
-			save, kind, limit = "dex", "faerie_fire", len(ids)
-		case "slow":
-			save, kind, limit, endSave = "wis", "slowed", 6, "wis"
-		case "command":
-			save, kind, limit, rounds = "wis", "commanded", spellExtraTargets(slotLevel, 1, 1), 1
+		if kind == "commanded" {
 			word = "halt"
 			if m := commandWordRe.FindStringSubmatch(strings.ToLower(description)); m != nil {
 				word = m[1]
@@ -553,6 +548,32 @@ func resolveEffectSpell(charID int, spell SRDSpell, spellKey string, slotLevel, 
 		return " " + strings.Join(lines, " ") + note + areaNote
 	}
 	return ""
+}
+
+// hostileEffect is a lasting spell whose cast is a saving throw by each creature it is aimed at, character or monster alike: the
+// creatures that fail hold its effect (spell_effects), read by owners that serve any creature (spellRollAdjust for Bane, attackSources'
+// outlined for Faerie Fire, spellACAdjust and slowedAttackLimit for Slow, the commanded turn start). Its resolver reads the creature the
+// cast is aimed at itself, so lastingKindOf leaves these spells out of the characters-only refusal (I-THISTLE-10: Bane, Faerie Fire and
+// Slow at a monster were refused there, though this resolver serves monsters).
+type hostileEffect struct {
+	Save, Kind, EndSave string
+	Rounds              int
+	Most                func(slot int) int // creatures it reaches at a slot level; nil: every creature in its area
+}
+
+func (h hostileEffect) limit(slot, inArea int) int {
+	if h.Most == nil {
+		return inArea
+	}
+	return h.Most(slot)
+}
+
+// hostileEffects: the spells resolveEffectSpell casts as a saving throw by each target (SRD 5.2.1).
+var hostileEffects = map[string]hostileEffect{
+	"bane":        {Save: "cha", Kind: "bane", Rounds: 10, Most: func(slot int) int { return spellExtraTargets(slot, 1, 3) }},
+	"faerie-fire": {Save: "dex", Kind: "faerie_fire", Rounds: 10},
+	"slow":        {Save: "wis", Kind: "slowed", Rounds: 10, EndSave: "wis", Most: func(int) int { return 6 }},
+	"command":     {Save: "wis", Kind: "commanded", Rounds: 1, Most: func(slot int) int { return spellExtraTargets(slot, 1, 1) }},
 }
 
 // ---- turns
