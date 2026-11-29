@@ -145,13 +145,13 @@ func TestPostgresMonsterHideReadsTheCheckOwner(t *testing.T) {
 		{"name": "Hide Kobold", "monster_key": "kobold-warrior", "hp": 1000, "ac": 1, "initiative": -710}}})
 	kobold := monsterIDsByKeyOrName(camp, "Hide Kobold")[0]
 	pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "sunlight"})
-	line := attemptMonsterHide(camp, kobold, "Hide Kobold", "Nimble Escape", "The kobold takes the Hide action.", true)
+	line := attemptMonsterHide(nil, camp, kobold, "Hide Kobold", "Nimble Escape", "The kobold takes the Hide action.", true)
 	if !strings.Contains(line, "Sunlight Sensitivity: Disadvantage") {
 		t.Errorf("the Kobold's Hide in sunlight: %s", line)
 	}
 	pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "bright"})
 	addCondition(camp, kobold, condAdd{Condition: "disadv_checks", Source: "test", Rounds: 5})
-	if line := attemptMonsterHide(camp, kobold, "Hide Kobold", "Nimble Escape", "The kobold takes the Hide action.", true); !strings.Contains(line, "Disadvantage") {
+	if line := attemptMonsterHide(nil, camp, kobold, "Hide Kobold", "Nimble Escape", "The kobold takes the Hide action.", true); !strings.Contains(line, "Disadvantage") {
 		t.Errorf("the Kobold's Hide with a check rider: %s", line)
 	}
 }

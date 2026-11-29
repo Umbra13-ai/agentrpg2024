@@ -62,13 +62,14 @@ var hideLightGateRe = regexp.MustCompile(`(?i)\bWhile in (Dim Light or Darkness|
 // Pass without Trace +10; Disadvantage in sunlight with Sunlight Sensitivity). On a success it is hidden (the hidden condition: the
 // attack roll owner reads it as an unseen attacker until it makes an attack roll). Where there is nowhere to hide is the GM's call,
 // as for a character (POST /api/gm/overrule-hide ends it).
-func attemptMonsterHide(lobbyID, monsterID int, name, entryName, text string, apply bool) string {
+func attemptMonsterHide(r *http.Request, lobbyID, monsterID int, name, entryName, text string, apply bool) string {
 	if m := hideLightGateRe.FindStringSubmatch(text); m != nil {
 		light := monsterLightingAt(lobbyID, monsterID)
 		allowed := map[string]bool{"dim": strings.Contains(strings.ToLower(m[1]), "dim"),
 			"darkness": strings.Contains(strings.ToLower(m[1]), "darkness"), "magical darkness": strings.Contains(strings.ToLower(m[1]), "darkness")}
 		if !allowed[light] {
-			return fmt.Sprintf("%s can't use %s: it can take this Hide only while in %s, and it stands in %s light. Nothing was rolled.", name, entryName, m[1], light)
+			// a stop before anything was rolled (blockedBeforeRoll): answered as a refusal, the turn's Bonus Action given back (I-ALDENQA-42)
+			return strings.Join(blockedBeforeRoll(r, fmt.Sprintf("%s can't use %s: it can take this Hide only while in %s, and it stands in %s light. Nothing was rolled.", name, entryName, m[1], light)), "")
 		}
 	}
 	if !apply {

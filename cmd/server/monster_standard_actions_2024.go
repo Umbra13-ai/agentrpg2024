@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 
@@ -36,7 +37,7 @@ func monsterStandardActions(text string) []string {
 }
 
 // resolveMonsterStandardAction applies the entry's standard action for the monster; handled is false when the text takes none.
-func resolveMonsterStandardAction(lobbyID, monsterID int, name, entryName, text, use string, apply bool) (line string, handled bool) {
+func resolveMonsterStandardAction(r *http.Request, lobbyID, monsterID int, name, entryName, text, use string, apply bool) (line string, handled bool) {
 	options := monsterStandardActions(text)
 	if len(options) == 0 {
 		return "", false
@@ -54,7 +55,7 @@ func resolveMonsterStandardAction(lobbyID, monsterID int, name, entryName, text,
 		chosen = m
 	}
 	if chosen == "" {
-		return fmt.Sprintf("%s: name the action in use (%s). Nothing was done.", entryName, strings.Join(options, ", ")), true
+		return strings.Join(blockedBeforeRoll(r, fmt.Sprintf("%s: name the action in use (%s). Nothing was done.", entryName, strings.Join(options, ", "))), ""), true // a stop: a refusal, the Bonus Action back
 	}
 	switch chosen {
 	case "Disengage":
@@ -63,7 +64,7 @@ func resolveMonsterStandardAction(lobbyID, monsterID int, name, entryName, text,
 		}
 		return fmt.Sprintf("%s uses %s: it takes the Disengage action; its movement doesn't provoke Opportunity Attacks for the rest of the turn.", name, entryName), true
 	case "Hide":
-		return attemptMonsterHide(lobbyID, monsterID, name, entryName, text, apply), true
+		return attemptMonsterHide(r, lobbyID, monsterID, name, entryName, text, apply), true
 	}
 	// gm-one-shot: the Dash, Disengage or Hide the GM resolves in the same breath
 	return fmt.Sprintf("%s uses %s: it takes the %s action (the GM resolves it).", name, entryName, chosen), true

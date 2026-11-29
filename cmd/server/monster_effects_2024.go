@@ -2068,7 +2068,7 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 		return append([]string{line}, notes...)
 	}
 	// a standard action the entry takes: Disengage recorded, a choice named in use (monster_standard_actions_2024.go)
-	if line, ok := resolveMonsterStandardAction(lobbyID, monsterID, name, entryName, text, use, apply); ok {
+	if line, ok := resolveMonsterStandardAction(r, lobbyID, monsterID, name, entryName, text, use, apply); ok {
 		return append([]string{line}, notes...)
 	}
 	// Magical Darkness: a token-anchored emanation the visibility owner reads (monster_darkness_2024.go)
