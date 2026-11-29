@@ -195,6 +195,13 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"entryUnlessRe":            entryUnlessRe,            // monster_features_2024.go
 	"blurredHaveRe":            blurredHaveRe,            // monster_condition_traits_2024.go
 	"speedZeroExceptRe":        speedZeroExceptRe,        // monster_condition_traits_2024.go
+	"proseSaveSucceedRe":       proseSaveSucceedRe,       // monster_prose_saves_2024.go
+	"proseSaveMakeRe":          proseSaveMakeRe,          // monster_prose_saves_2024.go
+	"proseFailedRe":            proseFailedRe,            // monster_prose_saves_2024.go
+	"proseSuccessRe":           proseSuccessRe,           // monster_prose_saves_2024.go
+	"proseRadiusRe":            proseRadiusRe,            // monster_prose_saves_2024.go
+	"proseIsCondRe":            proseIsCondRe,            // monster_prose_saves_2024.go
+	"proseTakesRe":             proseTakesRe,             // monster_prose_saves_2024.go
 	"perDayRe":                 perDayRe,                 // monster_reactions_2024.go
 	"restRechargeRe":           restRechargeRe,           // monster_day_uses.go
 	"reactACRe":                reactACRe,                // monster_reactions_2024.go

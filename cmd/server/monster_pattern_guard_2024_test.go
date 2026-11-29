@@ -67,9 +67,16 @@ var traitReaderWitnesses = []string{
 }
 
 var patternWitnesses = map[string]patternWitness{
-	"blurredHaveRe":     {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
-	"speedZeroExceptRe": {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
-	"entryUnlessRe":     {Invented: "unless the test wyrm has the Blinded condition", Test: "TestPostgresEntryUnlessCondition"},
+	"proseSaveSucceedRe": {Invented: "When the test glimmer dies, light flashes out from it in a 10-foot radius. Any creature in that area must succeed on a DC 10 Constitution saving throw or be Blinded until the end of its next turn.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseSaveMakeRe":    {Invented: "When the test ember dies, light flashes out from it in a 10-foot radius. Any creature in that area must make a DC 11 Constitution saving throw. On a failed save, the creature takes 7 (2d6) Radiant damage and is Blinded until the end of its next turn. On a successful save, the creature takes half as much damage.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseFailedRe":      {Invented: "When the test ember dies, light flashes out from it in a 10-foot radius. Any creature in that area must make a DC 11 Constitution saving throw. On a failed save, the creature takes 7 (2d6) Radiant damage and is Blinded until the end of its next turn. On a successful save, the creature takes half as much damage.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseSuccessRe":     {Invented: "When the test ember dies, light flashes out from it in a 10-foot radius. Any creature in that area must make a DC 11 Constitution saving throw. On a failed save, the creature takes 7 (2d6) Radiant damage and is Blinded until the end of its next turn. On a successful save, the creature takes half as much damage.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseRadiusRe":      {Invented: "When the test glimmer dies, light flashes out from it in a 10-foot radius. Any creature in that area must succeed on a DC 10 Constitution saving throw or be Blinded until the end of its next turn.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseIsCondRe":      {Invented: "When the test ember dies, light flashes out from it in a 10-foot radius. Any creature in that area must make a DC 11 Constitution saving throw. On a failed save, the creature takes 7 (2d6) Radiant damage and is Blinded until the end of its next turn. On a successful save, the creature takes half as much damage.", Test: "TestPostgresProseSaveAtDeath"},
+	"proseTakesRe":       {Invented: "the creature takes 7 (2d6) Radiant damage", Test: "TestPostgresProseSaveAtDeath"},
+	"blurredHaveRe":      {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
+	"speedZeroExceptRe":  {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
+	"entryUnlessRe":      {Invented: "unless the test wyrm has the Blinded condition", Test: "TestPostgresEntryUnlessCondition"},
 	// no SRD 5.2.1 Legendary Action costs more than one use (owner, Nov 25: 2024 and older mechanics outside the SRD are allowed)
 	"legendaryCostRe": {Invented: "Wing Attack (Costs 2 Actions)", Test: "TestLegendaryActionCost"},
 	// the damage owner hands these the words after an amount ("... Slashing damage" + tail)

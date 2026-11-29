@@ -930,6 +930,7 @@ func saveSetupText(text string) string {
 var restSaveRe = regexp.MustCompile(`(?i)\bWhenever the [\w ’'-]+? finishes a Long Rest, it is subjected to the following effect\.`)
 
 func parseSaveEffect(text string) (saveEffect, bool) {
+	text = proseSaveForm(text) // a save written as prose (the older layout) is read in the 2024 one (monster_prose_saves_2024.go)
 	if restSaveRe.MatchString(text) {
 		return saveEffect{}, false
 	}

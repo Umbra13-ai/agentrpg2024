@@ -190,7 +190,7 @@ func textVerdicts(kind string, e srdMonsterEntry) []sentenceVerdict {
 			return all("applied", "monster spellcasting (resolveMonsterSpell)")
 		}
 		if _, ok := parseSaveEffect(e.Text); ok {
-			return bySentence("save owner (trait)", saveOwnSentence, saveResidual(e.Text))
+			return bySentence("save owner (trait)", func(s string) bool { return saveOwnSentence(s) || proseSaveSentence(s) }, saveResidual(proseSaveForm(e.Text)))
 		}
 		return all("gm", "trait the GM applies (traitsForGM)")
 	}
@@ -242,7 +242,7 @@ func textVerdicts(kind string, e srdMonsterEntry) []sentenceVerdict {
 		return bySentence("monster cast (resolveMonsterSpell)", func(s string) bool { return mfxSpellRe.MatchString(s) || strings.Contains(s, "casts") }, castRiders(e.Text))
 	}
 	if _, ok := parseSaveEffect(e.Text); ok {
-		return bySentence("save owner (parseSaveEffect)", saveOwnSentence, saveResidual(e.Text))
+		return bySentence("save owner (parseSaveEffect)", func(s string) bool { return saveOwnSentence(s) || proseSaveSentence(s) }, saveResidual(proseSaveForm(e.Text)))
 	}
 	if readSwallow(e.Text) != nil {
 		return bySentence("resolveMonsterSwallow", func(string) bool { return true }, "")
