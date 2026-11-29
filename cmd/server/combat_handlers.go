@@ -1902,6 +1902,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		response["indomitable_note"] = fmt.Sprintf("Indomitable uses restored (%d per long rest)", indomitableMaxUses)
 	}
 
+	if note := spellChangeWindowNote(charID); note != "" { // a Cleric, Druid or Wizard may change its prepared spells now (prepared_spells_2024.go)
+		response["spell_change"] = note
+	}
 	logRest(charID, "long", fmt.Sprint(response["message"]))
 	json.NewEncoder(w).Encode(response)
 }

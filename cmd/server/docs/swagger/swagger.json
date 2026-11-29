@@ -30541,6 +30541,9 @@
            },
            "type": "object"
           },
+          "spell_change": {
+           "type": "string"
+          },
           "spell_slots": {
            "additionalProperties": {
             "type": "integer"
@@ -46780,6 +46783,10 @@
             }
            },
            "type": "object"
+          },
+          "spell_change_open": {
+           "description": "the Long Rest's change of prepared spells, while it is open (prepared_spells_2024.go)",
+           "type": "string"
           },
           "story_so_far": {
            "type": "string"

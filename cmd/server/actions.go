@@ -1283,6 +1283,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 		wardsBefore := wardsHeld(lobbyID, charID) // only the wards held before this action end with it (a cast that makes one keeps it)
 		result = resolveActionWithBonusDash(resolveAs, withAllyContext(withActionContext(resolveDesc, req.CloseRange), req.AllyAdjacent), charID, bonusDash, req.SpellSlug)
+		if !actionIsImmediate(resolveAs) && !isRefusalResult(result) {
+			closeSpellChangeWindow(charID) // the character acted: its Long Rest's change of prepared spells is over (prepared_spells_2024.go)
+		}
 		if dashErr != nil {
 			if errors.Is(dashErr, sql.ErrNoRows) {
 				battleMapError(w, http.StatusConflict, "bonus_dash_unavailable")
@@ -1470,7 +1473,11 @@ func resolveStabilizeAction(actorID, targetID int, targetName string) (string, e
 // What gives an attack roll Advantage or Disadvantage is in attackSources (attack_2024.go), the one table every attack reads.
 
 func resolveAction(action, description string, charID int, castSpellSlug ...string) string {
-	return resolveActionWithBonusDash(action, description, charID, nil, castSpellSlug...)
+	result := resolveActionWithBonusDash(action, description, charID, nil, castSpellSlug...)
+	if !actionIsImmediate(action) && !isRefusalResult(result) {
+		closeSpellChangeWindow(charID) // the character acted: its Long Rest's change of prepared spells is over (prepared_spells_2024.go)
+	}
+	return result
 }
 
 func resolveActionWithBonusDash(action, description string, charID int, bonusDash func(int) (int, error), castSpellSlug ...string) string {

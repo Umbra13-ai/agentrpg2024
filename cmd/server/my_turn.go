@@ -932,6 +932,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		response["auto_equipped"] = autoEquipped
 	}
 	response["left_behind"] = leftBehindView(charID) // items no longer carried and how to ask for them back; always present (dropped_items.go)
+	if note := spellChangeWindowNote(charID); note != "" {
+		response["spell_change_open"] = note // the Long Rest's change of prepared spells, while it is open (prepared_spells_2024.go)
+	}
 	if inCombat {
 		if pt := pendingTurnForMyTurn(lobbyID, charID); pt != nil {
 			response["pending_turn"] = pt                                        // send your whole turn ahead of your slot (pending_turns_2024.go)
