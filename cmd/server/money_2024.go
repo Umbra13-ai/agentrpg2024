@@ -96,7 +96,7 @@ func writePurseIn(tx execer, charID int, p purse) error {
 
 // lockPurse locks the character's row in tx and reads its purse (a payment outside an inventory change).
 func lockPurse(tx *sql.Tx, charID int) (purse, error) {
-	if _, err := tx.Exec(`SELECT id FROM characters WHERE id = $1 FOR UPDATE`, charID); err != nil {
+	if _, err := tx.Exec(`SELECT id FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID); err != nil {
 		return purse{}, err
 	}
 	return readPurseIn(tx, charID)

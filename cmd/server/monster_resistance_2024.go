@@ -12,7 +12,7 @@ func monsterResistanceIn(tx *sql.Tx, lobby, id int, meta *monsterMeta, spend boo
 		return 0, err
 	}
 	var s monsterState
-	if err := tx.QueryRow(`SELECT in_lair,lr_used FROM combat_monster_state WHERE lobby_id=$1 AND monster_id=$2 FOR UPDATE`, lobby, id).Scan(&s.InLair, &s.LRUsed); err != nil {
+	if err := tx.QueryRow(`SELECT in_lair,lr_used FROM combat_monster_state WHERE lobby_id=$1 AND monster_id=$2 FOR NO KEY UPDATE`, lobby, id).Scan(&s.InLair, &s.LRUsed); err != nil {
 		return 0, err
 	}
 	_, total := legendaryUseTotals(meta, s)

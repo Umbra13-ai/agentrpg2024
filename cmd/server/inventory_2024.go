@@ -1,7 +1,7 @@
 package main
 
 // The one owner of a character's inventory and attunement (audit AUD-24, findings B-4 and E-4). Every change to
-// characters.inventory goes through changeInventory: the row is locked (SELECT ... FOR UPDATE), the change works on the
+// characters.inventory goes through changeInventory: the row is locked (SELECT ... FOR NO KEY UPDATE), the change works on the
 // inventory as it is now (and may read and write other columns through the same transaction: the money a purchase pays, the
 // ground an item is dropped on), and the result is written in the same transaction. Before Nov 15 2026 about 20 places read the
 // inventory, changed it in Go and wrote it back whole without a lock: eight items given at once by the GM came out as five
@@ -34,7 +34,7 @@ func logDBProblem(what string, err error) {
 
 func loadInventoryTx(tx *sql.Tx, charID int) ([]invItem, error) {
 	var raw []byte
-	if err := tx.QueryRow(`SELECT COALESCE(inventory, '[]') FROM characters WHERE id = $1 FOR UPDATE`, charID).Scan(&raw); err != nil {
+	if err := tx.QueryRow(`SELECT COALESCE(inventory, '[]') FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID).Scan(&raw); err != nil {
 		return nil, err
 	}
 	var inv []invItem
@@ -205,7 +205,7 @@ func mutateInventory(w http.ResponseWriter, charID int, fn func(inv []invItem) (
 
 func attunedListTx(tx *sql.Tx, charID int) ([]string, error) {
 	var raw []byte
-	if err := tx.QueryRow(`SELECT COALESCE(attuned_items,'[]') FROM characters WHERE id = $1 FOR UPDATE`, charID).Scan(&raw); err != nil {
+	if err := tx.QueryRow(`SELECT COALESCE(attuned_items,'[]') FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID).Scan(&raw); err != nil {
 		return nil, err
 	}
 	var list []string

@@ -411,7 +411,7 @@ func reserveDayUse(lobbyID, id int, key string, limit int) (bool, error) {
 		return false, err
 	}
 	var raw []byte
-	if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
+	if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR NO KEY UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
 		return false, err // a lock wait that times out included: the ledger fails closed (D17)
 	}
 	uses := map[string]int{}
@@ -454,7 +454,7 @@ func releaseDayUse(lobbyID, id int, key string) {
 		}
 		defer tx.Rollback()
 		var raw []byte
-		if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
+		if err := tx.QueryRow(`SELECT uses FROM monster_day_uses WHERE campaign_id = $1 AND creature_id = $2 FOR NO KEY UPDATE`, lobbyID, cid).Scan(&raw); err != nil {
 			return err
 		}
 		uses := map[string]int{}

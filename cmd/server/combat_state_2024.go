@@ -2,7 +2,7 @@ package main
 
 // The one owner of a fight's row in combat_state (audit AUD-09, AUD-39 and the C-7 part of AUD-24): the turn order (every
 // combatant's entry, a monster's Hit Points with it), whose turn it is, the round, and the ids given to monsters. Every change
-// to them reads the row locked (SELECT ... FOR UPDATE), changes the entries as maps (so a field this code doesn't know survives)
+// to them reads the row locked (SELECT ... FOR NO KEY UPDATE), changes the entries as maps (so a field this code doesn't know survives)
 // and writes them back in the same transaction: changeFight. A turn change itself is turn_advance_2024.go (advanceTurn), and a
 // monster's Hit Points are monster_hp_2024.go; both write through changeFight.
 //
@@ -68,7 +68,7 @@ func scanFight(row interface{ Scan(...interface{}) error }, lobby int) (*fight, 
 // lockFight reads the active fight of a campaign in tx with its row locked until the transaction ends (sql.ErrNoRows: no
 // active fight).
 func lockFight(tx *sql.Tx, lobby int) (*fight, error) {
-	return scanFight(tx.QueryRow(`SELECT `+fightColumns+` FROM combat_state WHERE lobby_id = $1 AND active = true FOR UPDATE`, lobby), lobby)
+	return scanFight(tx.QueryRow(`SELECT `+fightColumns+` FROM combat_state WHERE lobby_id = $1 AND active = true FOR NO KEY UPDATE`, lobby), lobby)
 }
 
 // readFight reads it without a lock (for a check made before a change; the change itself reads it again locked).
@@ -167,7 +167,7 @@ func clearCombatInitiative(campaignID int) error {
 	// one transaction under the fight's row lock (fix plan D11): the fight is reset and everything its monsters' ids carry is cleared together,
 	// so no request sees the next fight's -1 with the last fight's drain, conditions or Concentration
 	err := inTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`SELECT lobby_id FROM combat_state WHERE lobby_id = $1 FOR UPDATE`, campaignID); err != nil {
+		if _, err := tx.Exec(`SELECT lobby_id FROM combat_state WHERE lobby_id = $1 FOR NO KEY UPDATE`, campaignID); err != nil {
 			return err
 		}
 		if err := clearFightMonstersIn(tx, campaignID); err != nil { // its pending turns and attitudes too (condition_records.go)

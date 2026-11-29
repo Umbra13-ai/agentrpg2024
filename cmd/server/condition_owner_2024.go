@@ -15,7 +15,7 @@ package main
 // list and the records were two stores, kept in step by 42 unlocked sync passes after 23 whole-list writes in 11 files and repaired
 // at every start; concurrent changes lost conditions in both (six parallel GM conditions kept three).
 //
-// Every change runs in changeConditions: one transaction that holds the character's row (SELECT ... FOR UPDATE) or, for a monster,
+// Every change runs in changeConditions: one transaction that holds the character's row (SELECT ... FOR NO KEY UPDATE) or, for a monster,
 // a transaction lock on (campaign, id), and writes one row at a time. addCondition is the one way a condition is applied: Immunity
 // (conditionImmunities: the stat block, spells and items, auras, species and class features), no second copy of a condition from
 // the same source (SRD 5.2.1: each instance of a condition has its own duration, but its effects don't get worse), and what the
@@ -162,7 +162,7 @@ func changeConditionsIn(tx *sql.Tx, lobbyID, targetID int, change func(c *condit
 	c := &conditionChange{tx: tx, lobby: lobbyID, target: targetID}
 	switch {
 	case targetID > 0 && !isCompanionCombatID(targetID):
-		if err := tx.QueryRow(`SELECT COALESCE(lobby_id, 0), COALESCE(exhaustion_level, 0) FROM characters WHERE id = $1 FOR UPDATE`, targetID).
+		if err := tx.QueryRow(`SELECT COALESCE(lobby_id, 0), COALESCE(exhaustion_level, 0) FROM characters WHERE id = $1 FOR NO KEY UPDATE`, targetID).
 			Scan(&c.lobby, &c.exhaustion); err != nil {
 			return err
 		}
@@ -171,7 +171,7 @@ func changeConditionsIn(tx *sql.Tx, lobbyID, targetID int, change func(c *condit
 		// companion that is not there) is refused, so a numeric id never reaches another campaign's creature, and the combat id (companion id
 		// plus companionIDBase) never matches a character's id.
 		var cl int
-		if err := tx.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM companions WHERE id = $1 FOR UPDATE`, targetID-companionIDBase).Scan(&cl); err != nil {
+		if err := tx.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM companions WHERE id = $1 FOR NO KEY UPDATE`, targetID-companionIDBase).Scan(&cl); err != nil {
 			return err
 		}
 		if lobbyID != 0 && cl != lobbyID {

@@ -22,11 +22,11 @@ type attachPairQuerier interface {
 
 // attachCarriedPairs: the live attaches in the campaign, source id -> target id, read on the given handle.
 // The serialization boundary: every attach-row writer (onset, both detach routes, the voluntary detach,
-// the death sweep) holds the encounter's combat_state row FOR UPDATE before writing (beginAttachWrite),
+// the death sweep) holds the encounter's combat_state row locked before writing (beginAttachWrite),
 // and the map transaction holds the same row for its whole duration - so inside a map transaction this
 // read sees a complete attach set: a writer either committed before the map transaction locked (visible
 // here) or commits after it (blocked on the lock). A committed map therefore never misses a live attach
-// for the carry or the refusal. The FOR UPDATE on this read is defense in depth against any FUTURE writer
+// for the carry or the refusal. The row lock on this read is defense in depth against any FUTURE writer
 // that skips beginAttachWrite: an existing row still cannot be deleted or replaced under the map
 // transaction. Outside a transaction (the note passes) the read is a plain post-commit one. Dead rows
 // never drive a carry: both sides must be alive. A read failure answers an empty map and logs: the carry
@@ -35,7 +35,7 @@ func attachCarriedPairs(q attachPairQuerier, lobbyID int) map[int]int {
 	carried := map[int]int{}
 	query := `SELECT source_id, target_id FROM combat_effects WHERE lobby_id=$1 AND kind='attached'`
 	if _, inTx := q.(*sql.Tx); inTx {
-		query += ` FOR UPDATE`
+		query += ` FOR NO KEY UPDATE`
 	}
 	rows, err := q.Query(query, lobbyID)
 	if err != nil {

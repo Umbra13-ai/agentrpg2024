@@ -2,7 +2,7 @@ package main
 
 // The one owner of a monster's and a companion's Hit Points (HANDOFF item 28; audit AUD-09 and the C-7 part of AUD-24). A
 // monster's Hit Points live in its turn order entry (hp, max_hp, temp_hp), a companion's in the companions table; every change
-// to them is made here, with the row locked (changeFight for a monster, SELECT ... FOR UPDATE for a companion), from the values as
+// to them is made here, with the row locked (changeFight for a monster, SELECT ... FOR NO KEY UPDATE for a companion), from the values as
 // they are then, so two changes at once are both counted. What a change does is game/hit_points.go's rule, the same as for a
 // character: Temporary Hit Points take damage first, Hit Points never go below 0 or above the maximum, healing works from 0.
 // Monsters and companions make no Death Saving Throws: at 0 Hit Points a monster is down (it has no turn) and a companion is gone.
@@ -525,7 +525,7 @@ func changeCompanionHP(id int, change func(v game.Vitals) game.Vitals, recordDam
 	}
 	defer tx.Rollback()
 	var status, form string
-	if err = tx.QueryRow(`SELECT hp, max_hp, COALESCE(status,'active'), COALESCE(form,'') FROM companions WHERE id = $1 FOR UPDATE`, id).Scan(&before.HP, &before.Max, &status, &form); err != nil {
+	if err = tx.QueryRow(`SELECT hp, max_hp, COALESCE(status,'active'), COALESCE(form,'') FROM companions WHERE id = $1 FOR NO KEY UPDATE`, id).Scan(&before.HP, &before.Max, &status, &form); err != nil {
 		return before, before, err
 	}
 	if status == "gone" {

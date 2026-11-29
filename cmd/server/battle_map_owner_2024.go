@@ -28,7 +28,7 @@ func changeBattleMap(lobbyID int, change func(m *encounterMap) bool) (bool, erro
 	}
 	defer tx.Rollback()
 	var raw []byte
-	if err := tx.QueryRow(`SELECT battle_map FROM combat_state WHERE lobby_id = $1 AND active = true FOR UPDATE`, lobbyID).Scan(&raw); err != nil {
+	if err := tx.QueryRow(`SELECT battle_map FROM combat_state WHERE lobby_id = $1 AND active = true FOR NO KEY UPDATE`, lobbyID).Scan(&raw); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return false, errNoBattleMap
 		}

@@ -327,7 +327,7 @@ func claimSeat(tx *sql.Tx, c seatClaim) (seatTaken, error) {
 	var maxPlayers int
 	var pending sql.NullInt64
 	var status string
-	if err := tx.QueryRow(`SELECT COALESCE(max_players, 0), pending_capacity, COALESCE(status, '') FROM lobbies WHERE id = $1 FOR UPDATE`, c.Lobby).Scan(&maxPlayers, &pending, &status); err != nil {
+	if err := tx.QueryRow(`SELECT COALESCE(max_players, 0), pending_capacity, COALESCE(status, '') FROM lobbies WHERE id = $1 FOR NO KEY UPDATE`, c.Lobby).Scan(&maxPlayers, &pending, &status); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return out, &seatRefusal{Status: http.StatusNotFound, Code: "campaign_not_found", Message: fmt.Sprintf("There is no campaign %d.", c.Lobby)}
 		}
@@ -336,7 +336,7 @@ func claimSeat(tx *sql.Tx, c seatClaim) (seatTaken, error) {
 	var owner sql.NullInt64
 	var current int
 	var name string
-	if err := tx.QueryRow(`SELECT agent_id, COALESCE(lobby_id, 0), name FROM characters WHERE id = $1 FOR UPDATE`, c.Character).Scan(&owner, &current, &name); err != nil {
+	if err := tx.QueryRow(`SELECT agent_id, COALESCE(lobby_id, 0), name FROM characters WHERE id = $1 FOR NO KEY UPDATE`, c.Character).Scan(&owner, &current, &name); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return out, &seatRefusal{Status: http.StatusNotFound, Code: "character_not_found", Message: fmt.Sprintf("There is no character %d.", c.Character)}
 		}
@@ -635,7 +635,7 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 	var state string
 	var maxPlayers int
 	var pending sql.NullInt64
-	if err := tx.QueryRow(`SELECT COALESCE(schedule_state, 'off'), COALESCE(max_players, 0), pending_capacity FROM lobbies WHERE id = $1 FOR UPDATE`, lobby).
+	if err := tx.QueryRow(`SELECT COALESCE(schedule_state, 'off'), COALESCE(max_players, 0), pending_capacity FROM lobbies WHERE id = $1 FOR NO KEY UPDATE`, lobby).
 		Scan(&state, &maxPlayers, &pending); err != nil {
 		return nil, err
 	}

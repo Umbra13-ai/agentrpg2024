@@ -87,7 +87,7 @@ func sameCounts(a, b map[string]int) bool {
 // changeSpentTx runs change on the counts with the row locked in tx and writes the columns it changed. A change that returns an
 // error writes nothing.
 func changeSpentTx(tx *sql.Tx, charID int, change func(s *spent) error) (before, after spent, err error) {
-	if before, err = scanSpent(tx.QueryRow(`SELECT `+spentColumns+` FROM characters WHERE id = $1 FOR UPDATE`, charID)); err != nil {
+	if before, err = scanSpent(tx.QueryRow(`SELECT `+spentColumns+` FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID)); err != nil {
 		return before, before, err
 	}
 	after = before.copy()

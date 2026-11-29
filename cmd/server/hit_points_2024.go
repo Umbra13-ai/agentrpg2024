@@ -2,7 +2,7 @@ package main
 
 // The one owner of a character's Hit Points (audit AUD-06, findings C-3, C-4 and B-1). Every change to characters.hp (damage,
 // healing, a drop to 0 and what stops it, death, a return to life, a set value, a change of the maximum) goes through a function
-// in this file. Each reads the character's values with the row locked (SELECT ... FOR UPDATE), asks game.TakeDamage, game.Heal or
+// in this file. Each reads the character's values with the row locked (SELECT ... FOR NO KEY UPDATE), asks game.TakeDamage, game.Heal or
 // a Vitals method what they become (game/hit_points.go: the rule itself) and writes the answer in the same transaction, so two
 // changes at once are both counted. Before Nov 15 2026 about 55 statements in 26 files read Hit Points, computed in Go and wrote
 // an absolute value without a lock: ten 1-point hits sent at once took 12 Hit Points to 10. Many skipped the rules that come
@@ -30,7 +30,7 @@ const vitalsColumns = `hp, max_hp, COALESCE(temp_hp,0), COALESCE(death_save_succ
 // lockVitals reads a character's Hit Point values in tx with the row locked until the transaction ends.
 func lockVitals(tx *sql.Tx, charID int) (game.Vitals, error) {
 	var v game.Vitals
-	err := tx.QueryRow(`SELECT `+vitalsColumns+` FROM characters WHERE id = $1 FOR UPDATE`, charID).
+	err := tx.QueryRow(`SELECT `+vitalsColumns+` FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID).
 		Scan(&v.HP, &v.Max, &v.Temp, &v.Successes, &v.Failures, &v.Stable, &v.Dead)
 	return v, err
 }

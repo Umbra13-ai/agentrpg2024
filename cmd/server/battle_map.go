@@ -379,7 +379,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	var raw, order []byte
 	lock := "" // a read (GET, a preview) takes no lock: it waited behind every write of the fight's row (database review E6)
 	if r.Method == http.MethodPut || (r.Method == http.MethodPost && operation == "move") {
-		lock = " FOR UPDATE OF c"
+		lock = " FOR NO KEY UPDATE OF c"
 	}
 	err = tx.QueryRow(`
   SELECT c.current_turn_index, c.turn_started_at, c.battle_map, c.turn_order
@@ -530,7 +530,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	var conditions []byte
 	err = tx.QueryRow(`SELECT hp, COALESCE(is_dead,false), COALESCE(movement_remaining,30),
  COALESCE(exhaustion_level,0), COALESCE(conditions,'[]') FROM characters
- WHERE id=$1 AND lobby_id=$2 AND agent_id=$3 FOR UPDATE`, req.CharacterID, campaignID, agentID).
+ WHERE id=$1 AND lobby_id=$2 AND agent_id=$3 FOR NO KEY UPDATE`, req.CharacterID, campaignID, agentID).
 		Scan(&hp, &dead, &movement, &exhaustion, &conditions)
 	if errors.Is(err, sql.ErrNoRows) {
 		battleMapError(w, 403, "character_not_in_campaign")

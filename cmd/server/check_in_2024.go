@@ -207,7 +207,7 @@ func roundOpens(lobby int, kind string, number int, onlyIfNew bool, onlyAfter st
 	}
 	defer tx.Rollback()
 	var state string
-	if err := tx.QueryRow(`SELECT COALESCE(schedule_state, 'off') FROM lobbies WHERE id = $1 FOR UPDATE`, lobby).Scan(&state); err != nil {
+	if err := tx.QueryRow(`SELECT COALESCE(schedule_state, 'off') FROM lobbies WHERE id = $1 FOR NO KEY UPDATE`, lobby).Scan(&state); err != nil {
 		return nil, notFoundIsNothing(err)
 	}
 	if state == scheduleOff {

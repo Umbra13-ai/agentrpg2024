@@ -91,7 +91,7 @@ func attachSideAlive(lobbyID, id int) bool {
 }
 
 // beginAttachWrite starts a transaction that serializes attach-row writes with battle-map updates. The
-// map routes hold the encounter's combat_state row FOR UPDATE for their whole transaction; taking the
+// map routes hold the encounter's combat_state row locked for their whole transaction; taking the
 // same lock FIRST here means an attach change is either visible to a map transaction's pair read (it
 // committed before the map transaction locked) or commits after the map transaction (it blocked on the
 // lock), so a committed map always reflects a complete attach set - a new onset can no longer slip a
@@ -104,7 +104,7 @@ func beginAttachWrite(lobbyID int) (*sql.Tx, error) {
 		return nil, err
 	}
 	var one int
-	if err := tx.QueryRow(`SELECT 1 FROM combat_state WHERE lobby_id=$1 AND active FOR UPDATE`, lobbyID).Scan(&one); err != nil && err != sql.ErrNoRows {
+	if err := tx.QueryRow(`SELECT 1 FROM combat_state WHERE lobby_id=$1 AND active FOR NO KEY UPDATE`, lobbyID).Scan(&one); err != nil && err != sql.ErrNoRows {
 		tx.Rollback()
 		return nil, err
 	}

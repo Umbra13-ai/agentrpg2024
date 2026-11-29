@@ -68,7 +68,7 @@ func changeAbilitiesIn(tx *sql.Tx, charID int, change func(tx *sql.Tx, a *abilit
 	var s [6]int
 	var base []byte
 	if err = tx.QueryRow(`SELECT COALESCE(str,10), COALESCE(dex,10), COALESCE(con,10), COALESCE(intl,10), COALESCE(wis,10), COALESCE(cha,10),
-		COALESCE(item_base_scores,'{}'), COALESCE(level,1) FROM characters WHERE id = $1 FOR UPDATE`, charID).
+		COALESCE(item_base_scores,'{}'), COALESCE(level,1) FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID).
 		Scan(&s[0], &s[1], &s[2], &s[3], &s[4], &s[5], &base, &before.Level); err != nil {
 		return before, after, err
 	}
