@@ -327,7 +327,7 @@ func handleGMCurse(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "curse_not_found", "message": "No curse with that id is on a creature of this campaign (GET /api/gm/curse lists them)."})
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "curse_not_found", "message": "No curse with that id is on a creature of this campaign."})
 			return
 		}
 		writeJSONStatus(w, 200, map[string]interface{}{"success": true, "result": "The curse is lifted."})
