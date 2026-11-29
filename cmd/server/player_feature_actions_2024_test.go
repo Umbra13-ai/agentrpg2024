@@ -51,8 +51,8 @@ var featureStateSetups = map[string]map[string]interface{}{
 	"revert_wild_shape": {"action": "wild_shape", "description": "wolf"},
 }
 
-// refusalWording: a result that reads as a refusal (a use already spent, a limit, something missing).
-var refusalWording = regexp.MustCompile(`(?i)^(you('ve| have)? already|you can't|you cannot|you can use .{0,40} only once|you have no |you don't have |you do not have |you must |you need |[a-z' ]{3,40} is already |no (uses?|charges?|points?) (left|remain))`)
+// refusalWording: a result that reads as a refusal (a use already spent, a limit, something missing, "Nothing was assisted").
+var refusalWording = regexp.MustCompile(`(?i)^(you('ve| have)? already|you can't|you cannot|you can use .{0,40} only once|you have no |you don't have |you do not have |you must |you need |[a-z' ]{3,40} is already |no (uses?|charges?|points?) (left|remain)|.*\bnothing was assisted\b)`)
 
 func TestPostgresEveryFeatureActionResolves(t *testing.T) {
 	testPostgres(t)

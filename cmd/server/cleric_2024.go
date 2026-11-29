@@ -156,6 +156,25 @@ func handleGMTurnUndead(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_turn_undead", "message": name + ": " + ref.Message})
 		return
 	}
+	// the targets' types are read before Channel Divinity is spent (R9): a Turn Undead that names no Undead is refused, nothing spent
+	types := map[int]string{}
+	for _, e := range combatEntries(campaignID) {
+		for _, tid := range req.TargetIDs {
+			if asInt(e["id"]) == tid {
+				var typ string
+				monsterQueryRow(`SELECT COALESCE(type,'') FROM monsters WHERE slug = $1`, sprintAny(e["monster_key"])).Scan(&typ)
+				types[tid] = typ
+			}
+		}
+	}
+	anyUndead := false
+	for _, typ := range types {
+		anyUndead = anyUndead || typ == "undead"
+	}
+	if !anyUndead {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_undead_target", "message": "None of target_ids is an Undead in this fight, so Turn Undead would affect no one."})
+		return
+	}
 	if okRes, msg, _ := useClassResource(req.CasterID, "channel_divinity", 1); !okRes {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_channel_divinity", "message": msg})
 		return
@@ -168,13 +187,7 @@ func handleGMTurnUndead(w http.ResponseWriter, r *http.Request) {
 	var results []map[string]interface{}
 	for _, tid := range req.TargetIDs {
 		res := map[string]interface{}{"target_id": tid}
-		var typ string
-		for _, e := range combatEntries(campaignID) {
-			if asInt(e["id"]) == tid {
-				monsterQueryRow(`SELECT COALESCE(type,'') FROM monsters WHERE slug = $1`, sprintAny(e["monster_key"])).Scan(&typ)
-			}
-		}
-		if typ != "undead" {
+		if types[tid] != "undead" {
 			res["note"] = "not an Undead"
 			results = append(results, res)
 			continue

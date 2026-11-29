@@ -99,17 +99,6 @@ func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if Channel Divinity is available
-	current := getCurrentClassResources(req.CasterID)
-	if current["channel_divinity"] <= 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "no_channel_divinity",
-			"message": fmt.Sprintf("%s has no Channel Divinity uses remaining. Recovers on short or long rest.", casterName),
-		})
-		return
-	}
-
 	// Calculate total healing pool: 5 × cleric level
 	healingPool := 5 * casterLevel
 
@@ -138,6 +127,44 @@ func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Every target is checked before Channel Divinity is spent (R9): a creature of the campaign, alive and Bloodied (half its Hit
+	// Points or fewer: SRD 5.2.1 Preserve Life chooses Bloodied creatures), and the whole request restores at least 1 Hit Point.
+	canHeal := 0
+	for _, h := range req.Healing {
+		if h.Amount == 0 {
+			continue
+		}
+		var targetName string
+		var currentHP, maxHP int
+		var dead bool
+		if err := db.QueryRow(`SELECT name, COALESCE(hp,0), COALESCE(max_hp,0), COALESCE(is_dead,false) FROM characters WHERE id = $1 AND lobby_id = $2`,
+			h.TargetID, lobbyID).Scan(&targetName, &currentHP, &maxHP, &dead); err != nil {
+			if answerDBFailure(w, err, "the target") {
+				return
+			}
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "target_not_found", "message": fmt.Sprintf("Character %d is not in this campaign.", h.TargetID)})
+			return
+		}
+		if dead || currentHP > maxHP/2 {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_bloodied",
+				"message": fmt.Sprintf("%s isn't Bloodied (%d/%d Hit Points): Preserve Life heals only living creatures at half their Hit Points or fewer, and no further than half.", targetName, currentHP, maxHP)})
+			return
+		}
+		canHeal += min(h.Amount, maxHP/2-currentHP)
+	}
+	if canHeal <= 0 {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "nothing_to_heal",
+			"message": "Preserve Life would restore no Hit Points: each target is already at half its Hit Point maximum (name a Bloodied creature below half)."})
+		return
+	}
+
+	// Channel Divinity is spent in one guarded step (resources_2024.go) before anything is healed: with no use left nothing happens
+	okRes, msg, remaining := useClassResource(req.CasterID, "channel_divinity", 1)
+	if !okRes {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_channel_divinity", "message": fmt.Sprintf("%s: %s", casterName, msg)})
+		return
+	}
+
 	// Process each healing target
 	results := []map[string]interface{}{}
 	totalHealed := 0
@@ -146,78 +173,33 @@ func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 		if h.Amount == 0 {
 			continue
 		}
-
 		result := map[string]interface{}{
 			"target_id": h.TargetID,
 			"requested": h.Amount,
 		}
-
-		// Get target info
 		var targetName string
-		var currentHP, maxHP int
-		err = db.QueryRow(`
-			SELECT c.name, c.hp, c.max_hp
-			FROM characters c
-			WHERE c.id = $1 AND c.lobby_id = $2
-		`, h.TargetID, lobbyID).Scan(&targetName, &currentHP, &maxHP)
-
-		if err != nil {
-			result["error"] = "target_not_found"
-			result["message"] = fmt.Sprintf("Character %d not found in this campaign", h.TargetID)
-			results = append(results, result)
-			continue
-		}
-
+		db.QueryRow(`SELECT name FROM characters WHERE id = $1`, h.TargetID).Scan(&targetName)
 		result["target_name"] = targetName
-		result["hp_before"] = currentHP
-		result["max_hp"] = maxHP
-
-		// Calculate half HP maximum (the cap for Preserve Life)
-		halfMax := maxHP / 2
-
-		// Calculate how much we can actually heal
-		// Cannot restore above half HP maximum
-		actualHeal := h.Amount
-		if currentHP >= halfMax {
-			// Already at or above half HP — cannot heal with Preserve Life
-			result["healed"] = 0
-			result["hp_after"] = currentHP
-			result["capped_at_half"] = true
-			result["message"] = fmt.Sprintf("%s is already at %d HP (≥ half of %d max) — Preserve Life cannot heal above half HP", targetName, currentHP, maxHP)
-			results = append(results, result)
-			continue
-		}
 
 		// Apply healing (the Hit Point owner, hit_points_2024.go: not above half the maximum; from 0 the Death Saving Throws reset)
-		healed, err := healHP(h.TargetID, actualHeal, healUpToHalf())
+		healed, err := healHP(h.TargetID, h.Amount, healUpToHalf())
 		if err != nil {
 			result["error"] = notFoundOrDBError(err, "target_not_found")
 			results = append(results, result)
 			continue
 		}
-		currentHP, actualHeal = healed.Before.HP, healed.Healed
-		newHP := healed.After.HP
+		currentHP, actualHeal, newHP := healed.Before.HP, healed.Healed, healed.After.HP
+		halfMax := healed.After.Max / 2
+		result["hp_before"], result["max_hp"], result["healed"], result["hp_after"], result["half_max"] = currentHP, healed.After.Max, actualHeal, newHP, halfMax
 		if actualHeal < h.Amount {
 			result["capped_at_half"] = true
-		}
-
-		result["healed"] = actualHeal
-		result["hp_after"] = newHP
-		result["half_max"] = halfMax
-
-		if actualHeal < h.Amount {
 			result["message"] = fmt.Sprintf("✨ %s healed for %d HP (capped at half max %d): %d → %d HP", targetName, actualHeal, halfMax, currentHP, newHP)
 		} else {
 			result["message"] = fmt.Sprintf("✨ %s healed for %d HP: %d → %d HP", targetName, actualHeal, currentHP, newHP)
 		}
-
 		totalHealed += actualHeal
 		results = append(results, result)
 	}
-
-	// Consume Channel Divinity
-	useClassResource(req.CasterID, "channel_divinity", 1)
-	remaining := getCurrentClassResources(req.CasterID)["channel_divinity"]
 
 	// Log the action
 	targetNames := []string{}
@@ -325,14 +307,10 @@ func handleGMSacredWeapon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if Channel Divinity is available
-	current := getCurrentClassResources(req.PaladinID)
-	if current["channel_divinity"] <= 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "no_channel_divinity",
-			"message": fmt.Sprintf("%s has no Channel Divinity uses remaining. Recovers on short or long rest.", paladinName),
-		})
+	// Channel Divinity is spent in one guarded step (resources_2024.go) before the weapon is imbued: with no use left nothing happens
+	okRes, msg, remaining := useClassResource(req.PaladinID, "channel_divinity", 1)
+	if !okRes {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_channel_divinity", "message": fmt.Sprintf("%s: %s", paladinName, msg)})
 		return
 	}
 
@@ -345,10 +323,6 @@ func handleGMSacredWeapon(w http.ResponseWriter, r *http.Request) {
 	// Apply sacred_weapon condition with bonus and duration (10 rounds = 1 minute)
 	// Format: "sacred_weapon:BONUS:ROUNDS_REMAINING"
 	setMarker(req.PaladinID, "sacred_weapon", fmt.Sprintf("%d:100", chaBonus)) // 10 minutes; replaces an earlier one (the condition owner)
-
-	// Consume Channel Divinity
-	useClassResource(req.PaladinID, "channel_divinity", 1)
-	remaining := getCurrentClassResources(req.PaladinID)["channel_divinity"]
 
 	// Log the action
 	writeAction(db, lobbyID, req.PaladinID, "sacred_weapon", fmt.Sprintf("%s uses Channel Divinity: Sacred Weapon!", paladinName), fmt.Sprintf("Weapon imbued with positive energy. +%d to attack rolls with it for 10 minutes; each hit deals its normal damage type or Radiant damage. Bright Light in a 20-foot radius and Dim Light 20 feet beyond.", chaBonus))

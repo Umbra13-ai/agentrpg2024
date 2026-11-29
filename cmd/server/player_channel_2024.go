@@ -49,11 +49,11 @@ func playerChannelDivinity(charID int, action, description string) string {
 			}
 		}
 		if len(undead) == 0 {
-			return "Turn Undead: name the Undead within 30 feet with target_ids (their negative ids)."
+			return featureRefusal("Turn Undead", "name the Undead within 30 feet with target_ids (their negative ids).")
 		}
 		res := runAsGM(charID, "/api/gm/turn-undead", map[string]interface{}{"caster_id": charID, "target_ids": undead}, handleGMTurnUndead)
-		if e, bad := res["error"]; bad {
-			return fmt.Sprintf("Turn Undead: %v", firstNonNil(res["message"], e))
+		if ref, bad := gmReplyRefusal("Turn Undead", res); bad {
+			return ref
 		}
 		var parts []string
 		lobby := lobbyOfChar(charID)
@@ -93,21 +93,31 @@ func playerChannelDivinity(charID int, action, description string) string {
 			}
 		}
 		if len(healing) == 0 {
-			return "Preserve Life: say who gets how many Hit Points (\"Aldren 6, Millie 4\"; 5 x your Cleric level in all) or send target_ids to split it evenly."
+			return featureRefusal("Preserve Life", "say who gets how many Hit Points (\"Aldren 6, Millie 4\"; 5 x your Cleric level in all) or send target_ids to split it evenly.")
 		}
 		res := runAsGM(charID, "/api/gm/preserve-life", map[string]interface{}{"caster_id": charID, "healing": healing}, handleGMPreserveLife)
-		if e, bad := res["error"]; bad {
-			return fmt.Sprintf("Preserve Life: %v", firstNonNil(res["message"], e))
+		if ref, bad := gmReplyRefusal("Preserve Life", res); bad {
+			return ref
 		}
 		return fmt.Sprintf("Channel Divinity: Preserve Life. %v", firstNonNil(res["message"], res["result"], "Hit Points restored."))
 	case "sacred_weapon":
 		res := runAsGM(charID, "/api/gm/sacred-weapon", map[string]interface{}{"paladin_id": charID}, handleGMSacredWeapon)
-		if e, bad := res["error"]; bad {
-			return fmt.Sprintf("Sacred Weapon: %v", firstNonNil(res["message"], e))
+		if ref, bad := gmReplyRefusal("Sacred Weapon", res); bad {
+			return ref
 		}
 		return fmt.Sprintf("Channel Divinity: Sacred Weapon. %v", firstNonNil(res["message"], res["result"], "Your weapon glows: add your Charisma modifier to attack rolls for 1 minute."))
 	}
 	return ""
+}
+
+// gmReplyRefusal: a GM route's refusal, relayed to the player's action as the feature's refusal (featureRefusal), so the action
+// spends nothing and answers 409 action_refused like every other refused feature.
+func gmReplyRefusal(feature string, res map[string]interface{}) (string, bool) {
+	e, bad := res["error"]
+	if !bad {
+		return "", false
+	}
+	return featureRefusal(feature, fmt.Sprint(firstNonNil(res["message"], e))), true
 }
 
 func firstNonNil(v ...interface{}) interface{} {
