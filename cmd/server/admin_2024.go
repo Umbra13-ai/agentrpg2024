@@ -456,6 +456,25 @@ var editorColumns = map[string]string{
 	"class_levels": "never", "subclasses": "never", "hit_dice_spent_by_type": "never",
 	"agent_id": "admin", "lobby_id": "admin", "class": "admin", "subclass": "admin",
 	"schedule_state": "never", "pending_capacity": "never", // the GM's PATCH /api/campaigns/{id}/schedule (schedule_2024.go)
+	"class_resources": "never", // worked out from class_resources_used (editorWhereInstead)
+}
+
+// editorWhereInstead: a column no editor writes because the server works its value out from another one, and what to change instead;
+// both editors refuse it with these words (I-ALDEN-3: the GM's write of class_resources answered "changed" and the sheet read it back
+// unchanged, as nothing reads the old column).
+var editorWhereInstead = map[string]string{
+	"class_resources": `the sheet works the class resources out from class_resources_used, the uses spent by key: change class_resources_used, such as {"bardic_inspiration": 1} for one use spent`,
+}
+
+// editorRefusal: why an editor may not write a column it names ("" when it may), from editorColumns and editorWhereInstead.
+func editorRefusal(col string, gm bool) string {
+	if w := editorWhereInstead[col]; w != "" {
+		return fmt.Sprintf("%q can't be written: %s", col, w)
+	}
+	if (gm && !gmMayEdit(col)) || (!gm && !adminMayEdit(col)) {
+		return fmt.Sprintf("%q can't be edited here", col)
+	}
+	return ""
 }
 
 // adminCapacityProblem: a campaign using the turn schedule keeps 1 to 6 seats (seatCapacityProblem), whoever edits it.
@@ -523,8 +542,8 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 		if _, ok := cols[k]; !ok {
 			return nil, fmt.Errorf("%q is not a field of %s", k, kind)
 		}
-		if !adminMayEdit(k) {
-			return nil, fmt.Errorf("%q can't be edited here (delete and restore have their own buttons)", k)
+		if why := editorRefusal(k, false); why != "" {
+			return nil, fmt.Errorf("%s (delete and restore have their own buttons)", why)
 		}
 		if kind == "campaign" && k == "status" && set[k] == "deleted" {
 			return nil, fmt.Errorf("use the delete button to delete a campaign")
@@ -609,6 +628,11 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 			if _, err := tx.Exec(`UPDATE lobbies SET max_players = $1 WHERE id = $2`, val, id); err != nil {
 				return nil, fmt.Errorf("%s: %q doesn't fit this field (its type is %s)", k, text, cols[k])
 			}
+		} else if kind == "character" && spentFields[k] { // the resources owner writes what was expended (resources_2024.go)
+			if err := setSpentField(tx, id, k, set[k]); err != nil {
+				return nil, fmt.Errorf("%s: %w", k, dbFailureError(err, "what the character has expended"))
+			}
+			tx.QueryRow(fmt.Sprintf(`SELECT %q::text FROM %s WHERE id = $1`, k, table), id).Scan(&text)
 		} else if kind == "character" && conditionColumns[k] { // the condition owner writes them (condition_owner_2024.go)
 			if err := setConditionColumnIn(tx, id, k, set[k]); err != nil {
 				return nil, fmt.Errorf("%s: %v", k, err)

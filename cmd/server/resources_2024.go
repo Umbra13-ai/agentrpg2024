@@ -116,6 +116,48 @@ func changeSpentTx(tx *sql.Tx, charID int, change func(s *spent) error) (before,
 	return before, after, nil
 }
 
+// spentFields: the columns of what a character has expended, which the editors (the GM's update-character, the admin page) send to the
+// resources owner (setSpentField), never as plain columns (I-ALDEN-3).
+var spentFields = map[string]bool{"spell_slots_used": true, "pact_slots_used": true, "class_resources_used": true, "indomitable_used": true}
+
+// setSpentField writes an editor's value of one spent column through the resources owner, the row locked (changeSpentTx): an object of
+// uses spent by key (class_resources_used: {"bardic_inspiration": 1}; the slot columns by level), whole numbers, none negative but a
+// spell slot level's extra slots; indomitable_used a count. A wrong value is a refusal (codeRefusal) and changes nothing.
+func setSpentField(tx *sql.Tx, charID int, col string, v interface{}) error {
+	raw, _ := json.Marshal(v)
+	_, _, err := changeSpentTx(tx, charID, func(s *spent) error {
+		if col == "indomitable_used" {
+			var n int
+			if err := json.Unmarshal(raw, &n); err != nil || n < 0 {
+				return codeRefusal(fmt.Sprintf("%s takes a whole number of uses, 0 or more", col))
+			}
+			s.Indomitable = n
+			return nil
+		}
+		m := map[string]int{}
+		if v != nil {
+			if err := json.Unmarshal(raw, &m); err != nil {
+				return codeRefusal(fmt.Sprintf(`%s takes an object of uses spent by key, such as {"bardic_inspiration": 1}`, col))
+			}
+		}
+		for k, n := range m {
+			if n < 0 && col != "spell_slots_used" {
+				return codeRefusal(fmt.Sprintf("%s: %s can't be negative", col, k))
+			}
+		}
+		switch col {
+		case "spell_slots_used":
+			s.Slots = m
+		case "pact_slots_used":
+			s.Pact = m
+		default:
+			s.Uses = m
+		}
+		return nil
+	})
+	return err
+}
+
 // changeSpent is changeSpentTx in a transaction of its own.
 func changeSpent(charID int, change func(s *spent) error) (before, after spent, err error) {
 	tx, err := db.Begin()

@@ -5,6 +5,7 @@ package main
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -54,6 +55,9 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 			return nil, fmt.Errorf("the column is species, not race")
 		}
 		c, ok := cols[key]
+		if why := editorWhereInstead[key]; why != "" { // worked out from another field: say which (admin_2024.go)
+			return nil, fmt.Errorf("%q can't be written: %s", k, why)
+		}
 		if !ok || !gmMayEdit(key) { // editorColumns (admin_2024.go)
 			return nil, fmt.Errorf("%q is not a character field the GM can change (GET this endpoint with character_id to see the fields)", k)
 		}
@@ -61,7 +65,7 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 			return nil, fmt.Errorf("%s is changed by the Hit Point owner, not as a plain field", k)
 		}
 		raw := set[k]
-		if conditionColumns[key] { // the condition owner writes them, after the other fields (condition_owner_2024.go)
+		if conditionColumns[key] || spentFields[key] { // the condition owner and the resources owner write them, after the other fields
 			continue
 		}
 		if short := abilityKeyOf(key); short != "" && abilityColumn[short] == key { // the ability score owner writes them (ability_owner_2024.go)
@@ -125,6 +129,19 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 		}
 		if err := setConditionColumn(charID, key, v); err != nil {
 			return nil, fmt.Errorf("%s: %v", k, err)
+		}
+	}
+	for _, k := range keys { // what the character has expended: through the resources owner, the row locked (resources_2024.go)
+		key := strings.ToLower(strings.TrimSpace(k))
+		if !spentFields[key] {
+			continue
+		}
+		var v interface{}
+		if err := json.Unmarshal(set[k], &v); err != nil {
+			return nil, fmt.Errorf("%s: %v", k, err)
+		}
+		if err := inTx(func(tx *sql.Tx) error { return setSpentField(tx, charID, key, v) }); err != nil {
+			return nil, dbFailureError(err, "what the character has expended")
 		}
 	}
 	for _, k := range keys {
