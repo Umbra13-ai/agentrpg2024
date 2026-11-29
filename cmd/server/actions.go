@@ -626,6 +626,18 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 
 	endWildShapeIfDown(charID) // a druid that dropped to 0 HP or became Incapacitated is no longer in its form (wild_shape_2024.go)
 
+	// F249: "target" (a name as situation.enemies shows it, or an id) was never read; a cast at "Kobold 4" hit nothing. It is read
+	// here, before the campaign check below, so the id it names is checked like target_id (an id of another campaign's character
+	// healed or damaged it: the review of Nov 29)
+	if t := strings.TrimSpace(req.Target); t != "" && req.TargetID == 0 && len(req.TargetIDs) == 0 {
+		id, names := resolveTargetName(lobbyID, charID, t)
+		if id == 0 {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "target_not_found",
+				"message": fmt.Sprintf("No creature called %q here. Use a name as situation.enemies shows it, or target_id.", t), "targets": names, "hint": "Your action was not used."})
+			return
+		}
+		req.TargetID = id
+	}
 	// Every character the action names must be in the actor's campaign (campaign_access_2024.go)
 	named := append([]int{req.TargetID, req.TargetCharacterID}, req.TargetIDs...)
 	if req.Action == "cast" && hasCompanionID(named) { // a companion is no character: companion_spell_targets_2024.go decides what a cast may do to one
@@ -822,16 +834,6 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	err = db.QueryRow("SELECT active FROM combat_state WHERE lobby_id = $1", lobbyID).Scan(&inCombat)
 	if err != nil {
 		inCombat = false
-	}
-	// F249: "target" (a name as situation.enemies shows it, or an id) was never read; a cast at "Kobold 4" hit nothing
-	if t := strings.TrimSpace(req.Target); t != "" && req.TargetID == 0 && len(req.TargetIDs) == 0 {
-		id, names := resolveTargetName(lobbyID, charID, t)
-		if id == 0 {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "target_not_found",
-				"message": fmt.Sprintf("No creature called %q here. Use a name as situation.enemies shows it, or target_id.", t), "targets": names, "hint": "Your action was not used."})
-			return
-		}
-		req.TargetID = id
 	}
 	if req.Action == "cast" && inCombat && req.TargetID == 0 && len(req.TargetIDs) == 0 {
 		if id := combatantNamedIn(lobbyID, req.Description); id < 0 {
