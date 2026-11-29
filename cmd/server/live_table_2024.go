@@ -288,6 +288,17 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 	stars := []previewPage{}
 	creatures := []previewUnit{}
 	known := map[string]string{}
+	var shownKeys []string // the creatures the story shows, their faces read once
+	for _, ch := range chapters {
+		for _, p := range ch.Entries {
+			for _, c := range p.Creatures {
+				if _, in := inFight[c.key]; !in && c.key != "" {
+					shownKeys = append(shownKeys, c.key)
+				}
+			}
+		}
+	}
+	faces := monsterFaces(shownKeys)
 	page := 0
 	for _, ch := range chapters {
 		chapter := e(ch.Num + " — " + ch.Title)
@@ -321,7 +332,10 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 				} else if id, ok := known[c.key]; ok {
 					ref.ID = id
 				} else {
-					u := previewMonster(c.key)
+					u := previewUnit{Actions: []previewAction{}, Pills: []livePill{}}
+					if f, ok := faces[c.key]; ok {
+						u = previewMonsterFace(u, f)
+					}
 					u.ID, u.Avatar = fmt.Sprintf("cr%d", len(creatures)+1), c.Token
 					u.Model = gmModel
 					u.Name, u.ShortName = e(c.Name), e(shortName(c.Name))
@@ -378,20 +392,67 @@ func gmNarrationName(gm string) string {
 // previewMonster: a stat block's public face for the page (its size, type and alignment, Armor Class, Hit Point Dice, Initiative and its
 // attacks as the attack owner reads them); a key with no stat block gives an empty one.
 func previewMonster(key string) previewUnit {
-	e := html.EscapeString
 	u := previewUnit{Actions: []previewAction{}, Pills: []livePill{}, Avatar: monsterTokenURL(key)}
 	if u.Avatar == "" {
 		u.Avatar = previewIconAvatar("👹")
 	}
 	// a monster's or NPC's Armor Class, Hit Dice and Hit Points are never sent (owner, Nov 28): the players learn them in play
-	var name, size, typ, align string
-	var init int
-	var entries []byte
+	var f monsterFace
 	if monsterQueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''),
 		COALESCE(initiative_mod,0), COALESCE(action_entries,'[]') FROM monsters WHERE slug = $1`, key).
-		Scan(&name, &size, &typ, &align, &init, &entries) != nil {
+		Scan(&f.name, &f.size, &f.typ, &f.align, &f.init, &f.entries) != nil {
 		return u
 	}
+	return previewMonsterFace(u, f)
+}
+
+// monsterFace: what a page shows of a stat block (previewMonster reads it for one key, monsterFaces for many).
+type monsterFace struct {
+	name, size, typ, align string
+	init                   int
+	entries                []byte
+}
+
+// monsterFaces: the faces of many stat blocks in two queries (the SRD's, the compendium's), by key: a page with a story of many different
+// creatures read each in its own (staging's front page: 196 queries; owner, Nov 29).
+func monsterFaces(keys []string) map[string]monsterFace {
+	out := map[string]monsterFace{}
+	var srd, custom []string
+	for _, k := range keys {
+		if strings.HasPrefix(k, "custom:") {
+			custom = append(custom, k)
+		} else {
+			srd = append(srd, k)
+		}
+	}
+	read := func(q string, list []string) {
+		if len(list) == 0 || db == nil {
+			return
+		}
+		rows, err := db.Query(q, pq.Array(list))
+		if err != nil {
+			handledDBError(err)
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var key string
+			var f monsterFace
+			if rows.Scan(&key, &f.name, &f.size, &f.typ, &f.align, &f.init, &f.entries) == nil {
+				out[key] = f
+			}
+		}
+	}
+	const cols = `COALESCE(name,''), COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''), COALESCE(initiative_mod,0), COALESCE(action_entries,'[]')`
+	read(`SELECT slug, `+cols+` FROM monsters WHERE slug = ANY($1)`, srd)
+	read(`SELECT key, `+cols+` FROM (SELECT key, (json_populate_record(NULL::monsters, stats::json)).* FROM custom_monsters WHERE key = ANY($1)) AS monsters`, custom)
+	return out
+}
+
+// previewMonsterFace: the unit for a stat block's face (its size, type and alignment, Initiative and its attacks as the attack owner reads them).
+func previewMonsterFace(u previewUnit, f monsterFace) previewUnit {
+	e := html.EscapeString
+	name, size, typ, align, init, entries := f.name, f.size, f.typ, f.align, f.init, f.entries
 	kind := strings.TrimSpace(titleCase(size) + " " + titleCase(typ))
 	u.Tag, u.Role, u.Subtitle = e(kind), e(kind), e(name+" · "+kind)
 	if align != "" {

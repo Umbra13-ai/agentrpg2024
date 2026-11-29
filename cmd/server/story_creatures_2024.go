@@ -16,6 +16,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"github.com/lib/pq"
 	"regexp"
 	"strings"
 
@@ -93,11 +94,55 @@ func resolveShownCreatures(lobby, agent int, names []string) (out []shownCreatur
 	return out, unknown
 }
 
+// tokenURLs: the token addresses of every creature the records of one page show, the compendium monsters' read in one query (a page
+// of many records, each with its own creatures, made one query for each distinct monster: staging's front page, 196 queries; owner, Nov 29).
+type tokenURLs map[string]string
+
+// tokenURLsOf: the token addresses for the creatures of these records.
+func tokenURLsOf(recs []actionRecord) tokenURLs {
+	seen := map[string]bool{}
+	var keys []string
+	for _, a := range recs {
+		for _, c := range a.Creatures {
+			if strings.HasPrefix(c.Key, "custom:") && !seen[c.Key] {
+				seen[c.Key] = true
+				keys = append(keys, c.Key)
+			}
+		}
+	}
+	out := tokenURLs{}
+	if len(keys) == 0 || db == nil {
+		return out
+	}
+	rows, err := db.Query(`SELECT key, token_updated_at FROM custom_monsters WHERE key = ANY($1) AND token IS NOT NULL`, pq.Array(keys))
+	if err != nil {
+		handledDBError(err)
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key string
+		var at sql.NullTime
+		if rows.Scan(&key, &at) == nil {
+			out[key] = customTokenURLAt(key, at)
+		}
+	}
+	return out
+}
+
+// url: a creature's token address, from the page's one read for a compendium monster, the shipped file for an SRD one.
+func (t tokenURLs) url(key string) string {
+	if strings.HasPrefix(key, "custom:") {
+		return t[key]
+	}
+	return monsterTokenURL(key)
+}
+
 // storyCreaturesOf: the creatures of a record that have a token, as a page shows them.
-func storyCreaturesOf(list []shownCreature) []storyCreature {
+func storyCreaturesOf(list []shownCreature, tokens tokenURLs) []storyCreature {
 	var out []storyCreature
 	for _, c := range list {
-		if u := monsterTokenURL(c.Key); u != "" {
+		if u := tokens.url(c.Key); u != "" {
 			out = append(out, storyCreature{Name: c.Name, Token: u, key: c.Key})
 		}
 	}

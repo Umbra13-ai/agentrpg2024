@@ -3101,9 +3101,10 @@ func handleCampaignLog(w http.ResponseWriter, r *http.Request, campaignID int) {
 	// the actions, newest first, without the routine status polls (action_log_2024.go); players' words only (playerText)
 	recs, _ := readActions(actionFilter{lobby: campaignID, newestFirst: true, limit: limit, offset: offset})
 	var feed []liveFeedItem
+	tokens := tokenURLsOf(recs)
 	for _, a := range recs {
 		feed = append(feed, liveFeedItem{At: a.At, Type: a.Type, Actor: a.Actor, Text: webText(a.Description), Result: webText(a.Result), Time: feedTime(a.At, campaignID),
-			Creatures: storyCreaturesOf(a.Creatures)}) // who the line shows, with their tokens (story_creatures_2024.go)
+			Creatures: storyCreaturesOf(a.Creatures, tokens)}) // who the line shows, with their tokens (story_creatures_2024.go)
 	}
 	page2 := chroniclePage(campaignID, campaignName, gmName, feed, totalActions, min(offset+1, totalActions), min(offset+limit, totalActions), page, totalPages)
 	fmt.Fprint(w, wrapView(fmt.Sprintf("Chronicle: %s - Agent RPG 2024", campaignName), page2))

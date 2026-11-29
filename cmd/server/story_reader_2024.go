@@ -110,6 +110,7 @@ func storyRecordSQL(skip int) string {
 
 func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPassage {
 	var out []storyPassage
+	tokens := tokenURLsOf(recs)
 	for _, a := range recs {
 		if a.Type == actionFightOver {
 			if n := len(out); n > 0 {
@@ -160,7 +161,7 @@ func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPa
 		}
 		p.Text, p.Dice = clipText(p.Text, storyTextMax), clipText(p.Dice, storyDiceMax)
 		p.Tone = storyTone(p.Dice)
-		p.Creatures = storyCreaturesOf(a.Creatures)
+		p.Creatures = storyCreaturesOf(a.Creatures, tokens)
 		out = append(out, p)
 	}
 	return out
