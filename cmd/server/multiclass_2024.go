@@ -153,6 +153,26 @@ func characterResourceDefs(charID int, class string) []game.ClassResource {
 }
 
 func characterMaxResources(charID int, class string, level, chaMod int) map[string]int {
+	out := characterMaxResourcesAll(charID, class, level, chaMod)
+	for key := range out {
+		if !hasSubclassResource(charID, key) {
+			delete(out, key)
+		}
+	}
+	return out
+}
+
+// hasSubclassResource: false for a resource only another subclass has (subclassResources: Natural Recovery is the Circle of the Land's).
+func hasSubclassResource(charID int, key string) bool {
+	want, only := subclassResources[key]
+	if !only {
+		return true
+	}
+	_, sub, _ := subclassOf(charID)
+	return strings.EqualFold(sub, want)
+}
+
+func characterMaxResourcesAll(charID int, class string, level, chaMod int) map[string]int {
 	levels := classLevelsOf(charID)
 	if len(levels) <= 1 {
 		return game.AllMaxClassResources(class, level, chaMod)
@@ -170,6 +190,9 @@ func characterMaxResources(charID int, class string, level, chaMod int) map[stri
 
 // classResourceMax: one resource's maximum from the class that has it (a Monk 13 / Barbarian 2 has 13 Focus Points, not 20).
 func classResourceMax(charID int, class string, level int, key string, chaMod int) int {
+	if !hasSubclassResource(charID, key) {
+		return 0
+	}
 	levels := classLevelsOf(charID)
 	if len(levels) <= 1 {
 		return game.MaxClassResource(class, level, key, chaMod)

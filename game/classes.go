@@ -308,12 +308,13 @@ func MaxClassResource(class string, level int, resourceKey string, chaMod int) i
 		if classLower == "druid" && level >= 2 {
 			return ClassTableInt(class, level, "Wild Shape") // 2024: the Features table (no unlimited uses at level 20)
 		}
-	case "arcane_recovery", "natural_recovery":
-		if (classLower == "wizard" && resourceKey == "arcane_recovery") ||
-			(classLower == "druid" && resourceKey == "natural_recovery") {
-			if level >= 1 {
-				return 1 // Once per day
-			}
+	case "arcane_recovery":
+		if classLower == "wizard" {
+			return 1 // once until a Long Rest
+		}
+	case "natural_recovery":
+		if classLower == "druid" && level >= 6 {
+			return 1 // the Circle of the Land's (level 6), once until a Long Rest: the server keeps it to that subclass (subclassResources)
 		}
 	}
 

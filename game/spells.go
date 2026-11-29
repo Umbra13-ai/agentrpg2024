@@ -149,23 +149,15 @@ func MulticlassSpellSlots(classLevels map[string]int) map[int]int {
 // Returns empty values if the class/subclass doesn't have a slot recovery ability.
 // Abilities:
 //   - Wizard Arcane Recovery: all wizards, level 1+
-//   - Druid Natural Recovery: Circle of the Land druids only, level 2+
+//   - Druid Natural Recovery (Circle of the Land, level 6) is the server's: its action table row is who has it (slot_recovery_2024.go)
 func SlotRecoveryAbility(class, subclass string, level int) (abilityName string, maxCombined int, maxSlotLevel int) {
 	classLower := strings.ToLower(class)
-	subclassLower := strings.ToLower(subclass)
 
 	// Wizard's Arcane Recovery - all wizards get this at level 1
 	// Recover slots with combined level ≤ half wizard level (rounded up), max 5th level
 	if classLower == "wizard" {
 		maxCombined = (level + 1) / 2 // Round up
 		return "arcane_recovery", maxCombined, 5
-	}
-
-	// Druid's Natural Recovery - Circle of the Land druids only, level 2+
-	// Same mechanics as Arcane Recovery
-	if classLower == "druid" && subclassLower == "land" && level >= 2 {
-		maxCombined = (level + 1) / 2 // Round up
-		return "natural_recovery", maxCombined, 5
 	}
 
 	return "", 0, 0

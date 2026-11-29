@@ -142,40 +142,19 @@ func landsAid(charID int, description string) string {
 
 var reNumbers = regexp.MustCompile(`\d+`)
 
-// naturalRecovery: after a Short Rest, recover spell slots with a combined level up to half the Druid level (rounded up), none of level 6+.
+// naturalRecovery: the action route of Natural Recovery: the slot levels in the description, recovered by the one owner (slot_recovery_2024.go).
 func naturalRecovery(charID int, description string) string {
-	_, _, level := subclassOf(charID)
 	if why := actionRefusal("natural_recovery", charID).text(); why != "" {
 		return why
 	}
-	budget := (level + 1) / 2
-	var got []string
-	// the check and the recovery on the locked counts (resources_2024.go)
-	if _, _, err := changeSpent(charID, func(sp *spent) error {
-		if sp.Uses["natural_recovery_slots"] > 0 {
-			return &notEnough{"You already recovered spell slots with Natural Recovery; finish a Long Rest.", 0}
-		}
-		total := 0
-		for _, n := range reNumbers.FindAllString(description, -1) {
-			lv, _ := strconv.Atoi(n)
-			if lv < 1 || lv > 5 {
-				return &notEnough{"Choose expended spell slots of level 1 to 5, for example: natural_recovery 3 1 1.", 0}
-			}
-			if !regainSlotIn(sp.Slots, lv) {
-				return &notEnough{fmt.Sprintf("You have no expended level %d spell slot.", lv), 0}
-			}
-			total += lv
-			if total > budget {
-				return &notEnough{fmt.Sprintf("The slots can have a combined level of %d or less.", budget), 0}
-			}
-			got = append(got, "level "+n)
-		}
-		if len(got) == 0 {
-			return &notEnough{fmt.Sprintf("Say which expended slots to recover (combined level up to %d), for example: natural_recovery 2 1.", budget), 0}
-		}
-		sp.Uses["natural_recovery_slots"] = 1
-		return nil
-	}); err != nil {
+	_, budget := slotRecoveryOf(charID)
+	var levels []int
+	for _, n := range reNumbers.FindAllString(description, -1) {
+		lv, _ := strconv.Atoi(n)
+		levels = append(levels, lv)
+	}
+	got, err := recoverSpellSlots(charID, "natural_recovery", budget, levels)
+	if err != nil {
 		return spendText(err, "Natural Recovery")
 	}
 	return "🌿 Natural Recovery: you recover spell slots (" + strings.Join(got, ", ") + ")."

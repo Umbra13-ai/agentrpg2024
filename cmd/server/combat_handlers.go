@@ -1525,119 +1525,30 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 
 	// Handle Arcane Recovery (Wizard) / Natural Recovery (Land Druid) slot recovery
 	var slotRecoveryResult map[string]interface{}
-	subclassStr := ""
-	if subclass.Valid {
-		subclassStr = subclass.String
-	}
 
 	if len(req.RecoverSlots) > 0 {
-		abilityName, maxCombined, maxSlotLevel := game.SlotRecoveryAbility(class, subclassStr, level)
-
+		abilityName, maxCombined := slotRecoveryOf(charID) // the one slot recovery (slot_recovery_2024.go, R40)
 		if abilityName == "" {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "Your class/subclass cannot recover spell slots on short rest",
-				"details": "Only Wizards (Arcane Recovery) and Circle of the Land Druids (Natural Recovery) can recover slots.",
-			})
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_slot_recovery",
+				"message": "Only a Wizard (Arcane Recovery) and a Circle of the Land Druid of level 6 or higher (Natural Recovery) recover spell slots on a Short Rest. Nothing was changed."})
 			return
 		}
-
-		alreadyUsed := func() {
-			w.WriteHeader(http.StatusConflict)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   fmt.Sprintf("%s has already been used since your last long rest", strings.ReplaceAll(abilityName, "_", " ")),
-				"details": "This ability can only be used once per long rest.",
-			})
-		}
-		// Check if ability has already been used (tracked as class resource)
-		current := getCurrentClassResources(charID)
-		if current[abilityName] <= 0 {
-			alreadyUsed()
-			return
-		}
-
-		// Validate recover_slots: each slot must be ≤ maxSlotLevel
-		totalLevels := 0
-		for _, slotLevel := range req.RecoverSlots {
-			if slotLevel < 1 || slotLevel > maxSlotLevel {
-				w.WriteHeader(http.StatusBadRequest)
-				json.NewEncoder(w).Encode(map[string]interface{}{
-					"error":          fmt.Sprintf("Cannot recover %d-level slots with %s", slotLevel, strings.ReplaceAll(abilityName, "_", " ")),
-					"max_slot_level": maxSlotLevel,
-				})
-				return
-			}
-			totalLevels += slotLevel
-		}
-
-		// Validate total combined levels
-		if totalLevels > maxCombined {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":           "Combined slot levels exceed maximum",
-				"total_requested": totalLevels,
-				"max_combined":    maxCombined,
-				"your_level":      level,
-				"details":         fmt.Sprintf("You can recover slots with combined levels up to %d (half your level, rounded up)", maxCombined),
-			})
-			return
-		}
-
-		totalSlots := characterSpellSlots(charID, class, level)
-		abilityMax := classResourceMax(charID, class, level, abilityName, 0)
-
-		// Count how many slots of each level we're recovering
-		slotsToRecover := make(map[int]int)
-		for _, slotLevel := range req.RecoverSlots {
-			slotsToRecover[slotLevel]++
-		}
-
-		// The use of the ability and the slots it recovers change together, on the locked counts (resources_2024.go)
-		recovered := []string{}
-		var shortBody map[string]interface{}
-		_, _, err := changeSpent(charID, func(sp *spent) error {
-			if abilityMax-sp.Uses[abilityName] <= 0 {
-				return &notEnough{"used", 0}
-			}
-			for slotLevel, countToRecover := range slotsToRecover {
-				slotKey := fmt.Sprintf("%d", slotLevel)
-				if usedAtLevel := sp.Slots[slotKey]; usedAtLevel < countToRecover {
-					shortBody = map[string]interface{}{
-						"error":       fmt.Sprintf("Cannot recover %d level %d slots - only %d used", countToRecover, slotLevel, usedAtLevel),
-						"used_slots":  sp.Slots,
-						"total_slots": totalSlots,
-					}
-					return &notEnough{"slots", 0}
-				}
-			}
-			for slotLevel, countToRecover := range slotsToRecover {
-				slotKey := fmt.Sprintf("%d", slotLevel)
-				sp.Slots[slotKey] -= countToRecover
-				if sp.Slots[slotKey] <= 0 {
-					delete(sp.Slots, slotKey)
-				}
-				recovered = append(recovered, fmt.Sprintf("%d level %d", countToRecover, slotLevel))
-			}
-			sp.Uses[abilityName]++
-			return nil
-		})
+		recovered, err := recoverSpellSlots(charID, abilityName, maxCombined, req.RecoverSlots)
 		if r, ok := refusedSpend(err); ok {
-			if r.Msg == "used" {
-				alreadyUsed()
-			} else {
-				w.WriteHeader(http.StatusBadRequest)
-				json.NewEncoder(w).Encode(shortBody)
-			}
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "slot_recovery_refused", "message": r.Msg + " Nothing was changed.", "max_combined": maxCombined})
 			return
 		}
 		if answerDBFailure(w, err, "the character") {
 			return
 		}
-
+		total := 0
+		for _, lv := range req.RecoverSlots {
+			total += lv
+		}
 		slotRecoveryResult = map[string]interface{}{
 			"ability":         strings.ReplaceAll(abilityName, "_", " "),
 			"slots_recovered": recovered,
-			"total_levels":    totalLevels,
+			"total_levels":    total,
 			"max_combined":    maxCombined,
 		}
 	}

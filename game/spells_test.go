@@ -184,12 +184,11 @@ func TestSlotRecoveryAbility(t *testing.T) {
 		expectMaxLevel int
 	}{
 		{"Wizard L1", "wizard", "", 1, "arcane_recovery", 1, 5},
-		{"Wizard L5", "wizard", "", 5, "arcane_recovery", 3, 5},         // (5+1)/2 = 3
-		{"Wizard L10", "wizard", "", 10, "arcane_recovery", 5, 5},       // (10+1)/2 = 5
-		{"Land Druid L2", "druid", "land", 2, "natural_recovery", 1, 5}, // (2+1)/2 = 1
-		{"Land Druid L6", "druid", "land", 6, "natural_recovery", 3, 5}, // (6+1)/2 = 3
+		{"Wizard L5", "wizard", "", 5, "arcane_recovery", 3, 5},   // (5+1)/2 = 3
+		{"Wizard L10", "wizard", "", 10, "arcane_recovery", 5, 5}, // (10+1)/2 = 5
+		// Natural Recovery (Circle of the Land, level 6) is the server's: its action table row (cmd/server slot_recovery_2024.go)
+		{"Land Druid L6", "druid", "land", 6, "", 0, 0},
 		{"Moon Druid L6 (no recovery)", "druid", "moon", 6, "", 0, 0},
-		{"Land Druid L1 (too low)", "druid", "land", 1, "", 0, 0}, // Need level 2+
 		{"Fighter (no recovery)", "fighter", "", 5, "", 0, 0},
 		{"Cleric (no recovery)", "cleric", "life", 5, "", 0, 0},
 	}
