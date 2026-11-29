@@ -774,8 +774,8 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 				return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 			}
 			text, info := monsterAttacksMonster(r, campaignID, attackerID, attackerName, attackerConds, chosen, actions, mid, apply)
-			if made, _ := info["made"].(bool); !made { // every attack out of range: nothing was rolled (R5, R22)
-				return stopAttack(r, text, info)
+			if made, _ := info["made"].(bool); !made { // every attack out of range: its listed uses still run, else nothing ran (R5, R22)
+				return stopOrUses(r, campaignID, attackerID, attackerName, action, actions, target, apply, text, info)
 			}
 			text += slowNote + multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
 			return text, info, true
@@ -788,8 +788,8 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			if refused, _ := info["refused"].(bool); refused {
 				return stopAttack(r, text, info)
 			}
-			if made, _ := info["made"].(bool); !made { // every attack out of range: nothing was rolled (R5, R22)
-				return stopAttack(r, text, info)
+			if made, _ := info["made"].(bool); !made { // every attack out of range: its listed uses still run, else nothing ran (R5, R22)
+				return stopOrUses(r, campaignID, attackerID, attackerName, action, actions, target, apply, text, info)
 			} else if apply {
 				markExecuted(r) // an attack was made against the companion: a limited use counts (R22)
 			}
@@ -1010,8 +1010,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		}
 		lines = append(lines, line)
 	}
-	if len(chosen) > 0 && rangeRefused == len(chosen) { // every attack was out of range: nothing was rolled (R5)
-		return stopAttack(r, strings.Join(lines, "; "), map[string]interface{}{"attacks": 0, "refused": true, "reason": "out_of_range"})
+	if len(chosen) > 0 && rangeRefused == len(chosen) { // every attack was out of range: its listed uses still run, else nothing ran (R5)
+		return stopOrUses(r, campaignID, attackerID, attackerName, action, actions, target, apply, strings.Join(lines, "; "),
+			map[string]interface{}{"attacks": 0, "refused": true, "reason": "out_of_range"})
 	}
 	text := attackerName + " attacks"
 	if found {
@@ -1070,4 +1071,15 @@ func hitOrMissNote(desc string, hit bool) string {
 		return " [GM, not automated: Hit or Miss effect for the other creatures it reaches (the target's own save is rolled below): " + text + "]"
 	}
 	return " [GM, not automated: Hit or Miss effect applies on a miss too: " + text + "]"
+}
+
+// stopOrUses: every attack of the plan was out of range, so none was rolled; a Multiattack's listed uses ("and uses Shriek twice") are no
+// attacks and still run, and only with none is it a stop (stopAttack: a refusal, nothing spent).
+func stopOrUses(r *http.Request, campaignID, attackerID int, attackerName, action string, actions []monsterActionRow, target string, apply bool,
+	text string, info map[string]interface{}) (string, map[string]interface{}, bool) {
+	if uses := multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply); uses != "" {
+		info["refused"] = false
+		return text + uses, info, true
+	}
+	return stopAttack(r, text, info)
 }

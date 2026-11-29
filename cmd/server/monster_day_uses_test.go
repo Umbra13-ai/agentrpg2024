@@ -479,8 +479,8 @@ func TestPostgresLegendaryDayUses(t *testing.T) {
 	if loadDayUses(camp, id)["action:howl"] != 1 {
 		t.Fatalf("the called limited effect was not counted: %v", loadDayUses(camp, id))
 	}
-	if _, res := take("Cry", "1:6"); !strings.Contains(res, "Nothing was rolled") {
-		t.Fatalf("the second Cry used the 1/Day effect again: %s", res)
+	if code, res := take("Cry", "1:6"); code == "" || !strings.Contains(code+res, "Nothing was rolled") { // a refusal, never a result (R5, R22)
+		t.Fatalf("the second Cry used the 1/Day effect again: %q %s", code, res)
 	}
 	// a limited spell a Legendary Action casts (1/Day Each): the first Conjure casts it, the second is refused
 	srdSpellsMemory["fireball"] = SRDSpell{Name: "Fireball", Level: 3, SavingThrow: "Dexterity", DamageDice: "8d6", DamageType: "Fire"}
@@ -495,8 +495,8 @@ func TestPostgresLegendaryDayUses(t *testing.T) {
 	if loadDayUses(camp, id)["spell:fireball"] != 1 {
 		t.Fatalf("the called limited spell was not counted: %v", loadDayUses(camp, id))
 	}
-	if _, res := castSpell("1:8"); !strings.Contains(res, "Nothing was rolled") {
-		t.Fatalf("the second Conjure cast the 1/Day spell again: %s", res)
+	if code, res := castSpell("1:8"); code == "" || !strings.Contains(code+res, "Nothing was rolled") { // a refusal (R5, R22)
+		t.Fatalf("the second Conjure cast the 1/Day spell again: %q %s", code, res)
 	}
 	// the Legendary Action's own limit: the first Dive is taken, the second is refused with a reason and spends no Legendary Action use
 	if code, res := take("Dive (1/Day)", "1:3"); code != "" || !strings.Contains(res, "Bite") {
