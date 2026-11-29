@@ -263,20 +263,11 @@ func MaxClassResource(class string, level int, resourceKey string, chaMod int) i
 		}
 	case "rage":
 		if classLower == "barbarian" {
-			if level >= 17 {
-				return 6
-			} else if level >= 12 {
-				return 5
-			} else if level >= 6 {
-				return 4
-			} else if level >= 3 {
-				return 3
-			}
-			return 2
+			return ClassTableInt(class, level, "Rages") // the Barbarian Features table's Rages column
 		}
 	case "sorcery_points":
 		if classLower == "sorcerer" {
-			return level // Sorcery points equal sorcerer level
+			return ClassTableInt(class, level, "Sorcery Points") // the Sorcerer Features table: none at level 1 (R67)
 		}
 	case "bardic_inspiration":
 		if classLower == "bard" {
@@ -453,4 +444,20 @@ func UnarmoredMovementBonus(level int) int {
 		return 10
 	}
 	return 0
+}
+
+// FontOfMagicSlot: what creating a spell slot of a level with Font of Magic costs, and the Sorcerer level it needs (SRD 5.2.1, the
+// Creating Spell Slots table). The one table: the request, its GET and the action's text read it (code review R42).
+type FontOfMagicSlot struct{ Cost, MinLevel int }
+
+var FontOfMagicSlots = map[int]FontOfMagicSlot{1: {2, 2}, 2: {3, 3}, 3: {5, 5}, 4: {6, 7}, 5: {7, 9}}
+
+// FontOfMagicWords: the table in words ("level 1: 2 points (Sorcerer 2), ...").
+func FontOfMagicWords() string {
+	var parts []string
+	for lvl := 1; lvl <= 5; lvl++ {
+		r := FontOfMagicSlots[lvl]
+		parts = append(parts, fmt.Sprintf("level %d: %d points (Sorcerer %d)", lvl, r.Cost, r.MinLevel))
+	}
+	return strings.Join(parts, ", ")
 }

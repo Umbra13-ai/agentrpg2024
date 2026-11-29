@@ -865,13 +865,13 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 		// Return conversion table
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"description": "Font of Magic allows Sorcerers to convert between sorcery points and spell slots",
-			"create_slot_costs": map[string]int{
-				"1st_level": 2,
-				"2nd_level": 3,
-				"3rd_level": 5,
-				"4th_level": 6,
-				"5th_level": 7,
-			},
+			"create_slot_costs": func() map[string]map[string]int { // game.FontOfMagicSlots (R42)
+				out := map[string]map[string]int{}
+				for lvl, r := range game.FontOfMagicSlots {
+					out[fmt.Sprintf("level_%d", lvl)] = map[string]int{"cost": r.Cost, "min_sorcerer_level": r.MinLevel}
+				}
+				return out
+			}(),
 			"convert_slot_yields": map[string]int{
 				"1st_level": 1,
 				"2nd_level": 2,
@@ -928,9 +928,7 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Sorcery point costs to CREATE a slot
-	slotCreationCosts := map[int]int{1: 2, 2: 3, 3: 5, 4: 6, 5: 7}
-	// Sorcery points GAINED from converting a slot
+	// Sorcery points GAINED from converting a slot (creating one: game.FontOfMagicSlots)
 	slotConversionYields := map[int]int{1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
 
 	// Get character info
@@ -978,7 +976,12 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	maxPoints := level // Sorcery points = sorcerer level
+	if r := game.FontOfMagicSlots[req.SlotLevel]; action == "create_slot" && level < r.MinLevel { // the table's minimum level, before anything is spent (R42)
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "sorcerer_level_too_low",
+			"message": fmt.Sprintf("Creating a level %d spell slot needs Sorcerer level %d (you are level %d; Font of Magic: %s). Nothing was spent.", req.SlotLevel, r.MinLevel, level, game.FontOfMagicWords())})
+		return
+	}
+	maxPoints := classResourceMax(req.CharacterID, class, level, "sorcery_points", 0) // the class table (R67)
 	spellSlots := characterSpellSlots(req.CharacterID, class, level)
 	slotKey := fmt.Sprintf("%d", req.SlotLevel)
 	totalSlots := spellSlots[req.SlotLevel]
@@ -991,7 +994,7 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 		usedSlots := sp.Slots[slotKey]
 		availableSlots := totalSlots - usedSlots
 		if action == "create_slot" {
-			cost := slotCreationCosts[req.SlotLevel]
+			cost := game.FontOfMagicSlots[req.SlotLevel].Cost
 			if currentPoints < cost {
 				body = map[string]interface{}{
 					"error":          "insufficient_points",
@@ -1052,12 +1055,12 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 			"success":            true,
 			"action":             "create_slot",
 			"slot_level":         req.SlotLevel,
-			"points_spent":       slotCreationCosts[req.SlotLevel],
+			"points_spent":       game.FontOfMagicSlots[req.SlotLevel].Cost,
 			"sorcery_points":     points,
 			"max_sorcery_points": maxPoints,
 			"slots_available":    availableBefore + 1,
 			"total_slots":        totalSlots,
-			"message":            fmt.Sprintf("%s spent %d sorcery points to create a level %d spell slot", charName, slotCreationCosts[req.SlotLevel], req.SlotLevel),
+			"message":            fmt.Sprintf("%s spent %d sorcery points to create a level %d spell slot", charName, game.FontOfMagicSlots[req.SlotLevel].Cost, req.SlotLevel),
 		}
 		if cost.column != "" {
 			reply["bonus_action_used"] = true

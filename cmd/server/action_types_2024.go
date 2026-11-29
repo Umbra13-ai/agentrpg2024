@@ -378,7 +378,7 @@ var actionTypes = []actionType{
 	// ---------------------------------------------------------------- features with their own request (what they cost is read from here)
 	{Name: "font_of_magic", Title: "Font of Magic: create a spell slot", Section: "Class features", Cost: costBonus, Send: sendRoute, Route: "POST /api/characters/flexible-casting",
 		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"character_id", "action", "slot_level"},
-		What:    "Turn Sorcery Points into a spell slot (level 1: 2 points, 2: 3, 3: 5, 4: 6, 5: 7).",
+		What:    "Turn Sorcery Points into a spell slot (" + game.FontOfMagicWords() + ").",
 		Example: `POST /api/characters/flexible-casting {"character_id": 7, "action": "create_slot", "slot_level": 1}`},
 	{Name: "font_of_magic_convert", Title: "Font of Magic: convert a spell slot", Section: "Class features", Cost: costFree, Send: sendRoute, Route: "POST /api/characters/flexible-casting",
 		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"character_id", "action", "slot_level"},
