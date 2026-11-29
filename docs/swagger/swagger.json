@@ -5206,6 +5206,9 @@
           "error": {
            "type": "string"
           },
+          "legendary_action": {
+           "type": "object"
+          },
           "mechanics_applied": {
            "type": "string"
           },
