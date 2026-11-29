@@ -66,7 +66,7 @@ func monsterAttacksCompanion(lobbyID, attackerID int, attackerName string, chose
 	}
 
 	var lines []string
-	total, hits := 0, 0
+	total, hits, made := 0, 0, 0
 	for _, a := range chosen {
 		cur, _ := loadCompanion(c.ID)
 		if cur.Status != "active" || cur.HP <= 0 {
@@ -84,6 +84,7 @@ func monsterAttacksCompanion(lobbyID, attackerID int, attackerName string, chose
 				continue
 			}
 		}
+		made++ // an attack made against the companion (R22)
 		atk := attackCtx{lobby: lobbyID, attacker: attackerID, target: cur.CombatID, name: a.Name, bonus: a.AttackBonus, melee: isMelee, weapon: true,
 			ac: &cur.AC, statBlockAttack: a.Desc, autoHit: autoHitRe.MatchString(a.Desc), within5: &withinFive, longRange: longRange,
 			strength: monsterAttackIsStrength(lobbyID, attackerID, a.AttackBonus, isMelee)}
@@ -147,7 +148,7 @@ func monsterAttacksCompanion(lobbyID, attackerID int, attackerName string, chose
 		lines = append(lines, line)
 	}
 	text := fmt.Sprintf("%s attacks %s. %s.", attackerName, companionDisplayName(c), strings.Join(lines, "; "))
-	return text, map[string]interface{}{"attacks": len(chosen), "hits": hits, "damage": total, "applied": apply, "target": c.Name, "companion_id": c.ID}
+	return text, map[string]interface{}{"attacks": len(chosen), "hits": hits, "damage": total, "applied": apply, "target": c.Name, "companion_id": c.ID, "made": made > 0}
 }
 
 // ---- battle map

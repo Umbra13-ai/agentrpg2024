@@ -16,6 +16,7 @@ type savedMonsterAttack struct {
 }
 type monsterAttackCursor struct {
 	Attacker, Target, Next, Hits, Damage int
+	Made                                 int // attacks made against the target (past the range check): a limited use counts then (R22)
 	AttackerName                         string
 	Apply                                bool
 	Chosen                               []savedMonsterAttack
@@ -76,7 +77,7 @@ func runMonsterAttackSequence(lobby int, c monsterAttackCursor) (string, map[str
 			}
 		}
 		text += " [" + monsterTargetReactionNote(lobby, c.Target) + "]"
-		return text, map[string]interface{}{"attacks": len(c.Chosen), "hits": c.Hits, "damage": c.Damage, "applied": c.Apply, "target": name, "target_id": c.Target, "made": true, "combat_paused": combatResolutionPaused(lobby)}, err
+		return text, map[string]interface{}{"attacks": len(c.Chosen), "hits": c.Hits, "damage": c.Damage, "applied": c.Apply, "target": name, "target_id": c.Target, "made": c.Made > 0, "combat_paused": combatResolutionPaused(lobby)}, err
 	}
 	for i := c.Next; i < len(c.Chosen); i++ {
 		if !monsterAlive(lobby, c.Target) {
@@ -91,6 +92,7 @@ func runMonsterAttackSequence(lobby int, c monsterAttackCursor) (string, map[str
 			lines = append(lines, refusal)
 			continue
 		}
+		c.Made++
 		atk := attackCtx{lobby: lobby, attacker: c.Attacker, target: c.Target, name: a.Name, bonus: a.AttackBonus, melee: melee, weapon: true, longRange: longRange, within5: &withinFive, statBlockAttack: a.Desc, autoHit: autoHitRe.MatchString(a.Desc),
 			strength: monsterAttackIsStrength(lobby, c.Attacker, a.AttackBonus, melee)}
 		rolled, out, note := atk.roll()

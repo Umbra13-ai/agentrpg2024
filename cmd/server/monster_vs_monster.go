@@ -16,9 +16,6 @@ import (
 // monsterAttacksMonster resolves chosen (a single attack or a Multiattack's plan) against the monster tid. info["made"] says the
 // attack was made against a target (a limited-use attack counts then, whether it hit or not).
 func monsterAttacksMonster(r *http.Request, lobbyID, attackerID int, attackerName string, attackerConds []string, chosen, actions []monsterActionRow, tid int, apply bool) (string, map[string]interface{}) {
-	if apply {
-		markExecuted(r)
-	}
 	c := monsterAttackCursor{Attacker: attackerID, AttackerName: attackerName, Target: tid, Apply: apply, Actions: actions}
 	for _, a := range chosen {
 		c.Chosen = append(c.Chosen, savedMonsterAttack{Action: a, Alternatives: a.Alts})
@@ -27,6 +24,9 @@ func monsterAttacksMonster(r *http.Request, lobbyID, attackerID int, attackerNam
 	if err != nil {
 		addGMNotice(lobbyID, "The monster attack sequence could not finish. Reconcile its saved work before continuing.")
 		info["resolution_error"] = true
+	}
+	if made, _ := info["made"].(bool); made && apply {
+		markExecuted(r) // an attack was made against the target (it may miss or deal nothing: it is still used; R22)
 	}
 	return text, info
 }

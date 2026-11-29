@@ -1915,8 +1915,8 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 		// a limited spell called by another entry (a Legendary Action that casts): monsterAction already reserved its own entry's use
 		if rec := execIn(r); apply && rec != nil && !rec.dayHandled {
 			if key, limit := monsterDayUse(srdMonsterEntry{Name: entryName, Text: text}, spName); key != "" {
-				if !reserveDayUse(lobbyID, monsterID, key, limit) {
-					return append([]string{dayUseRefusal(loadMonsterState(lobbyID, monsterID), name, srdMonsterEntry{Name: entryName, Text: text}, spName, key, limit)}, notes...)
+				if ok, derr := reserveDayUse(lobbyID, monsterID, key, limit); !ok { // nothing ran: a refusal (R5, D17)
+					return blockedBeforeRoll(r, append([]string{dayReserveWords(derr, dayUseRefusal(loadMonsterState(lobbyID, monsterID), name, srdMonsterEntry{Name: entryName, Text: text}, spName, key, limit))}, notes...)...)
 				}
 				before := rec.count()
 				lines = append(lines, resolveMonsterSpell(r, lobbyID, monsterID, name, spName, lvl, dc, atk, targets, false, apply, use)...)
@@ -2047,8 +2047,8 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 				// a limited action called by another entry (a Legendary Action's "uses Howl"): checked and reserved here, kept only if the
 				// server executed it
 				if key, limit := monsterDayUse(a, ""); key != "" && apply {
-					if !reserveDayUse(lobbyID, monsterID, key, limit) {
-						return append([]string{dayUseRefusal(loadMonsterState(lobbyID, monsterID), name, a, "", key, limit)}, notes...)
+					if ok, derr := reserveDayUse(lobbyID, monsterID, key, limit); !ok { // nothing ran: a refusal (R5, D17)
+						return blockedBeforeRoll(r, append([]string{dayReserveWords(derr, dayUseRefusal(loadMonsterState(lobbyID, monsterID), name, a, "", key, limit))}, notes...)...)
 					}
 					before := execIn(r).count()
 					out := resolveMonsterEffectText(r, lobbyID, monsterID, meta, a.Name, a.Text, targets, use, apply, depth+1)
