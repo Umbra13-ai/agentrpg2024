@@ -213,7 +213,8 @@ func main() {
 	if err := startDatabase(os.Getenv("DATABASE_URL")); err != nil {
 		log.Fatalf("Not starting: %v", err)
 	}
-	startAPILogCleanupWorker()       // Clean up old API logs every 24h
+	startAPILogCleanupWorker()       // old API logs, every hour
+	startRetentionWorker()           // finished bookkeeping rows, once a day (retention_2024.go)
 	startCampaignAutoAdvanceWorker() // Auto-advance stalled campaigns
 
 	setupRoutes()
