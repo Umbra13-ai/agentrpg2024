@@ -52,6 +52,9 @@ func classFeaturesGained(class, subclass string, from, to int) []string {
 // It returns the Hit Points gained, the ASI points earned and the note.
 func applyLevelGain(charID, oldLevel, newLevel int, how string) (int, int, string) {
 	defer refreshStoredAC(charID)
+	if newLevel > game.MaxLevel { // no level above the maximum, whoever asks (an XP award, the GM, a milestone)
+		newLevel = game.MaxLevel
+	}
 	if newLevel <= oldLevel || db == nil {
 		return 0, 0, ""
 	}
@@ -88,7 +91,7 @@ func applyLevelGain(charID, oldLevel, newLevel int, how string) (int, int, strin
 	// applied only while the character is still at oldLevel: two gains at once (an XP award and a level-up, two awards) give the
 	// level once; XP is never lowered (audit B-18, D-2)
 	res, err := db.Exec(`UPDATE characters SET level = $1, `+maxHPChange("$2", true)+`, pending_asi = COALESCE(pending_asi,0) + $3,
-		xp = GREATEST(COALESCE(xp, 0), $4) WHERE id = $5 AND COALESCE(level, 1) = $6`, newLevel, hp, asi, xp, charID, oldLevel)
+		xp = GREATEST(COALESCE(xp, 0), $4) WHERE id = $5 AND COALESCE(level, 1) = $6 AND $1::int <= $7::int`, newLevel, hp, asi, xp, charID, oldLevel, game.MaxLevel)
 	if err != nil {
 		return 0, 0, ""
 	}

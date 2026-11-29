@@ -159,9 +159,9 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 		json.Unmarshal(raw, &targetLevel)
 		delete(req.Set, "level")
 	}
-	if targetLevel != 0 && (targetLevel < 1 || targetLevel > 20) {
+	if targetLevel != 0 && (targetLevel < 1 || targetLevel > game.MaxLevel) {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_level", "message": "level must be 1 to 20"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_level", "message": fmt.Sprintf("level must be 1 to %d", game.MaxLevel)})
 		return
 	}
 

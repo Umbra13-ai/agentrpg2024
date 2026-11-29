@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // Advancement (Matt, Nov 14): each campaign chooses how characters gain levels, with the table rule "advancement".
@@ -236,8 +238,8 @@ func handleGMMilestone(w http.ResponseWriter, r *http.Request) {
 	var levels, atTop []map[string]interface{}
 	var names []string
 	for _, c := range party {
-		if c.level >= 20 {
-			atTop = append(atTop, map[string]interface{}{"character_id": c.id, "character_name": c.name, "level": c.level, "note": "Already level 20."})
+		if c.level >= game.MaxLevel {
+			atTop = append(atTop, map[string]interface{}{"character_id": c.id, "character_name": c.name, "level": c.level, "note": fmt.Sprintf("Already level %d.", game.MaxLevel)})
 			continue
 		}
 		hpBonus, asiEarned, note := applyLevelGain(c.id, c.level, c.level+1, how)

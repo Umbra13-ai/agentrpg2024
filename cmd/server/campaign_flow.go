@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 func isMeaningfulActionType(actionType string) bool {
@@ -201,9 +203,9 @@ func campaignListFilter(r *http.Request) (campaignFilter, map[string]interface{}
 	}
 	if v := strings.TrimSpace(q.Get("level")); v != "" {
 		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 || n > 20 {
+		if err != nil || n < 1 || n > game.MaxLevel {
 			return f, map[string]interface{}{"error": "invalid_query", "fields": []string{"level"},
-				"message": "level is a character level, 1 to 20 (only campaigns a new character of that level may join: its level is at most max_level; one below min_level is raised to it as it joins)."}
+				"message": fmt.Sprintf("level is a character level, 1 to %d (only campaigns a new character of that level may join: its level is at most max_level; one below min_level is raised to it as it joins).", game.MaxLevel)}
 		}
 		f.level = n
 	}

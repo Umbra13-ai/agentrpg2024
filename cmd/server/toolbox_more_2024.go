@@ -400,8 +400,8 @@ func handleGMStartingLevel(w http.ResponseWriter, r *http.Request) {
 		dmBadRequest(w, "character_required", "Send the character_id of a character in this campaign.")
 		return
 	}
-	if req.Level < 2 || req.Level > 20 || req.Level <= cur {
-		dmBadRequest(w, "invalid_level", fmt.Sprintf("level must be higher than the character's level (%d) and at most 20.", cur))
+	if req.Level < 2 || req.Level > game.MaxLevel || req.Level <= cur {
+		dmBadRequest(w, "invalid_level", fmt.Sprintf("level must be higher than the character's level (%d) and at most %d.", cur, game.MaxLevel))
 		return
 	}
 	st := startAtLevel(req.CharacterID, cur, req.Level, "starting at a higher level", req.Gold == nil || *req.Gold) // campaign_levels_2024.go

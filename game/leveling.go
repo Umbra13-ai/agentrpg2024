@@ -23,10 +23,13 @@ func LevelForXP(xp int) int {
 	return level
 }
 
+// MaxLevel is the highest character level (SRD 5.2.1: levels 1 to 20). Every level writer and every check of a level reads it.
+const MaxLevel = 20
+
 // XPForNextLevel returns the XP required to reach the next level.
-// Returns 0 if already at level 20 (max level).
+// Returns 0 if already at MaxLevel.
 func XPForNextLevel(currentLevel int) int {
-	if currentLevel >= 20 {
+	if currentLevel >= MaxLevel {
 		return 0
 	}
 	return XPThresholds[currentLevel+1]

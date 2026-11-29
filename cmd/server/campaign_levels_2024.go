@@ -224,7 +224,7 @@ func newLevelRange(minIn, maxIn *int, minLevel, maxLevel int) (int, int, string)
 	} else if maxLevel < minLevel {
 		maxLevel = minLevel
 	}
-	if minLevel < 1 || maxLevel > 20 || minLevel > maxLevel {
+	if minLevel < 1 || maxLevel > game.MaxLevel || minLevel > maxLevel {
 		return minLevel, maxLevel, fmt.Sprintf("Levels are 1 to 20 and min_level can't be above max_level (asked: %d to %d). Nothing was changed.", minLevel, maxLevel)
 	}
 	return minLevel, maxLevel, ""
@@ -277,9 +277,9 @@ func handleStartingLevel(w http.ResponseWriter, r *http.Request, charID int) {
 	if answerDBFailure(w, db.QueryRow(`SELECT level, COALESCE(lobby_id, 0), name FROM characters WHERE id = $1`, charID).Scan(&level, &lobby, &name), "the character") {
 		return
 	}
-	if req.Level <= level || req.Level > 20 {
+	if req.Level <= level || req.Level > game.MaxLevel {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_level",
-			"message": fmt.Sprintf("level is the level %s starts at: above its level (%d) and at most 20. A character can't start lower than it is: make a new one for that. Nothing was changed.", name, level)})
+			"message": fmt.Sprintf("level is the level %s starts at: above its level (%d) and at most %d. A character can't start lower than it is: make a new one for that. Nothing was changed.", name, level, game.MaxLevel)})
 		return
 	}
 	if lobby != 0 {
@@ -308,7 +308,7 @@ func handleStartingLevel(w http.ResponseWriter, r *http.Request, charID int) {
 // campaign whose new characters start above its level.
 func startingLevelSetupStep(charID int) *setupStep {
 	var level, lobby int
-	if db.QueryRow(`SELECT level, COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&level, &lobby) != nil || lobby != 0 || level >= 20 {
+	if db.QueryRow(`SELECT level, COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&level, &lobby) != nil || lobby != 0 || level >= game.MaxLevel {
 		return nil
 	}
 	if played, err := characterHasPlayed(charID); err != nil || played {

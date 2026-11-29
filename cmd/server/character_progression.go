@@ -1160,6 +1160,12 @@ func takeClassLevel(w http.ResponseWriter, r *http.Request, charID int, classNam
 		return
 	}
 
+	if totalLevel >= game.MaxLevel { // XPForNextLevel answers 0 at the top, so the XP check below never refused a level 21
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "max_level", "current_level": totalLevel,
+			"message": fmt.Sprintf("Level %d is the highest level. There is no level to take. Nothing was changed.", game.MaxLevel)})
+		return
+	}
+
 	// Check for pending level-up (need XP or pending ASI to indicate level available)
 	// For now, we'll check if they have enough XP for next level
 	var currentXP int
@@ -1235,8 +1241,8 @@ func takeClassLevel(w http.ResponseWriter, r *http.Request, charID int, classNam
 		SET level = $1, class_levels = $2, `+maxHPChange("$3", true)+`,
 		    pending_asi = COALESCE(pending_asi, 0) + $4,
 		    armor_proficiencies = $5, weapon_proficiencies = $6
-		WHERE id = $7 AND COALESCE(level, 1) = $8
-	`, newTotalLevel, classLevelsJSON, hpGain, asiEarned, armorProfsStr, weaponProfsStr, req.CharacterID, level)
+		WHERE id = $7 AND COALESCE(level, 1) = $8 AND $1::int <= $9::int
+	`, newTotalLevel, classLevelsJSON, hpGain, asiEarned, armorProfsStr, weaponProfsStr, req.CharacterID, level, game.MaxLevel)
 
 	if err != nil {
 		writeDBWriteError(w, err, "the new level")
