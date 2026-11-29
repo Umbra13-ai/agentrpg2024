@@ -37,7 +37,7 @@ var monsterTraitRules = []monsterTraitRule{
 		Where: "noteMonstersLeavingReach (character_oa_2024.go)"},
 	{Name: "Pack Tactics", Does: "Advantage on its attack rolls when one of its allies (not Incapacitated) is within 5 feet of the target: the battle map, or ally_adjacent in the monster_action",
 		Where: "attackSources (attack_2024.go), allyNextToTarget"},
-	{Name: "Immutable Form", Does: "Cannot be shape-shifted by Polymorph", Where: "polymorphCast (spells_more_2024.go)"},
+	{Name: "Immutable Form", Does: "Cannot be shape-shifted: a Polymorph (a character's or a monster's) rolls nothing and has no effect on it", Where: "formImmunity (spells_more_2024.go): polymorphCast, resolveMonsterSpellRules"},
 	{Match: absorptionTraitRe, Does: "damage of the named type heals it by the damage dealt instead of hurting it",
 		Where: "absorptionHealsHP (monster_hp_2024.go), the monster and companion Hit Point owners"},
 	{Match: corrosiveWeaponRe, Does: "a character's nonmagical weapon that damages it takes a cumulative -1 to attack rolls (destroyed at -5); nonmagical ammunition that hits it is destroyed",
@@ -73,6 +73,8 @@ var monsterTraitRules = []monsterTraitRule{
 	// by meaning, whatever the trait is named (a GM's monster names them freely): the stat block's verdict reads the reader that applies it
 	{Reads: isBlurTrait, Does: "attack rolls against it have Disadvantage, except while it has a condition its words name (or its Speed is 0, when they say so)",
 		Where: "attackedWithDisadvantage, traitExceptions (monster_condition_traits_2024.go): a row of attackSources"},
+	{Reads: formImmunityWords, Does: "Cannot be shape-shifted: a Polymorph (a character's or a monster's) rolls nothing and has no effect on it",
+		Where: "formImmunity (spells_more_2024.go): polymorphCast, resolveMonsterSpellRules"},
 	{Reads: evasionInWords, Does: "a saving throw against an effect that halves damage on a success (the one its words name, any when they name none): a success takes none, a failure half, except while it has a condition its words name",
 		Where: "evasionByWords, traitExceptions (evasion_2024.go): every saving throw's damage to it"},
 }

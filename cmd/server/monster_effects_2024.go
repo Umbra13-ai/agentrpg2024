@@ -1618,6 +1618,22 @@ func resolveMonsterSpellRules(r *http.Request, lobbyID, monsterID int, monsterNa
 		dice = ""
 	}
 	lines := []string{head + "."}
+	if formChangingSpells[slug] { // a creature immune to having its form altered: nothing is rolled for it (the one rule: formImmunity)
+		var rest []int
+		for _, tid := range targets {
+			if why := formImmunity(lobbyID, tid); why != "" {
+				lines = append(lines, fmt.Sprintf("%s is immune to %s (%s): nothing is rolled and the spell has no effect on it.", creatureName(lobbyID, tid), sp.Name, why))
+				continue
+			}
+			rest = append(rest, tid)
+		}
+		if targets = rest; len(targets) == 0 {
+			if apply {
+				markExecuted(r) // the spell was cast: a limited use is spent, as a character's slot is
+			}
+			return lines
+		}
+	}
 	if isSpellAttack(sp) || slug == "command" {
 		// a spell attack roll and Command are resolved by code that reads a character's row (name, Armor Class, Hit Points, staff
 		// absorption): given a companion it printed a blank name, AC 0 and 0 damage as a HIT. A companion is not resolved here; the GM is told

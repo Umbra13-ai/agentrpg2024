@@ -799,14 +799,43 @@ func jumpSpellJump(charID int) (bool, string) {
 
 // ---------------------------------------------------------------- Polymorph
 
+// formChangingSpells: the spells whose effect changes their target's form, which a creature immune to having its form altered ignores
+// (a character's cast, polymorphCast, and a monster's, resolveMonsterSpellRules: I-ALDENQA-43).
+var formChangingSpells = map[string]bool{"polymorph": true, "true-polymorph": true}
+
+// formImmunity: the trait that makes a creature immune to an effect that would alter its form ("" when none): Immutable Form by its name
+// (SRD 5.2.1) or a trait that says so in its words ("immune to any spell or effect that would alter its form").
+func formImmunity(lobby, id int) string {
+	if id >= 0 {
+		return ""
+	}
+	if monsterHasTrait(lobby, id, "Immutable Form") {
+		return "Immutable Form"
+	}
+	if meta := creatureMetaOf(lobby, id); meta != nil {
+		for _, t := range meta.Traits {
+			if formImmunityWords(t.Text) {
+				return traitName(t.Name)
+			}
+		}
+	}
+	return ""
+}
+
+// formImmunityWords: a trait that says its creature is immune to an effect that would alter its form (the trait table reads it too).
+func formImmunityWords(text string) bool {
+	low := strings.ToLower(text)
+	return strings.Contains(low, "immune") && strings.Contains(low, "alter its form")
+}
+
 func polymorphCast(charID, lobby, target int, spell SRDSpell, saveDC int, dl string) string {
 	tname := creatureName(lobby, target)
 	limit := 0.0
 	if target < 0 {
 		// SRD 5.2.1 pp. 153, 302: Polymorph shape-shifts its target, and
 		// Immutable Form prevents shape-shifting.
-		if monsterHasTrait(lobby, target, "Immutable Form") {
-			return tname + " cannot shape-shift. Polymorph has no effect on it."
+		if why := formImmunity(lobby, target); why != "" {
+			return tname + " cannot shape-shift (" + why + "). Polymorph has no effect on it."
 		}
 
 		var cr string

@@ -62,6 +62,7 @@ type patternWitness struct {
 // traitReaderWitnesses: invented trait sentences the rules by meaning of monsterTraitRules read, each used by a named test
 // (TestPostgresBlurAndEvasionInTheirWords, TestEvasionInWords).
 var traitReaderWitnesses = []string{
+	"The test glass golem is immune to any spell or effect that would alter its form.", // TestPostgresMonsterPolymorphRespectsFormImmunity
 	"If the test blur is subjected to an effect that allows it to make a saving throw to take only half damage, the test blur instead takes no damage if it succeeds on the save and only half damage if it fails.",
 }
 
