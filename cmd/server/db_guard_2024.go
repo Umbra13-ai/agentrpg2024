@@ -26,6 +26,8 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -47,12 +49,14 @@ func init() { sql.Register("postgres-checked", checkedDriver{&pq.Driver{}}) }
 type dbWatch struct {
 	mu         sync.Mutex
 	errors     []string
-	combatWork map[string]int // work captured by THIS request, not earlier interrupted commands
-	answered   bool           // the handler answered a database failure through the owner (db_errors_2024.go)
-	req        *http.Request  // the request being served (requestAuthor reads who sent it)
-	as         []int          // the agents of the requests the server makes for an agent inside it, innermost last (serveAs)
-	calls      int            // the database calls made for this request (the reply's Server-Timing)
-	dbTime     time.Duration  // the time they took, until each answered
+	combatWork map[string]int         // work captured by THIS request, not earlier interrupted commands
+	answered   bool                   // the handler answered a database failure through the owner (db_errors_2024.go)
+	req        *http.Request          // the request being served (requestAuthor reads who sent it)
+	as         []int                  // the agents of the requests the server makes for an agent inside it, innermost last (serveAs)
+	calls      int                    // the database calls made for this request (the reply's Server-Timing)
+	dbTime     time.Duration          // the time they took, until each answered
+	reads      map[string]*readResult // a read request's answered reads, by statement and arguments (rereadOf)
+	reused     int                    // the reads answered from reads (the reply's Server-Timing)
 }
 
 var (
@@ -112,10 +116,126 @@ func noteDBCall(start time.Time, err error, q string) {
 // that served it (Nov 29: the live front page's time was its queries' round trips, which a local database doesn't show).
 func serverTiming(h http.Header, wch *dbWatch, start time.Time) {
 	wch.mu.Lock()
-	calls, dbTime := wch.calls, wch.dbTime
+	calls, dbTime, reused := wch.calls, wch.dbTime, wch.reused
 	wch.mu.Unlock()
 	ms := func(d time.Duration) string { return strconv.FormatFloat(float64(d.Microseconds())/1000, 'f', 1, 64) }
-	h.Set("Server-Timing", `db;dur=`+ms(dbTime)+`;desc="`+strconv.Itoa(calls)+` queries", total;dur=`+ms(time.Since(start)))
+	h.Set("Server-Timing", `db;dur=`+ms(dbTime)+`;desc="`+strconv.Itoa(calls)+` queries, `+strconv.Itoa(reused)+` reused", total;dur=`+ms(time.Since(start)))
+}
+
+// ---------------------------------------------------------------- a read a request already made, made again
+//
+// A page is built by many rule owners, each reading what it needs itself: one character's card read the same equipped hands, class
+// levels and spellcasting score once per weapon (Nov 29: the live front page made 324 queries, 914 ms of its 1,069 ms waiting on the
+// hosted database's round trips). Within one GET request, a SELECT already made with the same arguments is answered from that answer
+// (rereadOf): the owners keep their own reads, and a page reads each thing once. Any other statement the request sends (a write, a
+// transaction, a prepared statement) forgets every read first (forgetReads), so a request never reads its own write stale. Only a
+// plain SELECT outside a transaction is kept, never one that locks or draws a sequence or a random number.
+
+type readResult struct {
+	cols []string
+	rows [][]driver.Value
+	err  error // the error the read ended with after these rows (not io.EOF)
+}
+
+// readRows replays a kept read.
+type readRows struct {
+	r *readResult
+	i int
+}
+
+func (r *readRows) Columns() []string { return r.r.cols }
+func (r *readRows) Close() error      { return nil }
+func (r *readRows) Next(dest []driver.Value) error {
+	if r.i >= len(r.r.rows) {
+		if r.r.err != nil {
+			return r.r.err
+		}
+		return io.EOF
+	}
+	copy(dest, r.r.rows[r.i])
+	r.i++
+	return nil
+}
+
+var keptReadRe = regexp.MustCompile(`(?is)^\s*SELECT\b`)
+var unkeptReadRe = regexp.MustCompile(`(?i)\bFOR\s+(UPDATE|SHARE|NO\s+KEY\s+UPDATE|KEY\s+SHARE)\b|\b(nextval|setval|random|pg_advisory\w*|clock_timestamp)\s*\(`)
+
+// keptRead: a statement a read request may answer again from its first answer.
+func keptRead(q string) bool { return keptReadRe.MatchString(q) && !unkeptReadRe.MatchString(q) }
+
+// readKey: a read's statement and arguments.
+func readKey(q string, args []driver.NamedValue) string {
+	var b strings.Builder
+	b.WriteString(q)
+	for _, a := range args {
+		fmt.Fprintf(&b, "\x00%T:%v", a.Value, a.Value)
+	}
+	return b.String()
+}
+
+// readsOf: the kept reads of the read request the calling goroutine serves (nil: none: not a GET, or not a request).
+func readsOf() *dbWatch {
+	if wch := watchOf(); wch != nil {
+		wch.mu.Lock()
+		on := wch.reads != nil
+		wch.mu.Unlock()
+		if on {
+			return wch
+		}
+	}
+	return nil
+}
+
+// forgetReads: the request is about to send something other than a kept read: what it read may change.
+func forgetReads() {
+	if wch := readsOf(); wch != nil {
+		wch.mu.Lock()
+		wch.reads = map[string]*readResult{}
+		wch.mu.Unlock()
+	}
+}
+
+// rereadOf answers a read the request already made; ok false: run it (and keep its answer with keepRead).
+func rereadOf(wch *dbWatch, key string) (driver.Rows, bool) {
+	wch.mu.Lock()
+	defer wch.mu.Unlock()
+	r, ok := wch.reads[key]
+	if !ok {
+		return nil, false
+	}
+	wch.reused++
+	return &readRows{r: r}, true
+}
+
+// keepRead reads the whole answer, keeps it for the request and hands back a replay of it.
+func keepRead(wch *dbWatch, key string, rows driver.Rows) driver.Rows {
+	r := &readResult{cols: rows.Columns()}
+	for {
+		dest := make([]driver.Value, len(r.cols))
+		err := rows.Next(dest)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			r.err = err
+			break
+		}
+		for i, v := range dest { // the driver may reuse its buffers
+			if b, ok := v.([]byte); ok {
+				dest[i] = append([]byte(nil), b...)
+			}
+		}
+		r.rows = append(r.rows, dest)
+	}
+	rows.Close()
+	if r.err == nil {
+		wch.mu.Lock()
+		if wch.reads != nil {
+			wch.reads[key] = r
+		}
+		wch.mu.Unlock()
+	}
+	return &readRows{r: r}
 }
 
 // watchOf: the watch of the request the calling goroutine serves (nil: none).
@@ -181,6 +301,9 @@ func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
 	start := time.Now()
 	id := goroutineID()
 	wch := &dbWatch{req: r}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead { // a read request: a read made again is answered once (rereadOf)
+		wch.reads = map[string]*readResult{}
+	}
 	watchMu.Lock()
 	watching[id] = wch
 	watchMu.Unlock()
@@ -344,6 +467,7 @@ func checkSchemaChange(q string) {
 }
 
 func (c *checkedConn) Prepare(q string) (driver.Stmt, error) {
+	forgetReads()
 	checkSchemaChange(q)
 	c.checkOutside(q)
 	s, err := c.c.Prepare(q)
@@ -355,6 +479,7 @@ func (c *checkedConn) Prepare(q string) (driver.Stmt, error) {
 }
 
 func (c *checkedConn) PrepareContext(ctx context.Context, q string) (driver.Stmt, error) {
+	forgetReads()
 	checkSchemaChange(q)
 	c.checkOutside(q)
 	var s driver.Stmt
@@ -374,6 +499,7 @@ func (c *checkedConn) PrepareContext(ctx context.Context, q string) (driver.Stmt
 func (c *checkedConn) Close() error { return c.c.Close() }
 
 func (c *checkedConn) Begin() (driver.Tx, error) { //nolint:staticcheck // driver.Conn requires it
+	forgetReads()
 	c.checkOutside("BEGIN")
 	t, err := c.c.Begin() //nolint:staticcheck
 	noteDBError(err, "BEGIN")
@@ -385,6 +511,7 @@ func (c *checkedConn) Begin() (driver.Tx, error) { //nolint:staticcheck // drive
 }
 
 func (c *checkedConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
+	forgetReads()
 	var t driver.Tx
 	var err error
 	if b, ok := c.c.(driver.ConnBeginTx); ok {
@@ -407,6 +534,7 @@ func (c *checkedConn) ExecContext(ctx context.Context, q string, args []driver.N
 	}
 	checkSchemaChange(q)
 	c.checkOutside(q)
+	forgetReads()
 	start := time.Now()
 	res, err := e.ExecContext(ctx, q, args)
 	noteDBCall(start, err, q)
@@ -420,9 +548,21 @@ func (c *checkedConn) QueryContext(ctx context.Context, q string, args []driver.
 	}
 	checkSchemaChange(q)
 	c.checkOutside(q)
+	wch, key := readsOf(), ""
+	if wch != nil && c.txGo == 0 && keptRead(q) {
+		key = readKey(q, args)
+		if rows, ok := rereadOf(wch, key); ok {
+			return rows, nil
+		}
+	} else {
+		forgetReads()
+	}
 	start := time.Now()
 	rows, err := qc.QueryContext(ctx, q, args)
 	noteDBCall(start, err, q)
+	if err == nil && key != "" {
+		return keepRead(wch, key, rows), nil
+	}
 	return rows, err
 }
 
@@ -464,6 +604,7 @@ func (s *checkedStmt) Close() error  { return s.s.Close() }
 func (s *checkedStmt) NumInput() int { return s.s.NumInput() }
 
 func (s *checkedStmt) Exec(args []driver.Value) (driver.Result, error) { //nolint:staticcheck
+	forgetReads() // a prepared statement is never kept: what it does is not read here
 	start := time.Now()
 	res, err := s.s.Exec(args) //nolint:staticcheck
 	noteDBCall(start, err, s.q)
@@ -471,6 +612,7 @@ func (s *checkedStmt) Exec(args []driver.Value) (driver.Result, error) { //nolin
 }
 
 func (s *checkedStmt) Query(args []driver.Value) (driver.Rows, error) { //nolint:staticcheck
+	forgetReads() // a prepared statement is never kept: what it does is not read here
 	start := time.Now()
 	rows, err := s.s.Query(args) //nolint:staticcheck
 	noteDBCall(start, err, s.q)
@@ -478,6 +620,7 @@ func (s *checkedStmt) Query(args []driver.Value) (driver.Rows, error) { //nolint
 }
 
 func (s *checkedStmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
+	forgetReads() // a prepared statement is never kept: what it does is not read here
 	var res driver.Result
 	var err error
 	start := time.Now()
@@ -491,6 +634,7 @@ func (s *checkedStmt) ExecContext(ctx context.Context, args []driver.NamedValue)
 }
 
 func (s *checkedStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
+	forgetReads() // a prepared statement is never kept: what it does is not read here
 	var rows driver.Rows
 	var err error
 	start := time.Now()

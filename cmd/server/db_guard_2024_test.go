@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"database/sql/driver"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -44,6 +46,19 @@ func (s fakeStmt) Query([]driver.Value) (driver.Rows, error) {
 	}
 	return &fakeRows{}, nil
 }
+
+// the direct paths lib/pq takes (database/sql uses them before preparing a statement); fakeRan counts what reached the "database"
+var fakeRan atomic.Int64
+
+func (c fakeConn) QueryContext(_ context.Context, q string, _ []driver.NamedValue) (driver.Rows, error) {
+	fakeRan.Add(1)
+	return fakeStmt{q}.Query(nil)
+}
+func (c fakeConn) ExecContext(_ context.Context, q string, _ []driver.NamedValue) (driver.Result, error) {
+	fakeRan.Add(1)
+	return fakeStmt{q}.Exec(nil)
+}
+
 func (r *fakeRows) Next(dest []driver.Value) error {
 	if r.done {
 		return io.EOF
@@ -167,7 +182,7 @@ func TestNoDiscardedQueryError(t *testing.T) {
 // a failed one too, and a call made in another goroutine isn't the request's.
 func TestServerTimingCountsTheRequestsQueries(t *testing.T) {
 	d := fakeDB(t)
-	timing := regexp.MustCompile(`^db;dur=[0-9.]+;desc="(\d+) queries", total;dur=[0-9.]+$`)
+	timing := regexp.MustCompile(`^db;dur=[0-9.]+;desc="(\d+) queries, \d+ reused", total;dur=[0-9.]+$`)
 	queries := func(w *httptest.ResponseRecorder) string {
 		m := timing.FindStringSubmatch(w.Header().Get("Server-Timing"))
 		if m == nil {
@@ -197,5 +212,62 @@ func TestServerTimingCountsTheRequestsQueries(t *testing.T) {
 	})
 	if w.Code != 500 || queries(w) != "1" {
 		t.Errorf("a failed request: %d, %q", w.Code, w.Header().Get("Server-Timing"))
+	}
+}
+
+// TestAReadRequestReadsEachThingOnce: within a GET request a SELECT made again with the same arguments is answered from its first answer
+// (the database isn't asked again; Server-Timing counts it as reused); any other statement forgets what was read; a write request, a
+// locking read and a read inside a transaction are never answered from memory.
+func TestAReadRequestReadsEachThingOnce(t *testing.T) {
+	d := fakeDB(t)
+	run := func(method string, h func()) (ran int64, timing string) {
+		before := fakeRan.Load()
+		w := httptest.NewRecorder()
+		guardDB(w, httptest.NewRequest(method, "/x", nil), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h(); w.Write([]byte(`{}`)) }))
+		return fakeRan.Load() - before, w.Header().Get("Server-Timing")
+	}
+	read := func(q string, arg int) int {
+		var n int
+		if err := d.QueryRow(q, arg).Scan(&n); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return n
+	}
+	if ran, timing := run("GET", func() {
+		for i := 0; i < 4; i++ {
+			if read("SELECT n FROM characters WHERE id = $1", 7) != 7 {
+				t.Error("a reused read answered differently")
+			}
+		}
+		read("SELECT n FROM characters WHERE id = $1", 8) // other arguments: asked
+	}); ran != 2 || !strings.Contains(timing, `"2 queries, 3 reused"`) {
+		t.Errorf("a GET's repeated read: %d asked, %q", ran, timing)
+	}
+	if ran, _ := run("GET", func() {
+		read("SELECT n FROM characters WHERE id = $1", 7)
+		d.Exec("UPDATE characters SET n = 1 WHERE id = $1", 7) // a write: what was read may have changed
+		read("SELECT n FROM characters WHERE id = $1", 7)
+	}); ran != 3 {
+		t.Errorf("a read after a write was answered from memory: %d asked", ran)
+	}
+	if ran, _ := run("POST", func() {
+		read("SELECT n FROM characters WHERE id = $1", 7)
+		read("SELECT n FROM characters WHERE id = $1", 7)
+	}); ran != 2 {
+		t.Errorf("a POST's reads were answered from memory: %d asked", ran)
+	}
+	if ran, _ := run("GET", func() {
+		read("SELECT n FROM characters WHERE id = $1 FOR UPDATE", 7)
+		read("SELECT n FROM characters WHERE id = $1 FOR UPDATE", 7)
+		read("SELECT nextval('x') WHERE 1 = $1", 1)
+		read("SELECT nextval('x') WHERE 1 = $1", 1)
+	}); ran != 4 {
+		t.Errorf("a locking read or a sequence was answered from memory: %d asked", ran)
+	}
+	for q, want := range map[string]bool{"SELECT 1": true, "  select n from t": true, "INSERT INTO t VALUES (1)": false, "SELECT n FROM t FOR SHARE": false,
+		"SELECT random() FROM t": false, "WITH x AS (DELETE FROM t RETURNING n) SELECT n FROM x": false} {
+		if keptRead(q) != want {
+			t.Errorf("keptRead(%q) = %v", q, !want)
+		}
 	}
 }
