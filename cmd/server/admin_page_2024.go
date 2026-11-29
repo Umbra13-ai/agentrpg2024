@@ -69,7 +69,7 @@ details.card>summary::after{content:"\25B8";color:var(--muted)}details.card[open
 details.card>summary::-webkit-details-marker{display:none}details.card[open]>summary{margin-bottom:12px}
 .f{margin-bottom:12px}.f label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .f.changed input,.f.changed select,.f.changed textarea,.f.changed .box{background:var(--chg)}
-.bggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bgpick{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px;font-size:13px;text-align:left;min-height:44px}.bgpick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.bggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bgpick{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px;font-size:13px;text-align:left;min-height:44px}.bgpick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.bgpick b{font-weight:600}.bgpick .small{font-size:13px;line-height:1.35}
 .tagchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.tagchip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 12px;font-size:14px;min-height:40px}.tagchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @media (min-width:600px){.bggrid{grid-template-columns:repeat(4,1fr)}}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
@@ -268,7 +268,7 @@ function showBackgrounds(){M.textContent='';window.scrollTo(0,0);M.appendChild(b
   api('GET','/api/admin/backgrounds').then(function(j){bgVocab=j.vocabulary;(j.backgrounds||[]).forEach(function(x){var b=el('button',{'class':'item rowflex'});
     var im=el('img',{alt:'',src:x.thumb_url,loading:'lazy'});im.style.cssText='width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none';
     var m=el('div',{'class':'main'});var t=el('b',null,x.title);if(x.retired)t.appendChild(el('span',{'class':'badge del'},'Retired'));
-    add(m,t,el('span',{'class':'muted small'},tagWords(x.tags).join(', ')+' · '+x.campaigns+' campaign'+(x.campaigns===1?'':'s')));add(b,im,m);b.onclick=function(){editBackground(x)};box.appendChild(b)})}).catch(fail)}
+    add(m,t,el('span',{'class':'small'},x.description),el('span',{'class':'muted small'},tagWords(x.tags).join(', ')+' · '+x.campaigns+' campaign'+(x.campaigns===1?'':'s')));add(b,im,m);b.onclick=function(){editBackground(x)};box.appendChild(b)})}).catch(fail)}
 var bgVocab=null;
 function tagWords(t){var o=[];['place','mood','light','features'].forEach(function(g){(t&&t[g]||[]).forEach(function(w){o.push(w)})});return o}
 function editBackground(x){M.textContent='';window.scrollTo(0,0);var bk=el('button',{'class':'link'},'‹ Library');bk.onclick=showBackgrounds;M.appendChild(bk);
@@ -382,7 +382,7 @@ function backgroundCard(id,name){var s=section('Background picture',true);
   s.appendChild(el('h3',null,'Or choose from the library'));s.appendChild(el('p',{'class':'muted small'},'Tap a scene to show it on this campaign (its own uploaded picture, if any, is removed).'));
   var lib=el('div',{'class':'bggrid'});s.appendChild(lib);
   api('GET','/api/admin/backgrounds').then(function(j){(j.backgrounds||[]).filter(function(x){return !x.retired}).forEach(function(x){
-    var b=el('button',{'class':'bgpick',title:x.description});var im=el('img',{alt:'',src:x.thumb_url,loading:'lazy'});add(b,im,el('span',null,x.title));
+    var b=el('button',{'class':'bgpick'});var im=el('img',{alt:'',src:x.thumb_url,loading:'lazy'});add(b,im,el('b',null,x.title),el('span',{'class':'muted small'},x.description));
     b.onclick=function(){if(!confirm('Show “'+x.title+'” on '+name+'?'))return;api('POST','/api/admin/campaigns/'+id+'/background',{library:x.key}).then(function(r){toast(r.message||'Saved');show()}).catch(fail)};lib.appendChild(b)})}).catch(fail);
   show();return s}
 function tokenCard(aid,owner){var s=section('Player’s token',true);
