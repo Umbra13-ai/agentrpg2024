@@ -8,7 +8,9 @@ package main
 // adjustMonsterDamage, the Vorpal Sword) and catalogConditionImmune read it.
 
 import (
+	"fmt"
 	"strings"
+	"sync"
 )
 
 // damageTypeWords: the SRD 5.2.1 damage types.
@@ -75,4 +77,44 @@ func conditionsDefended(lines ...string) []string {
 		out = append(out, conds...)
 	}
 	return out
+}
+
+// gatedDefensesFor: the gated clauses of a stat block's defenses that may bear on damage of this type: an entry gated on that type, or one
+// that names no type alone (a type chosen for a trait).
+func gatedDefensesFor(monsterKey, damageType string) []string {
+	if monsterKey == "" || damageType == "" {
+		return nil
+	}
+	var resist, immune, vuln string
+	if monsterQueryRow(`SELECT COALESCE(damage_resistances,''), COALESCE(damage_immunities,''), COALESCE(damage_vulnerabilities,'') FROM monsters WHERE slug = $1`, monsterKey).
+		Scan(&resist, &immune, &vuln) != nil {
+		return nil
+	}
+	dt := strings.ToLower(strings.TrimSpace(damageType))
+	var out []string
+	for _, l := range []struct{ what, line string }{{"Immunities", immune}, {"Resistances", resist}, {"Vulnerabilities", vuln}} {
+		types, _ := readDefenses(l.line)
+		for _, e := range types {
+			if e.Gate != "" && (e.Type == dt || e.Type == "") {
+				out = append(out, l.what+": "+e.Gate)
+			}
+		}
+	}
+	return out
+}
+
+var gatedDefenseTold sync.Map // "lobby:monster:clause:round" -> true: told once a round
+
+// noteGatedDefenses tells the GM (a GM notice: never in a player's reply) that the damage just dealt may meet a defense the server can't
+// prove ("Piercing damage from weapons wielded by creatures under the effect of a Bless spell"), so it was dealt as plain damage; once a
+// round per monster and clause.
+func noteGatedDefenses(lobbyID, monsterID int, monsterKey, name, damageType string, dealt int) {
+	for _, clause := range gatedDefensesFor(monsterKey, damageType) {
+		key := fmt.Sprintf("%d:%d:%s:%d", lobbyID, monsterID, clause, currentRound(lobbyID))
+		if _, told := gatedDefenseTold.LoadOrStore(key, true); told {
+			continue
+		}
+		addGMNotice(lobbyID, fmt.Sprintf("%s took %d %s damage, dealt as plain damage. Its %s: the server can't tell whether that applies here. If it does, adjust the monster's Hit Points (POST /api/gm/adjust-monster).",
+			name, dealt, strings.ToLower(damageType), clause))
+	}
 }

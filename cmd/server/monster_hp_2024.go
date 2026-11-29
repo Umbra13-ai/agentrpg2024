@@ -390,8 +390,9 @@ func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDa
 	e0 := copyEntry(e)
 	h := monsterDamage{Name: sprintAny(e["name"]), Before: asInt(e["hp"])}
 	d, how := adjustMonsterDamage(sprintAny(e["monster_key"]), dtype, dmg)
-	d, how = petrifiedDamage(lobbyID, targetID, d, how)   // F196
-	defer noteRegenerationBlock(lobbyID, targetID, dtype) // Troll: no Regeneration on its next turn after Acid or Fire
+	defer noteGatedDefenses(lobbyID, targetID, sprintAny(e["monster_key"]), h.Name, dtype, d) // a defense the server can't prove: the GM's (R14)
+	d, how = petrifiedDamage(lobbyID, targetID, d, how)                                       // F196
+	defer noteRegenerationBlock(lobbyID, targetID, dtype)                                     // Troll: no Regeneration on its next turn after Acid or Fire
 	if how != "resistant" && how != "immune" {
 		if d2, ok := underwaterFire(lobbyID, dtype, d); ok {
 			d, how = d2, "resistant"

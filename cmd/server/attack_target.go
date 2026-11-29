@@ -366,6 +366,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	ignoreRes, owExtra := boonOffense(charID, o.DamageType, o.Natural)
 	base += owExtra // Boon of Irresistible Offense, Overwhelming Strike
 	dmg, how := adjustMonsterDamage(fmt.Sprint(t["monster_key"]), o.DamageType, base)
+	defer noteGatedDefenses(lobbyID, targetID, fmt.Sprint(t["monster_key"]), name, o.DamageType, dmg) // a defense the server can't prove: the GM's (R14)
 	if how != "resistant" && how != "immune" {
 		if d, ok := underwaterFire(lobbyID, o.DamageType, dmg); ok {
 			dmg, how = d, "resistant"
