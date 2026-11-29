@@ -129,7 +129,7 @@ func dbErrorTextUses(fset *token.FileSet, body *ast.BlockStmt) []token.Position 
 }
 
 // startupOnly: functions that run before the server serves; their errors go to the log and stop the start (startup_2024.go).
-var startupOnly = map[string]bool{"migrate": true, "loadSRDFromDB": true}
+var startupOnly = map[string]bool{"migrate": true, "migrateSteps": true, "stepsDone": true, "loadSRDFromDB": true} // migrate_ledger_2024.go: the migration and its ledger
 
 // TestNoDatabaseErrorTextInReplies: no reply carries a database or driver error's own text (HANDOFF item 27: registration answered
 // {"error":"dial tcp 127.0.0.1:5433: connect: connection refused"} with Postgres down). A database failure is answered by the
