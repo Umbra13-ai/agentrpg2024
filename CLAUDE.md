@@ -998,7 +998,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   and `guardDB` (in `withProtections`) turns any success reply over a failed database call in that request into 500
   `database_error`. **Every reply's `Server-Timing` header** (`serverTiming`, counted by `noteDBCall` in the checked driver: the request's database
   calls, their time and its whole time; Nov 29, the live page's time was its queries' round trips, which a local database doesn't show):
-  `TestServerTimingCountsTheRequestsQueries`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
+  `TestServerTimingCountsTheRequestsQueries`. **A GET request reads each thing once** (`rereadOf` / `keepRead` in the checked driver: a plain SELECT outside a
+  transaction made again with the same arguments is answered from its first answer; any other statement, a transaction or a prepared statement forgets them
+  all, `forgetReads`; never a locking read, a sequence or a random number, `keptRead`; Nov 29: the live front page's 324 queries were mostly the same reads,
+  once per weapon of each character): `TestAReadRequestReadsEachThingOnce`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
   (breaks each table, every route) and `sql_errors_check.py` (no failed statement in a normal run of the suites).
   **The connection** is opened by `openDB` (`db_guard_2024.go`): the session settings (UTC, `statement_timeout`, `lock_timeout`,
   `idle_in_transaction_session_timeout`) and the pool limits, in one place. **Inside a transaction, read and write through it**
