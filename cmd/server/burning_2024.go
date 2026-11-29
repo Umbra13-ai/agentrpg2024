@@ -38,15 +38,13 @@ func stopBurning(lobbyID, targetID int) bool {
 // clearBurning ends Burning in a campaign (F69: it used to last forever, through later fights and Long Rests). When a fight ends, all
 // of it goes: the fire goes out with an action, which nothing stops a character from taking out of combat. When a fight starts or
 // ends, the monsters' rows go: monster ids are reused from one fight to the next, so a monster's fire must not pass on.
-func clearBurning(lobbyID int, monstersOnly bool) {
-	if db == nil || lobbyID == 0 {
-		return
-	}
+func clearBurningIn(ex execer, lobbyID int, monstersOnly bool) error {
+	q := `DELETE FROM burning WHERE lobby_id = $1`
 	if monstersOnly {
-		db.Exec(`DELETE FROM burning WHERE lobby_id = $1 AND target_id < 0`, lobbyID)
-		return
+		q += ` AND target_id < 0`
 	}
-	db.Exec(`DELETE FROM burning WHERE lobby_id = $1`, lobbyID)
+	_, err := ex.Exec(q, lobbyID)
+	return err
 }
 
 // stopCharacterBurning: a rest (an hour or more) ends a character's Burning wherever it was set.

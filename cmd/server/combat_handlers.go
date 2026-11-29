@@ -424,8 +424,10 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 		return entries[i].DexScore > entries[j].DexScore
 	})
 
-	clearMonsterConditions(campaignID) // monster ids are reused from one fight to the next
-	clearPendingTurns(campaignID)      // pending turns belong to one fight (pending_turns_2024.go)
+	if err := clearMonsterConditions(campaignID); err != nil { // monster ids are reused from one fight to the next; pending turns belong to one fight
+		writeDBWriteError(w, err, "the last fight's monsters")
+		return
+	}
 	// Store combat state (the combat-state owner, combat_state_2024.go)
 	if err := startFight(campaignID, entries); err != nil {
 		w.WriteHeader(http.StatusInternalServerError)

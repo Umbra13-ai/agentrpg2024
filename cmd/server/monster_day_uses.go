@@ -330,10 +330,9 @@ func saveDayUses(lobbyID, id int, uses map[string]int) {
 }
 
 // forgetFightCreatures drops the fight-only counts (monster ids are reused by the next fight); linked creatures stay.
-func forgetFightCreatures(campaignID int) {
-	if db != nil {
-		db.Exec(`DELETE FROM monster_day_uses WHERE campaign_id = $1 AND creature_id LIKE 'fight:%'`, campaignID)
-	}
+func forgetFightCreaturesIn(ex execer, campaignID int) error {
+	_, err := ex.Exec(`DELETE FROM monster_day_uses WHERE campaign_id = $1 AND creature_id LIKE 'fight:%'`, campaignID)
+	return err
 }
 
 // creatureIDFor: the identity of a monster added to a fight: the one the GM linked it to, or a new one.

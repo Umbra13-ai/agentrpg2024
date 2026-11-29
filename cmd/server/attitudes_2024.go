@@ -5,6 +5,7 @@ package main
 // combatant by its id, for any NPC by name); the Influence action then uses the right one, and attitude shifts persist.
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"sort"
@@ -29,7 +30,12 @@ func setAttitude(ex execer, lobby, targetID int, npc, name, att string) error {
 // clearFightAttitudes: the attitudes of a fight's monsters end with the fight (a new fight gives its ids again from -1), called when
 // a fight starts and when it ends (combat_state_2024.go).
 func clearFightAttitudes(ex execer, lobby int) {
-	ex.Exec(`DELETE FROM attitudes WHERE lobby_id = $1 AND target_key LIKE 'id:-%'`, lobby)
+	clearFightAttitudesIn(ex, lobby)
+}
+
+// clearFightAttitudesIn: the same, with its result for a caller in a transaction.
+func clearFightAttitudesIn(ex execer, lobby int) (sql.Result, error) {
+	return ex.Exec(`DELETE FROM attitudes WHERE lobby_id = $1 AND target_key LIKE 'id:-%'`, lobby)
 }
 
 // fightAttitudes: the attitude the GM recorded for each creature of the fight, by its combat id.

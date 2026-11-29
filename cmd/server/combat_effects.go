@@ -142,10 +142,9 @@ func expireCombatEffectsAtTurnEnd(lobbyID, id int) {
 	db.Exec(`UPDATE combat_effects SET ends = 'target_end' WHERE lobby_id = $1 AND target_id = $2 AND ends = 'target_end_next'`, lobbyID, id)
 }
 
-func clearCombatEffects(lobbyID int) {
-	if db != nil {
-		db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1`, lobbyID)
-	}
+func clearCombatEffectsIn(ex execer, lobbyID int) error {
+	_, err := ex.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1`, lobbyID)
+	return err
 }
 
 // combatEffectNames are the effect names everyone can see on a creature.

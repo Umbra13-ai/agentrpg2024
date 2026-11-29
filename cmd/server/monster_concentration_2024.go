@@ -540,3 +540,9 @@ func monsterConcentrationEnds(lobby, id int, name, how string) bool {
 	endMonsterConcentration(lobby, id, name, how+": Concentration ends with no saving throw")
 	return true
 }
+
+// clearMonsterConcentrationIn: a fight's monsters stop concentrating with it (monster ids are not kept between fights), in the caller's transaction.
+func clearMonsterConcentrationIn(ex execer, lobby int) error {
+	_, err := ex.Exec(`DELETE FROM monster_concentration WHERE lobby_id = $1`, lobby)
+	return err
+}

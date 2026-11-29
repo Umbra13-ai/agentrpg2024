@@ -73,7 +73,7 @@ func TestPostgresMonsterSpellCharacterType(t *testing.T) {
 	if r, c, _, n, _ := cast("Human", "Animal Friendship", char); c != 0 || n != 0 || !strings.Contains(r, "isn't a Beast") {
 		t.Errorf("Polymorph does not grant the Beast type: conditions %d notices %d reply %s", c, n, r)
 	}
-	clearSpellEffects(camp)
+	clearSpellEffectsIn(db, camp)
 	addSpellEffect(camp, char, char, "Polymorph", "polymorph", "garbled", 600, "", 0)
 	if r, c, _, n, _ := cast("Human", "Hold Person", char); c == 0 || n != 0 || !strings.Contains(r, "saving throw") {
 		t.Errorf("unreadable beast form does not obscure the known species type: %d %d %s", c, n, r)
@@ -81,7 +81,7 @@ func TestPostgresMonsterSpellCharacterType(t *testing.T) {
 	if r, c, _, n, _ := cast("Unsupported species", "Hold Person", char); c != 0 || n == 0 || !strings.Contains(r, "did not roll") {
 		t.Errorf("unknown original type in Polymorph must remain unknown: %d %d %s", c, n, r)
 	}
-	clearSpellEffects(camp)
+	clearSpellEffectsIn(db, camp)
 	pgExec(t, `UPDATE characters SET concentrating_on=NULL WHERE id=$1`, char)
 	if _, c, _, _, _ := cast("Human", "Hold Person", char); c == 0 {
 		t.Error("control after the form ends: Human is held again")

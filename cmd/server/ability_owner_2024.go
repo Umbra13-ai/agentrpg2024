@@ -288,3 +288,10 @@ func monsterAbilityShift(lobby, id int, ability string) int {
 	}
 	return game.Modifier(creatureAbilityScore(lobby, id, short)) - game.Modifier(asInt(sb[short]))
 }
+
+// endMonsterAbilityReductionsIn: a fight's end ends its monsters' reductions (a monster's id is one of its fight: the next fight's -1 is
+// another creature; fix plan D11), in the caller's transaction.
+func endMonsterAbilityReductionsIn(ex execer, lobby int) error {
+	_, err := ex.Exec(`UPDATE ability_reductions SET ended_at = NOW() WHERE lobby_id = $1 AND creature_id < 0 AND ended_at IS NULL`, lobby)
+	return err
+}

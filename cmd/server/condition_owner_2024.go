@@ -778,13 +778,14 @@ const goneSourceID = -1000000000
 
 // clearMonsterConditionRecords drops the records of a campaign's monsters (negative ids) when a fight starts or ends: their ids
 // are the fight's. Monsters have no list, so one statement is the whole change.
-func clearMonsterConditionRecords(lobbyID int) {
-	if db != nil {
-		db.Exec(`DELETE FROM condition_records WHERE lobby_id = $1 AND target_id < 0`, lobbyID)
-		// a character's condition caused by one of those monsters keeps its text but loses the id: the next fight reuses the numbers, and a
-		// new monster must not inherit the old one's conditions (the GM is told the source is gone, conditionSourceFighting)
-		db.Exec(`UPDATE condition_records SET source_id = $2 WHERE lobby_id = $1 AND target_id > 0 AND source_id < 0 AND source_id <> $2`, lobbyID, goneSourceID)
+func clearMonsterConditionRecordsIn(ex execer, lobbyID int) error {
+	if _, err := ex.Exec(`DELETE FROM condition_records WHERE lobby_id = $1 AND target_id < 0`, lobbyID); err != nil {
+		return err
 	}
+	// a character's condition caused by one of those monsters keeps its text but loses the id: the next fight reuses the numbers, and a
+	// new monster must not inherit the old one's conditions (the GM is told the source is gone, conditionSourceFighting)
+	_, err := ex.Exec(`UPDATE condition_records SET source_id = $2 WHERE lobby_id = $1 AND target_id > 0 AND source_id < 0 AND source_id <> $2`, lobbyID, goneSourceID)
+	return err
 }
 
 // countDownCondition takes one round off a record's duration at the end of the creature's turn; at the last round the condition

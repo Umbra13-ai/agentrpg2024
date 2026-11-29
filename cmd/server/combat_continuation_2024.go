@@ -121,12 +121,9 @@ func readyCombatWorkIn(tx *sql.Tx, lobby int, id string) error {
 	_, err := tx.Exec(`UPDATE combat_paused_work SET status='ready' WHERE id=$1 AND lobby_id=$2 AND status='waiting'`, id, lobby)
 	return err
 }
-func cancelCombatWork(lobby int) {
-	if db != nil {
-		if _, err := db.Exec(`UPDATE combat_paused_work SET status='cancelled' WHERE lobby_id=$1 AND status IN ('capturing','waiting','ready','running')`, lobby); err != nil {
-			concentrationFailure(lobby, "Saved combat work", err)
-		}
-	}
+func cancelCombatWorkIn(ex execer, lobby int) error {
+	_, err := ex.Exec(`UPDATE combat_paused_work SET status='cancelled' WHERE lobby_id=$1 AND status IN ('capturing','waiting','ready','running')`, lobby)
+	return err
 }
 func hasPausedCombatWork(lobby int) (bool, error) {
 	var yes bool

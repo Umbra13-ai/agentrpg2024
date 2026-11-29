@@ -164,13 +164,19 @@ const actionFightOver = "combat_end"
 // A finished encounter must not continue to present a stale current turn or
 // turn order to clients; that stale data can otherwise drive timeout loops.
 func clearCombatInitiative(campaignID int) error {
-	clearMonsterConditions(campaignID)
-	clearPendingTurns(campaignID)               // the fight is over: so are its pending turns
-	clearBurning(campaignID, false)             // F69: the fight is over, so are its fires
-	endUntilNextTurnIn(campaignID)              // Dodge, Reckless Attack and readied actions end with the fight (dodge_2024.go)
-	resolveGMItemsEnding(campaignID, "", 0, "") // the GM's open items that last only through the fight
-	clearFightAttitudes(db, campaignID)         // a combatant's attitude ends with its fight (attitudes_2024.go)
-	_, err := db.Exec(`
+	// one transaction under the fight's row lock (fix plan D11): the fight is reset and everything its monsters' ids carry is cleared together,
+	// so no request sees the next fight's -1 with the last fight's drain, conditions or Concentration
+	err := inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`SELECT lobby_id FROM combat_state WHERE lobby_id = $1 FOR UPDATE`, campaignID); err != nil {
+			return err
+		}
+		if err := clearFightMonstersIn(tx, campaignID); err != nil { // its pending turns and attitudes too (condition_records.go)
+			return err
+		}
+		if err := clearBurningIn(tx, campaignID, false); err != nil { // F69: the fight is over, so are its fires
+			return err
+		}
+		_, err := tx.Exec(`
 		UPDATE combat_state
 		SET active = false,
 			battle_map = NULL,
@@ -182,8 +188,13 @@ func clearCombatInitiative(campaignID int) error {
 			turn_claim = ''
 		WHERE lobby_id = $1
 	`, campaignID)
+		return err
+	})
 	if err == nil {
-		scheduleFightEnds(campaignID) // the turn schedule's next round is a noncombat one (check_in_2024.go)
+		clearFightMemory(campaignID)
+		endUntilNextTurnIn(campaignID)              // Dodge, Reckless Attack and readied actions end with the fight (dodge_2024.go)
+		resolveGMItemsEnding(campaignID, "", 0, "") // the GM's open items that last only through the fight
+		scheduleFightEnds(campaignID)               // the turn schedule's next round is a noncombat one (check_in_2024.go)
 		// every reader of the log is told the fight is over, even before the GM narrates it (I-CALLA-18; my-turn's fight_over)
 		writeAction(db, campaignID, 0, actionFightOver, "The fight is over. The GM narrates what follows.", "")
 	}

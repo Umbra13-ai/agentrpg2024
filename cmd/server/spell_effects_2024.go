@@ -146,11 +146,10 @@ func storeEffectImmunity(lobby, target, source int, entry string, rounds int) er
 	return tx.Commit()
 }
 
-func clearSpellEffects(lobbyID int) {
-	if db != nil {
-		// the monsters are gone and turn-bound effects are over; a character's spell keeps its remaining time (6 seconds a round)
-		db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND (target_id < 0 OR caster_id < 0 OR kind IN ('commanded','lethargic'))`, lobbyID)
-	}
+func clearSpellEffectsIn(ex execer, lobbyID int) error {
+	// the monsters are gone and turn-bound effects are over; a character's spell keeps its remaining time (6 seconds a round)
+	_, err := ex.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND (target_id < 0 OR caster_id < 0 OR kind IN ('commanded','lethargic'))`, lobbyID)
+	return err
 }
 
 // concentrationHolds: the caster still concentrates on the spell (monsters' spells are kept until the GM or the duration ends them).

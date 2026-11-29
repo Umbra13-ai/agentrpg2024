@@ -166,7 +166,7 @@ func TestPostgresFailureOrSuccessRiders(t *testing.T) {
 	// names anyone, so the next fight's monster with the same number neither ends it nor is taken for its source
 	removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
 	addCondition(camp, char, condAdd{Condition: "frightened", Source: "Old Monster (Stare)", SourceID: casterID, Notes: "until_start_of_next_turn"})
-	clearMonsterConditionRecords(camp)
+	clearMonsterConditionRecordsIn(db, camp)
 	recs, _ := readConditionRecords(db, camp, char)
 	if len(recs) != 1 || recs[0].SourceID != goneSourceID {
 		t.Fatalf("a condition caused by an earlier fight's monster keeps its id: %+v", recs)

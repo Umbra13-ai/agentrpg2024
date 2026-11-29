@@ -145,11 +145,9 @@ func closePendingTurns(lobbyID, charID, round int, how string) {
 }
 
 // clearPendingTurns: a fight starts or ends: its pending turns go.
-func clearPendingTurns(lobbyID int) {
-	if db == nil {
-		return
-	}
-	db.Exec(`DELETE FROM pending_turns WHERE lobby_id = $1`, lobbyID)
+func clearPendingTurnsIn(ex execer, lobbyID int) error {
+	_, err := ex.Exec(`DELETE FROM pending_turns WHERE lobby_id = $1`, lobbyID)
+	return err
 }
 
 // ---------------------------------------------------------------- checking a turn

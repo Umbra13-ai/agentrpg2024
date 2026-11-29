@@ -461,6 +461,9 @@ var schemaSteps = []schemaStep{
 	{"admin_logs_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS request_errors_at_brin ON request_errors USING brin (at)`},
 	{"admin_logs_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS sign_in_failures_at_brin ON sign_in_failures USING brin (at)`},
 	{"auth_and_logging.go", `ALTER TABLE api_logs ADD COLUMN IF NOT EXISTS response_bytes INTEGER`},
+	// D11, once: a monster's reduction left open after its fight ended (before the fight's end closed them) ends now
+	{"ability_owner_2024.go", `UPDATE ability_reductions r SET ended_at = NOW() WHERE r.creature_id < 0 AND r.ended_at IS NULL
+		AND NOT EXISTS (SELECT 1 FROM combat_state cs WHERE cs.lobby_id = r.lobby_id AND cs.active)`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;

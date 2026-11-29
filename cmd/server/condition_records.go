@@ -739,15 +739,41 @@ func handleCharacterConditions(w http.ResponseWriter, r *http.Request, charID in
 }
 
 // clearMonsterConditions drops the condition records of monsters (negative ids) when a fight starts or ends.
-func clearMonsterConditions(campaignID int) {
-	clearVexMarks(campaignID)
-	clearCombatEffects(campaignID)
-	clearSpellEffects(campaignID)
-	clearMonsterStates(campaignID) // Legendary Action and Resistance uses, lair, auras (monster_features_2024.go)
-	clearBurning(campaignID, true) // F69: a monster's fire doesn't pass to the monster with its id in the next fight
-	clearMonsterConditionRecords(campaignID)
-	if db != nil {
-		cancelCombatWork(campaignID)
-		db.Exec(`DELETE FROM monster_concentration WHERE lobby_id = $1`, campaignID) // monster ids are not kept between fights (monster_concentration_2024.go)
+func clearMonsterConditions(campaignID int) error {
+	if db == nil {
+		return nil
 	}
+	err := inTx(func(tx *sql.Tx) error { return clearFightMonstersIn(tx, campaignID) })
+	clearFightMemory(campaignID)
+	return err
+}
+
+// clearFightMonstersIn: what a fight's monsters leave behind, cleared in the caller's transaction (fix plan D11: a monster's id is one of
+// its fight, and the next fight numbers its monsters from -1 again, so nothing keyed by that id may outlive the fight). Each owner clears
+// its own rows; the pending turns of the fight go too. The fight's start and its end (clearCombatInitiative, under the fight's row lock)
+// run it.
+func clearFightMonstersIn(tx *sql.Tx, campaignID int) error {
+	for _, clear := range []func() error{
+		func() error { return clearCombatEffectsIn(tx, campaignID) },
+		func() error { return clearSpellEffectsIn(tx, campaignID) },
+		func() error { return clearMonsterStatesIn(tx, campaignID) }, // Legendary Action and Resistance uses, lair, auras (monster_features_2024.go)
+		func() error { return clearBurningIn(tx, campaignID, true) }, // F69: a monster's fire doesn't pass to the monster with its id in the next fight
+		func() error { return clearMonsterConditionRecordsIn(tx, campaignID) },
+		func() error { return endMonsterAbilityReductionsIn(tx, campaignID) }, // D11: a drain on monster -1 doesn't land on the next fight's -1
+		func() error { return cancelCombatWorkIn(tx, campaignID) },
+		func() error { return clearMonsterConcentrationIn(tx, campaignID) },
+		func() error { return clearPendingTurnsIn(tx, campaignID) }, // pending turns belong to one fight (pending_turns_2024.go)
+		func() error { _, err := clearFightAttitudesIn(tx, campaignID); return err },
+	} {
+		if err := clear(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// clearFightMemory: what the process keeps of a fight's monsters, cleared once its rows are (Vex marks, the last hits).
+func clearFightMemory(campaignID int) {
+	clearVexMarks(campaignID)
+	clearMonsterReactionState(campaignID) // Reaction uses per day and the last hits (monster_reactions_2024.go)
 }

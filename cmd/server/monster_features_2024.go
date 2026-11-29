@@ -177,12 +177,11 @@ func nonNil(l []string) []string {
 }
 
 // clearMonsterStates forgets the monster features of a fight (ids are reused by the next fight).
-func clearMonsterStates(lobbyID int) {
-	if db != nil {
-		db.Exec(`DELETE FROM combat_monster_state WHERE lobby_id = $1`, lobbyID)
-		forgetFightCreatures(lobbyID) // the day counts of linked creatures stay (monster_day_uses.go)
+func clearMonsterStatesIn(ex execer, lobbyID int) error {
+	if _, err := ex.Exec(`DELETE FROM combat_monster_state WHERE lobby_id = $1`, lobbyID); err != nil {
+		return err
 	}
-	clearMonsterReactionState(lobbyID) // Reaction uses per day and the last hits (monster_reactions_2024.go)
+	return forgetFightCreaturesIn(ex, lobbyID) // the day counts of linked creatures stay (monster_day_uses.go)
 }
 
 // monsterCombatant finds a monster in the fight: its entry, stat block key and data.
