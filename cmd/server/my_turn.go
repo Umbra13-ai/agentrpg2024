@@ -25,7 +25,7 @@ func buildActionEconomy(charID int, class string, level int, actionUsed, bonusAc
 	totalAttacks := attacksPerAction(charID, class, level)
 	actionLeft, attacksLeft := use.attackView(totalAttacks)
 	result := map[string]interface{}{
-		"action":                  actionLeft,
+		"action":                  actionLeft, // Can still take an action, or attack in the Attack action under way
 		"action_status":           actionStatus,
 		"bonus_action":            !bonusActionUsed,
 		"bonus_action_status":     bonusActionStatus,

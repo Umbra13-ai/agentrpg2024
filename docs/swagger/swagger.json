@@ -46910,7 +46910,7 @@
             "action_economy": {
              "properties": {
               "action": {
-               "description": "Can still attack",
+               "description": "Can still take an action, or attack in the Attack action under way",
                "type": "boolean"
               },
               "action_status": {
