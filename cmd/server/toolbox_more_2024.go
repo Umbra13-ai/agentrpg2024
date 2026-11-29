@@ -321,7 +321,15 @@ func handleGMCurse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Remove && req.CurseID != 0 {
-		db.Exec(`DELETE FROM curses WHERE id = $1 AND lobby_id = $2`, req.CurseID, lobby)
+		res, err := db.Exec(`DELETE FROM curses cu WHERE cu.id = $1 AND `+curseInCampaign(2), req.CurseID, lobby)
+		if err != nil {
+			writeDBWriteError(w, err, "the curse")
+			return
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "curse_not_found", "message": "No curse with that id is on a creature of this campaign (GET /api/gm/curse lists them)."})
+			return
+		}
 		writeJSONStatus(w, 200, map[string]interface{}{"success": true, "result": "The curse is lifted."})
 		return
 	}
@@ -330,15 +338,37 @@ func handleGMCurse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id int
-	db.QueryRow(`INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1,$2,$3,$4) RETURNING id`, lobby, req.TargetID, req.Description, req.Source).Scan(&id)
+	if err := db.QueryRow(`INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1,$2,$3,$4) RETURNING id`, curseKey(lobby, req.TargetID), req.TargetID, req.Description, req.Source).Scan(&id); err != nil {
+		writeDBWriteError(w, err, "the curse")
+		return
+	}
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "curse_id": id, "result": fmt.Sprintf("%s is cursed: %s", creatureName(lobby, req.TargetID), req.Description)})
 }
 
+// A curse in the curses table follows its creature (fix plan phase 4, step 38: D12): a character's is the character's wherever it plays (kept
+// under campaign 0, read by its id), so one put on outside a campaign, or before the character changed campaign, is still found and ended
+// there; a monster's or a companion's id is one of its campaign (a monster's of its fight), so it stays under the campaign.
+
+// curseKey: the campaign a new curse on the creature is kept under (0 for a character).
+func curseKey(lobby, target int) int {
+	if target > 0 && !isCompanionCombatID(target) {
+		return 0
+	}
+	return lobby
+}
+
+// curseInCampaign: the SQL test that a curse row (alias cu) is on a creature of the campaign named by placeholder $n: a character in it,
+// or a monster or companion kept under it.
+func curseInCampaign(n int) string {
+	return fmt.Sprintf(`((cu.target_id > 0 AND cu.target_id < %d AND cu.target_id IN (SELECT id FROM characters WHERE lobby_id = $%d))
+		OR ((cu.target_id < 0 OR cu.target_id >= %d) AND cu.lobby_id = $%d))`, companionIDBase, n, companionIDBase, n)
+}
+
 func cursesOf(lobbyID, targetID int) []map[string]interface{} {
-	q := `SELECT id, target_id, description, COALESCE(source,'') FROM curses WHERE lobby_id = $1`
+	q := `SELECT cu.id, cu.target_id, cu.description, COALESCE(cu.source,'') FROM curses cu WHERE ` + curseInCampaign(1)
 	args := []interface{}{lobbyID}
 	if targetID != 0 {
-		q += ` AND target_id = $2`
+		q += ` AND cu.target_id = $2`
 		args = append(args, targetID)
 	}
 	var out []map[string]interface{}
@@ -365,7 +395,7 @@ func endCursesBySpell(lobbyID int, spellSlug string, targets []int) string {
 	var out []string
 	for _, t := range targets {
 		n := 0
-		if res, err := db.Exec(`DELETE FROM curses WHERE lobby_id = $1 AND target_id = $2`, lobbyID, t); err == nil {
+		if res, err := db.Exec(`DELETE FROM curses cu WHERE cu.target_id = $2 AND `+curseInCampaign(1), lobbyID, t); err == nil {
 			if k, _ := res.RowsAffected(); k > 0 {
 				n += int(k)
 			}
@@ -410,4 +440,10 @@ func handleGMStartingLevel(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "hp_gained": st.HP, "asi_points": st.ASI, "gold_added": st.Gold, "suggested_magic_items": st.Items,
 		"note": st.Note, "result": fmt.Sprintf("%s Starting money: +%d GP. Suggested magic items: %s (POST /api/gm/give-item).", st.Note, st.Gold, st.Items)})
+}
+
+// clearMonsterCursesIn: a fight's monsters' curses end with it (a monster's id is one of its fight), in the caller's transaction.
+func clearMonsterCursesIn(ex execer, lobby int) error {
+	_, err := ex.Exec(`DELETE FROM curses WHERE lobby_id = $1 AND target_id < 0`, lobby)
+	return err
 }

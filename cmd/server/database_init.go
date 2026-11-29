@@ -464,6 +464,8 @@ var schemaSteps = []schemaStep{
 	// D11, once: a monster's reduction left open after its fight ended (before the fight's end closed them) ends now
 	{"ability_owner_2024.go", `UPDATE ability_reductions r SET ended_at = NOW() WHERE r.creature_id < 0 AND r.ended_at IS NULL
 		AND NOT EXISTS (SELECT 1 FROM combat_state cs WHERE cs.lobby_id = r.lobby_id AND cs.active)`},
+	// D12, once: a character's curse is the character's wherever it plays (curseKey): kept under campaign 0
+	{"toolbox_more_2024.go", `UPDATE curses SET lobby_id = 0 WHERE target_id > 0 AND target_id < 1000000000 AND lobby_id <> 0`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;

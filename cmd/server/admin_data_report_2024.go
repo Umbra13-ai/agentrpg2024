@@ -52,9 +52,9 @@ var dataReportChecks = []struct{ check, why, query string }{
 		`SELECT r.id, r.lobby_id, r.creature_id, r.ability, r.amount FROM ability_reductions r
 			LEFT JOIN combat_state cs ON cs.lobby_id = r.lobby_id AND cs.active
 			WHERE r.creature_id < 0 AND r.ended_at IS NULL AND cs.lobby_id IS NULL ORDER BY r.id DESC`},
-	{"curses_keyed_to_another_campaign", "D12: a curse kept under a campaign its character is no longer in, which Remove Curse there doesn't end",
+	{"curses_keyed_to_another_campaign", "D12: a character's curse kept under a campaign (it follows the character, kept under 0); one under a campaign the character has left was invisible there",
 		`SELECT cu.id, cu.lobby_id, cu.target_id, c.lobby_id AS character_campaign FROM curses cu JOIN characters c ON c.id = cu.target_id
-			WHERE cu.target_id > 0 AND cu.lobby_id IS DISTINCT FROM c.lobby_id ORDER BY cu.id DESC`},
+			WHERE cu.target_id > 0 AND cu.target_id < 1000000000 AND cu.lobby_id <> 0 ORDER BY cu.id DESC`},
 	{"invalid_indexes", "an index Postgres marked invalid (a concurrent build that failed): it serves no query and is built again",
 		`SELECT c.relname AS index, t.relname AS on_table FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_class t ON t.oid = i.indrelid
 			WHERE NOT i.indisvalid ORDER BY 1`},

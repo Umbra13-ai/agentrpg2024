@@ -18,11 +18,10 @@ func attuneCurse(charID int, item string) string {
 	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(item)), "shield of missile attraction") {
 		return ""
 	}
-	lobby := lobbyOfChar(charID)
-	var n int
-	db.QueryRow(`SELECT COUNT(*) FROM curses WHERE lobby_id = $1 AND target_id = $2 AND source = $3`, lobby, charID, missileAttractionSource).Scan(&n)
+	var n int // the character's curse, wherever it was put on (toolbox_more_2024.go: a curse follows its creature)
+	db.QueryRow(`SELECT COUNT(*) FROM curses WHERE target_id = $1 AND source = $2`, charID, missileAttractionSource).Scan(&n)
 	if n == 0 {
-		db.Exec(`INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1,$2,$3,$4)`, lobby, charID,
+		db.Exec(`INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1,$2,$3,$4)`, curseKey(0, charID), charID,
 			"Whenever an attack with a Ranged weapon targets a creature within 10 feet of you, you become the target instead. Removing the Shield doesn't end it; Remove Curse does.",
 			missileAttractionSource)
 	}
@@ -48,7 +47,7 @@ func missileShieldResists(charID int) bool {
 // weapon attack. It returns that character and a note, or 0.
 func missileAttractionRedirect(lobbyID, targetID int) (int, string) {
 	rows, err := db.Query(`SELECT DISTINCT cu.target_id FROM curses cu JOIN characters c ON c.id = cu.target_id
-		WHERE cu.lobby_id = $1 AND cu.source = $2 AND cu.target_id > 0 AND cu.target_id <> $3 AND c.hp > 0 AND NOT COALESCE(c.is_dead,false)
+		WHERE c.lobby_id = $1 AND cu.source = $2 AND cu.target_id > 0 AND cu.target_id <> $3 AND c.hp > 0 AND NOT COALESCE(c.is_dead,false)
 		ORDER BY cu.target_id`, lobbyID, missileAttractionSource, targetID)
 	if err != nil {
 		return 0, ""

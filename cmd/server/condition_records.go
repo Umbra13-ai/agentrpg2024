@@ -760,6 +760,7 @@ func clearFightMonstersIn(tx *sql.Tx, campaignID int) error {
 		func() error { return clearBurningIn(tx, campaignID, true) }, // F69: a monster's fire doesn't pass to the monster with its id in the next fight
 		func() error { return clearMonsterConditionRecordsIn(tx, campaignID) },
 		func() error { return endMonsterAbilityReductionsIn(tx, campaignID) }, // D11: a drain on monster -1 doesn't land on the next fight's -1
+		func() error { return clearMonsterCursesIn(tx, campaignID) },          // D12: a curse on a fight's monster ends with it
 		func() error { return cancelCombatWorkIn(tx, campaignID) },
 		func() error { return clearMonsterConcentrationIn(tx, campaignID) },
 		func() error { return clearPendingTurnsIn(tx, campaignID) }, // pending turns belong to one fight (pending_turns_2024.go)
