@@ -55,6 +55,9 @@ func evasionByWords(lobbyID, id int, ability string) bool {
 		if !evasionInWords(t.Text) {
 			continue
 		}
+		if conds, _ := traitExceptions(t.Text); exceptedNow(conds, creatureConditions(lobbyID, id)) { // "It can't use this trait if it has the Incapacitated condition"
+			continue
+		}
 		named := false
 		for _, a := range []string{"Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"} {
 			if strings.Contains(t.Text, a+" saving throw") {

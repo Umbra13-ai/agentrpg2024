@@ -16,11 +16,12 @@ import (
 )
 
 type monsterTraitRule struct {
-	Name  string         // the trait's name in the stat block, without its parenthesis ("Legendary Resistance"); "" for a rule by wording
-	Match *regexp.Regexp // the wording that marks the trait when its name varies (auras, Regeneration)
-	Does  string         // what the server does, as the GM reads it
-	Where string         // the rule's owner in the code
-	Aura  bool           // it acts on its own timing around the monster: the GM's monster-features view lists it under
+	Name  string            // the trait's name in the stat block, without its parenthesis ("Legendary Resistance"); "" for a rule by wording
+	Match *regexp.Regexp    // the wording that marks the trait when its name varies (auras, Regeneration)
+	Reads func(string) bool // the reader that applies the trait from its words, whatever its name (a blur, Evasion in its own words)
+	Does  string            // what the server does, as the GM reads it
+	Where string            // the rule's owner in the code
+	Aura  bool              // it acts on its own timing around the monster: the GM's monster-features view lists it under
 	// automatic_traits, and gm/monster-features {"auras": false} switches it off (Regeneration aside)
 	GM bool // the trait is the GM's by design (communication, a sense the server keeps no state for): Does says why
 }
@@ -69,6 +70,11 @@ var monsterTraitRules = []monsterTraitRule{
 	{Match: regexp.MustCompile(`(?i)\btelepath`), Does: "telepathic communication or a mind link: the GM plays it (the server keeps no messages between creatures)", Where: "the GM", GM: true},
 	{Match: regexp.MustCompile(`(?i)\bcan pinpoint the location of\b`), Does: "a sense that finds things (ferrous metal, a scent): the GM tells what it finds", Where: "the GM", GM: true},
 	{Match: regexp.MustCompile(`(?i)\bcan communicate with\b|\bcan speak with\b`), Does: "speaking with creatures: the GM plays it", Where: "the GM", GM: true},
+	// by meaning, whatever the trait is named (a GM's monster names them freely): the stat block's verdict reads the reader that applies it
+	{Reads: isBlurTrait, Does: "attack rolls against it have Disadvantage, except while it has a condition its words name (or its Speed is 0, when they say so)",
+		Where: "attackedWithDisadvantage, traitExceptions (monster_condition_traits_2024.go): a row of attackSources"},
+	{Reads: evasionInWords, Does: "a saving throw against an effect that halves damage on a success (the one its words name, any when they name none): a success takes none, a failure half, except while it has a condition its words name",
+		Where: "evasionByWords, traitExceptions (evasion_2024.go): every saving throw's damage to it"},
 }
 
 // traitName: a trait's name without its parenthesis ("Legendary Resistance (3/Day, or 4/Day in Lair)" -> "Legendary Resistance").
@@ -82,7 +88,7 @@ func traitName(n string) string {
 // traitRuleFor: the rule that applies a stat block trait, if the server applies it.
 func traitRuleFor(t srdMonsterEntry) (monsterTraitRule, bool) {
 	for _, r := range monsterTraitRules {
-		if (r.Name != "" && r.Name == traitName(t.Name)) || (r.Match != nil && r.Match.MatchString(t.Text)) {
+		if (r.Name != "" && r.Name == traitName(t.Name)) || (r.Match != nil && r.Match.MatchString(t.Text)) || (r.Reads != nil && r.Reads(t.Text)) {
 			return r, true
 		}
 	}

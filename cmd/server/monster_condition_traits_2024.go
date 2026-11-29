@@ -39,18 +39,13 @@ func attackedWithDisadvantage(lobbyID, targetID int, targetConds []string) strin
 				excepted = append(excepted, "incapacitated")
 			}
 			atSpeedZero, _ = m["unless_speed_zero"].(bool)
-		} else if !blurredHaveRe.MatchString(strings.TrimSpace(t.Text)) && !blurredFormRe.MatchString(strings.TrimSpace(t.Text)) {
+		} else if !isBlurTrait(t.Text) {
 			continue
 		}
-		words, zero := blurExceptions(t.Text) // the trait's own words, whatever an attached mechanic says (I-ALDENQA-5, -45)
+		words, zero := traitExceptions(t.Text) // the trait's own words, whatever an attached mechanic says (I-ALDENQA-5, -45)
 		excepted, atSpeedZero = append(excepted, words...), atSpeedZero || zero
-		for _, ex := range excepted {
-			for _, c := range targetConds {
-				base, _ := splitConditionEntry(c)
-				if base == ex || (ex == "incapacitated" && game.IsIncapacitatingCondition(base)) { // Incapacitated: every condition that includes it
-					return ""
-				}
-			}
+		if exceptedNow(excepted, targetConds) {
+			return ""
 		}
 		if atSpeedZero && creatureSpeedZero(lobbyID, targetID, targetConds) { // the speed owner's answer (speed_owner_2024.go)
 			return ""
@@ -60,22 +55,59 @@ func attackedWithDisadvantage(lobbyID, targetID int, targetConds []string) strin
 	return ""
 }
 
-// blurExceptions: what a blur trait's own words except, read after its "unless" in any letter case: every rules condition it names
-// ("unless the quickling has the Incapacitated condition", "unless the quickling is incapacitated or restrained": I-ALDENQA-45) and
-// a Speed of 0 ("or its speed is 0").
-func blurExceptions(text string) (conds []string, speedZero bool) {
-	low := strings.ToLower(text)
-	i := strings.Index(low, "unless")
-	if i < 0 {
-		return nil, false
+// isBlurTrait: a trait that gives attack rolls against its creature Disadvantage, in the SRD's words or the 2024 ones (the reader
+// attackedWithDisadvantage applies; the stat block's verdict reads it through monsterTraitRules).
+func isBlurTrait(text string) bool {
+	first := strings.TrimSpace(entrySentencesFirst(text))
+	return blurredHaveRe.MatchString(first) || blurredFormRe.MatchString(first)
+}
+
+// entrySentencesFirst: a text's first sentence.
+func entrySentencesFirst(text string) string {
+	if s := entrySentences(text); len(s) > 0 {
+		return s[0]
 	}
-	clause := low[i:]
-	for _, w := range strings.FieldsFunc(clause, func(r rune) bool { return !unicode.IsLetter(r) }) {
-		if ruleConditions[w] {
-			conds = append(conds, w)
+	return text
+}
+
+// traitExceptions: when a trait's own words stop it, read in any letter case: every rules condition named in a clause that excepts
+// ("unless the quickling is incapacitated or restrained", "unless it has the Incapacitated condition", "This trait is suppressed while
+// the displacer beast has the Incapacitated condition", "It can't use this trait if it has the Incapacitated condition": I-ALDENQA-5,
+// -6, -45) and a Speed of 0 ("or its speed is 0"). The blur and the Evasion owners read it.
+func traitExceptions(text string) (conds []string, speedZero bool) {
+	low := strings.ToLower(text)
+	for _, s := range entrySentences(low) {
+		at := -1
+		for _, marker := range []string{"unless", "suppressed", "can't use this trait", "can’t use this trait", "cannot use this trait"} {
+			if k := strings.Index(s, marker); k >= 0 && (at < 0 || k < at) {
+				at = k
+			}
+		}
+		if at < 0 {
+			continue
+		}
+		clause := s[at:]
+		for _, w := range strings.FieldsFunc(clause, func(r rune) bool { return !unicode.IsLetter(r) }) {
+			if ruleConditions[w] && !containsStr(conds, w) {
+				conds = append(conds, w)
+			}
+		}
+		speedZero = speedZero || speedZeroExceptRe.MatchString(clause)
+	}
+	return conds, speedZero
+}
+
+// exceptedNow: the creature has a condition the trait's words except it for (Incapacitated: every condition that includes it).
+func exceptedNow(excepted, targetConds []string) bool {
+	for _, ex := range excepted {
+		for _, c := range targetConds {
+			base, _ := splitConditionEntry(c)
+			if base == ex || (ex == "incapacitated" && game.IsIncapacitatingCondition(base)) {
+				return true
+			}
 		}
 	}
-	return conds, speedZeroExceptRe.MatchString(clause)
+	return false
 }
 
 // creatureMetaOf: the stat block of a monster of the fight or of an active companion (nil for a character).

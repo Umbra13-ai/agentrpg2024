@@ -238,4 +238,31 @@ func TestPostgresBlurAndEvasionInTheirWords(t *testing.T) {
 			t.Errorf("the older wording, %q: %q, want %q", k.cond, got, k.want)
 		}
 	}
+	// I-ALDENQA-6: a blur and an Evasion whose exception is a sentence of its own ("This trait is suppressed while ...", "It can't use
+	// this trait if ...")
+	shade := inventedMonster("Test Shade", "Monstrosity", []srdMonsterEntry{
+		{Name: "Shimmer", Text: "Attack rolls against the test shade have Disadvantage, since it seems to stand beside itself. This trait is suppressed while the test shade has the Incapacitated condition."},
+		{Name: "Sidestep", Text: "If the test shade is subjected to an effect that allows it to make a saving throw to take only half damage, it instead takes no damage if it succeeds on the save and half damage if it fails. It can't use this trait if it has the Incapacitated condition."}}, nil)
+	c, j = pgCall(t, "POST", "/api/gm/compendium/monsters", gm, map[string]interface{}{"source_note": "invented shade fixture", "monsters": []srdMonster2024{shade}})
+	if c != 201 {
+		t.Fatalf("import: %d %v", c, j)
+	}
+	shadeKey := fmt.Sprint(j["monsters"].([]interface{})[0].(map[string]interface{})["monster_key"])
+	t.Cleanup(func() { db.Exec(`DELETE FROM custom_monsters WHERE key = $1`, shadeKey) })
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Test Shade", "monster_key": shadeKey, "initiative": 1}}})
+	sh := monsterIDsByKeyOrName(camp, "Test Shade")[0]
+	if got := attackedWithDisadvantage(camp, sh, creatureConditions(camp, sh)); got != "Shimmer" || !creatureEvasion(camp, sh, "dex") {
+		t.Errorf("free: blur %q, evasion %v", got, creatureEvasion(camp, sh, "dex"))
+	}
+	applyCondition(camp, sh, "stunned", "test", 10, "", 0)
+	if got := attackedWithDisadvantage(camp, sh, creatureConditions(camp, sh)); got != "" || creatureEvasion(camp, sh, "dex") {
+		t.Errorf("Stunned: blur %q, evasion %v; both are suppressed", got, creatureEvasion(camp, sh, "dex"))
+	}
+	for _, e := range append(shade.Traits, older.Traits...) { // the stat block says what the server applies (verdict and play agree)
+		for _, v := range entryVerdicts("trait", e) {
+			if v.Status != "applied" {
+				t.Errorf("%s: %q is %s (%s), want applied", e.Name, v.Sentence, v.Status, v.Rule)
+			}
+		}
+	}
 }

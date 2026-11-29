@@ -59,6 +59,12 @@ type patternWitness struct {
 	Invented, Test           string // or: an invented sentence the pattern reads, used by that test (it must be in a _test.go file)
 }
 
+// traitReaderWitnesses: invented trait sentences the rules by meaning of monsterTraitRules read, each used by a named test
+// (TestPostgresBlurAndEvasionInTheirWords, TestEvasionInWords).
+var traitReaderWitnesses = []string{
+	"If the test blur is subjected to an effect that allows it to make a saving throw to take only half damage, the test blur instead takes no damage if it succeeds on the save and only half damage if it fails.",
+}
+
 var patternWitnesses = map[string]patternWitness{
 	"blurredHaveRe":     {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
 	"speedZeroExceptRe": {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
@@ -187,11 +193,14 @@ func TestMonsterPatternsServeSRDWording(t *testing.T) {
 		found := false
 		for _, m := range srdMonsters2024() {
 			for _, tr := range m.Traits {
-				found = found || traitName(tr.Name) == r.Name
+				found = found || (r.Name != "" && traitName(tr.Name) == r.Name) || (r.Reads != nil && r.Reads(tr.Text))
 			}
 		}
+		for _, w := range traitReaderWitnesses { // a rule by meaning holds for an SRD trait or an invented sentence a named test uses
+			found = found || (r.Reads != nil && r.Reads(w))
+		}
 		if !found {
-			t.Errorf("monsterTraitRules names %q, which no SRD 5.2.1 trait has", r.Name)
+			t.Errorf("monsterTraitRules row %q (%s) reads no SRD 5.2.1 trait and no invented witness", r.Name, r.Where)
 		}
 	}
 	for i, d := range damageConditionTexts {
