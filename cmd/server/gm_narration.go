@@ -1590,7 +1590,7 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSONStatus(w, status, reply)
 		}
-		if !isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
+		if _, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); !legendary && !isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
 			held, why := takeMonsterBonusAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, damageApplies(req.MonsterAction.ApplyDamage))
 			if why != "" {
 				refused(http.StatusConflict, "monster_action_refused", why, nil)
@@ -1598,7 +1598,20 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			}
 			bonusHeld = held
 		}
-		if isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
+		if lr, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); legendary {
+			// a Legendary Action is taken through its one owner whatever the route (I-ALDENQA-19): its cost, the one-a-turn window and
+			// the uses left, as POST /api/gm/legendary-action takes it
+			lr.Target, lr.TargetIDs, lr.Use, lr.ApplyDamage, lr.ConfirmTargeting, lr.Willing = req.MonsterAction.Target, req.MonsterAction.TargetIDs,
+				req.MonsterAction.Use, req.MonsterAction.ApplyDamage, req.MonsterAction.ConfirmTargeting, req.MonsterAction.Willing
+			window, endingID := lastTurnEnded(campaignID)
+			res, code, msg := takeLegendaryAction(r, campaignID, lr, window, endingID)
+			if code != "" {
+				refused(http.StatusConflict, "monster_action_refused", msg, res)
+				return
+			}
+			result = sprintAny(res["result"])
+			response["legendary_action"] = res
+		} else if isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
 			// A positioning or other scene-setting beat is not an attack. Record
 			// it faithfully without inventing damage for the target.
 			result = "Narration-only monster action recorded; no attack resolved."

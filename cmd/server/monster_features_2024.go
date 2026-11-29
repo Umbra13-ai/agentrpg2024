@@ -302,6 +302,23 @@ func findLegendary(meta *monsterMeta, name string) (srdMonsterEntry, bool) {
 }
 
 // takeLegendaryAction checks and resolves one Legendary Action after the turn identified by window (whose creature was endingID).
+// narratedLegendaryAction: the action narrate names is one of the monster's Legendary Actions (and none of its other entries by that
+// name), with the request takeLegendaryAction reads; false for any other entry.
+func narratedLegendaryAction(lobbyID int, monster, action string) (legendaryRequest, bool) {
+	id := aliveMonsterID(lobbyID, monster)
+	if id == 0 {
+		return legendaryRequest{}, false
+	}
+	_, meta, ok := monsterCombatant(lobbyID, id)
+	if !ok || meta == nil || len(meta.Legendary) == 0 {
+		return legendaryRequest{}, false
+	}
+	if _, kind, found := findMonsterEntry(meta, action); !found || kind != "legendary action" {
+		return legendaryRequest{}, false
+	}
+	return legendaryRequest{CombatantID: id, Action: action}, true
+}
+
 func takeLegendaryAction(r *http.Request, lobbyID int, req legendaryRequest, window string, endingID int) (map[string]interface{}, string, string) {
 	if req.Action == "" {
 		req.Action = req.ActionName

@@ -643,4 +643,24 @@ func TestLegendaryActionCost(t *testing.T) {
 	if got := take("Snap", "1:3"); strings.TrimSpace(got) != "" || loadMonsterState(camp, id).LAUsed != 3 {
 		t.Errorf("Snap with 1 left: %q, used %d", got, loadMonsterState(camp, id).LAUsed)
 	}
+	// I-ALDENQA-19: narrate's monster_action takes a Legendary Action through the same owner: its cost, the window and the uses left
+	narrate := func(action string) (int, string) {
+		c, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The wyrm lashes out.",
+			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", id), "action": action, "target": fmt.Sprint(char), "confirm_targeting": true}})
+		return c, fmt.Sprint(r["monster_action_result"])
+	}
+	openLegendaryWindow(camp, char)
+	if c, line := narrate("Wing Attack"); c != 200 || loadMonsterState(camp, id).LAUsed != 2 {
+		t.Errorf("narrate's Wing Attack with 3 left: %d %s, used %d (want 2)", c, line, loadMonsterState(camp, id).LAUsed)
+	}
+	setLastTurnEnded(camp, "narrate-window-2", char) // the next creature's turn has ended: a new window, 1 use left
+	if c, line := narrate("Wing Attack"); c != 409 || loadMonsterState(camp, id).LAUsed != 2 {
+		t.Errorf("narrate's Wing Attack with 1 left: %d %s, used %d (want refused)", c, line, loadMonsterState(camp, id).LAUsed)
+	}
+	if c, line := narrate("Snap"); c != 200 || loadMonsterState(camp, id).LAUsed != 3 {
+		t.Errorf("narrate's Snap with 1 left: %d %s, used %d", c, line, loadMonsterState(camp, id).LAUsed)
+	}
+	if c, _ := narrate("Snap"); c != 409 {
+		t.Errorf("a second Legendary Action in the same window was taken through narrate")
+	}
 }

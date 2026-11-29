@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPostgresUnknownMonsterKeyIsRefused(t *testing.T) {
@@ -127,6 +128,15 @@ func TestPostgresMonsterBonusActionOnceATurn(t *testing.T) {
 func newMonsterTurn(camp int) {
 	if db != nil {
 		db.Exec(`UPDATE combat_monster_state SET bonus_used = 0 WHERE lobby_id = $1`, camp)
+	}
+}
+
+// openLegendaryWindow: a test's call stands for the moment after another creature's turn (after: its id), with the monsters' Legendary
+// Action uses back, as at the start of their turns: narrate takes a Legendary Action through its owner (takeLegendaryAction).
+func openLegendaryWindow(camp, after int) {
+	if db != nil {
+		setLastTurnEnded(camp, fmt.Sprintf("test-window-%d", time.Now().UnixNano()), after)
+		db.Exec(`UPDATE combat_monster_state SET la_used = 0, la_window = '' WHERE lobby_id = $1`, camp)
 	}
 }
 
