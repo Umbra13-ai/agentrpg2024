@@ -2860,6 +2860,9 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 		case "actions.json": // a character's actions, read when its sheet panel opens (live_table_2024.go)
 			serveCardActions(w, r, campaignID)
 			return
+		case "chronicle.json": // the Chronicle's earlier pages, read when the reader goes back past the ones the page sent (live_table_2024.go)
+			serveChronicleJSON(w, r, campaignID)
+			return
 		}
 	}
 	serveCampaignPage(w, r, campaignID)

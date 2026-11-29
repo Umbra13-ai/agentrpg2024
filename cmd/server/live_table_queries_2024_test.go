@@ -1,10 +1,12 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -73,11 +75,41 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	if size > liveTablePageLimit {
 		t.Errorf("a story of 200 records made the page %d bytes (limit %d): only its newest pages are sent", size, liveTablePageLimit)
 	}
+	// E5: the page sends the newest pages and the story's length; the earlier pages come from chronicle.json, made by the same builder
+	_, _, _, page := pgPage(t, path)
+	data := appShellData(t, page)
+	if len(data.Chronicle) != chronicleSent || data.Chronicle[len(data.Chronicle)-1].Page != 200 || data.Chronicle[0].Page != 200-chronicleSent+1 {
+		t.Fatalf("the page sent %d pages (%d to %d), want the newest %d of 200", len(data.Chronicle), data.Chronicle[0].Page, data.Chronicle[len(data.Chronicle)-1].Page, chronicleSent)
+	}
+	if !strings.Contains(page, `"chronicleTotal":200`) {
+		t.Errorf("the page doesn't say the story's length")
+	}
+	var seen []int
+	for before := data.Chronicle[0].Page; before > 1; {
+		c, j := pgCall(t, "GET", fmt.Sprintf("%s/chronicle.json?before=%d", path, before), "", nil)
+		raw, _ := json.Marshal(j["pages"])
+		var pages []previewPage
+		json.Unmarshal(raw, &pages)
+		if c != 200 || len(pages) == 0 || pages[len(pages)-1].Page != before-1 || len(pages) > chronicleSent {
+			t.Fatalf("chronicle.json before %d: %d, %d pages", before, c, len(pages))
+		}
+		for _, p := range pages {
+			seen = append(seen, p.Page)
+		}
+		before = pages[0].Page
+	}
+	got := map[int]bool{}
+	for _, p := range seen {
+		got[p] = true
+	}
+	if len(seen) != 200-chronicleSent || len(got) != len(seen) || !got[1] || !got[200-chronicleSent] {
+		t.Errorf("the earlier pages loaded: %d (%d different) of %d", len(seen), len(got), 200-chronicleSent)
+	}
 }
 
 const (
-	liveTableQueryLimit = 40 // a four-character, four-monster fight: 33 (Nov 29; 372 before step 6)
-	liveTablePageLimit  = 10 << 20
+	liveTableQueryLimit = 40        // a four-character, four-monster fight: 33 (Nov 29; 372 before step 6)
+	liveTablePageLimit  = 170 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it)
 )
 
 // R48: a campaign the page shows is in its campaign list whatever its status, so the header and the pin are its own; R65: the Campaigns

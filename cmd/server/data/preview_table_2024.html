@@ -185,6 +185,22 @@
     const ENEMIES = LIVE.enemies;
     const CREATURES = LIVE.creatures;
     const CHRONICLE_PAGES = LIVE.chronicle;
+    const CHRONICLE_TOTAL = LIVE.chronicleTotal || CHRONICLE_PAGES.length; // hook (site, Nov 29): the story's length; the page sent its newest pages
+    const chronicleOffset = () => CHRONICLE_PAGES.length ? CHRONICLE_PAGES[0].page - 1 : 0; // hook (site, Nov 29): the pages before the first one loaded
+    let chronicleLoading = null; // hook (site, Nov 29)
+    function loadEarlierPages() { // hook (site, Nov 29): the pages before the first one loaded, made by the page's own builder (GET /campaign/{id}/chronicle.json)
+      if (chronicleLoading) return chronicleLoading;
+      if (chronicleOffset() === 0) return Promise.resolve(0);
+      chronicleLoading = fetch(`/campaign/${LIVE.campaignId}/chronicle.json?before=${CHRONICLE_PAGES[0].page}`).then(r => r.ok ? r.json() : { pages: [] }).then(d => {
+        const add = (d.pages || []).filter(p => p.page < CHRONICLE_PAGES[0].page);
+        add.forEach(p => { p.starred = starredIds.includes(p.id); });
+        CHRONICLE_PAGES.unshift(...add);
+        state.pageIndex += add.length;
+        chronicleLoading = null;
+        return add.length;
+      }).catch(() => { chronicleLoading = null; return 0; });
+      return chronicleLoading;
+    }
     const LORE = LIVE.lore;
 
     const store = {
@@ -199,7 +215,7 @@
       c.unread = Math.max(0, c.pages - seenPages[c.id]);
       c.resumePage = Math.min(seenPages[c.id] + 1, Math.max(c.pages, 1));
       if (c.id === LIVE.campaignId) {
-        if (c.unread > 0) resumeIndex = Math.min(seenPages[c.id], CHRONICLE_PAGES.length - 1);
+        if (c.unread > 0) resumeIndex = Math.max(0, Math.min(seenPages[c.id] - chronicleOffset(), CHRONICLE_PAGES.length - 1)); // hook (site, Nov 29): page numbers count from the story's first page
         seenPages[c.id] = c.pages;
         c.unread = 0;
       }
@@ -633,7 +649,7 @@
         `;
       };
 
-      const progressPct = Math.round(((state.pageIndex + 1) / CHRONICLE_PAGES.length) * 100);
+      const progressPct = Math.round((entry.page / CHRONICLE_TOTAL) * 100); // hook (site, Nov 29)
 
       return `
         <section class="space-y-3">
@@ -667,13 +683,13 @@
             </div>
 
             <div class="mt-2">
-              ${state.readerMode === 'flip' ? renderEntry(entry) : CHRONICLE_PAGES.map(renderEntry).join("")}
+              ${state.readerMode === 'flip' ? renderEntry(entry) : (chronicleOffset() > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Load earlier pages (${chronicleOffset()} more)</button>` : '') + CHRONICLE_PAGES.map(renderEntry).join("") /* hook (site, Nov 29) */}
             </div>
 
             ${state.readerMode === 'flip' ? `
               <div class="pt-3 border-t border-slate-500/20 space-y-2.5">
                 <div class="flex items-center gap-3">
-                  <button id="btn-prev-page" type="button" ${state.pageIndex === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10 disabled:opacity-35 disabled:cursor-not-allowed">
+                  <button id="btn-prev-page" type="button" ${state.pageIndex === 0 && chronicleOffset() === 0 ? 'disabled' : '' /* hook (site, Nov 29) */} class="px-3 py-1.5 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10 disabled:opacity-35 disabled:cursor-not-allowed">
                     ← Prev
                   </button>
                   <input id="page-slider" type="range" min="0" max="${CHRONICLE_PAGES.length - 1}" value="${state.pageIndex}" class="chronicle-slider flex-1" aria-label="Chronicle page" />
@@ -682,7 +698,7 @@
                   </button>
                 </div>
                 <div class="text-center text-[11px] text-theme-muted">
-                  Page ${entry.page} of ${CHRONICLE_PAGES.length}
+                  Page ${entry.page} of ${CHRONICLE_TOTAL /* hook (site, Nov 29) */}
                 </div>
               </div>
             ` : `
@@ -1134,6 +1150,11 @@
         render();
         return;
       }
+      if ((e.target.id === "btn-prev-page" && state.pageIndex === 0) || e.target.id === "btn-load-earlier") { // hook (site, Nov 29): back past the pages sent loads the earlier ones
+        const prev = e.target.id === "btn-prev-page";
+        loadEarlierPages().then(n => { if (n) { if (prev) state.pageIndex--; closeModal(); render(); } });
+        return;
+      }
 
       if (e.target.id === "btn-next-page" && state.pageIndex < CHRONICLE_PAGES.length - 1) {
         state.pageIndex++;
@@ -1207,7 +1228,8 @@
             <button type="button" data-jump-page="0" class="flex-1 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">First page</button>
             <button type="button" data-jump-page="${CHRONICLE_PAGES.length - 1}" class="flex-1 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Latest page</button>
           </div>
-          <div class="text-[11px] font-semibold text-theme-muted mb-1.5">ALL PAGES (${CHRONICLE_PAGES.length})</div>
+          ${chronicleOffset() > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Load earlier pages (${chronicleOffset()} more)</button>` : '' /* hook (site, Nov 29) */}
+          <div class="text-[11px] font-semibold text-theme-muted mb-1.5">ALL PAGES (${CHRONICLE_TOTAL /* hook (site, Nov 29) */})</div>
           <div class="space-y-1.5">${CHRONICLE_PAGES.map(row).join("")}</div>
         `);
         return;
@@ -1294,6 +1316,7 @@
       const dx = e.changedTouches[0].clientX - swipeX, dy = e.changedTouches[0].clientY - swipeY;
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       const next = state.pageIndex + (dx < 0 ? 1 : -1);
+      if (next < 0 && chronicleOffset() > 0) { loadEarlierPages().then(n => { if (n) { state.pageIndex--; render(); } }); return; } // hook (site, Nov 29)
       if (next < 0 || next > CHRONICLE_PAGES.length - 1) return;
       state.pageIndex = next;
       render();

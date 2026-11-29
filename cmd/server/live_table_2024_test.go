@@ -158,6 +158,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 39 {
 		t.Errorf("the owner's file has %d marked hooks; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 13 { // the Chronicle's newest pages (code review E5)
+		t.Errorf("the owner's file has %d hooks of Nov 29; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",
 		"function renderUniverseView", "function renderSettingsView", "function renderCharacterSheet"} {
 		if !strings.Contains(previewTableHTML, own) {

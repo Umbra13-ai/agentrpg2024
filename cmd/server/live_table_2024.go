@@ -12,7 +12,9 @@ package main
 // (LIVE.initialTab) and the address a tab click sets (history), a campaign opened by its page (/campaign/{id}), the theme kept under the
 // site's one key (themes_2024.go), the status pills on the party cards (cardPills), the SRD compendium's lists on the Universe tab
 // (LIVE.compendium), the site's other pages on the Settings tab (LIVE.guides, settingsLinks), the full sheet's link in the quick sheet and the
-// server's start in the page and its Agent Quickstart (startQuickSteps: an agent reading the home page reads the start).
+// server's start in the page and its Agent Quickstart (startQuickSteps: an agent reading the home page reads the start). The hooks marked
+// "hook (site, Nov 29)" are the Chronicle's newest pages: the page sends chronicleSent of them and the story's length (LIVE.chronicleTotal),
+// and the reader loads earlier ones from GET /campaign/{id}/chronicle.json when it goes back past them (Prev, a swipe, Contents, Scroll).
 
 import (
 	"database/sql"
@@ -173,6 +175,9 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		}
 		title = t.Name + " - Agent RPG 2024"
 		fillPreviewTable(data, t, chapters)
+		pages, _ := data["chronicle"].([]previewPage)
+		data["chronicleTotal"] = len(pages)
+		data["chronicle"] = chronicleBefore(pages, len(pages)+1) // the newest pages only; the reader loads the earlier ones (code review E5)
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -581,6 +586,48 @@ func previewClip(s string, n int) string {
 		cut = n
 	}
 	return strings.TrimRight(s[:cut], " ,.;:") + "…"
+}
+
+// chronicleSent: how many Chronicle pages a page or a request for earlier pages sends (owner's task 61, code review E5: the whole story
+// was in every page, about 460 KB per 1,000 narrations).
+const chronicleSent = 60
+
+// chronicleBefore: the newest chronicleSent pages before page number before.
+func chronicleBefore(pages []previewPage, before int) []previewPage {
+	end := 0
+	for end < len(pages) && pages[end].Page < before {
+		end++
+	}
+	return pages[max(0, end-chronicleSent):end]
+}
+
+// serveChronicleJSON serves GET /campaign/{id}/chronicle.json?before=N: the Chronicle's pages before page N, the newest chronicleSent of
+// them, made by the page's own builder (fillPreviewTable), so a page loaded later reads as one sent with the page. The caller checked the
+// campaign may be watched.
+func serveChronicleJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
+	before, _ := strconv.Atoi(r.URL.Query().Get("before"))
+	t, what, err := loadLiveTable(campaignID)
+	if err == sql.ErrNoRows {
+		http.Error(w, "Campaign not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		writeDBErrorPage(w, err, what)
+		return
+	}
+	_, _, chapters, _, ok := loadStory(w, r, campaignID)
+	if !ok {
+		return
+	}
+	data := map[string]interface{}{}
+	fillPreviewTable(data, t, chapters)
+	pages, _ := data["chronicle"].([]previewPage)
+	if before <= 0 {
+		before = len(pages) + 1
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache")
+	json.NewEncoder(w).Encode(map[string]interface{}{"pages": chronicleBefore(pages, before), "total": len(pages)})
 }
 
 // cardActions: a character's actions as its sheet panel lists them, the attack lines of its stat block (characterStatBlock, whose numbers
