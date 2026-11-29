@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 )
 
 type campaignCommandLock struct {
@@ -150,13 +151,40 @@ func requestSettlesCombatPause(r *http.Request, lobby int, body interface{}) boo
 }
 
 func gateCampaignRequest(w http.ResponseWriter, r *http.Request, lobby int, body interface{}) bool {
+	return gateCampaignRequestWithin(w, r, lobby, body, 0)
+}
+
+// submissionLockWait: how long a player's request that is only saved for the GM (a submission, round_effects_2024.go) waits for the
+// campaign's command lock before it is refused (I-THISTLE-12: a queued Short Rest was refused 409 while the GM's request ran).
+const submissionLockWait = 5 * time.Second
+
+// campaignBusyMessage: the words of a request refused because another request of the campaign holds its lock (anyone's: the GM's
+// resolve, another player's action), never "combat" alone, since no fight need be on.
+const campaignBusyMessage = "Another request in this campaign is still being worked out (often the GM's). Nothing was changed; send this again in a few seconds."
+
+// acquireCampaignCommandWithin tries the campaign's command lock until it is free or wait has passed.
+func acquireCampaignCommandWithin(lobby int, wait time.Duration) (func(), bool) {
+	deadline := time.Now().Add(wait)
+	for {
+		if release, ok := acquireCampaignCommand(lobby); ok {
+			return release, true
+		}
+		if time.Now().After(deadline) {
+			return nil, false
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// gateCampaignRequestWithin is gateCampaignRequest that waits up to wait for the campaign's command lock.
+func gateCampaignRequestWithin(w http.ResponseWriter, r *http.Request, lobby int, body interface{}, wait time.Duration) bool {
 	if lobby <= 0 || r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
 		return true
 	}
 	if scope, ok := r.Context().Value(campaignScopeKey{}).(*campaignRequestScope); ok {
-		release, ok := acquireCampaignCommand(lobby)
+		release, ok := acquireCampaignCommandWithin(lobby, wait)
 		if !ok {
-			writeJSONStatus(w, 409, map[string]interface{}{"error": "combat_operation_in_progress", "message": "Another command is resolving in this campaign. Nothing was changed; retry after it finishes."})
+			writeJSONStatus(w, 409, map[string]interface{}{"error": "combat_operation_in_progress", "message": campaignBusyMessage})
 			return false
 		}
 		scope.release = append(scope.release, release)

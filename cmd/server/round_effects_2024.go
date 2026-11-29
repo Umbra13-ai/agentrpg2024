@@ -360,7 +360,7 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 		return false, nil // not the character's own player (the GM, or a refusal the route makes), or in no campaign
 	}
 	lobby = int(at.Int64)
-	if !gateCampaignRequest(w, r, lobby, nil) {
+	if !gateCampaignRequestWithin(w, r, lobby, nil, submissionLockWait) { // a save waits for the GM's request to finish (I-THISTLE-12)
 		return true, nil
 	}
 	if e.Effect == effectSubmission { // a game action while the GM holds the table for a session zero (table_hold_2024.go)

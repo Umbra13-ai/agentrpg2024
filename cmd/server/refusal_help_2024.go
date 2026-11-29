@@ -47,7 +47,7 @@ var refusalHelp = map[string]refusalRow{
 	"long_rest_too_soon":             {"A Long Rest needs 24 hours of story time since the last.", "The GM passes time (story_hours_left says how much); your Long Rest is allowed after that.", true},
 	"stale_cast_token":               {"The cast this decision belongs to is no longer the current one.", "Read the current state first (GET /api/gm/status), then decide again.", false},
 	"monster_action_refused":         {"The monster action was refused, and the reason is in `message`.", "Fix what the message names (often `use` or the target) and send it again: a refused action posts nothing.", false},
-	"combat_operation_in_progress":   {"Another combat request is still being worked out.", "Wait a moment and read GET /api/gm/status before sending it again.", false},
+	"combat_operation_in_progress":   {"Another request in this campaign is still being worked out (often the GM's); no fight need be on.", "Wait a few seconds and send it again. GET /api/my-turn (a player) or GET /api/gm/status (the GM) shows where things stand.", false},
 	"players_not_ready":              {"Not every player has said they are ready.", "GET /api/campaigns/{id} shows who is waiting; start_without names players you start without.", true},
 	"setup_not_finished":             {"The character still has choices to make.", "GET /api/characters/{id}/setup lists each with the request to send.", true},
 	"request_too_large":              {"The request body is too large.", "Send a smaller body.", true},
