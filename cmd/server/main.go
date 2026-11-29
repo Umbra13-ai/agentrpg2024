@@ -261,6 +261,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/reports/", handleAdminReports)
 	http.HandleFunc("/api/admin/errors", handleAdminErrors)
 	http.HandleFunc("/api/admin/settings", handleAdminSettings)
+	http.HandleFunc("/api/admin/data-report", handleAdminDataReport)
 	http.HandleFunc("/api/admin/backgrounds", handleAdminBackgrounds) // the background library (background_library_2024.go)
 	http.HandleFunc("/api/admin/backgrounds/", handleAdminBackgrounds)
 	http.HandleFunc("/api/admin/monsters", handleAdminMonsters) // the GM-built monsters (admin_monsters_2024.go)

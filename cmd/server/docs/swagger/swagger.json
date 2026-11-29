@@ -9637,6 +9637,73 @@
     }
    }
   },
+  "/api/admin/data-report": {
+   "get": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "The live data the planned constraints depend on, read only",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Each check counts the rows a planned constraint or repair would meet (account names and emails that differ only in case, names shaped like an email, character names that differ only in case, levels out of range, a class_levels that disagrees with the class and level, a campaign's level range, seats or status out of bounds, monster ability reductions left open after their fight, curses kept under another campaign, invalid indexes) and names the first 25. Also each table's size and scans, and the use of the indexes the plan would drop. Nothing is changed and no row is locked.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "clean": {
+           "type": "boolean"
+          },
+          "findings": {
+           "items": {
+            "properties": {
+             "check": {
+              "type": "string"
+             },
+             "count": {
+              "type": "integer"
+             },
+             "error": {
+              "type": "string"
+             },
+             "sample": {
+              "items": {
+               "type": "object"
+              },
+              "type": "array"
+             },
+             "why": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "index_use": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "note": {
+           "type": "string"
+          },
+          "tables": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/session": {
    "get": {
     "tags": [

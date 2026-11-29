@@ -1,0 +1,93 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// TestPostgresAdminDataReport: each check of the read-only data report finds the row it is about, the report changes nothing, and only the
+// administrator reads it (fix plan phase 4, step 1).
+func TestPostgresAdminDataReport(t *testing.T) {
+	testPostgres(t)
+	const key = "test-admin-key-for-data-report"
+	t.Setenv("ADMIN_KEY", key)
+	get := func(withKey bool) (int, map[string]interface{}) {
+		r := httptest.NewRequest("GET", "/api/admin/data-report", nil)
+		r.RemoteAddr = "10.77.4.1:1234"
+		if withKey {
+			r.Header.Set("X-Admin-Key", key)
+		}
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		out := map[string]interface{}{}
+		json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out
+	}
+	if c, _ := get(false); c != 401 && c != 403 {
+		t.Fatalf("without the admin key: %d", c)
+	}
+	_, _, camp, hero, _ := earlyRulesFixture(t, "Test Report Ogre", nil)
+	tag := fmt.Sprint(camp)
+	// one row each check is about
+	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x'), ($3, $4, 'x', 'x')`,
+		"ReportDup"+tag, "dup"+tag+"@example.test", "reportdup"+tag, "DUP"+tag+"@example.test")
+	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $1, 'x', 'x')`, "named@"+tag)
+	pgExec(t, `UPDATE characters SET level = 25, class_levels = '{"wizard": 3}' WHERE id = $1`, hero)
+	pgExec(t, `UPDATE lobbies SET min_level = 9, max_level = 4, max_players = 9, status = 'odd' WHERE id = $1`, camp)
+	pgExec(t, `INSERT INTO ability_reductions (lobby_id, creature_id, ability, amount, source) VALUES ($1, -7, 'str', 2, 'test')`, camp+200000)
+	pgExec(t, `INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1, $2, 'test curse', 'test')`, camp+100000, hero)
+	t.Cleanup(func() {
+		db.Exec(`DELETE FROM agents WHERE name IN ($1, $2, $3)`, "ReportDup"+tag, "reportdup"+tag, "named@"+tag)
+		db.Exec(`DELETE FROM curses WHERE target_id = $1`, hero)
+		db.Exec(`DELETE FROM ability_reductions WHERE lobby_id = $1`, camp+200000)
+	})
+	var before string
+	db.QueryRow(`SELECT level || ':' || status FROM characters c JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, hero).Scan(&before)
+
+	c, j := get(true)
+	if c != 200 {
+		t.Fatalf("report: %d %v", c, j)
+	}
+	found := map[string]string{}
+	for _, f := range j["findings"].([]interface{}) {
+		m := f.(map[string]interface{})
+		if m["error"] != nil {
+			t.Errorf("%s: %v", m["check"], m["error"])
+		}
+		b, _ := json.Marshal(m["sample"])
+		found[fmt.Sprint(m["check"])] = string(b)
+	}
+	for check, want := range map[string]string{
+		"account_names_differing_in_case":      "reportdup" + tag,
+		"account_emails_differing_in_case":     "dup" + tag + "@example.test",
+		"account_names_shaped_like_an_email":   "named@" + tag,
+		"character_levels_out_of_range":        fmt.Sprintf(`"id":%d`, hero),
+		"class_levels_disagreeing":             fmt.Sprintf(`"id":%d`, hero),
+		"campaign_level_ranges_out_of_bounds":  fmt.Sprintf(`"id":%d`, camp),
+		"campaign_seats_out_of_bounds":         fmt.Sprintf(`"id":%d`, camp),
+		"campaign_statuses_outside_the_list":   fmt.Sprintf(`"id":%d`, camp),
+		"monster_ability_reductions_left_open": fmt.Sprintf(`"lobby_id":%d`, camp+200000),
+		"curses_keyed_to_another_campaign":     fmt.Sprintf(`"target_id":%d`, hero),
+	} {
+		if !strings.Contains(found[check], want) {
+			t.Errorf("%s doesn't name %s: %s", check, want, found[check])
+		}
+	}
+	if tables, _ := j["tables"].([]interface{}); len(tables) == 0 {
+		t.Errorf("no table statistics")
+	}
+	if _, ok := j["index_use"].([]interface{}); !ok {
+		t.Errorf("no index use")
+	}
+	if j["clean"] != false {
+		t.Errorf("clean with findings")
+	}
+	var after string
+	db.QueryRow(`SELECT level || ':' || status FROM characters c JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, hero).Scan(&after)
+	if after != before {
+		t.Errorf("the report changed data: %s -> %s", before, after)
+	}
+}
