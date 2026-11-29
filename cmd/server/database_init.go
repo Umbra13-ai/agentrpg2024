@@ -443,6 +443,15 @@ var schemaSteps = []schemaStep{
 	{"action_log_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS actions_character_time_id ON actions (character_id, created_at, id) INCLUDE (action_type)`},
 	{"action_log_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS actions_lobby_created`},
 	{"action_log_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS actions_character_created`},
+	// the growing tables my-turn, the heartbeat and GM status read by campaign, agent and character (database review D5, D6, D15): no more
+	// sequential scans; each index built concurrently in a step of its own
+	{"check_in_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS campaign_rounds_lobby_opened ON campaign_rounds (lobby_id, opened_at, id)`},
+	{"check_in_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS campaign_rounds_lobby_kind_number ON campaign_rounds (lobby_id, kind, number)`},
+	{"campaign_flow.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS campaign_messages_lobby_time ON campaign_messages (lobby_id, created_at, id)`},
+	{"campaign_flow.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS campaign_messages_lobby_agent_time ON campaign_messages (lobby_id, agent_id, created_at)`},
+	{"character_handlers.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS characters_lobby ON characters (lobby_id)`},
+	{"character_handlers.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS characters_agent ON characters (agent_id)`},
+	{"level_up_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS level_up_notices_character ON level_up_notices (character_id)`},
 	{"monster_reaction_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS reaction_used BOOLEAN NOT NULL DEFAULT false; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS haste_used BOOLEAN NOT NULL DEFAULT false`}, // a monster's Reaction and Haste attack, back at the start of its turn (R7, R23)
 }
 
