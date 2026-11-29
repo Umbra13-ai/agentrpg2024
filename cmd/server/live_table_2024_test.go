@@ -161,6 +161,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 13 { // the Chronicle's newest pages (code review E5)
 		t.Errorf("the owner's file has %d hooks of Nov 29; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 29b)"); n != 10 { // the bookmarks and the place kept when their page isn't loaded
+		t.Errorf("the owner's file has %d hooks of Nov 29b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",
 		"function renderUniverseView", "function renderSettingsView", "function renderCharacterSheet"} {
 		if !strings.Contains(previewTableHTML, own) {
@@ -228,5 +231,37 @@ func TestGMNarrationName(t *testing.T) {
 	}
 	if got := gmNarrationName(""); got != "GM's Narration" {
 		t.Errorf("without: %q", got)
+	}
+}
+
+// TestChronicleBeforeFromAPage: the earlier pages are chronicleSent at a time, and with from (a bookmark or a saved place) every page
+// back to that one, in one answer, plus chronicleSent before it (the reader had walked back 60 at a time: 13 seconds to a bookmark on page 5).
+func TestChronicleBeforeFromAPage(t *testing.T) {
+	var pages []previewPage
+	for i := 1; i <= 1219; i++ {
+		pages = append(pages, previewPage{Page: i, ID: fmt.Sprintf("e%d", i)})
+	}
+	span := func(got []previewPage) string {
+		if len(got) == 0 {
+			return "none"
+		}
+		return fmt.Sprintf("%d-%d", got[0].Page, got[len(got)-1].Page)
+	}
+	for _, c := range []struct {
+		before int
+		from   string
+		want   string
+	}{
+		{1160, "", "1100-1159"},
+		{1160, "e5", "1-1159"},
+		{1160, "e500", "440-1159"},
+		{1160, "e1150", "1090-1159"}, // within the newest chronicleSent: still chronicleSent before it
+		{1160, "e1200", "1100-1159"}, // a page after before: not among those asked for
+		{1160, "nope", "1100-1159"},
+		{1, "e5", "none"},
+	} {
+		if got := span(chronicleBefore(pages, c.before, c.from)); got != c.want {
+			t.Errorf("before %d from %q: pages %s, want %s", c.before, c.from, got, c.want)
+		}
 	}
 }

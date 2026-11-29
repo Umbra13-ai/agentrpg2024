@@ -188,10 +188,10 @@
     const CHRONICLE_TOTAL = LIVE.chronicleTotal || CHRONICLE_PAGES.length; // hook (site, Nov 29): the story's length; the page sent its newest pages
     const chronicleOffset = () => CHRONICLE_PAGES.length ? CHRONICLE_PAGES[0].page - 1 : 0; // hook (site, Nov 29): the pages before the first one loaded
     let chronicleLoading = null; // hook (site, Nov 29)
-    function loadEarlierPages() { // hook (site, Nov 29): the pages before the first one loaded, made by the page's own builder (GET /campaign/{id}/chronicle.json)
+    function loadEarlierPages(from) { // hook (site, Nov 29); from (hook (site, Nov 29b)): a page's id, every page back to it in one request: the pages before the first one loaded, made by the page's own builder (GET /campaign/{id}/chronicle.json)
       if (chronicleLoading) return chronicleLoading;
       if (chronicleOffset() === 0) return Promise.resolve(0);
-      chronicleLoading = fetch(`/campaign/${LIVE.campaignId}/chronicle.json?before=${CHRONICLE_PAGES[0].page}`).then(r => r.ok ? r.json() : { pages: [] }).then(d => {
+      chronicleLoading = fetch(`/campaign/${LIVE.campaignId}/chronicle.json?before=${CHRONICLE_PAGES[0].page}` + (from ? `&from=${encodeURIComponent(from)}` : "")).then(r => r.ok ? r.json() : { pages: [] }).then(d => {
         const add = (d.pages || []).filter(p => p.page < CHRONICLE_PAGES[0].page);
         add.forEach(p => { p.starred = starredIds.includes(p.id); });
         CHRONICLE_PAGES.unshift(...add);
@@ -221,10 +221,18 @@
       }
     });
     store.set("seen", seenPages);
-    const savedPlace = CHRONICLE_PAGES.findIndex(p => p.id === store.get("place_" + LIVE.campaignId, "")); // hook (site, Nov 26): a reload resumes the page the reader was on, not the newest
+    const placeAtLoad = store.get("place_" + LIVE.campaignId, ""); // hook (site, Nov 29b): read before the first render saves the page shown
+    const savedPlace = CHRONICLE_PAGES.findIndex(p => p.id === placeAtLoad);
+    let placePending = !!placeAtLoad && savedPlace < 0; // hook (site, Nov 29b): the saved place is kept until its page is loaded // hook (site, Nov 26): a reload resumes the page the reader was on, not the newest
     if (savedPlace >= 0) resumeIndex = savedPlace;
-    const starredIds = store.get("stars_" + LIVE.campaignId, []);
+    const starredIds = store.get("stars_" + LIVE.campaignId, []); // hook (site, Nov 29b): the saved bookmarks are the record, the pages loaded only a part of the story
+    const starInfo = store.get("star_info_" + LIVE.campaignId, {}); // hook (site, Nov 29b): what Contents shows of a bookmark whose page isn't loaded
     CHRONICLE_PAGES.forEach(p => { p.starred = starredIds.includes(p.id); });
+    function loadUntil(id) { // hook (site, Nov 29b): the earlier pages, loaded until the one with this id (its index, or -1)
+      const at = CHRONICLE_PAGES.findIndex(p => p.id === id);
+      if (at >= 0 || chronicleOffset() === 0) return Promise.resolve(at);
+      return loadEarlierPages(id).then(() => CHRONICLE_PAGES.findIndex(p => p.id === id));
+    }
 
     const state = {
       activeTab: LIVE.initialTab || "current", // hook (site, Nov 26): the tab the address opens
@@ -245,7 +253,7 @@
     };
 
     function saveState() {
-      if (CHRONICLE_PAGES[state.pageIndex]) store.set("place_" + LIVE.campaignId, CHRONICLE_PAGES[state.pageIndex].id); // hook (site, Nov 26): the reader's place, one per campaign
+      if (CHRONICLE_PAGES[state.pageIndex] && !placePending) store.set("place_" + LIVE.campaignId, CHRONICLE_PAGES[state.pageIndex].id); // hook (site, Nov 26): the reader's place, one per campaign
       store.set("pinned_chars", state.pinnedChars);
       store.set("reader_mode", state.readerMode);
       store.set("show_rolls", state.showRolls);
@@ -1187,7 +1195,12 @@
         const item = CHRONICLE_PAGES.find(p => p.page === pg);
         if (item) {
           item.starred = !item.starred;
-          store.set("stars_" + LIVE.campaignId, CHRONICLE_PAGES.filter(p => p.starred).map(p => p.id));
+          // hook (site, Nov 29b): only this entry's bookmark changes; one on a page not loaded stays
+          const at = starredIds.indexOf(item.id);
+          if (item.starred) { if (at < 0) starredIds.push(item.id); starInfo[item.id] = { page: item.page, speaker: item.speakerName, round: item.roundTag }; }
+          else { if (at >= 0) starredIds.splice(at, 1); delete starInfo[item.id]; }
+          store.set("stars_" + LIVE.campaignId, starredIds);
+          store.set("star_info_" + LIVE.campaignId, starInfo);
           showToast(item.starred ? "Entry bookmarked" : "Bookmark removed");
           render();
         }
@@ -1214,7 +1227,17 @@
                 <span class="text-theme-main font-medium">Page ${p.page} · ${p.speakerName}</span>
                 <span class="text-theme-muted">${p.roundTag}</span>
               </button>`;
-        const marked = CHRONICLE_PAGES.map((p, idx) => p.starred ? row(p, idx) : "").join("");
+        const loadedIds = CHRONICLE_PAGES.map(p => p.id);
+        const marked = starredIds.map(id => { // hook (site, Nov 29b): every bookmark, a page not loaded yet included
+          const idx = loadedIds.indexOf(id);
+          if (idx >= 0) return row(CHRONICLE_PAGES[idx], idx);
+          const info = starInfo[id];
+          return `
+              <button type="button" data-jump-star="${String(id).replace(/[^A-Za-z0-9_-]/g, "")}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-500/20 hover:bg-slate-500/10 flex items-center justify-between text-xs">
+                <span class="text-theme-main font-medium">${info ? `Page ${info.page} · ${info.speaker}` : "An earlier page"}</span>
+                <span class="text-theme-muted">${info ? info.round : ""}</span>
+              </button>`;
+        }).join("");
         openModal(`
           <div class="sticky -top-5 -mx-5 -mt-5 px-5 pt-5 pb-3 surface-card z-10 border-b border-slate-500/20">
             <div class="flex items-center justify-between mb-3">
@@ -1232,6 +1255,18 @@
           <div class="text-[11px] font-semibold text-theme-muted mb-1.5">ALL PAGES (${CHRONICLE_TOTAL /* hook (site, Nov 29) */})</div>
           <div class="space-y-1.5">${CHRONICLE_PAGES.map(row).join("")}</div>
         `);
+        return;
+      }
+
+      const starJump = e.target.closest("[data-jump-star]"); // hook (site, Nov 29b): a bookmark on a page not loaded loads the pages before it
+      if (starJump) {
+        showToast("Loading earlier pages…");
+        loadUntil(starJump.dataset.jumpStar).then(idx => {
+          if (idx >= 0) { state.pageIndex = idx; state.readerMode = "flip"; }
+          else showToast("That bookmarked page is no longer in this story");
+          closeModal();
+          render();
+        });
         return;
       }
 
@@ -1341,6 +1376,11 @@
     });
 
     render();
+    // hook (site, Nov 29b): a saved place on a page not sent with this one loads the pages before it, then opens there
+    if (placePending) {
+      showToast("Loading earlier pages…");
+      loadUntil(placeAtLoad).then(idx => { placePending = false; if (idx >= 0) state.pageIndex = idx; render(); });
+    }
   </script>
 </body>
 </html>

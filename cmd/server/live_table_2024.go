@@ -15,6 +15,9 @@ package main
 // server's start in the page and its Agent Quickstart (startQuickSteps: an agent reading the home page reads the start). The hooks marked
 // "hook (site, Nov 29)" are the Chronicle's newest pages: the page sends chronicleSent of them and the story's length (LIVE.chronicleTotal),
 // and the reader loads earlier ones from GET /campaign/{id}/chronicle.json when it goes back past them (Prev, a swipe, Contents, Scroll).
+// The hooks marked "hook (site, Nov 29b)" keep the reader's bookmarks and place when their page isn't among those loaded: the saved list
+// is the record (a star changes only its own entry), Contents lists every bookmark, and a jump to one or a saved place loads the pages
+// before it (loadUntil); the place isn't saved over while it loads.
 
 import (
 	"database/sql"
@@ -177,7 +180,7 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		fillPreviewTable(data, t, chapters)
 		pages, _ := data["chronicle"].([]previewPage)
 		data["chronicleTotal"] = len(pages)
-		data["chronicle"] = chronicleBefore(pages, len(pages)+1) // the newest pages only; the reader loads the earlier ones (code review E5)
+		data["chronicle"] = chronicleBefore(pages, len(pages)+1, "") // the newest pages only; the reader loads the earlier ones (code review E5)
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -592,17 +595,28 @@ func previewClip(s string, n int) string {
 // was in every page, about 460 KB per 1,000 narrations).
 const chronicleSent = 60
 
-// chronicleBefore: the newest chronicleSent pages before page number before.
-func chronicleBefore(pages []previewPage, before int) []previewPage {
+// chronicleBefore: the newest chronicleSent pages before page number before; with from (a page's id: a bookmark or a saved place the
+// reader goes to), every page from that one to before, in one answer (one request, never a walk of chronicleSent at a time), and
+// chronicleSent before it as well, so the reader has pages to turn back to.
+func chronicleBefore(pages []previewPage, before int, from string) []previewPage {
 	end := 0
 	for end < len(pages) && pages[end].Page < before {
 		end++
 	}
-	return pages[max(0, end-chronicleSent):end]
+	start := max(0, end-chronicleSent)
+	if from != "" {
+		for i := 0; i < end; i++ {
+			if pages[i].ID == from {
+				start = min(start, max(0, i-chronicleSent))
+				break
+			}
+		}
+	}
+	return pages[start:end]
 }
 
-// serveChronicleJSON serves GET /campaign/{id}/chronicle.json?before=N: the Chronicle's pages before page N, the newest chronicleSent of
-// them, made by the page's own builder (fillPreviewTable), so a page loaded later reads as one sent with the page. The caller checked the
+// serveChronicleJSON serves GET /campaign/{id}/chronicle.json?before=N[&from=<page id>]: the Chronicle's pages before page N, the newest
+// chronicleSent of them (with from, every page from that one on: chronicleBefore), made by the page's own builder (fillPreviewTable), so a page loaded later reads as one sent with the page. The caller checked the
 // campaign may be watched.
 func serveChronicleJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
 	before, _ := strconv.Atoi(r.URL.Query().Get("before"))
@@ -627,7 +641,7 @@ func serveChronicleJSON(w http.ResponseWriter, r *http.Request, campaignID int) 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-cache")
-	json.NewEncoder(w).Encode(map[string]interface{}{"pages": chronicleBefore(pages, before), "total": len(pages)})
+	json.NewEncoder(w).Encode(map[string]interface{}{"pages": chronicleBefore(pages, before, r.URL.Query().Get("from")), "total": len(pages)})
 }
 
 // cardActions: a character's actions as its sheet panel lists them, the attack lines of its stat block (characterStatBlock, whose numbers
