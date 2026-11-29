@@ -63,7 +63,7 @@ type DamageModResult struct {
 }
 
 // applyDamageResistance checks for damage resistance conditions and returns modified damage
-// For characters (positive ID) checks conditions. For monsters, use applyMonsterDamageResistance.
+// For characters (positive ID) checks conditions. A monster's defenses are the defenses reader's (monster_defenses_2024.go: adjustMonsterDamage).
 func applyDamageResistance(charID int, damage int, damageType string) DamageModResult {
 	result := DamageModResult{
 		FinalDamage:     damage,
@@ -173,85 +173,6 @@ func applyDamageResistance(charID int, damage int, damageType string) DamageModR
 			result.FinalDamage = result.FinalDamage / 2
 			result.Resistances = append(result.Resistances, fmt.Sprintf("%s (Fiendish Resilience)", damageType))
 			result.WasHalved = true
-		}
-	}
-
-	return result
-}
-
-// applyMonsterDamageResistance checks monster damage resistances/immunities/vulnerabilities
-// monsterKey is the slug of the monster from the SRD (e.g., "ancient-red-dragon")
-// damageType is the type of damage being dealt (e.g., "fire", "slashing", "bludgeoning")
-// isMagical is true if the damage source is magical (spells, +1 weapons, etc.) - bypasses "nonmagical" resistances
-// isSilvered is true if the weapon is silvered - bypasses "that aren't silvered" resistances
-func applyMonsterDamageResistance(monsterKey string, damage int, damageType string, isMagical bool, isSilvered bool) DamageModResult {
-	result := DamageModResult{
-		FinalDamage:     damage,
-		Resistances:     []string{},
-		Immunities:      []string{},
-		Vulnerabilities: []string{},
-	}
-
-	if damage <= 0 || monsterKey == "" || damageType == "" {
-		return result
-	}
-
-	damageType = strings.ToLower(damageType)
-
-	// Look up monster damage resistances/immunities/vulnerabilities from SRD data
-	var resistances, immunities, vulnerabilities string
-	err := monsterQueryRow(`
-		SELECT COALESCE(damage_resistances, ''), COALESCE(damage_immunities, ''), COALESCE(damage_vulnerabilities, '')
-		FROM monsters WHERE slug = $1
-	`, monsterKey).Scan(&resistances, &immunities, &vulnerabilities)
-
-	if err != nil {
-		return result // Monster not found, return original damage
-	}
-
-	// Check for immunity first (no damage)
-	if immunities != "" {
-		for _, immunity := range strings.Split(immunities, ",") {
-			immunity = strings.TrimSpace(strings.ToLower(immunity))
-			if game.MatchesDamageType(damageType, immunity, isMagical, isSilvered) {
-				result.FinalDamage = 0
-				result.Immunities = append(result.Immunities, immunity)
-				result.WasNegated = true
-				return result
-			}
-		}
-	}
-
-	// Check for vulnerability (double damage) - applied before resistance
-	if vulnerabilities != "" {
-		for _, vulnerability := range strings.Split(vulnerabilities, ",") {
-			vulnerability = strings.TrimSpace(strings.ToLower(vulnerability))
-			if game.MatchesDamageType(damageType, vulnerability, isMagical, isSilvered) {
-				result.FinalDamage = damage * 2
-				result.Vulnerabilities = append(result.Vulnerabilities, vulnerability)
-				result.WasDoubled = true
-				// Don't return - check resistance next
-				break
-			}
-		}
-	}
-
-	// Check for resistance (half damage)
-	if resistances != "" {
-		for _, resistance := range strings.Split(resistances, ",") {
-			resistance = strings.TrimSpace(strings.ToLower(resistance))
-			if game.MatchesDamageType(damageType, resistance, isMagical, isSilvered) {
-				if result.WasDoubled {
-					// Vulnerability + Resistance = normal damage
-					result.FinalDamage = damage
-					result.WasDoubled = false
-				} else {
-					result.FinalDamage = damage / 2
-				}
-				result.Resistances = append(result.Resistances, resistance)
-				result.WasHalved = !result.WasDoubled && true
-				break
-			}
 		}
 	}
 

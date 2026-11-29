@@ -293,7 +293,7 @@ func vorpalBehead(lobbyID, targetID int, monsterKey, name string) (cut int, kill
 		Scan(&mtype, &size, &immune, &vuln)
 	extra := func(why string) (int, bool, string) {
 		d := 30
-		if strings.Contains(strings.ToLower(vuln), "slashing") {
+		if defendsAgainst(vuln, "slashing") {
 			d = 60
 		}
 		return d, false, fmt.Sprintf(" Vorpal Sword (a roll of 20): %s, so it takes an extra %d Slashing damage instead.", why, d)

@@ -160,7 +160,7 @@ func adjustMonsterDamage(monsterKey, damageType string, dmg int) (int, string) {
 		Scan(&resist, &immune, &vuln) != nil {
 		return dmg, ""
 	}
-	has := func(list string) bool { return strings.Contains(strings.ToLower(list), damageType) }
+	has := func(list string) bool { return defendsAgainst(list, damageType) } // the defenses reader (monster_defenses_2024.go, R14)
 	switch {
 	case has(immune):
 		return 0, "immune"

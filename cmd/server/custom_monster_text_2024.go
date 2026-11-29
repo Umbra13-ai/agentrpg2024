@@ -78,20 +78,11 @@ func splitTypeLine(line string) (size, typ, align string) {
 	return "", head, align
 }
 
-// onlyConditionNames: whether every item of a comma list is a rules condition (an Immunities line without a ";").
+// onlyConditionNames: whether an Immunities line without a ";" names only rules conditions (the defenses reader, R14: a qualified
+// condition such as "Charmed (except from its vampire master)" is one).
 func onlyConditionNames(s string) bool {
-	items := 0
-	for _, p := range strings.Split(s, ",") {
-		p = strings.ToLower(strings.TrimSpace(p))
-		if p == "" {
-			continue
-		}
-		items++
-		if !isRuleCondition(p) && p != "exhaustion" {
-			return false
-		}
-	}
-	return items > 0
+	types, conds := readDefenses(s)
+	return len(types) == 0 && len(conds) > 0
 }
 
 func textInt(s string) int {

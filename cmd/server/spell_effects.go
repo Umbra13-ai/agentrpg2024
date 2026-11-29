@@ -592,11 +592,16 @@ func catalogConditionImmune(key, cond string) bool {
 	if key == "" || cond == "" {
 		return false
 	}
-	var immunities string
-	if err := monsterQueryRow(`SELECT COALESCE(condition_immunities,'') FROM monsters WHERE slug=$1`, key).Scan(&immunities); err != nil {
+	var immunities, damageImm string
+	if err := monsterQueryRow(`SELECT COALESCE(condition_immunities,''), COALESCE(damage_immunities,'') FROM monsters WHERE slug=$1`, key).Scan(&immunities, &damageImm); err != nil {
 		return false
 	}
-	return strings.Contains(strings.ToLower(immunities), conditionBase(cond))
+	for _, c := range conditionsDefended(immunities, damageImm) { // the defenses reader (R14): a condition misfiled as a damage immunity counts
+		if c == conditionBase(cond) {
+			return true
+		}
+	}
+	return false
 }
 
 func monsterConditionImmune(lobbyID, id int, cond string) bool {
