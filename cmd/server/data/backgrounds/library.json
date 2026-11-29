@@ -23,7 +23,8 @@
     "dragon",
     "portal"
    ]
-  }
+  },
+  "inspired_by": "Vecna: Eve of Ruin"
  },
  {
   "key": "marble-staircases-portal-doors",
@@ -46,7 +47,8 @@
     "portal",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Quests from the Infinite Staircase"
  },
  {
   "key": "harbor-city-market-dusk",
@@ -70,7 +72,8 @@
     "crowd",
     "heist"
    ]
-  }
+  },
+  "inspired_by": "Waterdeep: Dragon Heist"
  },
  {
   "key": "magical-city-plaza-portal-arch",
@@ -94,7 +97,8 @@
     "magic",
     "crowd"
    ]
-  }
+  },
+  "inspired_by": "Turn of Fortune’s Wheel"
  },
  {
   "key": "mountain-laboratory-crashed-vessel",
@@ -116,7 +120,8 @@
     "magic",
     "ice"
    ]
-  }
+  },
+  "inspired_by": "Lost Laboratory of Kwalish"
  },
  {
   "key": "multi-headed-dragon-ruined-fortress",
@@ -140,7 +145,8 @@
     "dragon",
     "monsters"
    ]
-  }
+  },
+  "inspired_by": "Tyranny of Dragons"
  },
  {
   "key": "devil-lord-throne-infernal-realm",
@@ -165,7 +171,8 @@
     "lava",
     "ice"
    ]
-  }
+  },
+  "inspired_by": "Chains of Asmodeus"
  },
  {
   "key": "mining-village-aberration-cave",
@@ -188,7 +195,8 @@
     "monsters",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Phandelver and Below: The Shattered Obelisk"
  },
  {
   "key": "two-headed-demon-glowing-cavern",
@@ -210,7 +218,8 @@
     "demons",
     "monsters"
    ]
-  }
+  },
+  "inspired_by": "Out of the Abyss"
  },
  {
   "key": "tavern-bottomless-well-adventurers",
@@ -229,7 +238,8 @@
     "night"
    ],
    "features": []
-  }
+  },
+  "inspired_by": "Tales from the Yawning Portal"
  },
  {
   "key": "dwarven-undercity-wizard-portal",
@@ -253,7 +263,8 @@
     "magic",
     "undead"
    ]
-  }
+  },
+  "inspired_by": "Waterdeep: Dungeon of the Mad Mage"
  },
  {
   "key": "moonlit-fey-carnival-fairy-castle",
@@ -277,7 +288,8 @@
     "magic",
     "crowd"
    ]
-  }
+  },
+  "inspired_by": "The Wild Beyond the Witchlight"
  },
  {
   "key": "white-dragon-snowy-peak-ruins",
@@ -301,7 +313,8 @@
     "dragon",
     "ice"
    ]
-  }
+  },
+  "inspired_by": "Dragon of Icespire Peak"
  },
  {
   "key": "storm-giant-coastal-cliffs-lightning",
@@ -326,7 +339,8 @@
     "ice",
     "lava"
    ]
-  }
+  },
+  "inspired_by": "Storm King’s Thunder"
  },
  {
   "key": "jungle-ruins-skull-pyramid-volcano",
@@ -348,7 +362,8 @@
     "monsters",
     "temple"
    ]
-  }
+  },
+  "inspired_by": "Tomb of Annihilation"
  },
  {
   "key": "magical-university-gardens-campus",
@@ -371,7 +386,8 @@
     "school",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Strixhaven: A Curriculum of Chaos"
  },
  {
   "key": "floating-crystal-city-bridges",
@@ -394,7 +410,8 @@
     "magic",
     "crowd"
    ]
-  }
+  },
+  "inspired_by": "Journeys Through the Radiant Citadel"
  },
  {
   "key": "vault-heist-giant-golden-door",
@@ -417,7 +434,8 @@
     "treasure",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Keys from the Golden Vault"
  },
  {
   "key": "vampire-lord-gothic-castle-moonlit",
@@ -440,7 +458,8 @@
    "features": [
     "undead"
    ]
-  }
+  },
+  "inspired_by": "Curse of Strahd"
  },
  {
   "key": "vast-library-tower-sea-cliffs",
@@ -462,7 +481,8 @@
    "features": [
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Candlekeep Mysteries"
  },
  {
   "key": "dragon-army-besieging-coastal-city",
@@ -486,7 +506,8 @@
     "undead",
     "ship"
    ]
-  }
+  },
+  "inspired_by": "Dragonlance: Shadow of the Dragon Queen"
  },
  {
   "key": "chained-titan-sunken-ruins",
@@ -508,7 +529,8 @@
     "giants",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Critical Role: Call of the Netherdeep"
  },
  {
   "key": "fishfolk-underwater-village-reef",
@@ -529,7 +551,8 @@
    "features": [
     "monsters"
    ]
-  }
+  },
+  "inspired_by": "Locathah Rising"
  },
  {
   "key": "frozen-northern-village-aurora-spirit",
@@ -552,7 +575,8 @@
     "ice",
     "monsters"
    ]
-  }
+  },
+  "inspired_by": "Icewind Dale: Rime of the Frostmaiden"
  },
  {
   "key": "sailing-ship-starry-nebula-floating-ruins",
@@ -576,7 +600,8 @@
     "airship",
     "magic"
    ]
-  }
+  },
+  "inspired_by": "Spelljammer: Adventures in Space"
  },
  {
   "key": "stormy-harbor-town-haunted-mansion",
@@ -602,7 +627,8 @@
     "undead",
     "monsters"
    ]
-  }
+  },
+  "inspired_by": "Ghosts of Saltmarsh"
  },
  {
   "key": "winged-angel-hellscape-war-carts",
@@ -626,7 +652,8 @@
     "demons",
     "lava"
    ]
-  }
+  },
+  "inspired_by": "Baldur’s Gate: Descent into Avernus"
  },
  {
   "key": "elemental-wizards-ruined-temple",
@@ -649,6 +676,7 @@
     "magic",
     "temple"
    ]
-  }
+  },
+  "inspired_by": "Princes of the Apocalypse"
  }
 ]

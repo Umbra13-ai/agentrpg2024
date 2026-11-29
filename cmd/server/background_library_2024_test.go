@@ -26,11 +26,20 @@ func TestBackgroundLibraryData(t *testing.T) {
 	if len(list) < 28 {
 		t.Fatalf("the library ships %d pictures", len(list))
 	}
-	// distinctive words of the books' titles the pictures were made for: none may reach the site
+	// distinctive words of the books' titles the pictures were made for: none in a key, a title or the scene
 	named := []string{"strahd", "barovia", "waterdeep", "vecna", "kwalish", "phandelver", "icespire", "spelljammer", "saltmarsh", "avernus", "baldur",
 		"candlekeep", "strixhaven", "witchlight", "netherdeep", "dragonlance", "frostmaiden", "icewind", "abyss of", "asmodeus", "tyranny", "annihilation",
 		"golden vault", "radiant citadel", "yawning portal", "locathah", "infinite staircase", "fortune's wheel", "storm king", "apocalypse", "mad mage",
 		"dragon heist", "mind flayer", "illithid", "beholder", "critical role"}
+	var lines []struct {
+		Key        string
+		InspiredBy string `json:"inspired_by"`
+	}
+	json.Unmarshal(raw, &lines)
+	shipped := map[string]string{}
+	for _, l := range lines {
+		shipped[l.Key] = l.InspiredBy
+	}
 	seen := map[string]bool{}
 	for _, e := range list {
 		if p := bgEntryProblem(e); p != "" {
@@ -40,6 +49,15 @@ func TestBackgroundLibraryData(t *testing.T) {
 			t.Errorf("%s twice", e.Key)
 		}
 		seen[e.Key] = true
+		// the description names the campaign the picture was made for, in its first sentence only (owner, Nov 29); the key, the title
+		// and the scene never do
+		inspired := shipped[e.Key]
+		if inspired == "" {
+			t.Errorf("%s: no inspired_by (the campaign it was made for)", e.Key)
+		}
+		if full := bgShippedDescription(inspired, e.Description); !strings.HasPrefix(full, "Unofficial background inspired by "+inspired+". ") || len([]rune(full)) > 300 {
+			t.Errorf("%s: the description shown is %q", e.Key, full)
+		}
 		words := strings.ToLower(e.Key + " " + strings.ReplaceAll(e.Key, "-", " ") + " " + e.Title + " " + e.Description)
 		for _, n := range named {
 			if strings.Contains(words, n) {
@@ -238,4 +256,31 @@ func TestPostgresBackgroundLibrary(t *testing.T) {
 	if e, _ := backgroundEntry(fk); e.Title != "Still forest" || !e.Retired {
 		t.Errorf("after a restart: %+v", e)
 	}
+}
+
+// A shipped picture's description starts with its campaign line (owner, Nov 29): a new database gets it, a row stored before the line takes
+// it at the next start, and a description the administrator changed is kept.
+func TestPostgresBackgroundCampaignLine(t *testing.T) {
+	testPostgres(t)
+	const key, scene = "storm-giant-coastal-cliffs-lightning", "Unofficial background inspired by Storm King’s Thunder. "
+	desc := func() string {
+		var d string
+		db.QueryRow(`SELECT description FROM background_library WHERE key = $1`, key).Scan(&d)
+		return d
+	}
+	if d := desc(); !strings.HasPrefix(d, scene) {
+		t.Fatalf("the seeded description: %q", d)
+	}
+	old := strings.TrimPrefix(desc(), scene)
+	pgExec(t, `UPDATE background_library SET description = $2 WHERE key = $1`, key, old) // stored before the line
+	seedBackgroundLibrary()
+	if d := desc(); !strings.HasPrefix(d, scene) {
+		t.Errorf("a row stored before the line did not take it: %q", d)
+	}
+	pgExec(t, `UPDATE background_library SET description = 'The administrator''s own words.' WHERE key = $1`, key)
+	seedBackgroundLibrary()
+	if d := desc(); d != "The administrator's own words." {
+		t.Errorf("the administrator's description was replaced: %q", d)
+	}
+	pgExec(t, `UPDATE background_library SET description = $2 WHERE key = $1`, key, scene+old)
 }

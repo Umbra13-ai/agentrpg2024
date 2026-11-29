@@ -175,16 +175,24 @@ func seedBackgroundLibrary() {
 	}
 	var list []struct {
 		Key, Title, Description string
+		InspiredBy              string `json:"inspired_by"`
 		Tags                    map[string][]string
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		log.Printf("background library: %v", err)
 		return
 	}
-	added := 0
+	added, renamed := 0, 0
 	for _, x := range list {
+		full := bgShippedDescription(x.InspiredBy, x.Description)
 		var n int
 		if db.QueryRow(`SELECT COUNT(*) FROM background_library WHERE key = $1`, x.Key).Scan(&n); n > 0 {
+			// a picture shipped before its campaign line (owner, Nov 29) takes it, unless the administrator has changed its words
+			if res, err := db.Exec(`UPDATE background_library SET description = $2 WHERE key = $1 AND builtin AND description = $3`, x.Key, full, x.Description); err == nil {
+				if k, _ := res.RowsAffected(); k > 0 {
+					renamed++
+				}
+			}
 			continue
 		}
 		img, err1 := backgroundFiles.ReadFile("data/backgrounds/" + x.Key + ".webp")
@@ -195,15 +203,25 @@ func seedBackgroundLibrary() {
 		}
 		tags, _ := json.Marshal(x.Tags)
 		if _, err := db.Exec(`INSERT INTO background_library (key, title, description, tags, image, thumb, builtin) VALUES ($1, $2, $3, $4, $5, $6, TRUE) ON CONFLICT (key) DO NOTHING`,
-			x.Key, x.Title, x.Description, string(tags), img, thumb); err != nil {
+			x.Key, x.Title, full, string(tags), img, thumb); err != nil {
 			log.Printf("background library: %s: %v", x.Key, err)
 			continue
 		}
 		added++
 	}
-	if added > 0 {
-		log.Printf("background library: %d pictures added", added)
+	if added > 0 || renamed > 0 {
+		log.Printf("background library: %d pictures added, %d given their campaign line", added, renamed)
 	}
+}
+
+// bgShippedDescription is a shipped picture's description (owner, Nov 29): it starts with the campaign the picture was made for,
+// "Unofficial background inspired by <campaign>.", then the scene; the tags stay apart, after it. The key and the title never name a
+// book (TestBackgroundLibraryData).
+func bgShippedDescription(inspiredBy, scene string) string {
+	if strings.TrimSpace(inspiredBy) == "" {
+		return scene
+	}
+	return "Unofficial background inspired by " + inspiredBy + ". " + scene
 }
 
 func scanBgEntry(sc interface{ Scan(...interface{}) error }) (bgEntry, error) {
