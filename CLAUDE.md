@@ -1178,6 +1178,40 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   Death Saving Throw failure; `TestPostgresNoDamageHit`); a Multiattack is capped at 20 attacks and an either/or choice is never
   combined. **Absorption** is `monsterAbsorbs`, read from the trait text. See `docs/MONSTER_SYSTEM.md`.
 
+- **The owners phase 2 of the Server Fix Plan gave one rule each** (Nov 29; code review R, database review D):
+  - **Acting on your own turn** (R3): `slotRefusal` / `needsOwnTurn` (`actions.go`, `slotParts`): POST /api/action, a feature's turn cost, the
+    familiar, the map move and the escape refuse 409 `not_your_turn` before anything is spent, naming POST /api/pending-turn. Tests that act in a
+    fight start on the first player's turn (`pgFightWith`) or call `pgTurnTo`. Go: `turn_slot_2024_test.go`.
+  - **The Action's state** (R4): `turnUse` (`actionTaken`, `attacksLeftInAction`, `attackView`, `acted`) and `grantFreshAction` (Action Surge, the
+    turn reset). Go: `TestPostgresAttackActionStateHasOneOwner`.
+  - **A monster action that stops before any roll** (R5): `stopAttack` / `followUpAttack` (`monster_attacks.go`) and `blockedBeforeRoll`: a refusal
+    on every route, nothing spent. **A limited attack's day use** (R22, D17): settled by what the request made (`execRecord.usedSince`) on every target
+    route; `reserveDayUse` fails closed. **A Multiattack's replacement option** (R24): `replaceOptionRefusal` before any attack; an option that is a
+    use of a casting entry is named by its spell (`rule.option`, `offeredSpells`, the one list of the spells an entry offers).
+  - **A spell aimed at a creature of the encounter** (I-THISTLE-10, 11): `hostileEffects` (`spell_effects_2024.go`: Bane, Faerie Fire, Slow,
+    Command) on both routes; `lastingRefusalAt` refuses a characters-only lasting spell at submission.
+  - **A queued request and a busy campaign** (I-THISTLE-12): `gateCampaignRequestWithin` waits `submissionLockWait`; `campaignBusyMessage`.
+  - **A monster's Reaction and Haste attack** (R7, R23): `monster_reaction_2024.go` (`monsterReactionRefusal`, `markMonsterReaction`,
+    `monsterHasteAttack`, `resetMonsterTurnUses`; `combat_monster_state.reaction_used`, `haste_used`). Go: `TestPostgresMonsterReactionAndHasteHaveOneOwner`.
+  - **What a weapon hit adds after the hit** (R8): `weaponHitExtras` (`weapon_hit_extras_2024.go`: Divine Strike, Colossus Slayer), `fiendOrUndead`
+    (Divine Smite, the Mace of Disruption), `spendLifedrinkerDie`; **a hit rider needs an attack roll** (R34: no darts); **held in two hands**
+    (R35): `heldInTwoHands` (`hands.go`: Great Weapon Fighting, the Versatile die). Go: `TestPostgresWeaponHitExtrasAfterTheHit`.
+  - **The attack roll owner's rows** (R10, R32, R33): Reckless Attack (`declareReckless` + an `attackSources` row), Sneak Attack reads the roll's
+    mode, Seeking Spell's reroll in `attackCtx.roll`. Go: `attack_roll_owner_rules_2024_test.go`.
+  - **Check, then spend, for a cast** (R11): `castExtras` (Metamagic's Sorcery Points, Arcane Apotheosis) spent in the slot's own `changeSpent`.
+    **A feature refusal** (R9): Help and the Channel Divinity relays use `featureRefusal` (`gmReplyRefusal`); Preserve Life and Sacred Weapon spend
+    after every check.
+  - **A spell-list change** (R12): `checkSpellListChange`'s claim (guarded; closes the Long Rest window at the first change that replaces a spell;
+    `spellListChangeTaken`), the Wizard's cantrips included.
+  - **Counted uses** (D8, R40, R41, R42, R67, I-ALDEN-4): Signature Spells' one ledger (`signatureUsed`); `recoverSpellSlots` / `slotRecoveryOf`
+    (`slot_recovery_2024.go`: Arcane and Natural Recovery); `game.FontOfMagicSlots`; the Sorcery Point and Rage maximums from the class tables;
+    `restGives` / `shortRestGives` (what a rest gives back, read by the rests, the sheet, my-turn and the reminders); species uses claimed one key
+    at a time (`claimSpeciesUse` and its siblings, the only writers: `TestNoOtherSpeciesUsesWriter`); Mystic Arcanum, invocation spells and
+    Multiattack Defense in one guarded statement each.
+  - **A stat block's defenses** (R14): `readDefenses` / `defendsAgainst` / `conditionsDefended` (`monster_defenses_2024.go`). Go:
+    `TestMonsterDefensesReadEverySRDStatBlock`.
+  - **An unidentified item on the item routes** (R15): `unknownItemUseRefusal`; **the armor pickers** (R45): `armorCandidate`.
+
 ### Commits (standing rule, owner, Nov 22)
 One commit holds one kind of change; never mix kinds in a commit. The kinds: **mechanics** (rules, the game's behaviour), **admin** (the admin app: its routes,
 page and logs), **GUI** (the public pages and their layout), **docs**, **tests and tools** that belong to no other change, and **deploy/config**. A change that
