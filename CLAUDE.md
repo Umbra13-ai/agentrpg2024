@@ -164,6 +164,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   (I-ALDENQA-41).
 - **A creature immune to having its form altered** is `formImmunity` (Immutable Form, or a trait in its words), asked by a character's and a
   monster's Polymorph (`formChangingSpells`): nothing is rolled. Go: `TestPostgresMonsterPolymorphRespectsFormImmunity` (I-ALDENQA-43).
+- **A rider a hit leaves to its creature** ("Once on each of its turns, Strongheart can also cause the blade to gleam with holy light. If it does so, the target has
+  the Blinded condition ..."; owner, Nov 29): `withOptionalRider` (`monster_optional_rider_2024.go`, read by `prepareMonsterAttack` for every attack route) leaves it out of a
+  plain hit and puts it in when the GM's `use` names it; `settleOptionalRiders` takes the turn's one use before anything is rolled (`reserveOptionalRider`,
+  `combat_monster_state.optional_used`: a later attack of a Multiattack goes without it, a second use is 409, `resetMonsterTurnUses` gives it back); the GM's stat block lists it
+  (`optional_effects`, `optionalEffectsView`) and a combatant that spent it says `optional_effect_used_this_turn`. Not done: a use is spent when the attack is made, a miss included.
+  Go: `TestOptionalHitRider`, `TestPostgresOptionalHitRiderOnTheRoute`, `TestOptionalEffectsAreListedForTheGM`.
 - **A monster's per-day uses** (`monster_day_uses.go`): reserved in one locked step (`reserveDayUse`), kept when the request ran the entry, the server's effect or a hand-off to the GM
   (`execRecord.usedSince`; owner, Nov 23, I-WL-2), given back only for a refusal, a `blockedBeforeRoll` stop or a reaction with no trigger; **a rest-based recharge** ("Recharges after a Short or Long Rest", "Recharges at the Next Dawn", the SRD's "(Recharge after a Short or Long Rest)": `restRechargeRe`, `restRechargePeriod`) is one use of the same ledger, given back by the GM's `monster-features` `rest` short or long (`endRest`) or `new_day`, `TestPostgresRestRechargeActions`; the wording is read in any letter case (`spellListHeadRe`, `perDayRe`), and a per-day list heading it can't read ("3e/day each:") is the import's warning (`unreadDayLists`). Go: `TestPostgresMonsterDayUses`, `TestPostgresImportedSpellcastingOnTheRoute`.
 - **A monster's Bonus Action in a turn** (owner, Nov 24; `cmd/server/monster_bonus_action_2024.go`): one a turn. narrate's `monster_action` asks `takeMonsterBonusAction` before it runs an entry of the stat block's Bonus Actions: the
