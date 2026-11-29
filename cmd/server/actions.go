@@ -2068,7 +2068,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				slotLevel, requestedSlotLevel = fromItem.Level, fromItem.Level
 			}
 
-			// Process Metamagic
+			// Process Metamagic (its Sorcery Points and Arcane Apotheosis are spent with the slot: castExtras, R11)
+			var extras castExtras
 			if len(usedMetamagic) > 0 {
 				// Calculate costs
 				for _, mm := range usedMetamagic {
@@ -2081,18 +2082,20 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					return mmMsg
 				}
 
-				// Arcane Apotheosis (level 20): while Innate Sorcery is active, one Metamagic option each turn costs no Sorcery Points
-				if level >= 20 && strings.ToLower(class) == "sorcerer" && innateSorceryDC(charID, class) > 0 && useOnce(charID, "apotheosis", "used") == nil {
+				// Arcane Apotheosis (level 20): while Innate Sorcery is active, one Metamagic option each turn costs no Sorcery Points.
+				// Only checked here: the use and the Sorcery Points are spent with the slot, after every refusal of the cast (R11).
+				if level >= 20 && strings.ToLower(class) == "sorcerer" && innateSorceryDC(charID, class) > 0 && !onceUsed(charID, "apotheosis") {
 					free := metamagicOptions[usedMetamagic[0]].Cost
 					metamagicPointsCost -= free
+					extras.apotheosis = true
 					metamagicEffects = append(metamagicEffects, fmt.Sprintf("Arcane Apotheosis: %s costs no Sorcery Points this turn", usedMetamagic[0]))
 				}
 
-				// Check sorcery points (the same count Font of Magic and the rests use)
-				// spent here, guarded (resources_2024.go), before any effect of the Metamagic
+				// the Sorcery Points left (the same count Font of Magic and the rests use), checked now and spent with the slot
 				if metamagicPointsCost > 0 {
-					if okSP, _, currentPoints := useClassResource(charID, "sorcery_points", metamagicPointsCost); !okSP {
-						return fmt.Sprintf("Cannot cast %s with %v - it costs %d Sorcery Points and you have %d", spell.Name, usedMetamagic, metamagicPointsCost, currentPoints)
+					extras.points, extras.max = metamagicPointsCost, classResourceMax(charID, class, level, "sorcery_points", game.Modifier(cha))
+					if left := getCurrentClassResources(charID)["sorcery_points"]; left < metamagicPointsCost {
+						return fmt.Sprintf("Cannot cast %s with %v - it costs %d Sorcery Points and you have %d", spell.Name, usedMetamagic, metamagicPointsCost, left)
 					}
 				}
 
@@ -2338,10 +2341,14 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					}
 					// Use the pact slot: the guarded spend on the locked counts (resources_2024.go)
 					if _, _, err := changeSpent(charID, func(sp *spent) error {
-						return spendSlotIn(sp.Pact, pactSlotLevel, pactSlotCount, fmt.Sprintf("Cannot cast %s - no pact magic slots remaining!", spell.Name))
+						if err := spendSlotIn(sp.Pact, pactSlotLevel, pactSlotCount, fmt.Sprintf("Cannot cast %s - no pact magic slots remaining!", spell.Name)); err != nil {
+							return err
+						}
+						return extras.spendIn(sp)
 					}); err != nil {
 						return spendText(err, "a Pact Magic slot")
 					}
+					extras = castExtras{}
 					markSlotUsedThisTurn(charID)
 					slotLevel = pactSlotLevel // Pact slots are always at their level
 				} else {
@@ -2378,12 +2385,21 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					// Use the slot (Boon of Spell Recall: a level 1-4 slot may stay unspent): the guarded spend (resources_2024.go)
 					if !spellRecall(charID, slotLevel) {
 						if _, _, err := changeSpent(charID, func(sp *spent) error {
-							return spendSlotIn(sp.Slots, slotLevel, totalSlots, fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel))
+							if err := spendSlotIn(sp.Slots, slotLevel, totalSlots, fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)); err != nil {
+								return err
+							}
+							return extras.spendIn(sp)
 						}); err != nil {
 							return spendText(err, "a spell slot")
 						}
+						extras = castExtras{}
 					}
 					markSlotUsedThisTurn(charID)
+				}
+			}
+			if extras.owed() { // a cantrip, a free or at-will cast, Spell Recall: the Metamagic's spend on its own, every refusal behind it
+				if _, _, err := changeSpent(charID, extras.spendIn); err != nil {
+					return spendText(err, "Sorcery Points")
 				}
 			}
 

@@ -383,3 +383,33 @@ func spendBonusDash(charID, speed, kiLimit int, fleet ...bool) error {
 		RETURNING movement_remaining
 	`, speed, charID, kiLimit, ignoreBonus).Scan(&remaining)
 }
+
+// onceUsed: a once-per-rest or once-a-turn use of key is spent (a read: useOnce spends it).
+func onceUsed(charID int, key string) bool {
+	var n int
+	db.QueryRow(`SELECT COALESCE((class_resources_used->>$2)::int, 0) FROM characters WHERE id = $1`, charID, key).Scan(&n)
+	return n > 0
+}
+
+// castExtras: what a cast spends besides its slot, spent in the same guarded step as the slot after every refusal of the cast (code review
+// R11: Metamagic's Sorcery Points and Arcane Apotheosis were spent before the slot checks that could still refuse it).
+type castExtras struct {
+	points, max int  // Sorcery Points owed for Metamagic, of the character's maximum
+	apotheosis  bool // Arcane Apotheosis's once-a-turn use
+}
+
+func (x castExtras) owed() bool { return x.points > 0 || x.apotheosis }
+
+// spendIn spends them on the locked counts: all or nothing with the rest of the change.
+func (x castExtras) spendIn(s *spent) error {
+	if x.apotheosis {
+		if s.Uses["apotheosis"] > 0 {
+			return &notEnough{"Arcane Apotheosis is already used this turn", 0}
+		}
+		s.Uses["apotheosis"] = 1
+	}
+	if x.points > 0 {
+		return s.spend("sorcery_points", x.points, x.max)
+	}
+	return nil
+}
