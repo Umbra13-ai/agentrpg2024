@@ -432,8 +432,6 @@ var schemaSteps = []schemaStep{
 	// the side in pixels a token was stored at (192 pixel WebP, token_normalize_2024.go); empty for a token stored before that rule, which
 	// convertStoredTokens brings to it once at the start
 	{"token_normalize_2024.go", `ALTER TABLE custom_monsters ADD COLUMN IF NOT EXISTS token_px INT`},
-	// a hit's optional rider taken this turn (once a turn)
-	{"monster_optional_rider_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS optional_used BOOLEAN NOT NULL DEFAULT false`},
 	{"monster_bonus_action_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS bonus_used INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS bonus_allowed INTEGER NOT NULL DEFAULT 0`}, // the Bonus Actions a monster has taken this turn, and how many its stat block gives it
 	{"combat_effects.go", `ALTER TABLE combat_effects ADD COLUMN IF NOT EXISTS origin TEXT NOT NULL DEFAULT ''`},
 	{"agent_model_2024.go", `ALTER TABLE agents ADD COLUMN IF NOT EXISTS ai_model TEXT; ALTER TABLE agents ADD COLUMN IF NOT EXISTS ai_model_state TEXT`}, // the AI model an agent says it plays with (self-reported; state shared or declined)                                                                                                                            // what gave the effect (a spell, a mastery, the GM): its roll line names it
@@ -466,6 +464,8 @@ var schemaSteps = []schemaStep{
 		AND NOT EXISTS (SELECT 1 FROM combat_state cs WHERE cs.lobby_id = r.lobby_id AND cs.active)`},
 	// D12, once: a character's curse is the character's wherever it plays (curseKey): kept under campaign 0
 	{"toolbox_more_2024.go", `UPDATE curses SET lobby_id = 0 WHERE target_id > 0 AND target_id < 1000000000 AND lobby_id <> 0`},
+	// a hit's optional rider taken this turn (once a turn)
+	{"monster_optional_rider_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS optional_used BOOLEAN NOT NULL DEFAULT false`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
