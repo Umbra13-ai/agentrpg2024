@@ -29,7 +29,8 @@ const (
 
 // riderUntil is the duration clause, written once: it is part of every rider pattern that names its duration right after the
 // effect (riderPattern), and riderEndRe finds it alone in a sentence.
-const riderUntil = `(?:until|before) the (start|end) of (?:its|the ([^ .,;’']+(?: [^ .,;’']+)?)['’]s) next turn`
+// The creature named may be a proper name, with no "the" ("until the start of Strongheart's next turn": I-ALDENQA Steel report).
+const riderUntil = `(?:until|before) the (start|end) of (?:its|(?:the )?([^ .,;’']+(?: [^ .,;’']+)?)['’]s) next turn`
 
 var riderEndRe = regexp.MustCompile(`(?i)` + riderUntil)
 

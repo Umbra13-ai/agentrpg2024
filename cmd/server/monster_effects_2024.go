@@ -49,8 +49,6 @@ var (
 	mfxSpellDCRe           = regexp.MustCompile(`spell save DC (\d+)`)
 	mfxSpellAtkRe          = regexp.MustCompile(`([+−-]\d+) to hit with spell attacks`)
 	mfxEmanRe              = regexp.MustCompile(`(\d+)\s*-?\s*foot Emanation`)
-	mfxUntilStartRe        = regexp.MustCompile(`until the start of (?:its|the (?:[^ ]+?)['’]s) next turn`)                                                                                                                             // the attacker's turn ("the vrock's"); "the target's" is the target's own
-	mfxUntilEndRe          = regexp.MustCompile(`until the end of the ([^ ]+?)['’]s next turn`)                                                                                                                                         // an end anchored to a named creature's turn; "the target's" is the target's own
 	mfxEndSaveRe           = regexp.MustCompile(`(?i)repeats the save at the end of each of its turns|at the end of each of its turns, (?:the target|it) repeats the save|can repeat the saving throw at the end of each of its turns`) // the last: older books' words (owner, Nov 25; I-ALDENQA-28)
 	mfxAutoSucceedRe       = regexp.MustCompile(`(?i)\bAfter (\d+) minutes?, it succeeds automatically`)
 	targetIsCreatureGateRe = regexp.MustCompile(`(?i)\bIf the target is a creature,?(?:\s+(?:its|it)\b)?`)
@@ -268,10 +266,11 @@ func (e *saveEffect) readRider(fail string) (extra []string) {
 		e.CondIfAdvantage = true
 	}
 	lf := strings.ToLower(fail)
+	untilStart, untilEnd := conditionTurnAnchor(lf)
 	switch {
-	case mfxUntilStartRe.MatchString(lf) && !strings.Contains(strings.NewReplacer("’", "'").Replace(lf), "start of the target's next turn"):
+	case untilStart:
 		e.UntilStart = true
-	case mfxUntilEndAnchored(lf):
+	case untilEnd:
 		e.UntilEnd = true
 	case strings.Contains(lf, "until the end of its next turn"), strings.Contains(lf, "next turn"):
 		e.Rounds = 1
@@ -2151,11 +2150,23 @@ func targetIDsFrom(lobbyID int, target string, ids []int) []int {
 	return out
 }
 
-// mfxUntilEndAnchored: the text ends the condition at the end of a named creature's next turn ("until the end of the hag's next turn"), not
-// the target's own ("its", "the target's"). The record keeps the source creature's id and ends at that creature's turn end.
-func mfxUntilEndAnchored(lf string) bool {
-	m := mfxUntilEndRe.FindStringSubmatch(strings.NewReplacer("’", "'").Replace(lf))
-	return m != nil && m[1] != "target"
+// conditionTurnAnchor: a failure's condition that ends on a creature's turn, from the one duration clause (riderUntil, rider_duration_2024.go):
+// the start of a named creature's turn ("the vrock's", a proper name: "Strongheart's") or of "its" turn, and the end of a named creature's
+// turn; "the target's" is the target's own (counted in rounds).
+func conditionTurnAnchor(lf string) (untilStart, untilEnd bool) {
+	m := riderEndRe.FindStringSubmatch(lf)
+	if m == nil {
+		return false, false
+	}
+	who := strings.ToLower(strings.TrimSpace(m[2]))
+	target := who == "target" || who == "creature"
+	switch {
+	case strings.EqualFold(m[1], "start") && !target:
+		return true, false
+	case strings.EqualFold(m[1], "end") && who != "" && !target:
+		return false, true
+	}
+	return false, false
 }
 
 // creatureTypeOf is the creature type of a monster of the fight or of a companion ("humanoid", "beast" ...), from its stat block; "" when

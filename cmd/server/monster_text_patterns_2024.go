@@ -168,8 +168,6 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"mfxSpellDCRe":             mfxSpellDCRe,             // monster_effects_2024.go
 	"mfxSpellRe":               mfxSpellRe,               // monster_effects_2024.go
 	"mfxSuccessImmunityTimeRe": mfxSuccessImmunityTimeRe, // monster_effects_2024.go
-	"mfxUntilEndRe":            mfxUntilEndRe,            // monster_effects_2024.go
-	"mfxUntilStartRe":          mfxUntilStartRe,          // monster_effects_2024.go
 	"mfxUsesRe":                mfxUsesRe,                // monster_effects_2024.go
 	"oneRepeatRe":              oneRepeatRe,              // monster_effects_2024.go
 	"saveMarginHeading":        saveMarginHeading,        // monster_effects_2024.go
