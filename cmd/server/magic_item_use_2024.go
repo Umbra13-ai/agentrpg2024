@@ -1506,7 +1506,7 @@ func useItemAction(charID int, description string) string {
 		}
 		if target != 0 && target != charID {
 			if lobbyOfChar(target) != lobby || lobby == 0 {
-				return "Cannot use the " + name + " on that creature: give a potion to a character of your campaign within 5 feet. Nothing was spent."
+				return "Cannot use the " + playerItemName(it) + " on that creature: give a potion to a character of your campaign within 5 feet. Nothing was spent."
 			}
 			if why := deadTargetRefusal("give the "+name+" to", []int{target}); why != "" { // a dead body can't drink (living_target_2024.go)
 				return why
@@ -1523,7 +1523,7 @@ func useItemAction(charID int, description string) string {
 			return inv
 		})
 		if !used {
-			return "Cannot use the " + name + ": it is no longer in your inventory. Nothing was spent."
+			return "Cannot use the " + playerItemName(it) + ": it is no longer in your inventory. Nothing was spent."
 		}
 		if _, made := spellItemOf(it); made {
 			return useSpellItem(lobby, charID, target, it) // spell_created_items_2024.go
