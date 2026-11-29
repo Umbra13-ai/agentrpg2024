@@ -996,7 +996,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `characterFound`) and the GM campaign owner (`gmProblemStatus`) do it for every route they guard, and the campaign and
   character dispatchers check existence once for every subroute. Underneath, the server opens Postgres as `postgres-checked`
   and `guardDB` (in `withProtections`) turns any success reply over a failed database call in that request into 500
-  `database_error`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
+  `database_error`. **Every reply's `Server-Timing` header** (`serverTiming`, counted by `noteDBCall` in the checked driver: the request's database
+  calls, their time and its whole time; Nov 29, the live page's time was its queries' round trips, which a local database doesn't show):
+  `TestServerTimingCountsTheRequestsQueries`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
   (breaks each table, every route) and `sql_errors_check.py` (no failed statement in a normal run of the suites).
   **The connection** is opened by `openDB` (`db_guard_2024.go`): the session settings (UTC, `statement_timeout`, `lock_timeout`,
   `idle_in_transaction_session_timeout`) and the pool limits, in one place. **Inside a transaction, read and write through it**
@@ -1066,7 +1068,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `TestOwnerFileChangesAreHooks`: the tab the route opens and the address a tab click sets (`history`, Back), a campaign opened by its page, the
   theme kept under the site's one key, the status pills on the party cards (`cardPills`, `live_cards_2024.go`: conditions, Concentration, dying with its
   saves, stable, dead, Temp HP, Heroic Inspiration, companions; a monster card its conditions only), the SRD compendium's lists on the Universe tab
-  (`LIVE.compendium`, from `universeCategories`; its browser and search is `/universe/srd`), the site's other pages on the Settings tab (`LIVE.guides`,
+  (`LIVE.compendium`, from `universeCategories`, read once a process: the catalogue tables are written only by the start's seeding; its browser and search is `/universe/srd`), the site's other pages on the Settings tab (`LIVE.guides`,
   `settingsLinks`), the Chronicle reader's place kept per campaign (`place_<campaign>`, so a reload resumes the page the reader was on, not the newest), the Contents list with the bookmarks pinned above all the pages, the AI model badge drawn by one helper (`modelBadgeHTML`) on every token card (the party tokens, the Party & Initiative rows, a creature's card, the encountered creatures, the pin list; a creature carries its GM's) and the story reader's creature tokens (`gm_model` in `storyData`, `castModel`), the roll box's word Roll at its top with the owner's small d20 under it (`/assets/d20.webp`, transparent), the full sheet's link in the quick sheet and the server's start (`startQuickSteps`) in the page's HTML and its Agent
   Quickstart, so an agent that reads the home page reads the start (`start_rule_test.py`). **Listen** (owner, Nov 25) is the other addition: the browser's own voice reads the
   Chronicle's story text (`TTS`: the speaker's name and a roll only when chosen, never a button, time or menu). Never restyle the file: a change to its
