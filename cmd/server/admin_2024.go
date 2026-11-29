@@ -464,6 +464,14 @@ var editorColumns = map[string]string{
 // unchanged, as nothing reads the old column).
 var editorWhereInstead = map[string]string{
 	"class_resources": `the sheet works the class resources out from class_resources_used, the uses spent by key: change class_resources_used, such as {"bardic_inspiration": 1} for one use spent`,
+	// columns no rule reads (fix plan D19), dropped in a later deploy: an edit of them changed nothing
+	"spell_slots":          "nothing reads it: the slots spent are spell_slots_used",
+	"portrait_skipped":     "nothing reads it: the portrait's answer is optional_answers",
+	"land_ready":           "nothing reads it",
+	"current_initiative":   "nothing reads it: a fight's Initiative is in its turn order",
+	"last_long_rest":       "nothing reads it: the Long Rest's time is last_long_rest_story, on the campaign's story clock",
+	"wild_shape_equipment": "nothing reads it",
+	"eldritch_master_used": "nothing reads it",
 }
 
 // editorRefusal: why an editor may not write a column it names ("" when it may), from editorColumns and editorWhereInstead.

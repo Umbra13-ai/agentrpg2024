@@ -124,10 +124,9 @@ func enterWildShapeStats(charID int, slug, description string) string {
 	var bstr, bdex, bcon, bac int
 	db.QueryRow(`SELECT str, dex, con, ac FROM monsters WHERE slug = $1`, slug).Scan(&bstr, &bdex, &bcon, &bac)
 	low := strings.ToLower(description)
-	equip, note := "merge", "Your equipment merges into the form (no effect while you're in it)."
+	note := "Your equipment merges into the form (no effect while you're in it)."
 	switch {
 	case strings.Contains(low, "equipment: worn") || strings.Contains(low, "equipment worn") || strings.Contains(low, "wear"):
-		equip = "worn"
 		note = "Your form wears your rings and cloak (the GM decides what fits); worn magic items keep working."
 		for _, it := range []string{"ring of protection", "cloak of protection"} {
 			if _, ok := attunedTo(charID, it); ok {
@@ -135,7 +134,6 @@ func enterWildShapeStats(charID int, slug, description string) string {
 			}
 		}
 	case strings.Contains(low, "equipment: fall") || strings.Contains(low, "drop"):
-		equip = "fall"
 		note = "Your equipment falls in your space."
 	}
 	_, _, level := subclassOf(charID)
@@ -151,8 +149,8 @@ func enterWildShapeStats(charID int, slug, description string) string {
 		}
 		saved, _ := json.Marshal(map[string]int{"str": a.Scores["str"], "dex": a.Scores["dex"], "con": a.Scores["con"], "ac": ac})
 		a.Scores["str"], a.Scores["dex"], a.Scores["con"] = bstr, bdex, bcon
-		_, err := tx.Exec(`UPDATE characters SET wild_shape_saved = $1, ac = $2, wild_shape_equipment = $3, wild_shape_rounds_left = $4 WHERE id = $5`,
-			string(saved), bac, equip, hours*600, charID)
+		_, err := tx.Exec(`UPDATE characters SET wild_shape_saved = $1, ac = $2, wild_shape_rounds_left = $3 WHERE id = $4`,
+			string(saved), bac, hours*600, charID)
 		return err
 	})
 	return note + fmt.Sprintf(" The form lasts up to %d hour%s.", hours, map[bool]string{true: "", false: "s"}[hours == 1])

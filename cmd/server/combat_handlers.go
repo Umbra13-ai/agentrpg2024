@@ -358,8 +358,6 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 			init = game.RollInitiative(dexMod, initBonus)
 		}
 
-		db.Exec("UPDATE characters SET current_initiative = $1 WHERE id = $2", init, id)
-
 		// 2024 Superior Inspiration (Bard 18): when you roll initiative, regain Bardic Inspiration until you have two
 		if classLower == "bard" && level >= 18 {
 			biMax := classResourceMax(id, class, level, "bardic_inspiration", game.Modifier(abilityScoreOf(id, "cha")))
@@ -1758,12 +1756,11 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	var class string
 	var level, con, wis, hitDiceSpent, exhaustionLevel int
 	var isDead bool
-	var lastLongRest sql.NullTime
 	var subclass sql.NullString
 	err := db.QueryRow(`
-		SELECT class, level, con, wis, COALESCE(hit_dice_spent, 0), COALESCE(exhaustion_level, 0), last_long_rest, subclass, COALESCE(is_dead, false)
+		SELECT class, level, con, wis, COALESCE(hit_dice_spent, 0), COALESCE(exhaustion_level, 0), subclass, COALESCE(is_dead, false)
 		FROM characters WHERE id = $1
-	`, charID).Scan(&class, &level, &con, &wis, &hitDiceSpent, &exhaustionLevel, &lastLongRest, &subclass, &isDead)
+	`, charID).Scan(&class, &level, &con, &wis, &hitDiceSpent, &exhaustionLevel, &subclass, &isDead)
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
@@ -1822,7 +1819,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			pact_slots_used = '{}',
 			concentrating_on = NULL,
 			hit_dice_spent = $2,
-			last_long_rest = NOW(),
 			last_long_rest_story = (SELECT story_rounds FROM lobbies WHERE id = characters.lobby_id),
 			action_used = false,
 			bonus_action_used = false, weapon_interaction_used = false,
@@ -1845,7 +1841,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			indomitable_used = 0,
 			mystic_arcanum_used = '[]',
 			stroke_of_luck_used = false,
-			eldritch_master_used = false,
 			overchannel_used = false
 		WHERE id = $1
 	`, charID, newHitDiceSpent)
