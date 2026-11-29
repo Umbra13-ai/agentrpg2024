@@ -1043,6 +1043,9 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			return
 		}
 		changed, err := adminSet(table, kind, id, set, note)
+		if err != nil && answerHelperDBFailure(w, err) { // a failed read in a check is the database's, not the value's
+			return
+		}
 		if err != nil {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_changed", "message": err.Error() + ". Nothing was saved."})
 			return

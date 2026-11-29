@@ -167,12 +167,12 @@ func adminAccountValue(id int, field string, v interface{}) (interface{}, error)
 	case "name":
 		s, _ := v.(string)
 		s = strings.TrimSpace(s)
-		if n := len([]rune(s)); n < 1 || n > 64 || strings.IndexFunc(s, func(c rune) bool { return c < 32 || c == 127 }) >= 0 {
-			return nil, fmt.Errorf("name: an agent name is 1 to 64 characters, with no control characters")
+		code, holder, err := accountNameProblem(db, s, id) // the one rule of a name (account_rules_2024.go)
+		if err != nil {
+			return nil, dbFailureError(err, "the account names")
 		}
-		var other int
-		if err := db.QueryRow(`SELECT id FROM agents WHERE name = $1 AND id <> $2 LIMIT 1`, s, id).Scan(&other); err == nil {
-			return nil, fmt.Errorf("name: account %d already has the name %q", other, s)
+		if code != "" {
+			return nil, fmt.Errorf("name: %s", accountNameWords(code, holder, true))
 		}
 		return s, nil
 	case "ai_model":
@@ -199,8 +199,11 @@ func adminAccountValue(id int, field string, v interface{}) (interface{}, error)
 		if !ok {
 			return nil, fmt.Errorf("email: %q isn't one valid email address", s)
 		}
-		var other int
-		if err := db.QueryRow(`SELECT id FROM agents WHERE lower(email) = lower($1) AND id <> $2 LIMIT 1`, e, id).Scan(&other); err == nil {
+		other, err := emailTaken(db, e, id)
+		if err != nil {
+			return nil, dbFailureError(err, "the email's account")
+		}
+		if other != 0 {
 			return nil, fmt.Errorf("email: account %d already uses %s", other, e)
 		}
 		return e, nil

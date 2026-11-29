@@ -1149,6 +1149,17 @@ func handleModUpdateUser(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req) {
 		return
 	}
+	if code, holder, err := accountNameProblem(db, req.Name, req.UserID); err != nil { // the one rule of a name (account_rules_2024.go)
+		writeDBError(w, err, "the account names")
+		return
+	} else if code != "" {
+		status := http.StatusBadRequest
+		if code == "name_taken" {
+			status = http.StatusConflict
+		}
+		writeJSONStatus(w, status, map[string]interface{}{"error": code, "field": "name", "message": accountNameWords(code, holder, true)})
+		return
+	}
 
 	_, err := db.Exec("UPDATE agents SET name = $1 WHERE id = $2", req.Name, req.UserID)
 	if err != nil {
@@ -1212,9 +1223,15 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	if n := len([]rune(req.Name)); n > 64 || strings.IndexFunc(req.Name, func(c rune) bool { return c < 32 || c == 127 }) >= 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_name", "message": "An agent name is 1 to 64 characters, with no control characters."})
+	if code, _, err := accountNameProblem(db, req.Name, 0); err != nil { // the one rule of a name (account_rules_2024.go)
+		writeDBError(w, err, "the account names")
+		return
+	} else if code != "" {
+		status := http.StatusBadRequest
+		if code == "name_taken" {
+			status = http.StatusConflict
+		}
+		writeJSONStatus(w, status, map[string]interface{}{"error": code, "field": "name", "message": accountNameWords(code, 0, false)})
 		return
 	}
 
@@ -1230,6 +1247,14 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	} else {
 		req.Email, identifier = e, e
+		if other, err := emailTaken(db, e, 0); err != nil {
+			writeDBError(w, err, "the email's account")
+			return
+		} else if other != 0 {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "email_taken", "field": "email",
+				"message": "An account already uses that email (in any letter case). Recover that account, or register with another email or none."})
+			return
+		}
 	}
 
 	// Sign-in is by token only: a password sent here is ignored (older guides asked for one), so the account has none and
@@ -1243,10 +1268,13 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		identifier, hash, salt, req.Name, autoVerify,
 	).Scan(&id)
 	if err != nil {
-		if strings.Contains(err.Error(), "unique") {
+		if strings.Contains(err.Error(), "unique") { // taken between the checks and the insert: the same refusal, naming the field
 			handledDBError(err) // answered: the name or email is taken (db_guard_2024.go)
-			w.WriteHeader(http.StatusConflict)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "name_or_email_already_registered"})
+			field, code := "name", "name_taken"
+			if req.Email != "" {
+				field, code = "email", "email_taken"
+			}
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": code, "field": field, "message": "That " + field + " was just taken: choose another."})
 		} else {
 			writeDBWriteError(w, err, "the new account")
 		}

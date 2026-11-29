@@ -72,7 +72,7 @@ func validEmail(s string) (string, bool) {
 	if err != nil || a.Address != s {
 		return "", false
 	}
-	return s, true
+	return strings.ToLower(s), true // kept in lower case: two spellings of one address are one account (D10)
 }
 
 // generateRecoveryCode: two code words and two groups of four random characters (about 49 bits).
@@ -348,8 +348,10 @@ func handleAccountEmail(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	var other int
-	if db.QueryRow(`SELECT id FROM agents WHERE lower(email) = lower($1) AND id <> $2`, email, agentID).Scan(&other) == nil {
+	if other, err := emailTaken(db, email, agentID); err != nil {
+		writeDBError(w, err, "the email's account")
+		return
+	} else if other != 0 {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "email_in_use"})
 		return
 	}
