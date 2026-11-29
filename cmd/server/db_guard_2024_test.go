@@ -21,7 +21,7 @@ import (
 type fakeDriver struct{}
 type fakeConn struct{}
 type fakeStmt struct{ q string }
-type fakeResult struct{}
+type fakeResult struct{ rows int64 } // an Exec's result; a statement with "WHERE false" changed no row
 type fakeRows struct{ done bool }
 
 func (fakeDriver) Open(string) (driver.Conn, error)    { return fakeConn{}, nil }
@@ -31,14 +31,17 @@ func (fakeConn) Begin() (driver.Tx, error)             { return nil, errors.New(
 func (s fakeStmt) Close() error                        { return nil }
 func (s fakeStmt) NumInput() int                       { return -1 }
 func (fakeResult) LastInsertId() (int64, error)        { return 0, nil }
-func (fakeResult) RowsAffected() (int64, error)        { return 1, nil }
+func (r fakeResult) RowsAffected() (int64, error)      { return r.rows, nil }
 func (r *fakeRows) Columns() []string                  { return []string{"n"} }
 func (r *fakeRows) Close() error                       { return nil }
 func (s fakeStmt) Exec([]driver.Value) (driver.Result, error) {
 	if strings.Contains(s.q, "FAIL") {
 		return nil, errors.New(`pq: relation "broken" does not exist`)
 	}
-	return fakeResult{}, nil
+	if strings.Contains(s.q, "WHERE false") {
+		return fakeResult{0}, nil
+	}
+	return fakeResult{1}, nil
 }
 func (s fakeStmt) Query([]driver.Value) (driver.Rows, error) {
 	if strings.Contains(s.q, "FAIL") {
@@ -216,7 +219,8 @@ func TestServerTimingCountsTheRequestsQueries(t *testing.T) {
 }
 
 // TestAReadRequestReadsEachThingOnce: within a GET request a SELECT made again with the same arguments is answered from its first answer
-// (the database isn't asked again; Server-Timing counts it as reused); any other statement forgets what was read; a write request, a
+// (the database isn't asked again; Server-Timing counts it as reused); any other statement forgets what was read, but a write that changed
+// no row; a write request, a
 // locking read and a read inside a transaction are never answered from memory.
 func TestAReadRequestReadsEachThingOnce(t *testing.T) {
 	d := fakeDB(t)
@@ -249,6 +253,13 @@ func TestAReadRequestReadsEachThingOnce(t *testing.T) {
 		read("SELECT n FROM characters WHERE id = $1", 7)
 	}); ran != 3 {
 		t.Errorf("a read after a write was answered from memory: %d asked", ran)
+	}
+	if ran, _ := run("GET", func() { // a write that changed no row leaves what was read as it was (code review E10: settleMovement on every my-turn)
+		read("SELECT n FROM characters WHERE id = $1", 7)
+		d.Exec("UPDATE characters SET n = 1 WHERE false AND id = $1", 7)
+		read("SELECT n FROM characters WHERE id = $1", 7)
+	}); ran != 2 {
+		t.Errorf("a write that changed nothing emptied the request's reads: %d asked", ran)
 	}
 	if ran, _ := run("POST", func() {
 		read("SELECT n FROM characters WHERE id = $1", 7)

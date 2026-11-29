@@ -639,6 +639,7 @@ func TestPostgresZoneMechanicsInPlay(t *testing.T) {
 	key := fmt.Sprint(entry["monster_key"])
 	pgExec(t, `UPDATE custom_monsters SET definition = jsonb_set(definition, '{traits}', $2::jsonb) WHERE key=$1`, key,
 		`[{"name": "Blight", "text": "`+blightText+`", "mechanics": [{"kind": "no_healing_aura", "feet": 30, "covers": "`+blightText+`"}]}]`)
+	customMetaCache.Delete(key) // the test rewrites a definition the server never rewrites: its rules view is read again
 	cp := fmt.Sprintf("/api/campaigns/%d", camp)
 	putMap := func(heroAt int) {
 		t.Helper()
@@ -912,6 +913,7 @@ func TestPostgresEvasionAndRegainMechanics(t *testing.T) {
 	entry, _, _ := monsterCombatant(camp, ghoul)
 	pgExec(t, `UPDATE custom_monsters SET definition = jsonb_set(definition, '{traits}', $2::jsonb) WHERE key=$1`, fmt.Sprint(entry["monster_key"]),
 		`[{"name": "Slippery", "text": "The sprite twists out of the way of blasts.", "mechanics": [{"kind": "evasion", "covers": "The sprite twists out of the way of blasts."}]}]`)
+	customMetaCache.Delete(fmt.Sprint(entry["monster_key"])) // the test rewrites a definition the server never rewrites: its rules view is read again
 	if !creatureEvasion(camp, ghoul, "dex") || creatureEvasion(camp, ghoul, "con") {
 		t.Errorf("the attached evasion: dex %v con %v", creatureEvasion(camp, ghoul, "dex"), creatureEvasion(camp, ghoul, "con"))
 	}
@@ -1149,6 +1151,7 @@ func TestPostgresAllyAuraMechanic(t *testing.T) {
 	pgExec(t, `UPDATE custom_monsters SET definition = jsonb_set(definition, '{traits}', $2::jsonb) WHERE key=$1`, fmt.Sprint(entry["monster_key"]),
 		`[{"name": "Dread Marshal", "text": "Its dead servants fight with purpose near it.", "mechanics": [{"kind": "ally_aura", "gives": "advantage", "radius": 30, "ally_types": ["undead"], "excludes_self": true, "covers": "Its dead servants fight with purpose near it."}]},
 		  {"name": "Steadying Presence", "text": "Its allies stand firm.", "mechanics": [{"kind": "ally_aura", "gives": "immunity", "radius": 30, "conditions": ["frightened"], "covers": "Its allies stand firm."}]}]`)
+	customMetaCache.Delete(fmt.Sprint(entry["monster_key"])) // the test rewrites a definition the server never rewrites: its rules view is read again
 	cp := fmt.Sprintf("/api/campaigns/%d", camp)
 	pgCall(t, "POST", cp+"/combat/add", gm, map[string]interface{}{"combatants": []map[string]interface{}{
 		{"name": "Aura Zombie", "monster_key": "zombie", "hp": 1000, "ac": 1, "initiative": -600},

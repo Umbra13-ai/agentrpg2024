@@ -1926,12 +1926,15 @@ func handleGMCompendiumMechanics(w http.ResponseWriter, r *http.Request) {
 
 // srdMonsterNamed: the SRD 5.2.1 stat block of that name or slug, as an import takes it.
 func srdMonsterNamed(name string) (srdMonster2024, bool) {
-	for _, m := range srdMonsters2024() {
-		if game.Key(m.Name) == game.Key(name) || monsterSlug(m.Name) == strings.ToLower(name) {
-			return m, true
-		}
+	all := srdMonsterFile() // parsed once, looked up by key or slug (monsters_2024.go)
+	i, ok := all.byKey[game.Key(name)]
+	if j, okSlug := all.slug[strings.ToLower(name)]; okSlug && (!ok || j < i) {
+		i, ok = j, true // the first stat block either way names, as the list's walk found it
 	}
-	return srdMonster2024{}, false
+	if !ok {
+		return srdMonster2024{}, false
+	}
+	return all.list[i].clone(), true
 }
 
 // speedZeroWordsRe: a covers text (the GM's request) that names a Speed of 0 as an exception.

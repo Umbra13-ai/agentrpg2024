@@ -84,15 +84,20 @@ var (
 
 func monsterMetaFor(key string) *monsterMeta {
 	if strings.HasPrefix(key, "custom:") {
+		if mm, ok := customMetaCache.Load(key); ok { // a compendium key's definition never changes: an edit is a new key (code review E2)
+			return mm.(*monsterMeta)
+		}
 		var raw []byte
 		if db.QueryRow(`SELECT definition FROM custom_monsters WHERE key = $1`, key).Scan(&raw) != nil {
-			return nil
+			return nil // never kept: a failure is asked again
 		}
 		var m srdMonster2024
 		if json.Unmarshal(raw, &m) != nil {
 			return nil
 		}
-		return metaFromMonster(key, m)
+		mm := metaFromMonster(key, m)
+		customMetaCache.Store(key, mm)
+		return mm
 	}
 	monsterMetaOnce.Do(func() {
 		monsterMetaMap = map[string]*monsterMeta{}
@@ -103,6 +108,10 @@ func monsterMetaFor(key string) *monsterMeta {
 	})
 	return monsterMetaMap[strings.ToLower(strings.TrimSpace(key))]
 }
+
+// customMetaCache: a compendium monster's rules view by its key, read once a process (monsterMetaFor). Its definition is never rewritten
+// (custom_monster_edit_2024.go makes a new version under a new key; hiding and sharing change other columns).
+var customMetaCache sync.Map
 
 // ---- per-fight state
 

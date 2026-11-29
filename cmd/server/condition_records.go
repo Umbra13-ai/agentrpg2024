@@ -135,13 +135,39 @@ func loadConditionRecords(lobbyID, targetID int) []conditionRecord {
 	if db == nil {
 		return nil
 	}
-	pruneConcentrationConditions(lobbyID, targetID)
 	out, _ := readConditionRecords(db, lobbyID, targetID)
+	var drop []conditionRecord // the prune, from the same read (code review E11: a prune query before every read)
+	for _, r := range out {
+		if concentrationEnded(r) {
+			drop = append(drop, r)
+		}
+	}
+	if len(drop) > 0 {
+		endConditionRecords(drop) // the condition owner; what ends with them is read again
+		out, _ = readConditionRecords(db, lobbyID, targetID)
+	}
 	return out
 }
 
 // conditionView is what a viewer sees. gm adds the DCs, the source and the notes.
 func conditionView(rec conditionRecord, speed int, gm bool) map[string]interface{} {
+	return conditionViewWith(rec, speed, gm, lastingEffectsOf(rec))
+}
+
+// conditionViews: the views of one creature's records, its gated effects read once for all of them (code review E9).
+func conditionViews(recs []conditionRecord, speed int, gm bool) []map[string]interface{} {
+	var effects []gatedEffect
+	if len(recs) > 0 && recs[0].LobbyID != 0 {
+		effects, _ = gatedEffectsIn(recs[0].LobbyID, recs[0].TargetID, "", recs)
+	}
+	out := make([]map[string]interface{}, 0, len(recs))
+	for _, r := range recs {
+		out = append(out, conditionViewWith(r, speed, gm, lastingEffectsFrom(r, effects)))
+	}
+	return out
+}
+
+func conditionViewWith(rec conditionRecord, speed int, gm bool, effects []string) map[string]interface{} {
 	v := map[string]interface{}{"id": rec.ID, "condition": rec.Condition}
 	if def, ok := srdCondition(rec.Condition); ok {
 		v["description"] = def.Text
@@ -168,7 +194,7 @@ func conditionView(rec conditionRecord, speed int, gm bool) map[string]interface
 	}
 	// what this record does besides the condition ("Can't regain Hit Points while Poisoned", a poison's damage at the start of each of
 	// its turns) and how it ends on its own: what the stat block already says, for the player and the GM (S-ALDEN-10)
-	effects := lastingEffectsOf(rec)
+	effects = append([]string(nil), effects...)
 	if s := rec.EndSave; s != nil && s.Ability != "" {
 		when := "end"
 		if s.When == "start_of_turn" {
@@ -200,10 +226,9 @@ func conditionView(rec conditionRecord, speed int, gm bool) map[string]interface
 func conditionsDetail(lobbyID, charID, speed int, gm bool) []map[string]interface{} {
 	recs := loadConditionRecords(lobbyID, charID)
 	seen := map[string]bool{}
-	out := []map[string]interface{}{}
+	out := conditionViews(recs, speed, gm)
 	for _, r := range recs {
 		seen[r.Condition] = true
-		out = append(out, conditionView(r, speed, gm))
 	}
 	for _, c := range getCharConditions(charID) {
 		base := strings.SplitN(strings.ToLower(c), ":", 2)[0]

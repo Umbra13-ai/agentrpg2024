@@ -43,6 +43,7 @@ func TestPostgresSaveEffectPausesRidersAndLaterTargets(t *testing.T) {
 			// A later state change cannot turn the earlier failed effect save
 			// into a success when the remaining damage/rider resumes.
 			pgExec(t, `UPDATE custom_monsters SET definition=jsonb_set(definition,'{abilities,con,save}',to_jsonb(200)),stats=jsonb_set(stats,'{saves,con}',to_jsonb(200)) WHERE key=$1`, f.key)
+			customMetaCache.Delete(f.key) // the test rewrites a definition the server never rewrites: its rules view is read again
 			if bonus, _, _ := saveModifier(f.camp, f.caster, "con"); bonus != 200 {
 				t.Fatalf("changed-state control: %d", bonus)
 			}

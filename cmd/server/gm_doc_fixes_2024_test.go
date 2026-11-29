@@ -63,6 +63,7 @@ func TestPostgresAttackedWithDisadvantageMechanic(t *testing.T) {
 	entry, _, _ := monsterCombatant(camp, sprite)
 	pgExec(t, `UPDATE custom_monsters SET definition = jsonb_set(definition, '{traits}', $2::jsonb) WHERE key=$1`, fmt.Sprint(entry["monster_key"]),
 		`[{"name": "Blurred Dash", "text": "The sprite moves in a blur.", "mechanics": [{"kind": "attacked_with_disadvantage", "covers": "The sprite moves in a blur."}]}]`)
+	customMetaCache.Delete(fmt.Sprint(entry["monster_key"])) // the test rewrites a definition the server never rewrites: its rules view is read again
 	if got := attackedWithDisadvantage(camp, sprite, nil); got != "Blurred Dash" {
 		t.Fatalf("attacks against it: %q", got)
 	}

@@ -138,11 +138,16 @@ func pruneConcentrationConditions(lobbyID, targetID int) {
 	}
 	var drop []conditionRecord
 	for _, r := range findConditionRecords(where, args...) {
-		if !concentrationHolds(r.CreatedBy, r.Source) {
+		if concentrationEnded(r) {
 			drop = append(drop, r)
 		}
 	}
 	endConditionRecords(drop) // the condition owner
+}
+
+// concentrationEnded: a condition a caster's Concentration holds whose Concentration has ended (it is dropped when read).
+func concentrationEnded(r conditionRecord) bool {
+	return r.Notes == "concentration" && r.CreatedBy > 0 && !concentrationHolds(r.CreatedBy, r.Source)
 }
 
 // riderIDsOf lists the condition records and combat effects a creature has now (for finding what a hit's riders created).

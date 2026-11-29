@@ -109,6 +109,7 @@ func TestReviewConcentrationQueuedSaveUsesDamageTimeStats(t *testing.T) {
 	f.damage(t) // second save must use -10 and fail, even if the state changes later
 	// Test-only state change. The public compendium remains immutable.
 	pgExec(t, `UPDATE custom_monsters SET definition=jsonb_set(definition,'{abilities,con,save}',to_jsonb(30)),stats=jsonb_set(stats,'{saves,con}',to_jsonb(30)) WHERE key=$1`, f.key)
+	customMetaCache.Delete(f.key) // the test rewrites a definition the server never rewrites: its rules view is read again
 	if bonus, _, _ := saveModifier(f.camp, f.caster, "con"); bonus != 30 {
 		t.Fatalf("changed-state control did not reach runtime: %d", bonus)
 	}

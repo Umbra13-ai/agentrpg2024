@@ -78,12 +78,20 @@ func goroutineID() uint64 {
 
 // noteDBError records a failed database call for the request the calling goroutine serves (if it serves one).
 func noteDBError(err error, what string) {
-	if err == nil || errors.Is(err, driver.ErrSkip) || errors.Is(err, driver.ErrBadConn) ||
-		errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return
+	if dbErrorCounts(err) { // the stack is walked only for a failure
+		noteDBErrorIn(watchOf(), err, what)
 	}
-	wch := watchOf()
-	if wch == nil {
+}
+
+// dbErrorCounts: a failure the request's reply must answer (not a skip, a lost connection the pool retries, or a cancelled request).
+func dbErrorCounts(err error) bool {
+	return err != nil && !errors.Is(err, driver.ErrSkip) && !errors.Is(err, driver.ErrBadConn) &&
+		!errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)
+}
+
+// noteDBErrorIn is noteDBError with the request's watch its caller already looked up (one stack walk a call: code review E7).
+func noteDBErrorIn(wch *dbWatch, err error, what string) {
+	if wch == nil || !dbErrorCounts(err) {
 		return
 	}
 	if len(what) > 160 {
@@ -97,18 +105,20 @@ func noteDBError(err error, what string) {
 // noteDBCall: one database call of the request the calling goroutine serves, counted with the time it took to answer (the reply's
 // Server-Timing header, serverTiming), and its failure noted. A call the driver passes back (driver.ErrSkip: database/sql then
 // prepares the statement and runs it again) isn't counted twice.
-func noteDBCall(start time.Time, err error, q string) {
+func noteDBCall(start time.Time, err error, q string) { noteDBCallIn(watchOf(), start, err, q) }
+
+func noteDBCallIn(wch *dbWatch, start time.Time, err error, q string) {
 	if errors.Is(err, driver.ErrSkip) {
 		return
 	}
-	if wch := watchOf(); wch != nil {
+	if wch != nil {
 		d := time.Since(start)
 		wch.mu.Lock()
 		wch.calls++
 		wch.dbTime += d
 		wch.mu.Unlock()
 	}
-	noteDBError(err, q)
+	noteDBErrorIn(wch, err, q)
 }
 
 // serverTiming: the reply's Server-Timing header (a standard header a browser's network panel and curl show): how many database
@@ -161,7 +171,31 @@ var keptReadRe = regexp.MustCompile(`(?is)^\s*SELECT\b`)
 var unkeptReadRe = regexp.MustCompile(`(?i)\bFOR\s+(UPDATE|SHARE|NO\s+KEY\s+UPDATE|KEY\s+SHARE)\b|\b(nextval|setval|random|pg_advisory\w*|clock_timestamp)\s*\(`)
 
 // keptRead: a statement a read request may answer again from its first answer.
-func keptRead(q string) bool { return keptReadRe.MatchString(q) && !unkeptReadRe.MatchString(q) }
+func keptRead(q string) bool { return statementFactsOf(q).kept }
+
+// statementFacts: what the driver's checks find in a statement's text, worked out once per text (code review E7: the two regexps ran on
+// every call). The texts are the server's own statements, so few; past statementFactsMax the facts are worked out each time.
+type statementFacts struct{ kept, schema bool }
+
+var (
+	statementFactsMemo sync.Map
+	statementFactsN    atomic.Int64
+)
+
+const statementFactsMax = 20000
+
+func statementFactsOf(q string) statementFacts {
+	if f, ok := statementFactsMemo.Load(q); ok {
+		return f.(statementFacts)
+	}
+	f := statementFacts{kept: keptReadRe.MatchString(q) && !unkeptReadRe.MatchString(q), schema: schemaChangeWord.MatchString(q)}
+	if statementFactsN.Load() < statementFactsMax {
+		if _, loaded := statementFactsMemo.LoadOrStore(q, f); !loaded {
+			statementFactsN.Add(1)
+		}
+	}
+	return f
+}
 
 // readKey: a read's statement and arguments.
 func readKey(q string, args []driver.NamedValue) string {
@@ -174,8 +208,10 @@ func readKey(q string, args []driver.NamedValue) string {
 }
 
 // readsOf: the kept reads of the read request the calling goroutine serves (nil: none: not a GET, or not a request).
-func readsOf() *dbWatch {
-	if wch := watchOf(); wch != nil {
+func readsOf() *dbWatch { return readsIn(watchOf()) }
+
+func readsIn(wch *dbWatch) *dbWatch {
+	if wch != nil {
 		wch.mu.Lock()
 		on := wch.reads != nil
 		wch.mu.Unlock()
@@ -187,8 +223,10 @@ func readsOf() *dbWatch {
 }
 
 // forgetReads: the request is about to send something other than a kept read: what it read may change.
-func forgetReads() {
-	if wch := readsOf(); wch != nil {
+func forgetReads() { forgetReadsIn(watchOf()) }
+
+func forgetReadsIn(wch *dbWatch) {
+	if wch := readsIn(wch); wch != nil {
 		wch.mu.Lock()
 		wch.reads = map[string]*readResult{}
 		wch.mu.Unlock()
@@ -239,8 +277,10 @@ func keepRead(wch *dbWatch, key string, rows driver.Rows) driver.Rows {
 }
 
 // watchOf: the watch of the request the calling goroutine serves (nil: none).
-func watchOf() *dbWatch {
-	id := goroutineID()
+func watchOf() *dbWatch { return watchFor(goroutineID()) }
+
+// watchFor: the watch of the request goroutine id serves (a caller that walked the stack once passes its id on).
+func watchFor(id uint64) *dbWatch {
 	watchMu.Lock()
 	defer watchMu.Unlock()
 	return watching[id]
@@ -426,14 +466,19 @@ func (c *checkedConn) txEnded() {
 }
 
 // checkOutside: a statement on c from a goroutine whose open transaction is on another connection is logged.
-func (c *checkedConn) checkOutside(q string) {
+func (c *checkedConn) checkOutside(q string) { c.checkOutsideAs(0, q) }
+
+// checkOutsideAs is checkOutside for the goroutine id its caller already read (0: read it here, when a transaction is open at all).
+func (c *checkedConn) checkOutsideAs(id uint64, q string) {
 	txMu.Lock()
 	n := openTxs
 	txMu.Unlock()
 	if n == 0 {
 		return
 	}
-	id := goroutineID()
+	if id == 0 {
+		id = goroutineID()
+	}
 	txMu.Lock()
 	other := txOfGo[id]
 	txMu.Unlock()
@@ -457,7 +502,7 @@ var (
 )
 
 // isSchemaChange: the statement changes the schema (DDL).
-func isSchemaChange(q string) bool { return schemaChangeWord.MatchString(q) }
+func isSchemaChange(q string) bool { return statementFactsOf(q).schema }
 
 // checkSchemaChange: a schema change sent while the migrations aren't running is logged.
 func checkSchemaChange(q string) {
@@ -532,13 +577,26 @@ func (c *checkedConn) ExecContext(ctx context.Context, q string, args []driver.N
 	if !ok {
 		return nil, driver.ErrSkip
 	}
+	g := goroutineID() // one stack walk for the call (code review E7)
+	wch := watchFor(g)
 	checkSchemaChange(q)
-	c.checkOutside(q)
-	forgetReads()
+	c.checkOutsideAs(g, q)
 	start := time.Now()
 	res, err := e.ExecContext(ctx, q, args)
-	noteDBCall(start, err, q)
+	noteDBCallIn(wch, start, err, q)
+	if err != nil || changedRows(res) { // a statement that changed nothing leaves what was read as it was (code review E10)
+		forgetReadsIn(wch)
+	}
 	return res, err
+}
+
+// changedRows: the statement reports rows it changed (or can't say).
+func changedRows(res driver.Result) bool {
+	if res == nil {
+		return true
+	}
+	n, err := res.RowsAffected()
+	return err != nil || n > 0
 }
 
 func (c *checkedConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
@@ -546,20 +604,22 @@ func (c *checkedConn) QueryContext(ctx context.Context, q string, args []driver.
 	if !ok {
 		return nil, driver.ErrSkip
 	}
+	g := goroutineID() // one stack walk for the call (code review E7)
+	call := watchFor(g)
 	checkSchemaChange(q)
-	c.checkOutside(q)
-	wch, key := readsOf(), ""
+	c.checkOutsideAs(g, q)
+	wch, key := readsIn(call), ""
 	if wch != nil && c.txGo == 0 && keptRead(q) {
 		key = readKey(q, args)
 		if rows, ok := rereadOf(wch, key); ok {
 			return rows, nil
 		}
 	} else {
-		forgetReads()
+		forgetReadsIn(call)
 	}
 	start := time.Now()
 	rows, err := qc.QueryContext(ctx, q, args)
-	noteDBCall(start, err, q)
+	noteDBCallIn(call, start, err, q)
 	if err == nil && key != "" {
 		return keepRead(wch, key, rows), nil
 	}

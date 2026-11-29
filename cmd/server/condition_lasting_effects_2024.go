@@ -203,12 +203,7 @@ func addLastingEffects(lobbyID, targetID, sourceID int, l lastingEffects, source
 
 // conditionHeldFrom: the target has the condition from that source (its record).
 func conditionHeldFrom(lobbyID, targetID int, cond string, sourceID int) bool {
-	for _, r := range loadConditionRecords(lobbyID, targetID) {
-		if r.Condition == cond && r.SourceID == sourceID {
-			return true
-		}
-	}
-	return false
+	return recordHeldIn(loadConditionRecords(lobbyID, targetID), cond, sourceID)
 }
 
 // gatedEffect is a combat_effects row with its gate.
@@ -223,6 +218,12 @@ type gatedEffect struct {
 // gatedEffectsOn reads the target's rows of kind ("" every kind) with their gates; a row whose condition record is gone is deleted
 // and left out.
 func gatedEffectsOn(lobbyID, targetID int, kind string) ([]gatedEffect, error) {
+	return gatedEffectsIn(lobbyID, targetID, kind, nil)
+}
+
+// gatedEffectsIn is gatedEffectsOn with the creature's condition records when its caller read them (nil: read here, once, only when a
+// row has a gate; code review E9: they were read again for every gated row).
+func gatedEffectsIn(lobbyID, targetID int, kind string, recs []conditionRecord) ([]gatedEffect, error) {
 	rows, err := db.Query(`SELECT id, source_id, kind, text, gate_condition FROM combat_effects WHERE lobby_id=$1 AND target_id=$2 AND ($3 = '' OR kind = $3) ORDER BY id`,
 		lobbyID, targetID, kind)
 	if err != nil {
@@ -239,14 +240,30 @@ func gatedEffectsOn(lobbyID, targetID int, kind string) ([]gatedEffect, error) {
 	}
 	rows.Close()
 	var live []gatedEffect
+	read := recs != nil
 	for _, g := range all {
-		if g.Gate != "" && !conditionHeldFrom(lobbyID, targetID, g.Gate, g.SourceID) {
-			db.Exec(`DELETE FROM combat_effects WHERE id=$1`, g.ID)
-			continue
+		if g.Gate != "" {
+			if !read {
+				recs, read = loadConditionRecords(lobbyID, targetID), true
+			}
+			if !recordHeldIn(recs, g.Gate, g.SourceID) {
+				db.Exec(`DELETE FROM combat_effects WHERE id=$1`, g.ID)
+				continue
+			}
 		}
 		live = append(live, g)
 	}
 	return live, nil
+}
+
+// recordHeldIn: the records hold the condition from that source (conditionHeldFrom over records already read).
+func recordHeldIn(recs []conditionRecord, cond string, sourceID int) bool {
+	for _, r := range recs {
+		if r.Condition == cond && r.SourceID == sourceID {
+			return true
+		}
+	}
+	return false
 }
 
 // cantRegainHP is the one answer to whether a creature (a character, a monster's negative id, a companion's combat id) can regain Hit
@@ -286,6 +303,14 @@ func lastingEffectsOf(rec conditionRecord) []string {
 	}
 	effects, err := gatedEffectsOn(rec.LobbyID, rec.TargetID, "")
 	if err != nil {
+		return nil
+	}
+	return lastingEffectsFrom(rec, effects)
+}
+
+// lastingEffectsFrom: lastingEffectsOf over the creature's gated effects, read once for all its records (conditionViews).
+func lastingEffectsFrom(rec conditionRecord, effects []gatedEffect) []string {
+	if rec.LobbyID == 0 || rec.ID == 0 {
 		return nil
 	}
 	var out []string

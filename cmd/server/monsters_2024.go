@@ -11,6 +11,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 //go:embed data/srd521_monsters.json
@@ -93,18 +96,77 @@ type srdMonster2024 struct {
 	LegendaryIn  string                   `json:"legendary_intro"`
 }
 
+// srdMonsters2024: the 330 stat blocks, parsed from the file once a process (code review E1: every narrate parsed the 694 KB file
+// again, once per monster in the fight). Each call hands out copies (clone), so a caller that changes one changes nothing shared.
 func srdMonsters2024() []srdMonster2024 {
-	var m []srdMonster2024
-	if err := json.Unmarshal(srd521MonstersJSON, &m); err != nil {
-		log.Printf("monsters 2024: %v", err)
+	all := srdMonsterFile()
+	out := make([]srdMonster2024, len(all.list))
+	for i, m := range all.list {
+		out[i] = m.clone()
 	}
-	return m
+	return out
 }
+
+type srdMonsterIndex struct {
+	list        []srdMonster2024
+	byKey, slug map[string]int // game.Key of the name, monsterSlug of the name → its place in list (the first of a name)
+}
+
+var (
+	srdMonsterOnce   sync.Once
+	srdMonsterParsed srdMonsterIndex
+)
+
+func srdMonsterFile() *srdMonsterIndex {
+	srdMonsterOnce.Do(func() {
+		var list []srdMonster2024
+		if err := json.Unmarshal(srd521MonstersJSON, &list); err != nil {
+			log.Printf("monsters 2024: %v", err)
+		}
+		ix := srdMonsterIndex{list: list, byKey: map[string]int{}, slug: map[string]int{}}
+		for i, m := range list {
+			if _, ok := ix.byKey[game.Key(m.Name)]; !ok {
+				ix.byKey[game.Key(m.Name)] = i
+			}
+			if _, ok := ix.slug[monsterSlug(m.Name)]; !ok {
+				ix.slug[monsterSlug(m.Name)] = i
+			}
+		}
+		srdMonsterParsed = ix
+	})
+	return &srdMonsterParsed
+}
+
+// clone: a copy of the stat block that shares no slice or map with it.
+func (m srdMonster2024) clone() srdMonster2024 {
+	c := m
+	if m.Abilities != nil {
+		c.Abilities = make(map[string]abilityLine, len(m.Abilities))
+		for k, v := range m.Abilities {
+			c.Abilities[k] = v
+		}
+	}
+	entries := func(in []srdMonsterEntry) []srdMonsterEntry {
+		if in == nil {
+			return nil
+		}
+		out := make([]srdMonsterEntry, len(in))
+		for i, e := range in {
+			out[i] = e
+			out[i].Mechanics = append([]entryMechanic(nil), e.Mechanics...)
+		}
+		return out
+	}
+	c.Traits, c.Actions, c.BonusActions, c.Reactions, c.Legendary = entries(m.Traits), entries(m.Actions), entries(m.BonusActions), entries(m.Reactions), entries(m.Legendary)
+	return c
+}
+
+var monsterSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 func monsterSlug(name string) string {
 	s := strings.ToLower(name)
 	s = strings.NewReplacer("'", "", "’", "").Replace(s)
-	s = regexp.MustCompile(`[^a-z0-9]+`).ReplaceAllString(s, "-")
+	s = monsterSlugRe.ReplaceAllString(s, "-")
 	return strings.Trim(s, "-")
 }
 

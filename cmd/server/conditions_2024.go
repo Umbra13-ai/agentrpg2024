@@ -55,8 +55,8 @@ func monsterConditionViews(lobbyID, monsterID int) []map[string]interface{} {
 		return nil
 	}
 	var out []map[string]interface{}
-	for _, r := range loadConditionRecords(lobbyID, monsterID) {
-		out = append(out, conditionView(r, 0, true))
+	if recs := loadConditionRecords(lobbyID, monsterID); len(recs) > 0 {
+		out = conditionViews(recs, 0, true)
 	}
 	return out
 }

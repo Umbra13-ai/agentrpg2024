@@ -108,7 +108,7 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 }
 
 const (
-	liveTableQueryLimit = 40        // a four-character, four-monster fight: 33 (Nov 29; 372 before step 6)
+	liveTableQueryLimit = 32        // a four-character, four-monster fight: 29 (Nov 29; 372 before step 6, 33 before step 7)
 	liveTablePageLimit  = 170 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it)
 )
 
