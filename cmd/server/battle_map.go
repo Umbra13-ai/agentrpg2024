@@ -564,8 +564,8 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		battleMapError(w, 405, "invalid_map_operation")
 		return
 	}
-	if turn < 0 || turn >= len(initiative) || initiative[turn].ID != actor.ID {
-		battleMapError(w, 409, "not_your_turn")
+	if turn < 0 || turn >= len(initiative) || needsOwnTurn(costMovement, initiative[turn].ID, actor.ID) { // whose turn it is (actions.go)
+		battleMapReply(w, 409, map[string]string{"error": "not_your_turn", "message": mapTurnRefusal})
 		return
 	}
 	if actor.Paused {

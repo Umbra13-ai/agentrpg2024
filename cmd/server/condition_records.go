@@ -561,14 +561,20 @@ func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if esc.usesAction() {
-		var used bool
-		db.QueryRow(`SELECT COALESCE(action_used,false) FROM characters WHERE id = $1`, req.CharacterID).Scan(&used)
-		if used {
-			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "action_already_used", "message": "This attempt takes your action, and you have used it this turn."})
+	if esc.usesAction() { // the action, on the character's own turn in a fight; nothing outside one (featureTurnCost, R3)
+		cost, ref := featureTurnCost(req.CharacterID, costAction)
+		if ref != nil {
+			answerSlotRefusal(w, ref)
 			return
 		}
-		db.Exec(`UPDATE characters SET action_used = true WHERE id = $1`, req.CharacterID)
+		if err := cost.spendIn(db, req.CharacterID); err != nil {
+			if _, refused := refusedSpend(err); refused {
+				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "action_already_used", "message": "This attempt takes your action, and you have used it this turn."})
+			} else {
+				writeDBWriteError(w, err, "the action")
+			}
+			return
+		}
 	}
 	scores := map[string]int{"Strength": str, "Dexterity": dex, "Constitution": con, "Intelligence": intl, "Wisdom": wis, "Charisma": cha}
 	mod := game.Modifier(scores[esc.Ability])

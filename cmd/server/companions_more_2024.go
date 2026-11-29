@@ -217,8 +217,8 @@ func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campai
 	if turn >= 0 && turn < len(order) {
 		cur = order[turn]
 	}
-	if cur != req.CharacterID && cur != c.CombatID {
-		battleMapError(w, 409, "not_your_turn")
+	if needsOwnTurn(costMovement, cur, req.CharacterID, c.CombatID) || cur == 0 { // whose turn it is (actions.go)
+		battleMapReply(w, 409, map[string]string{"error": "not_your_turn", "message": mapTurnRefusal})
 		return
 	}
 	actor := m.Tokens[idx]

@@ -10,11 +10,12 @@ import (
 // FUNC-10: a creature named through both target_id and target_ids is healed once.
 func TestPostgresSpellWardsAndTargetSelectors(t *testing.T) {
 	testPostgres(t)
-	_, toks, _, chars, _ := pgFightWith(t, "wardsel", 2)
+	_, toks, camp, chars, _ := pgFightWith(t, "wardsel", 2)
 	tok, char, friend := toks[0], chars[0], chars[1]
 	cast := func(slug string, body map[string]interface{}) string {
 		t.Helper()
 		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, slot_spent_turn = '', spell_slots_used = '{}'::jsonb WHERE id = $1`, char)
+		pgTurnTo(t, camp, char)
 		body["action"], body["spell_slug"] = "cast", slug
 		c, j := pgCall(t, "POST", "/api/action", tok, body)
 		if c != 200 {

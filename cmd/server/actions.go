@@ -302,17 +302,58 @@ func featureTurnCost(charID int, actionType string) (turnCost, *turnRefusal) {
 	if !ok {
 		return turnCost{}, nil
 	}
-	_, current, fighting := combatRoundOf(lobbyOfChar(charID))
+	_, _, fighting := combatRoundOf(lobbyOfChar(charID))
 	if !fighting {
 		return turnCost{}, nil
 	}
 	if part.column == "reaction_used" && charCantTakeReactions(charID) { // the shared Reaction check (disadvantage_riders_2024.go)
 		return turnCost{}, &turnRefusal{"cant_take_reactions", cantTakeReactionsMsg}
 	}
-	if part.column != "reaction_used" && current != charID {
-		return turnCost{}, &turnRefusal{"not_your_turn", "In a fight this is taken on your own turn (" + strings.ReplaceAll(getActionResourceType(actionType), "_", " ") + ")."}
+	if ref := slotRefusal(lobbyOfChar(charID), actionType, charID); ref != nil {
+		return turnCost{}, ref
 	}
 	return turnCost(part), nil
+}
+
+// slotParts: the parts of a fight turn taken only on the creature's own turn (SRD 5.2.1: on your turn you can move and take one
+// action and one Bonus Action; a Reaction, a readied action firing and a free part of something else are taken on any turn).
+var slotParts = map[string]bool{costAction: true, costBonus: true, costMovement: true}
+
+// slotRefusal is the one answer to "may this be spent now, in a fight" (code review R3): a cost (an economy word, read through
+// getActionResourceType) that needs the creature's own turn is refused while another creature's turn is current. holders are the turn
+// order ids whose turn counts (the character, or the companion that acts). Outside a fight, or in a fight with no current turn yet,
+// nothing is refused. POST /api/action, the feature routes (featureTurnCost), the familiar commands and attack, both map moves and the
+// condition escape ask it; a pending turn's steps run at the character's own turn, so they pass.
+func slotRefusal(lobby int, cost string, holders ...int) *turnRefusal {
+	part := getActionResourceType(cost)
+	_, current, fighting := combatRoundOf(lobby)
+	if !fighting || !needsOwnTurn(part, current, holders...) {
+		return nil
+	}
+	return &turnRefusal{"not_your_turn", fmt.Sprintf("It is %s's turn: in a fight your %s is taken on your own turn. Send it now with POST /api/pending-turn to have it run when your turn comes, or send it again on your turn. Nothing was spent.",
+		creatureName(lobby, current), strings.ReplaceAll(part, "_", " "))}
+}
+
+// needsOwnTurn is the rule itself, for a fight whose current turn is current (a turn order id, 0 for none): a part of the turn in
+// slotParts, while none of holders has the turn. The battle map's routes ask it with the turn order they read in their transaction.
+func needsOwnTurn(part string, current int, holders ...int) bool {
+	if !slotParts[part] || current == 0 { // part is already a part of the turn (getActionResourceType's answer)
+		return false
+	}
+	for _, h := range holders {
+		if h != 0 && h == current {
+			return false
+		}
+	}
+	return true
+}
+
+// mapTurnRefusal is the battle map's words for a move off the creature's turn.
+const mapTurnRefusal = "In a fight your token moves on your own turn (movement). Send the move then, or put it in POST /api/pending-turn as a map_move step. Nothing was moved."
+
+// answerSlotRefusal writes a turn refusal (409, the code and its words).
+func answerSlotRefusal(w http.ResponseWriter, ref *turnRefusal) {
+	writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"success": false, "error": ref.Code, "message": ref.Msg})
 }
 
 // spendIn uses that part of the turn in one guarded statement (q: the request's transaction or db); a refusal (notEnough)
@@ -1066,6 +1107,10 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			econAction = "readied_reaction" // a readied action takes the Reaction when it fires (readied_2024.go)
 		}
 		spentAs = econAction
+		if ref := slotRefusal(lobbyID, econAction, charID); ref != nil { // whose turn it is (R3): before anything is spent
+			answerSlotRefusal(w, ref)
+			return
+		}
 		if why := turnLimitProblem(charID, econAction); why != "" {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "spell_effect_limit", "message": why, "hint": "Nothing was spent."})

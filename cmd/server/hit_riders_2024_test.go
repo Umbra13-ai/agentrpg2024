@@ -116,6 +116,19 @@ func TestRiderNotes(t *testing.T) {
 
 // pgFightWith: a started campaign with one character (a finished pgRogue, the schedule off) in a fight with two monsters with low
 // Armor Class and many Hit Points. It answers the GM's token, the player's token, the campaign, the character and the monsters.
+// pgTurnTo makes it id's turn in the campaign's fight (the turn order unchanged, no turn hooks run): a character acts in a fight on its
+// own turn (slotRefusal, R3).
+func pgTurnTo(t *testing.T, camp, id int) {
+	t.Helper()
+	for i, e := range combatEntries(camp) {
+		if asInt(e["id"]) == id {
+			pgExec(t, `UPDATE combat_state SET current_turn_index = $1 WHERE lobby_id = $2 AND active = true`, i, camp)
+			return
+		}
+	}
+	t.Fatalf("%d is not in campaign %d's turn order", id, camp)
+}
+
 func pgFightWith(t *testing.T, label string, players int) (gm string, toks []string, camp int, chars []int, monsters []int) {
 	t.Helper()
 	_, gm = pgAgent(t, label+" gm")

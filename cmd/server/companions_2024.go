@@ -481,8 +481,8 @@ func handleCompanionAction(w http.ResponseWriter, charID, lobbyID, companionID i
 		if inCombat {
 			var used bool
 			db.QueryRow(`SELECT COALESCE(action_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-			if current != charID {
-				reply(400, map[string]interface{}{"success": false, "error": "not_your_turn", "message": "Dismissing or recalling a familiar is a Magic action on your turn."})
+			if ref := slotRefusal(lobbyID, costAction, charID); ref != nil { // a Magic action on your turn (actions.go)
+				answerSlotRefusal(w, ref)
 				return
 			}
 			if used {
@@ -628,8 +628,12 @@ func familiarAttack(w http.ResponseWriter, c companion, charID, lobbyID, round, 
 		reply(400, map[string]interface{}{"success": false, "error": "cannot_attack", "message": c.Name + "'s form has no attack."})
 		return
 	}
-	if !inCombat || current != charID {
-		reply(400, map[string]interface{}{"success": false, "error": "not_your_turn", "message": "Your familiar attacks on your turn, when you take the Attack action (Pact of the Chain)."})
+	if !inCombat {
+		reply(400, map[string]interface{}{"success": false, "error": "not_in_combat", "message": "Your familiar attacks in a fight, on your turn, when you take the Attack action (Pact of the Chain)."})
+		return
+	}
+	if ref := slotRefusal(lobbyID, costAction, charID); ref != nil { // one attack of your Attack action, on your turn (actions.go)
+		answerSlotRefusal(w, ref)
 		return
 	}
 	if okT, why := validateAttackTarget(lobbyID, targetID); !okT {

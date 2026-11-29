@@ -93,6 +93,7 @@ func TestPostgresHealingSpellAimsAtWhomItNames(t *testing.T) {
 	}
 	pgExec(t, `UPDATE characters SET hp = 3, spell_slots_used = '{}', action_used = false, bonus_action_used = false WHERE id = $1`, healer)
 	resetTurnFlags(healer, camp)
+	pgTurnTo(t, camp, healer)
 	c, res = cast(map[string]interface{}{"spell_slug": "healing-word", "target_id": guard, "description": "Healing Word on the guard"})
 	if c != 200 || hp(healer) != 3 || monsterHPNow(camp, guard) <= 2 || !strings.Contains(res, "Rescued Guard regains") {
 		t.Errorf("a heal at a creature of the fight: %d %s (caster %d, guard %d)", c, res, hp(healer), monsterHPNow(camp, guard))

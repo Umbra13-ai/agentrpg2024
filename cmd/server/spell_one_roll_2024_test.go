@@ -15,6 +15,7 @@ func TestPostgresEmpoweredEvocationOnEveryRoute(t *testing.T) {
 	_, toks, camp, chars, mons := pgFightWith(t, "evoker", 2)
 	tok, char, friend, target := toks[0], chars[0], chars[1], mons[0]
 	setCaster := func(sub string) {
+		pgTurnTo(t, camp, char)
 		pgExec(t, `UPDATE characters SET class = 'wizard', subclass = NULLIF($2,''), level = 11, intl = 20, hp = max_hp, action_used = false,
 			spell_slots_used = '{}'::jsonb, known_spells = '["magic-missile","scorching-ray","fire-bolt"]'::jsonb, prepared_spells = '["magic-missile","scorching-ray"]'::jsonb WHERE id = $1`, char, sub)
 	}

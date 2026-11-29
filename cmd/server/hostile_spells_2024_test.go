@@ -22,6 +22,7 @@ func TestPostgresHostileSpellsAtACreatureOfTheEncounter(t *testing.T) {
 	ready := func() {
 		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, slot_spent_turn = '', spell_slots_used = '{}'::jsonb, concentrating_on = NULL WHERE id = $1`, caster)
 		pgExec(t, `DELETE FROM spell_effects WHERE lobby_id = $1`, camp)
+		pgTurnTo(t, camp, caster)
 	}
 	effectOn := func(id int, kind string) bool {
 		var n int
@@ -56,6 +57,7 @@ func TestPostgresHostileSpellsAtACreatureOfTheEncounter(t *testing.T) {
 	// Faerie Fire is on the monster: an ally's attack against it has Advantage, from the attack owner's row
 	pgExec(t, `UPDATE characters SET concentrating_on = 'Faerie Fire' WHERE id = $1`, caster)
 	pgExec(t, `UPDATE characters SET action_used = false, attacks_remaining = NULL WHERE id = $1`, ally)
+	pgTurnTo(t, camp, ally)
 	c, j := pgCall(t, "POST", "/api/action", allyTok, map[string]interface{}{"action": "attack", "target_id": monster})
 	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "Advantage (Faerie Fire") {
 		t.Errorf("an ally's attack against the outlined monster: %d %q", c, res)

@@ -17,6 +17,7 @@ func spellFightFixture(t *testing.T, name string) (tok string, char int, camp in
 	cast = func(slug string, body map[string]interface{}) string {
 		t.Helper()
 		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, slot_spent_turn = '', spell_slots_used = '{}'::jsonb, concentrating_on = NULL WHERE id = $1`, char)
+		pgTurnTo(t, camp, char)
 		body["action"], body["spell_slug"] = "cast", slug
 		c, j := pgCall(t, "POST", "/api/action", tok, body)
 		if c != 200 {
