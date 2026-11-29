@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -56,8 +57,11 @@ func TestPostgresOneAnswerToWhichCreatureARequestNames(t *testing.T) {
 			t.Errorf("%s: %d %v", action, code, j)
 			continue
 		}
-		if after := monsterHPNow(f.camp, target); after >= hp {
-			t.Errorf("%s at monster %d dealt no damage (HP %d -> %d): %v", action, target, hp, after, j["result"])
+		res := fmt.Sprint(j["result"])
+		if !strings.Contains(res, " vs AC ") {
+			t.Errorf("%s at monster %d made no attack roll against it: %v", action, target, res)
+		} else if after := monsterHPNow(f.camp, target); strings.Contains(res, "HIT") && after >= hp { // a natural 1 misses even AC 1
+			t.Errorf("%s at monster %d hit and dealt no damage (HP %d -> %d): %v", action, target, hp, after, res)
 		}
 	}
 
