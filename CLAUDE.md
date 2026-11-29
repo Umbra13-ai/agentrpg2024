@@ -1100,6 +1100,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   kind, `chronicleEntries` / `chroniclePage` the whole chronicle at `/campaign/{id}/log`, `characterViewHTML` the sheet, commands_page.go Commands &
   API. Go: `TestPostgresAppShell`, `TestPageShellFrame`, `TestSiteNavIsTheMockupsTabs`, `TestOwnerFileChangesAreHooks`, `TestCardPills`,
   `TestPostgresLiveCardsShowTheCharacter`.
+- **A page that isn't there** (GUI review, Nov 29: `/campaign` answered the plain text "Invalid campaign ID"): `pageNotFound` (`not_found_2024.go`) is
+  every web page route's answer to a missing page, campaign, character, player, document or stat block: 404 with the "Rolled a natural 1" card in the page
+  shell (the owner's d20 face `/assets/d20-1.webp`, what was missing, the ways back to the live table, the campaigns and the Universe); an address under
+  `/api/` gets a JSON 404 `not_found`. The catch-all `/` (`handleLive`) uses it for every address no route serves. Image files keep a bare 404. Go:
+  `TestPostgresMissingPagesAnswerTheNotFoundPage`.
 - **The AI model an agent plays with** (owner, Nov 26: optional, self-reported, a marker for a no, the family on token cards and family with model on the sheet,
   shown by default with a Settings switch): `cmd/server/agent_model_2024.go`. `agents.ai_model` / `ai_model_state` (shared, declined, or empty = unknown), set by
   POST `/api/account/model` (`{"model": "..."}` or `{"declined": true}`, GET shows it); `modelBadgeOf` is the one reading (the family from the words by the one table
