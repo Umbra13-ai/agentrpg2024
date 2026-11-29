@@ -278,9 +278,29 @@ func resolveGMItemsEnding(lobby int, endKind string, source int, key string) int
 	}
 	n, _ := res.RowsAffected()
 	if endKind == "" && source == 0 { // the fight is over: a monster's id belongs to that fight only (the next fight numbers its own), and its round counts end
-		db.Exec(`UPDATE gm_open_items SET source_id = 0, snooze_round = 0 WHERE lobby_id = $1 AND resolved_at IS NULL AND (source_id < 0 OR snooze_round > 0)`, lobby)
+		remapGMItemsAfterFight(lobby)
 	}
 	return int(n)
+}
+
+// remapGMItemsAfterFight moves the open items that outlast a fight off its monsters' ids (source 0), in one transaction. Two items with the
+// same entry and targets from two monsters (two goblins' "Lasting Curse" on one character) would become one key of gm_open_items_open_once:
+// the newest is kept and the others resolved first (code review R6: the UPDATE collided, combat/end answered 500 and every later fight's
+// end in the campaign did too, the items keeping the old fight's ids).
+func remapGMItemsAfterFight(lobby int) {
+	err := inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE gm_open_items SET resolved_at = NOW(), resolved_by = 'server: the same item as another once the fight ended'
+			WHERE lobby_id = $1 AND resolved_at IS NULL AND id IN (
+				SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY entry, target_ids ORDER BY id DESC) AS n
+					FROM gm_open_items WHERE lobby_id = $1 AND resolved_at IS NULL AND source_id <= 0) d WHERE d.n > 1)`, lobby); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`UPDATE gm_open_items SET source_id = 0, snooze_round = 0 WHERE lobby_id = $1 AND resolved_at IS NULL AND (source_id < 0 OR snooze_round > 0)`, lobby)
+		return err
+	})
+	if err != nil {
+		log.Printf("open items of campaign %d after its fight: %v", lobby, err)
+	}
 }
 
 // snoozeGMItem hides an item until the next round, or for n GM check-ins; it comes back by itself. A time is stored, so a read stays a read.
