@@ -151,17 +151,17 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 	// A new level goes through the level-up path (Hit Points, ASI points, the public note), after the other updates.
 	var oldLevel int
 	db.QueryRow(`SELECT level FROM characters WHERE id = $1`, req.CharacterID).Scan(&oldLevel)
-	targetLevel := 0
+	targetLevel, levelGiven := 0, false // a level sent as 0 is a level, refused like any out of range
 	if req.Level != nil {
-		targetLevel = *req.Level
+		targetLevel, levelGiven = *req.Level, true
 	}
 	if raw, ok := req.Set["level"]; ok {
 		json.Unmarshal(raw, &targetLevel)
+		levelGiven = true
 		delete(req.Set, "level")
 	}
-	if targetLevel != 0 && (targetLevel < 1 || targetLevel > game.MaxLevel) {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_level", "message": fmt.Sprintf("level must be 1 to %d", game.MaxLevel)})
+	if levelGiven && levelOutOfRange(targetLevel) {
+		answerLevelGainError(w, invalidLevel)
 		return
 	}
 
@@ -176,15 +176,12 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 	}
 
 	levelNote := ""
-	if targetLevel > oldLevel {
-		_, _, levelNote = applyLevelGain(req.CharacterID, oldLevel, targetLevel, "set by the GM")
-		changed = append(changed, "level")
-	} else if targetLevel != 0 && targetLevel < oldLevel {
-		db.Exec(`UPDATE characters SET level = $1 WHERE id = $2`, targetLevel, req.CharacterID)
-		var cls string
-		db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, req.CharacterID).Scan(&cls)
-		syncClassLevels(req.CharacterID, cls, targetLevel)
-		levelNote = fmt.Sprintf("Level lowered from %d to %d. Hit Points, spells and features are not taken away automatically: adjust them with set (max_hp, hp, known_spells ...).", oldLevel, targetLevel)
+	if levelGiven && targetLevel != oldLevel {
+		note, err := setCharacterLevel(req.CharacterID, oldLevel, targetLevel, "set by the GM")
+		if answerLevelGainError(w, err) {
+			return
+		}
+		levelNote = note
 		changed = append(changed, "level")
 	}
 
@@ -354,8 +351,9 @@ func handleGMAwardXP(w http.ResponseWriter, r *http.Request) {
 		// Check for level up
 		if newLevel > currentLevel {
 			// one level-up path for every way a level goes up (level_up_2024.go): Hit Points, ASI points, a public note of the choices
-			hpBonus, asiEarned, note := applyLevelGain(charID, currentLevel, newLevel, "XP award")
-			if note == "" { // the level was taken meanwhile (another award or the player's level-up): the XP counts, no second level
+			g, gainErr := applyLevelGain(charID, currentLevel, newLevel, "XP award")
+			hpBonus, asiEarned, note := g.HP, g.ASI, g.Note
+			if gainErr != nil || note == "" { // the level was taken meanwhile (another award or the player's level-up): the XP counts, no second level
 				results = append(results, result)
 				continue
 			}

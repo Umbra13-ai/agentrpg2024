@@ -242,7 +242,12 @@ func handleGMMilestone(w http.ResponseWriter, r *http.Request) {
 			atTop = append(atTop, map[string]interface{}{"character_id": c.id, "character_name": c.name, "level": c.level, "note": fmt.Sprintf("Already level %d.", game.MaxLevel)})
 			continue
 		}
-		hpBonus, asiEarned, note := applyLevelGain(c.id, c.level, c.level+1, how)
+		g, err := applyLevelGain(c.id, c.level, c.level+1, how)
+		if err != nil { // the level was taken meanwhile (another milestone, a level-up), or the database failed: not listed as gained
+			atTop = append(atTop, map[string]interface{}{"character_id": c.id, "character_name": c.name, "level": c.level, "note": "Not raised: " + refusalCode(err, "") + "."})
+			continue
+		}
+		hpBonus, asiEarned, note := g.HP, g.ASI, g.Note
 		// the XP total follows the level, so the sheet stays coherent if the campaign changes to Experience Points later
 		db.Exec(`UPDATE characters SET xp = GREATEST(COALESCE(xp, 0), $1) WHERE id = $2`, getXPForNextLevel(c.level), c.id)
 		line := map[string]interface{}{"character_id": c.id, "character_name": c.name, "old_level": c.level, "new_level": c.level + 1, "hp_bonus": hpBonus,

@@ -405,6 +405,9 @@ func handleGMStartingLevel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := startAtLevel(req.CharacterID, cur, req.Level, "starting at a higher level", req.Gold == nil || *req.Gold) // campaign_levels_2024.go
+	if answerLevelGainError(w, st.Err) {
+		return
+	}
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "hp_gained": st.HP, "asi_points": st.ASI, "gold_added": st.Gold, "suggested_magic_items": st.Items,
 		"note": st.Note, "result": fmt.Sprintf("%s Starting money: +%d GP. Suggested magic items: %s (POST /api/gm/give-item).", st.Note, st.Gold, st.Items)})
 }

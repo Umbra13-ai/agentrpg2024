@@ -57,6 +57,7 @@ func levelTier(level int) int {
 type levelStart struct {
 	CharID, From, To, HP, ASI, Gold int
 	Items, Note                     string // Note: each level's gains (applyLevelGain); the level-up notices hold them too
+	Err                             error  // the level gain's refusal or database failure (answerLevelGainError): nothing was paid
 }
 
 // text: the start in words, for the player, the GM and the log.
@@ -79,10 +80,11 @@ func (s levelStart) text(name string) string {
 // money is paid once per tier: a character already given a tier's money (starting_money) gets only what a higher tier adds.
 func startAtLevel(charID, from, to int, how string, money bool) levelStart {
 	st := levelStart{CharID: charID, From: from, To: to}
-	st.HP, st.ASI, st.Note = applyLevelGain(charID, from, to, how)
+	g, err := applyLevelGain(charID, from, to, how)
+	st.HP, st.ASI, st.Note, st.Err = g.HP, g.ASI, g.Note, err
 	gold, items := higherLevelStart(to)
 	st.Items = items
-	if !money {
+	if !money || err != nil { // a start that didn't take its levels pays nothing
 		return st
 	}
 	var had int
@@ -91,7 +93,12 @@ func startAtLevel(charID, from, to int, how string, money bool) levelStart {
 		gold = had // that tier's money was paid already
 	}
 	if st.Gold = gold - had; st.Gold > 0 {
-		db.Exec(`UPDATE characters SET gold = COALESCE(gold, 0) + $1, starting_money = $2 WHERE id = $3`, st.Gold, gold, charID)
+		// paid only while starting_money is still what was read: two starts at once pay once (code review R2)
+		if res, err := db.Exec(`UPDATE characters SET gold = COALESCE(gold, 0) + $1, starting_money = $2 WHERE id = $3 AND COALESCE(starting_money, 0) = $4`, st.Gold, gold, charID, had); err != nil {
+			st.Gold, st.Err = 0, dbFailureError(err, "the starting money")
+		} else if n, _ := res.RowsAffected(); n == 0 {
+			st.Gold = 0
+		}
 	} else {
 		st.Gold = 0
 	}
@@ -113,7 +120,11 @@ func startAtCampaignLevel(charID, lobby, minLevel int, played bool) string {
 	if played || db.QueryRow(`SELECT level, name FROM characters WHERE id = $1`, charID).Scan(&level, &name) != nil || minLevel <= level {
 		return ""
 	}
-	out := startAtLevel(charID, level, minLevel, fmt.Sprintf("starting at campaign %d's level", lobby), true).text(name) + " This is the campaign's starting level."
+	st := startAtLevel(charID, level, minLevel, fmt.Sprintf("starting at campaign %d's level", lobby), true)
+	if st.Err != nil { // its level changed meanwhile: it joins at the level it has
+		return ""
+	}
+	out := st.text(name) + " This is the campaign's starting level."
 	writeAction(db, lobby, charID, "level_up", out, "")
 	return out
 }
@@ -297,6 +308,9 @@ func handleStartingLevel(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 	st := startAtLevel(charID, level, req.Level, "starting at a higher level", true)
+	if answerLevelGainError(w, st.Err) {
+		return
+	}
 	out := st.text(name)
 	writeAction(db, 0, charID, "level_up", out, "")
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "character_id": charID, "level": st.To, "hp_gained": st.HP, "asi_points": st.ASI,

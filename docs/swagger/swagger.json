@@ -42014,15 +42014,13 @@
            "additionalProperties": {
             "type": "integer"
            },
+           "properties": {},
            "type": "object"
           },
           "hp_gained": {
            "type": "integer"
           },
           "level_up_note": {
-           "type": "string"
-          },
-          "leveled_up_in": {
            "type": "string"
           },
           "message": {
@@ -42033,24 +42031,6 @@
           },
           "new_max_hp": {
            "type": "integer"
-          },
-          "old_class_levels": {
-           "additionalProperties": {
-            "type": "integer"
-           },
-           "type": "object"
-          },
-          "species_spells_gained": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "spell_slots": {
-           "additionalProperties": {
-            "type": "integer"
-           },
-           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -49018,7 +48998,7 @@
      "Combat"
     ],
     "summary": "Take a player's turn as stand-in (GM only)",
-    "description": "The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm). Send the turn the character would take, from its established intent and situation, not a passive default: {\"steps\": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn) and a turn that has already ended is never taken again (409 turn_already_resolved).",
+    "description": "The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm). Send the turn the character would take, from its established intent and situation, not a passive default: {\"steps\": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
