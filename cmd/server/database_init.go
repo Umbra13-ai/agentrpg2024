@@ -453,6 +453,12 @@ var schemaSteps = []schemaStep{
 	{"character_handlers.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS characters_agent ON characters (agent_id)`},
 	{"level_up_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS level_up_notices_character ON level_up_notices (character_id)`},
 	{"monster_reaction_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS reaction_used BOOLEAN NOT NULL DEFAULT false; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS haste_used BOOLEAN NOT NULL DEFAULT false`}, // a monster's Reaction and Haste attack, back at the start of its turn (R7, R23)
+	// the request logs are cleaned by time (database review D7): a BRIN index on each log's time, a few pages however long the log,
+	// built concurrently; api_logs keeps a reply's size (written by the request logger)
+	{"auth_and_logging.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS api_logs_created_brin ON api_logs USING brin (created_at)`},
+	{"admin_logs_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS request_errors_at_brin ON request_errors USING brin (at)`},
+	{"admin_logs_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS sign_in_failures_at_brin ON sign_in_failures USING brin (at)`},
+	{"auth_and_logging.go", `ALTER TABLE api_logs ADD COLUMN IF NOT EXISTS response_bytes INTEGER`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
