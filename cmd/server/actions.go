@@ -188,18 +188,17 @@ func checkActionEconomy(charID int, actionType string, movementCost int) (bool, 
 	if err != nil {
 		return false, resourceType, "Failed to check action economy"
 	}
-	actionUsed, bonusActionUsed, reactionUsed := use.Action, use.Bonus, use.Reaction
-	movementRemaining, species, attacksRemaining := max(use.MovementLeft, 0), use.Species, use.AttacksLeft // a negative budget is movement already spent beyond a lowered Speed (speed_owner_2024.go)
+	bonusActionUsed, reactionUsed := use.Bonus, use.Reaction
+	movementRemaining, species := max(use.MovementLeft, 0), use.Species // a negative budget is movement already spent beyond a lowered Speed (speed_owner_2024.go)
 
 	switch resourceType {
 	case "action":
 		// Special handling for Extra Attack
 		// If in the middle of an Attack action with attacks remaining, allow more attacks
-		if strings.ToLower(actionType) == "attack" && attacksRemaining.Valid && attacksRemaining.Int32 > 0 {
-			// Continue the attack action - attacks remaining
-			return true, resourceType, ""
+		if strings.ToLower(actionType) == "attack" && use.attacksLeftInAction() > 0 {
+			return true, resourceType, "" // the next attack of an Attack action under way
 		}
-		if actionUsed {
+		if use.actionTaken() {
 			return false, resourceType, turnParts[resourceType].used
 		}
 	case "bonus_action":
@@ -268,8 +267,40 @@ type turnUse struct {
 	Species                 string
 }
 
+// actionTaken: the turn's action is taken or begun. An Attack action begun with Extra Attack sets only attacks_remaining (its first
+// attack), so the action counts as taken from that attack on, though more of its attacks are left (code review R4: a Fighter 5 who
+// attacked once read as "waiting", and could take Dodge in the middle of its Attack action).
+func (u turnUse) actionTaken() bool { return u.Action || u.AttacksLeft.Valid }
+
+// attacksLeftInAction: the attacks left of an Attack action begun, 0 when none is under way.
+func (u turnUse) attacksLeftInAction() int {
+	if u.AttacksLeft.Valid && u.AttacksLeft.Int32 > 0 {
+		return int(u.AttacksLeft.Int32)
+	}
+	return 0
+}
+
 // acted: the character has taken part of its turn on its own (its action or its Bonus Action), so the turn is not waiting for it.
-func (u turnUse) acted() bool { return u.Action || u.Bonus }
+func (u turnUse) acted() bool { return u.actionTaken() || u.Bonus }
+
+// attackView: what a reply says of the Action with Extra Attack (total attacks per Attack action): whether an action is still to
+// take (an Attack action under way counts, for its attacks), and the attacks left.
+func (u turnUse) attackView(total int) (actionLeft bool, attacks int) {
+	if n := u.attacksLeftInAction(); n > 0 {
+		return true, n
+	}
+	if !u.actionTaken() {
+		return true, total
+	}
+	return false, 0
+}
+
+// grantFreshAction is the one writer of a new action for the turn: the action and an Attack action's count, in one statement (the turn's
+// start in resetTurnFlags, Action Surge). q is the caller's transaction or db.
+func grantFreshAction(q execer, charID int) error {
+	_, err := q.Exec(`UPDATE characters SET action_used = false, attacks_remaining = NULL WHERE id = $1`, charID)
+	return err
+}
 
 // turnSpent is the one reader of what a character has spent of its turn (I-ALDEN-2: the round view knew only submissions, so a turn played
 // through POST /api/action still read "waiting for their submission" while the action gate refused a second action).
@@ -1371,40 +1402,28 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Show remaining resources (including Extra Attack info)
-		var actionUsed, bonusActionUsed, reactionUsed bool
-		var movementRemaining int
-		var attacksRemainingDB sql.NullInt32
+		use, _ := turnSpent(db, charID)
 		var charClass string
 		var charLevel int
-		db.QueryRow(`
-			SELECT COALESCE(action_used, false), COALESCE(bonus_action_used, false),
-			       COALESCE(reaction_used, false), COALESCE(movement_remaining, 30),
-			       attacks_remaining, class, level
-			FROM characters WHERE id = $1
-		`, charID).Scan(&actionUsed, &bonusActionUsed, &reactionUsed, &movementRemaining,
-			&attacksRemainingDB, &charClass, &charLevel)
-		reactionUsed = reactionUsed || charCantTakeReactions(charID) // the Reaction is not available while "can't take Reactions" stands
+		db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&charClass, &charLevel)
+		reactionUsed := use.Reaction || charCantTakeReactions(charID) // the Reaction is not available while "can't take Reactions" stands
+		totalAttacks := attacksPerAction(charID, charClass, charLevel)
+		actionLeft, attacksLeft := use.attackView(totalAttacks)
 
 		resources := map[string]interface{}{
-			"action":       !actionUsed,
-			"bonus_action": !bonusActionUsed,
+			"action":       actionLeft,
+			"bonus_action": !use.Bonus,
 			"reaction":     !reactionUsed,
-			"movement_ft":  movementRemaining,
+			"movement_ft":  max(use.MovementLeft, 0),
 		}
 
 		// Extra Attack info
-		totalAttacks := attacksPerAction(charID, charClass, charLevel)
 		if totalAttacks > 1 {
 			resources["extra_attack"] = true
 			resources["total_attacks_per_action"] = totalAttacks
-
-			if attacksRemainingDB.Valid && attacksRemainingDB.Int32 > 0 {
-				resources["attacks_remaining"] = attacksRemainingDB.Int32
-				resources["attack_action_status"] = fmt.Sprintf("Attack action in progress: %d of %d attacks remaining", attacksRemainingDB.Int32, totalAttacks)
-			} else if !actionUsed {
-				resources["attacks_remaining"] = totalAttacks
-			} else {
-				resources["attacks_remaining"] = 0
+			resources["attacks_remaining"] = attacksLeft
+			if use.attacksLeftInAction() > 0 {
+				resources["attack_action_status"] = fmt.Sprintf("Attack action in progress: %d of %d attacks remaining", attacksLeft, totalAttacks)
 			}
 		}
 
@@ -2942,10 +2961,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// You don't add your ability modifier to the damage (unless negative).
 
 		// Check that the player already used their action this turn (must have attacked first)
-		var actionUsed bool
-		var attacksLeft sql.NullInt64
-		db.QueryRow("SELECT COALESCE(action_used, false), attacks_remaining FROM characters WHERE id = $1", charID).Scan(&actionUsed, &attacksLeft)
-		if !actionUsed && !(attacksLeft.Valid && attacksLeft.Int64 >= 0) { // F197: once the Attack action has begun (a Fighter needn't make all four attacks first)
+		if use, _ := turnSpent(db, charID); !use.actionTaken() { // F197: once the Attack action has begun (a Fighter needn't make all four attacks first)
 			return "The Light property's extra attack comes after you take the Attack action with a Light weapon: use 'attack' with a Light weapon, then 'offhand_attack' as a Bonus Action."
 		}
 
@@ -3048,9 +3064,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 		// a weapon attack made this turn: the Attack action used, or begun (Extra Attack: attacks_remaining set by its first attack;
 		// PHB 2024 "when you make an attack with a weapon": after any of its attacks, not only the last)
-		var hbActionUsed, hbAttackBegun bool
-		db.QueryRow("SELECT COALESCE(action_used, false), attacks_remaining IS NOT NULL FROM characters WHERE id = $1", charID).Scan(&hbActionUsed, &hbAttackBegun)
-		if !hbActionUsed && !hbAttackBegun {
+		if use, _ := turnSpent(db, charID); !use.actionTaken() {
 			return "Cannot use Horde Breaker yet: it follows a weapon attack you make this turn. Attack first, then send horde_breaker against a different creature within 5 feet of that target."
 		}
 
@@ -3394,8 +3408,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 		db.Exec("UPDATE characters SET action_surge_this_turn = true WHERE id = $1", charID)
 
-		// Grant an extra action by resetting action_used
-		db.Exec("UPDATE characters SET action_used = false WHERE id = $1", charID)
+		// one more action, an Attack action's attacks with it (grantFreshAction: before, the 0 the finished Attack action left stayed, so the
+		// surged Attack action ended after one attack; R4)
+		grantFreshAction(db, charID)
 
 		remainingUses := maxUses - currentUsed - 1
 		usesNote := ""

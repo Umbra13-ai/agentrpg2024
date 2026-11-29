@@ -22,7 +22,6 @@ package main
 // (positive ids) use the same table.
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -850,10 +849,8 @@ func turnLimitProblem(charID int, action string) string {
 				return "Haste has ended: your Speed is 0 until the end of your next turn."
 			}
 		case "slowed":
-			var actionUsed, bonusUsed bool
-			var attacks sql.NullInt32
-			db.QueryRow(`SELECT COALESCE(action_used,false), COALESCE(bonus_action_used,false), attacks_remaining FROM characters WHERE id = $1`, charID).Scan(&actionUsed, &bonusUsed, &attacks)
-			tookAction := actionUsed || attacks.Valid
+			use, _ := turnSpent(db, charID)
+			tookAction, bonusUsed := use.actionTaken(), use.Bonus
 			if strings.EqualFold(action, "attack") && tookAction {
 				return "You are slowed: you make only one attack with the Attack action."
 			}

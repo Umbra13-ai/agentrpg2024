@@ -252,12 +252,12 @@ func resetTurnFlags(charID, speed int) {
 	// the basic resources first, so a database that lacks a newer column still gets its turn back
 	db.Exec(`UPDATE characters SET action_used = false, bonus_action_used = false, weapon_interaction_used = false,
 		movement_remaining = $1, movement_speed_base = $1, reaction_used = false WHERE id = $2`, speed, charID)
+	grantFreshAction(db, charID) // the action and an Attack action's count, together (actions.go, R4)
 	// Champion level 10, Heroic Warrior: in combat you can give yourself Heroic Inspiration whenever you start your turn without it
 	db.Exec(`UPDATE characters SET inspiration = true WHERE id = $1 AND class = 'fighter' AND subclass = 'champion' AND level >= 10 AND COALESCE(inspiration,false) = false`, charID)
 	clearUses(charID, "peerless_aim", "apotheosis", "eldritch_smite", deathSaveTurnKey) // Boon of Combat Prowess returns at the start of your turn; a new turn's Death Saving Throw
 	for _, set := range []string{
 		"bonus_action_spell_cast = false",
-		"attacks_remaining = NULL",
 		"horde_breaker_used = false, sneak_attack_used = false",
 		"frenzy_used = false, nick_used = false, cleave_used = false, action_surge_this_turn = false, steady_aim = false, stun_used = false, primal_strike_used = false",
 		"savage_attacker_used = false",

@@ -21,8 +21,11 @@ func buildActionEconomy(charID int, class string, level int, actionUsed, bonusAc
 	conditions []string, actionStatus, bonusActionStatus, reactionStatus string,
 	attacksRemaining sql.NullInt32) map[string]interface{} {
 
+	use := turnUse{Action: actionUsed, AttacksLeft: attacksRemaining} // the Action's state is turnUse's (actions.go, R4)
+	totalAttacks := attacksPerAction(charID, class, level)
+	actionLeft, attacksLeft := use.attackView(totalAttacks)
 	result := map[string]interface{}{
-		"action":                  !actionUsed,
+		"action":                  actionLeft,
 		"action_status":           actionStatus,
 		"bonus_action":            !bonusActionUsed,
 		"bonus_action_status":     bonusActionStatus,
@@ -36,23 +39,14 @@ func buildActionEconomy(charID int, class string, level int, actionUsed, bonusAc
 	}
 
 	// Extra Attack info
-	totalAttacks := attacksPerAction(charID, class, level)
 	if totalAttacks > 1 {
 		result["extra_attack"] = true
 		result["total_attacks_per_action"] = totalAttacks
-
-		if attacksRemaining.Valid && attacksRemaining.Int32 > 0 {
-			// In the middle of an Attack action
-			result["attacks_remaining"] = attacksRemaining.Int32
-			result["action_status"] = fmt.Sprintf("IN PROGRESS: Attack action (%d of %d attacks remaining)", attacksRemaining.Int32, totalAttacks)
-			result["action"] = true // Can still attack
-		} else if !actionUsed {
-			// Haven't started attacking yet
-			result["attacks_remaining"] = totalAttacks
+		result["attacks_remaining"] = attacksLeft
+		if use.attacksLeftInAction() > 0 {
+			result["action_status"] = fmt.Sprintf("IN PROGRESS: Attack action (%d of %d attacks remaining)", attacksLeft, totalAttacks)
+		} else if !use.actionTaken() {
 			result["extra_attack_note"] = fmt.Sprintf("Extra Attack: You can make %d attacks when you take the Attack action.", totalAttacks)
-		} else {
-			// Action fully consumed
-			result["attacks_remaining"] = 0
 		}
 	}
 

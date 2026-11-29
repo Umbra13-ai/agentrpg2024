@@ -669,10 +669,7 @@ func familiarAttack(w http.ResponseWriter, c companion, charID, lobbyID, round, 
 			reply(400, map[string]interface{}{"success": false, "error": "cant_take_reactions", "message": why})
 			return
 		}
-		var actionUsed bool
-		var remaining sql.NullInt32
-		db.QueryRow(`SELECT COALESCE(action_used,false), attacks_remaining FROM characters WHERE id = $1`, charID).Scan(&actionUsed, &remaining)
-		if actionUsed && !(remaining.Valid && remaining.Int32 > 0) {
+		if use, _ := turnSpent(db, charID); use.actionTaken() && use.attacksLeftInAction() == 0 {
 			reply(400, map[string]interface{}{"success": false, "error": "no_attack_to_forgo", "message": "Your familiar attacks when you forgo one of the attacks of your Attack action, and you have none left this turn."})
 			return
 		}

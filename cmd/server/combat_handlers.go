@@ -434,7 +434,7 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 
 	// Reset action economy for all characters (reactions, actions, bonus actions, movement)
-	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
+	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
 	if rows, err := db.Query(`SELECT id FROM characters WHERE lobby_id = $1`, campaignID); err == nil { // F124: once-per-turn flags too; resetTurnFlags also ends Dodge, Reckless Attack and a readied action
 		var ids []int
 		for rows.Next() {
@@ -543,7 +543,7 @@ func handleCombatEnd(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 
 	// Clear temporary combat conditions and reset action economy
-	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
+	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
 	if rows, err := db.Query(`SELECT id FROM characters WHERE lobby_id = $1`, campaignID); err == nil {
 		var ids []int
 		for rows.Next() {

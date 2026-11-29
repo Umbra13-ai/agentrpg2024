@@ -273,17 +273,18 @@ func turnLeft(charID int) map[string]interface{} {
 	choices := map[string]string{}
 	json.Unmarshal(choicesRaw, &choices)
 	out := map[string]interface{}{}
+	use := turnUse{Action: actionUsed, AttacksLeft: attacks} // the Action's state is turnUse's (actions.go, R4)
 	switch {
-	case !actionUsed:
+	case use.attacksLeftInAction() > 0:
+		out["action"] = fmt.Sprintf("Attack action: %d more attack(s)", use.attacksLeftInAction())
+	case !use.actionTaken():
 		out["action"] = "available"
-	case attacks.Valid && attacks.Int32 > 0:
-		out["action"] = fmt.Sprintf("Attack action: %d more attack(s)", attacks.Int32)
 	default:
 		out["action"] = "used"
 	}
 	if bonusUsed {
 		out["bonus_action"] = "used"
-	} else if opts := bonusOptions(charID, class, subclass, level, actionUsed, conditions, choices, hordeUsed, hp, maxHP); len(opts) > 0 {
+	} else if opts := bonusOptions(charID, class, subclass, level, use.actionTaken(), conditions, choices, hordeUsed, hp, maxHP); len(opts) > 0 {
 		out["bonus_action"] = opts
 	} else {
 		out["bonus_action"] = "available (nothing you have uses it right now)"
