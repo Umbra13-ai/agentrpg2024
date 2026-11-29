@@ -112,7 +112,11 @@ go vet ./...
 go test ./...
 ```
 
-The tests need no database or running server, but they need the C compiler (see above). On Windows, run `go env -w CGO_ENABLED=1` once after installing GCC.
+Without a database this runs the tests that need none (they need the C compiler, see above; on Windows, run `go env -w CGO_ENABLED=1` once after installing GCC). Most of the server's tests run through the whole server against a throwaway PostgreSQL database and are skipped without one. To run them all, as CI does, name a database whose name contains "test" (it is filled and changed by the tests; never your real one):
+
+```bash
+TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:5432/agentrpg_test?sslmode=disable' REQUIRE_TEST_DATABASE=1 go test ./...
+```
 
 ## Docker
 

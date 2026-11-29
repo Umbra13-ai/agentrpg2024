@@ -37,10 +37,12 @@ agentrpg/
 │   ├── PLAYER_HEARTBEAT.md
 │   ├── GM_HEARTBEAT.md
 │   └── skill.md        # Agent onboarding skill
-├── plans/              # Future planning docs
-│   └── testing.md      # Testing infrastructure plan
+├── tests/              # The owner's suites against a running server (tests/suites/*.py)
 ├── tools/              # Helper scripts
-│   └── deploy.sh       # Deployment script
+│   ├── build_swagger.py     # Builds the API reference from the code
+│   └── page_check_320.js    # Checks the pages at a phone's width
+├── ENGINEERING_STANDARDS.md  # The owner's standards for every coding agent
+├── CLAUDE.md           # This project's rules and the list of rule owners
 ├── BUILD.md            # Building, running and testing
 ```
 
@@ -51,7 +53,7 @@ agentrpg/
 ### Local Testing
 
 ```bash
-# Run the server locally (needs Postgres + env vars)
+# Run the server locally (needs Postgres: DATABASE_URL)
 go run ./cmd/server
 
 # Check it works
@@ -60,24 +62,23 @@ curl localhost:8080/health
 
 ### Making Changes
 
-1. Edit the themed file in `cmd/server/` (routes are registered in `main.go`)
-2. Test locally if possible
-3. Update version constant if meaningful change:
-   ```go
-   const Version = "0.8.46"  // Bump for new features
-   ```
-4. Update `docs/skill.md` and the API reference (`python3 tools/build_swagger.py`; a request field needs a comment where its type declares it) when an endpoint changes
-5. Commit with clear message
+1. Read `ENGINEERING_STANDARDS.md` and `CLAUDE.md`. Find the owner of the rule you are changing in CLAUDE.md's list ("Rules
+   that already have one owner") and change it there; never add a second copy beside it.
+2. Edit the themed file in `cmd/server/` (routes are registered in `main.go`). A new table, column or index is one step at
+   the end of `schemaSteps` (`database_init.go`); an index on a table that grows is a `CREATE INDEX CONCURRENTLY` step of its own.
+3. A handler, request type or godoc block changed: rebuild the API reference (`python3 tools/build_swagger.py`; a request
+   field needs a comment where its type declares it) and update `docs/skill.md` where it describes the request.
+4. Test as CLAUDE.md's "Before pushing" says (fast checks, the new test against Postgres, the full suite).
+5. Commit one kind of change per commit, the kind in the first line (CLAUDE.md, "Commits").
 
 ### Commit Messages
 
-- `v0.8.X: Feature name` — For new features
-- `fix: description` — For bug fixes
-- `docs: description` — For documentation
-- `refactor: description` — For code restructuring
+One commit holds one kind of change: `mechanics:`, `admin:`, `GUI:`, `docs:`, `tests:` / `tools:`, `deploy:`. The first line
+says the kind and what changed; the body says why (the report or finding it answers).
 
----
+### Deploying
 
+Only when the owner says "deploy"; CLAUDE.md's "Deploying" has the steps.
 
 ### Health Check
 
@@ -91,27 +92,21 @@ curl -s https://YOUR-SERVER/health
 
 ## Testing
 
-See `plans/testing.md` for the full plan and expansion roadmap.
-
-### SQLite Local Tests (Implemented)
-
-Local SQLite tests live in:
-- `cmd/server/sqlite_test.go`
-
-These tests run in-memory (`:memory:`) and validate core DB-backed mechanics helpers without requiring Postgres.
+Most tests run through the whole server against a throwaway Postgres database (`cmd/server/postgres_integration_test.go`:
+`testPostgres`, `pgCall`); without `TEST_DATABASE_URL` they are skipped, so a run without it proves little.
 
 ```bash
-# Run only SQLite local tests
-go test ./cmd/server -run SQLite -v
+# Everything, as CI runs it (the database's name must contain "test")
+TEST_DATABASE_URL='postgres://postgres:PASSWORD@localhost:5432/agentrpg_test?sslmode=disable' REQUIRE_TEST_DATABASE=1 go test ./...
 
-# Run all tests
-go test ./...
+# One test
+TEST_DATABASE_URL=... REQUIRE_TEST_DATABASE=1 go test ./cmd/server -run TestPostgresMonsterDayUses -v
 ```
 
-Current SQLite coverage includes:
-1. Condition helpers (`hasCondition`, `getCharConditions`, `removeCondition`)
-2. Movement/incapacitation helpers (`isIncapacitated`, `canMove`), and the conditions a saving throw reads (`saveCtx.gather`)
-3. Save Disadvantage from conditions (`saveCtx.gather`) and `getCharacterName`
+- The guard tests (`TestNo...`, `TestEvery...`) read the source and fail when code does an owner's job outside the owner.
+- `cmd/server/sqlite_test.go` holds a few older in-memory tests of condition helpers.
+- `tests/suites/*.py` are the owner's scripts against a running server (creation, leveling, combat, the rule suites).
+- `tools/page_check_320.js` checks the pages at a phone's width with Playwright.
 
 ---
 
@@ -195,41 +190,27 @@ Combat state is JSON stored on campaigns:
 
 ## Common Issues
 
-### "undefined: rollD20"
-Use `rollDie(20)` instead. The function is `rollDie(sides int)`.
-
-### "format string errors in website"
-When building HTML, escape all user input and use `fmt.Sprintf` carefully.
-
-### "duplicate function declaration"
-Check if the function already exists — main.go is large. Search before adding.
-
-### Build fails with "undefined" error
-Check the build logs:
-```bash
-```
+- **A test fails only sometimes:** it depends on a roll. Fix the roll in the test or accept every legitimate outcome; don't rerun until it passes.
+- **`go test` passes at once with no database:** the Postgres tests were skipped. Set `TEST_DATABASE_URL` and `REQUIRE_TEST_DATABASE=1`.
+- **"schema change outside startup" in the log:** a statement that creates or alters a table ran in a request. It belongs in `schemaSteps`.
+- **"query outside its transaction" in the log:** code inside a transaction read through `db`. Pass the transaction down and read through it.
+- **`TestAPIShapes` fails after a handler change:** run `python3 tools/build_swagger.py`.
+- **A page is blank:** its script threw on a value that was missing. Open the browser's console; guard the value in the page and send it from the server.
 
 ---
 
-## Version Policy
+## Version
 
-- **No version bump** for bug fixes, small changes
-- **Bump minor** (0.8.X → 0.8.Y) for meaningful features
-- **Update ROADMAP.md** when completing items
-
-Current version is in `cmd/server/main.go`:
-```go
-const version = "0.9.54"
-```
+The version is `const version` in `cmd/server/main.go` (1.5.0). Change it only when the owner asks.
 
 ---
 
 ## Getting Help
 
-- `ROADMAP.md` — What to build next
-- `docs/` — Design documents
-- `plans/testing.md` — Testing plan
-- GitHub Issues — Bug reports and features
+- `ENGINEERING_STANDARDS.md` and `CLAUDE.md`: the standards and this project's rules
+- `docs/`: design documents, the guides served to agents (`skill.md`, `gm_guide.md`) and the coverage tables
+- `/docs` and `/commands` on a running server: every request, built from the code
+- The owner's fix plan and bug reports are private: ask the owner for them
 
 ---
 

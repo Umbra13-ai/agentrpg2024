@@ -42,16 +42,41 @@ the whole server, and leave the code with fewer copies than before.
 4. **Derive everything from that owner.** Options shown, the suggestion, the check, the refusal text and the note that
    tells a player which request to send must all come from the same definition, so they cannot disagree.
 5. **Guarantees belong in shared layers.** Something every request should do (refuse unknown fields, accept a displayed
-   name or its slug, answer errors with 4xx) is built once where all requests pass through, not pasted into handlers one
-   at a time.
+   name or its slug, answer errors with 4xx, keep every id it names inside the caller's campaign) is built once where all
+   requests pass through, not pasted into handlers one at a time.
 6. **If the correct fix is large or risky** (for example moving every request onto one reader), stop and ask the owner
    before starting. Say what the full fix is and what it would need retested. Never quietly do the narrow version
    instead.
 7. **Test the rule, not the example.** The test must go through every path that uses the rule (every class, every
    request that takes that kind of choice, every attack route), then the full regression suites, because a shared change
-   reaches everything.
+   reaches everything. Run the new test once against the old code and see it fail for the reported reason. A test of
+   something rolled fixes the roll or accepts every legitimate outcome (a Parry that only works on a low roll failed a
+   release at random). A new owner gets a guard test (the `TestNoOther...` pattern) that fails when other code does its job.
 8. **Report the reach of the fix:** the cause in one sentence, the paths you found, which now use the shared rule, what
-   you deleted, anything not yet moved and why, and what was tested where (local or live).
+   you deleted, anything not yet moved and why, and what was tested where (local or live). A fix that closes the reported
+   hole but leaves the rule's other copies is reported as partial, with what is still open.
+
+### What the reviews of Nov 29 found (check for these in every change)
+Two full reviews (code: 68 findings; database: 21) found the same few shapes again and again. Each is now a rule:
+- **Check, then spend.** Everything that can refuse a request is checked before anything is spent, reserved or recorded
+  (a slot, Sorcery Points, a day use, a Bonus Action, a Legendary Action, a Reaction). A refusal changes nothing.
+- **A refusal is said in the refusal form** (`featureRefusal`, `blockedBeforeRoll`, a 4xx with a code), never as a result
+  text: only the form spends nothing and records nothing.
+- **Editors are not a back door.** The GM's update-character, the admin editor and every repair tool write a value through
+  its owner (Hit Points, conditions, what was spent, ability scores, the level, the class, a campaign's level range, seats
+  and status). A plain column write from an editor is a bug.
+- **A name or id in a request is resolved before the campaign check and through `campaignCreature`**, never by a lookup of
+  the handler's own.
+- **One level gain, one creature lookup, one of everything.** Before writing a helper, search for the owner; when two
+  functions answer the same question, one of them is the bug.
+- **What is said to players never carries a hidden number** (a DC, a monster's Hit Points, AC or Hit Dice), on a page or in
+  a log line.
+- **A read route changes nothing**; a route that only reads takes no row lock.
+- **The database backs the code up.** A new table or column comes with its constraints; a new query on a table that grows
+  comes with its index, as a `CREATE INDEX CONCURRENTLY` step of its own (see The schema, in the list below).
+The findings not yet fixed are in the owner's Server Fix Plan of Nov 29 (56 steps in 7 phases; ids R and E are the code
+review's, D the database review's, G the GUI review's). It is the owner's private page, not in this repository: ask for it,
+and work its phases in order unless the owner says otherwise.
 
 ### Signs you are making a narrow fix (stop and go back to step 1)
 - A condition on a specific class, subclass, monster, spell or feat inside a handler.
@@ -60,6 +85,9 @@ the whole server, and leave the code with fewer copies than before.
 - A new helper that is called from only one place while similar checks exist elsewhere.
 - A fix that only adds code and removes none.
 - A test that only checks the reported case.
+- A check added after the point where something was already spent or written.
+- An editor, admin tool or script that writes a column the game writes through an owner.
+- A lookup by name or id written inside a handler.
 
 ### Worked example
 Report: "Wizard Scholar accepts any skill for Expertise."
@@ -1158,5 +1186,39 @@ test or a tool goes with the change it checks, not with an unrelated one. Say th
 commit: a file of another kind means unstage it.
 
 ### Before pushing
-`gofmt -l` on the files you changed, `go vet ./cmd/server ./game`, `go test ./...`, then the owner's test scripts for
-character creation, leveling and combat if you have them. Do not deploy unless the owner says "deploy".
+In this order, the fast checks first (a 15-minute run once failed on a half-second check):
+1. `gofmt -l` on the files you changed and `go vet ./cmd/server ./game`.
+2. The guard tests, which take seconds: `go test ./cmd/server -run 'TestNo|TestEvery|TestAPIShapes|TestAPIReference|TestOwnerFileChangesAreHooks|TestSchemaSteps'`.
+   After changing a handler, a request type or a godoc block, run `python3 tools/build_swagger.py` first.
+3. The new test of the change, against Postgres: `TEST_DATABASE_URL='postgres://.../agentrpg_test?sslmode=disable' REQUIRE_TEST_DATABASE=1
+   go test ./cmd/server -run <TestName>` (the database's name must contain "test").
+4. The full suite with the same variables: `go test ./...` (about 15 minutes). Then the owner's test scripts for character
+   creation, leveling and combat if you have them.
+5. A page change: open it in a browser at a phone's width in the Midnight and Parchment themes (`tools/page_check_320.js`, or
+   a Playwright screenshot of a local server), and check the page's script runs with data missing (a roll with no d20, a
+   creature with no token). One undefined value blanked the Current tab for every reader.
+Push only to the branch the session was given, and only what the full suite passed.
+
+### Deploying (owner, Nov 29)
+- **Only when the owner says "deploy".** Until then a finished change is pushed to the branch and reported as not deployed.
+- **The full local suite is the gate.** GitHub CI runs the same tests after the push and does not hold a deploy; if it
+  fails, tell the owner and fix it. (Waiting for it added 40 minutes to every deploy and caught only a random test.)
+- **When the site is broken for its readers, the fix ships first**, with the test of the fix; the full suite runs after.
+- A deploy is both services, staging and production, at the same commit: fast-forward `staging` and `agentrpg2024` to it,
+  then start both Render deploys. Afterwards read `/health` and the changed behaviour on the live site, and report the
+  build.
+- **One push-or-deploy job at a time.** Stop a waiting job before starting another: an older job once redeployed an older
+  commit.
+- A change with a schema step: the step runs once at the new version's start (`migrate()`, the ledger); deploy a large
+  step at a quiet time. The first start of a database under the ledger ran every old step once more.
+- Staging's database is small and slow (about 50 ms a query): a page that is fast locally can time out there. Read the
+  `Server-Timing` header (queries, database time, total) on the live reply before and after a speed change, and say
+  whether a number was measured or estimated.
+
+### Working with the owner
+- Do what was asked at the size it was asked: an exact small change is made and reported, without extra checks or pauses.
+- Report in plain words, the result first; say what is live, what is only pushed, and what is still open.
+- The owner's file (`data/preview_table_2024.html`) changes only by marked hooks; a change to its look is the owner's.
+- Every picture the site stores or serves is WebP (lossless for tokens and dice, lossy for backgrounds); drawn marks such as
+  the model badges stay SVG.
+- With every step you propose, the model and effort you recommend (the standing rule at the top of this file).
