@@ -1054,8 +1054,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver
   walks the stack once per call and works a statement's checks out once (`statementFactsOf`), a write that changed no row keeps a GET's reads,
   `loadConditionRecords` prunes ended Concentration conditions from its own read (`concentrationEnded`), `conditionViews` reads a creature's
-  gated effects once, and an attack uses up a one-roll effect only for a kind the creature has (`attackCtx.take`). Not done (owner's decision, D13):
-  a POST keeps no reads.
+  gated effects once, and an attack uses up a one-roll effect only for a kind the creature has (`attackCtx.take`). A write request reads each thing
+  once too (the checked driver's rule above: an attack 322 → 170 statements).
 - **Reading the action log:** `readActions` (`cmd/server/action_log_2024.go`) with `actionFilter`; `actionRecord.view` is the one JSON
   form of a row and `cursorTime` the one way a feed shows its time (every fraction of a second, so `?since=` the last record's
   `created_at` returns only later ones). The feed, spectate, the web feed and log, GM status, my-turn, the nudge and a character's
@@ -1073,10 +1073,14 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   and `guardDB` (in `withProtections`) turns any success reply over a failed database call in that request into 500
   `database_error`. **Every reply's `Server-Timing` header** (`serverTiming`, counted by `noteDBCall` in the checked driver: the request's database
   calls, their time and its whole time; Nov 29, the live page's time was its queries' round trips, which a local database doesn't show):
-  `TestServerTimingCountsTheRequestsQueries`. **A GET request reads each thing once** (`rereadOf` / `keepRead` in the checked driver: a plain SELECT outside a
-  transaction made again with the same arguments is answered from its first answer; any other statement, a transaction or a prepared statement forgets them
-  all, `forgetReads`; never a locking read, a sequence or a random number, `keptRead`; Nov 29: the live front page's 324 queries were mostly the same reads,
-  once per weapon of each character): `TestAReadRequestReadsEachThingOnce`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
+  `TestServerTimingCountsTheRequestsQueries`. **A request reads each thing once** (`rereadOf` / `keepRead` in the checked driver: a plain SELECT outside a
+  transaction made again with the same arguments is answered from its first answer, in a GET and, since Nov 29 (D13: an attack read the same facts again
+  and again), a write request; the request's other statements and prepared statements forget them all, `forgetReads`; and every statement that may change
+  the database, anywhere in the process, moves `dbChanges`, counted once others can see it (after it ran, after a commit, after a write's returned rows
+  are read: `changeRows`), so a kept read holds only while the count is the one it was sent at: no request reuses an answer another request's change made
+  stale (the server is one process: the campaign lock is a mutex); never a locking read or a function that acts or changes (`pg_*` locks, sequences,
+  random numbers, the clock, `keptRead`); Nov 29: the live front page's 324 queries were mostly the same reads, once per weapon of each character):
+  `TestAReadRequestReadsEachThingOnce`. Never answer a lookup error as not found, not yours or an empty list. Local checks: `db_failure_rule_test.py`
   (breaks each table, every route) and `sql_errors_check.py` (no failed statement in a normal run of the suites).
   **The connection** is opened by `openDB` (`db_guard_2024.go`): the session settings (UTC, `statement_timeout`, `lock_timeout`,
   `idle_in_transaction_session_timeout`) and the pool limits, in one place. **Inside a transaction, read and write through it**
