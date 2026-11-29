@@ -429,30 +429,22 @@ func getClassSpellList(class string) []string {
 	return spells // Returns nil if no rows found
 }
 
-// canSneakAttack checks if a rogue can use sneak attack on this attack
-// Requires finesse or ranged weapon AND (advantage OR ally adjacent to target)
-func canSneakAttack(charID int, weaponKey string, hasAdvantage bool, hasDisadvantage bool, targetID int) bool {
-	// Must use finesse or ranged weapon
+// canSneakAttack checks if a rogue can use sneak attack on this attack (SRD 5.2.1): a Finesse or Ranged weapon, and the roll had
+// Advantage, or an ally is within 5 feet of the target and the roll didn't have Disadvantage. Advantage and Disadvantage are the
+// roll's own (game.AttackRoll's mode): a source of each cancels, and the roll then has neither.
+func canSneakAttack(charID int, weaponKey string, rolled game.AttackRoll, targetID int) bool {
 	_, weapon, hasWeapon := findWeapon(weaponKey)
 	if !hasWeapon {
 		return false // Unarmed doesn't qualify
 	}
-
-	isFinesse := hasProperty(weapon.Properties, "finesse")
-	isRanged := weapon.Type == "ranged"
-
-	if !isFinesse && !isRanged {
+	if !hasProperty(weapon.Properties, "finesse") && weapon.Type != "ranged" {
 		return false
 	}
-
-	// If you have disadvantage (and no advantage to cancel it), no sneak attack
-	if hasDisadvantage && !hasAdvantage {
-		return false
-	}
-
-	// You can sneak attack if you have advantage
-	if hasAdvantage {
+	if rolled.HasAdvantage() {
 		return true
+	}
+	if rolled.HasDisadvantage() {
+		return false
 	}
 
 	// Or an ally of the rogue, not Incapacitated, within 5 feet of the target (ally_adjacent_2024.go: the battle map, or the

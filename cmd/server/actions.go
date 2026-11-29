@@ -1596,7 +1596,6 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				weapon.DamageType = t // F200: the bonded weapon deals Necrotic, Psychic or Radiant damage if you choose
 			}
 		}
-		masteryMod := mods.Ability // the plain ability modifier, for Graze and Cleave
 		// 2024 Rage Damage: a bonus to the damage of attacks that use Strength while the Rage is active
 		rageNote := ""
 		if usesStrength && strings.ToLower(class) == "barbarian" && hasCondition(charID, "raging") {
@@ -1641,40 +1640,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if atk.longRange && isUnderwaterCombat(lobbyID) {
 			underwaterMiss.Store(charID, true) // underwater, a ranged weapon attack beyond its normal range automatically misses
 		}
-		reckless := false
-		// Reckless Attack (Barbarian level 2+)
-		// "When you make your first attack on your turn, you can decide to attack recklessly"
-		// Grants advantage on STR melee attacks, but attacks against you have advantage until next turn
-		recklessNote := ""
-		if strings.Contains(descLower, "reckless") {
-			classLower := strings.ToLower(class)
-			if classLower == "barbarian" && level >= 2 {
-				// Must be a STR-based melee attack (not ranged, not finesse with DEX)
-				isSTRMelee := !isRangedAttack
-				if hasWeapon && hasProperty(weapon.Properties, "finesse") {
-					// Finesse weapons can use DEX - only grant advantage if using STR (higher mod)
-					if game.Modifier(str) < game.Modifier(dex) {
-						isSTRMelee = false
-					}
-				}
-
-				if isSTRMelee {
-					reckless = true
-					recklessNote = " ⚔️ RECKLESS!"
-
-					// the "reckless" marker: attack rolls against you have Advantage until the start of your next turn
-					addCharacterCondition(charID, "reckless")
-				} else {
-					recklessNote = " (Reckless Attack requires STR-based melee attack)"
-				}
-			} else if classLower != "barbarian" {
-				recklessNote = " (only Barbarians can attack recklessly)"
-			} else {
-				recklessNote = " (Reckless Attack requires Barbarian level 2+)"
-			}
-		}
+		// Reckless Attack: the declaration only (declareReckless); its Advantage is the attack rule's row, for every attack using Strength
+		recklessNote := declareReckless(charID, class, level, descLower, usesStrength)
 		// 2024 Brutal Strike (level 9): forgo the Advantage of this reckless Strength attack for extra damage and an effect
-		brutalStrike := brutalStrikeWanted(class, level, descLower, strings.Contains(recklessNote, "RECKLESS!"))
+		brutalStrike := brutalStrikeWanted(class, level, descLower, usesStrength && hasCondition(charID, "reckless"))
 		// a character named in the description (a target_id names a monster)
 		targetID := aimedCharacter(description, charID)
 		// Charmed: Can't attack the charmer
@@ -1691,14 +1660,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if atk.target == 0 && targetID > 0 {
 			atk.target = targetID
 		}
-		if reckless {
-			atk.extraAdv = append(atk.extraAdv, "Reckless Attack")
-		}
 		if lost, why := atk.blocked(); lost { // Sanctuary, the Ethereal Plane
 			return why
 		}
 		rolled, out, luckNote := atk.roll()
-		hasAdvantage, hasDisadvantage := len(rolled.Advantage) > 0, len(rolled.Disadvantage) > 0 // a Rogue's Sneak Attack asks
 		attackRoll, totalAttack := out.Natural, out.Total
 		rollExtra := luckNote + recklessNote + rageNote + magicAmmoNote // what the roll and the hit added besides the roll's description
 		// A Critical Hit: decided by the roll against the target's Armor Class. With no target the server knows, the GM judges
@@ -1724,7 +1689,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		noteGiantBoon(charID, descLower) // Goliath: Fire's Burn, Frost's Chill, Hill's Tumble on a hit
 		markRageExtended(charID)         // an attack roll extends a Rage
 		if hasWeapon {
-			noteMasteryUse(charID, weaponKey, weapon, masteryMod, level, descLower)
+			noteMasteryUse(charID, weaponKey, weapon, mods, level, descLower)
 		}
 
 		// A natural 1 misses (unless Peerless Aim will turn it into a hit: the damage below is then rolled as for a hit)
@@ -1842,7 +1807,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			var sneakUsed bool
 			db.QueryRow("SELECT COALESCE(sneak_attack_used, false) FROM characters WHERE id = $1", charID).Scan(&sneakUsed)
 
-			if !sneakUsed && canSneakAttack(charID, weaponKey, hasAdvantage, hasDisadvantage, targetID) {
+			if !sneakUsed && canSneakAttack(charID, weaponKey, rolled, targetID) {
 				sneakDice, cunningNote := sneakDiceWithCunning(charID, rogueLevel, descLower)
 				rollExtra += cunningNote
 				sneakDmg := game.RollDamage(sneakDice, crit)
@@ -2169,7 +2134,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					case "twinned":
 						metamagicEffects = append(metamagicEffects, fmt.Sprintf("Twinned (%d SP): the spell's effective level is 1 higher for extra targets", cost))
 					case "seeking":
-						seekingSpell.Store(charID, true)
+						seekingSpell.Store(charID, true) // read by the cast's spell attack rolls (attackCtx.roll); never outlives the cast
+						defer seekingSpell.Delete(charID)
 						metamagicEffects = append(metamagicEffects, fmt.Sprintf("Seeking (%d SP): if the spell attack misses, reroll the d20", cost))
 					case "transmuted":
 						spell.DamageType = transmutedType(descLower, spell.DamageType) // F198: "into fire" wins over the spell's own name
@@ -2999,7 +2965,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		mods := weaponAttackMods(weaponUse{charID: charID, class: class, level: level, str: str, dex: dex, profs: weaponProfsStr, key: weaponKey,
 			weapon: weapon, hasWeapon: true, offHand: true})
 		masteryUses.Delete(charID)
-		noteMasteryUse(charID, weaponKey, weapon, mods.Ability, level)
+		noteMasteryUse(charID, weaponKey, weapon, mods, level)
 		attackMod := mods.Attack
 		isProficient := mods.Proficient
 		profInfo := ""

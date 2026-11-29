@@ -173,6 +173,34 @@ func brutalStrikeDice(level int) string {
 	return "1d10"
 }
 
+// declareReckless is Reckless Attack's declaration (SRD 5.2.1, Barbarian level 2: "When you make your first attack roll on your turn, you
+// can decide to attack recklessly"): an attack whose words say "reckless", made by a Barbarian of level 2 or more with Strength, at its
+// first attack roll of the turn in a fight, gives the character the "reckless" marker until the start of its next turn
+// (untilYourNextTurn). What the marker does is the attack rule's: Advantage on every attack roll using Strength (the attackSources row)
+// and Advantage for attack rolls against it (the target row). It returns the note for the attack's line ("" when nothing was declared,
+// or the marker is held already).
+func declareReckless(charID int, class string, level int, descLower string, usesStrength bool) string {
+	if !strings.Contains(descLower, "reckless") || hasCondition(charID, "reckless") {
+		return ""
+	}
+	switch {
+	case !strings.EqualFold(class, "barbarian"):
+		return " (only Barbarians can attack recklessly)"
+	case level < 2:
+		return " (Reckless Attack requires Barbarian level 2+)"
+	case !usesStrength:
+		return " (Reckless Attack is decided on an attack roll that uses Strength)"
+	}
+	if _, current, fighting := combatRoundOf(lobbyOfChar(charID)); fighting && current != 0 {
+		// the turn's action is spent after the attack resolves: an action taken already means an attack roll was made this turn
+		if u, err := turnSpent(db, charID); current != charID || err != nil || u.actionTaken() {
+			return " (Reckless Attack is decided at your first attack roll on your turn)"
+		}
+	}
+	addCharacterCondition(charID, "reckless")
+	return " ⚔️ RECKLESS!"
+}
+
 // brutalStrikeWanted says whether this attack is a Brutal Strike: a Barbarian of level 9+ who attacked recklessly and asked for it.
 func brutalStrikeWanted(class string, level int, descLower string, reckless bool) bool {
 	return strings.ToLower(class) == "barbarian" && level >= 9 && reckless && strings.Contains(descLower, "brutal strike")

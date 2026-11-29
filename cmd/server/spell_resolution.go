@@ -173,11 +173,7 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 	}
 	switch {
 	case !hybrid && isSpellAttack(spell):
-		ar, out, rollNote := spellAttack()
-		if _, seeking := seekingSpell.LoadAndDelete(charID); seeking && !out.Hit {
-			out = ar.Judge(game.RollDie(20)) // Seeking Spell: reroll a missed attack and use the new roll
-			rollNote += " (Seeking Spell: the miss is rerolled)"
-		}
+		ar, out, rollNote := spellAttack() // Seeking Spell's reroll is the roll's own (attackCtx.roll)
 		if !out.Hit {
 			if why := halfOnMiss(charID, spell); why != "" && rolled/2 > 0 { // F119: Potent Cantrip; Acid Arrow's splash
 				text, _ := damageMonster(lobbyID, monster, rolled/2, dtype)

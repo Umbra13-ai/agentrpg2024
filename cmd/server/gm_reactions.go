@@ -74,6 +74,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 
 	var attackerName string
 	var attackMod, damageMod int
+	usesStrength := false // the attack uses Strength (Reckless Attack, a weakened creature: attack_2024.go)
 	var damageDice string
 	var weaponName string
 	damageType := "bludgeoning"
@@ -211,7 +212,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 		// the lasting bonuses (weapon_attack_2024.go, the one rule): the ability, proficiency, a magic weapon, Archery
 		mods := weaponAttackMods(weaponUse{charID: req.AttackerID, class: attackerClass, level: level, str: str, dex: dex, profs: weaponProfsStr,
 			key: weaponKey, weapon: weapon, hasWeapon: hasWeapon})
-		attackMod, damageMod = mods.Attack, mods.Damage
+		attackMod, damageMod, usesStrength = mods.Attack, mods.Damage, mods.UsesStrength
 
 		// Sacred Weapon (Devotion Paladin Channel Divinity)
 		oaSacredBonus, _ := getSacredWeaponBonus(req.AttackerID)
@@ -226,7 +227,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 	var attackerLevel int
 	db.QueryRow(`SELECT COALESCE(subclass,''), COALESCE(level,1) FROM characters WHERE id = $1`, req.AttackerID).Scan(&subclass, &attackerLevel)
 	atk := attackCtx{lobby: campaignID, attacker: req.AttackerID, target: req.TargetID, name: "Opportunity Attack with " + weaponName, bonus: attackMod,
-		melee: true, weapon: true, opportunity: true, critFrom: game.CriticalHitRange(subclass, attackerLevel)}
+		melee: true, weapon: true, strength: usesStrength, opportunity: true, critFrom: game.CriticalHitRange(subclass, attackerLevel)}
 	head := fmt.Sprintf("⚔️ OPPORTUNITY ATTACK: %s attacks %s as they flee! ", attackerName, targetName)
 	response := map[string]interface{}{"success": true, "attacker": attackerName, "target": targetName, "attack_mod": attackMod,
 		"reaction_used": true, "note": fmt.Sprintf("%s's reaction is now expended for this round", attackerName)}

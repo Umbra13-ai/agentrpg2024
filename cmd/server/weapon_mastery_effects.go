@@ -28,6 +28,8 @@ type masteryUse struct {
 	DC     int
 	Melee  bool
 	Weapon string
+	// Strength: the attack used Strength (weaponMods.UsesStrength), and so does the Cleave made with the same weapon
+	Strength bool
 }
 
 var masteryUses sync.Map // character id -> masteryUse of the attack being resolved
@@ -73,7 +75,8 @@ func characterHasMastery(charID int, weaponKey string, w SRDWeapon) bool {
 }
 
 // noteMasteryUse remembers the mastery of the weapon just used, for resolveAttackOnMonster.
-func noteMasteryUse(charID int, weaponKey string, w SRDWeapon, abilityMod, level int, desc ...string) {
+func noteMasteryUse(charID int, weaponKey string, w SRDWeapon, mods weaponMods, level int, desc ...string) {
+	abilityMod := mods.Ability
 	if !characterHasMastery(charID, weaponKey, w) {
 		return
 	}
@@ -83,7 +86,7 @@ func noteMasteryUse(charID int, weaponKey string, w SRDWeapon, abilityMod, level
 			mastery = p // Fighter, Tactical Master: Push, Sap or Slow instead of the weapon's own property
 		}
 	}
-	masteryUses.Store(charID, masteryUse{Name: mastery, Dice: w.Damage, Mod: abilityMod, DC: 8 + abilityMod + game.ProficiencyBonus(level), Melee: w.Type == "melee", Weapon: w.Name})
+	masteryUses.Store(charID, masteryUse{Name: mastery, Dice: w.Damage, Mod: abilityMod, DC: 8 + abilityMod + game.ProficiencyBonus(level), Melee: w.Type == "melee", Weapon: w.Name, Strength: mods.UsesStrength})
 }
 
 func takeMasteryUse(charID int) (masteryUse, bool) {
@@ -211,7 +214,7 @@ func cleaveAttack(lobbyID, charID, first, second int, o attackOutcome, mu master
 	db.Exec(`UPDATE characters SET cleave_used = true WHERE id = $1`, charID)
 	// the second attack is its own roll (attack_2024.go) with the weapon's attack bonus. Nov 14: it was a bare d20 plus whatever
 	// the first roll had added (its Bless die, bonuses that belonged to the first target).
-	atk := attackCtx{lobby: lobbyID, attacker: charID, target: second, name: "Cleave", bonus: o.Roll.Bonus, melee: true, weapon: true, critFrom: characterCritFrom(charID)}
+	atk := attackCtx{lobby: lobbyID, attacker: charID, target: second, name: "Cleave", bonus: o.Roll.Bonus, melee: true, weapon: true, strength: mu.Strength, critFrom: characterCritFrom(charID)}
 	rolled, out, luckNote := atk.roll()
 	crit := out.Critical
 	extra := attackOutcome{Weapon: o.Weapon, Total: out.Total, Natural: out.Natural, Crit: crit, Fumble: out.Natural == 1, Roll: rolled, Out: out, Judged: true, Hit: out.Hit,

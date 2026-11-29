@@ -169,6 +169,7 @@ func monkStrikesOnMonster(charID int, description string, flurry bool) (string, 
 	var lines []string
 	for i := 1; i <= strikes; i++ {
 		atk := characterWeaponAttack(charID, attackMod, SRDWeapon{}, false, "", description)
+		atk.strength = game.Modifier(str) > game.Modifier(dex) // the strike uses the better of Strength and Dexterity (mod above)
 		if lost, why := atk.blocked(); lost {
 			lines = append(lines, fmt.Sprintf("Strike %d: %s", i, why))
 			continue

@@ -290,6 +290,9 @@ var attackSources = []attackSource{
 		}
 		return false, ""
 	}},
+	{true, "Reckless Attack", func(c *attackCtx) (bool, string) { // Barbarian: Advantage on attack rolls using Strength until the start of its next turn (the "reckless" marker, declareReckless)
+		return yes(c.strength && hasCond(c.attackerConds, "reckless"))
+	}},
 	{true, "Steady Aim", func(c *attackCtx) (bool, string) { return yes(c.attacker > 0 && takeSteadyAim(c.attacker)) }},     // Rogue: the next attack roll this turn
 	{true, "Precise Hunter", func(c *attackCtx) (bool, string) { return yes(c.attacker > 0 && preciseHunter(c.attacker)) }}, // Ranger 17: against the creature marked by Hunter's Mark
 	{true, "Grappler", func(c *attackCtx) (bool, string) { return yes(c.attacker > 0 && grapplerAdvantage(c.attacker)) }},   // the feat: against a creature the attacker has Grappled
@@ -585,6 +588,12 @@ func (c *attackCtx) roll() (game.AttackRoll, game.AttackOutcome, string) {
 		if rerolled, used, was := applyHalflingLucky(o.Natural, c.attacker); used {
 			o = a.Judge(rerolled)
 			note = fmt.Sprintf(" 🍀[Lucky: %d→%d]", was, rerolled)
+		}
+	}
+	if c.spell && c.attacker > 0 && !o.Hit && !o.AutoHit { // Seeking Spell: the cast's first missed spell attack roll is rerolled, and the new roll is used
+		if _, seeking := seekingSpell.LoadAndDelete(c.attacker); seeking {
+			o = a.Judge(game.RollDie(20))
+			note += " (Seeking Spell: the miss is rerolled)"
 		}
 	}
 	if c.attacker != 0 && hasCond(c.attackerConds, "hidden") { // the attack roll gave its Advantage; now the attacker is found (hide_2024.go)
