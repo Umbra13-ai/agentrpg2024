@@ -7,6 +7,7 @@ package main
 // feat, Epic Boon, Fighting Style, Expertise, Metamagic, Eldritch Invocations, spells ...) and where to make them.
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -266,6 +267,36 @@ func handleCharacterLevelUp(w http.ResponseWriter, r *http.Request, charID int) 
 		reply["asi_message"] = fmt.Sprintf("You earned %d ability score improvement points! Use POST /api/characters/%d/asi to apply them.", g.ASI, charID)
 	}
 	writeJSONStatus(w, http.StatusOK, reply)
+}
+
+// classWithSubclass: a class change refused while the character has a subclass (it belongs to the old class).
+const classWithSubclass = codeRefusal("subclass_set")
+
+// setCharacterClass is an editor's class change: the class and its class levels (the one class at the character's level) together; it
+// is refused while a subclass is set, which belongs to the old class (database review D9: the class alone was written, and the next
+// level-up made a "Rogue 6/Warlock 1").
+func setCharacterClass(charID int, class string) error {
+	class = strings.ToLower(strings.TrimSpace(class))
+	if _, ok := srdClasses[class]; !ok {
+		return codeRefusal(fmt.Sprintf("class: %q is not a class", class))
+	}
+	var level int
+	var subclass sql.NullString
+	if err := db.QueryRow(`SELECT COALESCE(level,1), subclass FROM characters WHERE id = $1`, charID).Scan(&level, &subclass); err != nil {
+		if err == sql.ErrNoRows {
+			return codeRefusal("character_not_found")
+		}
+		return dbFailureError(err, "the character")
+	}
+	if subclass.Valid && strings.TrimSpace(subclass.String) != "" {
+		return classWithSubclass
+	}
+	b, _ := json.Marshal(map[string]int{class: level})
+	if _, err := db.Exec(`UPDATE characters SET class = $1, class_levels = $2 WHERE id = $3`, class, b, charID); err != nil {
+		return dbFailureError(err, "the class")
+	}
+	refreshStoredAC(charID)
+	return nil
 }
 
 // syncClassLevels keeps class_levels in step with the level: the one class at the character's level (database review D9: other classes'
