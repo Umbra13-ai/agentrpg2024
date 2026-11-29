@@ -215,4 +215,27 @@ func TestPostgresBlurAndEvasionInTheirWords(t *testing.T) {
 			t.Errorf("Avoidance is not Evasion for a %s save", ab)
 		}
 	}
+	// I-ALDENQA-45: the older wording names its exceptions as conditions, in lower case; only those it names except it
+	older := inventedMonster("Test Haze", "Fey", []srdMonsterEntry{
+		{Name: "Blurred Movement", Text: "Attack rolls against the test haze have disadvantage unless the test haze is incapacitated or restrained."}}, nil)
+	c, j = pgCall(t, "POST", "/api/gm/compendium/monsters", gm, map[string]interface{}{"source_note": "invented haze fixture", "monsters": []srdMonster2024{older}})
+	if c != 201 {
+		t.Fatalf("import: %d %v", c, j)
+	}
+	hazeKey := fmt.Sprint(j["monsters"].([]interface{})[0].(map[string]interface{})["monster_key"])
+	t.Cleanup(func() { db.Exec(`DELETE FROM custom_monsters WHERE key = $1`, hazeKey) })
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Test Haze", "monster_key": hazeKey, "initiative": 2}}})
+	haze := monsterIDsByKeyOrName(camp, "Test Haze")[0]
+	hazeConds := func() []string { return creatureConditions(camp, haze) }
+	for _, k := range []struct {
+		cond, want string
+	}{{"", "Blurred Movement"}, {"restrained", ""}, {"stunned", ""}, {"grappled", "Blurred Movement"}} {
+		removeConditionsWhere(camp, haze, func(r conditionRecord) bool { return true })
+		if k.cond != "" {
+			applyCondition(camp, haze, k.cond, "test", 10, "", 0)
+		}
+		if got := attackedWithDisadvantage(camp, haze, hazeConds()); got != k.want {
+			t.Errorf("the older wording, %q: %q, want %q", k.cond, got, k.want)
+		}
+	}
 }
