@@ -2159,7 +2159,7 @@ func conditionTurnAnchor(lf string) (untilStart, untilEnd bool) {
 		return false, false
 	}
 	who := strings.ToLower(strings.TrimSpace(m[2]))
-	target := who == "target" || who == "creature"
+	target := who == "target" // "the creature's" names the source here (a companion's "until the end of the creature's next turn"), as before
 	switch {
 	case strings.EqualFold(m[1], "start") && !target:
 		return true, false
