@@ -62,7 +62,6 @@ type patternWitness struct {
 var patternWitnesses = map[string]patternWitness{
 	"blurredHaveRe":     {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
 	"speedZeroExceptRe": {Invented: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
-	"evasionWordsRe":    {Invented: "If the test blur is subjected to an effect that allows it to make a saving throw to take only half damage, it instead takes no damage if it succeeds on the saving throw and only half damage if it fails.", Test: "TestPostgresBlurAndEvasionInTheirWords"},
 	"entryUnlessRe":     {Invented: "unless the test wyrm has the Blinded condition", Test: "TestPostgresEntryUnlessCondition"},
 	// no SRD 5.2.1 Legendary Action costs more than one use (owner, Nov 25: 2024 and older mechanics outside the SRD are allowed)
 	"legendaryCostRe": {Invented: "Wing Attack (Costs 2 Actions)", Test: "TestLegendaryActionCost"},

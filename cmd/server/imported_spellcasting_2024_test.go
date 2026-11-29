@@ -188,7 +188,7 @@ func TestPostgresBlurAndEvasionInTheirWords(t *testing.T) {
 	gm, _, camp, _, _ := earlyRulesFixture(t, "Test Blur Host", nil)
 	m := inventedMonster("Test Blur", "Fey", []srdMonsterEntry{
 		{Name: "Blurred Movement", Text: "Attack rolls against the test blur have Disadvantage unless the test blur has the Incapacitated condition or its speed is 0."},
-		{Name: "Avoidance", Text: "If the test blur is subjected to an effect that allows it to make a saving throw to take only half damage, it instead takes no damage if it succeeds on the saving throw and only half damage if it fails."}}, nil)
+		{Name: "Avoidance", Text: "If the test blur is subjected to an effect that allows it to make a saving throw to take only half damage, the test blur instead takes no damage if it succeeds on the save and only half damage if it fails."}}, nil)
 	c, j := pgCall(t, "POST", "/api/gm/compendium/monsters", gm, map[string]interface{}{"source_note": "invented blur fixture", "monsters": []srdMonster2024{m}})
 	if c != 201 {
 		t.Fatalf("import: %d %v", c, j)

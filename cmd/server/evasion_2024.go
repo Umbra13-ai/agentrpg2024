@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"strings"
 )
 
@@ -28,10 +27,23 @@ func creatureEvasion(lobbyID, id int, ability string) bool {
 	return false
 }
 
-// evasionWordsRe: a trait in Evasion's words under another name ("Avoidance. If the displacer beast is subjected to an effect that allows it
-// to make a saving throw to take only half damage, it instead takes no damage if it succeeds on the saving throw and only half damage if it
-// fails": owner, Nov 25; I-ALDENQA-6). It holds for the saving throw its words name, any one when they name none.
-var evasionWordsRe = regexp.MustCompile(`(?i)takes no damage if it succeeds on the saving throw,? and only half damage if it fails`)
+// evasionInWords: a trait in Evasion's words under another name (Avoidance: owner, Nov 25; I-ALDENQA-6): it says its creature takes no
+// damage on a success and half damage on a failure, in that order, however it words them ("if it succeeds on the saving throw", "on the
+// save", "on a successful save"; "if it fails", "on a failed one"). Read by its meaning, not one phrasing: the stat block GMs import
+// worded it otherwise than the reader expected and nothing was applied.
+func evasionInWords(text string) bool {
+	low := strings.ToLower(text)
+	i := strings.Index(low, "no damage")
+	if i < 0 {
+		return false
+	}
+	j := strings.Index(low[i:], "half damage")
+	if j < 0 {
+		return false
+	}
+	between, after := low[i:i+j], low[i+j:]
+	return strings.Contains(between, "succe") && (strings.Contains(between, "sav") || strings.Contains(low, "saving throw")) && strings.Contains(after, "fail")
+}
 
 // evasionByWords: a monster's trait that is Evasion in its words for this saving throw.
 func evasionByWords(lobbyID, id int, ability string) bool {
@@ -40,7 +52,7 @@ func evasionByWords(lobbyID, id int, ability string) bool {
 		return false
 	}
 	for _, t := range meta.Traits {
-		if !evasionWordsRe.MatchString(t.Text) {
+		if !evasionInWords(t.Text) {
 			continue
 		}
 		named := false
