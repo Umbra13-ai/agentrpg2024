@@ -46,7 +46,8 @@ func TestHeldWeaponView(t *testing.T) {
 	}
 }
 
-// No handler reads a weapon's details from the weapons table or indexes srdWeapons with a key it builds itself.
+// No handler reads a weapon's details from the weapons table or indexes srdWeapons with a key it builds itself. The one read of the old
+// table is the administrator's data report, which compares its rows with the SRD table (weaponsOutsideTheTable) and plays nothing.
 func TestNoOtherWeaponLookup(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	dbRead := regexp.MustCompile(`FROM weapons`)
@@ -57,7 +58,7 @@ func TestNoOtherWeaponLookup(t *testing.T) {
 		}
 		b, _ := os.ReadFile(f)
 		for n, line := range strings.Split(string(b), "\n") {
-			if dbRead.MatchString(line) && f != "database_init.go" && f != "universe_data.go" {
+			if dbRead.MatchString(line) && f != "admin_data_report_2024.go" {
 				t.Errorf("%s:%d reads weapon data from the database: use findWeapon", f, n+1)
 			}
 			if handBuilt.MatchString(line) {
