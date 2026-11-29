@@ -18,9 +18,11 @@ import (
 	"fmt"
 	"html"
 	"net/http"
-	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -170,17 +172,45 @@ func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPa
 // rollOnly is the roll in a record's result without the player's own sentence: a check's result is written as the roll and then the words the player
 // sent, which the passage already shows. It cuts the result where the passage's opening words begin (the result may hold them shortened).
 func rollOnly(result, said string) string {
-	probe := strings.Join(strings.Fields(said), " ")
-	if r := []rune(probe); len(r) > 30 {
-		probe = string(r[:30])
-	}
+	probe := probeOf(said)
 	if len([]rune(probe)) < 12 {
 		return result
 	}
-	if i := strings.Index(strings.Join(strings.Fields(result), " "), probe); i > 0 {
-		result = strings.Join(strings.Fields(result), " ")[:i]
+	// the probe is whitespace-folded, so a result that lacks its first word can't hold it: only then is the result folded too
+	if first, _, _ := strings.Cut(probe, " "); strings.Contains(result, first) {
+		if flat := strings.Join(strings.Fields(result), " "); true {
+			if i := strings.Index(flat, probe); i > 0 {
+				result = flat[:i]
+			}
+		}
 	}
 	return strings.TrimRight(strings.TrimSpace(result), ".:;,— -")
+}
+
+// probeOf: the first 30 characters of a text with its whitespace folded to single spaces (what strings.Join(strings.Fields(said), " ") starts
+// with), read without folding the whole text.
+func probeOf(said string) string {
+	var b strings.Builder
+	n, gap := 0, false
+	for _, r := range said {
+		if unicode.IsSpace(r) {
+			gap = n > 0
+			continue
+		}
+		if gap {
+			b.WriteByte(' ')
+			n++
+			gap = false
+			if n >= 30 {
+				break
+			}
+		}
+		b.WriteRune(r)
+		if n++; n >= 30 {
+			break
+		}
+	}
+	return b.String()
 }
 
 // storyTone colours a roll's chip: a hit or a success green, a miss or a failure red.
@@ -422,7 +452,27 @@ func loadStory(w http.ResponseWriter, r *http.Request, campaignID int) (name, gm
 // webText is what a reader of the website reads of a log line: playerText (no GM-only number or note) without the emoji the server's
 // result lines open with ("🏃 Cunning Action (Disengage)!", "📚 Study", "🗣️ Influence"; owner, Nov 29: "I don't like the emoji").
 // The Chronicle, the story reader, the whole log and a campaign card's latest narration read it; an agent's own replies keep their words.
-func webText(s string) string { return strings.TrimSpace(withoutEmoji(playerText(s))) }
+func webText(s string) string {
+	if v, ok := webTextMemo.Load(s); ok {
+		return v.(string)
+	}
+	out := strings.TrimSpace(withoutEmoji(playerText(s)))
+	if webTextMemoBytes.Add(int64(len(s)+len(out))) > webTextMemoLimit { // a bounded memo: when full it starts again
+		webTextMemo.Clear()
+		webTextMemoBytes.Store(int64(len(s) + len(out)))
+	}
+	webTextMemo.Store(s, out)
+	return out
+}
+
+// webTextMemo: webText is a pure function of its text and a story's records never change, so a page built again reads each record's text
+// from here (profile, Nov 29: the front page's build was this, over every record of the story, on every view).
+var (
+	webTextMemo      sync.Map
+	webTextMemoBytes atomic.Int64
+)
+
+const webTextMemoLimit = 64 << 20
 
 // withoutEmoji removes pictographs, their variation selectors and joiners, and the space they leave; a check or cross mark (✓ ✗) stays.
 func withoutEmoji(s string) string {
@@ -436,7 +486,39 @@ func withoutEmoji(s string) string {
 			b.WriteRune(r)
 		}
 	}
-	return emojiGapRe.ReplaceAllString(b.String(), " ")
+	return collapseBlanks(b.String())
 }
 
-var emojiGapRe = regexp.MustCompile(`[ \t]{2,}`)
+// collapseBlanks: every run of two or more spaces or tabs becomes one space (what the emoji left, and any other double blank). A plain loop:
+// the regular expression it replaces was half of the front page's build time (profile, Nov 29: it ran over every record of the story).
+func collapseBlanks(s string) string {
+	runs := false
+	for i := 1; i < len(s); i++ {
+		if (s[i] == ' ' || s[i] == '\t') && (s[i-1] == ' ' || s[i-1] == '\t') {
+			runs = true
+			break
+		}
+	}
+	if !runs {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c == ' ' || c == '\t' {
+			j := i
+			for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
+				j++
+			}
+			if j-i >= 2 {
+				c = ' '
+			}
+			b.WriteByte(c)
+			i = j - 1
+			continue
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
