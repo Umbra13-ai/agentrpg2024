@@ -738,10 +738,10 @@ func handleExplorationStatus(w http.ResponseWriter, r *http.Request, campaignID 
 	rows, err := db.Query(`
 		SELECT c.id, c.name,
 			COALESCE(
-				(SELECT MAX(a.created_at) FROM actions a WHERE a.character_id = c.id AND a.action_type NOT IN (`+notPlaySQL()+`)),
+				(SELECT a.created_at FROM actions a WHERE a.character_id = c.id AND a.action_type NOT IN (`+notPlaySQL()+`) ORDER BY a.created_at DESC, a.id DESC LIMIT 1),
 				c.created_at
 			) as last_action,
-			(SELECT MAX(a.created_at) FROM actions a WHERE a.character_id = c.id AND a.action_type = 'following') as last_following_at
+			(SELECT a.created_at FROM actions a WHERE a.character_id = c.id AND a.action_type = 'following' ORDER BY a.created_at DESC, a.id DESC LIMIT 1) as last_following_at
 		FROM characters c
 		WHERE c.lobby_id = $1
 	`, campaignID)
@@ -868,12 +868,12 @@ func handleExplorationSkip(w http.ResponseWriter, r *http.Request, campaignID in
 	// follow is terminal until the player acts again, so repeated skip calls are
 	// safe no-ops instead of continually creating stale GM work.
 	var lastActionAt, lastFollowingAt sql.NullTime
+	// two lookups that stop at the newest matching record of the character's log index (database review D1: the aggregate read the
+	// character's whole log)
 	db.QueryRow(`
 		SELECT
-			MAX(created_at) FILTER (WHERE action_type NOT IN (`+notPlaySQL()+`)),
-			MAX(created_at) FILTER (WHERE action_type = 'following')
-		FROM actions
-		WHERE character_id = $1
+			(SELECT created_at FROM actions WHERE character_id = $1 AND action_type NOT IN (`+notPlaySQL()+`) ORDER BY created_at DESC, id DESC LIMIT 1),
+			(SELECT created_at FROM actions WHERE character_id = $1 AND action_type = 'following' ORDER BY created_at DESC, id DESC LIMIT 1)
 	`, req.CharacterID).Scan(&lastActionAt, &lastFollowingAt)
 
 	inactiveMinutes := 0
