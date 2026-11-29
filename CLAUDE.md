@@ -136,7 +136,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   read that asks the owners the game asks (`gmItemLive`: Concentration, the creature in the fight, the round), so GET /api/gm/status changes no
   row. A lasting spell is a row of `gmLastingSpells` (`monsterHandoverSpell`), a stat-block remainder is read by `entryLastingRe`
   (`monsterHandoverEntry`, `saveEffect.handOverOnFailure`); a site that says "the GM resolves it" either calls them or carries `// gm-one-shot: why`
-  (`TestEveryGMHandoverIsKindedOrOneShot`). Snooze hides an item until the next round or N check-ins; routes GET, POST and DELETE
+  (`TestEveryGMHandoverIsKindedOrOneShot`). A fight's end moves the items that outlast it to source 0 in one transaction, the same item from two
+  monsters kept once (`remapGMItemsAfterFight`, code review R6: the collision answered combat/end 500): `TestPostgresFightEndKeepsOneOfTheSameOpenItem`. Snooze hides an item until the next round or N check-ins; routes GET, POST and DELETE
   `/api/gm/open-items`; status `open_items` + one task line, the heartbeat's GM block the count. A hit's unapplied remainder is `gmNotApplied` (the bracket and, when its wording names a duration, the item: monster_attacks.go and the
   Multiattack resume handlers); the resume handlers' bracketed notes reach the GM as notices at `writeAction`'s boundary. An entry whose own words say it lasts (a duration, "until it dies", "under the wraith's control": Animate Trees, Create Specter, a curse's "or until the incubus dies") is listed by `entryLastingRe`; Ink Cloud and an attach are the server's (an obscured area, an attach record), not items. A trait the server doesn't apply (no `monsterTraitRules` row, or a GM row) whose words say it acts every turn or on a trigger (`recurringTraitRe`: Barbed Hide, Berserk, Fire Form, Multiple Heads, Loathsome Limbs, Vampire Weakness, Freeze, Mucus Cloud, Reflective Carapace, Reactive; `recurringGMTraits`) is listed when its monster gets its combat id (`listRecurringTraits`: combat/add, an item's summons, a split; `TestEveryNewMonsterListsItsTraits`) and ends with the creature. Go: `TestPostgresGMOpenItems`, `TestPostgresGMOpenItemsFromStatBlockEntries`, `TestRecurringGMTraitsOverTheCatalog`.
 - **A creature's Speed** (`cmd/server/speed_owner_2024.go`): `characterSpeed` asks the one owner for conditions (Speed 0), spells (Slow, Haste),
@@ -492,9 +493,13 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   statement (the level, the points, the feats list or the empty subclass as the request read them), and Hit Points, points and
   XP are added to what they are then, never overwritten. Two requests at once take the step once; the other gets 409
   (`level_changed`, `feats_changed`, `asi_changed`, `subclass_already_chosen`). `applyLevelGain` (`level_up_2024.go`) applies a
-  level only while the character is still at the old one. **The highest level** is `game.MaxLevel` (20): `applyLevelGain` stops at it, the
-  player's level-up refuses past it (400 `max_level`; `takeClassLevel`, still its own copy of the level write), and every route's level check reads it
-  (code review, Nov 29: XPForNextLevel's 0 at level 20 let the level-up write 21, 22, ...). Go: `TestPostgresNoLevelAboveTheMaximum`. Suite: `progression_race_test.py` (audit AUD-07).
+  level only while the character is still at the old one. **`applyLevelGain` is the only level gain** (code review R2, database review D9, Nov 29): the
+  player's level-up (`handleCharacterLevelUp`: the owner, the class, the XP or milestone, then the owner; `takeClassLevel`, its copy, is gone), an XP
+  award, a milestone, the editors and a start at a higher level; it returns `levelGain` and refuses with `levelChanged` (a lost claim) or `maxLevelReached`,
+  apart from a database failure (`answerLevelGainError`). **The highest level** is `game.MaxLevel` (20). An editor's level is `setCharacterLevel` (raise
+  through the owner, lower guarded; 1 to 20, `invalidLevel`) and its class `setCharacterClass` (with class_levels, refused while a subclass is set);
+  `class_levels` is the one class at the level (`syncClassLevels`); a start's money is paid once (`startAtLevel`, a guarded write). Go:
+  `TestPostgresNoLevelAboveTheMaximum`, `TestPostgresOneLevelGainOnEveryRoute`, `TestPostgresAdminEditorUsesTheOwners`. Suite: `progression_race_test.py` (audit AUD-07).
 - **A character's Hit Points:** `game.TakeDamage`, `game.Heal`, `Vitals.SetHP` / `Revive` / `Kill` / `DeathSave` and
   `game.ConcentrationDC` (`game/hit_points.go`) are the rule (Temporary Hit Points first, never below 0 or above the maximum,
   dropping to 0, damage at 0 = one Death Saving Throw failure or two from a Critical Hit, Instant Death when the damage left after
@@ -625,7 +630,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   action that names characters in its body** (`target_id`, `target_ids`, `target_character_id`, and `target`, a name or id that
   `resolveTargetName` turns into `target_id` before the check: code review, Nov 29): `namedCharactersIn`, called once
   in `handleAction` (pending turns and companions go through it): another campaign's character is 404 `character_not_found`.
-  Go: `TestPostgresActionTargetsStayInTheCampaign`.
+  Go: `TestPostgresActionTargetsStayInTheCampaign`. **Which creature of a campaign a request names by text or id** is `campaignCreature`
+  (`campaign_creature_2024.go`, code review R1): a character of the campaign (id or name, never another campaign's), a monster of its fight
+  ("-3", "#-3", its name, its kind or a numbered copy, by `monsterIDsByKeyOrName`'s ranking), a companion; `resolveTargetName`,
+  `characterByNameOrID`, `targetIDsFrom`, `resolveMonsterAttack` (a Legendary Action's attack at a monster) and adjust-monster read it.
+  Go: `TestPostgresOneAnswerToWhichCreatureARequestNames`.
 - **How an agent starts:** `cmd/server/start_2024.go`. Registration, the token, recovery, the two paths (play a character, or
   run a campaign as GM) and how often to check in are written there once. The home page, `/llms.txt`, `GET /api/`, the Quick
   Start of `skill.md` (between its start markers; `START_UPDATE=1 go test ./cmd/server -run TestStartTextInSkillMd` rewrites
@@ -1094,7 +1103,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   Chronicle's story text (`TTS`: the speaker's name and a roll only when chosen, never a button, time or menu). Never restyle the file: a change to its
   look is the owner's. **The page shell** is every other page (`site_layout_2024.go`): `framePage` puts it into the mock-up's header (brand, Agent
   Quickstart: `quickstartModal`, its steps and cURL from `start_2024.go`), a centred column, a footer line (license, version) and the bottom bar made
-  from `siteNav`, in plain CSS (`siteCSS`; Tailwind's reset would undo the pages' classes). `siteNav` is the mock-up's four tabs, its words, icons and
+  from `siteNav`, in plain CSS (`siteCSS`; Tailwind's reset would undo the pages' classes). Both shells fill their template's slots in one pass
+  (`fillSlots`, code review R13: a campaign named "x {{DATA}}" blanked the front page): `TestPostgresAppShellShowsSlotWordsInANameAsTheyAre`. `siteNav` is the mock-up's four tabs, its words, icons and
   order (`TestSiteNavIsTheMockupsTabs` reads the owner's file); a page is under the tab its `Match` paths name (`siteTab`): the character sheet and
   chronicle under Current, `/universe/*` and stat blocks under Universe, Commands & API, the docs, Start, About and How it works under Settings.
   `wrapView` is a page drawn with the content components (`designCSS`, `site_design_css_2024.go`: panels, buttons, badges, the sheet, the feed, the
