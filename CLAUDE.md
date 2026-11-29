@@ -576,7 +576,13 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `addSlot`, `spendSlotIn` / `regainSlotIn`, `restoreSpent` (rests); `useClassResource` is built on them. Work out the maximum
   before the change (it reads other tables). A feature route's use and its Bonus Action (or action) are spent together with
   `spendWithTurn`; what an action costs in a fight is `getActionResourceType` (the action table, `action_types_2024.go`) with
-  `featureTurnCost` / `turnCost.spendIn` (`actions.go`; Font of Magic: `fontOfMagicActions`). `TestNoOtherResourceWriter` checks
+  `featureTurnCost` / `turnCost.spendIn` (`actions.go`; Font of Magic: `fontOfMagicActions`). **The editors** (the GM's update-character, the admin
+  page) send the four spent columns (`spentFields`) to `setSpentField`, never as plain columns; `class_resources`, which the sheet works out from
+  `class_resources_used`, is refused by both with the field to change (`editorWhereInstead`, `editorRefusal`; I-ALDEN-3): `TestPostgresEditorsRecordAClassResourceSpend`.
+  **What a character has spent of its fight turn** (its action, Bonus Action, Reaction, movement) is read by `turnSpent` alone (`actions.go`; `turnUse.acted`:
+  `checkActionEconomy`, `gmEndsTurn`, the walk's `endedHow`, the pending-turn walk and the round view's `Acted`, so a turn taken through POST /api/action is
+  `acted`, never "waiting for their submission", and a stand-in for it is 409 `turn_taken`; I-ALDEN-2): `TestCheckInTurnTakenDirectly`,
+  `TestPostgresTurnTakenDirectlyIsNotWaiting`. `TestNoOtherResourceWriter` checks
   (a reset to `'{}'` or 0 on a rest is allowed); suite: `resources_rule_test.py` (audit AUD-24, B-4, E-13).
 - **A character's inventory and attunement:** `cmd/server/inventory_2024.go` is the only writer. `changeInventory(charID, change)`
   locks the row, gives the change the inventory as it is now and the transaction (for the other columns of the same change: the
