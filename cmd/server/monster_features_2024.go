@@ -1304,7 +1304,7 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 	if why := monsterEntryRefusal(lobbyID, id, entry); why != "" {
 		return "", true, why
 	}
-	if why := replaceRefusal(entry, use); why != "" { // a "use" the entry's replacement sentence doesn't offer (monster_replace_2024.go)
+	if why := replaceRefusal(meta, entry, use); why != "" { // a "use" the entry's replacement sentence doesn't offer (monster_replace_2024.go)
 		return "", true, why
 	}
 	if why := shapeShiftUseRefusal(entry.Name, entry.Text, use); why != "" { // a Shape-Shift form it doesn't offer (monster_shape_shift_2024.go)
@@ -1321,7 +1321,7 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 		return "", true, creatureName(lobbyID, id) + " is Incapacitated and can't act."
 	}
 	if rule, ok := replaceRuleOf(entry.Text); ok && strings.EqualFold(base, "Multiattack") {
-		if o, ok := rule.option(use); ok { // the attacks less the replaced ones, then the option
+		if o, ok := rule.option(meta, use); ok { // the attacks less the replaced ones, then the option
 			text, why := resolveMultiattackReplacement(r, lobbyID, id, meta, monster, rule, o, target, targetIDs, apply)
 			if why != "" {
 				return "", true, why

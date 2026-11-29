@@ -127,21 +127,48 @@ func withoutReplaceSentence(text string) string {
 	return t
 }
 
-// option: the option "use" names (by its name, its entry or its spell, in any spelling).
-func (rule replaceRule) option(use string) (replaceOption, bool) {
+// option: the option "use" names (by its name, its entry or its spell, in any spelling). An option that is a use of an entry casting
+// one of several spells ("a use of Spellcasting": the Oni) is also named by one of that entry's spells (offeredSpells), and the option
+// returned casts it (R24: "Sleep" was refused, and "Spellcasting" rolled a Claw before asking which spell).
+func (rule replaceRule) option(meta *monsterMeta, use string) (replaceOption, bool) {
 	k := game.Key(withoutIfAvailable(use)) // "Insect Gorge (if available)" names the option "Insect Gorge"
 	for _, o := range rule.Options {
 		if k == game.Key(o.Name) || (o.Spell != "" && k == game.Key(o.Spell)) || (o.Entry != "" && k == game.Key(o.Entry)) {
 			return o, true
 		}
 	}
+	for _, o := range rule.Options {
+		for _, sp := range rule.optionSpells(meta, o) {
+			if k == game.Key(spellUseName(sp)) {
+				o.Spell, o.Name = spellUseName(sp), spellUseName(sp)
+				return o, true
+			}
+		}
+	}
 	return replaceOption{}, false
 }
 
-// names: the options' names, for the GM.
-func (rule replaceRule) names() []string {
+// optionSpells: the spells an option that names no spell offers through its entry (a Spellcasting entry's lists), none otherwise.
+func (rule replaceRule) optionSpells(meta *monsterMeta, o replaceOption) []string {
+	if o.Spell != "" || o.Entry == "" || meta == nil {
+		return nil
+	}
+	if e, _, ok := findMonsterEntry(meta, o.Entry); ok {
+		return offeredSpells(e.Text)
+	}
+	return nil
+}
+
+// names: the choices "use" takes, for the GM: each option's name, or for an option that casts one of several spells, those spells.
+func (rule replaceRule) names(meta *monsterMeta) []string {
 	var out []string
 	for _, o := range rule.Options {
+		if spells := rule.optionSpells(meta, o); len(spells) >= 2 {
+			for _, sp := range spells {
+				out = append(out, spellUseName(sp))
+			}
+			continue
+		}
 		out = append(out, o.Name)
 	}
 	return out
@@ -149,19 +176,22 @@ func (rule replaceRule) names() []string {
 
 // replaceRefusal: the words refusing a "use" on an entry with a replacement sentence that names neither one of its options nor
 // what it replaces ("" when the use is fine or the entry has no such sentence).
-func replaceRefusal(entry srdMonsterEntry, use string) string {
+func replaceRefusal(meta *monsterMeta, entry srdMonsterEntry, use string) string {
 	rule, ok := replaceRuleOf(entry.Text)
 	if !ok || strings.TrimSpace(use) == "" {
 		return ""
 	}
-	if _, ok := rule.option(use); ok {
+	if o, ok := rule.option(meta, use); ok {
+		if spells := rule.optionSpells(meta, o); len(spells) >= 2 { // "Spellcasting" alone: which spell is the GM's to name
+			return fmt.Sprintf("%s: %s casts one of %s; name the spell in use. Nothing was rolled.", stripUsage(entry.Name), o.Entry, strings.Join(spells, ", "))
+		}
 		return ""
 	}
 	if rule.Replaced != "" && game.Key(use) == game.Key(rule.Replaced) {
 		return ""
 	}
 	return fmt.Sprintf("%s: use %q is not one of its choices. It can replace %s with %s (send \"use\": one of them), or leave use out. Nothing was rolled.",
-		stripUsage(entry.Name), use, replacedWords(rule), strings.Join(quoteAll(rule.names()), " or "))
+		stripUsage(entry.Name), use, replacedWords(rule), strings.Join(quoteAll(rule.names(meta)), " or "))
 }
 
 func replacedWords(rule replaceRule) string {
@@ -198,8 +228,8 @@ func replaceChoicesView(meta *monsterMeta) []map[string]interface{} {
 			out = append(out, map[string]interface{}{
 				"action":   e.Name,
 				"replaces": replacedWords(rule),
-				"choices":  rule.names(),
-				"how":      fmt.Sprintf(`monster_action {"action": %q, "use": %q}: the option in place of %s`, stripUsage(e.Name), rule.Options[0].Name, replacedWords(rule)),
+				"choices":  rule.names(meta),
+				"how":      fmt.Sprintf(`monster_action {"action": %q, "use": %q}: the option in place of %s`, stripUsage(e.Name), rule.names(meta)[0], replacedWords(rule)),
 			})
 		}
 	}
@@ -238,8 +268,8 @@ func withoutReplaced(campaignID int, plan []monsterActionRow) []monsterActionRow
 }
 
 // resolveMultiattackReplacement: a Multiattack whose "use" names one of its options: the attacks less the replaced ones, then the
-// option (an attack of the stat block, or another entry with the spell it casts). refusal: the option can't be taken (not
-// recharged ...), nothing rolled.
+// option (an attack of the stat block, or another entry with the spell it casts). refusal: the option or the attacks can't be taken
+// (not recharged, no day use left, no spell named, an attack the server can't roll), checked before anything is rolled (R24).
 func resolveMultiattackReplacement(r *http.Request, lobbyID, id int, meta *monsterMeta, monster string, rule replaceRule, o replaceOption,
 	target string, targetIDs []int, apply bool) (string, string) {
 	optEntry := o.Entry
@@ -250,20 +280,25 @@ func resolveMultiattackReplacement(r *http.Request, lobbyID, id int, meta *monst
 	if !ok {
 		return "", fmt.Sprintf("%s has no %s to replace an attack with. Nothing was rolled.", creatureName(lobbyID, id), optEntry)
 	}
-	if why := monsterEntryRefusal(lobbyID, id, entry); why != "" {
+	if why := replaceOptionRefusal(r, lobbyID, id, meta, rule, o, entry); why != "" {
 		return "", why
 	}
+	r, rec := ensureExecution(r)
+	before := rec.count()
 	multiattackReplacing.Store(lobbyID, rule)
 	text, _, ok := resolveMonsterAttack(r, lobbyID, monster, "Multiattack", target, apply)
 	multiattackReplacing.Delete(lobbyID)
-	if !ok {
-		text = fmt.Sprintf("%s makes its other attacks (the GM rolls them).", creatureName(lobbyID, id))
+	if !ok || (rec.targetBlocked && !rec.usedSince(before)) { // not one attack ran (out of reach ...): a refusal, the option not taken
+		if strings.TrimSpace(text) == "" {
+			text = fmt.Sprintf("%s's Multiattack could not be resolved. Nothing was rolled.", creatureName(lobbyID, id))
+		}
+		return "", text
 	}
 	lines := []string{text, fmt.Sprintf("In place of %s: %s.", replacedWords(rule), o.Name)}
 	if isAttackEntry(entry.Text) {
 		t, ran := followUpAttack(r, lobbyID, monster, entry.Name, target, apply) // the other attacks ran; this one's stop is told
 		if !ran && t == "" {
-			t = fmt.Sprintf("%s makes one %s attack (the GM rolls it).", creatureName(lobbyID, id), stripUsage(entry.Name))
+			t = fmt.Sprintf("%s's %s was not made: nothing was rolled for it.", creatureName(lobbyID, id), stripUsage(entry.Name))
 		}
 		lines = append(lines, t)
 	} else {
@@ -274,4 +309,28 @@ func resolveMultiattackReplacement(r *http.Request, lobbyID, id int, meta *monst
 		lines = append(lines, t)
 	}
 	return strings.Join(lines, " "), ""
+}
+
+// replaceOptionRefusal: why a Multiattack's option can't be taken, asked before any of its attacks is rolled (R24): the option entry's
+// own gates (a condition, a spent Recharge, Incapacitated: monsterEntryRefusal), a spell to name, its day use, and the attacks the
+// Multiattack and an attack option would roll. "" when it can be taken.
+func replaceOptionRefusal(r *http.Request, lobbyID, id int, meta *monsterMeta, rule replaceRule, o replaceOption, entry srdMonsterEntry) string {
+	if why := monsterEntryRefusal(lobbyID, id, entry); why != "" {
+		return why
+	}
+	if spells := rule.optionSpells(meta, o); len(spells) >= 2 {
+		return fmt.Sprintf("%s casts one of %s; name the spell in use. Nothing was rolled.", stripUsage(entry.Name), strings.Join(spells, ", "))
+	}
+	if key, limit := monsterDayUse(entry, o.Spell); key != "" {
+		if why := dayUseRefusal(loadMonsterState(lobbyID, id), creatureName(lobbyID, id), entry, o.Spell, key, limit); why != "" {
+			return why
+		}
+	}
+	if why := preflightMonsterAction(meta, "Multiattack", "", multiattackDeclaredIn(r)); why != "" {
+		return why
+	}
+	if isAttackEntry(entry.Text) {
+		return preflightMonsterAction(meta, entry.Name, "", nil)
+	}
+	return ""
 }

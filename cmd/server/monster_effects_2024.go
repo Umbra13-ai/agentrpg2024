@@ -1887,7 +1887,7 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 			if game.Key(use) == game.Key(rule.Replaced) {
 				use = ""
 			}
-			if o, ok := rule.option(use); ok && o.Spell != "" {
+			if o, ok := rule.option(meta, use); ok && o.Spell != "" {
 				lvl, _ := strconv.Atoi(m[2])
 				dc, atk := monsterSpellNumbers(text, meta)
 				times := 1
@@ -1931,10 +1931,7 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 	}
 	// an entry that offers several spells ("casts Bless, Healing Word, or Sanctuary", a Spellcasting entry's lists): the GM names the one
 	// cast with use; none is guessed
-	choices := castChoiceList(text)
-	for _, t := range spellTiersOf(text) {
-		choices = append(choices, t.Spells...)
-	}
+	choices := offeredSpells(text)
 	if len(choices) >= 2 && depth == 0 {
 		why := ""
 		if u := strings.TrimSpace(use); u != "" {

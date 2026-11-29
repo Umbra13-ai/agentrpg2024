@@ -115,6 +115,12 @@ func spellListNote(text, spell string) string {
 	return ""
 }
 
+// offeredSpells: the spells an entry offers to cast, in order: a list it casts from ("casts Bless, Healing Word, or Sanctuary":
+// castChoiceList) and a Spellcasting entry's lists. The GM names the one cast with use (the effect resolver, a Multiattack's option).
+func offeredSpells(text string) []string {
+	return append(castChoiceList(text), spellNamesOf(text)...)
+}
+
 // spellNamesOf: every spell name a Spellcasting entry lists.
 func spellNamesOf(text string) []string {
 	var out []string

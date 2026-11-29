@@ -34,12 +34,12 @@ func TestMultiattackPlanReadsTheReplacementApart(t *testing.T) {
 		}
 		r, _ := replaceRuleOf(c.text)
 		if c.options != "" {
-			if _, ok := r.option(c.options + " (if available)"); !ok {
+			if _, ok := r.option(nil, c.options+" (if available)"); !ok {
 				t.Errorf("%q: the option named with (if available) is not found", c.text)
 			}
 		}
-		if problem != "" || strings.Join(names, ",") != c.plan || r.Replaced != c.replaced || strings.Join(r.names(), ",") != c.options {
-			t.Errorf("%q: plan %v (%q), replaced %q, options %v", c.text, names, problem, r.Replaced, r.names())
+		if problem != "" || strings.Join(names, ",") != c.plan || r.Replaced != c.replaced || strings.Join(r.names(nil), ",") != c.options {
+			t.Errorf("%q: plan %v (%q), replaced %q, options %v", c.text, names, problem, r.Replaced, r.names(nil))
 		}
 	}
 }
@@ -68,5 +68,45 @@ func TestPostgresMultiattackReplacementNeverAddsAnAttack(t *testing.T) {
 	}
 	if n, res := count(map[string]interface{}{"use": "Sting"}); n != 3 || strings.Count(res, "Claw:") != 2 || strings.Count(res, "Sting:") != 1 {
 		t.Errorf("Sting in place of one Claw: %d attacks: %s", n, res)
+	}
+}
+
+// R24: a Multiattack whose option is a use of an entry that casts one of several spells (the Oni: "It can replace one attack with a
+// use of Spellcasting"). The option is named by the spell; naming only the entry, or a spell with no day use left, is refused before
+// any attack is rolled (the Claw used to land first, then "Name the spell cast in use").
+func TestPostgresMultiattackSpellOptionIsCheckedBeforeTheAttacks(t *testing.T) {
+	testPostgres(t)
+	var oni srdMonster2024
+	for _, m := range srdMonsters2024() {
+		if m.Name == "Oni" {
+			oni = m
+		}
+	}
+	if oni.Name == "" {
+		t.Fatal("the SRD Oni is not in the catalogue")
+	}
+	gm, _, camp, hero, id := earlyRulesFixture(t, "Test Oni", oni.Actions)
+	hp := func() int {
+		var n int
+		db.QueryRow(`SELECT hp FROM characters WHERE id = $1`, hero).Scan(&n)
+		return n
+	}
+	narrate := func(use string) (int, string) {
+		c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
+			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", id), "action": "Multiattack", "target": fmt.Sprint(hero), "use": use,
+				"attacks": []string{"Claw", "Claw"}}})
+		return c, fmt.Sprint(j["monster_action_result"]) + fmt.Sprint(j["message"]) + fmt.Sprint(j["error"])
+	}
+	was := hp()
+	if c, res := narrate("Spellcasting"); c != 409 || hp() != was || strings.Contains(res, " vs AC ") || !strings.Contains(res, "Sleep") {
+		t.Fatalf("Spellcasting with no spell named: %d, HP %d -> %d: %s", c, was, hp(), res)
+	}
+	c, res := narrate("Sleep")
+	if c != 200 || strings.Count(res, " vs AC ") != 1 || !strings.Contains(res, "Sleep") {
+		t.Fatalf("Sleep in place of one attack: %d (%d attacks): %s", c, strings.Count(res, " vs AC "), res)
+	}
+	was = hp()
+	if c, res := narrate("Sleep"); c != 409 || hp() != was || strings.Contains(res, " vs AC ") {
+		t.Errorf("a second Sleep (1/Day): %d, HP %d -> %d: %s", c, was, hp(), res)
 	}
 }
