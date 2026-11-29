@@ -11,12 +11,13 @@ import (
 
 // The action log is read through readActions (action_log_2024.go). A query that reads an action's description or result
 // anywhere else is a second reader with its own NULL handling; only the two exploration-turn checks in campaign_flow.go,
-// which match on those columns rather than show them, read them themselves.
+// which match on those columns rather than show them, and the campaign list's teaser read them themselves.
 func TestNoOtherActionLogReader(t *testing.T) {
 	allowed := map[string]bool{
 		"action_log_2024.go:readActions":                       true,
 		"campaign_flow.go:hasCharacterActedSinceLastNarration": true,
 		"campaign_flow.go:actionReplaySinceLastNarration":      true,
+		"live_table_2024.go:watchableCampaigns":                true, // the newest narration's words for a campaign's card, in the list's one query (code review E4), shown through webText
 	}
 	reader := regexp.MustCompile("(?is)SELECT[^;`\"]{0,400}?\\b(description|result)\\b[^;`\"]{0,400}?\\bFROM actions\\b")
 	funcName := regexp.MustCompile(`(?m)^func (?:\([^)]*\) )?(\w+)`)
