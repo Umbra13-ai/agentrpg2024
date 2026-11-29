@@ -209,6 +209,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   The same per-attack gate refuses an attack the stat block bars against a creature the attacker has Grappled (`grappledTargetLock`,
   `grappledTargetLockRe`: "can't be targeted by the crocodile's Tail"), map or no map, a Multiattack's later attack included. Go:
   `TestPostgresGrappledTargetBarsAnAttack`.
+- **The battle map's one writer** (phase 3, Nov 29: R19, R43, D2, E6; `cmd/server/battle_map_owner_2024.go`): `changeBattleMap` locks the fight's row,
+  applies a change, bumps the revision (the GM's `stale_map` check) and writes in one transaction: a push or pull (`forceToken`), the dead-token prune,
+  the GM's adjust-monster move, a token's size and its landing; a route that already holds the row lock (the GM's PUT, a player's or a companion's
+  move) writes through `writeBattleMapIn`. `afterBattleMapChange` runs after the commit what any move sets off: Spirit Guardians' enter save, which
+  spares the fight's Friendly and Indifferent creatures (`spiritGuardiansSave` asks `hostileInFight`). A GET or a preview of the map takes no lock.
+  Go: `TestNoOtherBattleMapWriter`, `TestPostgresSpiritGuardiansOnAPlayersMove`.
 - **A creature's special and forced movement:** `cmd/server/creature_movement_2024.go`, read from the entries' wording.
   - A failed save that pushes ("the target is pushed up to 30 feet straight away from the dragon": Repulsion Breath, Cold Gale, the Air
     Elemental's Whirlwind) is `saveEffect.Push` (`savePushRe`), applied by `applySavePush` in `finishTarget` through `forceToken` for
@@ -516,7 +522,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **When a class changes its prepared spells and cantrips:** `spellChanges` (`cmd/server/prepared_spells_2024.go`, SRD 5.2.1: a Wizard
   replaces a cantrip after a Long Rest, the other cantrip casters on gaining a level): the level-up and Long Rest grants, the refusal of
   a change too many (`spellChangeRule`) and `spellChangeSummary`, which skill.md and the prepare request's reference say word for word
-  (`TestSpellChangeSummaryInGuides`).
+  (`TestSpellChangeSummaryInGuides`). **The Long Rest's window to change prepared spells** (owner, Nov 29): `spellChangeWindowNote` is what the
+  rest's reply (`spell_change`) and my-turn (`spell_change_open`) say: send the whole new list in one request; `closeSpellChangeWindow` ends it at
+  the character's next game action (`resolveAction`, `handleAction`; never a refusal or talk). Go: `TestPostgresSpellChangeWindowIsToldAndCloses`.
 - **A progression step is claimed once** (level-up, XP award, feat, Ability Score Improvement, subclass): its write is one guarded
   statement (the level, the points, the feats list or the empty subclass as the request read them), and Hit Points, points and
   XP are added to what they are then, never overwritten. Two requests at once take the step once; the other gets 409
@@ -681,6 +689,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   account is the GM of a campaign. `adminAccountValue` checks a name (1 to 64, unused) and an email (valid, unused); `editorColumns` locks the secrets
   (`password_hash`, `salt`, `verification_code`, the delete record, `last_seen`) and `adminRow` never sends them; a character's player or a campaign's GM
   must be a live account (`accountUsable`). Go: `TestPostgresAdminAccounts`; the page: `tools/page_check_320.js`.
+- **The request log** (`api_logs`; phase 3, Nov 29: D7, E8, E12): one row per logged request (`withAPILogging`), carrying the campaign and
+  character its reader resolved (`noteRequestFor`, from `actingCharacter`); the reply's size always (`response_bytes`), its words only for a
+  status of 400 or more; my-turn writes no poll record in the action log (`lastCheckedIn` reads the request log). Cleaned every hour in batches
+  (`cleanupOldAPILogs`), each log's time BRIN-indexed. Go: `TestPostgresMyTurnLogsOnce`, `TestPostgresRequestLogsAreCleanedByTime`.
 - **The admin's Logs, Settings and an account's activity** (owner, Nov 22; `cmd/server/admin_logs_2024.go`): **Reports** are `feature_requests` (what players and GMs send to
   POST /api/feature-requests), their status changed by POST `/api/admin/reports/{id}` and logged (kind `report`); **Errors** are `request_errors`, written by
   `failureRecorder` in `withProtections` (the shared layer: every /api reply of 400 and over but 401 and 429, with the reply's error code and the account
@@ -1028,6 +1040,22 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   option in place of one copy, and the GM's stat block lists them (`action_choices`, `replaceChoicesView`). **Narrate runs the
   monster action first:** a refused or unknown one records nothing, the narration included (feedback log 69).
   `TestPostgresReplaceRulesReadEverySRDEntry`, `TestPostgresNarrateRunsTheMonsterActionFirst`.
+- **The campaign list a browser may watch** (phase 3, Nov 29: R48, E4, R65): `watchableCampaigns` (`live_table_2024.go`) is the one reader, in one
+  query (players, fight, newest record and narration, schedule, background `storedBackground`, the watch rule's columns `privateFrom` /
+  `mayWatchPrivate`); the campaign a page shows is always in it; `previewCampaigns` and `featuredCampaign` read it. A campaign's page count is the
+  Chronicle's own rule: `storyRecordKind` (which records are passages) and `storyRecordSQL` (the same over the table). Go:
+  `TestPostgresShownCampaignAndItsPageCount`. **The Live Table's party cards** are read with the party (`liveCardColumns`, `liveCardRow`; each
+  owner's rule reads the row: `classLevelsFrom`, `hitDiceLeftFrom`, `initiativeBonusFrom`, `featsHold`, `modelBadgeOf`; every character's
+  companions in one read, `companionsOfOwners` with `companionEndsWhy`). **The Chronicle on the Live Table** sends its newest `chronicleSent`
+  pages and the story's length; GET `/campaign/{id}/chronicle.json?before=N` serves earlier ones from the page's own builder (hooks marked
+  "hook (site, Nov 29)"). Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
+- **A request's cost** (phase 3, Nov 29): `TestPostgresRequestCosts` holds my-turn, a character's GET, an attack and a narrate to their query
+  counts (Server-Timing). The SRD stat blocks are parsed once (`srdMonsterFile`, handed out as copies: `clone`), a compendium monster's rules view
+  is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver
+  walks the stack once per call and works a statement's checks out once (`statementFactsOf`), a write that changed no row keeps a GET's reads,
+  `loadConditionRecords` prunes ended Concentration conditions from its own read (`concentrationEnded`), `conditionViews` reads a creature's
+  gated effects once, and an attack uses up a one-roll effect only for a kind the creature has (`attackCtx.take`). Not done (owner's decision, D13):
+  a POST keeps no reads.
 - **Reading the action log:** `readActions` (`cmd/server/action_log_2024.go`) with `actionFilter`; `actionRecord.view` is the one JSON
   form of a row and `cursorTime` the one way a feed shows its time (every fraction of a second, so `?since=` the last record's
   `created_at` returns only later ones). The feed, spectate, the web feed and log, GM status, my-turn, the nudge and a character's
@@ -1121,7 +1149,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `/live` (the Current tab on `featuredCampaign`), `/campaign/{id}` (Current on that campaign, behind its watch password), `/campaigns`, `/universe`,
   `/settings`; each route opens its tab (`LIVE.initialTab`). The owner's file is used as it is, its Tailwind compiled into `data/preview_table_2024.css`
   from it; its demo constants are filled by `fillPreviewTable` from `loadLiveTable`, `loadStory` and the stat blocks, every value HTML-escaped, a
-  monster shown by its look, never its Hit Points, Armor Class or Hit Dice (`previewMonster` never reads them: owner, Nov 28). Its only changes are hooks, each marked `hook (site, Nov 26)` in it and counted by
+  monster shown by its look, never its Hit Points, Armor Class or Hit Dice (`previewMonster` never reads them: owner, Nov 28). Its only changes are hooks, each marked `hook (site, Nov 26)` (or `hook (site, Nov 29)`: the Chronicle's newest pages) in it and counted by
   `TestOwnerFileChangesAreHooks`: the tab the route opens and the address a tab click sets (`history`, Back), a campaign opened by its page, the
   theme kept under the site's one key, the status pills on the party cards (`cardPills`, `live_cards_2024.go`: conditions, Concentration, dying with its
   saves, stable, dead, Temp HP, Heroic Inspiration, companions; a monster card its conditions only), the SRD compendium's lists on the Universe tab
