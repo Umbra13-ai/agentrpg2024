@@ -46,7 +46,9 @@ func TestPostgresActionTargetsStayInTheCampaign(t *testing.T) {
 				body[k] = v
 			}
 			c, j := pgCall(t, "POST", "/api/action", tok, body)
-			if c != 404 || j["error"] != "character_not_found" {
+			// an id field is checked against the campaign (404); a "target" is read by campaignCreature, which knows no creature of
+			// another campaign (400 target_not_found): either way nothing runs
+			if _, byName := sel["target"]; (byName && (c != 400 || j["error"] != "target_not_found")) || (!byName && (c != 404 || j["error"] != "character_not_found")) {
 				t.Errorf("%v %v at another campaign's character: %d %v", a["action"], sel, c, j)
 			}
 			if hp := hpOf(foreign); hp != 5 {

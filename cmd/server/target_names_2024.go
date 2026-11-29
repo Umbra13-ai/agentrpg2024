@@ -6,55 +6,17 @@ package main
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 )
 
-// resolveTargetName: the id of the combatant or character called t (0 if none), and the names there are.
+// resolveTargetName: the id of the creature of this campaign called t (0 if none: campaignCreature, campaign_creature_2024.go), and
+// the names of the fight's creatures for a refusal.
 func resolveTargetName(lobbyID, charID int, t string) (int, []string) {
-	want := strings.ToLower(strings.TrimSpace(t))
-	if n, err := strconv.Atoi(want); err == nil && n != 0 {
-		return n, nil
+	names := combatantNames(lobbyID)
+	if c, ok := campaignCreature(lobbyID, t); ok {
+		return c.ID, names
 	}
-	var names []string
-	var partial []int
-	for _, e := range combatEntries(lobbyID) {
-		nm := fmt.Sprint(e["name"])
-		names = append(names, nm)
-		if want == "" {
-			continue
-		}
-		if strings.ToLower(nm) == want {
-			return asInt(e["id"]), names
-		}
-		if strings.Contains(strings.ToLower(nm), want) {
-			partial = append(partial, asInt(e["id"]))
-		}
-	}
-	if want == "" {
-		return 0, names
-	}
-	if len(partial) == 1 {
-		return partial[0], names
-	}
-	var id int
-	db.QueryRow(`SELECT id FROM characters WHERE lobby_id = $1 AND LOWER(name) = $2`, lobbyID, want).Scan(&id)
-	if id == 0 { // a character's first name or another word of it, when only one character has it ("Aldren")
-		rows, err := db.Query(`SELECT id FROM characters WHERE lobby_id = $1 AND (LOWER(name) LIKE $2||' %' OR LOWER(name) LIKE '% '||$2 OR LOWER(name) LIKE '% '||$2||' %')`, lobbyID, want)
-		if err == nil {
-			var ids []int
-			for rows.Next() {
-				var x int
-				rows.Scan(&x)
-				ids = append(ids, x)
-			}
-			rows.Close()
-			if len(ids) == 1 {
-				id = ids[0]
-			}
-		}
-	}
-	return id, names
+	return 0, names
 }
 
 // descNamesCombatant: the description names a creature of the fight (the old way to aim a spell).

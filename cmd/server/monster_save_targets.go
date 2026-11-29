@@ -14,24 +14,6 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-// monsterTargetByName: the living monster of the fight a target names ("Goblin 2", or "#-3" by id), 0 when there is none.
-func monsterTargetByName(lobbyID int, target string) int {
-	target = strings.TrimSpace(target)
-	if target == "" {
-		return 0
-	}
-	for _, c := range combatEntries(lobbyID) {
-		if m, _ := c["is_monster"].(bool); !m || asInt(c["hp"]) <= 0 {
-			continue
-		}
-		id := asInt(c["id"])
-		if strings.EqualFold(strings.TrimSpace(sprintAny(c["name"])), target) || target == fmt.Sprintf("#%d", id) {
-			return id
-		}
-	}
-	return 0
-}
-
 // monsterInFight: id names a monster of this fight.
 func monsterInFight(lobbyID, id int) bool {
 	if id >= 0 {

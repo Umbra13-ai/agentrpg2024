@@ -526,19 +526,14 @@ func attackExtraDamage(desc string) []extraDamage { return parseMonsterAttack(""
 var rangedOnlyRe = regexp.MustCompile(`(?i)ranged attack roll`)
 
 func characterByNameOrID(campaignID int, who string) (id int, name string, ac int, ok bool) {
-	who = strings.TrimSpace(who)
-	if who == "" {
+	c, found := campaignCreature(campaignID, who) // the one answer to which creature a request names (campaign_creature_2024.go)
+	if !found || c.Kind != creatureCharacter {
 		return 0, "", 0, false
 	}
-	if n, err := strconv.Atoi(who); err == nil {
-		if db.QueryRow(`SELECT id, name, COALESCE(ac,10) FROM characters WHERE id = $1 AND lobby_id = $2`, n, campaignID).Scan(&id, &name, &ac) == nil {
-			return id, name, ac, true
-		}
+	if db.QueryRow(`SELECT COALESCE(ac,10) FROM characters WHERE id = $1`, c.ID).Scan(&ac) != nil {
+		return 0, "", 0, false
 	}
-	if db.QueryRow(`SELECT id, name, COALESCE(ac,10) FROM characters WHERE lobby_id = $1 AND LOWER(name) = LOWER($2)`, campaignID, who).Scan(&id, &name, &ac) == nil {
-		return id, name, ac, true
-	}
-	return 0, "", 0, false
+	return c.ID, c.Name, ac, true
 }
 
 // resolveMonsterAttack returns the result text and a structured summary; ok is false when the stat block could not be used.
@@ -729,8 +724,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
 		}
 	}
+	other, otherFound := campaignCreature(campaignID, target) // a creature of the campaign that is no character: a monster ("-1", "#-1", "Goblin 2") or a companion
 	if !found && attackerID != 0 {
-		if mid := monsterTargetByName(campaignID, target); mid != 0 && mid != attackerID { // another monster or NPC of the fight (monster_vs_monster.go)
+		if mid := other.ID; otherFound && other.Kind == creatureMonster && mid != attackerID { // another monster or NPC of the fight (monster_vs_monster.go)
 			if why := attachOnlyTargetRefusal(campaignID, attackerID, mid); why != "" {
 				return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
 			}
@@ -741,7 +737,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			}
 			return text, info, true
 		}
-		if c, ok := companionByNameOrID(campaignID, target); ok { // a familiar, steed, summon or pet (companions_more_2024.go)
+		if c, ok := companionByNameOrID(campaignID, strconv.Itoa(other.ID)); otherFound && other.Kind == creatureCompanion && ok { // a familiar, steed, summon or pet (companions_more_2024.go)
 			if why := attachOnlyTargetRefusal(campaignID, attackerID, c.CombatID); why != "" {
 				return why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why}, true
 			}

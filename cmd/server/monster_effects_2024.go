@@ -2106,17 +2106,9 @@ func stripUsage(name string) string {
 func targetIDsFrom(lobbyID int, target string, ids []int) []int {
 	var out []int
 	seen := map[int]bool{}
-	if target != "" {
-		if id, _, _, ok := characterByNameOrID(lobbyID, target); ok {
-			out = append(out, id)
-			seen[id] = true
-		} else if id := monsterTargetByName(lobbyID, target); id != 0 { // another monster of the fight
-			out = append(out, id)
-			seen[id] = true
-		} else if c, ok := companionByNameOrID(lobbyID, target); ok { // a companion of the campaign: its stat block makes the save
-			out = append(out, c.CombatID)
-			seen[c.CombatID] = true
-		}
+	if c, ok := campaignCreature(lobbyID, target); ok { // a character, a monster of the fight or a companion (campaign_creature_2024.go)
+		out = append(out, c.ID)
+		seen[c.ID] = true
 	}
 	for _, id := range ids {
 		if id >= companionIDBase && !seen[id] {

@@ -137,8 +137,9 @@ func TestPostgresCantTakeReactionsStaffAbsorption(t *testing.T) {
 // reaches it is not driven here). The save the caster rolls is random, so the test checks the Reaction and the output text, not the damage.
 func TestPostgresCantTakeReactionsRingSpellTurning(t *testing.T) {
 	_, _, camp, char, _, _ := protectionFixture(t)
-	caster := monsterTargetByName(camp, "Prot Attacker")
-	if caster >= 0 {
+	c, _ := campaignCreature(camp, "Prot Attacker")
+	caster := c.ID
+	if c.Kind != creatureMonster || caster >= 0 {
 		t.Fatalf("setup: the caster did not resolve to a monster id (%d)", caster)
 	}
 	effect := saveEffect{Ability: "dex", DC: 30, Damage: []damagePart{{Dice: "1d6", Type: "fire"}}, HalfOnSuccess: true, IsSpell: true, SpellLevel: 3, SingleTarget: true, SourceID: caster}

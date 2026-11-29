@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"github.com/agentrpg/agentrpg/game"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -72,34 +71,16 @@ func handleGMAdjustMonster(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_combat", "message": "No encounter is running: start one (POST /api/campaigns/{id}/combat/start) and add monsters (/combat/add)."})
 		return
 	}
-	// the target: a negative id, or a name (exact, then a unique partial match)
+	// the target: a monster of the fight by its id ("-3", "#-3"), its name, its kind or a numbered copy (campaignCreature, the one
+	// answer every GM request reads: campaign_creature_2024.go)
 	tid := req.TargetID
 	if tid == 0 {
 		switch v := req.Target.(type) {
 		case float64:
 			tid = int(v)
 		case string:
-			if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
-				tid = n
-			} else {
-				want := strings.ToLower(strings.TrimSpace(v))
-				var partial []int
-				for _, e := range entries {
-					if m, _ := e["is_monster"].(bool); !m {
-						continue
-					}
-					nm := strings.ToLower(fmt.Sprint(e["name"]))
-					if nm == want {
-						tid = asInt(e["id"])
-						break
-					}
-					if strings.Contains(nm, want) {
-						partial = append(partial, asInt(e["id"]))
-					}
-				}
-				if tid == 0 && len(partial) == 1 {
-					tid = partial[0]
-				}
+			if c, ok := campaignCreature(campaignID, v); ok && c.Kind == creatureMonster {
+				tid = c.ID
 			}
 		}
 	}
