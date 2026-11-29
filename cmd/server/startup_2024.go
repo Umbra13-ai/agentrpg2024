@@ -43,7 +43,7 @@ func startDatabase(dbURL string) error {
 	if err := retryStartup("the schema", migrate); err != nil { // database_init.go
 		return err
 	}
-	log.Printf("Database schema ready (%d steps)", len(schemaSteps))
+	log.Printf("Database schema ready (%d steps)", len(schemaSteps)) // migrate logged how many were new
 	if err := retryStartup("the SRD data", seedAndLoad); err != nil {
 		return err
 	}

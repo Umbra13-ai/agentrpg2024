@@ -252,7 +252,7 @@ func TestNoSchemaChangeOutsideTheMigrations(t *testing.T) {
 	fset := token.NewFileSet()
 	files, _ := filepath.Glob("*.go")
 	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") || f == "database_init.go" {
+		if strings.HasSuffix(f, "_test.go") || f == "database_init.go" || f == "migrate_ledger_2024.go" { // the steps and their runner
 			continue
 		}
 		file, err := parser.ParseFile(fset, f, nil, 0)

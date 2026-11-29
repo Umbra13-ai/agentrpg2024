@@ -12,8 +12,11 @@ import (
 // among them; each ALTER takes an ACCESS EXCLUSIVE lock on its table even when the column exists, so one open transaction
 // queued every request behind it).
 //
-// schemaSteps is the one list, run in order by migrate() on every start. Each step is idempotent (IF NOT EXISTS, or a DO block
-// that checks first), so a start on a new database makes everything and a start on an existing one adds what is missing.
+// schemaSteps is the one list, run in order by migrate() (migrate_ledger_2024.go): a start runs the steps the database's ledger
+// (schema_steps_done) doesn't record, each in its own transaction with short lock waits; an index on a table that grows is a step of
+// its own, CREATE INDEX CONCURRENTLY IF NOT EXISTS, built without blocking writes. Each step is still idempotent (IF NOT EXISTS, or a
+// DO block that checks first), so a database the ledger has never seen runs them all once. A step's text is what the ledger knows it
+// by: editing a step runs it again.
 // A new column or table is one more step at the end of the list, named by the file whose feature needs it; the code that reads
 // it never creates it. A failed step fails the start (main.go retries, then refuses to serve).
 // TestNoSchemaChangeOutsideTheMigrations checks the source; the checked driver logs "schema change outside startup" if a
@@ -474,22 +477,6 @@ const gmAsksSchema = `
 	CREATE UNIQUE INDEX IF NOT EXISTS gm_asks_open ON gm_asks (lobby_id, character_id) WHERE cleared_at IS NULL;`
 
 const seatReadySchema = `ALTER TABLE campaign_seats ADD COLUMN IF NOT EXISTS ready_at TIMESTAMP`
-
-// migrate runs schemaSteps in order; the first failure stops it and is returned with the step that failed.
-func migrate() error {
-	schemaChangesAllowed.Store(true) // the checked driver's check (db_guard_2024.go)
-	defer schemaChangesAllowed.Store(false)
-	for i, st := range schemaSteps {
-		if _, err := db.Exec(st.sql); err != nil {
-			first := strings.TrimSpace(st.sql)
-			if n := strings.IndexByte(first, '\n'); n > 0 {
-				first = first[:n]
-			}
-			return fmt.Errorf("schema step %d of %d (%s: %s): %w", i+1, len(schemaSteps), st.feature, first, err)
-		}
-	}
-	return nil
-}
 
 // baseSchema: the tables of the first versions and their later columns.
 const baseSchema = `
