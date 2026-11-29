@@ -85,13 +85,6 @@ func setBonusActionsAllowed(lobbyID, id, n int) error {
 	return err
 }
 
-// resetBonusActions: a new turn of the monster begins.
-func resetBonusActions(lobbyID, id int) {
-	if db != nil {
-		db.Exec(`UPDATE combat_monster_state SET bonus_used = 0 WHERE lobby_id = $1 AND monster_id = $2`, lobbyID, id)
-	}
-}
-
 // takeMonsterBonusAction is what narrate asks before it runs a monster's entry: when the entry is one of the monster's Bonus Actions the turn's
 // Bonus Action is reserved (or the refusal given). held is "" or the monster id to give the action back to (release) when the request ran nothing.
 func takeMonsterBonusAction(lobbyID int, monster, action string, apply bool) (held int, refusal string) {

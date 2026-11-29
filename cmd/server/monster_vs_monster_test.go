@@ -212,7 +212,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	reacted := false
 	for try := 0; try < 40 && !reacted; try++ {
 		clearMonsterReactionState(camp)
-		monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, vid)) // a new round for the test's purposes
+		forgetMonsterReaction(camp, vid) // a new round for the test's purposes
 		setHP(vid, 500)
 		res, hp := play("Slam", true)
 		if !strings.Contains(res, "Parry") || !strings.Contains(res, "Reactions are not played automatically") {
@@ -249,7 +249,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	parryAfter := func(target, action string, prepare func(), check func(res, parryRes string)) {
 		t.Helper()
 		for try := 0; try < 60; try++ {
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids[target]))
+			forgetMonsterReaction(camp, ids[target])
 			clearMonsterReactionState(camp)
 			removeConditionsWhere(camp, ids[target], func(conditionRecord) bool { return true })
 			setHP(ids[target], 500)
@@ -336,7 +336,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		}
 	})
 	// a limited-use attack that was answered stays used
-	monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, vid))
+	forgetMonsterReaction(camp, vid)
 	// each try starts with the day's use not yet spent: a try retried after a natural-20 Parry roll would otherwise be refused by the 1/Day count
 	parryAfter("Mvm Victim", "Pounce (1/Day)", func() { pgExec(t, `DELETE FROM monster_day_uses WHERE campaign_id = $1`, camp) }, func(res, pr string) {})
 	_, pr2 := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
@@ -349,7 +349,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	hitOnly := func(action string, prepare func()) string {
 		t.Helper()
 		for try := 0; try < 60; try++ {
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids["Mvm Victim"]))
+			forgetMonsterReaction(camp, ids["Mvm Victim"])
 			clearMonsterReactionState(camp)
 			removeConditionsWhere(camp, ids["Mvm Victim"], func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ids["Mvm Victim"], 0)
@@ -367,7 +367,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	}
 	parryNow := func() string {
 		t.Helper()
-		monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids["Mvm Victim"]))
+		forgetMonsterReaction(camp, ids["Mvm Victim"])
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Parry"}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -415,7 +415,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		t.Helper()
 		ab := ids["Mvm Absorber"]
 		for try := 0; try < 200; try++ {
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ab))
+			forgetMonsterReaction(camp, ab)
 			clearMonsterReactionState(camp)
 			removeConditionsWhere(camp, ab, func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ab, 0)
@@ -447,7 +447,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	// Deflect Missile: the part of the damage it takes back counts Temporary Hit Points (they took the hit first), never exceeds what the
 	// hit took, and leaves the recorded hit in the new state so Parry still restores the pre-hit entry
 	deflect := func() string {
-		monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids["Mvm Victim"]))
+		forgetMonsterReaction(camp, ids["Mvm Victim"])
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Deflect Missile"}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -456,7 +456,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		t.Helper()
 		for try := 0; try < 60; try++ {
 			clearMonsterReactionState(camp)
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids["Mvm Victim"]))
+			forgetMonsterReaction(camp, ids["Mvm Victim"])
 			removeConditionsWhere(camp, ids["Mvm Victim"], func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ids["Mvm Victim"], temp)
 			setHP(ids["Mvm Victim"], 500)
@@ -496,7 +496,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		ally := ids["Mvm Absorber"]
 		for try := 0; try < 60; try++ {
 			clearMonsterReactionState(camp)
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, ids["Mvm Victim"]))
+			forgetMonsterReaction(camp, ids["Mvm Victim"])
 			removeConditionsWhere(camp, ids["Mvm Victim"], func(conditionRecord) bool { return true })
 			removeConditionsWhere(camp, ally, func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ids["Mvm Victim"], 100)

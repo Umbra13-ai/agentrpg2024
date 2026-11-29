@@ -53,8 +53,8 @@ func monsterTargetReactionNote(lobbyID, tid int) string {
 		names = append(names, stripUsage(e.Name))
 	}
 	spent := ""
-	if v, ok := monsterReactionRound.Load(fmt.Sprintf("%d:%d", lobbyID, tid)); ok && v.(int) == currentRound(lobbyID) {
-		spent = " (its Reaction is already used this round)"
+	if monsterReactionSpent(lobbyID, tid) {
+		spent = " (its Reaction is already used)"
 	}
 	return fmt.Sprintf("The target's Reactions are not played automatically: %s%s. To react to this hit, POST /api/gm/narrate monster_action with the Reaction's name for %s right now, and the server resolves it against this hit. Standing orders and Opportunity Attacks are the GM's", strings.Join(names, ", "), spent, creatureName(lobbyID, tid))
 }

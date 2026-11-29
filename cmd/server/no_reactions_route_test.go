@@ -141,13 +141,13 @@ func TestPostgresCantTakeReactionsRider(t *testing.T) {
 	// the monster's Reaction is refused while the marker stands and nothing is used up
 	clear(vid)
 	cast("Hard Ray", "Slow Ray Victim")
-	monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, vid))
+	forgetMonsterReaction(camp, vid)
 	_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Slow Ray Victim", "action": "Parry"}})
 	if pr := fmt.Sprint(r["monster_action_result"]); !strings.Contains(pr, "can't take Reactions") {
 		t.Fatalf("a Reaction was taken under the marker: %s", pr)
 	}
-	if _, used := monsterReactionRound.Load(fmt.Sprintf("%d:%d", camp, vid)); used {
+	if monsterReactionSpent(camp, vid) {
 		t.Fatal("a refused Reaction was counted as used")
 	}
 	// an end anchored to the attacker is the attacker's marker: it ends at the start of the attacker's next turn
@@ -174,4 +174,9 @@ func TestPostgresCantTakeReactionsRider(t *testing.T) {
 	if hasCondMarker(camp, vid, "no_reactions") {
 		t.Fatal("the marker outlived the start of the attacker's next turn")
 	}
+}
+
+// forgetMonsterReaction gives a monster its Reaction back, as the start of its turn does (a test's new round).
+func forgetMonsterReaction(lobbyID, id int) {
+	db.Exec(`UPDATE combat_monster_state SET reaction_used = false WHERE lobby_id = $1 AND monster_id = $2`, lobbyID, id)
 }

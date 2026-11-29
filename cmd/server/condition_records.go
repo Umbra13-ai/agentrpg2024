@@ -719,7 +719,6 @@ func clearMonsterConditions(campaignID int) {
 	clearCombatEffects(campaignID)
 	clearSpellEffects(campaignID)
 	clearMonsterStates(campaignID) // Legendary Action and Resistance uses, lair, auras (monster_features_2024.go)
-	clearMonsterReactions(campaignID)
 	clearBurning(campaignID, true) // F69: a monster's fire doesn't pass to the monster with its id in the next fight
 	clearMonsterConditionRecords(campaignID)
 	if db != nil {

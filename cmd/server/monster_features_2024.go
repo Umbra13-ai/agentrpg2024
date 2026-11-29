@@ -470,7 +470,7 @@ func monsterFeaturesTurnStart(lobbyID, id int, name string) []string {
 		if !ok || meta == nil {
 			return log
 		}
-		resetBonusActions(lobbyID, id) // a new turn: its Bonus Action is back (monster_bonus_action_2024.go)
+		resetMonsterTurnUses(lobbyID, id) // a new turn: its Bonus Action, Reaction and Haste attack are back (monster_reaction_2024.go)
 		s := loadMonsterState(lobbyID, id)
 		changed := s.LAUsed > 0 || len(s.LAOnce) > 0
 		s.LAUsed, s.LAOnce = 0, nil
@@ -1388,10 +1388,7 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 		}
 		if handled {
 			// a reaction that found no trigger ("no character hit it this turn") is answered but not used: it is counted only when it took effect
-			used := false
-			if v, ok := monsterReactionRound.Load(fmt.Sprintf("%d:%d", lobbyID, id)); ok && v.(int) == currentRound(lobbyID) {
-				used = true
-			}
+			used := monsterReactionSpent(lobbyID, id) // spent only by this request: a spent Reaction was refused above
 			if note := spendDay(used); note != "" {
 				text = strings.TrimSpace(text + " " + note)
 			}
@@ -1418,7 +1415,7 @@ func resolveMonsterActionByName(r *http.Request, lobbyID int, monster, action, t
 		return "", true, strings.Join(lines, " ")
 	}
 	if kind == "reaction" && apply {
-		monsterReactionRound.Store(fmt.Sprintf("%d:%d", lobbyID, id), currentRound(lobbyID))
+		markMonsterReaction(lobbyID, id)
 	}
 	if note := spendDay(rec.usedSince(0)); note != "" { // a stop before anything ran returned above; a hand-off to the GM is a use (I-WL-2, R5)
 		lines = append(lines, note)

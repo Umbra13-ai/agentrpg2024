@@ -89,20 +89,7 @@ func characterAdjacentToMonster(lobbyID, monsterID int) bool {
 
 // ---- opportunity attacks
 
-var disengagedThisTurn sync.Map   // character id -> true after the Disengage action this turn
-var monsterReactionRound sync.Map // "lobby:id" -> the round its Reaction was used
-
-// clearMonsterReactions forgets the monsters' spent Reactions of a campaign when a fight starts or ends (F57: monster ids and round
-// numbers start again in each fight, so an Opportunity Attack in round 1 of one fight blocked round 1 of the next).
-func clearMonsterReactions(lobbyID int) {
-	prefix := fmt.Sprintf("%d:", lobbyID)
-	monsterReactionRound.Range(func(k, _ interface{}) bool {
-		if s, ok := k.(string); ok && strings.HasPrefix(s, prefix) {
-			monsterReactionRound.Delete(k)
-		}
-		return true
-	})
-}
+var disengagedThisTurn sync.Map // character id -> true after the Disengage action this turn
 
 var opportunityInReach sync.Map // "lobby:id" -> an Opportunity Attack is being resolved (the target was in reach)
 
@@ -154,15 +141,11 @@ func opportunityTriggers(lobbyID int, m encounterMap, mover mapToken, path []map
 		return nil
 	}
 	alive := livingMonsterIDs(lobbyID)
-	round := currentRound(lobbyID)
 	var out []int
 	seen := map[int]bool{}
 	for _, t := range m.Tokens {
-		if t.ID >= 0 || !alive[t.ID] || monsterIncapacitated(lobbyID, t.ID) {
+		if t.ID >= 0 || !alive[t.ID] || monsterReactionRefusal(lobbyID, t.ID, true) != "" { // the Reaction owner (monster_reaction_2024.go)
 			continue
-		}
-		if r, ok := monsterReactionRound.Load(fmt.Sprintf("%d:%d", lobbyID, t.ID)); ok && r.(int) == round {
-			continue // its Reaction is spent this round
 		}
 		_, reach := monsterMeleeAttack(lobbyID, t.ID)
 		if reach == 0 {
@@ -186,7 +169,6 @@ func opportunityTriggers(lobbyID int, m encounterMap, mover mapToken, path []map
 // resolveOpportunityAttacks makes the attacks (after the move was saved) and returns what happened.
 func resolveOpportunityAttacks(r *http.Request, lobbyID, charID int, monsters []int) []string {
 	var out []string
-	round := currentRound(lobbyID)
 	var charName string
 	db.QueryRow(`SELECT name FROM characters WHERE id = $1`, charID).Scan(&charName)
 	for _, id := range monsters {
@@ -202,7 +184,7 @@ func resolveOpportunityAttacks(r *http.Request, lobbyID, charID int, monsters []
 			continue
 		}
 		if refused, _ := info["refused"].(bool); !refused {
-			monsterReactionRound.Store(key, round)
+			markMonsterReaction(lobbyID, id)
 		}
 		line := "Opportunity Attack: " + text
 		out = append(out, line)

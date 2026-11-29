@@ -885,26 +885,6 @@ func monsterStandsUp(lobbyID, id int, name string) string {
 
 // ---- a hasted monster's extra action, and time passing outside combat
 
-var monsterHasteUsed sync.Map // "lobby:id" -> the turn ("round:index") its Haste action was used
-
-// monsterHasteAttack: a hasted monster gets one extra attack on its turn (Haste's action, Attack with one attack only). It is
-// spent the first time the monster attacks on its turn.
-func monsterHasteAttack(lobbyID, id int) bool {
-	if !hasSpellEffect(lobbyID, id, "hasted") {
-		return false
-	}
-	turn := combatTurnMarker(lobbyID)
-	if turn == "" {
-		return false
-	}
-	key := fmt.Sprintf("%d:%d", lobbyID, id)
-	if prev, ok := monsterHasteUsed.Load(key); ok && prev.(string) == turn {
-		return false
-	}
-	monsterHasteUsed.Store(key, turn)
-	return true
-}
-
 // passSpellTime moves the spell clock forward by a number of rounds (10 rounds = 1 minute) outside the turn order: a rest, or the GM
 // saying that time passes. Effects that run out end (with their caster's Concentration), and turn-bound effects (Command, Haste's
 // lethargy) are over. It returns what ended.

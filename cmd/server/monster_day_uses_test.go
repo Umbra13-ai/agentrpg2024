@@ -506,11 +506,11 @@ func TestPostgresLegendaryDayUses(t *testing.T) {
 		t.Fatalf("the second Dive was not refused: %q", code)
 	}
 	// an Opportunity Attack (the map route) uses the same attack entry: the spent 1/Day Gnaw is refused and the Reaction is not used up
-	monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, id))
+	forgetMonsterReaction(camp, id)
 	if lines := resolveOpportunityAttacks(request, camp, char, []int{id}); len(lines) != 1 || !strings.Contains(lines[0], "Nothing was rolled") {
 		t.Fatalf("an Opportunity Attack made the spent 1/Day attack: %v", lines)
 	}
-	if _, used := monsterReactionRound.Load(fmt.Sprintf("%d:%d", camp, id)); used {
+	if monsterReactionSpent(camp, id) {
 		t.Fatalf("a refused Opportunity Attack used up the Reaction")
 	}
 	saveDayUses(camp, id, nil)

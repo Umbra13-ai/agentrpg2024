@@ -92,7 +92,7 @@ func TestPostgresProtectionVersusMonsterAttacker(t *testing.T) {
 			removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
 			clearSpellEffects(camp)
 			pgExec(t, `UPDATE characters SET hp=1000,temp_hp=0,reaction_used=false WHERE id=$1`, char)
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, -2))
+			forgetMonsterReaction(camp, -2)
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": action, "target": fmt.Sprint(char)}})
 			hits := thisTurnHits(char)
@@ -279,7 +279,7 @@ func TestPostgresProtectionMonsterWearerIsFlagged(t *testing.T) {
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": body})
 		return fmt.Sprint(r["monster_action_result"])
 	}
-	monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, -2))
+	forgetMonsterReaction(camp, -2)
 	if r := protect(map[string]interface{}{"target": "Prot Attacker"}); !strings.Contains(r, "wearer is a monster") || strings.Contains(r, "until the start of your next turn") {
 		t.Errorf("monster wearer by name: %s", r)
 	}
@@ -289,7 +289,7 @@ func TestPostgresProtectionMonsterWearerIsFlagged(t *testing.T) {
 	if r := protect(map[string]interface{}{"target": "Nobody Here"}); !strings.Contains(r, "Name the wearer") {
 		t.Errorf("unknown wearer: %s", r)
 	}
-	monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, -2))
+	forgetMonsterReaction(camp, -2)
 	if r := protect(map[string]interface{}{"target_ids": []int{char}}); !strings.Contains(r, "+5 bonus to AC") {
 		t.Errorf("control, character wearer: %s", r)
 	}

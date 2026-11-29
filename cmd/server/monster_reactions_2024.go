@@ -121,12 +121,8 @@ func resolveMonsterReaction(r *http.Request, lobbyID, id int, meta *monsterMeta,
 	name := creatureName(lobbyID, id)
 	base := stripUsage(entry.Name)
 	key := fmt.Sprintf("%d:%d", lobbyID, id)
-	round := currentRound(lobbyID)
-	if v, ok := monsterReactionRound.Load(key); ok && v.(int) == round {
-		return "", true, fmt.Sprintf("%s has already used its Reaction this round (one a round).", name)
-	}
-	if cantTakeReactions(lobbyID, id) {
-		return "", true, fmt.Sprintf("%s can't take Reactions until the end of its next turn (a hit or failed save gave it that); nothing was used.", name)
+	if why := monsterReactionRefusal(lobbyID, id, false); why != "" { // the Reaction owner (monster_reaction_2024.go)
+		return "", true, why
 	}
 	// the per-day count of a "(N/Day)" Reaction is the ledger's (monster_day_uses.go), checked by monsterAction before this runs
 	low := strings.ToLower(entry.Text)
@@ -169,7 +165,7 @@ func resolveMonsterReaction(r *http.Request, lobbyID, id int, meta *monsterMeta,
 		if refusal != "" {
 			return "", true, refusal
 		}
-		monsterReactionRound.Store(key, round)
+		markMonsterReaction(lobbyID, id)
 		return strings.TrimSpace(out), true, ""
 	}
 	out := ""
@@ -324,7 +320,7 @@ func resolveMonsterReaction(r *http.Request, lobbyID, id int, meta *monsterMeta,
 	default:
 		return "", false, ""
 	}
-	monsterReactionRound.Store(key, round)
+	markMonsterReaction(lobbyID, id)
 	return strings.TrimSpace(out), true, ""
 }
 

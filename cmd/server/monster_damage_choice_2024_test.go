@@ -120,14 +120,13 @@ func TestPostgresMonsterDamageChoiceCombat(t *testing.T) {
 	}
 	// Automatic Opportunity Attacks have no choice input: refuse rather than
 	// guessing damage, and do not consume the monster's Reaction.
-	reactionKey := fmt.Sprintf("%d:%d", camp, monsterID)
-	monsterReactionRound.Delete(reactionKey)
+	forgetMonsterReaction(camp, monsterID)
 	beforeOA := hp()
 	lines := resolveOpportunityAttacks(request, camp, char, []int{monsterID})
 	if len(lines) != 1 || !strings.Contains(lines[0], "Nothing was rolled") || hp() != beforeOA {
 		t.Fatalf("opportunity refusal: %v", lines)
 	}
-	if _, used := monsterReactionRound.Load(reactionKey); used {
+	if monsterReactionSpent(camp, monsterID) {
 		t.Fatal("refused opportunity attack spent reaction")
 	}
 	for _, choice := range []string{"", "mystery"} {

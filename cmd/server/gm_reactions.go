@@ -102,9 +102,8 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 		}
 		var line string
 		if id != 0 {
-			if rnd, used := monsterReactionRound.Load(fmt.Sprintf("%d:%d", campaignID, id)); used && rnd.(int) == currentRound(campaignID) {
-				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_reaction",
-					"message": fmt.Sprintf("%s has already used its Reaction this round", monsterName(campaignID, id))})
+			if why := monsterReactionRefusal(campaignID, id, true); why != "" { // the Reaction owner (monster_reaction_2024.go)
+				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_reaction", "message": why + " Nothing was rolled."})
 				return
 			}
 			lines := resolveOpportunityAttacks(r, campaignID, req.TargetID, []int{id})

@@ -57,7 +57,7 @@ func TestPostgresCharacterHitTakenBack(t *testing.T) {
 	hit := func() bool {
 		for try := 0; try < 40; try++ {
 			clearMonsterReactionState(camp)
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, id))
+			forgetMonsterReaction(camp, id)
 			setMonsterTempHP(camp, id, 5)
 			if err := setMonsterHP(camp, id, 500); err != nil { // the monster's Hit Points (setHP is a character's: with a monster id it did nothing, so a try after a critical hit started below 500)
 				t.Fatal(err)
@@ -79,7 +79,7 @@ func TestPostgresCharacterHitTakenBack(t *testing.T) {
 		return false
 	}
 	parry := func() string {
-		monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, id))
+		forgetMonsterReaction(camp, id)
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Undo Parrier", "action": "Parry"}})
 		return fmt.Sprint(r["monster_action_result"])

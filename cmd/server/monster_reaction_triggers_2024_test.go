@@ -70,7 +70,6 @@ func TestPostgresMonsterReactionTriggers(t *testing.T) {
 	pgCall(t, "POST", cp+"/combat/start", gm, map[string]interface{}{})
 	pgCall(t, "POST", cp+"/combat/add", gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Trigger Fixture", "monster_key": key, "initiative": 1}}})
 	id := monsterIDsByKeyOrName(camp, "Trigger Fixture")[0]
-	rkey := fmt.Sprintf("%d:%d", camp, id)
 	pgExec(t, `UPDATE characters SET wild_shape_form='',weapon_interaction_used=false,hp=500,max_hp=500 WHERE id=$1`, char)
 	var equipped string
 	db.QueryRow(`SELECT COALESCE(equipped_main_hand,'') FROM characters WHERE id=$1`, char).Scan(&equipped)
@@ -86,7 +85,7 @@ func TestPostgresMonsterReactionTriggers(t *testing.T) {
 	hit := func() bool {
 		for try := 0; try < 40; try++ {
 			clearMonsterReactionState(camp)
-			monsterReactionRound.Delete(rkey)
+			forgetMonsterReaction(camp, id)
 			setMonsterTempHP(camp, id, 0)
 			if err := setMonsterHP(camp, id, 500); err != nil {
 				t.Fatal(err)
@@ -105,13 +104,13 @@ func TestPostgresMonsterReactionTriggers(t *testing.T) {
 
 	// no hit this turn: both refused, the Reaction not spent
 	clearMonsterReactionState(camp)
-	monsterReactionRound.Delete(rkey)
+	forgetMonsterReaction(camp, id)
 	for _, name := range []string{"Duck Away", "Feelers"} {
 		if res := react(name); !strings.Contains(res, "no attack has hit") {
 			t.Errorf("%s without a hit: %s", name, res)
 		}
 	}
-	if _, spent := monsterReactionRound.Load(rkey); spent {
+	if monsterReactionSpent(camp, id) {
 		t.Error("a refused Reaction was spent")
 	}
 

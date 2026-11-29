@@ -135,7 +135,7 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 	heroHits := func(id int, ranged bool) bool { // ranged: a thrown weapon, the trigger of a Reaction to a ranged hit
 		for try := 0; try < 40; try++ {
 			clearMonsterReactionState(camp)
-			monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, id))
+			forgetMonsterReaction(camp, id)
 			setMonsterTempHP(camp, id, 0)
 			setMonsterHP(camp, id, 1000)
 			pgExec(t, `UPDATE characters SET action_used=false,attacks_remaining=NULL,conditions='[]',weapon_interaction_used=false WHERE id=$1`, char)
@@ -292,7 +292,7 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 						settleCombat() // a Concentration decision a hit on a concentrating monster left (a Legendary Resistance choice) pauses the fight for later entries
 						pgExec(t, `DELETE FROM monster_day_uses WHERE campaign_id=$1`, camp)
 						clearMonsterReactionState(camp)
-						monsterReactionRound.Delete(fmt.Sprintf("%d:%d", camp, id))
+						forgetMonsterReaction(camp, id)
 						setMonsterHP(camp, id, 1000)
 						pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "bright"})
 						// the setup the entry's own gate needs

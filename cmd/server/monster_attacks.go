@@ -756,6 +756,17 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "refused": true, "reason": why})
 		}
 	}
+	// Slow and Haste change how many attacks the Attack action holds, whatever the target (R23: they were read after the monster and
+	// companion targets returned); Haste's attack is had on the monster's own turn only (monster_reaction_2024.go).
+	var slowNote string
+	if attackerID != 0 && len(chosen) > 1 && slowedAttackLimit(campaignID, attackerID) {
+		chosen = chosen[:1]
+		slowNote = " It is slowed, so it makes only one attack."
+	}
+	if attackerID != 0 && len(chosen) > 0 && monsterHasteAttack(campaignID, attackerID, apply) {
+		chosen = append(chosen, chosen[0]) // Haste: the extra action, used for one attack
+		slowNote += " Haste: it uses its extra action for one more attack."
+	}
 	other, otherFound := campaignCreature(campaignID, target) // a creature of the campaign that is no character: a monster ("-1", "#-1", "Goblin 2") or a companion
 	if !found && attackerID != 0 {
 		if mid := other.ID; otherFound && other.Kind == creatureMonster && mid != attackerID { // another monster or NPC of the fight (monster_vs_monster.go)
@@ -766,7 +777,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			if made, _ := info["made"].(bool); !made { // every attack out of range: nothing was rolled (R5, R22)
 				return stopAttack(r, text, info)
 			}
-			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
+			text += slowNote + multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
 			return text, info, true
 		}
 		if c, ok := companionByNameOrID(campaignID, strconv.Itoa(other.ID)); otherFound && other.Kind == creatureCompanion && ok { // a familiar, steed, summon or pet (companions_more_2024.go)
@@ -782,7 +793,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			} else if apply {
 				markExecuted(r) // an attack was made against the companion: a limited use counts (R22)
 			}
-			text += multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
+			text += slowNote + multiattackUses(r, campaignID, attackerID, attackerName, action, actions, target, apply) + chargeSaidNote
 			return text, info, true
 		}
 	}
@@ -791,15 +802,6 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			return stopAttack(r, fmt.Sprintf("%s has Total Cover from %s (a wall or closed door is in the way): it can't be targeted. Move the monster first.", tname, attackerName),
 				map[string]interface{}{"attacks": 0, "total_cover": true})
 		}
-	}
-	var slowNote string
-	if attackerID != 0 && len(chosen) > 1 && slowedAttackLimit(campaignID, attackerID) {
-		chosen = chosen[:1]
-		slowNote = " It is slowed, so it makes only one attack."
-	}
-	if attackerID != 0 && len(chosen) > 0 && monsterHasteAttack(campaignID, attackerID) {
-		chosen = append(chosen, chosen[0]) // Haste: the extra action, used for one attack
-		slowNote += " Haste: it uses its extra action for one more attack."
 	}
 	var lines []string
 	totalDamage := 0
