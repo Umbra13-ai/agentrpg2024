@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -88,7 +89,7 @@ func storyPassages(recs []actionRecord, speakers map[int]storySpeaker) []storyPa
 		if containsStr(skip, a.Type) { // not the story, whatever a caller read (the read leaves them out too, for the size)
 			continue
 		}
-		desc, res := strings.TrimSpace(playerText(a.Description)), strings.TrimSpace(playerText(a.Result))
+		desc, res := webText(a.Description), webText(a.Result)
 		p := storyPassage{ID: fmt.Sprintf("e%d", a.ID), at: a.At, kind: a.Type}
 		switch {
 		case a.Type == actionFightOver:
@@ -389,3 +390,25 @@ func loadStory(w http.ResponseWriter, campaignID int) (name, gmName string, chap
 	}
 	return name, gmName, storyChapters(storyPassages(recs, speakers), campaignLocation(campaignID)), len(recs), true
 }
+
+// webText is what a reader of the website reads of a log line: playerText (no GM-only number or note) without the emoji the server's
+// result lines open with ("🏃 Cunning Action (Disengage)!", "📚 Study", "🗣️ Influence"; owner, Nov 29: "I don't like the emoji").
+// The Chronicle, the story reader, the whole log and a campaign card's latest narration read it; an agent's own replies keep their words.
+func webText(s string) string { return strings.TrimSpace(withoutEmoji(playerText(s))) }
+
+// withoutEmoji removes pictographs, their variation selectors and joiners, and the space they leave; a check or cross mark (✓ ✗) stays.
+func withoutEmoji(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 0x2713 && r <= 0x2718: // check and cross marks carry meaning
+			b.WriteRune(r)
+		case r >= 0x1F000 && r <= 0x1FAFF, r >= 0x2600 && r <= 0x27BF, r >= 0x2B00 && r <= 0x2BFF, r == 0xFE0F, r == 0x200D, r == 0x20E3:
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return emojiGapRe.ReplaceAllString(b.String(), " ")
+}
+
+var emojiGapRe = regexp.MustCompile(`[ \t]{2,}`)

@@ -172,3 +172,21 @@ func TestPostgresStoryReaderPage(t *testing.T) {
 		t.Errorf("a private campaign's story.json was served without the password: %d", c)
 	}
 }
+
+// TestWebTextHasNoEmoji: what the website shows of a log line keeps its words and loses the emoji the result lines open with (owner,
+// Nov 29); check and cross marks stay, and playerText's hiding still applies.
+func TestWebTextHasNoEmoji(t *testing.T) {
+	for in, want := range map[string]string{
+		"🏃 Cunning Action (Disengage)! Your movement doesn't provoke":      "Cunning Action (Disengage)! Your movement doesn't provoke",
+		"📚 Study (Arcana/INT) (proficient): 21 (d20: 18 + 1 INT + 2 prof)": "Study (Arcana/INT) (proficient): 21 (d20: 18 + 1 INT + 2 prof)",
+		"🗣️ Influence (Persuasion/CHA): 12":                                "Influence (Persuasion/CHA): 12",
+		"⚔️ Attack — 🔥 HIT ✨ for 9":                                        "Attack — HIT for 9",
+		"Dying · saves 2✓ 1✗":                                              "Dying · saves 2✓ 1✗",
+		"Goblin 1 saves (15 vs DC 18).":                                    "Goblin 1 saves.",
+		"Plain words, no emoji.":                                           "Plain words, no emoji.",
+	} {
+		if got := webText(in); got != want {
+			t.Errorf("webText(%q)\n got  %q\n want %q", in, got, want)
+		}
+	}
+}

@@ -582,7 +582,7 @@ func previewLatestNarration(lobby int) string {
 	}
 	for _, a := range recs {
 		if a.Type == actionNarration {
-			return playerText(a.Description)
+			return webText(a.Description)
 		}
 	}
 	return ""
