@@ -365,7 +365,7 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 
 		// 2024: the Prepared Spells and Cantrips columns, and when the list may change (prepared_spells_2024.go); always-prepared spells
 		// (subclass spells) don't count; a Wizard's list here is the spellbook
-		var commitChange func()
+		var commitChange func() bool
 		if strings.ToLower(class) != "wizard" {
 			// subclass and origin spells, class-feature spells, Words of Creation (Bard 20), Magical Discoveries (College of Lore 6)
 			always := allAlwaysPrepared(charID)
@@ -405,13 +405,17 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 				}
 				return out
 			}
-			maxC := game.ClassTableInt("wizard", level, "Cantrips") + orderExtraCantrips(charID)
-			if n := len(onlyCantrips(newSpells)); maxC > 0 && n > maxC && n > len(onlyCantrips(knownSpells)) {
-				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "too_many_cantrips",
-					"message":      fmt.Sprintf("A level %d Wizard knows %d Wizard cantrips; this list has %d (cantrips from your species or Magic Initiate don't count). To swap one, send it in remove with the new one in add.", level, maxC, n),
-					"max_cantrips": maxC, "your_cantrips": onlyCantrips(knownSpells)})
+			// the cantrips: the spell-change owner, as every other class's list (the Cantrips column and when one may be replaced, R12)
+			why, commit := checkSpellListChange(charID, class, level, onlyCantrips(knownSpells), onlyCantrips(newSpells))
+			if why != "" {
+				writeJSONStatus(w, http.StatusConflict, spellListRefusal(charID, class, level, why))
 				return
 			}
+			commitChange = commit
+		}
+		if commitChange != nil && !commitChange() { // the change is claimed before anything is saved
+			writeJSONStatus(w, http.StatusConflict, spellListChangeTaken)
+			return
 		}
 
 		// Save to database (also save magical_secrets)
@@ -421,9 +425,6 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 		if err != nil {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "database_error"})
 			return
-		}
-		if commitChange != nil {
-			commitChange()
 		}
 		if listInKnownSpells[strings.ToLower(class)] {
 			db.Exec(`UPDATE characters SET prepared_spells = $1 WHERE id = $2`, newSpellsJSON, charID) // the prepared list, mirrored
@@ -854,8 +855,9 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 		if why, commit := checkSpellListChange(charID, className, level, withoutAlwaysPrepared(preparedSpells, alwaysPrepared), newPrepared); why != "" {
 			writeJSONStatus(w, http.StatusConflict, spellListRefusal(charID, className, level, why))
 			return
-		} else {
-			defer commit()
+		} else if !commit() { // the change is claimed before anything is saved
+			writeJSONStatus(w, http.StatusConflict, spellListChangeTaken)
+			return
 		}
 
 		// Save to database (Bard, Ranger, Sorcerer, Warlock: the list is also their known_spells, which keeps the origin spells)

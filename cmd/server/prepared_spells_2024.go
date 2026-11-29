@@ -97,8 +97,10 @@ func splitByLevel(list []string) (cantrips, leveled map[string]bool) {
 }
 
 // checkSpellListChange checks a new prepared list against the 2024 limits and when-to-change rules. It returns an error message, or ""
-// and a function that records the changes used (call it after saving).
-func checkSpellListChange(charID int, class string, level int, oldList, newList []string) (string, func()) {
+// and the claim of the changes used, to call before saving: one guarded statement that lowers the change counts and, for a list replaced
+// after a Long Rest, closes that window (code review R12: it stayed open until the GM reset it); false when another request took them
+// first (answer 409 spellListChangeTaken, nothing saved).
+func checkSpellListChange(charID int, class string, level int, oldList, newList []string) (string, func() bool) {
 	c := strings.ToLower(class)
 	oldC, oldL := splitByLevel(oldList)
 	newC, newL := splitByLevel(newList)
@@ -111,7 +113,7 @@ func checkSpellListChange(charID int, class string, level int, oldList, newList 
 	if open, _ := shopOpen(charID); open {
 		// Before the campaign starts the character is still being made: any list within the limits is fine (Nov 13: a tester had
 		// to clear the old choices before choosing new ones)
-		return "", func() {}
+		return "", func() bool { return true }
 	}
 	removedL, removedC := 0, 0
 	for s := range oldL {
@@ -128,6 +130,7 @@ func checkSpellListChange(charID int, class string, level int, oldList, newList 
 	var ready bool
 	db.QueryRow(`SELECT COALESCE(spell_swaps,0), COALESCE(cantrip_swaps,0), COALESCE(prepare_ready,false) FROM characters WHERE id = $1`, charID).Scan(&swaps, &cswaps, &ready)
 	allNow := spellChanges[c].Spells == allOnLongRest && ready // after a Long Rest a Cleric, Druid or Wizard may prepare a new list
+	closes := allNow && removedL > 0                           // replacing spells uses the Long Rest's change; filling empty places doesn't
 	if allNow {
 		removedL = 0
 	}
@@ -137,14 +140,22 @@ func checkSpellListChange(charID int, class string, level int, oldList, newList 
 	if removedC > cswaps {
 		return fmt.Sprintf("This replaces %d cantrip(s), and you can replace %d now (%s). The GM can allow more changes.", removedC, cswaps, spellChangeRule(class, true)), nil
 	}
-	return "", func() {
-		useL := removedL
-		if allNow {
-			useL = 0
+	return "", func() bool {
+		res, err := db.Exec(`UPDATE characters SET spell_swaps = COALESCE(spell_swaps,0) - $1, cantrip_swaps = COALESCE(cantrip_swaps,0) - $2,
+			prepare_ready = CASE WHEN $3 THEN false ELSE prepare_ready END
+			WHERE id = $4 AND COALESCE(spell_swaps,0) >= $1 AND COALESCE(cantrip_swaps,0) >= $2 AND (NOT $3 OR COALESCE(prepare_ready,false))`,
+			removedL, removedC, closes, charID)
+		if err != nil {
+			return false
 		}
-		db.Exec(`UPDATE characters SET spell_swaps = GREATEST(0, COALESCE(spell_swaps,0) - $1), cantrip_swaps = GREATEST(0, COALESCE(cantrip_swaps,0) - $2) WHERE id = $3`, useL, removedC, charID)
+		n, _ := res.RowsAffected()
+		return n == 1
 	}
 }
+
+// spellListChangeTaken: the refusal when another request used the change first (the claim of checkSpellListChange lost).
+var spellListChangeTaken = map[string]interface{}{"error": "spell_change_taken",
+	"message": "Another request has just used this change of your spell list. Read your sheet and send the change again if one is left. Nothing was changed."}
 
 // grantSpellChangesOnLevelUp: one change per level gained for each rule of spellChanges that is oneOnLevelUp.
 func grantSpellChangesOnLevelUp(charID int, class string, levels int) {
