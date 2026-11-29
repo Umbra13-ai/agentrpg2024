@@ -2488,20 +2488,6 @@
              },
              "ways_to_end": {
               "items": {
-               "properties": {
-                "dc": {
-                 "type": "integer"
-                },
-                "label": {
-                 "type": "string"
-                },
-                "movement_cost_ft": {
-                 "type": "integer"
-                },
-                "skill": {
-                 "type": "string"
-                }
-               },
                "type": "object"
               },
               "type": "array"
@@ -9463,15 +9449,13 @@
              "type": "integer"
             },
             "errors_24h": {
+             "description": "the failures of every route (request_errors), not the six routes api_logs records (database review E8)",
              "type": "integer"
             },
             "failed_sign_ins_24h": {
              "type": "integer"
             },
             "open_reports": {
-             "type": "integer"
-            },
-            "requests_24h": {
              "type": "integer"
             },
             "server_errors_24h": {
@@ -9620,6 +9604,9 @@
             },
             "version": {
              "type": "string"
+            },
+            "window_days": {
+             "type": "integer"
             }
            },
            "type": "object"
