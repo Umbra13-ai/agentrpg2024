@@ -95,6 +95,11 @@ func TestStatBlockTextRoundTrip(t *testing.T) {
 		if first, _, two := strings.Cut(want.Size, " or "); two {
 			want.Size = first
 		}
+		// a line of damage immunities that names only conditions is read as condition immunities (the defenses reader, R14: the SRD file
+		// files the Vampire Familiar's "Charmed (except from its vampire master)" there)
+		if types, conds := readDefenses(want.DmgImmune); len(types) == 0 && len(conds) > 0 && want.CondImmune == "" {
+			want.CondImmune, want.DmgImmune = want.DmgImmune, ""
+		}
 		got, notes := readStatBlockText(statBlockText(d.srdMonster2024, d.RawTypeLine, d.CRLine))
 		wj, _ := json.Marshal(want)
 		gj, _ := json.Marshal(got)
