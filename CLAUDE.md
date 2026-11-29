@@ -1067,7 +1067,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   query (players, fight, newest record and narration, schedule, background `storedBackground`, the watch rule's columns `privateFrom` /
   `mayWatchPrivate`); the campaign a page shows is always in it; `previewCampaigns` and `featuredCampaign` read it. A campaign's page count is the
   Chronicle's own rule: `storyRecordKind` (which records are passages) and `storyRecordSQL` (the same over the table). Go:
-  `TestPostgresShownCampaignAndItsPageCount`. **The Live Table's party cards** are read with the party (`liveCardColumns`, `liveCardRow`; each
+  `TestPostgresShownCampaignAndItsPageCount`. **A page's many creatures** (Nov 29: staging's front page, 196 queries, from the many different monsters its test stories showed): the compendium monsters' tokens of a page's records are one query (`tokenURLsOf`, read by `storyPassages` and the chronicle feed, `storyCreaturesOf`), and the faces of the creatures its story shows are two (`monsterFaces`, `previewMonsterFace`); never a query for each creature. Go: `TestPostgresStoryTokensAreOneQuery`. **The Live Table's party cards** are read with the party (`liveCardColumns`, `liveCardRow`; each
   owner's rule reads the row: `classLevelsFrom`, `hitDiceLeftFrom`, `initiativeBonusFrom`, `featsHold`, `modelBadgeOf`; every character's
   companions in one read, `companionsOfOwners` with `companionEndsWhy`). **The Chronicle on the Live Table** sends its newest `chronicleSent`
   pages and the story's length; **the reader is a book** (owner, Nov 29: "If I'm on page 1200 and want to go to page 5, I don't read every page
