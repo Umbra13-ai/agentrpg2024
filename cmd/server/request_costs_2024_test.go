@@ -71,10 +71,11 @@ func TestPostgresRequestCosts(t *testing.T) {
 }
 
 // Nov 29, step 7 (before it): my-turn 130 (147), a character's GET 64 (68), an attack 322 (342; 327 before step 8), a narrate 11.
+// Write requests reading each thing once (D13): an attack 170, my-turn 128, a character's GET 66.
 const (
 	costMyTurn  = 140
 	costSheet   = 70
-	costAttack  = 330
+	costAttack  = 185
 	costNarrate = 20
 )
 

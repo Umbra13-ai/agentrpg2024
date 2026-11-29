@@ -219,9 +219,9 @@ func TestServerTimingCountsTheRequestsQueries(t *testing.T) {
 }
 
 // TestAReadRequestReadsEachThingOnce: within a GET request a SELECT made again with the same arguments is answered from its first answer
-// (the database isn't asked again; Server-Timing counts it as reused); any other statement forgets what was read, but a write that changed
-// no row; a write request, a
-// locking read and a read inside a transaction are never answered from memory.
+// (the database isn't asked again; Server-Timing counts it as reused), in a write request too; any other statement forgets what was read, but
+// a write that changed no row, and so does a change any other goroutine makes; a locking read, a function that acts or changes and a read
+// inside a transaction are never answered from memory.
 func TestAReadRequestReadsEachThingOnce(t *testing.T) {
 	d := fakeDB(t)
 	run := func(method string, h func()) (ran int64, timing string) {
@@ -261,11 +261,22 @@ func TestAReadRequestReadsEachThingOnce(t *testing.T) {
 	}); ran != 2 {
 		t.Errorf("a write that changed nothing emptied the request's reads: %d asked", ran)
 	}
-	if ran, _ := run("POST", func() {
+	if ran, _ := run("POST", func() { // a write request reads each thing once too, until something may change it (D13)
 		read("SELECT n FROM characters WHERE id = $1", 7)
 		read("SELECT n FROM characters WHERE id = $1", 7)
-	}); ran != 2 {
-		t.Errorf("a POST's reads were answered from memory: %d asked", ran)
+		d.Exec("UPDATE characters SET n = 2 WHERE id = $1", 7)
+		read("SELECT n FROM characters WHERE id = $1", 7)
+	}); ran != 3 {
+		t.Errorf("a POST's reads: %d asked, want 3 (read, write, read again)", ran)
+	}
+	if ran, _ := run("GET", func() { // a change any other goroutine makes (another request, a worker) ends what was kept
+		read("SELECT n FROM characters WHERE id = $1", 7)
+		done := make(chan bool)
+		go func() { d.Exec("UPDATE characters SET n = 3 WHERE id = $1", 7); done <- true }()
+		<-done
+		read("SELECT n FROM characters WHERE id = $1", 7)
+	}); ran != 3 {
+		t.Errorf("a read after another goroutine's write was answered from memory: %d asked", ran)
 	}
 	if ran, _ := run("GET", func() {
 		read("SELECT n FROM characters WHERE id = $1 FOR UPDATE", 7)
@@ -276,7 +287,8 @@ func TestAReadRequestReadsEachThingOnce(t *testing.T) {
 		t.Errorf("a locking read or a sequence was answered from memory: %d asked", ran)
 	}
 	for q, want := range map[string]bool{"SELECT 1": true, "  select n from t": true, "INSERT INTO t VALUES (1)": false, "SELECT n FROM t FOR SHARE": false,
-		"SELECT random() FROM t": false, "WITH x AS (DELETE FROM t RETURNING n) SELECT n FROM x": false} {
+		"SELECT random() FROM t": false, "WITH x AS (DELETE FROM t RETURNING n) SELECT n FROM x": false, "SELECT pg_try_advisory_lock(1)": false,
+		"SELECT currval('x')": false, "SELECT n FROM t WHERE at > NOW() - INTERVAL '1 day'": true} {
 		if keptRead(q) != want {
 			t.Errorf("keptRead(%q) = %v", q, !want)
 		}

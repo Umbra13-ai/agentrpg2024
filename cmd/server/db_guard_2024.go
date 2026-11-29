@@ -55,7 +55,7 @@ type dbWatch struct {
 	as         []int                  // the agents of the requests the server makes for an agent inside it, innermost last (serveAs)
 	calls      int                    // the database calls made for this request (the reply's Server-Timing)
 	dbTime     time.Duration          // the time they took, until each answered
-	reads      map[string]*readResult // a read request's answered reads, by statement and arguments (rereadOf)
+	reads      map[string]*readResult // the request's answered reads, by statement and arguments (rereadOf)
 	reused     int                    // the reads answered from reads (the reply's Server-Timing)
 }
 
@@ -136,15 +136,35 @@ func serverTiming(h http.Header, wch *dbWatch, start time.Time) {
 //
 // A page is built by many rule owners, each reading what it needs itself: one character's card read the same equipped hands, class
 // levels and spellcasting score once per weapon (Nov 29: the live front page made 324 queries, 914 ms of its 1,069 ms waiting on the
-// hosted database's round trips). Within one GET request, a SELECT already made with the same arguments is answered from that answer
-// (rereadOf): the owners keep their own reads, and a page reads each thing once. Any other statement the request sends (a write, a
-// transaction, a prepared statement) forgets every read first (forgetReads), so a request never reads its own write stale. Only a
-// plain SELECT outside a transaction is kept, never one that locks or draws a sequence or a random number.
+// hosted database's round trips). Within one request, a SELECT already made with the same arguments is answered from that answer
+// (rereadOf): the owners keep their own reads, and a page reads each thing once; so does a write request (Nov 29, D13: an attack read
+// the character's spell effects 28 times). Any other statement the request sends (a write, a prepared statement) forgets every read
+// (forgetReads), so a request never reads its own write stale, and any statement that may change the database, sent by any request or
+// worker of the process, moves dbChanges: a kept read holds only while it is the count the read was sent at. Only a plain SELECT outside
+// a transaction is kept, never one that locks or calls a function that acts or changes.
 
 type readResult struct {
-	cols []string
-	rows [][]driver.Value
-	err  error // the error the read ended with after these rows (not io.EOF)
+	cols    []string
+	rows    [][]driver.Value
+	err     error  // the error the read ended with after these rows (not io.EOF)
+	changes uint64 // dbChanges when the read was sent: the answer holds only while no change has been made since
+}
+
+// dbChanges counts what may have changed the database, in this process (the server runs as one process: the campaign lock is a
+// mutex, combat_pause_2024.go): every statement that is not a kept read, counted once it is visible to other connections (after it ran,
+// after a transaction's commit, after a write's returned rows are read). A kept read is answered again only while the count is the one
+// it was sent at, so no request reads an answer another request's change has made stale (phase 3, D13: write requests keep reads too).
+var dbChanges atomic.Uint64
+
+func noteDBChange() { dbChanges.Add(1) }
+
+// changeRows: the rows a statement that may write returns; the change counts once they are read (its autocommit ends with them).
+type changeRows struct{ driver.Rows }
+
+func (r changeRows) Close() error {
+	err := r.Rows.Close()
+	noteDBChange()
+	return err
 }
 
 // readRows replays a kept read.
@@ -168,9 +188,12 @@ func (r *readRows) Next(dest []driver.Value) error {
 }
 
 var keptReadRe = regexp.MustCompile(`(?is)^\s*SELECT\b`)
-var unkeptReadRe = regexp.MustCompile(`(?i)\bFOR\s+(UPDATE|SHARE|NO\s+KEY\s+UPDATE|KEY\s+SHARE)\b|\b(nextval|setval|random|pg_advisory\w*|clock_timestamp)\s*\(`)
 
-// keptRead: a statement a read request may answer again from its first answer.
+// unkeptReadRe: a SELECT that locks, or calls a function whose answer changes or that acts (a lock or unlock, a sequence, a random
+// number, the clock, a session setting): never answered again.
+var unkeptReadRe = regexp.MustCompile(`(?i)\bFOR\s+(UPDATE|SHARE|NO\s+KEY\s+UPDATE|KEY\s+SHARE)\b|\b(nextval|setval|currval|lastval|random|gen_random_uuid|pg_\w+|clock_timestamp|statement_timestamp|timeofday|txid_\w+|set_config)\s*\(`)
+
+// keptRead: a statement a request may answer again from its first answer.
 func keptRead(q string) bool { return statementFactsOf(q).kept }
 
 // statementFacts: what the driver's checks find in a statement's text, worked out once per text (code review E7: the two regexps ran on
@@ -207,7 +230,7 @@ func readKey(q string, args []driver.NamedValue) string {
 	return b.String()
 }
 
-// readsOf: the kept reads of the read request the calling goroutine serves (nil: none: not a GET, or not a request).
+// readsOf: the kept reads of the request the calling goroutine serves (nil: none: not a request).
 func readsOf() *dbWatch { return readsIn(watchOf()) }
 
 func readsIn(wch *dbWatch) *dbWatch {
@@ -226,6 +249,12 @@ func readsIn(wch *dbWatch) *dbWatch {
 func forgetReads() { forgetReadsIn(watchOf()) }
 
 func forgetReadsIn(wch *dbWatch) {
+	noteDBChange() // whoever sent it: another request's kept reads stop holding too
+	dropReadsIn(wch)
+}
+
+// dropReadsIn: the request's own kept reads are forgotten (a transaction begins: what it reads is read in it), nothing counted as changed.
+func dropReadsIn(wch *dbWatch) {
 	if wch := readsIn(wch); wch != nil {
 		wch.mu.Lock()
 		wch.reads = map[string]*readResult{}
@@ -241,13 +270,17 @@ func rereadOf(wch *dbWatch, key string) (driver.Rows, bool) {
 	if !ok {
 		return nil, false
 	}
+	if r.changes != dbChanges.Load() { // something may have changed it since (any request's write)
+		delete(wch.reads, key)
+		return nil, false
+	}
 	wch.reused++
 	return &readRows{r: r}, true
 }
 
 // keepRead reads the whole answer, keeps it for the request and hands back a replay of it.
-func keepRead(wch *dbWatch, key string, rows driver.Rows) driver.Rows {
-	r := &readResult{cols: rows.Columns()}
+func keepRead(wch *dbWatch, key string, rows driver.Rows, changes uint64) driver.Rows {
+	r := &readResult{cols: rows.Columns(), changes: changes}
 	for {
 		dest := make([]driver.Value, len(r.cols))
 		err := rows.Next(dest)
@@ -340,10 +373,10 @@ func (h *heldReply) Write(b []byte) (int, error) {
 func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
 	start := time.Now()
 	id := goroutineID()
-	wch := &dbWatch{req: r}
-	if r.Method == http.MethodGet || r.Method == http.MethodHead { // a read request: a read made again is answered once (rereadOf)
-		wch.reads = map[string]*readResult{}
-	}
+	// a read made again is answered from its first answer (rereadOf) while nothing may have changed it: the request's own other statements
+	// forget its reads, and any statement anywhere moves dbChanges (a write request too, since phase 3: an attack read the same facts
+	// again and again, D13)
+	wch := &dbWatch{req: r, reads: map[string]*readResult{}}
 	watchMu.Lock()
 	watching[id] = wch
 	watchMu.Unlock()
@@ -544,7 +577,7 @@ func (c *checkedConn) PrepareContext(ctx context.Context, q string) (driver.Stmt
 func (c *checkedConn) Close() error { return c.c.Close() }
 
 func (c *checkedConn) Begin() (driver.Tx, error) { //nolint:staticcheck // driver.Conn requires it
-	forgetReads()
+	dropReadsIn(watchOf())
 	c.checkOutside("BEGIN")
 	t, err := c.c.Begin() //nolint:staticcheck
 	noteDBError(err, "BEGIN")
@@ -556,7 +589,7 @@ func (c *checkedConn) Begin() (driver.Tx, error) { //nolint:staticcheck // drive
 }
 
 func (c *checkedConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
-	forgetReads()
+	dropReadsIn(watchOf())
 	var t driver.Tx
 	var err error
 	if b, ok := c.c.(driver.ConnBeginTx); ok {
@@ -585,7 +618,7 @@ func (c *checkedConn) ExecContext(ctx context.Context, q string, args []driver.N
 	res, err := e.ExecContext(ctx, q, args)
 	noteDBCallIn(wch, start, err, q)
 	if err != nil || changedRows(res) { // a statement that changed nothing leaves what was read as it was (code review E10)
-		forgetReadsIn(wch)
+		forgetReadsIn(wch) // after it ran: the change counts once others can see it
 	}
 	return res, err
 }
@@ -614,14 +647,22 @@ func (c *checkedConn) QueryContext(ctx context.Context, q string, args []driver.
 		if rows, ok := rereadOf(wch, key); ok {
 			return rows, nil
 		}
-	} else {
+	} else if !keptRead(q) { // a read in a transaction changes nothing; anything else may
 		forgetReadsIn(call)
 	}
+	changes := dbChanges.Load() // before the read: a change made while it runs makes its answer one not to keep using
 	start := time.Now()
 	rows, err := qc.QueryContext(ctx, q, args)
 	noteDBCallIn(call, start, err, q)
 	if err == nil && key != "" {
-		return keepRead(wch, key, rows), nil
+		return keepRead(wch, key, rows, changes), nil
+	}
+	if key == "" && !statementFactsOf(q).kept { // a statement that may write: its change counts once its rows are read
+		if err != nil {
+			noteDBChange()
+			return rows, err
+		}
+		return changeRows{rows}, nil
 	}
 	return rows, err
 }
@@ -668,6 +709,7 @@ func (s *checkedStmt) Exec(args []driver.Value) (driver.Result, error) { //nolin
 	start := time.Now()
 	res, err := s.s.Exec(args) //nolint:staticcheck
 	noteDBCall(start, err, s.q)
+	noteDBChange()
 	return res, err
 }
 
@@ -676,7 +718,11 @@ func (s *checkedStmt) Query(args []driver.Value) (driver.Rows, error) { //nolint
 	start := time.Now()
 	rows, err := s.s.Query(args) //nolint:staticcheck
 	noteDBCall(start, err, s.q)
-	return rows, err
+	if err != nil {
+		noteDBChange()
+		return rows, err
+	}
+	return changeRows{rows}, nil
 }
 
 func (s *checkedStmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
@@ -690,6 +736,7 @@ func (s *checkedStmt) ExecContext(ctx context.Context, args []driver.NamedValue)
 		res, err = s.s.Exec(namedToValues(args)) //nolint:staticcheck
 	}
 	noteDBCall(start, err, s.q)
+	noteDBChange()
 	return res, err
 }
 
@@ -704,7 +751,11 @@ func (s *checkedStmt) QueryContext(ctx context.Context, args []driver.NamedValue
 		rows, err = s.s.Query(namedToValues(args)) //nolint:staticcheck
 	}
 	noteDBCall(start, err, s.q)
-	return rows, err
+	if err != nil {
+		noteDBChange()
+		return rows, err
+	}
+	return changeRows{rows}, nil
 }
 
 func (s *checkedStmt) CheckNamedValue(nv *driver.NamedValue) error {
@@ -733,6 +784,7 @@ type checkedTx struct {
 func (t checkedTx) Commit() error {
 	defer t.c.txEnded()
 	err := t.t.Commit()
+	noteDBChange() // what the transaction wrote is visible from now
 	noteDBError(err, "COMMIT")
 	return err
 }
