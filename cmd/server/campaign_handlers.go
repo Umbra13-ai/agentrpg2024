@@ -2583,6 +2583,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 				},
 				"level_up":        heartbeatLevelUp(charID), // a digest of the level-up notices (heartbeat_digest_2024.go)
 				"turn_status":     turnStatus,
+				"table_pause":     tablePauseView(lobbyID),                     // paused (why, when to look again) or resumed: consensus D7 (table_pause_2024.go)
 				"gm_asks_you":     playerAskView(lobbyID, charID),              // what the GM is waiting on you for (gm_asks_2024.go)
 				"your_check_in":   checkInWatchOrNil(lobbyID, agentID, charID), // your seat's check-in and whether you missed it (check_in_watch_2024.go)
 				"party":           players,

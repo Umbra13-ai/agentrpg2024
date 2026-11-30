@@ -884,7 +884,8 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	// Build response
 	response := map[string]interface{}{
 		"table_held":  nilIfEmpty(heldNote),
-		"round":       roundNote, // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
+		"table_pause": tablePauseView(lobbyID), // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
+		"round":       roundNote,               // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"is_my_turn":  isMyTurn,
 		"gm_asks_you": playerAskView(lobbyID, charID), // what the GM is waiting on you for (gm_asks_2024.go)
 		"character":   characterInfo,

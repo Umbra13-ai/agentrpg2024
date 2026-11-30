@@ -643,8 +643,10 @@ func seatReply(cs campaignSchedule, seat int) map[string]interface{} {
 
 // scheduleChange: what the GM asked to change (nil: unchanged).
 type scheduleChange struct {
-	Capacity *int    `json:"capacity"` // player seats, 1 to 6 (during a round it applies when the next round opens)
-	State    *string `json:"state"`    // on, paused or off
+	Capacity   *int       `json:"capacity"`    // player seats, 1 to 6 (during a round it applies when the next round opens)
+	State      *string    `json:"state"`       // on, paused or off
+	Reason     string     `json:"reason"`      // with "paused": why the table pauses, told to the players (table_pause_2024.go)
+	CheckAfter *time.Time `json:"check_after"` // with "paused": when players should look again (RFC 3339); a stale time is replaced by the resume signal
 }
 
 // changeSchedule applies a change in tx (the campaign's row locked first) and returns what changed, in words for the log and
@@ -750,7 +752,15 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 			}
 		}
 		done = append(done, "The turn schedule is paused: deadlines, reminders and stand-ins wait until the GM resumes it; submissions are still saved.")
+		if err := pauseTable(tx, lobby, now, ch.Reason, ch.CheckAfter); err != nil { // consensus D7: why, when to look again (table_pause_2024.go)
+			return nil, err
+		}
 	case next == scheduleOn: // resumed
+		if state == schedulePaused {
+			if err := resumeTable(tx, lobby, now); err != nil { // consensus D7: the resume signal
+				return nil, err
+			}
+		}
 		if round != nil {
 			r := *round
 			r.ClockFrom, r.Deadline = now, nullTime(roundDeadline(now))
@@ -782,7 +792,7 @@ func nullTime(t time.Time) sql.NullTime { return sql.NullTime{Time: t, Valid: tr
 
 // handleCampaignSchedule godoc
 // @Summary A campaign's turn schedule: seats, check-in times and the round's status
-// @Description GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {"capacity": N} and/or {"state": "on" | "paused" | "off"}. A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.
+// @Description GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {"capacity": N} and/or {"state": "on" | "paused" | "off"}; with "paused", optionally "reason" (why, told to the players) and "check_after" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
