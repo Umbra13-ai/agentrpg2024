@@ -668,7 +668,7 @@ func runMonsterEndAuras(lobbyID int, cursor monsterEndAuraCursor) []string {
 		if (tail == "" || tail == "." || incapacitatedException) && validStatBlockDamage(dice, dtype, nil) {
 			targets, placed, unplaced := monsterEndAuraTargets(lobbyID, id, rng)
 			if m[1] != "" { // "each creature of the salamander's choice": its enemies
-				targets = chosenAuraTargets(targets)
+				targets = chosenAuraTargets(lobbyID, id, targets)
 			}
 			if !placed {
 				log = append(log, fmt.Sprintf("[GM: %s's %s needs the source and affected creatures placed on the map. No aura damage was rolled.]", name, t.Name))
@@ -744,7 +744,7 @@ func endSaveAura(lobbyID, id int, name string, t srdMonsterEntry, sm []string) [
 		return []string{fmt.Sprintf("[GM: %s's %s needs the source and affected creatures placed on the map. No saving throw was rolled.]", name, t.Name)}
 	}
 	if sm[1] != "" {
-		targets = chosenAuraTargets(targets)
+		targets = chosenAuraTargets(lobbyID, id, targets)
 	}
 	var in []int
 	for _, tid := range targets {
@@ -764,12 +764,15 @@ func endSaveAura(lobbyID, id int, name string, t srdMonsterEntry, sm []string) [
 	return append(log, fmt.Sprintf("%s's %s: %s", name, t.Name, strings.Join(lines, " ")))
 }
 
-// chosenAuraTargets: the creatures an aura "of its choice" affects: its enemies (the characters and their companions), never the other
-// monsters of the fight (its side).
-func chosenAuraTargets(targets []int) []int {
+// chosenAuraTargets: the creatures an aura "of its choice" affects: its enemies, the creatures on the other side of the fight (fightSide: the
+// party with its companions and the creatures the GM recorded Friendly, against the creatures hostile to it); never its own side, never an
+// Indifferent creature, and none at all for an Indifferent source.
+func chosenAuraTargets(lobby, source int, targets []int) []int {
+	att := fightAttitudes(lobby)
+	mine := fightSide(source, att)
 	var out []int
 	for _, tid := range targets {
-		if tid > 0 {
+		if side := fightSide(tid, att); mine != "" && side != "" && side != mine {
 			out = append(out, tid)
 		}
 	}

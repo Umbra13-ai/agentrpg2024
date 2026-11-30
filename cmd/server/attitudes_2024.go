@@ -65,6 +65,23 @@ func fightAttitudes(lobby int) map[int]string {
 // party defends, a merchant caught in the fight). my-turn's enemies and its hints read it.
 func hostileInFight(attitude string) bool { return attitude == "" || attitude == "hostile" }
 
+// fightSide: the side of a fight a creature is on (owner, Nov 30: a monster's "creature of its choice" is its enemies): "party" for a character,
+// a companion and a creature the GM recorded Friendly; "foe" for a creature hostile to the party (hostileInFight); "" for an Indifferent one,
+// which chooses no side and is chosen by none. att is fightAttitudes'.
+func fightSide(id int, att map[int]string) string {
+	if id > 0 {
+		return "party" // a character, or a companion (its combat id is positive too)
+	}
+	a := att[id]
+	switch {
+	case a == "friendly":
+		return "party"
+	case hostileInFight(a):
+		return "foe"
+	}
+	return ""
+}
+
 func attitudeKey(targetID int, npc string) string {
 	if targetID != 0 {
 		return fmt.Sprintf("id:%d", targetID)

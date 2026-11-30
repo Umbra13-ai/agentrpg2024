@@ -204,6 +204,33 @@ func TestPostgresEndOfTurnAuras(t *testing.T) {
 	if strings.Contains(strings.Join(lines, " "), "resolve the targeting") {
 		t.Errorf("the aura of its choice still went to the GM: %v", lines)
 	}
+	// the sides follow the GM's recorded attitudes (fightSide): a creature recorded Friendly is on the party's side, so the coil chooses it;
+	// an Indifferent one is chosen by no one; a coil recorded Friendly chooses the creatures hostile to the party, never the party
+	setAtt := func(id int, a string) {
+		t.Helper()
+		if err := setAttitude(db, camp, id, "", "", a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setAtt(ids["Coil Kin"], "friendly")
+	c0, k0 = hp(charID), hp(ids["Coil Kin"])
+	monsterAuraTurnEnd(camp, ids["Ember Coil"], "Ember Coil")
+	if hp(ids["Coil Kin"]) >= k0 || hp(charID) >= c0 {
+		t.Errorf("a Friendly creature is the coil's enemy too: kin %d->%d, hero %d->%d", k0, hp(ids["Coil Kin"]), c0, hp(charID))
+	}
+	setAtt(ids["Coil Kin"], "indifferent")
+	k0 = hp(ids["Coil Kin"])
+	monsterAuraTurnEnd(camp, ids["Ember Coil"], "Ember Coil")
+	if hp(ids["Coil Kin"]) != k0 {
+		t.Errorf("an Indifferent creature was chosen: %d->%d", k0, hp(ids["Coil Kin"]))
+	}
+	setAtt(ids["Coil Kin"], "hostile")
+	setAtt(ids["Ember Coil"], "friendly")
+	c0, p0, k0 = hp(charID), hp(pet), hp(ids["Coil Kin"])
+	monsterAuraTurnEnd(camp, ids["Ember Coil"], "Ember Coil")
+	if hp(charID) != c0 || hp(pet) != p0 || hp(ids["Coil Kin"]) >= k0 {
+		t.Errorf("a Friendly coil's enemies are the hostile creatures: hero %d->%d, companion %d->%d, kin %d->%d", c0, hp(charID), p0, hp(pet), k0, hp(ids["Coil Kin"]))
+	}
 }
 
 // Blurred Form (the SRD Steam Mephit: attack rolls against it have Disadvantage unless it is Incapacitated) and Ignited Illumination
