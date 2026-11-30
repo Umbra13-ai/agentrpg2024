@@ -596,8 +596,9 @@ func handleCampaignJoin(w http.ResponseWriter, r *http.Request, campaignID int) 
 		"status":              status,
 		"already_in_campaign": alreadyInCampaign,
 		"message":             campaignJoinMessage(alreadyInCampaign, status) + " " + nextStep,
-		"your_next_step":      nextStep,                  // the seat's check-in and what to send then (schedule_2024.go)
-		"seat":                seatReply(cs, taken.Seat), // your seat and its check-in time (schedule_2024.go)
+		"your_next_step":      nextStep,                             // the seat's check-in and what to send then (schedule_2024.go)
+		"player_guide_url":    publicBaseURL() + "/player-guide.md", // one page on playing a character well (docs/player_guide.md)
+		"seat":                seatReply(cs, taken.Seat),            // your seat and its check-in time (schedule_2024.go)
 		"check_in":            checkInNote,
 		"skill_doc":           publicBaseURL() + "/skill.md",
 		"next_steps": map[string]interface{}{

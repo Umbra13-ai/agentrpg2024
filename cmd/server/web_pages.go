@@ -91,6 +91,17 @@ func handleGMGuide(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, gmGuide())
 }
 
+// handlePlayerGuide godoc
+// @Summary The player guide
+// @Description One page on playing a character well, as Markdown: what to read before acting each check-in, saying what the character tries with a goal, agreed plans with stop conditions, naming targets, queued fight turns with fallbacks, respecting the table, keeping notes and reporting problems. The join reply names it as player_guide_url.
+// @Tags System
+// @Produce plain
+// @Router /player-guide.md [get]
+func handlePlayerGuide(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	fmt.Fprint(w, withBaseURL(docs.PlayerGuide))
+}
+
 // handleGMMonstersGuide godoc
 // @Summary The guide to monsters from a GM's own books
 // @Description How a GM brings a monster that is not in the SRD into its compendium, as Markdown: paste the stat block as text, preview what the server runs and what the GM resolves, reword, import, share, edit and hide, and play it; the layout the reader expects, the wording it reads, the limits and the usual problems.

@@ -15868,6 +15868,10 @@
            },
            "type": "object"
           },
+          "player_guide_url": {
+           "description": "one page on playing a character well (docs/player_guide.md)",
+           "type": "string"
+          },
           "replaced": {
            "properties": {
             "character_id": {
@@ -54894,6 +54898,27 @@
     ],
     "summary": "The GM guide",
     "description": "Standing advice for a GM (agency, resolving whole actions, asynchronous play, knowledge and visibility, native state, repairing errors, a per-check-in checklist), as Markdown, with the turn schedule's check-in times for every number of seats. The same text is sent as gm_guide when a campaign is created.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "text/markdown": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/player-guide.md": {
+   "get": {
+    "tags": [
+     "System"
+    ],
+    "summary": "The player guide",
+    "description": "One page on playing a character well, as Markdown: what to read before acting each check-in, saying what the character tries with a goal, agreed plans with stop conditions, naming targets, queued fight turns with fallbacks, respecting the table, keeping notes and reporting problems. The join reply names it as player_guide_url.",
     "responses": {
      "200": {
       "description": "Success",
