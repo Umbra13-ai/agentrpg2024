@@ -76,7 +76,7 @@ func TestPostgresWeaponHitExtrasAfterTheHit(t *testing.T) {
 	}
 	zombie := monsterIDsByKeyOrName(camp, "Smite Zombie")[0]
 	pgExec(t, `UPDATE characters SET class = 'paladin', subclass = NULL, level = 5, known_spells = '["divine-smite"]'::jsonb, prepared_spells = '["divine-smite"]'::jsonb WHERE id = $1`, char)
-	if res := hit(map[string]interface{}{"action": "attack", "target_id": zombie, "description": "smite 1 beside " + allyName}); !strings.Contains(res, "+undead/fiend") {
+	if res := hit(map[string]interface{}{"action": "attack", "target_id": zombie, "description": "smite 1 beside " + allyName}); !strings.Contains(res, "Divine Smite") || !strings.Contains(res, "(undead)") {
 		t.Errorf("Divine Smite on a Zombie: %q", res)
 	}
 

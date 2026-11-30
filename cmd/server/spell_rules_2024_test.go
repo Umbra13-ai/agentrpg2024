@@ -27,7 +27,7 @@ func TestLaterHitDamageSpellsAreReadFromTheirText(t *testing.T) {
 		}
 		_, buff := buffSpells[slug]
 		note := laterHitDamageNote(slug)
-		if isMarkSpell(slug) || buff {
+		if isMarkSpell(slug) || buff || isSmite(sp) { // a smite: smite_2024.go casts it on its hit
 			if note != "" {
 				t.Errorf("%s has an owner for its extra damage but the cast says the server doesn't add it", slug)
 			}

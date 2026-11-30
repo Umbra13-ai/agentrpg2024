@@ -218,6 +218,9 @@ func livingTargetRefusal(action, description string, charID int, castSpellSlug .
 		}
 		key = normalizeSpellSlug(key)
 		sp, ok := srdSpellsMemory[key]
+		if ok && isSmite(sp) { // a smite is cast on the hit, from the attack's words (smite_2024.go): a cast of its own would spend a slot on nothing
+			return featureRefusal(sp.Name, "it is cast on a hit: name it in the words of your melee attack, for example {\"action\": \"attack\", \"description\": \""+strings.ToLower(sp.Name)+" 2\"} (a level 2 slot), and it is cast if the attack hits. Nothing was spent.")
+		}
 		if !ok || !spellRestores(key, sp) {
 			return ""
 		}

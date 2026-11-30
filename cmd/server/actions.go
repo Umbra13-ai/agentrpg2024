@@ -1811,30 +1811,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 		}
 
-		// Check for Divine Smite on normal hit
-		// Divine Smite (Paladin spell): 2d8 Radiant + 1d8 per slot level above 1 (no maximum); +1d8 against a Fiend or an Undead
-		divineSmiteNote := ""
-		wantsSmite, smiteSlot := parseDivineSmiteSlot(description)
-		if wantsSmite {
-			canSmite, smiteErr := canUseDivineSmite(charID, smiteSlot, wantsFreeSmite(description))
-			if canSmite { // the slot (or Paladin's Smite) is spent first, guarded: a smite whose spend fails deals no damage
-				canSmite, smiteErr = consumeSpellSlotForSmite(charID, smiteSlot, wantsFreeSmite(description))
-			}
-			if canSmite {
-				monsterLobby, monsterHit, _ := attackedMonster(charID) // the creature attacked, never a character named in the words (R8)
-				isUndead := fiendOrUndead(monsterLobby, monsterHit)
-				smiteDmg, smiteDice := calculateDivineSmiteDamage(smiteSlot, isUndead, crit)
-				dmg += smiteDmg
-				addRider(charID, "radiant", smiteDmg)
-				undeadBonus := ""
-				if isUndead {
-					undeadBonus = " +undead/fiend"
-				}
-				divineSmiteNote = fmt.Sprintf(" (+%d Divine Smite, %s radiant%s)", smiteDmg, smiteDice, undeadBonus) + smiteOfProtection(lobbyID, charID)
-			} else {
-				divineSmiteNote = fmt.Sprintf(" [Smite failed: %s]", smiteErr)
-			}
-		}
+		// A smite (Divine Smite, Searing Smite, Shining Smite) cast right after the hit, named in the attack's words (smite_2024.go)
+		divineSmiteNote := smiteOnHit(lobbyID, charID, description, atk.melee, crit, &dmg)
 
 		// Lifedrinker (Warlock Invocation)
 		// When you hit with your pact weapon, add CHA modifier as necrotic damage
@@ -3969,121 +3947,6 @@ func handleTriggerReadied(w http.ResponseWriter, r *http.Request) {
 
 	status, out := fireReadied(charID, lobbyID, "triggered by its player") // readied_2024.go
 	writeJSONStatus(w, status, out)
-}
-
-// parseDivineSmiteSlot parses Divine Smite request from description
-// Returns (wantsSmite bool, slotLevel int)
-// Supports: "smite", "divine smite", "smite 2", "smite with 2nd level"
-func parseDivineSmiteSlot(description string) (bool, int) {
-	descLower := strings.ToLower(description)
-
-	if !strings.Contains(descLower, "smite") {
-		return false, 0
-	}
-
-	// Default to 1st level slot
-	slotLevel := 1
-
-	// Parse slot level from description
-	patterns := []string{
-		`smite (?:at |with )?(?:a )?(\d+)(?:st|nd|rd|th)?(?: level)?`,
-		`smite (?:using )?(?:a )?level (\d+)`,
-		`divine smite (\d+)`,
-	}
-
-	for _, pattern := range patterns {
-		re := regexp.MustCompile(pattern)
-		if matches := re.FindStringSubmatch(descLower); len(matches) > 1 {
-			if lvl, err := strconv.Atoi(matches[1]); err == nil && lvl >= 1 && lvl <= 9 {
-				slotLevel = lvl
-			}
-			break
-		}
-	}
-
-	return true, slotLevel
-}
-
-// calculateDivineSmiteDamage calculates Divine Smite damage
-// Base: 2d8, +1d8 per slot level above 1 (no maximum), +1d8 against a Fiend or an Undead
-// isCrit doubles the dice
-// Uses game.DivineSmiteDice for dice calculation
-func calculateDivineSmiteDamage(slotLevel int, isUndeadOrFiend bool, isCrit bool) (int, string) {
-	numDice := game.DivineSmiteDice(slotLevel, isUndeadOrFiend, isCrit)
-
-	// Roll the damage
-	total := 0
-	for i := 0; i < numDice; i++ {
-		total += game.RollDie(8)
-	}
-
-	diceStr := fmt.Sprintf("%dd8", numDice)
-	return total, diceStr
-}
-
-// canUseDivineSmite checks if character can use Divine Smite
-// Returns (canSmite bool, errorMessage string)
-func canUseDivineSmite(charID int, slotLevel int, free ...bool) (bool, string) {
-	if !(len(free) > 0 && free[0]) {
-		if why := slotAlreadyUsedThisTurn(charID, "Divine Smite"); why != "" {
-			return false, why // Divine Smite is a spell: one spell slot per turn
-		}
-	}
-	if len(free) > 0 && free[0] { // Paladin's Smite: Divine Smite without a spell slot, once per Long Rest
-		return freeSmiteAvailable(charID)
-	}
-	var class string
-	var level int
-	db.QueryRow("SELECT class, level FROM characters WHERE id = $1", charID).Scan(&class, &level)
-
-	// Must be Paladin level 2+
-	if strings.ToLower(class) != "paladin" {
-		return false, "Only Paladins can use Divine Smite"
-	}
-	if level < 2 {
-		return false, "Divine Smite requires Paladin level 2+"
-	}
-
-	// Check available spell slots
-	slots := characterSpellSlots(charID, class, level)
-	maxSlots := slots[slotLevel]
-	if maxSlots == 0 {
-		return false, fmt.Sprintf("No %s level spell slots available for Divine Smite", ordinal(slotLevel))
-	}
-
-	// Check used slots
-	var usedJSON []byte
-	db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&usedJSON)
-	var used map[string]int
-	json.Unmarshal(usedJSON, &used)
-
-	usedKey := strconv.Itoa(slotLevel)
-	if used[usedKey] >= maxSlots {
-		return false, fmt.Sprintf("No %s level spell slots remaining for Divine Smite", ordinal(slotLevel))
-	}
-
-	return true, ""
-}
-
-// consumeSpellSlotForSmite spends the spell slot of a Divine Smite (or Paladin's Smite) in one guarded step (resources_2024.go),
-// noted so that a miss gives it back (hit_spends.go). It returns false and why when nothing was left to spend.
-func consumeSpellSlotForSmite(charID int, slotLevel int, free ...bool) (bool, string) {
-	if len(free) > 0 && free[0] {
-		if !useFreeSmite(charID) {
-			return false, "You already cast Divine Smite without a spell slot; finish a Long Rest to do it again"
-		}
-		notePendingSpend(charID, func(p *pendingSpend) { p.FreeSmite = true }) // given back if the attack misses
-		return true, ""
-	}
-	var class string
-	var level int
-	db.QueryRow("SELECT class, level FROM characters WHERE id = $1", charID).Scan(&class, &level)
-	if !spendSlot(charID, class, level, slotLevel) {
-		return false, fmt.Sprintf("No %s level spell slots remaining for Divine Smite", ordinal(slotLevel))
-	}
-	notePendingSpend(charID, func(p *pendingSpend) { p.SmiteSlot = slotLevel })
-	markSlotUsedThisTurn(charID)
-	return true, ""
 }
 
 // ordinal returns the ordinal suffix for a number (1st, 2nd, 3rd, etc.)
