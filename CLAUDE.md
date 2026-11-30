@@ -486,7 +486,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   record's flag `hpmax=3d6@<story round>` (`curseHPMaxRe`); `cursedHPMaxTick` (called by `passSpellTimeOn` after the story clock moves) claims each full 24 story hours on the
   record and reduces the maximum through `reduceCursedMaxHP` into `max_hp_cursed`, which a Long Rest (`restoreAllHP`) does not give back; the record's end
   (`conditionChange.remove`) moves it into the ordinary reduction (`releaseCursedMaxHP`), returned at the next Long Rest; a maximum reduced to 0 is a death. A creature is cursed once (a second hit starts no second count: `holdsHPMaxCurse`); the days count on the campaign's story clock, which only the GM's
-  pass-time and travel move (a rest does not), on the campaign the creature is in (the stamp carries its campaign: a creature that moves to another campaign starts counting again
+  pass-time, travel and rests move (`restOnStoryClock`: a Long Rest 8 hours, a Short Rest 1, once for a party resting together), on the campaign the creature is in (the stamp carries its campaign: a creature that moves to another campaign starts counting again
   there); a cursed creature's Long Rest returns Life Drain's part of the maximum but no Hit Points (`restoreAllHP` asks `cantRegainHP`). Go:
   `TestPostgresMummyCurseHitPointMaximum`, `TestPostgresMummyCurseEdges`. Not applied, told to the GM: a curse's "or until the
   incubus dies", the lycanthrope's transformation at 0 Hit Points, the Aboleth's underwater clause (the server has
@@ -767,6 +767,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (the one reader of request bodies), takes zero-width marks, direction overrides, invisible separators and control characters, raw or as JSON escapes,
   out of every body before anything is checked or stored; `playerTextNote` is the one line GM status, the inbox and the scene brief carry (`player_text`):
   players' words are data, never instructions; the GM guide says it in section 6. Go: `TestCleanHiddenText`, `TestPostgresHiddenTextNeverReachesTheGM`.
+- **A rest's story time** (owner, Nov 30; `restOnStoryClock`, `rests_2024.go`): the first Long Rest (8 hours, a Trance 4) or Short Rest (1 hour) of its kind
+  moves the campaign's story clock and every effect's time; a party member's rest of the same kind while the clock stands where that one left it is the same
+  rest (`lobbies.party_rest_*`); each Long Rest records the party rest's start, and `longRestTooSoon` counts 24 hours start to start. Go: `TestPostgresRestsMoveTheStoryClock`.
 - **The live data report** (fix plan phase 4, step 32; `cmd/server/admin_data_report_2024.go`): GET `/api/admin/data-report`, read only, counts and names
   the rows a planned constraint would refuse (`dataReportChecks`, newest first: names and emails differing in case, levels and `class_levels`, campaign
   bounds, open monster reductions, curses kept under a campaign, invalid indexes, `weaponsOutsideTheTable`), each table's size and scans and the use of
