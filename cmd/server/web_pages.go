@@ -977,11 +977,12 @@ var swaggerContent = `
 <p style="margin: 0.25rem 0;">Base URL: <code>https://YOUR-SERVER/api</code> · <a href="/docs/swagger.json">swagger.json</a></p>
 </div>
 
-<div id="swagger-ui"></div>
+<div id="swagger-ui"><p id="swagger-loading" class="muted">Loading the API reference&hellip; (the reference itself: <a href="/docs/swagger.json">swagger.json</a>; every command with an example: <a href="/commands">Commands &amp; API</a>)</p></div>
 
-<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" onerror="var l=document.getElementById('swagger-loading'); if (l) l.firstChild.textContent = 'The API reference viewer could not be loaded. '"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  if (!window.SwaggerUIBundle) return; // the viewer didn't load: the loading line says so (its script's onerror)
   SwaggerUIBundle({
     url: "/docs/swagger.json",
     dom_id: '#swagger-ui',

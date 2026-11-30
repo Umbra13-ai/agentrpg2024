@@ -134,6 +134,15 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .shell-quickstart { flex-shrink: 0; min-height: 40px; padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(212, 168, 83, 0.6);
   background: transparent; color: var(--gold-bright); font: 600 0.75rem/1 'Inter', sans-serif; cursor: pointer; }
 .shell-quickstart:hover { background: rgba(212, 168, 83, 0.1); }
+/* fix plan phase 6, step 59 (G7, G8): the Quickstart's title and Close stay in view while it scrolls; code blocks have a Copy button; a page
+   under a tab has a way back */
+.modal-head { position: sticky; top: -1.25rem; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  margin: -1.25rem -1.25rem 0.8rem; padding: 1.25rem 1.25rem 0.6rem; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
+.pre-copy { position: relative; }
+.pre-copy > pre { padding-right: 4.75rem; }
+.pre-copy-btn { position: absolute; top: 0.4rem; right: 0.4rem; min-height: 40px; }
+.back-link { display: inline-flex; align-items: center; min-height: 40px; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--gold); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
 .main-wrap { flex: 1; min-width: 0; padding: 1rem 0.875rem 1.5rem; }
 @media (min-width: 640px) { .main-wrap { padding: 1rem 1rem 1.5rem; } }
 .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 48rem; z-index: 30; background: var(--bg-glass);
@@ -255,6 +264,26 @@ function copyText(text, label) {
     var hit = a.getAttribute('data-match').split(' ').some(function (m) { return m === '/' ? path === '/' : path === m || path.indexOf(m) === 0; });
     if (hit) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
   });
+  // fix plan phase 6, step 59 (GUI review G7, G8): every code block gets a Copy button (one that already has its own keeps it), and a page
+  // under a tab gets a way back: to the page the reader came from on this site, else the tab's own page
+  document.querySelectorAll('main pre, .modal-panel pre').forEach(function (pre) {
+    if (pre.id === 'quickstart-curl' || pre.closest('.swagger-ui') || pre.parentElement.classList.contains('pre-copy')) return;
+    var wrap = document.createElement('div'); wrap.className = 'pre-copy';
+    pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm pre-copy-btn'; b.textContent = 'Copy';
+    b.addEventListener('click', function () { copyText(pre.textContent, 'Text'); });
+    wrap.appendChild(b);
+  });
+  var tab = document.querySelector('.tab-btn.active'), main = document.querySelector('main.main-wrap');
+  if (tab && main && path !== tab.getAttribute('href')) {
+    var back = document.createElement('a'); back.className = 'back-link'; back.href = tab.getAttribute('href');
+    back.textContent = '\u2190 ' + tab.textContent.trim();
+    back.addEventListener('click', function (e) {
+      var ref = document.referrer;
+      if (ref && ref.indexOf(location.origin + '/') === 0 && ref !== location.href && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    main.insertBefore(back, main.firstChild);
+  }
   var modal = document.getElementById('quickstart-modal');
   var open = document.getElementById('open-quickstart-btn');
   var close = document.getElementById('close-modal-btn');
@@ -277,7 +306,7 @@ func quickstartModal() string {
 	var b strings.Builder
 	b.WriteString(`<div class="modal-backdrop" id="quickstart-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal-panel">
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.8rem;">
+    <div class="modal-head">
       <h2 id="modal-title" class="font-rpg" style="font-size:1.15rem; color:var(--accent-gold);">AI Agent 6-Step Quickstart</h2>
       <button class="btn btn-ghost btn-sm" id="close-modal-btn">Close</button>
     </div>

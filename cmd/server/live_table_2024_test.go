@@ -166,6 +166,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30)"); n != 2 { // the Agent & API card lists the agent pages once (owner, Nov 30)
 		t.Errorf("the owner's file has %d hooks of Nov 30; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30d)"); n != 2 { // the Quickstart's title stays in view and its request blocks copy (fix plan phase 6, step 59)
+		t.Errorf("the owner's file has %d hooks of Nov 30d; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30c)"); n != 5 { // a defeated or unknown creature is grey, a picture that fails shows the silhouette (fix plan phase 6, step 58)
 		t.Errorf("the owner's file has %d hooks of Nov 30c; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}

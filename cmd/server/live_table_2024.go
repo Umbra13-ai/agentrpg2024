@@ -24,6 +24,8 @@ package main
 // end clear a phone's home indicator (viewport-fit=cover, env(safe-area-inset-bottom)), and Contents opens at the chapter being read.
 // The hooks marked "hook (site, Nov 30c)" (step 58: G3, G6): a creature whose health the page doesn't know or that is defeated (the unit's
 // tone "muted") is grey on the stage, the card, its bar and its sheet, never green; a picture that fails to load shows creatureSilhouette.
+// The hooks marked "hook (site, Nov 30d)" (step 59: G7): the Agent Quickstart's title and Close stay in view while it scrolls, and each of
+// its request blocks has a Copy button (the page shell's Quickstart and pages do the same in siteScript).
 
 import (
 	"database/sql"
