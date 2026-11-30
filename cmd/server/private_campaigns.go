@@ -72,9 +72,24 @@ func mayWatchPrivate(r *http.Request, campaignID int, hash string) bool {
 	if c, err := r.Cookie(watchCookieName(campaignID)); err == nil && hmac.Equal([]byte(c.Value), []byte(watchToken(campaignID, hash))) {
 		return true
 	}
-	if pw := r.Header.Get("X-Watch-Password"); pw != "" && checkPassword(pw, hash) {
+	if pw := r.Header.Get("X-Watch-Password"); pw != "" && checkWatchPassword(r, pw, hash) {
 		return true
 	}
+	return false
+}
+
+// checkWatchPassword is the one check of a private campaign's watch password (fix plan phase 5, step 52, code review R52): on the sign-in failure
+// owner (auth_tokens.go), so an address that guessed too often is refused before a bcrypt is spent, and every wrong guess is counted (the page's
+// form and the X-Watch-Password header alike; the form slept half a second and the header nothing).
+func checkWatchPassword(r *http.Request, password, hash string) bool {
+	ip := clientIP(r)
+	if hash == "" || authThrottled(ip) {
+		return false
+	}
+	if checkPassword(password, hash) {
+		return true
+	}
+	recordAuthFailure(ip, 0, "watch_password")
 	return false
 }
 
@@ -166,8 +181,7 @@ func handleCampaignUnlock(w http.ResponseWriter, r *http.Request, campaignID int
 		back = next // a character page of the campaign
 	}
 	hash := watchHash(campaignID)
-	if hash == "" || !checkPassword(strings.TrimSpace(r.FormValue("password")), hash) {
-		time.Sleep(500 * time.Millisecond) // slow down guessing
+	if !checkWatchPassword(r, strings.TrimSpace(r.FormValue("password")), hash) {
 		http.Redirect(w, r, back+"?wrong=1", http.StatusSeeOther)
 		return
 	}

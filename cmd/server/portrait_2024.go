@@ -64,7 +64,7 @@ func checkImage(imageBytes []byte, rule imageRule) (mime, shapeNote string, ref 
 		return refuse(http.StatusUnsupportedMediaType, map[string]interface{}{
 			"error": "unsupported_image_type", "allowed": []string{"image/png", "image/jpeg", "image/webp"}, "message": "This is not a PNG, JPEG or WebP image. Send one of those."})
 	}
-	// the size in pixels: PNG and JPEG from their header, WebP from its own (webpSize: there is no WebP decoder here, so its pixels aren't read)
+	// the size in pixels: PNG and JPEG from their header, WebP from its own (webpSize); every type's pixels are read below (decodePicture)
 	var w, h int
 	if mime == "image/webp" {
 		var ok bool
@@ -90,10 +90,10 @@ func checkImage(imageBytes []byte, rule imageRule) (mime, shapeNote string, ref 
 			"error": "not_square", "got": fmt.Sprintf("%dx%d", w, h),
 			"message": fmt.Sprintf("The image is %d by %d pixels: it must be square (the same width and height); %s. Crop it and send it again. Nothing was changed.", w, h, rule.Best)})
 	}
-	if mime != "image/webp" {
-		if _, derr := decodePicture(imageBytes); derr != nil { // the pixels too, not only the header (Nov 14 review: a truncated PNG was saved)
-			return refuse(http.StatusBadRequest, map[string]interface{}{"error": "corrupt_image", "message": "The image could not be read: the file looks damaged or cut short. Save it again and resend it. Nothing was changed."})
-		}
+	// the pixels too, not only the header, for every type (Nov 14 review: a truncated PNG was saved; fix plan phase 5, step 52, R53: a damaged
+	// WebP was, as its pixels weren't read)
+	if _, derr := decodePicture(imageBytes); derr != nil {
+		return refuse(http.StatusBadRequest, map[string]interface{}{"error": "corrupt_image", "message": "The image could not be read: the file looks damaged or cut short. Save it again and resend it. Nothing was changed."})
 	}
 	if rule.Shape != nil {
 		shapeNote = rule.Shape(w, h)

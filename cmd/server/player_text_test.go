@@ -141,3 +141,13 @@ func TestPlayerTextRuleNeedsAreExact(t *testing.T) {
 		t.Errorf("the corpus exercises too few rules: %d lines changed", changed)
 	}
 }
+
+// TestGMSetSaveDCIsHidden (fix plan phase 5, step 52, code review R57): the DC of a saving throw the GM calls for is hidden from players, as a
+// check's is.
+func TestGMSetSaveDCIsHidden(t *testing.T) {
+	for _, in := range []string{"Aldric: Dexterity saving throw (DC 15)", "Aldric: Perception check (DC 12)"} {
+		if out := playerText(in); strings.Contains(out, "DC") {
+			t.Errorf("playerText(%q) = %q (a GM-set DC shown)", in, out)
+		}
+	}
+}

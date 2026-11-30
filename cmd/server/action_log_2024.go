@@ -391,3 +391,9 @@ func writeActionShowing(q execer, lobbyID, charID int, actionType, description, 
 	}
 	return err
 }
+
+// setActionTime moves one log record to a new time, by its id (the GM's update-action-time repair; the record chosen through readActions).
+func setActionTime(ex execer, id int, ts time.Time) error {
+	_, err := ex.Exec(`UPDATE actions SET created_at = $1 WHERE id = $2`, ts.UTC().Format("2006-01-02 15:04:05.999999"), id)
+	return err
+}

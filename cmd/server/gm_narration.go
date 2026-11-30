@@ -1318,7 +1318,7 @@ func handleGMUpdateActionTime(w http.ResponseWriter, r *http.Request) {
 		CharacterID int    `json:"character_id"`
 		Timestamp   string `json:"timestamp"` // the new time of the character's latest action (ISO 8601, read as UTC)
 	}
-	_, ok := gmReadAs(w, r, gmAgentID, &req, campaignFromTarget(&req.CharacterID), campaignBeforeStart())
+	campaignID, ok := gmReadAs(w, r, gmAgentID, &req, campaignFromTarget(&req.CharacterID), campaignBeforeStart())
 	if !ok {
 		return
 	}
@@ -1332,22 +1332,24 @@ func handleGMUpdateActionTime(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required", "message": "Send character_id. Nothing was changed."})
 		return
 	}
-	var err error
-
-	// Update the most recent action's timestamp
-	_, err = db.Exec(`
-		UPDATE actions SET created_at = $1
-		WHERE character_id = $2
-		AND id = (SELECT id FROM actions WHERE character_id = $2 ORDER BY created_at DESC LIMIT 1)
-	`, ts.UTC().Format("2006-01-02 15:04:05.999999"), req.CharacterID)
-	if err != nil {
+	// the character's newest play record in this campaign, through the log's one reader (never a poll or bookkeeping row, never another
+	// campaign's: fix plan phase 5, step 52, code review R47), moved by id; none is 404
+	recs, err := readActions(actionFilter{lobby: campaignID, character: req.CharacterID, skipTypes: notPlayTypes, newestFirst: true, limit: 1})
+	if answerDBFailure(w, err, "the character's actions") {
+		return
+	}
+	if len(recs) == 0 {
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "no_play_record", "message": "The character has no play record in this campaign to move. Nothing was changed."})
+		return
+	}
+	if err := setActionTime(db, recs[0].ID, ts); err != nil {
 		writeDBWriteError(w, err, "the action's time")
 		return
 	}
-
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"message": "Action timestamp updated",
+		"success":   true,
+		"action_id": recs[0].ID,
+		"message":   "Action timestamp updated",
 	})
 }
 
@@ -1832,12 +1834,8 @@ func handleGMNudge(w http.ResponseWriter, r *http.Request) {
 	// Get the last few actions for context
 	recs, _ := readActions(actionFilter{lobby: campaignID, newestFirst: true, limit: 3}) // action_log_2024.go
 	recentActions := []string{}
-	for _, a := range recs {
-		if a.Result != "" {
-			recentActions = append(recentActions, fmt.Sprintf("- %s: %s → %s", a.Actor, a.Description, playerText(a.Result)))
-		} else {
-			recentActions = append(recentActions, fmt.Sprintf("- %s: %s", a.Actor, a.Description))
-		}
+	for _, a := range recs { // the player's own wording of a record (eventLine: playerText over the description and the result, so no hidden DC)
+		recentActions = append(recentActions, "- "+a.eventLine())
 	}
 
 	// Build the nudge email
@@ -1893,10 +1891,8 @@ May your dice roll true!
 		"message":  customMsg,
 		"delivery": delivery,
 	}
-	if err == nil {
-		response["email_sent"] = playerEmail
-	} else {
-		response["email_sent"] = false
+	response["email_sent"] = err == nil && delivery == "email" // a boolean: the player's address is never told to the GM (R46)
+	if err != nil {
 		response["email_error"] = "email_failed"
 	}
 	json.NewEncoder(w).Encode(response)
@@ -1905,7 +1901,10 @@ May your dice roll true!
 // nudgeDeliveryStatus keeps email optional without making a player reminder
 // disappear. The returned result is persisted in the campaign action feed.
 func nudgeDeliveryStatus(emailErr error) (actionResult, delivery string) {
-	if emailErr != nil {
+	switch {
+	case emailErr == errMailNotConfigured: // no mail service: the in-game reminder is the delivery, never "Email sent" (R46)
+		return "In-game reminder recorded (this server sends no email)", "in_game_log"
+	case emailErr != nil:
 		return "Email delivery failed; in-game reminder recorded", "in_game_log"
 	}
 	return "Email sent", "email"
@@ -1916,7 +1915,7 @@ func nudgeDeliveryStatus(emailErr error) (actionResult, delivery string) {
 func sendNudgeEmail(toEmail, charName, campaignName, body string) error {
 	err := sendMail(toEmail, fmt.Sprintf("⚔️ %s, it's your turn in %s!", charName, campaignName), body)
 	if err == errMailNotConfigured {
-		return nil
+		return err // nudgeDeliveryStatus says the reminder is in the game's log
 	}
 	if err == nil {
 		log.Printf("Nudge email sent to %s for character %s", toEmail, charName)

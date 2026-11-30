@@ -77,7 +77,7 @@ var playerTextRules = []struct {
 	// an ability check the GM calls for (gm_checks.go): its DC is the GM's; the player sees the total and the outcome (I-CALLA-14)
 	//	"Perception check: d20(10)+4 = 14 vs DC 20 → FAILURE" -> "Perception check: d20(10)+4 = 14 → FAILURE"
 	{regexp.MustCompile(`( check(?: \([^)]*\))?: [^\n]*?= -?\d+) vs DC \d+ (→|->) `), "$1 $2 ", []string{" vs DC "}},
-	{regexp.MustCompile(` check \(DC \d+\)`), " check", []string{" check (DC "}},
+	{regexp.MustCompile(`( check| saving throw) \(DC \d+\)`), "$1", []string{" check (DC ", " saving throw (DC "}}, // a check or save the GM calls for (gm_checks.go): its DC is the GM's (R57)
 	{regexp.MustCompile(`: {2,}`), ": ", []string{":  "}},
 }
 
