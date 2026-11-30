@@ -4002,6 +4002,10 @@
               },
               "message": {
                "type": "string"
+              },
+              "next": {
+               "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
+               "type": "string"
               }
              },
              "type": "object"
@@ -4577,6 +4581,10 @@
                  "type": "string"
                 },
                 "message": {
+                 "type": "string"
+                },
+                "next": {
+                 "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
                  "type": "string"
                 }
                },
@@ -28667,6 +28675,10 @@
                 },
                 "message": {
                  "type": "string"
+                },
+                "next": {
+                 "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
+                 "type": "string"
                 }
                },
                "type": "object"
@@ -29147,6 +29159,10 @@
                  "type": "string"
                 },
                 "message": {
+                 "type": "string"
+                },
+                "next": {
+                 "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
                  "type": "string"
                 }
                },
@@ -30653,6 +30669,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "ability_scores_restored": {
+           "type": "string"
+          },
           "class_resources_restored": {
            "additionalProperties": {
             "type": "integer"
@@ -39019,6 +39038,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "action_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -39205,7 +39227,10 @@
           "email_error": {
            "type": "string"
           },
-          "email_sent": {},
+          "email_sent": {
+           "description": "a boolean: the player's address is never told to the GM (R46)",
+           "type": "boolean"
+          },
           "message": {
            "type": "string"
           },
@@ -47120,6 +47145,7 @@
                "type": "integer"
               },
               "movement_speed_ft": {
+               "description": "the one Speed (armor_rules.go)",
                "type": "integer"
               },
               "reaction": {
@@ -47368,6 +47394,10 @@
                "type": "string"
               },
               "message": {
+               "type": "string"
+              },
+              "next": {
+               "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
                "type": "string"
               }
              },
@@ -48935,6 +48965,10 @@
               },
               "message": {
                "type": "string"
+              },
+              "next": {
+               "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
+               "type": "string"
               }
              },
              "type": "object"
@@ -49315,6 +49349,10 @@
                  "type": "string"
                 },
                 "message": {
+                 "type": "string"
+                },
+                "next": {
+                 "description": "the GM's request that moves this turn on: \"resolve\" or \"next\" (R61)",
                  "type": "string"
                 }
                },
