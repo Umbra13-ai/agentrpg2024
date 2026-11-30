@@ -72,8 +72,10 @@ func TestPostgresRequestCosts(t *testing.T) {
 
 // Nov 29, step 7 (before it): my-turn 130 (147), a character's GET 64 (68), an attack 322 (342; 327 before step 8), a narrate 11.
 // Write requests reading each thing once (D13): an attack 170, my-turn 128, a character's GET 66.
+// Nov 30, the consensus (step 2): my-turn reads the table's pause, the turn snapshot, the character's state, the stand-in exceptions and the
+// last direct turn (5 reads; the coin is read with the state): 146.
 const (
-	costMyTurn  = 140
+	costMyTurn  = 148
 	costSheet   = 70
 	costAttack  = 185
 	costNarrate = 20

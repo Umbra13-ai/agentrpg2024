@@ -22,10 +22,12 @@ func characterState(charID int) map[string]interface{} {
 	var hp, temp, maxHP, level, exhaustion int
 	var conds, slots, pact, uses, inv []byte
 	var conc, mainHand, offHand, armor sql.NullString
+	var p purse // read in the same statement as the rest (one query: TestPostgresRequestCosts)
 	if db.QueryRow(`SELECT COALESCE(hp, 0), COALESCE(temp_hp, 0), COALESCE(max_hp, 0), COALESCE(level, 1), COALESCE(exhaustion_level, 0),
 		COALESCE(conditions, '[]'), COALESCE(spell_slots_used, '{}'), COALESCE(pact_slots_used, '{}'), COALESCE(class_resources_used, '{}'),
-		COALESCE(inventory, '[]'), concentrating_on, equipped_main_hand, equipped_off_hand, equipped_armor FROM characters WHERE id = $1`, charID).
-		Scan(&hp, &temp, &maxHP, &level, &exhaustion, &conds, &slots, &pact, &uses, &inv, &conc, &mainHand, &offHand, &armor) != nil {
+		COALESCE(inventory, '[]'), concentrating_on, equipped_main_hand, equipped_off_hand, equipped_armor,
+		COALESCE(copper,0), COALESCE(silver,0), COALESCE(electrum,0), COALESCE(gold,0), COALESCE(platinum,0) FROM characters WHERE id = $1`, charID).
+		Scan(&hp, &temp, &maxHP, &level, &exhaustion, &conds, &slots, &pact, &uses, &inv, &conc, &mainHand, &offHand, &armor, &p.CP, &p.SP, &p.EP, &p.GP, &p.PP) != nil {
 		return nil
 	}
 	items := map[string]interface{}{}
@@ -46,9 +48,7 @@ func characterState(charID int) map[string]interface{} {
 		json.Unmarshal(raw, &v)
 		st[k] = v
 	}
-	if p, err := readPurseIn(db, charID); err == nil {
-		st["coin_cp"] = float64(p.total())
-	}
+	st["coin_cp"] = float64(p.total())
 	return normalizeState(st)
 }
 
