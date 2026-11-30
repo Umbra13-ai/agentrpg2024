@@ -1139,7 +1139,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **The database's checks on a character and a campaign** (fix plan phase 4, step 33, D9; schema steps at the end of `schemaSteps`): `characters_level_range`
   (1 to 20), `lobbies_seats` (1 to 6, with the schedule off too: `adminCapacityProblem` asks `seatCapacityProblem`), `lobbies_level_range` (1 to 20, low to
   high) and `lobbies_status` (recruiting, active, completed, archived, deleted: the soft delete's), added NOT VALID after a one-time repair (old 8-seat
-  campaigns cut to 6: owner, Nov 29) and validated once the data report finds none; `class_levels` is the trigger's. Go: `TestPostgresAdminDataReport`,
+  campaigns cut to 6: owner, Nov 29) and validated (Nov 30, once the data report found none on staging and live); `class_levels` is the trigger's. Go: `TestPostgresAdminDataReport`,
   `TestPostgresAdminEditorUsesTheOwners`, `TestPostgresClassLevelsAreWrittenWithTheClass`.
 - **A row lock an owner takes** is `FOR NO KEY UPDATE` (fix plan phase 4, step 39): it keeps the row's changes in order without blocking the inserts
   whose foreign keys point at it (`FOR UPDATE` did, so a log line or a condition record waited behind every character change).
