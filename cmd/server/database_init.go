@@ -194,7 +194,6 @@ var schemaSteps = []schemaStep{
 	{"spells_2024.go", `ALTER TABLE spells ADD COLUMN IF NOT EXISTS description_blocks JSONB`},
 	{"spells_2024.go", `ALTER TABLE spells ADD COLUMN IF NOT EXISTS statblock JSONB`},
 	{"spells_2024.go", `ALTER TABLE spells ADD COLUMN IF NOT EXISTS damage_parts JSONB`},
-	{"spells_2024.go", `CREATE INDEX IF NOT EXISTS idx_spells_ruleset ON spells(ruleset)`},
 	{"monsters_2024.go", `ALTER TABLE monsters ADD COLUMN IF NOT EXISTS ruleset TEXT DEFAULT '2024'`},
 	{"monsters_2024.go", `ALTER TABLE monsters ADD COLUMN IF NOT EXISTS alignment TEXT DEFAULT ''`},
 	{"monsters_2024.go", `ALTER TABLE monsters ADD COLUMN IF NOT EXISTS speed_text TEXT DEFAULT ''`},
@@ -497,6 +496,14 @@ var schemaSteps = []schemaStep{
 		DROP COLUMN IF EXISTS current_initiative, DROP COLUMN IF EXISTS last_long_rest, DROP COLUMN IF EXISTS wild_shape_equipment,
 		DROP COLUMN IF EXISTS eldritch_master_used`},
 	{"database_init.go", `DROP TABLE IF EXISTS password_reset_tokens`},
+	// fix plan phase 4, step 44 (D21): indexes another one serves or none would use, dropped (each a statement of its own, concurrently):
+	// round_submissions_round is the leading columns of UNIQUE (round_id, character_id, step); idx_class_spells_class of UNIQUE (class_slug,
+	// spell_slug); gm_open_items_open of gm_open_items_open_once (same predicate, lobby_id first); idx_spells_ruleset is on a column of
+	// one value in a table of a few hundred rows, which a scan reads faster
+	{"round_submissions_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS round_submissions_round`},
+	{"database_init.go", `DROP INDEX CONCURRENTLY IF EXISTS idx_class_spells_class`},
+	{"gm_open_items_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS gm_open_items_open`},
+	{"spells_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS idx_spells_ruleset`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
@@ -521,8 +528,7 @@ const gmOpenItemsSchema = `
 		snooze_round INTEGER NOT NULL DEFAULT 0,
 		resolved_at TIMESTAMP,
 		resolved_by TEXT NOT NULL DEFAULT ''
-	);
-	CREATE INDEX IF NOT EXISTS gm_open_items_open ON gm_open_items (lobby_id) WHERE resolved_at IS NULL;`
+	);`
 
 // gmAsksSchema: what the GM is waiting on a player for, one open ask per character (gm_asks_2024.go).
 const gmAsksSchema = `
@@ -736,7 +742,6 @@ const baseSchema = `
 		created_at TIMESTAMP DEFAULT NOW(),
 		UNIQUE(class_slug, spell_slug)
 	);
-	CREATE INDEX IF NOT EXISTS idx_class_spells_class ON class_spells(class_slug);
 	CREATE INDEX IF NOT EXISTS idx_class_spells_spell ON class_spells(spell_slug);
 	
 	CREATE TABLE IF NOT EXISTS classes (
@@ -1421,8 +1426,7 @@ const roundSubmissionsSchema = `
 		status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'applied', 'refused', 'ruled', 'withdrawn')),
 		result TEXT NOT NULL DEFAULT '',
 		resolved_at TIMESTAMP,
-		UNIQUE (round_id, character_id, step));
-	CREATE INDEX IF NOT EXISTS round_submissions_round ON round_submissions (round_id, character_id);`
+		UNIQUE (round_id, character_id, step));`
 
 // ==== end of the campaign turn schedule block ====
 
