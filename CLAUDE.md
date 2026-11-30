@@ -347,7 +347,7 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   by `sellBlocked`). **By its look** (stage 2): `findItem` matches `appearsAs`, a description `lookInText`; equipping or wearing it stores the item's own name; attuning, working it and
   casting from it (`itemCastOptions`) wait until it is known; a potion is drunk. **Identifying** (`item_identify_2024.go`): `identifyItem` is the one writer that makes it
   known, `identifiedLine` the one wording; routes: Identify (`itemLearningSpells`, `identifyBySpell`), a Short Rest's `study_item`, a taste (`tastePotion`), the GM's
-  `POST /api/gm/identify-item`. Not done: the attack line of a held unidentified magic weapon shows its bonus. Go: `TestPostgresUnidentifiedItemEverywhereAPlayerReads`,
+  `POST /api/gm/identify-item`. A held unidentified weapon's +N is counted by the roll and left out of every player view of its bonus (`weaponMods.PlusUnknown`, `asPlayerKnows`: the sheet's attack lines, the quick sheet, the off-hand note). Go: `TestPostgresUnidentifiedItemEverywhereAPlayerReads`,
   `TestPostgresUnidentifiedItemByItsLookInEveryCommand`, `TestPostgresIdentifyingAnItemOnEveryRoute`.
 - **A condition's second stage** (SRD 5.2.1 Sleep; a monster's "Second Failure:"): `conditionSave.Then` / `ThenRounds` /
   `ThenEndsOnDamage` / `ThenMagicalSleep` / `ThenRepeats` on the record's repeated save; `condition_turns.go` turns the record into the
