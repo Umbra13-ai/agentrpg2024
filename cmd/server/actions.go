@@ -2897,8 +2897,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			twfNote = fmt.Sprintf(" (TWF - ability modifier %d)", mods.Ability)
 		}
 		attackHeldItem.Store(charID, heldItemFor(charID, weaponKey, true))
-		if mods.Plus > 0 {
-			twfNote += fmt.Sprintf(" (+%d magic weapon)", mods.Plus)
+		if known := mods.asPlayerKnows(); known.Plus > 0 {
+			twfNote += fmt.Sprintf(" (+%d magic weapon)", known.Plus)
 		}
 		// the roll: the one attack function (attack_2024.go), as for the main attack
 		atk := characterWeaponAttack(charID, attackMod, weapon, true, weaponKey, description)

@@ -86,6 +86,16 @@ func TestPostgresUnidentifiedItemEverywhereAPlayerReads(t *testing.T) {
 	if inv := fmt.Sprint(gmSheet["inventory"]); !strings.Contains(inv, "Longsword +1") || !strings.Contains(inv, "a plain silver ring") {
 		t.Errorf("the GM reads the items as they are, with their look: %s", inv)
 	}
+	// the attack lines (the sheet's stat block, the quick sheet's actions) leave out the unknown +1; the attack itself counts it
+	for where, v := range map[string]interface{}{"the stat block's attacks": characterStatBlock(hero)["attacks"], "the quick sheet's actions": cardActions(hero)} {
+		if b, _ := json.Marshal(v); strings.Contains(string(b), "magic weapon") || !strings.Contains(string(b), "Strength +1") {
+			t.Errorf("%s show the unidentified Longsword's +1: %s", where, b)
+		}
+	}
+	_, w, _ := findWeapon("Longsword")
+	if m := weaponAttackMods(weaponUse{charID: hero, level: 1, str: 16, dex: 10, profs: "martial", key: "longsword", weapon: w, hasWeapon: true}); m.Plus != 1 || !m.PlusUnknown || m.asPlayerKnows().Attack != m.Attack-1 {
+		t.Errorf("the roll counts the unknown +1, the player's view leaves it out: %+v", m)
+	}
 	give(map[string]interface{}{"item_name": "Ring of Protection"}) // a known one doesn't stack with the unknown one
 	known := 0
 	for _, it := range inventoryOf(hero) {

@@ -156,7 +156,7 @@ func weaponAttackEntry(in combatInput, key string, w SRDWeapon, qty int) sbEntry
 
 	// the attack bonus and damage modifier are the attack's own (weapon_attack_2024.go: feedback log 38, Archery was left out here)
 	mods := weaponAttackMods(weaponUse{charID: in.CharID, class: in.Class, level: in.Level, str: in.Str, dex: in.Dex, profs: in.WeaponProfs,
-		key: key, weapon: w, hasWeapon: true, offHand: !sameWeapon(in.MainHand, key) && sameWeapon(in.OffHand, key)})
+		key: key, weapon: w, hasWeapon: true, offHand: !sameWeapon(in.MainHand, key) && sameWeapon(in.OffHand, key)}).asPlayerKnows() // the sheet is a player's view
 	mod := mods.Damage
 
 	kind := "Melee Weapon Attack"

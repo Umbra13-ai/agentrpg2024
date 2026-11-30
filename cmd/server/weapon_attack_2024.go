@@ -39,6 +39,7 @@ type weaponMods struct {
 	PactBlade    bool     // the Pact of the Blade weapon
 	Proficient   bool     //
 	Plus         int      // a magic weapon's +N
+	PlusUnknown  bool     // the +N is an unidentified item's: the roll counts it, its player isn't told (item_identity_2024.go)
 	Archery      bool     // Archery's +2 is in Attack
 	Parts        []string // the attack bonus, part by part ("Dexterity +5", "proficiency +4", "Archery +2")
 }
@@ -86,6 +87,7 @@ func weaponAttackMods(u weaponUse) weaponMods {
 			m.Attack += m.Plus
 			m.Damage += m.Plus
 			m.Parts = append(m.Parts, fmt.Sprintf("magic weapon %s", signedBonus(m.Plus)))
+			m.PlusUnknown = heldItemUnidentified(u.charID, heldItemFor(u.charID, u.key, u.offHand))
 		}
 	}
 	if stored && u.hasWeapon && !u.improvised { // a corroded weapon: -1 to attack rolls for each point (item_state_2024.go)
@@ -100,6 +102,36 @@ func weaponAttackMods(u weaponUse) weaponMods {
 		m.Parts = append(m.Parts, "Archery +2")
 	}
 	return m
+}
+
+// asPlayerKnows: the bonuses as the character's player knows them: an unidentified weapon's +N left out (the attack itself still counts it;
+// the GM reads the item as it is). Every player view of a weapon's bonus reads it.
+func (m weaponMods) asPlayerKnows() weaponMods {
+	if !m.PlusUnknown {
+		return m
+	}
+	k := m
+	k.Attack, k.Damage, k.Plus, k.PlusUnknown = m.Attack-m.Plus, m.Damage-m.Plus, 0, false
+	k.Parts = nil
+	for _, p := range m.Parts {
+		if !strings.HasPrefix(p, "magic weapon ") {
+			k.Parts = append(k.Parts, p)
+		}
+	}
+	return k
+}
+
+// heldItemUnidentified: the carried item of that name (a hand's column) is one its character hasn't identified.
+func heldItemUnidentified(charID int, name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, it := range inventoryOf(charID) {
+		if itemUnidentified(it) && strings.EqualFold(strings.TrimSpace(itemStr(it, "name")), strings.TrimSpace(name)) {
+			return true
+		}
+	}
+	return false
 }
 
 // toHit: the attack bonus as the sheet shows it: "+11 to hit (Dexterity +5, proficiency +4, Archery +2)".
