@@ -453,6 +453,7 @@ html, body {
 }
 .char-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; } .char-grid > * { min-width: 0; max-width: 100%; }
 @media (min-width: 900px) { .char-grid { grid-template-columns: 1.05fr 0.95fr; } }
+.char-grid > :only-child { grid-column: 1 / -1; } /* one panel (a martial character's actions, with no Spellcasting) takes the whole width (fix plan phase 6, step 60, G9) */
 .stat-box-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
 .stat-box {
   background: var(--bg-elevated);

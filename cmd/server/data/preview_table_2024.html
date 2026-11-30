@@ -346,6 +346,7 @@
       if (!item) { ttsStop(); return; }
       TTS.index = state.pageIndex;
       TTS.paused = false;
+      TTS.speaking = false; // hook (site, Nov 30e): "Starting" until the voice begins this page
       const parts = [];
       if (TTS.names) {
         const who = ttsPlain(item.speakerName);
@@ -369,6 +370,7 @@
         u.rate = TTS.rate;
         if (voice) { u.voice = voice; u.lang = voice.lang; }
         u.onend = next;
+        u.onstart = () => { if (gen === TTS.gen && !TTS.speaking) { TTS.speaking = true; render(); } }; // hook (site, Nov 30e)
         u.onerror = (ev) => { if (gen === TTS.gen && ev.error !== "interrupted" && ev.error !== "canceled") ttsStop(); };
         speechSynthesis.speak(u);
       };
@@ -395,6 +397,7 @@
       const voices = ttsVoices();
       return `
         <div class="elevated-card rounded-xl border p-2.5 space-y-2">
+          <div class="text-[11px] font-semibold ${TTS.paused ? 'text-theme-muted' : 'text-theme-gold-bright'}" role="status" aria-live="polite">${TTS.paused ? '⏸ Paused' : TTS.speaking ? '● Reading' : '… Starting'} · page ${state.pageIndex + 1} of ${CHRONICLE_TOTAL}</div><!-- hook (site, Nov 30e): Listen says what it is doing (GUI review G10) -->
           <div class="flex items-center gap-1.5">
             <button id="btn-tts-pause" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#d4a853] text-[#0b0e16] text-[11px] font-bold">${TTS.paused ? '▶ Resume' : '⏸ Pause'}</button>
             <button id="btn-tts-stop" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-500/30 text-[11px] font-semibold text-theme-main">■ Stop</button>
@@ -811,6 +814,7 @@
                 <div class="text-xs text-theme-muted mt-0.5">${a.detail}</div>
               </button>
             `).join("")}
+            ${char.fullUrl && !char.fullLoaded && char.actions.some(a => a.cut) ? `<button id="btn-full-actions" type="button" class="w-full px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">${char.fullFailed ? 'The whole text could not be read: try again' : 'Show the whole text'}</button>` : ''}<!-- hook (site, Nov 30e): a long entry the page cut can be read whole (GUI review G10) -->
           </div>
         </div>
       `;
@@ -1021,6 +1025,18 @@
       sheetBackdrop.classList.add("flex");
       render();
     }
+
+    document.addEventListener("click", (e) => { // hook (site, Nov 30e): the creature's whole entries, read once when asked
+      if (e.target.id !== "btn-full-actions") return;
+      const char = getSelectedChar();
+      if (!char || !char.fullUrl) return;
+      e.target.disabled = true; e.target.textContent = "Reading the whole text…";
+      fetch(char.fullUrl, { headers: { Accept: "application/json" } })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(d => { char.actions = d.actions || char.actions; char.fullLoaded = true; char.fullFailed = false; })
+        .catch(() => { char.fullFailed = true; })
+        .finally(() => { if (state.selectedCharId === char.id) sheetPanel.innerHTML = renderCharacterSheet(char); });
+    });
 
     function closeSheet() {
       sheetBackdrop.classList.add("hidden");

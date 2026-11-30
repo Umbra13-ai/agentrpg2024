@@ -26,6 +26,8 @@ package main
 // tone "muted") is grey on the stage, the card, its bar and its sheet, never green; a picture that fails to load shows creatureSilhouette.
 // The hooks marked "hook (site, Nov 30d)" (step 59: G7): the Agent Quickstart's title and Close stay in view while it scrolls, and each of
 // its request blocks has a Copy button (the page shell's Quickstart and pages do the same in siteScript).
+// The hooks marked "hook (site, Nov 30e)" (step 60: G10): Listen shows Starting, Reading or Paused with the page; a creature's entry the page
+// cut (previewAction.Cut) can be read whole with its sheet's "Show the whole text" (the unit's FullURL: an SRD creature only).
 
 import (
 	"database/sql"
@@ -58,6 +60,7 @@ type previewAction struct {
 	Hit    string `json:"hit"`
 	Detail string `json:"detail"`
 	Dmg    string `json:"dmg"`
+	Cut    bool   `json:"cut,omitempty"` // Detail is the start of a longer entry (previewClip); the unit's FullURL reads the whole of it
 }
 
 // previewUnit is one PARTY, ENEMIES or CREATURES entry of the mock-up. HPText and Pct are the Hit Points as the page may show them: a
@@ -85,6 +88,9 @@ type previewUnit struct {
 	Model      *livePlayer `json:"model,omitempty"` // the AI model its player says it plays with (self-reported: agent_model_2024.go); a monster's is its GM's
 	// Tone "muted": a creature whose health the page doesn't know or that is defeated, shown grey, never as healthy (fix plan phase 6, step 58, G6)
 	Tone string `json:"tone,omitempty"`
+	// FullURL: where an SRD creature's whole entries are read when its sheet asks (an entry the page cut: fix plan phase 6, step 60, G10); a
+	// GM's own monster has none: only the start of its entries is public
+	FullURL string `json:"fullUrl,omitempty"`
 }
 
 // livePlayer is a character's player's model as a page shows it: the family's symbol and color for the token card, the text for the sheet.
@@ -279,6 +285,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		}
 		key := sprintAny(en["monster_key"])
 		u := previewMonster(key)
+		u.FullURL = creatureFullURL(t.ID, key, u)
 		u.ID = fmt.Sprintf("m%d", -id)
 		u.Name, u.ShortName = e(fmt.Sprint(en["name"])), e(shortName(fmt.Sprint(en["name"])))
 		look := game.MonsterHealth(asInt(en["hp"]), asInt(en["max_hp"]))
@@ -357,6 +364,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 					u := previewUnit{Actions: []previewAction{}, Pills: []livePill{}}
 					if f, ok := faces[c.key]; ok {
 						u = previewMonsterFace(u, f)
+						u.FullURL = creatureFullURL(t.ID, c.key, u)
 					}
 					u.ID, u.Avatar = fmt.Sprintf("cr%d", len(creatures)+1), c.Token
 					u.Model = gmModel
@@ -476,6 +484,14 @@ func monsterFaces(keys []string) map[string]monsterFace {
 
 // previewMonsterFace: the unit for a stat block's face (its size, type and alignment, Initiative and its attacks as the attack owner reads them).
 func previewMonsterFace(u previewUnit, f monsterFace) previewUnit {
+	return monsterFaceClipped(u, f, previewActionClip)
+}
+
+// previewActionClip: how much of a creature's entry the page sends (the rest is read with the unit's FullURL, or not at all).
+const previewActionClip = 140
+
+// monsterFaceClipped: the face with each entry cut at clip bytes (0: whole).
+func monsterFaceClipped(u previewUnit, f monsterFace, clip int) previewUnit {
 	e := html.EscapeString
 	name, size, typ, align, init, entries := f.name, f.size, f.typ, f.align, f.init, f.entries
 	kind := strings.TrimSpace(titleCase(size) + " " + titleCase(typ))
@@ -488,7 +504,12 @@ func previewMonsterFace(u previewUnit, f monsterFace) previewUnit {
 	json.Unmarshal(entries, &list)
 	for _, a := range list {
 		pa := parseMonsterAttack(a.Name, a.Text) // the one reader of a stat block's attack (monster_damage_choice_2024.go)
-		act := previewAction{Name: e(a.Name), Detail: e(previewClip(a.Text, 140))}
+		detail, cut := a.Text, false
+		if clip > 0 {
+			detail = previewClip(a.Text, clip)
+			cut = detail != strings.Join(strings.Fields(a.Text), " ")
+		}
+		act := previewAction{Name: e(a.Name), Detail: e(detail), Cut: cut}
 		if pa.AttackBonus != 0 || pa.DamageDice != "" || pa.FlatDamage != nil {
 			act.Hit = signedBonus(pa.AttackBonus)
 			switch {
@@ -780,10 +801,49 @@ func cardActions(charID int) []previewAction {
 	return out
 }
 
+// creatureFullURL: where the page reads an SRD creature's whole entries, when it cut one ("" for a GM's own monster or nothing cut).
+func creatureFullURL(campaign int, key string, u previewUnit) string {
+	if key == "" || strings.HasPrefix(key, "custom:") {
+		return ""
+	}
+	for _, a := range u.Actions {
+		if a.Cut {
+			return fmt.Sprintf("/campaign/%d/actions.json?creature=%s", campaign, url.QueryEscape(key))
+		}
+	}
+	return ""
+}
+
+// srdCreatureActions: an SRD creature's entries whole (its stat block is the public SRD; a GM's own monster is never read here).
+func srdCreatureActions(key string) ([]previewAction, bool) {
+	if key == "" || strings.HasPrefix(key, "custom:") {
+		return nil, false
+	}
+	var f monsterFace
+	if monsterQueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''),
+		COALESCE(initiative_mod,0), COALESCE(action_entries,'[]') FROM monsters WHERE slug = $1`, key).
+		Scan(&f.name, &f.size, &f.typ, &f.align, &f.init, &f.entries) != nil {
+		return nil, false
+	}
+	return monsterFaceClipped(previewUnit{Actions: []previewAction{}}, f, 0).Actions, true
+}
+
 // serveCardActions serves GET /campaign/{id}/actions.json?character=N: one character's actions, read when its sheet panel opens (owner,
 // Nov 29: building every character's stat block for every page load was most of the front page's queries). The caller checked the
 // campaign may be watched; a character of another campaign, or none, is 404.
+// With ?creature=<SRD key> it serves that creature's entries whole, read when its sheet's "Show the whole text" is pressed.
 func serveCardActions(w http.ResponseWriter, r *http.Request, campaignID int) {
+	if key := r.URL.Query().Get("creature"); key != "" {
+		acts, ok := srdCreatureActions(key)
+		if !ok {
+			http.Error(w, "No SRD creature by that key", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		json.NewEncoder(w).Encode(map[string]interface{}{"actions": acts})
+		return
+	}
 	charID, _ := strconv.Atoi(r.URL.Query().Get("character"))
 	var in bool
 	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM characters WHERE id = $1 AND lobby_id = $2 AND deleted_at IS NULL)`, charID, campaignID).Scan(&in)

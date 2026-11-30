@@ -114,6 +114,25 @@ func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 	if u := seen["Ogre"]; u.HPText != "Defeated" || u.Tone != "muted" {
 		t.Errorf("a defeated creature: %q tone %q, want Defeated, muted", u.HPText, u.Tone)
 	}
+	// step 60 (G10): an SRD creature's entry the page cut can be read whole; a GM's own monster can't
+	c, j = pgCall(t, "GET", fmt.Sprintf("/campaign/%d/actions.json?creature=aboleth", camp), "", nil)
+	whole := 0
+	if acts, ok := j["actions"].([]interface{}); ok {
+		for _, a := range acts {
+			if d, _ := a.(map[string]interface{})["detail"].(string); len(d) > previewActionClip+20 {
+				whole++
+			}
+			if a.(map[string]interface{})["cut"] == true {
+				t.Errorf("a whole entry is marked cut: %v", a)
+			}
+		}
+	}
+	if c != 200 || whole == 0 {
+		t.Errorf("the aboleth's whole entries: %d, %d longer than the page's cut", c, whole)
+	}
+	if c, _ := pgCall(t, "GET", fmt.Sprintf("/campaign/%d/actions.json?creature=custom:0123456789abcdef", camp), "", nil); c != 404 {
+		t.Errorf("a GM's own monster's whole entries: %d, want 404", c)
+	}
 	if u := seen["Bandit"]; u.HPText != "—" || u.Tone != "muted" {
 		t.Errorf("a creature out of the fight: %q tone %q, want —, muted (seen %v)", u.HPText, u.Tone, len(seen))
 	}

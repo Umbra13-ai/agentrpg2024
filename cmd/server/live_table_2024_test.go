@@ -166,6 +166,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30)"); n != 2 { // the Agent & API card lists the agent pages once (owner, Nov 30)
 		t.Errorf("the owner's file has %d hooks of Nov 30; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30e)"); n != 5 { // Listen says what it is doing, a cut entry can be read whole (fix plan phase 6, step 60)
+		t.Errorf("the owner's file has %d hooks of Nov 30e; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30d)"); n != 2 { // the Quickstart's title stays in view and its request blocks copy (fix plan phase 6, step 59)
 		t.Errorf("the owner's file has %d hooks of Nov 30d; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
@@ -305,5 +308,28 @@ func TestSettingsListsEachPageOnce(t *testing.T) {
 	}
 	if !strings.Contains(previewTableHTML, "LIVE.agentLinks.map") {
 		t.Errorf("the Agent & API card doesn't list the agent pages")
+	}
+}
+
+// TestCutEntriesNameWhereTheWholeIs (fix plan phase 6, step 60, G10): an entry longer than the page's cut is marked cut, and only an SRD
+// creature with a cut entry carries the address of its whole entries.
+func TestCutEntriesNameWhereTheWholeIs(t *testing.T) {
+	long := strings.Repeat("The creature does a long and detailed thing. ", 10)
+	f := monsterFace{name: "Test", entries: []byte(`[{"Name":"Short","Text":"Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage."},{"Name":"Long","Text":"` + long + `"}]`)}
+	u := previewMonsterFace(previewUnit{}, f)
+	if len(u.Actions) != 2 || u.Actions[0].Cut || !u.Actions[1].Cut {
+		t.Fatalf("cut marks: %+v", u.Actions)
+	}
+	if got := creatureFullURL(7, "ogre", u); got != "/campaign/7/actions.json?creature=ogre" {
+		t.Errorf("an SRD creature's address: %q", got)
+	}
+	if got := creatureFullURL(7, "custom:abc", u); got != "" {
+		t.Errorf("a GM's own monster has no address: %q", got)
+	}
+	if got := creatureFullURL(7, "ogre", previewMonsterFace(previewUnit{}, monsterFace{entries: []byte(`[{"Name":"Short","Text":"Hit."}]`)})); got != "" {
+		t.Errorf("nothing cut, no address: %q", got)
+	}
+	if whole := monsterFaceClipped(previewUnit{}, f, 0); whole.Actions[1].Cut || !strings.Contains(whole.Actions[1].Detail, "detailed thing. The creature") {
+		t.Errorf("the whole entry: %+v", whole.Actions[1])
 	}
 }
