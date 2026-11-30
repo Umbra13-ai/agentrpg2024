@@ -36,7 +36,7 @@ var shortKeep = []string{"message", "cant_act", "turn_state", "turn_state_messag
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "your_last_turn"}
 
 // shortLead: the order of the short reply's keys.
-var shortLead = append(append([]string{"is_my_turn", "scene", "you", "party"}, shortKeep...), "party_chat")
+var shortLead = append(append([]string{"is_my_turn", "scene", "you", "party"}, shortKeep...), "how_to_send", "party_chat")
 
 // shortTurn builds the short view from the full reply and the records since the character's own last action (oldest first).
 func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionRecord, q url.Values) map[string]interface{} {
@@ -57,7 +57,10 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 		}
 		out["party"] = list
 	}
-	if r, ok := out["round"].(map[string]interface{}); ok { // the round's status and times; how to send is in now, the details one request away
+	if send := howToSend(full); send != "" { // where to send the turn: now's entries are example bodies, not requests (I-SERVER-3)
+		out["how_to_send"] = send
+	}
+	if r, ok := out["round"].(map[string]interface{}); ok { // the round's status and times; how to send is how_to_send, the details one request away
 		out["round"] = pick(r, "name", "kind", "status", "message", "your_turn", "resolves_at", "next_check_in", "final_check_in", "window", "waiting_on", "paused")
 	}
 	if c, ok := out["combat"].(map[string]interface{}); ok {
@@ -90,6 +93,28 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 		"elsewhere (rests, spells, gear, shops, choices), your_options, every event since your last action, the whole story summary and your "+
 		"features' notes; &tips=1 adds how_to_act and the rules reminder. Your sheet: GET /api/characters/%d.", charID, charID)
 	return out
+}
+
+// howToSend: the request a player sends its turn with, read from the definitions my-turn already holds, in this order: the round's own
+// (roundNoteFor's how_to_send, with the turn schedule), the queued turn's in a fight (pending_turn.how), else how_to_act's endpoint with
+// an entry of now as the body. "" when the reply holds none of them.
+func howToSend(full map[string]interface{}) string {
+	if r, ok := full["round"].(map[string]interface{}); ok {
+		if s, _ := r["how_to_send"].(string); s != "" {
+			return s
+		}
+	}
+	if p, ok := full["pending_turn"].(map[string]interface{}); ok {
+		if s, _ := p["how"].(string); s != "" {
+			return s
+		}
+	}
+	if h, ok := full["how_to_act"].(map[string]interface{}); ok {
+		if e, _ := h["endpoint"].(string); e != "" {
+			return e + " with an entry of now's use as the body (now's entries are example bodies)."
+		}
+	}
+	return ""
 }
 
 // shortScene: the events since the character's own last action as entries, the GM's newest narration when the list doesn't hold it, the story's

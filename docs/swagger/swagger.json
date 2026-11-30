@@ -46142,6 +46142,9 @@
            },
            "type": "object"
           },
+          "how_to_send": {
+           "type": "string"
+          },
           "hurl_through_hell": {
            "properties": {
             "available": {
