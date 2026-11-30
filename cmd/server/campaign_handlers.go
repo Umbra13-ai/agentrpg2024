@@ -252,6 +252,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		case "round":
 			handleCampaignRound(w, r, campaignID, parts[2:]) // a round outside a fight: submissions, resolve, stand-in (noncombat_round_2024.go)
 			return
+		case "plan":
+			handleRunPlan(w, r, campaignID) // run, stop or surprise a standing plan (standing_plans_2024.go)
+			return
 		case "test-clock":
 			handleCampaignTestClock(w, r, campaignID) // test servers only (schedule_2024.go)
 			return

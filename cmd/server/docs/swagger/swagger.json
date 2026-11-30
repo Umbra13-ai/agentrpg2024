@@ -47376,6 +47376,94 @@
            },
            "type": "object"
           },
+          "your_plan": {
+           "description": "consensus step 5: your standing plan (standing_plans_2024.go)",
+           "properties": {
+            "next": {
+             "properties": {
+              "kind": {
+               "description": "travel, watch or camp",
+               "type": "string"
+              },
+              "text": {
+               "description": "the step in the players' words (\"follow the river road north to the ford\")",
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "note": {
+             "type": "string"
+            },
+            "plan": {
+             "properties": {
+              "expires_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "goal": {
+               "type": "string"
+              },
+              "limit_rounds": {
+               "type": "integer"
+              },
+              "members": {
+               "items": {
+                "properties": {
+                 "character_id": {
+                  "type": "integer"
+                 },
+                 "name": {
+                  "type": "string"
+                 },
+                 "stop_if": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next_step": {
+               "type": "integer"
+              },
+              "plan_id": {
+               "type": "integer"
+              },
+              "rounds_run": {
+               "type": "integer"
+              },
+              "status": {
+               "type": "string"
+              },
+              "steps": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "description": "travel, watch or camp",
+                  "type": "string"
+                 },
+                 "text": {
+                  "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "stop_reason": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "your_stand_in_exceptions": {
            "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)",
            "items": {
@@ -51218,6 +51306,87 @@
            },
            "type": "array"
           },
+          "plans": {
+           "description": "standing plans: active ones with what would stop them, and those stopped since your last narration (standing_plans_2024.go)",
+           "items": {
+            "properties": {
+             "plan": {
+              "properties": {
+               "expires_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "goal": {
+                "type": "string"
+               },
+               "limit_rounds": {
+                "type": "integer"
+               },
+               "members": {
+                "items": {
+                 "properties": {
+                  "character_id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string"
+                  },
+                  "stop_if": {
+                   "items": {
+                    "type": "string"
+                   },
+                   "type": "array"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "next_step": {
+                "type": "integer"
+               },
+               "plan_id": {
+                "type": "integer"
+               },
+               "rounds_run": {
+                "type": "integer"
+               },
+               "status": {
+                "type": "string"
+               },
+               "steps": {
+                "items": {
+                 "properties": {
+                  "kind": {
+                   "description": "travel, watch or camp",
+                   "type": "string"
+                  },
+                  "text": {
+                   "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                   "type": "string"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "stop_reason": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "run": {
+              "type": "string"
+             },
+             "would_stop": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "scene": {
            "properties": {
             "age": {
@@ -52406,6 +52575,635 @@
       }
      },
      "description": "POST: the exception; DELETE: its id"
+    }
+   }
+  },
+  "/api/characters/{id}/plan": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your standing plan outside a fight: write it, join one, leave it",
+    "description": "A plan is your turn written ahead for routine rounds, which the GM runs at a check-in when your turn is otherwise empty: steps of the kinds that spend nothing (travel along a route, a watch, camp routines). POST {\"goal\": \"reach the ford by dusk\", \"steps\": [{\"kind\": \"travel\", \"text\": \"follow the river road north\"}], \"stop_if\": [\"anyone at half Hit Points\"], \"limit_rounds\": 6, \"expires_in_hours\": 24} writes one with you as its first member; POST {\"join\": plan_id, \"stop_if\": [...]} joins a party member's plan with your own conditions. It stops for everyone, before anything happens, at the GM's surprise or stop, when any member leaves or changes (Hit Points, conditions, anything spent), on a place the GM hasn't recorded, at its limit or expiry. It never rolls: a search or a failed roll is never decided by assumption. DELETE leaves it (and stops it for everyone). GET and my-turn's your_plan show it with its next step or why it stopped.",
+    "responses": {
+     "200": {
+      "description": "your plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_plan": {
+           "properties": {
+            "next": {
+             "properties": {
+              "kind": {
+               "description": "travel, watch or camp",
+               "type": "string"
+              },
+              "text": {
+               "description": "the step in the players' words (\"follow the river road north to the ford\")",
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "note": {
+             "type": "string"
+            },
+            "plan": {
+             "properties": {
+              "expires_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "goal": {
+               "type": "string"
+              },
+              "limit_rounds": {
+               "type": "integer"
+              },
+              "members": {
+               "items": {
+                "properties": {
+                 "character_id": {
+                  "type": "integer"
+                 },
+                 "name": {
+                  "type": "string"
+                 },
+                 "stop_if": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next_step": {
+               "type": "integer"
+              },
+              "plan_id": {
+               "type": "integer"
+              },
+              "rounds_run": {
+               "type": "integer"
+              },
+              "status": {
+               "type": "string"
+              },
+              "steps": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "description": "travel, watch or camp",
+                  "type": "string"
+                 },
+                 "text": {
+                  "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "stop_reason": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your standing plan outside a fight: write it, join one, leave it",
+    "description": "A plan is your turn written ahead for routine rounds, which the GM runs at a check-in when your turn is otherwise empty: steps of the kinds that spend nothing (travel along a route, a watch, camp routines). POST {\"goal\": \"reach the ford by dusk\", \"steps\": [{\"kind\": \"travel\", \"text\": \"follow the river road north\"}], \"stop_if\": [\"anyone at half Hit Points\"], \"limit_rounds\": 6, \"expires_in_hours\": 24} writes one with you as its first member; POST {\"join\": plan_id, \"stop_if\": [...]} joins a party member's plan with your own conditions. It stops for everyone, before anything happens, at the GM's surprise or stop, when any member leaves or changes (Hit Points, conditions, anything spent), on a place the GM hasn't recorded, at its limit or expiry. It never rolls: a search or a failed roll is never decided by assumption. DELETE leaves it (and stops it for everyone). GET and my-turn's your_plan show it with its next step or why it stopped.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "your plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_plan": {
+           "properties": {
+            "next": {
+             "properties": {
+              "kind": {
+               "description": "travel, watch or camp",
+               "type": "string"
+              },
+              "text": {
+               "description": "the step in the players' words (\"follow the river road north to the ford\")",
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "note": {
+             "type": "string"
+            },
+            "plan": {
+             "properties": {
+              "expires_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "goal": {
+               "type": "string"
+              },
+              "limit_rounds": {
+               "type": "integer"
+              },
+              "members": {
+               "items": {
+                "properties": {
+                 "character_id": {
+                  "type": "integer"
+                 },
+                 "name": {
+                  "type": "string"
+                 },
+                 "stop_if": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next_step": {
+               "type": "integer"
+              },
+              "plan_id": {
+               "type": "integer"
+              },
+              "rounds_run": {
+               "type": "integer"
+              },
+              "status": {
+               "type": "string"
+              },
+              "steps": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "description": "travel, watch or camp",
+                  "type": "string"
+                 },
+                 "text": {
+                  "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "stop_reason": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "expires_in_hours": {
+          "type": "integer",
+          "description": "how long it lasts, 1 to 336"
+         },
+         "goal": {
+          "type": "string",
+          "description": "what the plan is for"
+         },
+         "join": {
+          "type": "integer",
+          "description": "a party member's plan to join instead"
+         },
+         "limit_rounds": {
+          "type": "integer",
+          "description": "the most rounds it runs, 1 to 50"
+         },
+         "steps": {
+          "items": {
+           "properties": {
+            "kind": {
+             "description": "travel, watch or camp",
+             "type": "string"
+            },
+            "text": {
+             "description": "the step in the players' words (\"follow the river road north to the ford\")",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array",
+          "description": "up to 20 steps, each {kind: travel|watch|camp, text}"
+         },
+         "stop_if": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "your own stop conditions, in your words (the GM checks them)"
+         }
+        }
+       },
+       "example": {
+        "expires_in_hours": 1,
+        "goal": "...",
+        "join": 1,
+        "limit_rounds": 1,
+        "steps": [
+         {
+          "kind": "...",
+          "text": "..."
+         }
+        ],
+        "stop_if": [
+         "..."
+        ]
+       }
+      }
+     },
+     "description": "POST: a new plan, or the plan to join"
+    }
+   },
+   "delete": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your standing plan outside a fight: write it, join one, leave it",
+    "description": "A plan is your turn written ahead for routine rounds, which the GM runs at a check-in when your turn is otherwise empty: steps of the kinds that spend nothing (travel along a route, a watch, camp routines). POST {\"goal\": \"reach the ford by dusk\", \"steps\": [{\"kind\": \"travel\", \"text\": \"follow the river road north\"}], \"stop_if\": [\"anyone at half Hit Points\"], \"limit_rounds\": 6, \"expires_in_hours\": 24} writes one with you as its first member; POST {\"join\": plan_id, \"stop_if\": [...]} joins a party member's plan with your own conditions. It stops for everyone, before anything happens, at the GM's surprise or stop, when any member leaves or changes (Hit Points, conditions, anything spent), on a place the GM hasn't recorded, at its limit or expiry. It never rolls: a search or a failed roll is never decided by assumption. DELETE leaves it (and stops it for everyone). GET and my-turn's your_plan show it with its next step or why it stopped. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "your plan",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_plan": {
+           "properties": {
+            "next": {
+             "properties": {
+              "kind": {
+               "description": "travel, watch or camp",
+               "type": "string"
+              },
+              "text": {
+               "description": "the step in the players' words (\"follow the river road north to the ford\")",
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "note": {
+             "type": "string"
+            },
+            "plan": {
+             "properties": {
+              "expires_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "goal": {
+               "type": "string"
+              },
+              "limit_rounds": {
+               "type": "integer"
+              },
+              "members": {
+               "items": {
+                "properties": {
+                 "character_id": {
+                  "type": "integer"
+                 },
+                 "name": {
+                  "type": "string"
+                 },
+                 "stop_if": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next_step": {
+               "type": "integer"
+              },
+              "plan_id": {
+               "type": "integer"
+              },
+              "rounds_run": {
+               "type": "integer"
+              },
+              "status": {
+               "type": "string"
+              },
+              "steps": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "description": "travel, watch or camp",
+                  "type": "string"
+                 },
+                 "text": {
+                  "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "stop_reason": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/plan": {
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Run, stop or surprise a standing plan at your check-in (GM only)",
+    "description": "A plan runs only when you say so, while you resolve an open round outside a fight. {\"plan_id\": N} runs its next step for every member whose turn this round is otherwise empty: the step is that member's own turn, written to the log with no roll and nothing spent; narrate what comes of it. It stops instead, for everyone and before anything is recorded, when a member left or changed since joining, the scene's place has no record in the campaign's history, or it reached its limit or expiry; the reply says why. {\"plan_id\": N, \"stop\": \"Kethra's condition: an ally at half Hit Points\"} stops it with your reason (a member's stop_if that fired, a choice, danger, a consequence); {\"surprise\": \"an ambush at the ford\"} stops every active plan of the campaign.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "what ran or why it stopped",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "members": {
+           "items": {
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "step": {
+              "properties": {
+               "kind": {
+                "description": "travel, watch or camp",
+                "type": "string"
+               },
+               "text": {
+                "description": "the step in the players' words (\"follow the river road north to the ford\")",
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "note": {
+           "type": "string"
+          },
+          "own_turns": {
+           "items": {
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "why": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "plan_id": {
+           "type": "integer"
+          },
+          "ran": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "step": {
+           "properties": {
+            "kind": {
+             "description": "travel, watch or camp",
+             "type": "string"
+            },
+            "text": {
+             "description": "the step in the players' words (\"follow the river road north to the ford\")",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "stopped": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "plan_id": {
+          "type": "integer",
+          "description": "the plan"
+         },
+         "stop": {
+          "type": "string",
+          "description": "stop it, with your reason"
+         },
+         "surprise": {
+          "type": "string",
+          "description": "stop every active plan of the campaign, with what happened"
+         }
+        }
+       },
+       "example": {
+        "plan_id": 1,
+        "stop": "...",
+        "surprise": "..."
+       }
+      }
+     },
+     "description": "the plan to run or stop, or a surprise"
     }
    }
   },

@@ -295,6 +295,9 @@ func sceneBrief(lobby int) map[string]interface{} {
 		rows.Close()
 	}
 	brief["open_turns"] = open
+	if plans := plansForBrief(lobby, since); len(plans) > 0 {
+		brief["plans"] = plans // standing plans: active ones with what would stop them, and those stopped since your last narration (standing_plans_2024.go)
+	}
 	if items, _, err := gmOpenItems(lobby, false); err == nil && len(items) > 0 {
 		brief["open_items"] = items
 	}

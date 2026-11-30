@@ -539,7 +539,36 @@ var schemaSteps = []schemaStep{
 	{"private_notes_2024.go", privateNotesSchema},
 	// consensus step 4 (Nov 30): NPC and location history, append-only, and the GM's dismissed flags
 	{"world_history_2024.go", worldHistorySchema},
+	// consensus step 5 (Nov 30): standing plans outside a fight and their members
+	{"standing_plans_2024.go", standingPlansSchema},
 }
+
+// standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
+const standingPlansSchema = `
+	CREATE TABLE IF NOT EXISTS standing_plans (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		goal TEXT NOT NULL,
+		steps JSONB NOT NULL,
+		step_index INTEGER NOT NULL DEFAULT 0,
+		rounds_run INTEGER NOT NULL DEFAULT 0,
+		limit_rounds INTEGER NOT NULL CHECK (limit_rounds BETWEEN 1 AND 50),
+		expires_at TIMESTAMPTZ NOT NULL,
+		status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stopped')),
+		stop_reason TEXT,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		stopped_at TIMESTAMPTZ
+	);
+	CREATE INDEX IF NOT EXISTS standing_plans_lobby ON standing_plans (lobby_id, status);
+	CREATE TABLE IF NOT EXISTS standing_plan_members (
+		plan_id INTEGER NOT NULL REFERENCES standing_plans(id),
+		character_id INTEGER NOT NULL,
+		stop_if JSONB NOT NULL DEFAULT '[]',
+		baseline JSONB NOT NULL,
+		joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (plan_id, character_id)
+	);
+	CREATE INDEX IF NOT EXISTS standing_plan_members_character ON standing_plan_members (character_id)`
 
 // worldHistorySchema: the campaign's history of facts and the flags the GM dismissed.
 const worldHistorySchema = `
