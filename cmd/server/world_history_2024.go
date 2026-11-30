@@ -93,6 +93,11 @@ func recordWorldFact(lobby int, in worldFactInput) (worldFact, string, error) {
 		return f, "origin is played or printed", nil
 	case !slices.Contains(worldCertainty, f.Certainty):
 		return f, "certainty is sure, believes or rumor", nil
+	case game.Key(f.Scope) == game.Key(worldStatusScope) && !slices.Contains(worldStatuses, strings.ToLower(f.Fact)):
+		return f, "a status fact is one of " + strings.Join(worldStatuses, ", ") + " (where they are is the scope whereabouts)", nil
+	}
+	if game.Key(f.Scope) == game.Key(worldStatusScope) {
+		f.Fact = strings.ToLower(f.Fact)
 	}
 	f.Round = storyRoundsOf(lobby)
 	if in.Round != nil {
@@ -269,7 +274,7 @@ func worldDue(lobby int, facts []worldFact) []worldFact {
 
 // handleWorldHistory godoc
 // @Summary The campaign's NPC and location history (GM only)
-// @Description What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {"about_kind": "npc", "about": "Brother Aldo", "scope": "whereabouts", "fact": "in the chapel crypt", "certainty": "sure"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {"dismiss": [a, b], "reason": "..."} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale.
+// @Description What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {"about_kind": "npc", "about": "Brother Aldo", "scope": "whereabouts", "fact": "in the chapel crypt", "certainty": "sure"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {"dismiss": [a, b], "reason": "..."} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale. A person's status is the scope status with the fact safe, resolved or in_danger (any other word is refused); the scene brief lists them in rescued_or_resolved with their whereabouts.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -487,6 +492,51 @@ func worldBriefFor(lobby int, place string, members []sceneMember) map[string]in
 	}
 	if flags, err := worldFlags(lobby, facts); err == nil && len(flags) > 0 {
 		out["flags"] = flags
+	}
+	return out
+}
+
+// A person's status (owner, Nov 30: the GM narrated two children already rescued back into a room): the aspect "status" of a thing of the
+// history, one of worldStatuses, recorded through the history route like any fact (a new one replaces the current one; the old stays readable).
+// worldStatusBrief is the scene brief's section: everyone whose current status is safe or resolved, and everyone still in danger, each with
+// where the record says it is (its current whereabouts, or "no record"). It reads; it never narrates, resolves or rolls anything.
+const worldStatusScope = "status"
+
+var worldStatuses = []string{"safe", "resolved", "in_danger"}
+
+func worldStatusBrief(lobby int) map[string]interface{} {
+	how := fmt.Sprintf("POST /api/campaigns/%d/campaign/history {\"about_kind\": \"npc\", \"about\": \"<name>\", \"scope\": \"status\", \"fact\": \"safe\"} (safe, resolved or in_danger); where they are: scope whereabouts", lobby)
+	facts, err := worldFacts(lobby, "")
+	if err != nil {
+		return map[string]interface{}{"note": "the history couldn't be read: check it before you narrate", "how": how}
+	}
+	current := worldCurrent(facts)
+	where := map[string]worldFact{}
+	for _, f := range current {
+		if f.holderKey == "" && f.scopeKey == game.Key("whereabouts") {
+			where[f.aboutKey] = f
+		}
+	}
+	safe, danger := []map[string]interface{}{}, []map[string]interface{}{}
+	for _, f := range current {
+		if f.holderKey != "" || f.scopeKey != game.Key(worldStatusScope) {
+			continue
+		}
+		e := map[string]interface{}{"name": f.About, "status": f.Fact, "since": roundWords(f), "fact_id": f.ID}
+		if w, ok := where[f.aboutKey]; ok {
+			e["where"], e["where_since"] = w.Fact, roundWords(w)
+		} else {
+			e["where"] = "no record"
+		}
+		if f.Fact == "in_danger" {
+			danger = append(danger, e)
+		} else {
+			safe = append(safe, e)
+		}
+	}
+	out := map[string]interface{}{"safe_or_resolved": safe, "in_danger": danger, "how": how}
+	if len(safe)+len(danger) == 0 {
+		out["note"] = "no record: no one's status is recorded, so this says nothing about who is safe"
 	}
 	return out
 }

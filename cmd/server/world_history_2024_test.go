@@ -181,3 +181,50 @@ func TestPostgresUnknownRoundWhileTheClockIsStopped(t *testing.T) {
 		t.Errorf("facts at a stopped clock: %v", h)
 	}
 }
+
+// Who is safe and who is still in danger (owner, Nov 30): status facts recorded by name through the history route, listed in the scene brief's
+// rescued_or_resolved with their whereabouts; a later status replaces the current one; any other word is refused; GM only.
+func TestPostgresSceneBriefRescuedOrResolved(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, _, _ := pgFightWith(t, "rescued", 1)
+	hist := fmt.Sprintf("/api/campaigns/%d/campaign/history", camp)
+	brief := func() map[string]interface{} {
+		t.Helper()
+		c, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/scene-brief?campaign_id=%d", camp), gm, nil)
+		if c != 200 {
+			t.Fatalf("brief: %d %v", c, j)
+		}
+		return j["rescued_or_resolved"].(map[string]interface{})
+	}
+	if b := brief(); !strings.Contains(fmt.Sprint(b["note"]), "no record") {
+		t.Errorf("nothing recorded: %v", b)
+	}
+	rec := func(about, scope, fact string) int {
+		t.Helper()
+		c, _ := pgCall(t, "POST", hist, gm, map[string]interface{}{"about_kind": "npc", "about": about, "scope": scope, "fact": fact})
+		return c
+	}
+	if c := rec("Pip Tallow", "status", "fine"); c != 400 {
+		t.Errorf("a status word that isn't safe, resolved or in_danger: %d", c)
+	}
+	rec("Pip Tallow", "status", "Safe")
+	rec("Pip Tallow", "whereabouts", "the caravan wagon")
+	rec("Nell Tallow", "status", "in_danger")
+	rec("Nell Tallow", "whereabouts", "the cellar under the mill")
+	rec("The Miller's Debt", "status", "resolved")
+	b := brief()
+	safe, danger := fmt.Sprint(b["safe_or_resolved"]), fmt.Sprint(b["in_danger"])
+	if !strings.Contains(safe, "Pip Tallow") || !strings.Contains(safe, "the caravan wagon") || !strings.Contains(safe, "The Miller's Debt") || strings.Contains(safe, "Nell") {
+		t.Errorf("safe or resolved: %s", safe)
+	}
+	if !strings.Contains(danger, "Nell Tallow") || !strings.Contains(danger, "the cellar under the mill") || strings.Contains(danger, "Pip") {
+		t.Errorf("in danger: %s", danger)
+	}
+	rec("Nell Tallow", "status", "safe") // rescued later: the newer status is the current one
+	if b := brief(); !strings.Contains(fmt.Sprint(b["safe_or_resolved"]), "Nell Tallow") || strings.Contains(fmt.Sprint(b["in_danger"]), "Nell") {
+		t.Errorf("after the rescue: %v", b)
+	}
+	if c, _ := pgCall(t, "GET", fmt.Sprintf("/api/gm/scene-brief?campaign_id=%d", camp), toks[0], nil); c == 200 {
+		t.Errorf("a player read the scene brief")
+	}
+}

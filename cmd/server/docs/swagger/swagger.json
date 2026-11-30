@@ -50905,7 +50905,7 @@
      "GM"
     ],
     "summary": "The scene brief: what to read before you narrate (GM only)",
-    "description": "Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and \"no record\" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map).",
+    "description": "Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and \"no record\" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map); rescued_or_resolved: everyone the history records as safe or resolved, and everyone still in danger, with where the record says each is (the history's status and whereabouts facts).",
     "responses": {
      "200": {
       "description": "the brief",
@@ -51495,6 +51495,46 @@
           },
           "player_text": {
            "type": "string"
+          },
+          "rescued_or_resolved": {
+           "description": "who is safe or resolved, who is still in danger, and where (world_history_2024.go)",
+           "properties": {
+            "how": {
+             "type": "string"
+            },
+            "in_danger": {
+             "items": {
+              "properties": {
+               "where": {
+                "type": "string"
+               },
+               "where_since": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "note": {
+             "type": "string"
+            },
+            "safe_or_resolved": {
+             "items": {
+              "properties": {
+               "where": {
+                "type": "string"
+               },
+               "where_since": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
           },
           "scene": {
            "properties": {
@@ -57420,7 +57460,7 @@
      "Campaigns"
     ],
     "summary": "The campaign's NPC and location history (GM only)",
-    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale.",
+    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale. A person's status is the scope status with the fact safe, resolved or in_danger (any other word is refused); the scene brief lists them in rescued_or_resolved with their whereabouts.",
     "responses": {
      "200": {
       "description": "the history",
@@ -57765,7 +57805,7 @@
      "Campaigns"
     ],
     "summary": "The campaign's NPC and location history (GM only)",
-    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale.",
+    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale. A person's status is the scope status with the fact safe, resolved or in_danger (any other word is refused); the scene brief lists them in rescued_or_resolved with their whereabouts.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
