@@ -45,8 +45,8 @@ func TestPostgresPlayersReadTheLogWithoutHiddenNumbers(t *testing.T) {
 	pgExec(t, `UPDATE characters SET action_used = false WHERE id = $1`, char)
 	var before int
 	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1`, lobby).Scan(&before)
-	if c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "study", "skill": "acrobatics", "description": "I think"}); c < 400 {
-		t.Fatalf("a study with a skill not its own was accepted: %d %v", c, j)
+	if c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "study", "skill": "juggling", "description": "I think"}); c < 400 {
+		t.Fatalf("a study naming a word that is no skill was accepted: %d %v", c, j) // any of the 18 skills is fine (I-ALDEN-6)
 	}
 	var after int
 	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1`, lobby).Scan(&after)
