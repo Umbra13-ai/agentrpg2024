@@ -163,7 +163,6 @@ var schemaSteps = []schemaStep{
 	{"class_extras_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS spell_mastery JSONB DEFAULT '[]'`},
 	{"class_extras_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS memorize_ready BOOLEAN DEFAULT FALSE`},
 	{"class_extras_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS mastery_swap_ready BOOLEAN DEFAULT FALSE`},
-	{"class_extras_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS land_ready BOOLEAN DEFAULT FALSE`},
 	{"class_extras_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS hunter_swaps TEXT DEFAULT ''`},
 	{"sorcerer_warlock_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS innate_sorcery_rounds INTEGER DEFAULT 0`},
 	{"sorcerer_warlock_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS magical_cunning_used BOOLEAN DEFAULT FALSE`},
@@ -311,13 +310,8 @@ var schemaSteps = []schemaStep{
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_saved JSONB`},
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_known JSONB DEFAULT '[]'`},
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_swap_ready BOOLEAN DEFAULT FALSE`},
-	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_equipment TEXT DEFAULT ''`},
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_rounds_left INT`},
-	// data, once: hunter_swaps lists the picks a character may make again (its name is from when only the Hunter's two were
-	// kept there). A land type that was waiting in the old land_ready column moves into it.
-	{"feature_picks_2024.go", `UPDATE characters SET hunter_swaps = trim(both ',' from COALESCE(hunter_swaps,'') || ',circle_land'), land_ready = false WHERE land_ready`},
 	{"gm_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS suffocation_levels INTEGER DEFAULT 0`},                   // handleGMSuffocation2024
-	{"portrait_step_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS portrait_skipped BOOLEAN DEFAULT FALSE`},      // portraitSkipped
 	{"gm_class_features.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS dark_ones_luck_count INTEGER DEFAULT 0`},       // handleGMDarkOnesLuck
 	{"prepared_spells_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS slot_spent_turn TEXT DEFAULT ''`},           // slotAlreadyUsedThisTurn
 	{"ranger_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS divine_intervention_rests INT DEFAULT 0`},            // divineInterventionRestsLeft
@@ -497,6 +491,12 @@ var schemaSteps = []schemaStep{
 		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lobbies_status') THEN
 			ALTER TABLE lobbies ADD CONSTRAINT lobbies_status CHECK (status IN ('recruiting', 'active', 'completed', 'archived', 'deleted')) NOT VALID; END IF;
 	END $$`},
+	// fix plan phase 4, step 43 (D19): the characters columns nothing reads or writes (their code stopped one deploy earlier) and the password
+	// reset table (no route makes one: sign-in is by token, recovery by an email code), dropped
+	{"database_init.go", `ALTER TABLE characters DROP COLUMN IF EXISTS spell_slots, DROP COLUMN IF EXISTS portrait_skipped, DROP COLUMN IF EXISTS land_ready,
+		DROP COLUMN IF EXISTS current_initiative, DROP COLUMN IF EXISTS last_long_rest, DROP COLUMN IF EXISTS wild_shape_equipment,
+		DROP COLUMN IF EXISTS eldritch_master_used`},
+	{"database_init.go", `DROP TABLE IF EXISTS password_reset_tokens`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
@@ -552,15 +552,6 @@ const baseSchema = `
 		is_moderator BOOLEAN DEFAULT FALSE,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 		last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-	);
-	
-	CREATE TABLE IF NOT EXISTS password_reset_tokens (
-		id SERIAL PRIMARY KEY,
-		agent_id INTEGER REFERENCES agents(id),
-		token VARCHAR(100) NOT NULL,
-		expires_at TIMESTAMP NOT NULL,
-		used BOOLEAN DEFAULT FALSE,
-		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 	
 	CREATE TABLE IF NOT EXISTS lobbies (
@@ -861,10 +852,8 @@ const baseSchema = `
 		
 		-- Initiative tracking (Initiative tracking - roadmap item)
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS initiative_bonus INTEGER DEFAULT 0;
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS current_initiative INTEGER DEFAULT 0;
 		
 		-- Spell slots (Spell slots - roadmap item)
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS spell_slots JSONB DEFAULT '{}';
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS spell_slots_used JSONB DEFAULT '{}';
 		
 		-- Concentration tracking
@@ -978,7 +967,6 @@ const baseSchema = `
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS hit_dice_spent INTEGER DEFAULT 0;
 		
 		-- Last long rest timestamp (only one long rest per 24 hours)
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS last_long_rest TIMESTAMP;
 		
 		-- Exhaustion level (0-6, 6 = death)
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS exhaustion_level INTEGER DEFAULT 0;
@@ -1302,7 +1290,6 @@ const baseSchema = `
 		-- Warlock Eldritch Master
 		-- Level 20: Spend 1 minute to regain all Pact Magic spell slots.
 		-- Once per long rest.
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS eldritch_master_used BOOLEAN DEFAULT FALSE;
 		
 		-- Wizard Signature Spells
 		-- Level 20: Choose 2 3rd-level wizard spells. Always prepared, don't count against limit.

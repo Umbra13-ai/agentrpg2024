@@ -84,7 +84,7 @@ func TestPostgresLongRestReadsTheStoryClock(t *testing.T) {
 		t.Fatalf("the first Long Rest: %d %v", c, j)
 	}
 	// no story time passed: refused, however much real time has gone by
-	pgExec(t, `UPDATE characters SET last_long_rest = NOW() - INTERVAL '3 days' WHERE id = $1`, char)
+	// (the wall clock has no say: nothing reads the dropped last_long_rest column, so none is written here)
 	if c, j := rest(tok); c != 409 || j["error"] != "long_rest_too_soon" || !strings.Contains(fmt.Sprint(j["message"]), "POST /api/gm/pass-time") {
 		t.Errorf("a second rest with no story time passed: %d %v", c, j)
 	}

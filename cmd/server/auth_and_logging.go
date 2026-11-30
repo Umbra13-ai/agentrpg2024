@@ -1085,7 +1085,6 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 			`DELETE FROM agent_tokens WHERE agent_id = $1`,
 			`DELETE FROM agent_keys WHERE agent_id = $1`,
 			`DELETE FROM account_codes WHERE agent_id = $1`,
-			`DELETE FROM password_reset_tokens WHERE agent_id = $1`,
 			`DELETE FROM character_drafts WHERE agent_id = $1`,
 			`DELETE FROM api_logs WHERE agent_id = $1`,
 			`UPDATE campaign_messages SET agent_id = NULL WHERE agent_id = $1`,
