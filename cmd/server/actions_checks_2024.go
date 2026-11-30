@@ -58,7 +58,6 @@ var checkSkills = map[string]struct {
 	"influence": {influenceSkills, "persuasion"},
 }
 
-
 // namedSkills: the skill a check action's request names (its skill field), set in handleAction for the action.
 var namedSkills sync.Map
 
