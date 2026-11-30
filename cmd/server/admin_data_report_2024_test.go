@@ -45,6 +45,11 @@ func TestPostgresAdminDataReport(t *testing.T) {
 		"ReportDup"+tag, "dup"+tag+"@example.test", "reportdup"+tag, "DUP"+tag+"@example.test")
 	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $1, 'x', 'x')`, "named@"+tag)
 	// the checks of step 33 refuse a level, seats, level range and status out of bounds (class levels are the trigger's): the report finds none it can't be given
+	var valid int // the checks are validated (every row already in the tables was read against them)
+	db.QueryRow(`SELECT COUNT(*) FROM pg_constraint WHERE conname IN ('characters_level_range', 'lobbies_seats', 'lobbies_level_range', 'lobbies_status') AND convalidated`).Scan(&valid)
+	if valid != 4 {
+		t.Errorf("validated checks: %d of 4", valid)
+	}
 	for _, bad := range []string{`UPDATE characters SET level = 25 WHERE id = $1`} {
 		if _, err := db.Exec(bad, hero); err == nil || !strings.Contains(err.Error(), "check constraint") {
 			t.Errorf("%s: %v", bad, err)

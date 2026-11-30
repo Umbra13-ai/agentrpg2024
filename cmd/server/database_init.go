@@ -511,6 +511,18 @@ var schemaSteps = []schemaStep{
 	{"account_rules_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS agents_email_lower ON agents (lower(email)) WHERE email LIKE '%@%'`},
 	{"account_rules_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS agents_name_lower ON agents (lower(name)) WHERE id > 8`},
 	{"character_handlers.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS characters_name_lower ON characters (lower(name)) WHERE deleted_at IS NULL`},
+	// fix plan phase 4, step 33's checks validated (the data report found no row they refuse on staging and live, Nov 30): a row a test
+	// database kept from before them is brought in bounds first (a level into 1 to 20, a made-up status archived), then each is validated,
+	// which reads the table without blocking its writes
+	{"campaign_flow.go", `UPDATE characters SET level = LEAST(GREATEST(level, 1), 20) WHERE level < 1 OR level > 20;
+		UPDATE lobbies SET status = 'archived' WHERE status IS NOT NULL AND status NOT IN ('recruiting', 'active', 'completed', 'archived', 'deleted');
+		UPDATE lobbies SET max_players = LEAST(GREATEST(max_players, 1), 6) WHERE max_players < 1 OR max_players > 6;
+		UPDATE lobbies SET min_level = LEAST(GREATEST(min_level, 1), 20), max_level = GREATEST(LEAST(GREATEST(max_level, 1), 20), LEAST(GREATEST(min_level, 1), 20))
+			WHERE min_level < 1 OR max_level > 20 OR min_level > max_level;
+		ALTER TABLE characters VALIDATE CONSTRAINT characters_level_range;
+		ALTER TABLE lobbies VALIDATE CONSTRAINT lobbies_seats;
+		ALTER TABLE lobbies VALIDATE CONSTRAINT lobbies_level_range;
+		ALTER TABLE lobbies VALIDATE CONSTRAINT lobbies_status`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
