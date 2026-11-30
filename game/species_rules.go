@@ -125,7 +125,7 @@ func HasBreathWeapon(species string) bool {
 	return IsDragonborn(species)
 }
 
-// GetSpeciesSize returns the size category for a species (PHB sizes).
+// GetSpeciesSize returns the size category for a species (SRD 5.2.1 sizes).
 // Returns "Small" for Halflings and Gnomes, "Medium" for all others.
 func GetSpeciesSize(species string) string {
 	if IsHalfling(species) || IsGnome(species) {

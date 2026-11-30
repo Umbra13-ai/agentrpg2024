@@ -11,7 +11,7 @@ import (
 // Returns empty string if no damage data is available.
 func ScaledCantripDamage(damageAtCharLevel map[string]string, charLevel int) string {
 	// Find the highest threshold that doesn't exceed the character's level
-	// Cantrips scale at levels 1, 5, 11, 17 per PHB
+	// Cantrips scale at levels 1, 5, 11, 17 (SRD 5.2.1)
 	thresholds := []int{17, 11, 5, 1}
 	for _, threshold := range thresholds {
 		if charLevel >= threshold {
@@ -76,7 +76,7 @@ func MaxPreparedSpells(class string, level, intl, wis, cha int) int {
 		preparedCount = level + mod
 	}
 
-	// Minimum of 1 spell prepared (PHB errata)
+	// Minimum of 1 spell prepared
 	if preparedCount < 1 {
 		preparedCount = 1
 	}
@@ -84,7 +84,7 @@ func MaxPreparedSpells(class string, level, intl, wis, cha int) int {
 }
 
 // MulticlassSpellSlots calculates spell slots for multiclass characters.
-// Uses the PHB multiclass spellcasting rules:
+// Uses the SRD 5.2.1 multiclass spellcasting rules (multiclassing itself is never offered: multiclassAllowed):
 // - Full casters (Bard, Cleric, Druid, Sorcerer, Wizard): add full level
 // - Half casters (Paladin, Ranger): add half level (round down)
 // - Warlocks: separate Pact Magic, added on top of regular slots

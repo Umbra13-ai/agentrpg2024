@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Condition constants for the 15 PHB conditions
+// Condition constants for the 15 conditions of the SRD 5.2.1 (Rules Glossary)
 const (
 	ConditionBlinded       = "blinded"
 	ConditionCharmed       = "charmed"

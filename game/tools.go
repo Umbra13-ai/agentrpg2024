@@ -1,8 +1,7 @@
 package game
 
-// Tools from the 2024 Player's Handbook (chapter 6, "Tools", p. 220-221).
-// The SRD 5.2.1 describes tools only in prose, so weights, costs and the
-// governing ability come from the Player's Handbook table of tools.
+// Tools of the SRD 5.2.1 (Equipment, "Tools"): each entry gives the tool's cost,
+// weight and ability.
 
 import "strings"
 
@@ -22,7 +21,7 @@ const (
 	ToolOther      = "other"
 )
 
-// Tools lists every tool in the 2024 Player's Handbook, with the variants of
+// Tools lists every tool of the SRD 5.2.1, with the variants of
 // Gaming Set and Musical Instrument listed separately.
 var Tools = []Tool{
 	// Artisan's Tools (each needs a separate proficiency)

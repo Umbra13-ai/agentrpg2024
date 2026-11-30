@@ -1,5 +1,5 @@
 // Package game provides the core game rules (SRD 5.2.1).
-// subclasses.go - subclass features and mechanics per PHB class chapters
+// subclasses.go - subclass features and mechanics of the SRD 5.2.1 subclasses
 package game
 
 import (
