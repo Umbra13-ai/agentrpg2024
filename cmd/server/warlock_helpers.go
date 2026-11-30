@@ -93,10 +93,20 @@ func getOncePerRestInvocationForSpell(charID int, spellSlug string) (string, boo
 
 // At-will invocation spells that can only target self
 var atWillSelfOnlySpells = map[string]bool{
-	"mage-armor": true, // armor-of-shadows
-	"false-life": true, // fiendish-vigor
-	"levitate":   true, // ascendant-step
-	"jump":       true, // otherworldly-leap
+	"mage-armor":   true, // armor-of-shadows
+	"false-life":   true, // fiendish-vigor
+	"levitate":     true, // ascendant-step
+	"jump":         true, // otherworldly-leap
+	"invisibility": true, // one-with-shadows
+}
+
+// atWillNeedsDimLight: an at-will invocation that works only "while you're in an area of Dim Light or Darkness" (One with Shadows). In
+// Bright Light the spell is cast with a spell slot as any other cast.
+var atWillNeedsDimLight = map[string]bool{"one-with-shadows": true}
+
+// atWillHolds: the at-will invocation holds for the character now (its light condition, if it has one).
+func atWillHolds(invSlug string, charID int) bool {
+	return !atWillNeedsDimLight[invSlug] || !strings.EqualFold(getCampaignLighting(lobbyOfChar(charID)), "bright")
 }
 
 // getAtWillInvocationForSpell returns the invocation slug if the character can cast this spell at will

@@ -156,18 +156,6 @@ func normalizeConditionList(conditions []string) []string {
 	return normalized
 }
 
-// removeOneWithShadowsInvisibility ends the invisible:one_with_shadows entry (One with Shadows: "invisible until you move or take an
-// action or a reaction"). Called when the character moves, takes an action or uses a reaction.
-func removeOneWithShadowsInvisibility(charID int) bool {
-	if !hasCondition(charID, "invisible:one_with_shadows") || !removeCondition(charID, "invisible:one_with_shadows") {
-		return false
-	}
-	if lobby := lobbyOfChar(charID); lobby != 0 {
-		writeAction(db, lobby, charID, "one_with_shadows", fmt.Sprintf("👁️ %s's invisibility from One with Shadows ends", getCharacterName(charID)), "")
-	}
-	return true
-}
-
 // conditionListHas checks if a condition list contains a specific condition
 // Helper for checking conditions without database query when list is already available
 // Now delegates to game.HasCondition for consistency.

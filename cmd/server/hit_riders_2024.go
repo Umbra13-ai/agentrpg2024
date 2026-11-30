@@ -269,7 +269,7 @@ func hexAbilityIn(description string) string {
 }
 
 // hexChecksCondition: the record a Hex puts on its target (its Detail is the chosen ability's key); it lasts while the caster
-// concentrates (Notes "concentration": pruneConcentrationByCaster ends it with the spell).
+// concentrates (Notes "concentration": startConcentration ends it with the spell).
 const hexChecksCondition = "hex_checks"
 
 // castHexChecks records the Hex's ability on its target: "The target has Disadvantage on ability checks made with the chosen ability."

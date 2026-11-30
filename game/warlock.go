@@ -121,7 +121,7 @@ var AvailableInvocations = map[string]EldritchInvocation{
 		Name:          "One with Shadows",
 		Description:   "When you are in an area of dim light or darkness, you can use your action to become invisible until you move or take an action or a reaction.",
 		Prerequisites: InvocationPrerequisites{Level: 5},
-		Mechanics:     map[string]string{"one_with_shadows": "true"},
+		Mechanics:     map[string]string{"at_will_spell": "invisibility"},
 	},
 	"sign-of-ill-omen": {
 		Slug:          "sign-of-ill-omen",

@@ -325,12 +325,12 @@ func djinniRing(charID int, it invItem) string {
 			return "Cannot summon: after the djinni departs, it can't be summoned again for 24 hours (the next dawn). Nothing was spent."
 		}
 	}
-	db.Exec(`UPDATE characters SET concentrating_on = $1 WHERE id = $2`, "Ring of Djinni Summoning", charID) // any other Concentration ends
 	id, _ := insertItemCompanion(charID, "summon", getCharacterName(charID)+"'s Djinni", "ring-of-djinni-summoning", "djinni", "",
 		"Summoned with the Ring of Djinni Summoning: Friendly to you and your allies, it obeys your commands; without commands it defends itself but takes no other actions. It stays while you keep Concentration (up to 1 hour) or until it drops to 0 Hit Points. If it dies, the ring becomes nonmagical.", "Ring of Djinni Summoning", 0)
 	if id == 0 {
 		return "Cannot summon: the Djinni stat block wasn't found. Nothing was spent."
 	}
+	startConcentration(charID, "Ring of Djinni Summoning") // any other Concentration ends, once the djinni is there
 	updateInventoryItem(charID, it, func(x invItem) { x["djinni_id"] = id })
 	return fmt.Sprintf("You call on the %s: a Djinni from the Elemental Plane of Air appears within 120 feet (companion %d). It obeys your commands while you keep Concentration (up to 1 hour); command it with POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}. After it departs, it can't be summoned again for 24 hours.", name, id, id)
 }

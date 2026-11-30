@@ -302,7 +302,7 @@ func TestPostgresHexChecksDisadvantage(t *testing.T) {
 		t.Error("the Hexed character's Strength checks")
 	}
 	pgExec(t, `UPDATE characters SET concentrating_on = NULL WHERE id = $1`, hero)
-	pruneConcentrationByCaster(hero) // the spell ends with the caster's Concentration
+	endEarlierConcentration(hero) // the spell ends with the caster's Concentration (concentration_start_2024.go)
 	if dis(kobold, "dex") || (checkCtx{lobby: camp, who: hero, ability: "str"}).sources().hasDis("Hex") {
 		t.Error("the Hex ended with its caster's Concentration")
 	}

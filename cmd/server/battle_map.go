@@ -688,14 +688,6 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 			battleMapError(w, 500, "map_write_failed")
 			return
 		}
-		// moving ends One with Shadows' invisibility (the condition owner, in this transaction)
-		if err := changeConditionsIn(tx, campaignID, actor.ID, func(c *conditionChange) error {
-			_, err := c.remove(func(r conditionRecord) bool { return r.entry() == "invisible:one_with_shadows" })
-			return err
-		}); err != nil {
-			battleMapError(w, 500, "map_write_failed")
-			return
-		}
 	}
 	if err := writeAction(tx, campaignID, actor.ID, "map_move", "Moved on the battle map", fmt.Sprintf("%d ft of movement spent", cost)); err != nil || tx.Commit() != nil {
 		battleMapError(w, 500, "map_write_failed")

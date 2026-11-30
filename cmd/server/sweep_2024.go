@@ -328,29 +328,23 @@ func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
 	}
-	if _, ok := requireCharacterOwner(w, r, req.CharacterID, "use this feature"); !ok { // campaign_access_2024.go
+	agentID, ok := requireCharacterOwner(w, r, req.CharacterID, "use this feature") // campaign_access_2024.go
+	if !ok {
 		return
 	}
 	if !hasInvocation(req.CharacterID, "one-with-shadows") {
 		dmBadRequest(w, "no_invocation", "This needs the One with Shadows invocation.")
 		return
 	}
-	var lobby int
-	db.QueryRow(`SELECT COALESCE(lobby_id,0) FROM characters WHERE id = $1`, req.CharacterID).Scan(&lobby)
-	if l := strings.ToLower(getCampaignLighting(lobby)); l == "bright" {
+	if !atWillHolds("one-with-shadows", req.CharacterID) {
 		writeJSONStatus(w, 409, map[string]interface{}{"error": "too_bright", "message": "One with Shadows needs Dim Light or Darkness (the GM sets the light with POST /api/gm/set-lighting)."})
 		return
 	}
-	if _, fighting, _ := isCharacterInCombat(req.CharacterID); fighting {
-		if ok, _, msg := checkActionEconomy(req.CharacterID, "action", 0); !ok {
-			writeJSONStatus(w, 409, map[string]interface{}{"error": "resource_exhausted", "message": msg})
-			return
-		}
-		db.Exec(`UPDATE characters SET action_used = true WHERE id = $1`, req.CharacterID)
-	}
-	db.Exec(`UPDATE characters SET concentrating_on = 'Invisibility' WHERE id = $1`, req.CharacterID)
-	addCharacterCondition(req.CharacterID, "invisible:one_with_shadows")
-	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "result": "You cast Invisibility on yourself without a spell slot: you have the Invisible condition while you keep Concentration (up to 1 hour), until you make an attack roll, deal damage or cast a spell."})
+	// the cast is POST /api/action's own, as the player: Invisibility on yourself with no spell slot (the at-will invocation), the action
+	// spent, Concentration started and the Invisible condition kept with it (code review R39: this route kept a second rule of its own)
+	code, body := internalCall(agentID, "POST", "/api/action", map[string]interface{}{"action": "cast", "spell_slug": "invisibility",
+		"character_id": req.CharacterID, "description": "Invisibility on myself (One with Shadows)"})
+	writeJSONStatus(w, code, body)
 }
 
 // @Summary Hunter Superior Hunter's Defense (level 15)

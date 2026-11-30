@@ -58,6 +58,19 @@ func requestCharacterTarget(req actionRequest) int {
 	return 0
 }
 
+// castAimsAtSelf: the cast is aimed at the caster: no other character is named (target_character_id, a positive target_id or the
+// description), or the description says self.
+func castAimsAtSelf(description string, charID int) bool {
+	d := strings.ToLower(description)
+	if strings.Contains(d, "myself") || strings.Contains(d, "on self") || strings.Contains(d, "on me") || strings.HasSuffix(d, " self") {
+		return true
+	}
+	if id := aimedCharacter(description, charID); id > 0 && id != charID {
+		return false
+	}
+	return !strings.Contains(d, " on ") // no explicit target: the caster
+}
+
 // aimedCharacter is the one answer to "which character is this action aimed at": the character the request names (target_character_id
 // or a positive target_id, checked to be in the campaign by namedCharactersIn), else a character of the campaign named in the
 // description, else 0. Every feature that heals, buffs or otherwise picks a character reads it.
@@ -419,11 +432,8 @@ func spendDashAction(charID, speed int) error {
 // Consume the appropriate resource after an action
 // actionType is the original action (e.g., "attack", "cast") for Extra Attack handling
 func consumeActionResource(charID int, resourceType string, movementCost int, actionType ...string) {
-	// One with Shadows invisibility ends when you move, take an action, or use a reaction
-	// "invisible until you move or take an action or a reaction"
 	switch resourceType {
 	case "action":
-		removeOneWithShadowsInvisibility(charID)
 		// Special handling for Extra Attack
 		if len(actionType) > 0 && (strings.ToLower(actionType[0]) == "attack" || strings.ToLower(actionType[0]) == "grapple" || strings.ToLower(actionType[0]) == "shove") {
 			consumeAttackAction(charID) // a Grapple or Shove replaces one attack of the Attack action (F180)
@@ -431,15 +441,10 @@ func consumeActionResource(charID int, resourceType string, movementCost int, ac
 			db.Exec("UPDATE characters SET action_used = true WHERE id = $1", charID)
 		}
 	case "bonus_action":
-		// Note: Bonus actions don't break One with Shadows per RAW (only action/reaction/movement)
 		db.Exec("UPDATE characters SET bonus_action_used = true WHERE id = $1", charID)
 	case "reaction":
-		removeOneWithShadowsInvisibility(charID)
 		db.Exec("UPDATE characters SET reaction_used = true WHERE id = $1", charID)
 	case "movement":
-		if movementCost > 0 {
-			removeOneWithShadowsInvisibility(charID)
-		}
 		db.Exec("UPDATE characters SET movement_remaining = movement_remaining - $1 WHERE id = $2", movementCost, charID)
 	}
 }
@@ -1219,7 +1224,6 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		removeOneWithShadowsInvisibility(charID)
 		result = fmt.Sprintf("Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed)
 	} else {
 		var bonusDash func(int) (int, error)
@@ -2174,22 +2178,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Invocations like Armor of Shadows grant casting spells at will without spell slots
 			atWillInvocationNote := ""
 			if slotLevel > 0 && (strings.ToLower(class) == "warlock" || classLevelsOf(charID)["warlock"] > 0) && fromItem == nil { // multiclass Warlocks too
-				if invSlug, isSelfOnly, hasInv := getAtWillInvocationForSpell(charID, spellKey); hasInv {
+				// an at-will spell that works on yourself only is at will only when aimed at yourself: aimed at another creature it is cast with a
+				// spell slot as any other cast (Invisibility on an ally, Mage Armor on an ally)
+				if invSlug, isSelfOnly, hasInv := getAtWillInvocationForSpell(charID, spellKey); hasInv && atWillHolds(invSlug, charID) && (!isSelfOnly || castAimsAtSelf(description, charID)) {
 					inv := game.AvailableInvocations[invSlug]
-
-					// For self-only spells, validate the target
-					if isSelfOnly {
-						// Parse target from description
-						descLower := strings.ToLower(description)
-						targetsSelf := strings.Contains(descLower, "self") ||
-							strings.Contains(descLower, "myself") ||
-							strings.Contains(descLower, "on me") ||
-							!strings.Contains(descLower, " on ") // If no explicit target, assume self
-
-						if !targetsSelf {
-							return fmt.Sprintf("Cannot cast %s on another creature: %s can only target yourself. Cast as: '%s on self'", spell.Name, inv.Name, spell.Name)
-						}
-					}
 
 					// At-will invocation found - no spell slot needed
 					atWillInvocationNote = fmt.Sprintf(" [%s: cast at will]", inv.Name)
@@ -2434,9 +2426,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					markCastText = markCastNote(spellKey, lobbyOfChar(charID), castTargetID, hexAbilityIn(description)) // hit_riders_2024.go
 					hexTarget = castTargetID
 				}
-				// Drop current concentration
-				db.Exec("UPDATE characters SET concentrating_on = $1 WHERE id = $2", concentrationValue, charID)
-				pruneConcentrationByCaster(charID) // the old spell's conditions end now (Invisibility on an ally ...)
+				startConcentration(charID, concentrationValue) // the old spell's effects end now (concentration_start_2024.go)
 				if spellKey == "hex" {
 					castHexChecks(lobbyOfChar(charID), charID, hexTarget, hexAbilityKey(description)) // Disadvantage on the chosen ability's checks
 				}

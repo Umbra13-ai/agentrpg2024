@@ -165,6 +165,28 @@ func concentrationHolds(casterID int, spell string) bool {
 	return conc != "" && strings.HasPrefix(strings.ToLower(conc), strings.ToLower(spell))
 }
 
+// concentrationBound: the effect lasts only while its caster concentrates on it (potions, the GM's grants, an item's effect and the spells
+// that need no Concentration do not).
+func concentrationBound(e activeSpellEffect) bool {
+	if noConcentration[e.Kind] || itemEffectSource(e.Spell) || gmGrantedEffect(e.Spell) {
+		return false
+	}
+	sp, ok := srdSpellsMemory[normalizeSpellSlug(e.Spell)]
+	return !ok || sp.Concentration
+}
+
+// endConcentrationEffect ends one effect whose caster's Concentration is over: the row, and what ending it does (Haste's lethargy, a
+// beast form, a size, a flight: spells_more_2024.go).
+func endConcentrationEffect(lobbyID int, e activeSpellEffect) {
+	db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
+	if e.Kind == "hasted" {
+		hasteEnds(lobbyID, e.TargetID, 0)
+	}
+	if n := moreSpellEnds(e.Kind, e.TargetID, e.Detail); n != "" {
+		writeAction(db, lobbyID, maxInt(e.TargetID, 0), "spell_effect", n, "")
+	}
+}
+
 // spellEffectsOn lists the effects on a creature that still hold; effects whose caster lost Concentration are removed.
 func spellEffectsOn(lobbyID, targetID int) []activeSpellEffect {
 	if db == nil || lobbyID == 0 {
@@ -185,14 +207,8 @@ func spellEffectsOn(lobbyID, targetID int) []activeSpellEffect {
 	rows.Close()
 	var out []activeSpellEffect
 	for _, e := range all {
-		if !noConcentration[e.Kind] && !itemEffectSource(e.Spell) && !gmGrantedEffect(e.Spell) && !concentrationHolds(e.CasterID, e.Spell) { // potions and the GM's grants need no Concentration
-			db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
-			if e.Kind == "hasted" {
-				hasteEnds(lobbyID, e.TargetID, 0)
-			}
-			if n := moreSpellEnds(e.Kind, e.TargetID, e.Detail); n != "" { // a beast form, a size, a flight end with the Concentration (spells_more_2024.go)
-				writeAction(db, lobbyID, maxInt(e.TargetID, 0), "spell_effect", n, "")
-			}
+		if concentrationBound(e) && !concentrationHolds(e.CasterID, e.Spell) {
+			endConcentrationEffect(lobbyID, e)
 			continue
 		}
 		out = append(out, e)

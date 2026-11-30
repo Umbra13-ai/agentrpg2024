@@ -1041,21 +1041,6 @@ func dropInvisible(conds []string) []string {
 	return out
 }
 
-// pruneConcentrationByCaster ends the conditions a caster's earlier Concentration spell put on creatures (a new Concentration spell
-// replaced it): Invisibility, Greater Invisibility, Hold Person ... Characters' lists follow their records.
-func pruneConcentrationByCaster(casterID int) {
-	if db == nil || casterID <= 0 {
-		return
-	}
-	var drop []conditionRecord
-	for _, r := range findConditionRecords(`created_by = $1 AND notes = 'concentration'`, casterID) {
-		if !concentrationHolds(casterID, r.Source) {
-			drop = append(drop, r)
-		}
-	}
-	endConditionRecords(drop)
-}
-
 // dispelSpellEffects: Dispel Magic ends each spell on the creature of the slot's level or lower; a higher one needs the caster's
 // ability check (d20 + spellcasting modifier against DC 10 + its level). effect, when given, picks one spell by name. Spell effects
 // keep the spell's own level, not the slot it was cast with. F76: Dispel Magic only ended the target's own Concentration.
