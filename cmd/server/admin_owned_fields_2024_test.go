@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"testing"
+	"time"
 )
 
 // TestPostgresAdminEditorUsesTheOwners (database review D9): the admin editor writes a character's level through setCharacterLevel and its
@@ -48,11 +49,13 @@ func TestPostgresAdminEditorUsesTheOwners(t *testing.T) {
 		t.Errorf("after the admin's class change: class %q, class_levels %s (want warlock at level %d)", c, cl, l)
 	}
 
-	// a campaign: its level range, seats and status
+	// a campaign: its level range, seats (1 to 6 with the schedule off too: fix plan phase 4, step 33) and status
+	pgExec(t, `UPDATE lobbies SET schedule_state = 'off' WHERE id = $1`, camp)
 	for name, set := range map[string]map[string]interface{}{
 		"a range 10-3":     {"min_level": float64(10), "max_level": float64(3)},
 		"a level 25":       {"max_level": float64(25)},
 		"no seats":         {"max_players": float64(0)},
+		"seven seats":      {"max_players": float64(7)},
 		"a made-up status": {"status": "paused-forever"},
 	} {
 		if _, err := adminSet("lobbies", "campaign", camp, set, "test"); err == nil {
@@ -72,4 +75,28 @@ func TestPostgresAdminEditorUsesTheOwners(t *testing.T) {
 		t.Errorf("a deleted campaign was set active")
 	}
 	pgExec(t, `UPDATE lobbies SET deleted_at = NULL WHERE id = $1`, camp)
+}
+
+// TestPostgresClassLevelsAreWrittenWithTheClass (fix plan phase 4, step 33, D9): a new character's class levels are written with its row, and
+// every later level and class change writes them in the same statement, so the characters_one_class check never refuses the server's own
+// writes (a character was created with '{}' and the levels followed in a second statement).
+func TestPostgresClassLevelsAreWrittenWithTheClass(t *testing.T) {
+	testPostgres(t)
+	_, tok := pgAgent(t, "class levels player")
+	_, j := pgCall(t, "POST", "/api/characters", tok, pgRogue(fmt.Sprintf("Class Levels Rogue %d", time.Now().UnixNano()%1e9)))
+	id := int(j["character_id"].(float64))
+	var cl string
+	db.QueryRow(`SELECT class_levels::text FROM characters WHERE id = $1`, id).Scan(&cl)
+	if cl != `{"rogue": 1}` {
+		t.Errorf("a new character's class levels: %s (want {\"rogue\": 1})", cl)
+	}
+	pgExec(t, `UPDATE characters SET xp = 300 WHERE id = $1`, id)
+	pgFinish(t, tok, id)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/level-up", id), tok, map[string]interface{}{}); c != 200 {
+		t.Fatalf("level-up: %d %v", c, j)
+	}
+	db.QueryRow(`SELECT class_levels::text FROM characters WHERE id = $1`, id).Scan(&cl)
+	if cl != `{"rogue": 2}` {
+		t.Errorf("after the level-up: %s (want {\"rogue\": 2})", cl)
+	}
 }

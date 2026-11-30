@@ -466,6 +466,37 @@ var schemaSteps = []schemaStep{
 	{"toolbox_more_2024.go", `UPDATE curses SET lobby_id = 0 WHERE target_id > 0 AND target_id < 1000000000 AND lobby_id <> 0`},
 	// a hit's optional rider taken this turn (once a turn)
 	{"monster_optional_rider_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS optional_used BOOLEAN NOT NULL DEFAULT false`},
+	// D9, fix plan phase 4, step 33. Once: class_levels is the one class at the character's level (multiclassing is not supported), a
+	// campaign's seats 1 to 6 (the owner, Nov 29: old campaigns of 8 seats are cut to 6) and its level range 1 to 20, low to high.
+	{"level_up_2024.go", `UPDATE characters SET class_levels = jsonb_build_object(lower(class), level) WHERE class IS NOT NULL AND level IS NOT NULL
+		AND class_levels IS DISTINCT FROM jsonb_build_object(lower(class), level)`},
+	{"schedule_2024.go", `UPDATE lobbies SET max_players = LEAST(GREATEST(COALESCE(max_players, 4), 1), 6) WHERE max_players IS NULL OR max_players < 1 OR max_players > 6`},
+	{"campaign_levels_2024.go", `UPDATE lobbies SET min_level = LEAST(GREATEST(COALESCE(min_level, 1), 1), 20), max_level = GREATEST(LEAST(GREATEST(COALESCE(max_level, 1), 1), 20), LEAST(GREATEST(COALESCE(min_level, 1), 1), 20))
+		WHERE min_level IS NULL OR max_level IS NULL OR min_level < 1 OR max_level > 20 OR min_level > max_level`},
+	// the checks, NOT VALID: every new write is checked, the rows already there are not read (validated in a later step, once the data
+	// report finds none); a status is one of the five the server writes ("deleted" is the soft delete, admin_2024.go)
+	{"level_up_2024.go", `DO $$ BEGIN
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'characters_level_range') THEN
+			ALTER TABLE characters ADD CONSTRAINT characters_level_range CHECK (level BETWEEN 1 AND 20) NOT VALID; END IF;
+	END $$`},
+	// class_levels is the one class at the character's level, written by the database itself on every insert and update (multiclassing is
+	// not supported): no writer can make them disagree, and none writes them (the copies that did drifted: database review D9)
+	{"level_up_2024.go", `CREATE OR REPLACE FUNCTION characters_one_class() RETURNS trigger AS $$ BEGIN
+		IF NEW.class IS NULL OR NEW.class = '' OR NEW.level IS NULL THEN NEW.class_levels := '{}'::jsonb;
+		ELSE NEW.class_levels := jsonb_build_object(lower(NEW.class), NEW.level); END IF;
+		RETURN NEW; END $$ LANGUAGE plpgsql;
+		DROP TRIGGER IF EXISTS characters_one_class ON characters;
+		CREATE TRIGGER characters_one_class BEFORE INSERT OR UPDATE OF class, level, class_levels ON characters
+			FOR EACH ROW EXECUTE FUNCTION characters_one_class()`},
+	{"campaign_flow.go", `DO $$ BEGIN
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lobbies_seats') THEN
+			ALTER TABLE lobbies ADD CONSTRAINT lobbies_seats CHECK (max_players BETWEEN 1 AND 6) NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lobbies_level_range') THEN
+			ALTER TABLE lobbies ADD CONSTRAINT lobbies_level_range CHECK (min_level BETWEEN 1 AND 20 AND max_level BETWEEN 1 AND 20
+				AND min_level <= max_level) NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lobbies_status') THEN
+			ALTER TABLE lobbies ADD CONSTRAINT lobbies_status CHECK (status IN ('recruiting', 'active', 'completed', 'archived', 'deleted')) NOT VALID; END IF;
+	END $$`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;

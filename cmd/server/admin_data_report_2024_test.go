@@ -35,8 +35,18 @@ func TestPostgresAdminDataReport(t *testing.T) {
 	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x'), ($3, $4, 'x', 'x')`,
 		"ReportDup"+tag, "dup"+tag+"@example.test", "reportdup"+tag, "DUP"+tag+"@example.test")
 	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $1, 'x', 'x')`, "named@"+tag)
-	pgExec(t, `UPDATE characters SET level = 25, class_levels = '{"wizard": 3}' WHERE id = $1`, hero)
-	pgExec(t, `UPDATE lobbies SET min_level = 9, max_level = 4, max_players = 9, status = 'odd' WHERE id = $1`, camp)
+	// the checks of step 33 refuse a level, seats, level range and status out of bounds (class levels are the trigger's): the report finds none it can't be given
+	for _, bad := range []string{`UPDATE characters SET level = 25 WHERE id = $1`} {
+		if _, err := db.Exec(bad, hero); err == nil || !strings.Contains(err.Error(), "check constraint") {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
+	for _, bad := range []string{`UPDATE lobbies SET max_players = 9 WHERE id = $1`, `UPDATE lobbies SET min_level = 9, max_level = 4 WHERE id = $1`,
+		`UPDATE lobbies SET status = 'odd' WHERE id = $1`} {
+		if _, err := db.Exec(bad, camp); err == nil || !strings.Contains(err.Error(), "check constraint") {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
 	pgExec(t, `INSERT INTO ability_reductions (lobby_id, creature_id, ability, amount, source) VALUES ($1, -7, 'str', 2, 'test')`, camp+200000)
 	pgExec(t, `INSERT INTO curses (lobby_id, target_id, description, source) VALUES ($1, $2, 'test curse', 'test')`, camp+100000, hero)
 	pgExec(t, `INSERT INTO weapons (slug, name, type, damage, damage_type, weight, properties, source) VALUES ($1, $2, 'martial melee', '1d8', 'slashing', 3, '', 'test') ON CONFLICT DO NOTHING`, "test-orb-blade-"+tag, "Test Orb Blade "+tag)
@@ -67,11 +77,6 @@ func TestPostgresAdminDataReport(t *testing.T) {
 		"account_names_differing_in_case":            "reportdup" + tag,
 		"account_emails_differing_in_case":           "dup" + tag + "@example.test",
 		"account_names_shaped_like_an_email":         "named@" + tag,
-		"character_levels_out_of_range":              fmt.Sprintf(`"id":%d`, hero),
-		"class_levels_disagreeing":                   fmt.Sprintf(`"id":%d`, hero),
-		"campaign_level_ranges_out_of_bounds":        fmt.Sprintf(`"id":%d`, camp),
-		"campaign_seats_out_of_bounds":               fmt.Sprintf(`"id":%d`, camp),
-		"campaign_statuses_outside_the_list":         fmt.Sprintf(`"id":%d`, camp),
 		"monster_ability_reductions_left_open":       fmt.Sprintf(`"lobby_id":%d`, camp+200000),
 		"weapons_table_rows_outside_the_srd":         "test-orb-blade-" + tag,
 		"characters_holding_weapons_outside_the_srd": fmt.Sprintf(`"id":%d`, hero),

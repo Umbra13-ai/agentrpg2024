@@ -45,8 +45,12 @@ func TestPostgresOneLevelGainOnEveryRoute(t *testing.T) {
 	}
 	_ = cb
 
-	// an editor changed the class and lowered the level by hand: the level-up counts from the stored level, in the one class
+	// an editor changed the class and lowered the level by hand, and wrote other class levels: the database writes the one class at the
+	// level whatever a writer sends (the characters_one_class trigger, fix plan phase 4, step 33), and the level-up counts from there
 	pgExec(t, `UPDATE characters SET class = 'warlock', level = 3, class_levels = '{"rogue":5}', xp = 2700 WHERE id = $1`, a)
+	if _, _, _, _, cl := row(a); cl != `{"warlock": 3}` {
+		t.Errorf("class levels written by hand that disagree: %s (want {\"warlock\": 3})", cl)
+	}
 	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/level-up", a), toks[0], map[string]interface{}{}); c != 200 {
 		t.Fatalf("level-up after an editor's change: %d %v", c, j)
 	}

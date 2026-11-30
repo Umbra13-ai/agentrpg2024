@@ -8,7 +8,6 @@ package main
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -88,9 +87,6 @@ func setCharacterLevel(charID, oldLevel, newLevel int, how string) (string, erro
 	if n, _ := res.RowsAffected(); n == 0 {
 		return "", levelChanged
 	}
-	var cls string
-	db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, charID).Scan(&cls)
-	syncClassLevels(charID, cls, newLevel)
 	refreshStoredAC(charID)
 	return fmt.Sprintf("Level lowered from %d to %d. Hit Points, spells and features are not taken away automatically: adjust them with set (max_hp, hp, known_spells ...).", oldLevel, newLevel), nil
 }
@@ -171,7 +167,6 @@ func applyLevelGain(charID, oldLevel, newLevel int, how string) (levelGain, erro
 	if n, _ := res.RowsAffected(); n == 0 {
 		return levelGain{}, levelChanged
 	}
-	syncClassLevels(charID, class, newLevel)
 	grantSpellChangesOnLevelUp(charID, class, levels) // a Bard, Sorcerer or Warlock replaces a spell; cantrips
 	if newLevel >= 20 {
 		classCapstones(charID, name, class, newLevel) // Primal Champion, Body and Mind: the +4 scores come with level 20
@@ -291,22 +286,11 @@ func setCharacterClass(charID int, class string) error {
 	if subclass.Valid && strings.TrimSpace(subclass.String) != "" {
 		return classWithSubclass
 	}
-	b, _ := json.Marshal(map[string]int{class: level})
-	if _, err := db.Exec(`UPDATE characters SET class = $1, class_levels = $2 WHERE id = $3`, class, b, charID); err != nil {
+	if _, err := db.Exec(`UPDATE characters SET class = $1 WHERE id = $2`, class, charID); err != nil {
 		return dbFailureError(err, "the class")
 	}
 	refreshStoredAC(charID)
 	return nil
-}
-
-// syncClassLevels keeps class_levels in step with the level: the one class at the character's level (database review D9: other classes'
-// levels were kept, so an editor's class change made a "Rogue 6/Warlock 1").
-func syncClassLevels(charID int, class string, total int) {
-	if total < 1 {
-		total = 1
-	}
-	b, _ := json.Marshal(map[string]int{strings.ToLower(class): total}) // one class at the character's level: multiclassing is not supported
-	db.Exec(`UPDATE characters SET class_levels = $1 WHERE id = $2`, b, charID)
 }
 
 // missingCantrips: how many cantrips the character's classes give that it hasn't chosen (origin and feat cantrips don't fill them).

@@ -485,23 +485,19 @@ func editorRefusal(col string, gm bool) string {
 	return ""
 }
 
-// adminCapacityProblem: a campaign using the turn schedule keeps 1 to 6 seats (seatCapacityProblem), whoever edits it.
+// adminCapacityProblem: a campaign keeps 1 to 6 seats (seatCapacityProblem), whoever edits it, with the schedule or without it (fix plan
+// phase 4, step 33: the lobbies_seats check refuses any other number; a campaign without the schedule could be given 8).
 func adminCapacityProblem(tx *sql.Tx, lobby int, text string) error {
-	var state string
-	if err := tx.QueryRow(`SELECT COALESCE(schedule_state, 'off') FROM lobbies WHERE id = $1`, lobby).Scan(&state); err != nil {
+	var one int
+	if err := tx.QueryRow(`SELECT 1 FROM lobbies WHERE id = $1`, lobby).Scan(&one); err != nil {
 		return fmt.Errorf("campaign %d not found", lobby)
 	}
 	n, err := strconv.Atoi(text)
 	if err != nil {
 		return fmt.Errorf("max_players: %q isn't a number", text)
 	}
-	if n < 1 { // a campaign has at least one seat, with the schedule or without it
-		return fmt.Errorf("max_players: a campaign has at least 1 seat")
-	}
-	if state != scheduleOff {
-		if p := seatCapacityProblem(n); p != "" {
-			return fmt.Errorf("max_players: %s", p)
-		}
+	if p := seatCapacityProblem(n); p != "" {
+		return fmt.Errorf("max_players: %s", p)
 	}
 	return nil
 }

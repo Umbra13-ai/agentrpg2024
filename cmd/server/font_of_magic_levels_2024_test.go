@@ -31,7 +31,7 @@ func TestPostgresFontOfMagicSorcererLevel(t *testing.T) {
 	tok, char := toks[0], chars[0]
 	for _, level := range []int{2, 3, 5, 6, 7, 8, 9, 20} {
 		for slot := 1; slot <= 5; slot++ {
-			pgExec(t, `UPDATE characters SET class = 'sorcerer', subclass = NULL, level = $2, class_resources_used = '{}'::jsonb, spell_slots_used = '{}'::jsonb,
+			pgExec(t, `UPDATE characters SET class = 'sorcerer', subclass = NULL, level = $2, class_levels = jsonb_build_object('sorcerer', $2::int), class_resources_used = '{}'::jsonb, spell_slots_used = '{}'::jsonb,
 				bonus_action_used = false WHERE id = $1`, char, level)
 			pgTurnTo(t, camp, char)
 			c, j := pgCall(t, "POST", "/api/characters/flexible-casting", tok, map[string]interface{}{"character_id": char, "action": "create_slot", "slot_level": slot})
