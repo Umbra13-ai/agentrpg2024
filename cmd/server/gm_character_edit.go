@@ -35,7 +35,9 @@ func characterColumns() map[string]characterColumn {
 }
 
 // gmSetCharacterFields writes the "set" object: each key a column, each value JSON (arrays and objects for JSONB columns). It returns
-// the columns changed, or an error naming the first bad one. Nothing is written if any key is bad.
+// the columns changed, or an error naming the first bad one. Nothing is written if any key is bad: the plain columns, the ability scores,
+// the conditions and the spent fields are written in one transaction through their owners' transactional forms (fix plan phase 5, step 47,
+// code review R27: they were four commits, so a refused spent value answered 400 after the gold and XP were saved).
 func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string, error) {
 	cols := characterColumns()
 	var keys []string
@@ -69,8 +71,8 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 			continue
 		}
 		if short := abilityKeyOf(key); short != "" && abilityColumn[short] == key { // the ability score owner writes them (ability_owner_2024.go)
-			var v int
-			if err := json.Unmarshal(raw, &v); err != nil {
+			v, ok := wholeNumber(raw)
+			if !ok {
 				return nil, fmt.Errorf("%s takes a whole number", k)
 			}
 			scores[short] = v
@@ -107,42 +109,50 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 			parts = append(parts, fmt.Sprintf("%s = $%d", key, n))
 		}
 	}
-	if len(parts) > 0 {
-		args = append(args, charID)
-		if _, err := db.Exec(fmt.Sprintf("UPDATE characters SET %s WHERE id = $%d", strings.Join(parts, ", "), len(args)), args...); err != nil {
-			return nil, dbFailureError(err, "the character")
+	var scoresBefore, scoresAfter abilityRow
+	err := inTx(func(tx *sql.Tx) error {
+		if len(parts) > 0 {
+			args = append(args, charID)
+			if _, err := tx.Exec(fmt.Sprintf("UPDATE characters SET %s WHERE id = $%d", strings.Join(parts, ", "), len(args)), args...); err != nil {
+				return dbFailureError(err, "the character")
+			}
 		}
+		if len(scores) > 0 {
+			var err error
+			scoresBefore, scoresAfter, err = changeAbilitiesIn(tx, charID, func(_ *sql.Tx, a *abilityRow) error {
+				for short, v := range scores {
+					a.Scores[short] = v
+				}
+				return nil
+			})
+			if err != nil {
+				return dbFailureError(err, "the character's ability scores")
+			}
+		}
+		for _, k := range keys {
+			key := strings.ToLower(strings.TrimSpace(k))
+			if !conditionColumns[key] && !spentFields[key] {
+				continue
+			}
+			var v interface{}
+			if err := json.Unmarshal(set[k], &v); err != nil {
+				return fmt.Errorf("%s: %v", k, err)
+			}
+			if conditionColumns[key] { // the condition owner (condition_owner_2024.go)
+				if err := setConditionColumnIn(tx, charID, key, v); err != nil {
+					return fmt.Errorf("%s: %v", k, err)
+				}
+			} else if err := setSpentField(tx, charID, key, v); err != nil { // the resources owner, the row locked (resources_2024.go)
+				return dbFailureError(err, "what the character has expended")
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	if len(scores) > 0 {
-		if _, err := setAbilityScores(charID, scores); err != nil {
-			return nil, dbFailureError(err, "the character's ability scores")
-		}
-	}
-	for _, k := range keys {
-		key := strings.ToLower(strings.TrimSpace(k))
-		if !conditionColumns[key] {
-			continue
-		}
-		var v interface{}
-		if err := json.Unmarshal(set[k], &v); err != nil {
-			return nil, fmt.Errorf("%s: %v", k, err)
-		}
-		if err := setConditionColumn(charID, key, v); err != nil {
-			return nil, fmt.Errorf("%s: %v", k, err)
-		}
-	}
-	for _, k := range keys { // what the character has expended: through the resources owner, the row locked (resources_2024.go)
-		key := strings.ToLower(strings.TrimSpace(k))
-		if !spentFields[key] {
-			continue
-		}
-		var v interface{}
-		if err := json.Unmarshal(set[k], &v); err != nil {
-			return nil, fmt.Errorf("%s: %v", k, err)
-		}
-		if err := inTx(func(tx *sql.Tx) error { return setSpentField(tx, charID, key, v) }); err != nil {
-			return nil, dbFailureError(err, "what the character has expended")
-		}
+		abilitiesChanged(charID, abilityHow{}, scoresBefore, scoresAfter) // what follows a new score, once committed (ability_owner_2024.go)
 	}
 	for _, k := range keys {
 		if strings.EqualFold(k, "inventory") || strings.EqualFold(k, "attuned_items") {

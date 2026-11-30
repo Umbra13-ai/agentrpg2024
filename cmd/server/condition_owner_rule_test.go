@@ -49,7 +49,7 @@ func TestEditorsUseTheConditionOwner(t *testing.T) {
 	if !conditionColumns["conditions"] || !conditionColumns["exhaustion_level"] {
 		t.Fatalf("conditionColumns = %v, want conditions and exhaustion_level", conditionColumns)
 	}
-	for f, call := range map[string]string{"admin_2024.go": "setConditionColumnIn(", "gm_character_edit.go": "setConditionColumn("} {
+	for f, call := range map[string]string{"admin_2024.go": "setConditionColumnIn(", "gm_character_edit.go": "setConditionColumnIn("} {
 		b, _ := os.ReadFile(f)
 		if !strings.Contains(string(b), "conditionColumns[") || !strings.Contains(string(b), call) {
 			t.Errorf("%s writes columns generically and must send the condition columns to %s", f, call)

@@ -11,7 +11,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"reflect"
 	"regexp"
 	"sort"
@@ -177,23 +176,6 @@ func badText(s string, multiline bool) string {
 		}
 	}
 	return ""
-}
-
-// wholeNumber: a JSON number with no fraction, or digits in a text ("15").
-func wholeNumber(v interface{}) (int, bool) {
-	switch x := v.(type) {
-	case float64:
-		if x == math.Trunc(x) && math.Abs(x) < 1e6 {
-			return int(x), true
-		}
-	case int:
-		return x, true
-	case string:
-		if n, err := strconv.Atoi(strings.TrimSpace(x)); err == nil {
-			return n, true
-		}
-	}
-	return 0, false
 }
 
 // jsonText: a value as JSON, for a message.

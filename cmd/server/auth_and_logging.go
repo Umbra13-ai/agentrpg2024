@@ -1043,6 +1043,9 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req) {
 		return
 	}
+	if err := accountLeavesFights(req.UserID, "the account was deleted"); answerSeatProblem(w, err) { // the one exit's fight part (campaign_leave_2024.go)
+		return
+	}
 	var campaigns []int
 	err := inTx(func(tx *sql.Tx) error {
 		var one int

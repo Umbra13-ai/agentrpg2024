@@ -127,8 +127,8 @@ func setSpentField(tx *sql.Tx, charID int, col string, v interface{}) error {
 	raw, _ := json.Marshal(v)
 	_, _, err := changeSpentTx(tx, charID, func(s *spent) error {
 		if col == "indomitable_used" {
-			var n int
-			if err := json.Unmarshal(raw, &n); err != nil || n < 0 {
+			n, ok := wholeNumber(v) // a number or its text: the admin page sends text (editor_values_2024.go)
+			if !ok || n < 0 {
 				return codeRefusal(fmt.Sprintf("%s takes a whole number of uses, 0 or more", col))
 			}
 			s.Indomitable = n

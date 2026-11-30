@@ -719,18 +719,8 @@ var vitalsFields = map[string]bool{"hp": true, "max_hp": true, "temp_hp": true, 
 func vitalsEditFrom(values map[string]interface{}) (game.VitalsEdit, error) {
 	var e game.VitalsEdit
 	num := func(k string, v interface{}) (*int, error) {
-		switch x := v.(type) {
-		case float64:
-			if x == float64(int(x)) {
-				n := int(x)
-				return &n, nil
-			}
-		case int:
-			return &x, nil
-		case string:
-			if n, err := strconv.Atoi(strings.TrimSpace(x)); err == nil {
-				return &n, nil
-			}
+		if n, ok := wholeNumber(v); ok { // a number or its text (editor_values_2024.go)
+			return &n, nil
 		}
 		return nil, fmt.Errorf("%s takes a whole number", k)
 	}

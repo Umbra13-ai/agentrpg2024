@@ -60,6 +60,9 @@ func campaignIsDeleted(id int) bool {
 
 // softDeleteCharacter hides a character: no owner, no campaign, a placeholder name.
 func softDeleteCharacter(charID int, by string) error {
+	if err := leaveFightsOf("the character was deleted", charID); err != nil { // the one exit's fight part (campaign_leave_2024.go)
+		return err
+	}
 	var lobby sql.NullInt64
 	err := inTx(func(tx *sql.Tx) error {
 		var e error
@@ -90,6 +93,11 @@ func softDeleteCharacterIn(tx *sql.Tx, charID int, by string) (sql.NullInt64, er
 	}
 	if deleted {
 		return lobby, fmt.Errorf("%s is already deleted", name)
+	}
+	if lobby.Valid { // the one exit (campaign_leave_2024.go): its pending turns withdrawn, its seat freed; the caller ran leaveFight first
+		if _, err := leaveCampaignIn(tx, int(lobby.Int64), charID); err != nil {
+			return lobby, dbFailureError(err, "the deletion")
+		}
 	}
 	placeholder := fmt.Sprintf("deleted character %d", charID)
 	if _, err := tx.Exec(`UPDATE characters SET deleted_at = NOW(), deleted_owner = $1, deleted_name = $2, deleted_lobby = $3, deleted_by = $4,
@@ -584,6 +592,11 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
+	if _, moves := set["lobby_id"]; moves && kind == "character" { // out of the old campaign's fight first (the one exit, campaign_leave_2024.go)
+		if err := leaveFightsOf("the administrator moved the character", id); err != nil {
+			return nil, err
+		}
+	}
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
@@ -641,6 +654,15 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 			if _, err := claimSeat(tx, seatClaim{Lobby: lobby, Character: id}); err != nil {
 				return nil, fmt.Errorf("lobby_id: %w", dbFailureError(err, "the seat"))
 			}
+		} else if kind == "character" && k == "lobby_id" { // out of its campaign: the one exit (campaign_leave_2024.go)
+			if old.Valid {
+				if lobby, err := strconv.Atoi(old.String); err == nil {
+					if _, err := leaveCampaignIn(tx, lobby, id); err != nil {
+						return nil, dbFailureError(err, "the campaign")
+					}
+				}
+			}
+			text = "NULL"
 		} else if kind == "campaign" && k == "max_players" {
 			if err := adminCapacityProblem(tx, id, text); err != nil {
 				return nil, err
@@ -1033,7 +1055,12 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 		note := bstr(body, "note")
 		if kind == "campaign" {
 			if msg, done, err := adminCampaignMembership(id, body, note); done {
-				if err != nil {
+				var seat *seatRefusal
+				if errors.As(err, &seat) || dbFailed(err) && !isRefusal(err) && answerHelperDBFailure(w, err) {
+					if seat != nil {
+						writeJSONStatus(w, seat.Status, seat.reply()) // the fight's refusal: 409 with its code, nothing changed
+					}
+				} else if err != nil {
 					writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_changed", "message": err.Error()})
 				} else {
 					writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": msg, "characters": adminCampaignMembers(id)})
@@ -1095,6 +1122,9 @@ func adminCampaignMembership(id int, body map[string]interface{}, note string) (
 		if cur.Valid && int(cur.Int64) == id {
 			return "", true, fmt.Errorf("%s is already in this campaign", name)
 		}
+		if err := leaveFightsOf("the character moved to another campaign", cid); err != nil { // out of the old campaign's fight first
+			return "", true, err
+		}
 		if _, err := enterCampaign(seatClaim{Lobby: id, Character: cid}); err != nil { // a free seat, the capacity checked (schedule_2024.go)
 			return "", true, fmt.Errorf("%s can't join campaign %d: %w", name, id, dbFailureError(err, "the seat"))
 		}
@@ -1113,7 +1143,9 @@ func adminCampaignMembership(id int, body map[string]interface{}, note string) (
 		if db.QueryRow(`SELECT name FROM characters WHERE id = $1 AND lobby_id = $2`, cid, id).Scan(&name) != nil {
 			return "", true, fmt.Errorf("character %d is not in this campaign", cid)
 		}
-		db.Exec(`UPDATE characters SET lobby_id = NULL WHERE id = $1`, cid)
+		if _, err := leaveCampaign(id, cid, "the administrator took the character out of the campaign"); err != nil { // the one exit
+			return "", true, err
+		}
 		logAdminChange("character", cid, "lobby_id", strconv.Itoa(id), "NULL", "admin", note)
 		reconcileCampaignStatus(id)
 		return fmt.Sprintf("%s left the campaign.", name), true, nil

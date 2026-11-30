@@ -378,6 +378,21 @@ func claimSeat(tx *sql.Tx, c seatClaim) (seatTaken, error) {
 		return out, &seatRefusal{Status: http.StatusConflict, Code: "campaign_full", Message: fmt.Sprintf("This campaign is full: %d of %d seats are taken.", count, limit),
 			Extra: map[string]interface{}{"campaign_id": c.Lobby, "max_players": limit, "player_count": count}}
 	}
+	if current != 0 { // a move from another campaign leaves it by the one exit (campaign_leave_2024.go); its fight was left before this transaction
+		if f, err := readFight(tx, current); err == nil {
+			for _, e := range f.Order {
+				if asInt(e["id"]) == c.Character {
+					return out, &seatRefusal{Status: http.StatusConflict, Code: "in_a_fight",
+						Message: fmt.Sprintf("%s is in campaign %d's fight: it leaves that fight first (the campaign's leave, or the GM's kick). Nothing was changed.", name, current)}
+				}
+			}
+		} else if dbFailed(err) {
+			return out, err
+		}
+		if _, err := leaveCampaignIn(tx, current, c.Character); err != nil {
+			return out, err
+		}
+	}
 	if _, err := tx.Exec(`UPDATE characters SET lobby_id = $1 WHERE id = $2`, c.Lobby, c.Character); err != nil {
 		return out, err
 	}

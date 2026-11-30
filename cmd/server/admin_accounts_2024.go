@@ -49,6 +49,9 @@ func accountUsable(id int) error {
 
 // softDeleteAccount hides an account and its characters in one transaction (the account row locked). It is refused while the account runs a campaign.
 func softDeleteAccount(id int, by string) error {
+	if err := accountLeavesFights(id, "the account was deleted"); err != nil { // the one exit's fight part (campaign_leave_2024.go)
+		return err
+	}
 	var lobbies []int
 	err := inTx(func(tx *sql.Tx) error {
 		var name string

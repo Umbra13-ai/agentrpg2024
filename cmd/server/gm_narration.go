@@ -1133,8 +1133,7 @@ func handleGMKickCharacter(w http.ResponseWriter, r *http.Request) {
 
 	// The character leaves the campaign; it is not erased (live test, Nov 14: this command deleted the character and its
 	// actions for good, so a player lost the character and the server's admin could not restore it).
-	if _, err := leaveCampaign(req.CampaignID, req.CharacterID, "the character left the campaign"); err != nil { // campaign_leave_2024.go
-		writeDBWriteError(w, err, "the campaign")
+	if _, err := leaveCampaign(req.CampaignID, req.CharacterID, "the character left the campaign"); answerSeatProblem(w, err) { // campaign_leave_2024.go: the fight's refusal is 409
 		return
 	}
 	text := fmt.Sprintf("%s has left the campaign (removed by the GM).", name)
