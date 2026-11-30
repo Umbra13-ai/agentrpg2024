@@ -458,7 +458,9 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 		}
 		body["character_id"], body["campaign_id"] = req.CharacterID, lobby
 		raw, _ := json.Marshal(body)
-		code, rawReply := replayAsPlayer(owner, http.MethodPost, "/api/action", raw)
+		var code int
+		var rawReply []byte
+		withStandIn(req.CharacterID, func() { code, rawReply = replayAsPlayer(owner, http.MethodPost, "/api/action", raw) }) // consensus D5
 		reply := map[string]interface{}{}
 		json.Unmarshal(rawReply, &reply)
 		if okStep, why := replyOutcome(code, reply); !okStep {

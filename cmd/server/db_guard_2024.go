@@ -58,6 +58,7 @@ type dbWatch struct {
 	reads      map[string]*readResult // the request's answered reads, by statement and arguments (rereadOf)
 	reused     int                    // the reads answered from reads (the reply's Server-Timing)
 	deaths     []int                  // the death triggers this request recorded (pending_death_triggers ids): it resolves only those (monster_death_trigger_2024.go)
+	standIn    []int                  // the characters this request stands in for: their spends ask standInSpendAllowed (stand_in_spend_2024.go)
 }
 
 var (
@@ -379,11 +380,21 @@ func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
 	// again and again, D13)
 	wch := &dbWatch{req: r, reads: map[string]*readResult{}}
 	watchMu.Lock()
+	outer := watching[id] // a request the server makes inside another (replayAsPlayer) runs on its goroutine: the outer one's watch comes back after it
+	if outer != nil {
+		outer.mu.Lock()
+		wch.standIn = append([]int{}, outer.standIn...) // a stand-in's own requests are the stand-in's (stand_in_spend_2024.go)
+		outer.mu.Unlock()
+	}
 	watching[id] = wch
 	watchMu.Unlock()
 	defer func() {
 		watchMu.Lock()
-		delete(watching, id)
+		if outer != nil {
+			watching[id] = outer
+		} else {
+			delete(watching, id)
+		}
 		watchMu.Unlock()
 	}()
 	defer func() { // what the reply left unresolved of this request's own death triggers (a failed or non-JSON reply), before its watch ends

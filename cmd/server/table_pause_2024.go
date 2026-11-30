@@ -12,6 +12,10 @@ import (
 	"time"
 )
 
+// tablePauseSchema: the pause's record on the campaign (a schema step; the schedule's own tests add it too).
+const tablePauseSchema = `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS paused_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS pause_reason TEXT,
+	ADD COLUMN IF NOT EXISTS pause_check_after TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS resumed_at TIMESTAMPTZ`
+
 // pauseTable records the pause and tells the party chat.
 func pauseTable(tx *sql.Tx, lobby int, now time.Time, reason string, checkAfter *time.Time) error {
 	var after sql.NullTime

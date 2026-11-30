@@ -1329,7 +1329,10 @@ func standInTurn(w http.ResponseWriter, campaignID int, steps []map[string]inter
 		writeJSONStatus(w, http.StatusBadRequest, withActionOptions(e.ID, problems, map[string]interface{}{"error": "invalid_pending_turn", "problems": problems, "message": "This turn can't work as things stand: " + strings.Join(problems, "; ") + ". Nothing was changed."}))
 		return nil, false
 	}
-	results, failedAt, why := ptRunSteps(campaignID, e.ID, owner, steps)
+	var results []map[string]interface{}
+	var failedAt int
+	var why string
+	withStandIn(e.ID, func() { results, failedAt, why = ptRunSteps(campaignID, e.ID, owner, steps) }) // consensus D5: spends nothing by default
 	if failedAt >= 0 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "step_refused", "steps_done": results, "failed_step": failedAt + 1,
 			"message": fmt.Sprintf("Step %d was refused: %s. The steps before it happened; the turn has not ended. Send the rest again, or end the turn with POST /api/campaigns/%d/combat/next.", failedAt+1, strings.TrimRight(why, "."), campaignID)})

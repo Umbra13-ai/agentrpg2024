@@ -135,6 +135,12 @@ func changeInventoryIn(tx *sql.Tx, charID int, change func(tx *sql.Tx, inv []inv
 	if err != nil || out == nil {
 		return nil, err
 	}
+	if err := standInSpendAllowed(tx, charID, consumablesUsed(inv, out)); err != nil { // consensus D5: a stand-in uses up no potion or scroll by default
+		if r, ok := refusedSpend(err); ok {
+			return nil, refuseInv(http.StatusConflict, map[string]interface{}{"error": "stand_in_spend", "message": "Cannot use it: " + r.Msg + ". Nothing was spent."})
+		}
+		return nil, err
+	}
 	// the "held" marks follow the hands on every save, whatever path wrote the inventory (creation's starting gear included:
 	// playtest I-ROWAN-7, a spellcaster with a Shield whose Mace was left "held" with the hand empty)
 	var main, off, armor sql.NullString

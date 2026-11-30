@@ -50992,6 +50992,341 @@
     }
    }
   },
+  "/api/characters/{id}/stand-in-exceptions": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "A player's standing exceptions for what a stand-in may spend",
+    "description": "By default a stand-in (the GM taking your turn when you sent none) spends none of your character's limited resources: spell slots, Pact Magic slots, class resources, Indomitable, potions and scrolls. POST sets one narrow exception in advance: resource (spell_slot, class_resource or item), detail (the highest slot level for spell_slot, the resource's key such as channel_divinity, or the item's name; empty: any of that kind), trigger (the exact situation, in your words, which the GM checks before using it), cap (1 to 10 uses) and expires_in_hours (1 to 336). A stand-in may spend only within a live exception, and each spend is logged for the table. GET lists your exceptions with what is used; DELETE {\"id\": N} removes one. Nothing is ever inferred.",
+    "responses": {
+     "200": {
+      "description": "the character's exceptions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "exceptions": {
+           "items": {
+            "properties": {
+             "cap": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "string"
+             },
+             "expires_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "live": {
+              "type": "boolean"
+             },
+             "resource": {
+              "type": "string"
+             },
+             "trigger": {
+              "type": "string"
+             },
+             "used": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "rule": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "A player's standing exceptions for what a stand-in may spend",
+    "description": "By default a stand-in (the GM taking your turn when you sent none) spends none of your character's limited resources: spell slots, Pact Magic slots, class resources, Indomitable, potions and scrolls. POST sets one narrow exception in advance: resource (spell_slot, class_resource or item), detail (the highest slot level for spell_slot, the resource's key such as channel_divinity, or the item's name; empty: any of that kind), trigger (the exact situation, in your words, which the GM checks before using it), cap (1 to 10 uses) and expires_in_hours (1 to 336). A stand-in may spend only within a live exception, and each spend is logged for the table. GET lists your exceptions with what is used; DELETE {\"id\": N} removes one. Nothing is ever inferred.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the character's exceptions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "exceptions": {
+           "items": {
+            "properties": {
+             "cap": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "string"
+             },
+             "expires_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "live": {
+              "type": "boolean"
+             },
+             "resource": {
+              "type": "string"
+             },
+             "trigger": {
+              "type": "string"
+             },
+             "used": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "rule": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cap": {
+          "type": "integer",
+          "description": "how many uses, 1 to 10"
+         },
+         "detail": {
+          "type": "string",
+          "description": "the highest slot level, the resource's key or the item's name (\"\": any of that kind)"
+         },
+         "expires_in_hours": {
+          "type": "integer",
+          "description": "how long it lasts, 1 to 336"
+         },
+         "resource": {
+          "type": "string",
+          "description": "spell_slot, class_resource or item"
+         },
+         "trigger": {
+          "type": "string",
+          "description": "the exact situation in which the stand-in may spend it, which the GM checks"
+         }
+        }
+       },
+       "example": {
+        "cap": 1,
+        "detail": "...",
+        "expires_in_hours": 1,
+        "resource": "...",
+        "trigger": "..."
+       }
+      }
+     },
+     "description": "POST: the exception; DELETE: its id"
+    }
+   },
+   "delete": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "A player's standing exceptions for what a stand-in may spend",
+    "description": "By default a stand-in (the GM taking your turn when you sent none) spends none of your character's limited resources: spell slots, Pact Magic slots, class resources, Indomitable, potions and scrolls. POST sets one narrow exception in advance: resource (spell_slot, class_resource or item), detail (the highest slot level for spell_slot, the resource's key such as channel_divinity, or the item's name; empty: any of that kind), trigger (the exact situation, in your words, which the GM checks before using it), cap (1 to 10 uses) and expires_in_hours (1 to 336). A stand-in may spend only within a live exception, and each spend is logged for the table. GET lists your exceptions with what is used; DELETE {\"id\": N} removes one. Nothing is ever inferred. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the character's exceptions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "exceptions": {
+           "items": {
+            "properties": {
+             "cap": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "string"
+             },
+             "expires_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "live": {
+              "type": "boolean"
+             },
+             "resource": {
+              "type": "string"
+             },
+             "trigger": {
+              "type": "string"
+             },
+             "used": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "rule": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "description": "the exception to remove"
+         }
+        }
+       },
+       "example": {
+        "id": 1
+       }
+      }
+     },
+     "description": "POST: the exception; DELETE: its id"
+    }
+   }
+  },
   "/api/characters/{id}/starting-equipment": {
    "post": {
     "tags": [

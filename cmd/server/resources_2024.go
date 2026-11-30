@@ -94,6 +94,9 @@ func changeSpentTx(tx *sql.Tx, charID int, change func(s *spent) error) (before,
 	if err = change(&after); err != nil {
 		return before, before, err
 	}
+	if err = standInSpendAllowed(tx, charID, spentIncreases(before, after)); err != nil { // consensus D5: a stand-in spends nothing by default
+		return before, before, err
+	}
 	write := func(col string, a, b map[string]int) error {
 		if sameCounts(a, b) {
 			return nil

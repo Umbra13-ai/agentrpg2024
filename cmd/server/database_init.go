@@ -528,8 +528,9 @@ var schemaSteps = []schemaStep{
 	// fix plan phase 5, R64: the ability score a feat raised, for a rule that reads it (Boon of Irresistible Offense)
 	{"feats_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS boon_offense_ability TEXT`},
 	// consensus D7 (Nov 30): a paused table says why, when to look again, and when it resumed
-	{"table_pause_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS paused_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS pause_reason TEXT,
-		ADD COLUMN IF NOT EXISTS pause_check_after TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS resumed_at TIMESTAMPTZ`},
+	{"table_pause_2024.go", tablePauseSchema},
+	// consensus D5 (Nov 30): a player's standing exceptions for what a stand-in may spend
+	{"stand_in_spend_2024.go", standInExceptionsSchema},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
