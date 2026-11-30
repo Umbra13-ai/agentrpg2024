@@ -389,7 +389,9 @@ func emptySlotsNotCarriedIn(tx *sql.Tx, charID int, inv []invItem, main, off, ar
 				continue
 			}
 			n := itemStr(it, "name")
-			if strings.EqualFold(n, name) || weapon && sameWeapon(n, name) {
+			// the slot holds what its writer stored: a weapon by its name (sameWeapon), armor by its slug ("chain-mail" for the item
+			// "Chain Mail": sameArmor, the one matcher of an item and equipped_armor; I-ALDEN-5: comparing names cleared worn armor)
+			if strings.EqualFold(n, name) || weapon && sameWeapon(n, name) || !weapon && sameArmor(n, name) {
 				return true
 			}
 		}

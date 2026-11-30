@@ -87,7 +87,13 @@ func sameArmor(itemName, equipped string) bool {
 		return false
 	}
 	v, _ := armorValueFor(itemName)
-	return strings.EqualFold(v, equipped) || strings.EqualFold(itemName, equipped) || itemKey(itemName) == itemKey(strings.ReplaceAll(equipped, "-", " "))
+	if strings.EqualFold(v, equipped) || strings.EqualFold(itemName, equipped) || itemKey(itemName) == itemKey(strings.ReplaceAll(equipped, "-", " ")) {
+		return true
+	}
+	// the word the equip request stored ("leather" for the item "Leather Armor", I-ALDEN-5): the same base armor with the same bonus
+	ib, ip := magicArmorBase(itemName)
+	eb, ep := magicArmorBase(equipped)
+	return ib != "" && ib == eb && ip == ep
 }
 
 var cursedArmorWords = []string{"vulnerability", "demon armor", "missile attraction"}
