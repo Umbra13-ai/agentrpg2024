@@ -745,6 +745,20 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   turn's next request** is `dueView.Next`; **a character in another campaign** is `character_not_in_campaign`. **A watch password** is
   `checkWatchPassword` (the sign-in throttle). **my-turn's newest narration** is `newestNarration`, **the player's last turn** `lastTurnOf`
   (`your_last_turn`). **A milestone campaign** long without a level gets `milestoneAdvice` in GM status. **Later in Phase 5** (Nov 30): **Concentration** is started only by `startConcentration` (`concentration_start_2024.go`: the column, then what the earlier cast held ended by cast, never by name prefix; the cast path and the Ring of Djinni Summoning; `TestNoOtherConcentrationStart`); One with Shadows is the at-will self cast of Invisibility through the spell path (`atWillHolds`, `castAimsAtSelf`: a self-only at-will spell aimed at another creature is cast with a slot). **A Thief's Reflexes second turn** is the character's next slot (`nextSlotOf`, read by `slotOf`/`pendingRoundFor` and `checkInAt`); `ptOwner` and the status read one seat rule (`seatedCharacterJoin`). **A request resolves only the death triggers it recorded** (`dbWatch.deaths`; a trigger left a minute is the backstop's). **A swallow** is one transaction under the swallower's lock (`prepareCondition` / `writeIn` / `afterWrite` split `addCondition`). **Boon of Irresistible Offense** adds the score the claim raised (`featRecordsAbility`, `boonOffenseScore`). **Step 46** (R17, R18): see Ability checks and A skill check's bonus. Not done (the next session): drop the unused `bardic_die_until` column.
+- **The consensus of Nov 30** (the agents' brainstorming, approved by the owner; step 1 guides `docs/player_guide.md` and the GM guide's pass at
+  every check-in, served at `/player-guide.md`, `TestPlayerGuideReadsTheShortView`, `TestGuideActionBodiesUseTheActionsFields`). **A cast's targets**
+  are every character its request names by any field (`handleAction` folds a positive `target_id` and `target_character_id` into `target_ids`,
+  the one set `castTargets` every spell family reads: `TestPostgresEverySpellReadsEveryTargetField`). **A cast that names no target** is refused
+  before anything is spent (consensus D2: `spellNeedsChosenTarget`, `noTargetNamed`, `missingTargetRefusal` in `living_target_2024.go`, asked by
+  `livingTargetRefusal`, `lastingTargetRefusal` and a queued turn's check; "myself" names the caster). **A queued step whose target is gone**
+  does what its `if_target_gone` says (B1, `target_gone_2024.go`: next_enemy, skip, hold, fallbacks the default; the turn's note tells sent,
+  not used and changed apart). **The player's last turn** is `lastTurnOf` by any route (a direct action too, `directTurnOf`) with what it
+  `spent` (A6, `turn_snapshot_2024.go`: `snapshotOwnAction` in `handleAction`, `characterState`, `stateChanges`, `spentBetween`; my-turn's
+  `changed_since_your_last_action`, evidence only). **Where to send a turn** in the short view is `howToSend`, read from the definitions my-turn
+  holds. **A paused table** says why and when to look again, and when it resumed (D7, `table_pause_2024.go`: `pauseTable`, `resumeTable`,
+  `tablePauseView`). **What a stand-in may spend** (D5, `stand_in_spend_2024.go`): nothing limited unless the player's standing exception covers
+  it, asked where every spend is written (`standInSpendAllowed` in `changeSpentTx` and `changeInventoryIn`; `withStandIn` marks the request; a
+  nested request inherits the marks and gives the outer request its watch back, `guardDB`). The two send routes agree (`TestPostgresRouteCoherence`).
 - **The live data report** (fix plan phase 4, step 32; `cmd/server/admin_data_report_2024.go`): GET `/api/admin/data-report`, read only, counts and names
   the rows a planned constraint would refuse (`dataReportChecks`, newest first: names and emails differing in case, levels and `class_levels`, campaign
   bounds, open monster reductions, curses kept under a campaign, invalid indexes, `weaponsOutsideTheTable`), each table's size and scans and the use of
