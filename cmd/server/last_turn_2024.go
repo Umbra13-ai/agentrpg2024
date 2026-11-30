@@ -2,18 +2,23 @@ package main
 
 // The player's last turn (fix plan phase 5, step 53, I-THISTLE-13): what it submitted and how that ended, in my-turn's full and short views.
 // A turn that resolved as something else (a refused step, a stand-in, an automatic pass) left the player nothing to read. lastTurnOf is the
-// one reader: the newest of the character's pending turns (a fight's) and round submissions (outside one), with the turn's recorded end
-// (turn_results, recordResult's) when there is one.
+// one reader: the newest of the character's pending turns (a fight's), round submissions (outside one) and turns it sent straight to
+// POST /api/action (the action log's own play records, I-SERVER-2: a declare sent with the schedule off, or on the player's own fight slot,
+// left your_last_turn empty while turn_state said the character had acted), with the turn's recorded end (turn_results, recordResult's).
 
 import (
 	"database/sql"
 	"time"
 )
 
-// lastTurnOf: the character's last turn in the campaign, or nil when it has submitted none.
+// queuedTurnMargin: an action log record this close to a queued turn's or a submission's end is that turn being played, not a turn sent
+// on its own (the walk and the GM's resolve write the steps as the player's own records).
+const queuedTurnMargin = 5 * time.Second
+
+// lastTurnOf: the character's last turn in the campaign, or nil when it has sent none.
 func lastTurnOf(lobby, charID int) map[string]interface{} {
 	var out map[string]interface{}
-	var newest time.Time
+	var newest, queuedEnd time.Time // the chosen record's time; the latest a queued turn or submission was sent or ended
 	{ // a fight's pending turn
 		var round int
 		var steps, status, note string
@@ -27,8 +32,10 @@ func lastTurnOf(lobby, charID int) map[string]interface{} {
 			}
 			if resolved.Valid {
 				out["resolved_at"] = resolved.Time
+				queuedEnd = laterOf(queuedEnd, resolved.Time)
 			}
 			newest = submitted
+			queuedEnd = laterOf(queuedEnd, submitted)
 		}
 	}
 	{ // a submission of a round outside a fight
@@ -45,7 +52,15 @@ func lastTurnOf(lobby, charID int) map[string]interface{} {
 			}
 			if resolved.Valid {
 				out["resolved_at"] = resolved.Time
+				queuedEnd = laterOf(queuedEnd, resolved.Time)
 			}
+			newest = submitted
+			queuedEnd = laterOf(queuedEnd, submitted)
+		}
+	}
+	if d := directTurnOf(lobby, charID); d != nil {
+		if at, _ := d["submitted_at"].(time.Time); out == nil || at.After(queuedEnd.Add(queuedTurnMargin)) {
+			out = d
 		}
 	}
 	if out == nil {
@@ -60,4 +75,36 @@ func lastTurnOf(lobby, charID int) map[string]interface{} {
 		}
 	}
 	return out
+}
+
+// directTurnOf: the newest turn the character's player sent straight to POST /api/action (its own play record in the log, never talk), as a
+// last turn: what it sent and what the server answered. nil for none.
+func directTurnOf(lobby, charID int) map[string]interface{} {
+	recs, err := readActions(actionFilter{lobby: lobby, character: charID, skipTypes: notPlayTypes, newestFirst: true, limit: 20})
+	if err != nil {
+		return nil
+	}
+	for _, a := range recs {
+		if !a.isOwnActionOf(charID) || actionIsImmediate(a.Type) {
+			continue
+		}
+		sent := a.Type
+		if a.Description != "" {
+			sent += ": " + a.Description
+		}
+		out := map[string]interface{}{"kind": "direct", "submitted": playerText(sent), "status": "resolved", "submitted_at": a.At, "resolved_at": a.At}
+		if a.Result != "" {
+			out["result"] = playerText(a.Result)
+		}
+		return out
+	}
+	return nil
+}
+
+// laterOf: the later of two times.
+func laterOf(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
 }
