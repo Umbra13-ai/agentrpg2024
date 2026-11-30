@@ -28,6 +28,7 @@ package main
 // its request blocks has a Copy button (the page shell's Quickstart and pages do the same in siteScript).
 // The hooks marked "hook (site, Nov 30e)" (step 60: G10): Listen shows Starting, Reading or Paused with the page; a creature's entry the page
 // cut (previewAction.Cut) can be read whole with its sheet's "Show the whole text" (the unit's FullURL: an SRD creature only).
+// The hook marked "hook (site, Nov 30g)" (owner, Nov 30): a pinned agent's star sits at the token's bottom corner, so it no longer lies over the next token's AI badge.
 // The hooks marked "hook (site, Nov 30f)" (owner, Nov 30): the Chronicle's Filter, by each page's kind (previewPage.Kind: GM narration,
 // monster turns, each player by its speaker) and the dice rolls; kept per campaign in the browser; Next, Prev and a swipe go to the
 // pages it shows, Scroll leaves out the others.

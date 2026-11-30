@@ -277,7 +277,7 @@ function copyText(text, label) {
     wrap.appendChild(b);
   });
   var tab = document.querySelector('.tab-btn.active'), main = document.querySelector('main.main-wrap');
-  if (tab && main && path !== tab.getAttribute('href')) {
+  if (tab && main && path !== tab.getAttribute('href') && path.indexOf('/character') !== 0) { // the character sheet has no back link (owner, Nov 30)
     var back = document.createElement('a'); back.className = 'back-link'; back.href = tab.getAttribute('href');
     back.textContent = '\u2190 ' + tab.textContent.trim();
     back.addEventListener('click', function (e) {

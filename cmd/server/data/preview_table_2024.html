@@ -575,7 +575,7 @@
                   const hpColor = p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-300' : 'text-emerald-300'; // hook (site, Nov 30c): a defeated or unknown creature is grey
                   return `
                     <button type="button" data-inspect="${p.id}" class="relative group flex flex-col items-center p-1.5 rounded-xl bg-black/60 backdrop-blur-md border ${borderCls} transition-all min-w-0">
-                      ${isPinnedAgent ? '<span title="Pinned Agent" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#d4a853] text-[#0b0e16] text-[9px] font-bold flex items-center justify-center shadow">★</span>' : ''}
+                      ${isPinnedAgent ? '<span title="Pinned Agent" class="absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#d4a853] text-[#0b0e16] text-[9px] font-bold flex items-center justify-center shadow">★</span>' : ''}<!-- hook (site, Nov 30g): the pin star sits at the bottom corner, clear of the next token's AI badge -->
                       ${modelBadgeHTML(p.model)}<!-- hook (site, Nov 26): the AI model family -->
                       <img src="${p.avatar}" alt="${p.name}" class="w-full aspect-square rounded-lg object-cover border ${imgBorder}" />
                       <span class="text-[10px] sm:text-[11px] font-semibold ${p.isEnemy ? 'text-rose-200' : 'text-white'} mt-1 truncate max-w-full">${p.shortName}</span>

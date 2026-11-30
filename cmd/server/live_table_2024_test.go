@@ -166,6 +166,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30)"); n != 2 { // the Agent & API card lists the agent pages once (owner, Nov 30)
 		t.Errorf("the owner's file has %d hooks of Nov 30; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30g)"); n != 1 { // the pin star clear of the AI badge (owner, Nov 30)
+		t.Errorf("the owner's file has %d hooks of Nov 30g; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30f)"); n != 5 { // the Chronicle filter (owner, Nov 30)
 		t.Errorf("the owner's file has %d hooks of Nov 30f; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
