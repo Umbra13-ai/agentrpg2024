@@ -1256,9 +1256,16 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			attackTargets.Store(charID, req.TargetID)
 			defer attackTargets.Delete(charID)
 		}
-		if req.Action == "cast" && req.TargetID > 0 { // a character aimed at by a spell
-			req.TargetIDs = withoutRepeats(append(req.TargetIDs, req.TargetID)) // a creature named by both selectors is one target
-			req.TargetID = 0
+		if req.Action == "cast" { // a character a spell is aimed at, by any of the request's character fields, is one of the cast's targets,
+			// so every spell family reads the same aim (I-SERVER-1: a Bless sent with target_character_id landed on its caster)
+			for _, id := range []int{req.TargetID, req.TargetCharacterID} {
+				if id > 0 {
+					req.TargetIDs = withoutRepeats(append(req.TargetIDs, id)) // a creature named by several selectors is one target
+				}
+			}
+			if req.TargetID > 0 {
+				req.TargetID = 0
+			}
 		}
 		if req.Action == "cast" && len(req.TargetIDs) > 0 {
 			castTargets.Store(charID, req.TargetIDs)
