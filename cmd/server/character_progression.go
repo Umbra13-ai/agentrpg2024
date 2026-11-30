@@ -388,6 +388,10 @@ func handleCharacterFeat(w http.ResponseWriter, r *http.Request, charID int) {
 		more["fighting_styles"] = string(styles)
 	}
 
+	if col := featRecordsAbility[featSlug]; col != "" && abilityKeyOf(abilityChoice) != "" { // the score it raised, kept with the claim
+		more[col] = abilityKeyOf(abilityChoice)
+	}
+
 	// Apply the feat
 	held = append(held, featSlug)
 	featsBytes, _ := json.Marshal(held)

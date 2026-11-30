@@ -89,3 +89,28 @@ func TestPostgresProgressionRoutesUseTheOwner(t *testing.T) {
 		}
 	}
 }
+
+// TestPostgresBoonOffenseUsesTheScoreItRaised (fix plan phase 5, R64): Overwhelming Strike's extra damage is "the ability score increased
+// by this feat", kept with the claim (featRecordsAbility), never the higher of Strength and Dexterity.
+func TestPostgresBoonOffenseUsesTheScoreItRaised(t *testing.T) {
+	testPostgres(t)
+	_, toks, _, chars, _ := pgFightWith(t, "boon offense", 1)
+	hero := chars[0]
+	for _, pick := range []struct{ choose, other string }{{"str", "dex"}, {"dex", "str"}} {
+		pgExec(t, `UPDATE characters SET level = 20, class_levels = '{"fighter":20}', str = 12, dex = 12, pending_asi = 2, feats = '[]'::jsonb,
+			boon_offense_ability = NULL WHERE id = $1`, hero)
+		pgExec(t, fmt.Sprintf(`UPDATE characters SET %s = 28 WHERE id = $1`, pick.other), hero)
+		code, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/feat", hero), toks[0], map[string]interface{}{"feat": "boon_of_irresistible_offense", "ability_choice": pick.choose})
+		if code != 200 {
+			t.Fatalf("%s: %d %v", pick.choose, code, j)
+		}
+		if got := boonOffenseScore(hero); got != 13 {
+			t.Errorf("raised %s (now 13) beside %s 28: extra damage %d, want 13", pick.choose, pick.other, got)
+		}
+	}
+	// a feat taken before the choice was kept: the higher of the two, as it was
+	pgExec(t, `UPDATE characters SET boon_offense_ability = NULL, str = 20, dex = 25 WHERE id = $1`, hero)
+	if got := boonOffenseScore(hero); got != 25 {
+		t.Errorf("no recorded choice: %d, want the higher score 25", got)
+	}
+}

@@ -525,6 +525,8 @@ var schemaSteps = []schemaStep{
 		ALTER TABLE lobbies VALIDATE CONSTRAINT lobbies_status`},
 	// fix plan phase 5, step 50 (R38): Bardic Inspiration's hour on the story clock (bardic_die_until, the wall clock, is no longer read)
 	{"bard_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS bardic_die_until_round BIGINT`},
+	// fix plan phase 5, R64: the ability score a feat raised, for a rule that reads it (Boon of Irresistible Offense)
+	{"feats_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS boon_offense_ability TEXT`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;

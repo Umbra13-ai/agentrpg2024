@@ -13,6 +13,7 @@ package main
 //	Boon of Dimensional Travel / Truesight  action "blink_steps": teleport up to 30 feet after the Attack or Magic action.
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -404,14 +405,28 @@ func boonOffense(charID int, dtype string, natural int) (ignoreResistance bool, 
 		ignoreResistance = true
 	}
 	if natural == 20 {
-		var str, dex int
-		db.QueryRow(`SELECT str, dex FROM characters WHERE id = $1`, charID).Scan(&str, &dex)
-		extra = str
-		if dex > str {
-			extra = dex
-		}
+		extra = boonOffenseScore(charID)
 	}
 	return
+}
+
+// featRecordsAbility: a feat whose later rule reads "the ability score increased by this feat" keeps the score the claim raised, in
+// this column of the character, written in the same guarded step as the feat (handleTakeFeat's claim).
+var featRecordsAbility = map[string]string{"boon_of_irresistible_offense": "boon_offense_ability"}
+
+// boonOffenseScore: the Overwhelming Strike extra damage, the score the feat raised; a character that took the feat before the choice was
+// kept has the higher of Strength and Dexterity (the feat's two options).
+func boonOffenseScore(charID int) int {
+	var str, dex int
+	var chosen sql.NullString
+	db.QueryRow(`SELECT str, dex, boon_offense_ability FROM characters WHERE id = $1`, charID).Scan(&str, &dex, &chosen)
+	switch chosen.String {
+	case "str":
+		return str
+	case "dex":
+		return dex
+	}
+	return max(str, dex)
 }
 
 var spellRecallNotes sync.Map
