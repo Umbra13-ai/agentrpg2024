@@ -566,6 +566,9 @@ var schemaSteps = []schemaStep{
 	// fix plan phase 5, the step left over (Nov 30): Bardic Inspiration's hour is bardic_die_until_round (the story clock, step 50); the
 	// wall-clock column bardic_die_until has not been read or written since, so it goes
 	{"bard_2024.go", `ALTER TABLE characters DROP COLUMN IF EXISTS bardic_die_until`},
+	// owner, Nov 30: rests move the story clock, once for a party resting together (restOnStoryClock, rests_2024.go)
+	{"rests_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS party_rest_kind TEXT CHECK (party_rest_kind IN ('short', 'long')),
+		ADD COLUMN IF NOT EXISTS party_rest_from BIGINT, ADD COLUMN IF NOT EXISTS party_rest_to BIGINT`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

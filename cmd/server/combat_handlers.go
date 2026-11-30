@@ -1480,7 +1480,9 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 	}
 	if lobbyID.Valid {
-		passSpellTimeOn(int(lobbyID.Int64), 600, charID) // a Short Rest is 1 hour: this character's shorter spell effects end (F72)
+		if _, err := restOnStoryClock(int(lobbyID.Int64), "short", 600); err != nil { // a Short Rest is 1 hour on the story clock, once for the party (rests_2024.go)
+			logDBProblem("the story clock", err)
+		}
 	}
 	stopCharacterBurning(charID) // F69
 	// a curse ("the target gains no benefit from finishing Short Rests", curse_records_2024.go): the hour passed, nothing is restored
@@ -1752,12 +1754,15 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	// SRD 5.2.1: no more than one Long Rest in 24 hours, counted on the campaign's story clock (the GM passes time), never the wall
 	// clock; a rest the GM applies is the GM's ruling and isn't checked (playtest I-CALLA-25)
-	if why := longRestTooSoon(charID, restRounds); why != nil && !gmOwnRequest(r, charID) {
+	if why := longRestTooSoon(charID); why != nil && !gmOwnRequest(r, charID) {
 		writeJSONStatus(w, http.StatusConflict, why)
 		return
 	}
-	passSpellTimeOn(lobbyOfChar(charID), restRounds, charID) // the effects on this character (F72)
-	stopCharacterBurning(charID)                             // F69
+	restStart, err := restOnStoryClock(lobbyOfChar(charID), "long", restRounds) // the rest moves the campaign's story clock, once for the party (rests_2024.go)
+	if answerDBFailure(w, err, "the campaign's story clock") {
+		return
+	}
+	stopCharacterBurning(charID) // F69
 	// a curse ("the target gains no benefit from finishing a Short or Long Rest", curse_records_2024.go): the 8 hours pass, nothing is restored
 	if ok, why := restBenefit(charID, true); !ok {
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "The Long Rest's 8 hours pass, but " + why + ". Nothing was restored."})
@@ -1786,13 +1791,13 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 	// Reset everything else for long rest
-	db.Exec(`
+	_, resetErr := db.Exec(`
 		UPDATE characters SET
 			spell_slots_used = '{}',
 			pact_slots_used = '{}',
 			concentrating_on = NULL,
 			hit_dice_spent = $2,
-			last_long_rest_story = (SELECT story_rounds FROM lobbies WHERE id = characters.lobby_id),
+			last_long_rest_story = CASE WHEN lobby_id IS NULL THEN NULL ELSE $3::bigint END, -- the party rest's start (restOnStoryClock)
 			action_used = false,
 			bonus_action_used = false, weapon_interaction_used = false,
 			reaction_used = false,
@@ -1816,7 +1821,10 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			stroke_of_luck_used = false,
 			overchannel_used = false
 		WHERE id = $1
-	`, charID, newHitDiceSpent)
+	`, charID, newHitDiceSpent, restStart)
+	if answerDBFailure(w, resetErr, "the Long Rest") {
+		return
+	}
 	longRestConditions(charID) // the markers end, one level of Exhaustion goes (condition_owner_2024.go)
 	resetSpeciesUsesOnRest(charID, true)
 	clearSignatureUses(charID)                 // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)

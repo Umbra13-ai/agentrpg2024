@@ -1632,7 +1632,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 	response["now"], response["more"] = sceneMenu(charID, facts)
 	hours := int64(0)
-	if soon := longRestTooSoon(charID, 0); soon != nil {
+	if soon := longRestTooSoon(charID); soon != nil {
 		hours, _ = soon["story_hours_left"].(int64)
 	}
 	cl := strings.ToLower(class)

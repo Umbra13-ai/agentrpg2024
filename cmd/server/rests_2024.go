@@ -224,11 +224,44 @@ func logRest(charID int, kind, summary string) {
 	writeAction(db, lobby, charID, kind+"_rest", getCharacterName(charID)+" "+what, summary)
 }
 
+// restOnStoryClock: a rest's time on the campaign's story clock (owner, Nov 30: rests move the clock; a Long Rest 8 hours, a Trance 4, a
+// Short Rest 1). The first rest of its kind moves the clock and every effect's time forward by its length (passSpellTime); a rest of the
+// same kind taken while the clock still stands where that one left it (or where it began) is the same party rest, and moves nothing: a
+// party of four resting one after another passes 8 hours, not 32 (F72). It returns the story round the rest began (the party rest's
+// start). A character in no campaign has no clock: 0.
+func restOnStoryClock(lobby int, kind string, rounds int) (int64, error) {
+	if lobby == 0 {
+		return 0, nil
+	}
+	var start int64
+	moved := false
+	err := inTx(func(tx *sql.Tx) error {
+		var now int64
+		var lastKind sql.NullString
+		var from, to sql.NullInt64
+		if err := tx.QueryRow(`SELECT story_rounds, party_rest_kind, party_rest_from, party_rest_to FROM lobbies WHERE id = $1 FOR UPDATE`, lobby).
+			Scan(&now, &lastKind, &from, &to); err != nil {
+			return err
+		}
+		if lastKind.String == kind && from.Valid && to.Valid && (now == to.Int64 || now == from.Int64) {
+			start = from.Int64 // the party's rest already under way: nothing more passes
+			return nil
+		}
+		start, moved = now, true
+		_, err := tx.Exec(`UPDATE lobbies SET party_rest_kind = $2, party_rest_from = $3, party_rest_to = $4 WHERE id = $1`, lobby, kind, now, now+int64(rounds))
+		return err
+	})
+	if err == nil && moved {
+		passSpellTime(lobby, rounds) // the clock and every effect in the campaign (spell_effects_2024.go)
+	}
+	return start, err
+}
+
 // longRestTooSoon: the refusal of a Long Rest started less than 24 hours of story time after the character's last one began (SRD
-// 5.2.1), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/gm/pass-time and travel
-// move it); a character's own rest isn't on it, so the gap needed is 24 hours less the rest's own length. A character in no
-// campaign, or with no Long Rest on the story clock yet, may rest.
-func longRestTooSoon(charID, restRounds int) map[string]interface{} {
+// 5.2.1), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/gm/pass-time, travel and the
+// rests themselves move it: restOnStoryClock), counted from one rest's start to the next. A character in no campaign, or with no Long
+// Rest on the story clock yet, may rest.
+func longRestTooSoon(charID int) map[string]interface{} {
 	var last sql.NullInt64
 	var now int64
 	var lobby sql.NullInt64
@@ -236,7 +269,7 @@ func longRestTooSoon(charID, restRounds int) map[string]interface{} {
 		WHERE c.id = $1`, charID).Scan(&last, &lobby, &now) != nil || !lobby.Valid || !last.Valid {
 		return nil
 	}
-	need := int64(14400 - restRounds) // 24 hours of 10-round minutes, less the rest's own 8 (or a Trance's 4)
+	need := int64(storyDayRounds) // 24 hours from the last Long Rest's start
 	if gone := now - last.Int64; gone < need {
 		left := (need - gone + 599) / 600
 		return map[string]interface{}{"success": false, "error": "long_rest_too_soon", "story_hours_left": left,
