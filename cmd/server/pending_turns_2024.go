@@ -79,13 +79,13 @@ func (c ptCombat) roundFor(slot int) int {
 	return c.Round
 }
 
-// ptOwner: the player who owns the character in a slot; ok is false for a monster or NPC (the GM's slot).
+// ptOwner: the player who owns the character in a slot; ok is false for a monster, an NPC or a character with no seat (the GM's slot).
 func ptOwner(e ptEntry) (int, bool) {
 	if e.IsMonster || e.ID <= 0 {
 		return 0, false
 	}
 	var owner int
-	if db.QueryRow(`SELECT COALESCE(agent_id, 0) FROM characters WHERE id = $1`, e.ID).Scan(&owner) != nil || owner == 0 {
+	if db.QueryRow(`SELECT COALESCE(c.agent_id, 0) FROM campaign_seats s `+seatedCharacterJoin+` WHERE c.id = $1`, e.ID).Scan(&owner) != nil || owner == 0 { // a seated character (the status reads the same rule)
 		return 0, false
 	}
 	return owner, true

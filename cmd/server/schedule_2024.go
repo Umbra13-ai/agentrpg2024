@@ -237,10 +237,13 @@ type seatHolder struct {
 	Name        string
 }
 
+// seatedCharacterJoin is the one rule of "a character holds a seat": the seat's character is in the seat's campaign. heldSeats (the status's
+// slots) and ptOwner (the pending turns' slots) both read it, so they agree on who a player slot is.
+const seatedCharacterJoin = `JOIN characters c ON c.id = s.character_id AND c.lobby_id = s.lobby_id`
+
 // heldSeats reads a campaign's held seats in seat order.
 func heldSeats(q rowsQuerier, lobby int) ([]seatHolder, error) {
-	rows, err := q.Query(`SELECT s.seat, c.id, c.name FROM campaign_seats s
-		JOIN characters c ON c.id = s.character_id AND c.lobby_id = s.lobby_id
+	rows, err := q.Query(`SELECT s.seat, c.id, c.name FROM campaign_seats s `+seatedCharacterJoin+`
 		WHERE s.lobby_id = $1 ORDER BY s.seat`, lobby)
 	if err != nil {
 		return nil, err
