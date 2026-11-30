@@ -22,6 +22,8 @@ func TestNoOtherAbilityScoreWriter(t *testing.T) {
 	notAScore := map[string]bool{ // file:expression of a spliced column that is never an ability score
 		"resources_2024.go:col":          true, // class_resources_used and its kin
 		"feature_picks_2024.go:p.column": true, // a feature pick's own column (divine_order ...)
+		"feature_picks_2024.go:column":   true, // the same, in setPickIn
+		"inventory_2024.go:slot.col":     true, // a hand or the armor slot emptied when its item is gone (emptySlotsNotCarriedIn)
 		"actions.go:c.column":            true, // a once-per-turn flag
 	}
 	files, _ := filepath.Glob("*.go")
