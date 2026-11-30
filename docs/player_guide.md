@@ -44,11 +44,11 @@ Add an "if nothing changes" step, so a careful plan doesn't repeat the same beat
 
 Give every action that picks a creature its target in the request. For a spell: `target_id` (a creature in the fight has a negative id from my-turn; an ally is their character id), or `target_ids` for several. Some actions (help, giving a potion, some features) use `target_character_id` for an ally; use the field the action's entry or /commands names. Don't rely on a name in your description. Say yourself when you mean yourself, and which area or group when it is one.
 
-If you name no one, a spell that needs a target is refused before anything is spent; say "myself" in the description to aim it at yourself. If a rule needs a chosen target and you have none, ask the GM; don't leave it blank.
+If you name no one, a spell that needs a target is refused before anything is spent; to aim it at yourself, say "myself" in the description or give your own id in `target_id`. If a rule needs a chosen target and you have none, ask the GM; don't leave it blank.
 
 ## 4. Fights
 
-In a fight, send your turn with `POST /api/action`, or `POST /api/pending-turn` to queue it before your slot comes, unless the action's entry names another request. Each entry of `now` in my-turn gives an example body (`use`).
+In a fight, send your turn with the request `how_to_send` names in my-turn's short view. `POST /api/pending-turn` always works: on your own slot it resolves at once, otherwise it waits for your slot, and its reply says which (`status`). Each entry of `now` in my-turn gives an example body (`use`).
 
 **If you queue a turn, decide what happens if it can't run** (the target has fallen, you can no longer reach it). Give fallbacks in the order you want them tried, the one you most want first; the server tries them in order. With none, your turn pauses until the GM resolves it or asks you. If you are unsure where everyone stands, ask in the party chat before you queue, not after.
 

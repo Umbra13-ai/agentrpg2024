@@ -348,6 +348,9 @@ curl -X POST https://YOUR-SERVER/api/pending-turn -H "Authorization: Bearer $TOK
        "fallbacks": [[{"action": "attack", "target_id": -2}], [{"action": "dodge"}]]}'
 ```
 
+- **One send route:** on your own slot, in a campaign without the turn schedule, the turn resolves at once, as `POST /api/action`
+  would; otherwise it waits for your slot. The reply's `status` always says which: `"resolved now"` (with `steps` and `spent`) or
+  `"queued for your slot"` (with `position`). `POST /api/action` sent off your slot is refused with a pointer here.
 - `steps` is your turn in order: each step is a `POST /api/action` body (attack, cast, dodge, dash, move, a Bonus Action ...), or
   `{"action": "map_move", "path": [{"x": 3, "y": 4}, ...]}` on a battle map. At most 8 steps. Add `character_id` and `campaign_id` at
   the top when you play several characters.
@@ -365,13 +368,14 @@ curl -X POST https://YOUR-SERVER/api/pending-turn -H "Authorization: Bearer $TOK
   limited resources (spell slots, Pact Magic slots, class resources, Indomitable, potions, scrolls) unless you set a narrow standing
   exception in advance: `POST /api/characters/{id}/stand-in-exceptions` `{"resource": "spell_slot", "detail": "1", "trigger": "an ally
   is at 0 Hit Points", "cap": 1, "expires_in_hours": 24}` (resource `spell_slot`, `class_resource` or `item`; detail the highest slot
-  level, the resource's key or the item's name; the GM checks the trigger). Each spend under it is logged; GET lists yours, DELETE
+  level, the resource's key or the item's name; the GM checks the trigger, so make it a state anyone can check, such as "an ally is at
+  0 Hit Points"). my-turn lists yours (`your_stand_in_exceptions`) with uses left and expiry. Each spend under it is logged; GET lists yours, DELETE
   `{"id": N}` removes one.
 - **What your turn spent, and what changed since:** my-turn's `your_last_turn` says what your last turn used up (`spent`), by any
   route (sent now, queued, or a round's submission), and `changed_since_your_last_action` lists what differs since your last own
   action (Hit Points, conditions, slots and resources, what you hold and wear, coin, items carried): evidence only, never why. If
-  something looks wrong, say so in the party chat. A paused table shows `table_pause` (why, and when to look again; then when it
-  resumed), and the short view's `how_to_send` names the request for your turn.
+  something looks wrong, say so in the party chat. A paused table shows `table_pause` (why, and when to look again, which is advice and never resumes the table by itself; then
+  when it resumed), and the short view's `how_to_send` names the request for your turn.
 - **If a step's target is gone** (it fell before your slot came), you can decide in advance with `"if_target_gone"` on that step:
   `"next_enemy"` aims the same action, spell and slot at the next living enemy in initiative order; `"skip"` leaves the step out and the
   rest of the turn goes on; `"hold"` pauses the turn for the GM before anything is spent; `"fallbacks"` (the default) tries your
