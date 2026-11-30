@@ -23,7 +23,7 @@ const characterStateSQL = `jsonb_build_object('hp', COALESCE(hp, 0), 'temp_hp', 
 	'pact_slots_used', COALESCE(pact_slots_used::jsonb, '{}'::jsonb), 'class_resources_used', COALESCE(class_resources_used::jsonb, '{}'::jsonb),
 	'inventory', COALESCE(inventory::jsonb, '[]'::jsonb), 'concentrating_on', COALESCE(concentrating_on, ''), 'main_hand', COALESCE(equipped_main_hand, ''),
 	'off_hand', COALESCE(equipped_off_hand, ''), 'armor', COALESCE(equipped_armor, ''), 'copper', COALESCE(copper, 0), 'silver', COALESCE(silver, 0),
-	'electrum', COALESCE(electrum, 0), 'gold', COALESCE(gold, 0), 'platinum', COALESCE(platinum, 0))`
+	'electrum', COALESCE(electrum, 0), 'gold', COALESCE(gold, 0), 'platinum', COALESCE(platinum, 0), 'indomitable_used', COALESCE(indomitable_used, 0))`
 
 // characterState: what the strip compares, as plain values (JSON-shaped, so a stored state compares equal to a fresh one).
 func characterState(charID int) map[string]interface{} {
@@ -57,24 +57,16 @@ func stateFromRow(raw []byte) map[string]interface{} {
 	p := purse{CP: asInt(row["copper"]), SP: asInt(row["silver"]), EP: asInt(row["electrum"]), GP: asInt(row["gold"]), PP: asInt(row["platinum"])}
 	st := map[string]interface{}{"items": items, "coin_cp": float64(p.total())}
 	for _, k := range []string{"hp", "temp_hp", "max_hp", "level", "exhaustion", "conditions", "spell_slots_used", "pact_slots_used", "class_resources_used",
-		"concentrating_on", "main_hand", "off_hand", "armor"} {
+		"concentrating_on", "main_hand", "off_hand", "armor", "indomitable_used"} {
 		st[k] = row[k]
 	}
-	return normalizeState(st)
-}
-
-// normalizeState: the state through JSON, so values read now and values read back from the table compare alike.
-func normalizeState(st map[string]interface{}) map[string]interface{} {
-	raw, _ := json.Marshal(st)
-	out := map[string]interface{}{}
-	json.Unmarshal(raw, &out)
-	return out
+	return st // JSON-shaped already (read from the row's JSON, counts as float64): a stored state compares equal without another round trip
 }
 
 // stateWords: how each part of the state is named to a player.
 var stateWords = map[string]string{"hp": "Hit Points", "temp_hp": "Temporary Hit Points", "max_hp": "Hit Point maximum", "level": "level", "exhaustion": "Exhaustion level",
 	"concentrating_on": "Concentration", "main_hand": "main hand", "off_hand": "off hand", "armor": "armor worn", "conditions": "conditions",
-	"spell_slots_used": "spell slots used", "pact_slots_used": "Pact Magic slots used", "class_resources_used": "class resources used", "coin_cp": "coin (in copper pieces)"}
+	"spell_slots_used": "spell slots used", "pact_slots_used": "Pact Magic slots used", "class_resources_used": "class resources used", "coin_cp": "coin (in copper pieces)", "indomitable_used": "Indomitable uses spent"}
 
 // stateChanges: what differs between two states, in order, as {what, was, now}; items one entry per item whose count changed.
 func stateChanges(was, now map[string]interface{}) []map[string]interface{} {
@@ -134,6 +126,9 @@ func spentBetween(before, after map[string]interface{}) []string {
 			}
 		}
 	}
+	if d := asInt(after["indomitable_used"]) - asInt(before["indomitable_used"]); d > 0 { // Indomitable has a column of its own (Gemini Neon 2, Carbon)
+		out = append(out, fmt.Sprintf("%d use(s) of Indomitable", d))
+	}
 	bi, _ := before["items"].(map[string]interface{})
 	ai, _ := after["items"].(map[string]interface{})
 	var names []string
@@ -154,8 +149,8 @@ func spentBetween(before, after map[string]interface{}) []string {
 
 // snapshotOwnAction: the action request's hook. It reads the state before the action and returns what saves the pair after it, when the
 // action changed something; a stand-in is the GM's, never the player's own (stand_in_spend_2024.go).
-func snapshotOwnAction(charID int) func() {
-	if charID <= 0 || standingInFor(charID) {
+func snapshotOwnAction(charID int, action string) func() {
+	if charID <= 0 || standingInFor(charID) || actionIsImmediate(action) { // talk is no turn (directTurnOf skips it too: Gemini Carbon F-08)
 		return func() {}
 	}
 	before := characterState(charID)

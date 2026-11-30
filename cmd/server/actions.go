@@ -686,7 +686,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	if !gateCampaignRequest(w, r, lobbyID, &req) {
 		return
 	}
-	defer snapshotOwnAction(charID)() // the state around the player's own action: my-turn's strip and what the turn spent (turn_snapshot_2024.go)
+	defer snapshotOwnAction(charID, req.Action)() // the state around the player's own action: my-turn's strip and what the turn spent (turn_snapshot_2024.go)
 
 	// A word that is no action type, a feature's own request, a pending turn's step or a companion's action
 	// without companion_id is refused before anything is read or spent, with what this character can send (action_types_2024.go).

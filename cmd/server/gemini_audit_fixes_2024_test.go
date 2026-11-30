@@ -147,19 +147,19 @@ func TestPostgresGeminiAuditFixes(t *testing.T) {
 		pgExec(t, `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player) VALUES ($1, $2, 'attack', 'x', '', true)`, camp, char)
 	}
 	pgExec(t, `DELETE FROM turn_snapshots WHERE character_id = $1`, char)
-	done := snapshotOwnAction(char)
+	done := snapshotOwnAction(char, "attack")
 	pgExec(t, `UPDATE characters SET hp = hp - 1 WHERE id = $1`, char) // the GM's change during a refused request
 	done()
 	if _, _, _, ok := lastSnapshot(char); ok {
 		t.Errorf("a refused request wrote a snapshot")
 	}
-	done = snapshotOwnAction(char)
+	done = snapshotOwnAction(char, "attack")
 	pgExec(t, `UPDATE characters SET gold = COALESCE(gold, 0) + 1 WHERE id = $1`, char)
 	acted()
 	done()
 	pgExec(t, `UPDATE characters SET hp = hp - 1 WHERE id = $1`, char) // a monster's hit between the two
 	beforeSecond := characterState(char)
-	done = snapshotOwnAction(char)
+	done = snapshotOwnAction(char, "attack")
 	pgExec(t, `UPDATE characters SET gold = gold + 1 WHERE id = $1`, char)
 	acted()
 	done()
@@ -170,6 +170,29 @@ func TestPostgresGeminiAuditFixes(t *testing.T) {
 	pgCall(t, "PATCH", cp, gm, map[string]interface{}{"state": "on", "capacity": 1})
 	if c, j := pgCall(t, "PATCH", cp, gm, map[string]interface{}{"state": "paused", "check_after": "2020-01-01T00:00:00Z"}); c != 400 || j["error"] != "check_after_past" {
 		t.Errorf("a past check_after: %d %v", c, j)
+	}
+	// Neon 2 and Carbon: talk takes no snapshot; Indomitable is in what a turn spent; an exception this character doesn't have is 404; a queued
+	// cast that names its target by "target" is not refused for naming none
+	pgExec(t, `DELETE FROM turn_snapshots WHERE character_id = $1`, char)
+	done = snapshotOwnAction(char, "talk")
+	pgExec(t, `UPDATE characters SET gold = gold + 1 WHERE id = $1`, char)
+	acted()
+	done()
+	if _, _, _, ok := lastSnapshot(char); ok {
+		t.Errorf("talk took a snapshot")
+	}
+	if sp := spentBetween(map[string]interface{}{"indomitable_used": float64(0)}, map[string]interface{}{"indomitable_used": float64(1)}); fmt.Sprint(sp) != "[1 use(s) of Indomitable]" {
+		t.Errorf("Indomitable spent: %v", sp)
+	}
+	if c, _ := pgCall(t, "DELETE", exc, tok, map[string]interface{}{"id": 999999999}); c != 404 {
+		t.Errorf("deleting an exception the character doesn't have: %d", c)
+	}
+	var name string
+	db.QueryRow(`SELECT name FROM characters WHERE id = $1`, char).Scan(&name)
+	pgExec(t, `UPDATE characters SET class = 'cleric', level = 5, wis = 16, known_spells = '["cure-wounds"]', prepared_spells = '["cure-wounds"]' WHERE id = $1`, char)
+	problems, _ := validatePendingSteps(camp, char, []map[string]interface{}{{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1, "target": name}}, true)
+	if strings.Contains(strings.Join(problems, " "), "names none") {
+		t.Errorf("a queued cast that names its target by target: %v", problems)
 	}
 	// F-12: the consensus tables' foreign keys
 	var n int

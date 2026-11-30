@@ -404,8 +404,8 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 			if s.TargetCharacterID > 0 {
 				targets = append(targets, s.TargetCharacterID)
 			}
-			if kind, self, lasting := lastingKindOf(normalizeSpellSlug(slug)); (spellRestores(normalizeSpellSlug(slug), sp) || lasting && kind != "") &&
-				spellNeedsChosenTarget(sp, self) && noTargetNamed(charID, actionNarrative(s.Description, s.Result), targets) { // consensus D2, as POST /api/action
+			// consensus D2, as POST /api/action; a target named by "target" (a name or id handleAction resolves) names one (Gemini Carbon F-07)
+			if strings.TrimSpace(s.Target) == "" && castNeedsNamedTarget(charID, normalizeSpellSlug(slug), sp, actionNarrative(s.Description, s.Result), targets) {
 				problems = append(problems, at+": "+missingTargetReason)
 				continue
 			}

@@ -228,7 +228,7 @@ func lastingKindOf(key string) (kind string, self, ok bool) {
 // the encounter whose effect the server applies to characters only is refused, in the refusal form, so nothing is spent (lastingSpellTargets says the same
 // later for a cast that reaches it another way).
 func lastingTargetRefusal(charID int, spell SRDSpell, key, description string) string {
-	if kind, self, ok := lastingKindOf(key); ok && kind != "" && spellNeedsChosenTarget(spell, self) && noTargetNamed(charID, description, nil) {
+	if castNeedsNamedTarget(charID, key, spell, description, nil) {
 		return missingTargetRefusal(spell.Name) // consensus D2: never silently the caster (living_target_2024.go)
 	}
 	return lastingRefusalAt(lobbyOfChar(charID), spell, key, spellMonsterTargets(charID))

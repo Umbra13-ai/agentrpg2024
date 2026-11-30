@@ -136,6 +136,20 @@ func noTargetNamed(charID int, description string, targets []int) bool {
 	return !describesOthers(description) && !namesSelf(description)
 }
 
+// castNeedsNamedTarget: the one rule of consensus D2 for every route (POST /api/action's healing and lasting casts, a queued turn's check; the
+// Gemini audits found it written three times): a spell that helps or lasts, aimed at a creature its caster chooses, whose request names none.
+func castNeedsNamedTarget(charID int, key string, sp SRDSpell, description string, targets []int) bool {
+	kind, self, lasting := lastingKindOf(key)
+	lasting = lasting && kind != ""
+	if !lasting {
+		self = false
+		if !spellRestores(key, sp) {
+			return false
+		}
+	}
+	return spellNeedsChosenTarget(sp, self) && noTargetNamed(charID, description, targets)
+}
+
 // missingTargetRefusal: the refusal of a cast that names no target (the refusal form: nothing spent, a pending turn's fallback runs).
 func missingTargetRefusal(spellName string) string {
 	return "Cannot cast " + spellName + ": " + missingTargetReason + " Nothing was spent."
@@ -207,7 +221,7 @@ func livingTargetRefusal(action, description string, charID int, castSpellSlug .
 		if !ok || !spellRestores(key, sp) {
 			return ""
 		}
-		if spellNeedsChosenTarget(sp, false) && noTargetNamed(charID, description, nil) { // consensus D2
+		if castNeedsNamedTarget(charID, key, sp, description, nil) { // consensus D2
 			return missingTargetRefusal(sp.Name)
 		}
 		if r := allyAimRefusal(charID, sp, description); r != "" {

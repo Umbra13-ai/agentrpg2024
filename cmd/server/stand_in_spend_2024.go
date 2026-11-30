@@ -202,7 +202,7 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 			e.left -= n
 			need -= n
 			use[e.id] += n
-			notes = append(notes, fmt.Sprintf("%s under the player's exception #%d (trigger: %s)", s.words(), e.id, e.trigger))
+			notes = append(notes, fmt.Sprintf("%s under the player's exception #%d (trigger: %s)", standInSpend{s.Resource, s.Detail, n}.words(), e.id, e.trigger)) // what this exception covered, not the whole spend (Gemini Neon 2, Carbon)
 		}
 		if need > 0 {
 			return &notEnough{Msg: fmt.Sprintf("a stand-in spends none of this character's limited resources (here %s) unless its player set a standing exception for it "+
@@ -290,7 +290,12 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 		if !readRequest(w, r, &req) {
 			return
 		}
-		if _, err := db.Exec(`DELETE FROM stand_in_exceptions WHERE id = $1 AND character_id = $2`, req.ID, charID); answerDBFailure(w, err, "the exception") {
+		res, err := db.Exec(`DELETE FROM stand_in_exceptions WHERE id = $1 AND character_id = $2`, req.ID, charID)
+		if answerDBFailure(w, err, "the exception") {
+			return
+		}
+		if n, _ := res.RowsAffected(); n == 0 { // an id this character doesn't have is said, never a silent success (Gemini Neon 2, Carbon)
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "exception_not_found", "message": fmt.Sprintf("Character %d has no exception %d. Nothing was changed.", charID, req.ID)})
 			return
 		}
 	default:
