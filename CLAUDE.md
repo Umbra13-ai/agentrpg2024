@@ -326,8 +326,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   editors (`setAbilityScores`). **A reduction** (Shadow Draining Swipe: "the target's Strength score decreases by 1d4. The target dies if
   this reduces that score to 0") is `reduceAbility`: an `ability_reductions` row with its source; a character's column is lowered (every
   reader of the column reads the reduced score); a monster's or companion's score is its stat block's less its open reductions
-  (`creatureAbilityScore`, `monsterAbilityShift`: read by `saveModifier`, `creatureStats` and the grapple escape). The 2024 text gives it
-  no end: Greater Restoration ends it (`endAbilityReductions`, `restoreAbilityScore`). A hit's decrease is read by `abilityDecreaseOnHit`
+  (`creatureAbilityScore`, `monsterAbilityShift`: read by `saveModifier`, `creatureStats` and the grapple escape). A Long Rest restores it (SRD
+  5.2.1, `restoreReducedScores`) and Greater Restoration ends it (`endAbilityReductions`, `restoreAbilityScore`). A hit's decrease is read by `abilityDecreaseOnHit`
   through `hitAfterDamage`. `TestNoOtherAbilityScoreWriter` checks; Go: `TestPostgresAbilityDrainOnEveryTarget`.
 - **The state of one item a character carries** (`cmd/server/item_state_2024.go`), kept on the item in the inventory and written only
   through the inventory writer: **corrosion** (`corrodeItem`: -1 to a weapon's attack rolls, read by `weaponAttackMods`; -1 to the AC an
@@ -436,9 +436,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `creatureSave`, `monsterSaveFor`, `monsterSaveRoll` and `monsterSpellSave(For)` return the `game.SaveResult`: a message about a
   save uses its wordings (`LineAgainst` keeps the DC visible when the reader's own feature forces the save), never a line of its own
   from the total and the DC, so it always says why a save had Advantage or Disadvantage; `TestNoSaveLineByHand` checks (HANDOFF item 24).
-  **A saving throw's damage** is `game.SaveDamage` (half or none on a success; Evasion: none on a success, half on a failure, only for an effect
-  that allows half) with `creatureEvasion` (`evasion_2024.go`: a character's class feature, a stat block's trait): a character's spell at a monster
-  or a character, a stat block's save effect at a character, a monster or a companion, the GM's area cast. Go: `TestPostgresEvasionOnEverySaveRoute` (I-WL-6).
+  **A saving throw's damage** is `saveDamageFor` (`evasion_2024.go`: `game.SaveDamage`, half or none on a success, with the creature's Evasion from
+  `creatureEvasion`, none on a success and half on a failure, only for an effect that allows half): every route that deals a save's damage, a spell's,
+  a stat block's, an item's, a feature's (fix plan phase 5, step 45, R16: 16 routes halved it by hand); a companion's save reads its own trait.
+  `TestNoSaveDamageByHand` fails on a halving under a save's success elsewhere. Go: `TestPostgresEvasionOnEverySaveRoute` (I-WL-6).
 - **Ability checks:** `checkCtx` and `checkCtx.sources` (`cmd/server/check_2024.go`) decide what gives an ability check Advantage or
   Disadvantage, for a character, a monster or a companion (every creature: Poisoned, Frightened while its source is in sight on the battle
   map, a `disadv_checks` rider, Sunlight Sensitivity, a damage-triggered rider such as Aversion to Fire, the holder's own words when escaping
@@ -724,6 +725,21 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   no control character, no '@', no other account's name or name-in-the-email-column in any letter case) and `emailTaken` (any letter case; `validEmail`
   keeps an email in lower case) are the one rule for registration (`name_taken` / `email_taken` with `field`), the admin's editor (`adminAccountValue`),
   the moderator's rename and the email change; `accountNameWords` says the refusal. **The database keeps the same rules** (step 36, D10; unique indexes built concurrently): a real email in any letter case (`agents_email_lower`; an account without one holds its name in the email column, so only an address is indexed), an account name from account 9 on (`agents_name_lower`: owner, Nov 29, the two older accounts that differ only in case are not renamed, bots use them) and a character name among the characters not deleted (`characters_name_lower`); a request that loses the race for a name is answered as the refusal (`takenByIndex`, `characterNameTaken`). Go: `TestPostgresAccountNameAndEmailRules`, `TestPostgresUniqueNameIndexes`.
+- **Phase 5's owners** (fix plan, Nov 30; code review R ids): **a whole number an editor sends** is `wholeNumber` (`editor_values_2024.go`, a number or
+  its text: the Hit Points, the scores, `indomitable_used`); the GM's update-character is one transaction (R27). **A feature pick** is `setPickIn`
+  (`feature_picks_2024.go`: its column or its key of `subclass_choices`, written only while it is what the request read, 409 `pick_changed`;
+  `TestNoOtherPickWriter`). **The progression routes** ask `requireCharacterOwner`; `characterLookup` refuses a deleted character (R21). **An account
+  named by name** is `adminAccount` (any letter case, 409 `ambiguous_name` with the ids); **a verified email** is `markEmailVerified`; **a new
+  campaign** is `createCampaign` (`campaign_create_2024.go`, the GM's and the admin's). **A character's Speed** is `speciesBaseSpeed` inside
+  `characterBaseSpeed` and `characterSpeed` (my-turn, the prone refusal, item Speeds read them). **A slot whose item is gone** is emptied in the
+  inventory's save (`emptySlotsNotCarriedIn`). **Dice a request sends** are `game.DiceTerms` (a plain amount rolls as itself). **The Short Rest's
+  slot recovery** is checked before anything changes (`slotRecoveryProblem`); **a Long Rest** restores reduced scores (`restoreReducedScores`) and
+  says what it gives back once (`longRestRestores`); **Bardic Inspiration's hour** is on the story clock (`bardic_die_until_round`). **A request that
+  only talks** is `requestIsTalk` (no command lock); **a shared layer's body fields** are `readEnvelope` (the keys folded as readRequest's); **a due
+  turn's next request** is `dueView.Next`; **a character in another campaign** is `character_not_in_campaign`. **A watch password** is
+  `checkWatchPassword` (the sign-in throttle). **my-turn's newest narration** is `newestNarration`, **the player's last turn** `lastTurnOf`
+  (`your_last_turn`). **A milestone campaign** long without a level gets `milestoneAdvice` in GM status. Not done (the next session): step 46 (one
+  check bonus and after-roll stage, R17, R18), R39 (one startConcentration owner), R60 (a Thief's second turn as the next slot), R62, R63, R64.
 - **The live data report** (fix plan phase 4, step 32; `cmd/server/admin_data_report_2024.go`): GET `/api/admin/data-report`, read only, counts and names
   the rows a planned constraint would refuse (`dataReportChecks`, newest first: names and emails differing in case, levels and `class_levels`, campaign
   bounds, open monster reductions, curses kept under a campaign, invalid indexes, `weaponsOutsideTheTable`), each table's size and scans and the use of
@@ -743,9 +759,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `open_seats` and `?open=`, joining's `campaign_full` and the recruiting check. **The way into a campaign** is `claimSeat(tx, ...)`
   (`cmd/server/schedule_2024.go`): the campaign's row locked, the owner, one character per player and the capacity checked, the
   lowest free seat taken (`campaign_seats`, join order), in one transaction, so parallel joins for the last seat can't both win.
-  Joining, the admin's add, restore and editor (`lobby_id`) and the GM's recreate call it. **Leaving** is `leaveCampaign`
-  (`campaign_leave_2024.go`): out of a fight, pending turns withdrawn, `lobby_id` NULL (a seat is held only while its character is in the
-  campaign); the player's `POST /api/campaigns/{id}/leave` and the GM's kick call it (feedback log 57a). `TestNoOtherWayIntoACampaign` checks.
+  Joining, the admin's add, restore and editor (`lobby_id`) and the GM's recreate call it. **Leaving is one exit** (`campaign_leave_2024.go`; fix plan
+  phase 5, step 47, R20): `leaveFight` (out of the fight through the combat owner, its refusal answered 409 with its code) before the path's transaction
+  and `leaveCampaignIn` (pending turns withdrawn, `lobby_id` NULL) inside it: the player's leave, the GM's kick, the admin's remove, add and editor,
+  claimSeat's move (refused `in_a_fight` while the old fight holds the character) and every soft delete (`leaveFightsOf`, `accountLeavesFights`).
+  `TestNoOtherWayIntoACampaign` and `TestNoOtherWayOutOfACampaign` check. Go: `TestPostgresOneWayOutOfACampaign`.
 - **A campaign's level range and a start above level 1** (Matt, Nov 16): `cmd/server/campaign_levels_2024.go`. `newLevelRange` is the
   one rule of a range the GM sets (creation, from a template's range or 1-1; `PATCH /api/campaigns/{id}/levels`); `levelMayJoin` the
   one rule of who may join by level (within min_level to max_level, or a new character below it), read by joining and
