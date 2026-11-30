@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -103,7 +104,23 @@ func TestPostgresSwallowLifecycle(t *testing.T) {
 	}
 
 	// Leg 3: the swallow ends the grapple and owns Blinded + Restrained.
-	c, j, line = narrate("Swallow", hero)
+	// (two requests at once, R63: the swallow is written whole under the swallower's lock, so the second finds the hold gone)
+	var wg sync.WaitGroup
+	lines := make([]string, 2)
+	for i := range lines {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, _, lines[i] = narrate("Swallow", hero)
+		}(i)
+	}
+	wg.Wait()
+	line = lines[0] + " | " + lines[1]
+	var conds int
+	db.QueryRow(`SELECT count(*) FROM condition_records WHERE target_id=$1 AND source_id=$2 AND condition IN ('blinded','restrained')`, hero, frogID).Scan(&conds)
+	if conds != 2 {
+		t.Fatalf("two swallows at once left %d owned condition records (want 2): %s", conds, line)
+	}
 	if swallowed() != 1 {
 		t.Fatalf("the swallow recorded no row: %d %s", c, line)
 	}

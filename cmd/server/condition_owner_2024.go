@@ -454,25 +454,37 @@ func immuneToCondition(lobbyID, targetID int, a condAdd) string {
 	return ""
 }
 
-// addCondition applies a condition to a character or a monster (negative id): the one way a condition is applied.
-func addCondition(lobbyID, targetID int, a condAdd) condResult {
-	defer directConcentrationJournalScope(lobbyID)()
-	var res condResult
+// preparedCondition is a condition after the checks that read other tables (Immunity, the source's turn): ready to be written inside a
+// transaction of the caller's (writeIn), which is how a change that must happen whole (a swallow: its grapple ends, its row and its
+// conditions are written) applies one.
+type preparedCondition struct {
+	a            condAdd
+	cond, detail string
+	rule         bool
+}
+
+// prepareCondition makes those checks. ok is false when the condition is not to be written: res says why (an Immunity, no creature).
+func prepareCondition(lobbyID, targetID int, a condAdd) (p preparedCondition, res condResult, ok bool) {
 	cond, detail := splitConditionEntry(a.Condition)
 	if cond == "" || targetID == 0 {
 		res.Err = errNoConditionTarget
-		return res
+		return p, res, false
 	}
 	if res.Immune = immuneToCondition(lobbyID, targetID, a); res.Immune != "" {
-		return res
+		return p, res, false
 	}
 	// This read belongs before the write transaction. If applied on the source's
 	// turn, the current turn end is not the next turn end named by the effect.
 	if a.Notes == notesUntilEndOfSourceTurn && a.SourceID != 0 && currentTurnID(lobbyID) == a.SourceID {
 		a.Notes += notesSkipSuffix
 	}
-	rule := ruleConditions[cond]
-	res.Err = changeConditions(lobbyID, targetID, func(c *conditionChange) error {
+	return preparedCondition{a: a, cond: cond, detail: detail, rule: ruleConditions[cond]}, res, true
+}
+
+// writeIn writes the condition on the creature's records in the caller's transaction (the creature locked as every condition change locks it).
+func (p preparedCondition) writeIn(tx *sql.Tx, lobbyID, targetID int) (res condResult, err error) {
+	err = changeConditionsIn(tx, lobbyID, targetID, func(c *conditionChange) error {
+		a, cond, detail, rule := p.a, p.cond, p.detail, p.rule
 		if a.Replace {
 			if _, err := c.remove(func(r conditionRecord) bool { return r.Condition == cond }); err != nil {
 				return err
@@ -501,13 +513,32 @@ func addCondition(lobbyID, targetID int, a condAdd) condResult {
 		res.ID, res.Added = id, err == nil
 		return err
 	})
-	logConditionFailure("apply "+cond, targetID, res.Err)
-	if res.Added && rule {
-		res.Notes = conditionTakesHold(lobbyID, targetID, cond, a.Source)
+	return res, err
+}
+
+// afterWrite is what follows a condition written (after the transaction): what it takes hold of, and the notice about a companion source.
+func (p preparedCondition) afterWrite(lobbyID, targetID int, res *condResult) {
+	logConditionFailure("apply "+p.cond, targetID, res.Err)
+	if res.Added && p.rule {
+		res.Notes = conditionTakesHold(lobbyID, targetID, p.cond, p.a.Source)
 	}
 	if res.Err == nil && res.Added {
-		noticeIfCompanionSourceHasNoTurn(lobbyID, targetID, a.SourceID, cond, a.Notes)
+		noticeIfCompanionSourceHasNoTurn(lobbyID, targetID, p.a.SourceID, p.cond, p.a.Notes)
 	}
+}
+
+// addCondition applies a condition to a character or a monster (negative id): the one way a condition is applied.
+func addCondition(lobbyID, targetID int, a condAdd) condResult {
+	defer directConcentrationJournalScope(lobbyID)()
+	p, res, ok := prepareCondition(lobbyID, targetID, a)
+	if !ok {
+		return res
+	}
+	res.Err = inTx(func(tx *sql.Tx) (err error) {
+		res, err = p.writeIn(tx, lobbyID, targetID)
+		return err
+	})
+	p.afterWrite(lobbyID, targetID, &res)
 	return res
 }
 

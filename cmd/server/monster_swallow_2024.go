@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -70,6 +71,9 @@ func readSwallow(text string) *swallowSpec {
 	return spec
 }
 
+// errSwallowChanged: the swallow's gates no longer hold when it is written (another swallow, a grapple that ended).
+var errSwallowChanged = errors.New("swallow: the hold changed")
+
 // swallowRow reads the monster's one live swallow row.
 func swallowRow(lobbyID, monsterID int) (rowID, targetID int, text string, ok bool) {
 	err := db.QueryRow(`SELECT id, target_id, text FROM combat_effects WHERE lobby_id=$1 AND kind='swallowed' AND source_id=$2`, lobbyID, monsterID).Scan(&rowID, &targetID, &text)
@@ -117,20 +121,63 @@ func resolveMonsterSwallow(r *http.Request, lobbyID, monsterID int, entryName, t
 		return []string{fmt.Sprintf("%s swallows %s (not applied).", name, tname)}, true
 	}
 	source := name + "'s " + entryName
-	// the grapple the swallow rode on ends: "the target isn't Grappled"
-	grapples := findConditionRecords(`target_id = $1 AND source_id = $2 AND condition = 'grappled'`, tid, monsterID)
-	endConditionRecords(grapples)
 	rowText := "swallow | owns: " + strings.Join(spec.conds, ", ") + " @ " + source +
 		fmt.Sprintf(" | acid: %s (%s) %s", spec.acidAvg, spec.acidDice, spec.acidType)
 	if spec.each { // the end of this turn is one "of each of its turns": armed now, kept after the damage
 		rowText += " | each | armed"
 	}
-	if _, err := db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'swallowed',$4)`, lobbyID, tid, monsterID, rowText); err != nil {
-		log.Printf("swallow: couldn't record the row for source %d in campaign %d: %v", monsterID, lobbyID, err)
+	// its owned conditions are checked (Immunity) before the transaction, as every condition is
+	var owned []preparedCondition
+	for _, cond := range spec.conds {
+		if p, _, ok := prepareCondition(lobbyID, tid, condAdd{Condition: cond, Source: source, SourceID: monsterID}); ok {
+			owned = append(owned, p)
+		}
+	}
+	// One change that happens whole, under the swallower's lock (the one the condition owner takes for a monster): the grapple ends, the
+	// row is written and the conditions are given. What the gates read above is read again through the transaction, so two swallows at once
+	// (or a grapple that ended meanwhile) change nothing but the first.
+	err := inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`SELECT pg_advisory_xact_lock($1, $2)`, lobbyID, monsterID); err != nil {
+			return err
+		}
+		var already int
+		if err := tx.QueryRow(`SELECT count(*) FROM combat_effects WHERE lobby_id=$1 AND kind='swallowed' AND source_id=$2`, lobbyID, monsterID).Scan(&already); err != nil {
+			return err
+		}
+		if already > 0 {
+			return errSwallowChanged
+		}
+		held := false
+		if err := changeConditionsIn(tx, lobbyID, tid, func(c *conditionChange) error { // "the target isn't Grappled"
+			ended, err := c.remove(func(r conditionRecord) bool { return r.Condition == "grappled" && r.SourceID == monsterID })
+			held = len(ended) > 0
+			return err
+		}); err != nil {
+			return err
+		}
+		if !held {
+			return errSwallowChanged
+		}
+		if _, err := tx.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'swallowed',$4)`, lobbyID, tid, monsterID, rowText); err != nil {
+			return err
+		}
+		for i := range owned {
+			if _, err := owned[i].writeIn(tx, lobbyID, tid); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if errors.Is(err, errSwallowChanged) {
+		return []string{refusalAudiences(safe, fmt.Sprintf("%s's hold on %s changed meanwhile (its stat block's rule)", name, tname))}, true
+	}
+	if err != nil {
+		log.Printf("swallow: couldn't record the swallow by %d in campaign %d: %v", monsterID, lobbyID, err)
 		return []string{"The swallow could not be recorded. Nothing was rolled."}, true
 	}
-	for _, cond := range spec.conds {
-		addCondition(lobbyID, tid, condAdd{Condition: cond, Source: source, SourceID: monsterID})
+	for i := range owned {
+		res := condResult{Added: true}
+		owned[i].afterWrite(lobbyID, tid, &res)
 	}
 	markExecuted(r)
 	if spec.each {
