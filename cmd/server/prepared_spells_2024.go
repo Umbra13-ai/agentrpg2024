@@ -389,11 +389,11 @@ func spellsReady(charID int) []string {
 			add(s, "")
 		}
 	}
+	for _, s := range allAlwaysPrepared(charID) { // first, so a spell both prepared and always prepared keeps its mark (consensus step 3, I-CALLA-33)
+		add(s, " (always prepared)")
+	}
 	for _, s := range jsonListOf(charID, "prepared_spells") {
 		add(s, "")
-	}
-	for _, s := range allAlwaysPrepared(charID) {
-		add(s, " (always prepared)")
 	}
 	return out
 }

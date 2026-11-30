@@ -57,6 +57,27 @@ func distancesFrom(lobbyID, id int) map[int]int {
 	return out
 }
 
+// distanceSource: where my-turn's distances come from (consensus D1, Nov 30): the battle map and its revision, or none. A creature with no
+// distance has none known: it is never 0, and a distance alone says nothing of sight, reach or cover.
+func distanceSource(lobbyID, id int) map[string]interface{} {
+	if m, ok := activeEncounterMap(lobbyID); ok {
+		if _, has := m.token(id); has {
+			return map[string]interface{}{"source": "map", "map_revision": m.Revision,
+				"note": "distance_ft is measured on the battle map as it is now (this revision); a creature without one has no known distance, never 0. A distance alone says nothing of sight, reach or cover."}
+		}
+		return map[string]interface{}{"source": "unknown", "note": "your character has no token on the battle map: distances are unknown, never 0. Ask the GM."}
+	}
+	return map[string]interface{}{"source": "unknown", "note": "no battle map: distances are unknown, never 0. Ask the GM, who may give them in the narration."}
+}
+
+// distanceSourceIn: distanceSource during a fight (outside one my-turn gives no distances).
+func distanceSourceIn(inCombat bool, lobbyID, id int) map[string]interface{} {
+	if !inCombat {
+		return nil
+	}
+	return distanceSource(lobbyID, id)
+}
+
 // distanceFeet is the distance between two tokens in feet: squares counted with diagonals as one, between the nearest squares.
 func tokenDistanceFeet(a, b mapToken) int {
 	best := -1

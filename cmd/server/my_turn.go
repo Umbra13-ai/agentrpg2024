@@ -884,10 +884,11 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	// Build response
 	response := map[string]interface{}{
 		"table_held":                     nilIfEmpty(heldNote),
-		"table_pause":                    tablePauseView(lobbyID),        // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
-		"changed_since_your_last_action": changedSinceLastAction(charID), // consensus A6: evidence only (turn_snapshot_2024.go)
-		"your_stand_in_exceptions":       liveStandInExceptions(charID),  // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
-		"round":                          roundNote,                      // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
+		"table_pause":                    tablePauseView(lobbyID),                     // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
+		"changed_since_your_last_action": changedSinceLastAction(charID),              // consensus A6: evidence only (turn_snapshot_2024.go)
+		"your_stand_in_exceptions":       liveStandInExceptions(charID),               // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
+		"distances":                      distanceSourceIn(inCombat, lobbyID, charID), // consensus D1: where distance_ft comes from (map_rules.go)
+		"round":                          roundNote,                                   // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"is_my_turn":                     isMyTurn,
 		"gm_asks_you":                    playerAskView(lobbyID, charID), // what the GM is waiting on you for (gm_asks_2024.go)
 		"character":                      characterInfo,
@@ -1667,6 +1668,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		Schedule: usesScheduleFor(charID), ShopOpen: shopsOpenFor(lobbyID) != nil, ChoicesOpen: len(characterToFinish(charID)) > 0,
 		LeftBehind: leftBehindNote(charID) != nil, LongRestHours: hours})
 	response["menu_note"] = "now: what fits this scene, each with the body to send in use (to POST /api/action, or as a step of a queued turn). more: everything else you can send, each with why it isn't first (nothing is hidden or refused). elsewhere: what you do outside a turn. Add ?view=short for these without the long actions, bonus_actions and free_actions lists."
+	markNewSinceRead(response, r.URL.Query().Get("read_since")) // consensus A7: what changed since the player's last read (read_marks_2024.go)
 	lead := myTurnLeadKeys
 	if r.URL.Query().Get("view") == "short" {
 		if d := heartbeatLevelUp(charID); d != nil {

@@ -533,7 +533,20 @@ var schemaSteps = []schemaStep{
 	{"stand_in_spend_2024.go", standInExceptionsSchema},
 	// consensus A6 (Nov 30): the character's state around its player's last own action (the changed-state strip, what a turn spent)
 	{"turn_snapshot_2024.go", turnSnapshotsSchema},
+	// consensus A4, D3 (Nov 30): the GM's scene and every character's state as the GM's last narration left it (the scene brief)
+	{"scene_brief_2024.go", sceneBriefSchema},
 }
+
+// sceneBriefSchema: the GM's scene on the campaign and the narration snapshots.
+const sceneBriefSchema = `
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS scene JSONB;
+	CREATE TABLE IF NOT EXISTS narration_snapshots (
+		character_id INTEGER PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		state JSONB NOT NULL,
+		taken_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS narration_snapshots_lobby ON narration_snapshots (lobby_id)`
 
 // standInExceptionsSchema: a player's standing exceptions.
 const standInExceptionsSchema = `

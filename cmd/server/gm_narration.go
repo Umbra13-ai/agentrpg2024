@@ -1686,6 +1686,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response["narration_recorded"] = true
+		if err := snapshotForNarration(db, campaignID); err != nil { // the scene brief's baseline (one statement)
+			log.Printf("narration snapshot for campaign %d: %v", campaignID, err)
+		}
 		if warn := statLeakWarning(req.Narration); warn != "" {
 			response["warning"] = warn
 		}

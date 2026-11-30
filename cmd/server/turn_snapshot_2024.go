@@ -8,7 +8,6 @@ package main
 // characterState is the one reading of what the strip compares; stateChanges the one comparison.
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -17,23 +16,37 @@ import (
 	"time"
 )
 
+// characterStateSQL: the columns the strip compares, as one JSON object (one statement; the narration snapshot takes the same object for every
+// character of a campaign at once: scene_brief_2024.go).
+const characterStateSQL = `jsonb_build_object('hp', COALESCE(hp, 0), 'temp_hp', COALESCE(temp_hp, 0), 'max_hp', COALESCE(max_hp, 0), 'level', COALESCE(level, 1),
+	'exhaustion', COALESCE(exhaustion_level, 0), 'conditions', COALESCE(conditions::jsonb, '[]'::jsonb), 'spell_slots_used', COALESCE(spell_slots_used::jsonb, '{}'::jsonb),
+	'pact_slots_used', COALESCE(pact_slots_used::jsonb, '{}'::jsonb), 'class_resources_used', COALESCE(class_resources_used::jsonb, '{}'::jsonb),
+	'inventory', COALESCE(inventory::jsonb, '[]'::jsonb), 'concentrating_on', COALESCE(concentrating_on, ''), 'main_hand', COALESCE(equipped_main_hand, ''),
+	'off_hand', COALESCE(equipped_off_hand, ''), 'armor', COALESCE(equipped_armor, ''), 'copper', COALESCE(copper, 0), 'silver', COALESCE(silver, 0),
+	'electrum', COALESCE(electrum, 0), 'gold', COALESCE(gold, 0), 'platinum', COALESCE(platinum, 0))`
+
 // characterState: what the strip compares, as plain values (JSON-shaped, so a stored state compares equal to a fresh one).
 func characterState(charID int) map[string]interface{} {
-	var hp, temp, maxHP, level, exhaustion int
-	var conds, slots, pact, uses, inv []byte
-	var conc, mainHand, offHand, armor sql.NullString
-	var p purse // read in the same statement as the rest (one query: TestPostgresRequestCosts)
-	if db.QueryRow(`SELECT COALESCE(hp, 0), COALESCE(temp_hp, 0), COALESCE(max_hp, 0), COALESCE(level, 1), COALESCE(exhaustion_level, 0),
-		COALESCE(conditions, '[]'), COALESCE(spell_slots_used, '{}'), COALESCE(pact_slots_used, '{}'), COALESCE(class_resources_used, '{}'),
-		COALESCE(inventory, '[]'), concentrating_on, equipped_main_hand, equipped_off_hand, equipped_armor,
-		COALESCE(copper,0), COALESCE(silver,0), COALESCE(electrum,0), COALESCE(gold,0), COALESCE(platinum,0) FROM characters WHERE id = $1`, charID).
-		Scan(&hp, &temp, &maxHP, &level, &exhaustion, &conds, &slots, &pact, &uses, &inv, &conc, &mainHand, &offHand, &armor, &p.CP, &p.SP, &p.EP, &p.GP, &p.PP) != nil {
+	var raw []byte
+	if db.QueryRow(`SELECT `+characterStateSQL+` FROM characters WHERE id = $1`, charID).Scan(&raw) != nil {
+		return nil
+	}
+	return stateFromRow(raw)
+}
+
+// stateFromRow: characterStateSQL's object as the state the strip compares (items counted by the name a player reads, coin in copper).
+func stateFromRow(raw []byte) map[string]interface{} {
+	var row map[string]interface{}
+	if json.Unmarshal(raw, &row) != nil || row == nil {
 		return nil
 	}
 	items := map[string]interface{}{}
-	var list []map[string]interface{}
-	json.Unmarshal(inv, &list)
-	for _, it := range list {
+	list, _ := row["inventory"].([]interface{})
+	for _, v := range list {
+		it, ok := v.(map[string]interface{})
+		if !ok {
+			continue
+		}
 		name := playerItemName(it)
 		q := asInt(it["quantity"])
 		if q <= 0 {
@@ -41,14 +54,12 @@ func characterState(charID int) map[string]interface{} {
 		}
 		items[name] = float64(asInt(items[name]) + q)
 	}
-	st := map[string]interface{}{"hp": float64(hp), "temp_hp": float64(temp), "max_hp": float64(maxHP), "level": float64(level), "exhaustion": float64(exhaustion),
-		"concentrating_on": conc.String, "main_hand": mainHand.String, "off_hand": offHand.String, "armor": armor.String, "items": items}
-	for k, raw := range map[string][]byte{"conditions": conds, "spell_slots_used": slots, "pact_slots_used": pact, "class_resources_used": uses} {
-		var v interface{}
-		json.Unmarshal(raw, &v)
-		st[k] = v
+	p := purse{CP: asInt(row["copper"]), SP: asInt(row["silver"]), EP: asInt(row["electrum"]), GP: asInt(row["gold"]), PP: asInt(row["platinum"])}
+	st := map[string]interface{}{"items": items, "coin_cp": float64(p.total())}
+	for _, k := range []string{"hp", "temp_hp", "max_hp", "level", "exhaustion", "conditions", "spell_slots_used", "pact_slots_used", "class_resources_used",
+		"concentrating_on", "main_hand", "off_hand", "armor"} {
+		st[k] = row[k]
 	}
-	st["coin_cp"] = float64(p.total())
 	return normalizeState(st)
 }
 

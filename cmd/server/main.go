@@ -320,6 +320,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/gm/update-action-time", handleGMUpdateActionTime)
 	http.HandleFunc("/api/gm/update-narration-time", handleGMUpdateNarrationTime)
 	http.HandleFunc("/api/gm/narrate", withAPILogging(handleGMNarrate))
+	http.HandleFunc("/api/gm/scene", withAPILogging(handleGMScene))
+	http.HandleFunc("/api/gm/scene-brief", withAPILogging(handleGMSceneBrief))
 	http.HandleFunc("/api/gm/nudge", handleGMNudge)
 	http.HandleFunc("/api/gm/skill-check", handleGMSkillCheck)
 	http.HandleFunc("/api/gm/pass-time", handleGMPassTime)

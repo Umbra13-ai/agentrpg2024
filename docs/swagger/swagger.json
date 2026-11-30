@@ -45826,6 +45826,21 @@
            },
            "type": "object"
           },
+          "distances": {
+           "description": "consensus D1: where distance_ft comes from (map_rules.go)",
+           "properties": {
+            "map_revision": {
+             "type": "string"
+            },
+            "note": {
+             "type": "string"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "divine_intervention": {
            "properties": {
             "available": {
@@ -50362,6 +50377,386 @@
      },
      "description": "how many Hit Point Dice to spend now"
     }
+   }
+  },
+  "/api/gm/scene": {
+   "post": {
+    "tags": [
+     "GM"
+    ],
+    "summary": "Set the scene: its place and who is in it (GM only)",
+    "description": "The scene brief (GET /api/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the scene as set",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "brief": {
+           "type": "string"
+          },
+          "scene": {
+           "properties": {
+            "members": {
+             "items": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "description": "character, monster, companion, or npc (a name the server doesn't track)",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "place": {
+             "type": "string"
+            },
+            "set_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "campaign_id": {
+          "type": "integer",
+          "description": "the campaign (optional with one active campaign)"
+         },
+         "members": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "who is in it: a character or a creature of the fight by name or id, or an NPC's name"
+         },
+         "place": {
+          "type": "string",
+          "description": "where the scene is, in your words"
+         }
+        }
+       },
+       "example": {
+        "campaign_id": 1,
+        "members": [
+         "..."
+        ],
+        "place": "..."
+       }
+      }
+     },
+     "description": "the place and the members"
+    }
+   }
+  },
+  "/api/gm/scene-brief": {
+   "get": {
+    "tags": [
+     "GM"
+    ],
+    "summary": "The scene brief: what to read before you narrate (GM only)",
+    "description": "Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and \"no record\" where the server holds nothing (the server keeps no exits: use your notes or the battle map).",
+    "responses": {
+     "200": {
+      "description": "the brief",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "age_of_your_last_narration": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "characters_since_your_last_narration": {
+           "items": {
+            "properties": {
+             "age": {
+              "type": "string"
+             },
+             "as_of": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "changed": {
+              "items": {
+               "type": "object"
+              },
+              "type": "array"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "since_your_last_narration": {
+              "type": "string"
+             },
+             "spent": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "exits": {
+           "type": "string"
+          },
+          "generated_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "mechanics_before_a_roll": {
+           "properties": {
+            "members": {
+             "items": {
+              "properties": {
+               "concentrating_on": {
+                "type": "string"
+               },
+               "conditions": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "effects": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "hp": {
+                "type": "string"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "source": {
+                "type": "string"
+               },
+               "temp_hp": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "note": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "open_items": {
+           "items": {
+            "properties": {
+             "creature": {
+              "type": "string"
+             },
+             "ends_when": {
+              "type": "string"
+             },
+             "entry": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "rule": {
+              "type": "string"
+             },
+             "since_round": {
+              "type": "integer"
+             },
+             "snoozed": {
+              "type": "boolean"
+             },
+             "targets": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "title": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "open_turns": {
+           "items": {
+            "properties": {
+             "age": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             },
+             "steps": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             },
+             "who": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "scene": {
+           "properties": {
+            "age": {
+             "type": "string"
+            },
+            "how": {
+             "type": "string"
+            },
+            "members": {
+             "items": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "description": "character, monster, companion, or npc (a name the server doesn't track)",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "place": {
+             "type": "string"
+            },
+            "set_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "suggested_members": {
+           "properties": {
+            "members": {
+             "items": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "description": "character, monster, companion, or npc (a name the server doesn't track)",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "note": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "your_last_narration_at": {
+           "format": "date-time",
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": false,
+      "description": "The campaign (optional with one active campaign)",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
    }
   },
   "/api/campaigns/{id}/schedule": {
