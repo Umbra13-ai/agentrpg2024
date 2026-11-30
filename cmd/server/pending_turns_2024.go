@@ -268,8 +268,13 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 	hasMap := ptMapToken(lobbyID, charID)
 	moved := false // a step that moves the character came earlier: a later range can't be judged from where it stands now
 	uses := map[string][]string{}
-	for i, m := range steps {
+	for i, raw := range steps {
 		at := fmt.Sprintf("step %d", i+1)
+		_, m, policyProblem := splitTargetPolicy(raw) // if_target_gone is the queued turn's, never POST /api/action's (target_gone_2024.go)
+		if policyProblem != "" {
+			problems = append(problems, at+": "+policyProblem)
+			continue
+		}
 		s, perr := ptDecodeStep(m)
 		if perr != nil {
 			problems = append(problems, at+": "+strings.TrimSuffix(perr.Message, " Nothing was changed."))
@@ -569,6 +574,7 @@ func ptRunStep(lobbyID, charID, owner int, m map[string]interface{}) (map[string
 // step that was refused (0: nothing of the turn happened).
 func ptRunSteps(lobbyID, charID, owner int, steps []map[string]interface{}) (results []map[string]interface{}, failedAt int, why string) {
 	for i, m := range steps {
+		_, m, _ = splitTargetPolicy(m) // a policy is the queued turn's, never the action's
 		out, ok, reason := ptRunStep(lobbyID, charID, owner, m)
 		if !ok {
 			return results, i, reason
@@ -776,9 +782,25 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 		}
 		// the turn is checked again against the state as it is now, then the fallbacks in order
 		attempts := append([][]map[string]interface{}{row.Steps}, row.Fallbacks...)
-		var reasons []string
+		var reasons, overrides []string
 		done := false
 		for ai, steps := range attempts {
+			tg := applyTargetGone(lobbyID, steps) // what the player pre-authorized for a step whose target is gone (consensus B1)
+			if tg.Hold != "" {
+				note := "Paused before anything was spent: " + tg.Hold + "."
+				db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1 WHERE id = $2`, note, row.ID)
+				row.Status, row.Note = "needs_gm", note
+				slot["reason"], slot["pending_turn"] = "needs_gm", row.view()
+				slot["message"] = fmt.Sprintf("%s's pending turn is paused for you: %s Decide it: take the turn as stand-in (POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]}) or end it (POST /api/campaigns/%d/combat/next). Nothing was substituted.", e.Name, note, lobbyID, lobbyID)
+				stop = slot
+				done = true
+				break
+			}
+			steps = tg.Steps
+			if len(steps) == 0 { // every step was skipped by its own policy
+				reasons = append(reasons, attemptLabel(ai)+": "+strings.Join(tg.Overrides, "; "))
+				continue
+			}
 			if problems, _ := validatePendingSteps(lobbyID, e.ID, steps, true); len(problems) > 0 {
 				reasons = append(reasons, attemptLabel(ai)+": "+strings.Join(problems, "; "))
 				continue
@@ -798,10 +820,21 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 				done = true
 				break
 			}
-			db.Exec(`UPDATE pending_turns SET status = 'resolved', note = $1, result = $2, resolved_at = NOW() WHERE id = $3`, attemptLabel(ai), raw, row.ID)
+			overrides = tg.Overrides
+			note := attemptLabel(ai) // what the player sent and what resolved, told apart: the turn's note is your_last_turn's
+			if len(reasons) > 0 {
+				note += ". Not used: " + strings.Join(reasons, " | ")
+			}
+			if len(overrides) > 0 {
+				note += ". Changed as you pre-authorized: " + strings.Join(overrides, "; ")
+			}
+			db.Exec(`UPDATE pending_turns SET status = 'resolved', note = $1, result = $2, resolved_at = NOW() WHERE id = $3`, note, raw, row.ID)
 			line := map[string]interface{}{"slot": c.Index + 1, "name": e.Name, "character_id": e.ID, "round": c.Round, "used": attemptLabel(ai), "steps": results}
 			if len(reasons) > 0 {
 				line["not_used"] = reasons
+			}
+			if len(overrides) > 0 {
+				line["changed_as_pre_authorized"] = overrides
 			}
 			resolved = append(resolved, line)
 			recordGMAction(db, lobbyID, "pending_turn", fmt.Sprintf("%s's pending turn resolved (%s, %d step(s))", e.Name, attemptLabel(ai), len(results)), "")
@@ -884,7 +917,7 @@ func pendingQueue(lobbyID int, c ptCombat) []map[string]interface{} {
 
 // handlePendingTurn godoc
 // @Summary Submit, read or withdraw your pending combat turn
-// @Description During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {"steps": [...], "fallbacks": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {"action": "map_move", "path": [{"x": 3, "y": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional "round" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.
+// @Description During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {"steps": [...], "fallbacks": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {"action": "map_move", "path": [{"x": 3, "y": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with "if_target_gone": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional "round" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.
 // @Tags Combat
 // @Accept json
 // @Produce json

@@ -4726,6 +4726,12 @@
             "resolved_now": {
              "items": {
               "properties": {
+               "changed_as_pre_authorized": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
                "character_id": {
                 "type": "integer"
                },
@@ -28823,6 +28829,12 @@
             "resolved_now": {
              "items": {
               "properties": {
+               "changed_as_pre_authorized": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
                "character_id": {
                 "type": "integer"
                },
@@ -29308,6 +29320,12 @@
             "resolved_now": {
              "items": {
               "properties": {
+               "changed_as_pre_authorized": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
                "character_id": {
                 "type": "integer"
                },
@@ -48066,7 +48084,7 @@
      "Combat"
     ],
     "summary": "Submit, read or withdraw your pending combat turn",
-    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.",
+    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with \"if_target_gone\": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -48348,7 +48366,7 @@
      "Combat"
     ],
     "summary": "Submit, read or withdraw your pending combat turn",
-    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.",
+    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with \"if_target_gone\": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.",
     "responses": {
      "200": {
       "description": "The stored turn, its round, who is before you, warnings",
@@ -48555,7 +48573,7 @@
      "Combat"
     ],
     "summary": "Submit, read or withdraw your pending combat turn",
-    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {\"steps\": [...], \"fallbacks\": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {\"action\": \"map_move\", \"path\": [{\"x\": 3, \"y\": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with \"if_target_gone\": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional \"round\" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -49069,6 +49087,12 @@
           "resolved_now": {
            "items": {
             "properties": {
+             "changed_as_pre_authorized": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
              "character_id": {
               "type": "integer"
              },
@@ -49442,6 +49466,12 @@
             "resolved_now": {
              "items": {
               "properties": {
+               "changed_as_pre_authorized": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
                "character_id": {
                 "type": "integer"
                },
