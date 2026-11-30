@@ -36,6 +36,9 @@ var shortKeep = []string{"message", "cant_act", "turn_state", "turn_state_messag
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "your_last_turn",
 	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan"}
 
+// queuedTurnOptions: the short view's word, in a fight, on what a queued turn may hold besides its steps.
+const queuedTurnOptions = `A queued turn (POST /api/pending-turn) may add "fallbacks" (other turns, tried in order if it no longer works) and, on any step, "if_target_gone": next_enemy, skip, hold or fallbacks (the default).`
+
 // shortLead: the order of the short reply's keys.
 var shortLead = append(append([]string{"is_my_turn", "scene", "you", "party"}, shortKeep...), "how_to_send", "party_chat")
 
@@ -59,6 +62,9 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 		out["party"] = list
 	}
 	if send := howToSend(full); send != "" { // where to send the turn: now's entries are example bodies, not requests (I-SERVER-3)
+		if full["combat"] != nil { // in a fight, what a queued turn may hold besides its steps (owner, Nov 30: players never found these from here)
+			send += " " + queuedTurnOptions
+		}
 		out["how_to_send"] = send
 	}
 	if r, ok := out["round"].(map[string]interface{}); ok { // the round's status and times; how to send is how_to_send, the details one request away

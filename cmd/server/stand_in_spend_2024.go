@@ -325,6 +325,16 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 		"rule": "A stand-in spends none of your limited resources except within a live exception; the GM checks its trigger, and each spend is logged."})
 }
 
+// standInExceptionsView: my-turn's your_stand_in_exceptions: the live exceptions, or, with none, what a stand-in does by default and the request
+// that sets one (owner, Nov 30: a player reading only the short view never learned the feature existed).
+func standInExceptionsView(charID int) interface{} {
+	if list := liveStandInExceptions(charID); list != nil {
+		return list
+	}
+	return map[string]interface{}{"none": true, "default": "a stand-in (the GM taking a turn you didn't send) spends none of your limited resources",
+		"how": fmt.Sprintf(`POST /api/characters/%d/stand-in-exceptions {"resource": "spell_slot", "detail": "1", "trigger": "an ally at 0 Hit Points", "cap": 1, "expires_in_hours": 24} allows one`, charID)}
+}
+
 // liveStandInExceptions: the player's exceptions still in force, as my-turn shows them (uses left, expiry, the trigger), nil for none.
 func liveStandInExceptions(charID int) []map[string]interface{} {
 	rows, err := db.Query(`SELECT id, resource, detail, trigger_text, cap - used, expires_at FROM stand_in_exceptions
