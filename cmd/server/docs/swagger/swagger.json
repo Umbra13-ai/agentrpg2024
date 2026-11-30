@@ -50963,6 +50963,9 @@
           "history": {
            "description": "the place, the members' facts and knowledge, what is due, the flags (world_history_2024.go)",
            "properties": {
+            "clock": {
+             "type": "string"
+            },
             "conflicts": {
              "items": {
               "type": "string"
@@ -51005,6 +51008,10 @@
                },
                "round": {
                 "type": "integer"
+               },
+               "round_label": {
+                "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                "type": "string"
                },
                "scope": {
                 "type": "string"
@@ -51062,6 +51069,10 @@
                  "round": {
                   "type": "integer"
                  },
+                 "round_label": {
+                  "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                  "type": "string"
+                 },
                  "scope": {
                   "type": "string"
                  },
@@ -51112,6 +51123,10 @@
                  },
                  "round": {
                   "type": "integer"
+                 },
+                 "round_label": {
+                  "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                  "type": "string"
                  },
                  "scope": {
                   "type": "string"
@@ -51179,6 +51194,10 @@
                   "round": {
                    "type": "integer"
                   },
+                  "round_label": {
+                   "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                   "type": "string"
+                  },
                   "scope": {
                    "type": "string"
                   },
@@ -51232,6 +51251,10 @@
                   },
                   "round": {
                    "type": "integer"
+                  },
+                  "round_label": {
+                   "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                   "type": "string"
                   },
                   "scope": {
                    "type": "string"
@@ -57442,6 +57465,10 @@
              "round": {
               "type": "integer"
              },
+             "round_label": {
+              "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+              "type": "string"
+             },
              "scope": {
               "type": "string"
              },
@@ -57495,6 +57522,10 @@
              },
              "round": {
               "type": "integer"
+             },
+             "round_label": {
+              "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+              "type": "string"
              },
              "scope": {
               "type": "string"
@@ -57552,6 +57583,10 @@
                "round": {
                 "type": "integer"
                },
+               "round_label": {
+                "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                "type": "string"
+               },
                "scope": {
                 "type": "string"
                },
@@ -57602,6 +57637,10 @@
                },
                "round": {
                 "type": "integer"
+               },
+               "round_label": {
+                "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                "type": "string"
                },
                "scope": {
                 "type": "string"
@@ -57668,6 +57707,10 @@
              },
              "round": {
               "type": "integer"
+             },
+             "round_label": {
+              "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+              "type": "string"
              },
              "scope": {
               "type": "string"
@@ -57802,6 +57845,10 @@
             "round": {
              "type": "integer"
             },
+            "round_label": {
+             "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+             "type": "string"
+            },
             "scope": {
              "type": "string"
             },
@@ -57856,6 +57903,10 @@
                "round": {
                 "type": "integer"
                },
+               "round_label": {
+                "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                "type": "string"
+               },
                "scope": {
                 "type": "string"
                },
@@ -57906,6 +57957,10 @@
                },
                "round": {
                 "type": "integer"
+               },
+               "round_label": {
+                "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+                "type": "string"
                },
                "scope": {
                 "type": "string"
@@ -58137,6 +58192,10 @@
             },
             "round": {
              "type": "integer"
+            },
+            "round_label": {
+             "description": "\"round unknown\" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)",
+             "type": "string"
             },
             "scope": {
              "type": "string"

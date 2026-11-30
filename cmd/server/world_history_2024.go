@@ -23,6 +23,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -44,6 +45,7 @@ type worldFact struct {
 	RecordedAt                    time.Time `json:"recorded_at"`
 	SupersededBy                  int       `json:"superseded_by,omitempty"`
 	Stale                         bool      `json:"stale,omitempty"`
+	RoundLabel                    string    `json:"round_label,omitempty"` // "round unknown" while the story clock isn't running: Round 0 then says nothing about its age (Alden, Nov 30)
 	aboutKey, scopeKey, holderKey string
 }
 
@@ -148,7 +150,10 @@ func worldFacts(lobby int, about string) ([]worldFact, error) {
 			s := int(sup.Int64)
 			f.Supersedes = &s
 		}
-		f.Stale = f.Origin == "played" && now-f.Round > storyDayRounds
+		if now == 0 {
+			f.RoundLabel = "round unknown" // the clock isn't running: no fact is fresh or stale (Stale stays false)
+		}
+		f.Stale = now > 0 && f.Origin == "played" && now-f.Round > storyDayRounds
 		byID[f.ID] = len(out)
 		out = append(out, f)
 	}
@@ -447,7 +452,10 @@ func worldBriefFor(lobby int, place string, members []sceneMember) map[string]in
 	if len(placeFacts) > 0 {
 		out["place"] = placeFacts
 	} else if place != "" {
-		out["place"] = "no record of " + place
+		out["place"] = placeMissNote(facts, place)
+	}
+	if storyRoundsOf(lobby) == 0 {
+		out["clock"] = "The story clock isn't running (round 0), so no fact's age is known and none is marked fresh or stale: an unmarked fact is not necessarily current. Pass time (POST /api/gm/pass-time) or rest to start it."
 	}
 	var known []map[string]interface{}
 	var conflicts []string
@@ -460,7 +468,7 @@ func worldBriefFor(lobby int, place string, members []sceneMember) map[string]in
 			} else if f.aboutKey == mk && f.holderKey == "" {
 				about = append(about, f)
 				if f.scopeKey == game.Key("whereabouts") && pk != "" && game.Key(f.Fact) != pk {
-					conflicts = append(conflicts, fmt.Sprintf("%s: in the scene, but the record says %q (round %d, fact %d)", m.Name, f.Fact, f.Round, f.ID))
+					conflicts = append(conflicts, fmt.Sprintf("%s: in the scene, but the record says %q (%s, fact %d)", m.Name, f.Fact, roundWords(f), f.ID))
 				}
 			}
 		}
@@ -479,6 +487,78 @@ func worldBriefFor(lobby int, place string, members []sceneMember) map[string]in
 	}
 	if flags, err := worldFlags(lobby, facts); err == nil && len(flags) > 0 {
 		out["flags"] = flags
+	}
+	return out
+}
+
+// roundWords: a fact's round for a sentence.
+func roundWords(f worldFact) string {
+	if f.RoundLabel != "" {
+		return f.RoundLabel
+	}
+	return fmt.Sprintf("round %d", f.Round)
+}
+
+// nearPlaces: the recorded places a name nearly matches (game.Key already folds case, spaces, hyphens and apostrophes): the same letters and
+// digits without the punctuation, one name inside the other ("the old chapel" and "chapel"), or the same words but one.
+func nearPlaces(facts []worldFact, place string) []string {
+	flat := func(s string) string {
+		var b strings.Builder
+		for _, r := range strings.ToLower(s) {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				b.WriteRune(r)
+			}
+		}
+		return b.String()
+	}
+	words := func(s string) map[string]bool {
+		m := map[string]bool{}
+		for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+			m[w] = true
+		}
+		return m
+	}
+	want, wantWords := flat(place), words(place)
+	seen := map[string]bool{}
+	var out []string
+	for _, f := range facts {
+		if f.AboutKind != "location" && !strings.HasPrefix(f.scopeKey, "exit") || seen[f.aboutKey] || f.aboutKey == game.Key(place) {
+			continue
+		}
+		seen[f.aboutKey] = true
+		have := flat(f.About)
+		near := have == want || (len(want) >= 4 && len(have) >= 4 && (strings.Contains(have, want) || strings.Contains(want, have)))
+		if !near {
+			hw, shared := words(f.About), 0
+			for w := range hw {
+				if wantWords[w] {
+					shared++
+				}
+			}
+			near = shared > 0 && shared >= max(len(hw), len(wantWords))-1
+		}
+		if near {
+			out = append(out, f.About)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// placeMissNote: what the brief says of a scene place the history holds no facts of, by its exact name: a near match is named, and
+// "no record" is never read as "nothing exists" (Alden, Nov 30).
+func placeMissNote(facts []worldFact, place string) string {
+	note := fmt.Sprintf("no record under the exact name %q", place)
+	if near := nearPlaces(facts, place); len(near) > 0 {
+		note += fmt.Sprintf("; the history has a place with a similar name: %s (set the scene's place to that name, or record this one)", strings.Join(quoted(near), ", "))
+	}
+	return note + ". Exits and who knows what may still be in your own notes: no record here is not an answer that none exist."
+}
+
+func quoted(l []string) []string {
+	out := make([]string, len(l))
+	for i, s := range l {
+		out[i] = fmt.Sprintf("%q", s)
 	}
 	return out
 }

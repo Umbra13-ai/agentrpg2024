@@ -146,7 +146,12 @@ func sceneBrief(lobby int) map[string]interface{} {
 	if ex := worldExits(lobby, scene.Place); len(ex) > 0 {
 		brief["exits"] = ex
 	} else {
-		exits := "no record: the history holds no exits of this place (scope exit:<name>); use your notes"
+		exits := "no record: the history holds no exits under this exact place name (scope exit:<name>); exits may still be in your notes, so this does not mean there are none"
+		if facts, err := worldFacts(lobby, ""); err == nil && scene.Place != "" {
+			if near := nearPlaces(facts, scene.Place); len(near) > 0 {
+				exits += "; similar recorded place: " + strings.Join(quoted(near), ", ")
+			}
+		}
 		if m, ok := activeEncounterMap(lobby); ok {
 			exits += " or the battle map (revision " + m.Revision + ")"
 		}

@@ -135,3 +135,49 @@ func TestPostgresWorldHistoryRules(t *testing.T) {
 		t.Errorf("Aldo is in the scene but recorded in the bell tower: %s", hb)
 	}
 }
+
+// TestNearPlacesAndUnknownRounds (Alden, Nov 30): a scene place that differs from a recorded one only by punctuation or a word is named
+// as a near match, "no record" says it is not "none exist", and facts show "round unknown" (never stale) while the story clock is at 0.
+func TestNearPlacesAndUnknownRounds(t *testing.T) {
+	facts := []worldFact{
+		{About: "The Old Chapel", AboutKind: "location", aboutKey: "the_old_chapel"},
+		{About: "Mill's Upper Floor", AboutKind: "location", aboutKey: "mills_upper_floor"},
+		{About: "Brother Aldo", AboutKind: "npc", aboutKey: "brother_aldo"},
+		{About: "Harbor", AboutKind: "location", aboutKey: "harbor"},
+	}
+	for place, want := range map[string]string{"old chapel": "The Old Chapel", "Old-Chapel!": "The Old Chapel", "Mill Upper Floor": "Mill's Upper Floor", "mill's upper floor?": "Mill's Upper Floor"} {
+		if got := nearPlaces(facts, place); len(got) != 1 || got[0] != want {
+			t.Errorf("near %q: %v, want [%s]", place, got, want)
+		}
+	}
+	for _, place := range []string{"Brother Aldo", "the crypt", "Millhouse Lane"} {
+		if got := nearPlaces(facts, place); len(got) != 0 {
+			t.Errorf("%q is not near any place: %v", place, got)
+		}
+	}
+	note := placeMissNote(facts, "old chapel")
+	for _, want := range []string{"exact name", "The Old Chapel", "your own notes"} {
+		if !strings.Contains(note, want) {
+			t.Errorf("the miss note lacks %q: %s", want, note)
+		}
+	}
+}
+
+func TestPostgresUnknownRoundWhileTheClockIsStopped(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, _, _ := pgFightWith(t, "unknownround", 1)
+	pgExec(t, `UPDATE lobbies SET story_rounds = 0 WHERE id = $1`, camp)
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/campaign/history", camp), gm, map[string]interface{}{"about_kind": "location", "about": "The Old Chapel", "scope": "exit:door", "fact": "a door to the yard"})
+	pgCall(t, "POST", "/api/gm/scene", gm, map[string]interface{}{"campaign_id": camp, "place": "old chapel", "members": []string{}})
+	_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/scene-brief?campaign_id=%d", camp), gm, nil)
+	text := fmt.Sprint(j["history"], j["exits"])
+	for _, want := range []string{"exact name", "The Old Chapel", "clock isn't running"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the brief lacks %q: %s", want, text)
+		}
+	}
+	_, h := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/campaign/history", camp), gm, nil)
+	if !strings.Contains(fmt.Sprint(h), "round unknown") || strings.Contains(fmt.Sprint(h), "stale:true") {
+		t.Errorf("facts at a stopped clock: %v", h)
+	}
+}
