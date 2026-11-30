@@ -4331,6 +4331,48 @@
            },
            "type": "object"
           },
+          "inbox": {
+           "properties": {
+            "all": {
+             "type": "string"
+            },
+            "count": {
+             "type": "integer"
+            },
+            "oldest": {
+             "properties": {
+              "age": {
+               "type": "string"
+              },
+              "answer_with": {
+               "description": "the request that resolves it",
+               "type": "string"
+              },
+              "character_id": {
+               "type": "integer"
+              },
+              "kind": {
+               "type": "string"
+              },
+              "since": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "what": {
+               "type": "string"
+              },
+              "who": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "last_action": {
            "properties": {
             "action": {
@@ -38684,6 +38726,83 @@
     }
    }
   },
+  "/api/gm/inbox": {
+   "get": {
+    "tags": [
+     "GM"
+    ],
+    "summary": "The GM's inbox: every player action waiting on you (GM only)",
+    "description": "Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, and players who answered your ask. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
+    "responses": {
+     "200": {
+      "description": "the inbox",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "campaign_id": {
+           "type": "integer"
+          },
+          "count": {
+           "type": "integer"
+          },
+          "inbox": {
+           "items": {
+            "properties": {
+             "age": {
+              "type": "string"
+             },
+             "answer_with": {
+              "description": "the request that resolves it",
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "since": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             },
+             "what": {
+              "type": "string"
+             },
+             "who": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": false,
+      "description": "The campaign (optional with one active campaign)",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
   "/api/gm/kick-character": {
    "post": {
     "tags": [
@@ -51235,11 +51354,22 @@
              "age": {
               "type": "string"
              },
-             "status": {
+             "answer_with": {
+              "description": "the request that resolves it",
               "type": "string"
              },
-             "steps": {
+             "character_id": {
               "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "since": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
              },
              "what": {
               "type": "string"

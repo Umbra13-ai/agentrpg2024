@@ -1,0 +1,168 @@
+package main
+
+// The GM's inbox (S-ALDEN-1, owner Nov 30): one list of every player action still waiting on the GM, oldest first. gmInbox is the one
+// reader; GET /api/gm/inbox, GM status (inbox, one task line) and the scene brief (open_turns) read it. It stores nothing: what is
+// waiting is worked out from the owners' own records when read.
+//   - queued_turn:      a fight turn held for its slot (pending_turns, pending), or paused for the GM (needs_gm)
+//   - round_submission: a round's game action outside a fight (round_submissions, pending)
+//   - gm_ruling:        an action the GM rules on (actionTypes' GM: declare, speak, interact ...) a player sent since the GM's newest
+//                       narration: the GM's next narration answers it
+//   - player_reply:     a player who answered the GM's ask (gm_asks) the GM hasn't cleared
+
+import (
+	"fmt"
+	"net/http"
+	"sort"
+	"time"
+)
+
+// inboxEntry is one action waiting on the GM.
+type inboxEntry struct {
+	Kind        string    `json:"kind"`
+	CharacterID int       `json:"character_id,omitempty"`
+	Who         string    `json:"who"`
+	What        string    `json:"what"`
+	Status      string    `json:"status"`
+	Since       time.Time `json:"since"`
+	Age         string    `json:"age"`
+	Answer      string    `json:"answer_with"` // the request that resolves it
+}
+
+// gmRuledTypes: the action types the GM rules on, from the action table (never a list of its own).
+func gmRuledTypes() []string {
+	var out []string
+	for _, t := range actionTypes {
+		if t.GM {
+			out = append(out, t.Name)
+		}
+	}
+	return out
+}
+
+// gmInbox reads what waits on the GM in a campaign (reads only).
+func gmInbox(lobby int) ([]inboxEntry, error) {
+	now := time.Now().UTC()
+	out := []inboxEntry{}
+	add := func(e inboxEntry) { e.Age = ageWords(now, e.Since); out = append(out, e) }
+
+	rows, err := db.Query(`SELECT p.character_id, c.name, p.status, p.round, p.submitted_at FROM pending_turns p JOIN characters c ON c.id = p.character_id
+		WHERE p.lobby_id = $1 AND p.status IN ('pending', 'needs_gm') ORDER BY p.submitted_at`, lobby)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var e inboxEntry
+		var status string
+		var round int
+		if err := rows.Scan(&e.CharacterID, &e.Who, &status, &round, &e.Since); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		e.Kind, e.What = "queued_turn", fmt.Sprintf("fight turn, round %d", round)
+		e.Status, e.Answer = "queued for its slot", fmt.Sprintf("POST /api/campaigns/%d/combat/resolve", lobby)
+		if status == "needs_gm" {
+			e.Status = "paused for you (needs_gm)"
+		}
+		add(e)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	rows, err = db.Query(`SELECT s.character_id, c.name, MIN(s.submitted_at), COUNT(*), STRING_AGG(COALESCE(s.what, ''), '; ' ORDER BY s.step)
+		FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id JOIN characters c ON c.id = s.character_id
+		WHERE r.lobby_id = $1 AND r.closed_at IS NULL AND s.status = 'pending' GROUP BY s.character_id, c.name`, lobby)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var e inboxEntry
+		var steps int
+		var what string
+		if err := rows.Scan(&e.CharacterID, &e.Who, &e.Since, &steps, &what); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		e.Kind, e.What, e.Status = "round_submission", previewClip(what, 160), fmt.Sprintf("%d step(s) waiting for you", steps)
+		e.Answer = fmt.Sprintf("POST /api/campaigns/%d/round/resolve", lobby)
+		add(e)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// a GM-ruled action since the GM's newest narration (the narration that follows answers it)
+	var since time.Time
+	if n, ok := newestNarration(lobby); ok {
+		since = n.At
+	}
+	recs, err := readActions(actionFilter{lobby: lobby, since: since, limit: 200})
+	if err != nil {
+		return nil, err
+	}
+	ruled := map[string]bool{}
+	for _, t := range gmRuledTypes() {
+		ruled[t] = true
+	}
+	for _, a := range recs {
+		t, ok := lookupActionType(a.Type)
+		if !ok || !ruled[t.Name] || !a.ByPlayer || a.CharacterID == 0 {
+			continue
+		}
+		add(inboxEntry{Kind: "gm_ruling", CharacterID: a.CharacterID, Who: a.Actor, What: t.Name + ": " + previewClip(a.Description, 160),
+			Status: "waiting for your ruling", Since: a.At, Answer: "POST /api/gm/narrate"})
+	}
+
+	asks, err := gmAsksIn(lobby, 0)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range asks {
+		if !a.Answered || a.AnsweredAt == nil {
+			continue
+		}
+		add(inboxEntry{Kind: "player_reply", CharacterID: a.CharacterID, Who: a.Name, What: "answered your ask (" + a.AnsweredBy + "): " + previewClip(a.Need, 120),
+			Status: "answered", Since: *a.AnsweredAt, Answer: fmt.Sprintf("DELETE /api/campaigns/%d/asks (once you have answered it)", lobby)})
+	}
+
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Since.Before(out[j].Since) })
+	return out, nil
+}
+
+// handleGMInbox godoc
+// @Summary The GM's inbox: every player action waiting on you (GM only)
+// @Description Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, and players who answered your ask. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.
+// @Tags GM
+// @Produce json
+// @Param campaign_id query int false "The campaign (optional with one active campaign)"
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} map[string]interface{} "the inbox"
+// @Router /gm/inbox [get]
+func handleGMInbox(w http.ResponseWriter, r *http.Request) {
+	agentID, err := getAgentFromAuth(r)
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+	campaignID, code, msg := gmCampaignFor(agentID, r)
+	if code != "" {
+		writeJSONStatus(w, gmProblemStatus(code), map[string]interface{}{"error": code, "message": msg})
+		return
+	}
+	items, err := gmInbox(campaignID)
+	if answerDBFailure(w, err, "the inbox") {
+		return
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items})
+}
+
+// inboxTask: GM status's one line for the inbox ("" when it is empty).
+func inboxTask(lobby int, items []inboxEntry) string {
+	if len(items) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d player action(s) wait on you, the oldest from %s (%s): GET /api/gm/inbox?campaign_id=%d lists each with the request that resolves it.",
+		len(items), items[0].Who, items[0].Age, lobby)
+}

@@ -1048,6 +1048,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		response["player_asks_summary"] = map[string]interface{}{"replied": replied, "of": len(asks), "text": fmt.Sprintf("%d of %d replied", replied, len(asks))}
 		gmTasks = append(gmTasks, task+fmt.Sprintf(" (%d of %d replied.)", replied, len(asks)))
 	}
+	if inbox, err := gmInbox(campaignID); err == nil && len(inbox) > 0 { // every player action waiting on the GM (gm_inbox_2024.go)
+		response["inbox"] = map[string]interface{}{"count": len(inbox), "oldest": inbox[0], "all": fmt.Sprintf("GET /api/gm/inbox?campaign_id=%d", campaignID)}
+		gmTasks = append(gmTasks, inboxTask(campaignID, inbox))
+	}
 	if task, items, snoozed, err := openItemsTask(campaignID); err != nil { // lasting mechanics the server can't run, until they end (gm_open_items_2024.go)
 		log.Printf("database error reading the open items: %v", err)
 		handledDBError(err)

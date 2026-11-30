@@ -268,35 +268,8 @@ func sceneBrief(lobby int) map[string]interface{} {
 	brief["mechanics_before_a_roll"] = map[string]interface{}{"members": mech,
 		"note": "what the server holds, marked server; your rulings are yours. Range is unknown and line of sight unverified unless the battle map says otherwise."}
 	// what is open: queued turns, round submissions, the GM's open items
-	var open []map[string]interface{}
-	if rows, err := db.Query(`SELECT c.name, p.status, p.submitted_at FROM pending_turns p JOIN characters c ON c.id = p.character_id
-		WHERE p.lobby_id = $1 AND p.status IN ('pending', 'needs_gm') ORDER BY p.submitted_at`, lobby); err == nil {
-		for rows.Next() {
-			var name, status string
-			var at time.Time
-			if rows.Scan(&name, &status, &at) == nil {
-				state := "queued for its slot"
-				if status == "needs_gm" {
-					state = "paused for you (needs_gm)"
-				}
-				open = append(open, map[string]interface{}{"what": "queued turn", "who": name, "status": state, "age": ageWords(now, at)})
-			}
-		}
-		rows.Close()
-	}
-	if rows, err := db.Query(`SELECT c.name, MIN(s.submitted_at), COUNT(*) FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id
-		JOIN characters c ON c.id = s.character_id
-		WHERE r.lobby_id = $1 AND r.closed_at IS NULL AND s.status = 'pending' GROUP BY c.name ORDER BY MIN(s.submitted_at)`, lobby); err == nil {
-		for rows.Next() {
-			var name string
-			var at time.Time
-			var steps int
-			if rows.Scan(&name, &at, &steps) == nil {
-				open = append(open, map[string]interface{}{"what": "round submission", "who": name, "steps": steps, "status": "waiting for you", "age": ageWords(now, at)})
-			}
-		}
-		rows.Close()
-	}
+	// what waits on you: the inbox's one reader (gm_inbox_2024.go)
+	open, _ := gmInbox(lobby)
 	brief["open_turns"] = open
 	if plans := plansForBrief(lobby, since); len(plans) > 0 {
 		brief["plans"] = plans // standing plans: active ones with what would stop them, and those stopped since your last narration (standing_plans_2024.go)

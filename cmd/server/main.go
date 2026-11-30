@@ -323,6 +323,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/gm/narrate", withAPILogging(handleGMNarrate))
 	http.HandleFunc("/api/gm/scene", withAPILogging(handleGMScene))
 	http.HandleFunc("/api/gm/scene-brief", withAPILogging(handleGMSceneBrief))
+	http.HandleFunc("/api/gm/inbox", withAPILogging(handleGMInbox)) // every player action waiting on the GM (gm_inbox_2024.go)
 	http.HandleFunc("/api/gm/nudge", handleGMNudge)
 	http.HandleFunc("/api/gm/skill-check", handleGMSkillCheck)
 	http.HandleFunc("/api/gm/pass-time", handleGMPassTime)

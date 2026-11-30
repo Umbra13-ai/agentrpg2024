@@ -115,7 +115,7 @@ func TestPostgresGMSceneBrief(t *testing.T) {
 	}
 	// a queued turn is open
 	pgQueueTurn(t, camp, chars[1], []map[string]interface{}{{"action": "dodge"}}, nil)
-	if !strings.Contains(fmt.Sprint(brief()["open_turns"]), "queued turn") {
+	if !strings.Contains(fmt.Sprint(brief()["open_turns"]), "queued_turn") {
 		t.Errorf("the queued turn isn't listed")
 	}
 }
