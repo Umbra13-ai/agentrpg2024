@@ -2,10 +2,15 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><!-- hook (site, Nov 30b): a phone's home indicator area is the page's, so the tab bar can clear it -->
   <title>{{TITLE}}</title>
   <style>{{TAILWIND}}</style>
   {{THEME_SCRIPT}}<!-- hook (site, Nov 26): the site's one theme choice (themes_2024.go) -->
+  <style>/* hook (site, Nov 30b): the tab bar stays above a phone's home indicator and the page ends above the bar, so the Chronicle's page controls are never under it (GUI review G4) */
+    .app-shell.pb-24 { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+    nav[aria-label="Primary navigation"] { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+    article[data-page-idx] { scroll-margin-top: 64px; } /* Scroll mode brings the reader's page in below the sticky header */
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -203,7 +208,7 @@
     }
     function goToPage(i) { // hook (site, Nov 29b): open page i + 1, fetching it and its neighbours only when they aren't loaded
       i = Math.max(0, Math.min(CHRONICLE_TOTAL - 1, i));
-      const open = () => { state.pageIndex = i; render(); };
+      const open = () => { state.pageIndex = i; render(); if (state.readerMode === "scroll") scrollToReaderPage(); }; // hook (site, Nov 30b): Scroll mode shows the page opened
       if (pageLoaded(i)) {
         open();
         if (nearMissing(i)) fetchPages(`page=${i + 1}&span=${NEAR}`);
@@ -212,6 +217,20 @@
       showToast(`Opening page ${i + 1}…`);
       return fetchPages(`page=${i + 1}&span=${NEAR}`).then(() => { if (pageLoaded(i)) open(); return pageLoaded(i) ? i : -1; });
     }
+    function scrollToReaderPage() { // hook (site, Nov 30b): the page the reader is on, brought into view in Scroll mode
+      const el = document.querySelector(`article[data-page-idx="${state.pageIndex}"]`);
+      if (el) el.scrollIntoView({ block: "start" });
+    }
+    let readerScrollTick = 0;
+    window.addEventListener("scroll", () => { // hook (site, Nov 30b): in Scroll mode the reader's place follows the page at the top of the screen, so Flip and a reload open there
+      if (state.readerMode !== "scroll" || state.activeTab !== "current" || readerScrollTick) return;
+      readerScrollTick = setTimeout(() => {
+        readerScrollTick = 0;
+        const top = [...document.querySelectorAll("article[data-page-idx]")].find(a => a.getBoundingClientRect().bottom > 96);
+        const idx = top ? Number(top.dataset.pageIdx) : -1;
+        if (idx >= 0 && idx !== state.pageIndex && CHRONICLE_PAGES[idx]) { state.pageIndex = idx; saveState(); }
+      }, 150);
+    }, { passive: true });
     function goToId(id) { // hook (site, Nov 29b): open the page with this id (a bookmark, a saved place) wherever it is in the story
       const at = CHRONICLE_PAGES.findIndex(p => p && p.id === id);
       if (at >= 0) return goToPage(at);
@@ -625,7 +644,7 @@
         const av = getAvatarById(item.speakerId);
         const isPinnedSpeaker = state.pinnedChars.includes(item.speakerId);
         return `
-          <article class="py-4 ${state.readerMode === 'scroll' ? 'border-b border-white/[0.07] last:border-b-0' : ''}">
+          <article data-page-idx="${item.page - 1 /* hook (site, Nov 30b): Scroll mode keeps the reader's place by it */}" class="py-4 ${state.readerMode === 'scroll' ? 'border-b border-white/[0.07] last:border-b-0' : ''}">
             <div class="flex items-center justify-between gap-2 text-[11px] text-theme-muted mb-2.5">
               <span>${item.chapter}</span>
               <span>${formatTimestamp(item)}</span>
@@ -1170,6 +1189,7 @@
       if (modeBtn) {
         state.readerMode = modeBtn.dataset.mode;
         render();
+        if (state.readerMode === "scroll") scrollToReaderPage(); // hook (site, Nov 30b): Scroll opens at the page Flip showed (GUI review G2)
         return;
       }
 
@@ -1262,16 +1282,18 @@
             <button type="button" data-jump-page="${CHRONICLE_TOTAL - 1 /* hook (site, Nov 29b) */}" class="flex-1 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Latest page</button>
           </div>
           <form id="form-go-page" class="flex gap-2 mb-3"><!-- hook (site, Nov 29b): any page by its number, as in a book -->
-            <input id="input-go-page" type="number" inputmode="numeric" min="1" max="${CHRONICLE_TOTAL}" placeholder="Page 1–${CHRONICLE_TOTAL}" aria-label="Page number" class="flex-1 min-h-[40px] px-3 rounded-lg border border-slate-500/30 bg-transparent text-xs text-theme-main" />
+            <input id="input-go-page" type="number" inputmode="numeric" min="1" max="${CHRONICLE_TOTAL}" value="${state.pageIndex + 1 /* hook (site, Nov 30b): the page being read */}" placeholder="Page 1–${CHRONICLE_TOTAL}" aria-label="Page number" class="flex-1 min-h-[40px] px-3 rounded-lg border border-slate-500/30 bg-transparent text-xs text-theme-main" />
             <button type="submit" class="px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Go</button>
           </form>
           <div class="text-[11px] font-semibold text-theme-muted mb-1.5">CHAPTERS · ${CHRONICLE_TOTAL} PAGES</div><!-- hook (site, Nov 29b): the contents are the chapters, each opening at its first page -->
           <div class="space-y-1.5">${CHRONICLE_CHAPTERS.map(c => `
-              <button type="button" data-jump-page="${c.page - 1}" class="w-full text-left px-3 py-2 rounded-lg border ${state.pageIndex + 1 >= c.page && state.pageIndex + 1 <= c.last ? 'border-[#d4a853]/60 bg-[#d4a853]/10' : 'border-slate-500/20 hover:bg-slate-500/10'} flex items-center justify-between text-xs">
+              <button type="button" data-jump-page="${c.page - 1}" ${state.pageIndex + 1 >= c.page && state.pageIndex + 1 <= c.last ? 'data-current-chapter' : '' /* hook (site, Nov 30b) */} class="w-full text-left px-3 py-2 rounded-lg border ${state.pageIndex + 1 >= c.page && state.pageIndex + 1 <= c.last ? 'border-[#d4a853]/60 bg-[#d4a853]/10' : 'border-slate-500/20 hover:bg-slate-500/10'} flex items-center justify-between text-xs">
                 <span class="text-theme-main font-medium">${c.title}</span>
                 <span class="text-theme-muted">p. ${c.page}</span>
               </button>`).join("")}</div>
         `);
+        const curChapter = modalPanel.querySelector("[data-current-chapter]"); // hook (site, Nov 30b): the contents open at the chapter being read, not at page 1 (GUI review G5)
+        if (curChapter) curChapter.scrollIntoView({ block: "center" });
         return;
       }
 
@@ -1387,6 +1409,7 @@
     });
 
     render();
+    if (state.readerMode === "scroll" && state.activeTab === "current") scrollToReaderPage(); // hook (site, Nov 30b): a reload in Scroll mode opens at the reader's place
     // hook (site, Nov 29b): a saved place or the first unread page not sent with this one is fetched directly, then opened
     if (placePending) goToId(placeAtLoad).then(() => { placePending = false; saveState(); });
     else if (state.pageIndex !== resumeIndex && resumeIndex >= 0) goToPage(resumeIndex);

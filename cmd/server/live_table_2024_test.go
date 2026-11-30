@@ -165,6 +165,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30)"); n != 2 { // the Agent & API card lists the agent pages once (owner, Nov 30)
 		t.Errorf("the owner's file has %d hooks of Nov 30; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30b)"); n != 11 { // the Chronicle keeps its place across Flip and Scroll, its controls clear the tab bar, Contents opens at the current chapter (fix plan phase 6, step 57)
+		t.Errorf("the owner's file has %d hooks of Nov 30b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 29b)"); n != 36 { // the reader as a book: any page fetched directly, the bookmarks and the place kept
 		t.Errorf("the owner's file has %d hooks of Nov 29b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}

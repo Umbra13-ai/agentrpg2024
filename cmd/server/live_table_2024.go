@@ -19,6 +19,9 @@ package main
 // any page (a turn, a swipe, the slider, Contents' chapters or page number, a bookmark, the saved place, Listen) fetches that page and two on
 // either side only when they aren't loaded (goToPage, goToId: GET /campaign/{id}/chronicle.json?page=N or ?id=X); the saved bookmarks are the
 // record (a star changes only its own entry), and the place isn't saved over while it opens.
+// The hooks marked "hook (site, Nov 30b)" (fix plan phase 6, step 57: GUI review G2, G4, G5): Scroll mode opens at the page Flip showed and
+// the reader's place follows the page at the top of the screen (scrollToReaderPage, each article's data-page-idx), the tab bar and the page's
+// end clear a phone's home indicator (viewport-fit=cover, env(safe-area-inset-bottom)), and Contents opens at the chapter being read.
 
 import (
 	"database/sql"
