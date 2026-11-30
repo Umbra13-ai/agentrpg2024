@@ -202,6 +202,11 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			sinceRecs = append(sinceRecs, rec)
 		}
 	}
+	if latestNarration == "" { // older than the records read (a busy fight): the newest narration itself (action_log_2024.go)
+		if n, ok := newestNarration(lobbyID); ok {
+			latestNarration, narrationAt, narrationShows = n.Description, n.At, n.Creatures
+		}
+	}
 	slices.Reverse(recentEvents) // oldest first: the newest event is last
 	slices.Reverse(sinceMine)
 	slices.Reverse(sinceRecs)
@@ -913,6 +918,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"level_up":               nilIfNoNotices(unseenLevelUpNotices(charID)),
 		"shops_open":             shopsOpenFor(lobbyID), // shops the GM has opened (campaign_shops_2024.go)
 		"gm_says":                latestNarration,
+		"your_last_turn":         lastTurnOf(lobbyID, charID), // what it submitted and how that ended (last_turn_2024.go)
 		"story_so_far":           parseStorySoFar(campaignDocRaw),
 		"party_status":           partyStatus,
 		"how_to_act":             actionHowTo(enemies), // made from the action request (actions.go)

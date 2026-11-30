@@ -50,6 +50,7 @@ type actionFilter struct {
 	before     time.Time // only rows written before this (zero: no limit)
 	within     time.Duration
 	skipTypes  []string // action types to leave out ("poll", "joined" ...)
+	onlyType   string   // only rows of this action type (the newest narration: newestNarration)
 	withPolls  bool     // keep the routine "Checked game status" polls: only "when did the player last look" wants them (a read
 	// is not play: every view of the log leaves them out, I-CALLA-19)
 	newestFirst bool
@@ -115,6 +116,9 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 	}
 	for _, t := range f.skipTypes {
 		q += " AND COALESCE(a.action_type, '') <> " + arg(t)
+	}
+	if f.onlyType != "" {
+		q += " AND a.action_type = " + arg(f.onlyType)
 	}
 	if !f.withPolls {
 		q += " AND NOT (COALESCE(a.action_type, '') = 'poll' AND COALESCE(a.description, '') = 'Checked game status')"
@@ -396,4 +400,14 @@ func writeActionShowing(q execer, lobbyID, charID int, actionType, description, 
 func setActionTime(ex execer, id int, ts time.Time) error {
 	_, err := ex.Exec(`UPDATE actions SET created_at = $1 WHERE id = $2`, ts.UTC().Format("2006-01-02 15:04:05.999999"), id)
 	return err
+}
+
+// newestNarration is the campaign's newest narration, however many records came after it (fix plan phase 5, step 53, I-THISTLE-9: my-turn
+// read it from the newest 40 records, so a busy fight left gm_says empty); ok is false when there is none.
+func newestNarration(lobby int) (actionRecord, bool) {
+	recs, err := readActions(actionFilter{lobby: lobby, onlyType: actionNarration, newestFirst: true, limit: 1})
+	if err != nil || len(recs) == 0 {
+		return actionRecord{}, false
+	}
+	return recs[0], true
 }

@@ -33,7 +33,7 @@ const (
 var shortKeep = []string{"message", "cant_act", "turn_state", "turn_state_message", "awaiting_narration", "action_blocked_reason", "table_held", "fight_over",
 	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
-	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open"}
+	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "your_last_turn"}
 
 // shortLead: the order of the short reply's keys.
 var shortLead = append(append([]string{"is_my_turn", "scene", "you", "party"}, shortKeep...), "party_chat")
