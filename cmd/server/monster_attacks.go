@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -54,104 +53,8 @@ const maxMultiattackAttacks = 20
 const multiattackOverCapProblem = "A Multiattack of more than 20 attacks (or an unreadable number) is not supported: "
 
 var (
-	anyCombinationRe = regexp.MustCompile(`(?i)\bany combination\b`)
-	attackChoiceRe   = regexp.MustCompile(`(?i)\s(or|either)\s`)
-	multiNumberRe    = regexp.MustCompile(`^\d+$`)
+	multiNumberRe = regexp.MustCompile(`^\d+$`)
 )
-
-// multiattackPlan reads a Multiattack description ("makes two Tentacle attacks and uses ...") into the attacks it makes. The plan
-// is the one definition of what a Multiattack does for every caller (GM attack, Legendary Actions, companions, preflight). When
-// the text cannot be read with certainty it returns a problem instead of a guess, and nothing may be rolled: a count above
-// maxMultiattackAttacks, an either/or choice between attacks, a count the text does not give.
-func multiattackPlan(desc string, actions []monsterActionRow) ([]monsterActionRow, string) {
-	// the attacks it makes are named outside its replacement sentence (an option is never one more attack: GM doc A2); each name is
-	// found as a whole name, longest first, where no longer name already stands ("Claw" is not read inside "Sickening Claw")
-	low := strings.ToLower(withoutReplaceSentence(desc))
-	type found struct{ idx, count int }
-	at := map[int]found{} // actions index -> where its name stands and how many
-	claimed := [][2]int{}
-	order := make([]int, 0, len(actions))
-	for i := range actions {
-		order = append(order, i)
-	}
-	sort.SliceStable(order, func(a, b int) bool {
-		return len(stripUsage(actions[order[a]].Name)) > len(stripUsage(actions[order[b]].Name))
-	})
-	for _, i := range order {
-		a := actions[i]
-		if strings.EqualFold(stripUsage(a.Name), "Multiattack") || (a.DamageDice == "" && !isAttackEntry(a.Desc)) {
-			continue
-		}
-		n := strings.ToLower(stripUsage(a.Name)) // "Grave Strike (Vampire Form Only)" is "Grave Strike" in the Multiattack text
-		idx := wholeNameIndex(low, n, claimed)
-		if idx < 0 {
-			continue
-		}
-		claimed = append(claimed, [2]int{idx, idx + len(n)})
-		count := 1
-		pre := strings.Fields(low[:idx])
-		if len(pre) > 0 {
-			w := strings.Trim(pre[len(pre)-1], ",.")
-			if c, ok := countWords[w]; ok {
-				count = c
-			} else if multiNumberRe.MatchString(w) {
-				c, err := strconv.Atoi(w)
-				if err != nil || c < 1 || c > maxMultiattackAttacks {
-					return nil, fmt.Sprintf(multiattackOverCapProblem+"%s attacks of %s is refused. The GM must resolve it.", w, a.Name)
-				}
-				count = c
-			}
-		}
-		at[i] = found{idx, count}
-	}
-	var plan []monsterActionRow
-	named := 0
-	for i, a := range actions { // the plan keeps the stat block's order
-		f, ok := at[i]
-		if !ok {
-			continue
-		}
-		named++
-		if len(plan)+f.count > maxMultiattackAttacks {
-			return nil, multiattackOverCapProblem + "the plan is refused. The GM must resolve it."
-		}
-		for k := 0; k < f.count; k++ {
-			plan = append(plan, a)
-		}
-	}
-	// "one Bite attack or one Claw attack", "using A or B in any combination": which attack is made is a choice the text leaves
-	// open. Do not turn it into both: the GM attacks with the named action(s) one by one.
-	if named > 1 && attackChoiceRe.MatchString(low) {
-		return nil, "The Multiattack offers a choice between attacks (" + strings.TrimSpace(desc) + "); the GM must make the attacks one by one by name. Nothing was rolled."
-	}
-	// a total the text states ("makes two attacks ...") is the number rolled, never fewer (I-ALDENQA-7: "makes two attacks with its beak" rolled
-	// one): one attack named makes all of them; several named that add up to less is the GM's, refused before anything is rolled
-	if stated := statedAttackTotal(low); stated > 0 && len(plan) > 0 && len(plan) < stated {
-		if named != 1 {
-			return nil, fmt.Sprintf("The Multiattack says %d attacks but names fewer (%d); the GM must make the attacks one by one by name. Nothing was rolled.", stated, len(plan))
-		}
-		for len(plan) < stated {
-			plan = append(plan, plan[0])
-		}
-	}
-	if len(plan) == 0 { // "makes two attacks": use the first attack in the list
-		for _, a := range actions {
-			if (a.DamageDice != "" || isAttackEntry(a.Desc)) && !strings.EqualFold(stripUsage(a.Name), "Multiattack") {
-				count := 2
-				for w, c := range countWords {
-					if strings.Contains(low, "makes "+w) {
-						count = c
-					}
-				}
-				for i := 0; i < count; i++ {
-					plan = append(plan, a)
-				}
-				break
-			}
-		}
-	}
-	return plan, ""
-}
 
 // statedAttackTotal: the total a Multiattack's text states ("makes two attacks", "makes three attacks"), 0 when it states none.
 func statedAttackTotal(low string) int {
@@ -191,25 +94,6 @@ func isNameByte(b byte) bool {
 	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '\''
 }
 
-// multiattackChoiceSpec is the declared-composition contract of a Multiattack text: how many attacks it makes, which
-// named attacks may fill those slots, whether the slots must all be one option ("four Slam attacks or four Gears
-// Launcher attacks"), and a named non-attack substitute that may replace a bounded number of slots ("It can replace
-// one attack with a use of Roar"). The server never chooses; the GM declares and the server validates the declaration.
-type multiattackChoiceSpec struct {
-	budget     int
-	options    []string // lowercased usage-stripped names of the allowed attack options
-	uniform    bool     // every attack slot must be the same option
-	substitute string   // lowercased usage-stripped name of the allowed non-attack substitute, "" when the text offers none
-	subCap     int      // how many slots the substitute may replace
-}
-
-var (
-	anyCombinationSegRe = regexp.MustCompile(`(?i)\busing\s+(.+?)\s+in any combination\b`)
-	// The substitute name ends at the sentence's punctuation, not at a space: "a use of Enthralling Panache."
-	// reads the whole name, where a [\s.,] terminator would truncate it to its first word.
-	replaceAttackRe = regexp.MustCompile(`(?i)\breplace\s+(\w+)\s+attacks?\s+with\s+(?:a\s+use\s+of\s+)?([a-z][a-z' -]*?)(?:\s*[.,]|\s*$)`)
-)
-
 // multiattackCountWord reads a count word or digit string; ok is false when it is not a readable count.
 func multiattackCountWord(w string) (int, bool) {
 	w = strings.Trim(w, ",.")
@@ -234,213 +118,11 @@ func findActionRow(name string, actions []monsterActionRow) *monsterActionRow {
 	return nil
 }
 
-// resolveAttackOptionName resolves a Multiattack text option to its attack action's lowercased usage-stripped name;
-// "" when the option names no attack action (a non-attack action or nothing at all is not an attack option).
-func resolveAttackOptionName(name string, actions []monsterActionRow) string {
-	row := findActionRow(name, actions)
-	if row == nil || (row.DamageDice == "" && !isAttackEntry(row.Desc)) {
-		return ""
-	}
-	return strings.ToLower(stripUsage(row.Name))
-}
-
-// parseMultiattackChoice reads the declared-composition contract out of a Multiattack text. ok is false when the text
-// does not parse with certainty; the caller then keeps the undecorated behavior (the GM handoff).
-func parseMultiattackChoice(desc string, actions []monsterActionRow) (multiattackChoiceSpec, bool) {
-	var spec multiattackChoiceSpec
-	low := strings.ToLower(desc)
-	i := strings.Index(low, "makes ")
-	if i < 0 {
-		return spec, false
-	}
-	rest := strings.TrimSpace(low[i+len("makes "):])
-	fields := strings.Fields(rest)
-	if len(fields) == 0 {
-		return spec, false
-	}
-	budget, ok := multiattackCountWord(fields[0])
-	if !ok || budget < 1 || budget > maxMultiattackAttacks {
-		return spec, false
-	}
-	spec.budget = budget
-	body := strings.TrimSpace(rest[len(fields[0]):])
-	attackOptions := func(seg string) []string {
-		var out []string
-		for _, part := range strings.Split(seg, " or ") {
-			for _, p := range strings.Split(part, ", ") {
-				if n := resolveAttackOptionName(strings.TrimSpace(p), actions); n != "" {
-					out = append(out, n)
-				}
-			}
-		}
-		return out
-	}
-	switch {
-	case strings.Contains(body, "in any combination"):
-		// "two attacks, using Scimitar or Shortbow in any combination": each slot is a free choice.
-		m := anyCombinationSegRe.FindStringSubmatch(body)
-		if m == nil {
-			return spec, false
-		}
-		spec.options = attackOptions(m[1])
-	default:
-		if j := strings.Index(body, " attacks or "); j >= 0 {
-			// "three Radiant Sword attacks or uses Holy Burst twice" (Planetar): the whole equal-size group is the choice.
-			left := strings.TrimSpace(body[:j])
-			right := strings.TrimSpace(body[j+len(" attacks or "):])
-			rf := strings.Fields(right)
-			if len(rf) >= 2 {
-				if n2, ok2 := multiattackCountWord(rf[0]); ok2 && n2 == budget {
-					if k := strings.Index(right, " attacks"); k > 0 {
-						spec.options = attackOptions(left + " or " + strings.TrimSpace(right[len(rf[0]):k]))
-						spec.uniform = true
-					}
-				}
-			}
-		}
-		if !spec.uniform {
-			k := strings.Index(body, " attack")
-			if k <= 0 {
-				return spec, false
-			}
-			spec.options = attackOptions(body[:k])
-		}
-	}
-	if len(spec.options) == 0 {
-		return spec, false
-	}
-	// "It can replace one attack with a use of Roar": a named non-attack substitute may take a bounded number of
-	// slots. Read from the whole text; the option sentences sit after the first.
-	if m := replaceAttackRe.FindStringSubmatch(low); m != nil {
-		if n, ok := multiattackCountWord(m[1]); ok && n >= 1 && n <= spec.budget {
-			if row := findActionRow(m[2], actions); row != nil && row.DamageDice == "" && !isAttackEntry(row.Desc) {
-				spec.substitute = strings.ToLower(stripUsage(row.Name))
-				spec.subCap = n
-			}
-		}
-	}
-	return spec, true
-}
-
-// multiattackDeclaredPlan validates the GM's declared composition against the text's contract and returns the attack
-// rows to roll plus the substitutes to resolve as uses. Every refusal happens before anything is rolled and says so.
-func multiattackDeclaredPlan(spec multiattackChoiceSpec, actions []monsterActionRow, declared []string) ([]monsterActionRow, []string, string) {
-	if len(declared) > maxMultiattackAttacks {
-		return nil, nil, multiattackOverCapProblem + "the declared composition is refused. The GM must resolve it."
-	}
-	if len(declared) != spec.budget {
-		return nil, nil, fmt.Sprintf("The declared composition names %d attack(s); the Multiattack makes %d. Nothing was rolled.", len(declared), spec.budget)
-	}
-	var plan []monsterActionRow
-	var substitutes []string
-	subUsed, uniformName := 0, ""
-	for _, d := range declared {
-		n := strings.ToLower(strings.TrimSpace(d))
-		if n == "" {
-			return nil, nil, "The declared composition has an empty attack name. Nothing was rolled."
-		}
-		if spec.substitute != "" && n == spec.substitute {
-			subUsed++
-			if subUsed > spec.subCap {
-				return nil, nil, fmt.Sprintf("The Multiattack can replace only %d of its attacks with %s. Nothing was rolled.", spec.subCap, spec.substitute)
-			}
-			substitutes = append(substitutes, n)
-			continue
-		}
-		row := findActionRow(n, actions)
-		if row == nil || !containsStr(spec.options, strings.ToLower(stripUsage(row.Name))) {
-			return nil, nil, fmt.Sprintf("The Multiattack's text does not allow %q as one of its attacks. Nothing was rolled.", d)
-		}
-		if row.DamageDice == "" && !isAttackEntry(row.Desc) {
-			return nil, nil, fmt.Sprintf("%q is not an attack the Multiattack can make. Nothing was rolled.", d)
-		}
-		if spec.uniform {
-			if uniformName == "" {
-				uniformName = strings.ToLower(stripUsage(row.Name))
-			}
-			if strings.ToLower(stripUsage(row.Name)) != uniformName {
-				return nil, nil, "The Multiattack makes all of its attacks one way or all the other; it cannot mix them. Nothing was rolled."
-			}
-		}
-		plan = append(plan, *row)
-	}
-	return plan, substitutes, ""
-}
-
-// multiattackUseCount: how often a Multiattack uses a non-attack action ("uses Antennae twice", "uses Bite", "and Swallow").
-// The count follows the name: "twice", "thrice", "<word or digits> times"; without one the use is once. 0 means the
-// Multiattack does not use the action. An unreadable, ambiguous or over-cap count resolves NOTHING for that use:
-// the refusal goes to the reply so the GM resolves it, rather than a partial execution of an ambiguous action.
-func multiattackUseCount(multi, name string) (int, string) {
-	i := strings.Index(multi, "uses "+name)
-	if i < 0 {
-		if strings.Contains(multi, "and "+name) {
-			return 1, ""
-		}
-		return 0, ""
-	}
-	rest := strings.TrimSpace(multi[i+len("uses "+name):])
-	if rest == "" {
-		return 1, ""
-	}
-	fields := strings.Fields(rest)
-	w := strings.Trim(fields[0], ",.")
-	switch w {
-	case "twice":
-		return 2, ""
-	case "thrice":
-		return 3, ""
-	}
-	times := len(fields) > 1 && strings.Trim(fields[1], ",.") == "times"
-	if c, ok := countWords[w]; ok {
-		if times {
-			return c, ""
-		}
-		return 1, "" // "uses Bite, two ...": the word starts the next clause, not a count
-	}
-	if multiNumberRe.MatchString(w) {
-		c, err := strconv.Atoi(w)
-		if !times || err != nil || c < 1 {
-			return 0, fmt.Sprintf("A Multiattack use count %q of %s is not readable; the GM must resolve it.", w, name)
-		}
-		if c > maxMultiattackAttacks {
-			return 0, fmt.Sprintf(multiattackOverCapProblem+"%s uses of %s is refused; the GM must resolve it.", w, name)
-		}
-		return c, ""
-	}
-	if times {
-		return 0, fmt.Sprintf("A Multiattack use count %q of %s is not readable; the GM must resolve it.", w, name)
-	}
-	return 1, ""
-}
-
-// multiattackDesc: the Multiattack entry's text, which the use counts are read from.
-func multiattackDesc(actions []monsterActionRow) string {
-	for _, m := range actions {
-		if strings.EqualFold(stripUsage(m.Name), "Multiattack") {
-			return strings.ToLower(m.Desc)
-		}
-	}
-	return ""
-}
-
-// multiattackUseActions: the non-attack actions a Multiattack can list as "uses ..." (no attack roll of their own).
-func multiattackUseActions(actions []monsterActionRow) []monsterActionRow {
-	var out []monsterActionRow
-	for _, a := range actions {
-		if a.DamageDice != "" || isAttackEntry(a.Desc) || strings.EqualFold(stripUsage(a.Name), "Multiattack") {
-			continue
-		}
-		out = append(out, a)
-	}
-	return out
-}
-
-// multiattackUses resolves the non-attack actions a Multiattack lists ("makes two Grave Strike attacks and uses Bite",
-// "makes one Bite attack and uses Antennae twice"): every listed use, as many times as the text says. It runs for every
-// kind of target the attacks were made against (a character, another monster or a companion), so no target path drops a
-// listed use. The counts are validated before anything is rolled (resolveMonsterAttack); the problem text here is a
-// backstop for a call path that skipped the validation.
+// multiattackUses resolves the non-attack entries a Multiattack uses (readMultiattack's Uses: "uses Bite", "uses Antennae twice") and the
+// replacement options the GM's declaration names: a use with one entry runs as many times as the text says; a use of one of several
+// ("uses Pummel or Spellcasting") runs the one the declaration names, else the GM is told to name it (the server never picks); a use that
+// stands in place of the attacks ("or uses Holy Burst twice") runs only when declared, never beside them. It runs for every kind of
+// target the attacks were made against (a character, another monster or a companion), so no target path drops a listed use.
 func multiattackUses(r *http.Request, campaignID, attackerID int, attackerName, action string, actions []monsterActionRow, target string, apply bool) string {
 	if rec := execIn(r); rec != nil { // the attacks before it ran: a use that stops leaves the request's record as it was (R5)
 		was := rec.targetBlocked
@@ -449,39 +131,62 @@ func multiattackUses(r *http.Request, campaignID, attackerID int, attackerName, 
 	if !strings.EqualFold(stripUsage(action), "Multiattack") || attackerID == 0 {
 		return ""
 	}
-	text := ""
-	multi := multiattackDesc(actions)
-	for _, a := range multiattackUseActions(actions) {
-		uses, problem := multiattackUseCount(multi, strings.ToLower(stripUsage(a.Name)))
-		if problem != "" {
-			text += " " + problem
-		}
-		for i := 0; i < uses; i++ {
-			if txt, handled, refusal := resolveMonsterActionByName(r, campaignID, attackerName, stripUsage(a.Name), target, nil, apply, ""); refusal != "" {
-				text += " " + refusal
-			} else if handled && txt != "" {
-				text += " " + stripUsage(a.Name) + ": " + txt
-			}
+	multi := ""
+	for _, m := range actions {
+		if strings.EqualFold(stripUsage(m.Name), "Multiattack") {
+			multi = m.Desc
 		}
 	}
-	// A declared composition's validated substitutes ("It can replace one attack with a use of Roar") resolve here,
-	// once each, like the text-listed uses above. resolveMonsterAttack validated the declaration against the text
-	// before anything rolled; the spec re-read here is the backstop for a call path that skipped that validation.
-	if declared := multiattackDeclaredIn(r); len(declared) > 0 {
-		if spec, ok := parseMultiattackChoice(multi, actions); ok && spec.substitute != "" {
-			row := findActionRow(spec.substitute, actions)
-			subs := 0
-			for _, d := range declared {
-				if strings.ToLower(strings.TrimSpace(d)) != spec.substitute || subs >= spec.subCap || row == nil {
-					continue
-				}
-				subs++
-				if txt, handled, refusal := resolveMonsterActionByName(r, campaignID, attackerName, stripUsage(row.Name), target, nil, apply, ""); refusal != "" {
-					text += " " + refusal
-				} else if handled && txt != "" {
-					text += " " + stripUsage(row.Name) + ": " + txt
-				}
+	f := readMultiattack(multi, actions)
+	_, subs, declaredUses, _ := multiattackChosen(multi, actions, multiattackDeclaredIn(r))
+	text := ""
+	run := func(entry string) {
+		if txt, handled, refusal := resolveMonsterActionByName(r, campaignID, attackerName, entry, target, nil, apply, ""); refusal != "" {
+			text += " " + refusal
+		} else if handled && txt != "" {
+			text += " " + entry + ": " + txt
+		}
+	}
+	entryName := func(n string) string {
+		if row := findActionRow(n, actions); row != nil {
+			return stripUsage(row.Name)
+		}
+		return titleCase(n)
+	}
+	for _, u := range f.Uses {
+		var chosen []string
+		for _, d := range declaredUses {
+			if containsStr(u.Names, d) {
+				chosen = append(chosen, d)
 			}
+		}
+		switch {
+		case len(chosen) > 0:
+		case u.Instead:
+			continue
+		case len(u.Names) == 1:
+			for k := 0; k < u.Count; k++ {
+				chosen = append(chosen, u.Names[0])
+			}
+		default:
+			names := make([]string, len(u.Names))
+			for k, n := range u.Names {
+				names[k] = entryName(n)
+			}
+			text += " [GM: the Multiattack also uses one of " + strings.Join(names, " or ") + ": name it in attacks, or send it by its own name.]"
+			continue
+		}
+		for _, c := range chosen {
+			run(entryName(c))
+		}
+	}
+	for _, sub := range subs { // the replacement options the declaration names, once each
+		if o, ok := f.Replace.option(nil, sub); ok {
+			entry := o.Entry
+			if entry == "" {
+				entry = o.Name
+			}
+			run(entry)
 		}
 	}
 	return text
@@ -494,16 +199,8 @@ var replaceAttackSentenceRe = regexp.MustCompile(`(?i)^\s*it can replace\s+\w+\s
 // declaredSubstituteUsed: the validated declaration exercised the text's substitute, so that sentence is automated
 // for this resolution rather than an unautomated option.
 func declaredSubstituteUsed(r *http.Request, desc string, actions []monsterActionRow) bool {
-	spec, ok := parseMultiattackChoice(desc, actions)
-	if !ok || spec.substitute == "" {
-		return false
-	}
-	for _, d := range multiattackDeclaredIn(r) {
-		if strings.ToLower(strings.TrimSpace(d)) == spec.substitute {
-			return true
-		}
-	}
-	return false
+	_, subs, _, problem := multiattackChosen(desc, actions, multiattackDeclaredIn(r))
+	return problem == "" && len(subs) > 0
 }
 
 // multiattackExtraText: sentences of a Multiattack after its first ("It can replace one attack with a use of Spellcasting ...") are
@@ -610,21 +307,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			}
 			if strings.EqualFold(n, action) || (pass == 1 && strings.EqualFold(n, stripUsage(action))) {
 				if strings.EqualFold(stripUsage(a.Name), "Multiattack") {
-					plan, problem := multiattackPlan(a.Desc, actions)
-					if declared := multiattackDeclaredIn(r); len(declared) > 0 {
-						// The GM declared the composition: validate it against the text's contract and roll
-						// exactly the declaration. The server never chooses for the GM; an undeclared choice
-						// keeps the handoff below. The declaration takes over only where the text leaves a
-						// choice or offers a substitute; a plain fixed sequence keeps its one plan.
-						if spec, ok := parseMultiattackChoice(a.Desc, actions); ok && (problem != "" || spec.substitute != "") {
-							dplan, _, dproblem := multiattackDeclaredPlan(spec, actions, declared)
-							if dproblem != "" {
-								refusal := refusalAudiences("The Multiattack could not be resolved. Nothing was rolled.", dproblem)
-								return stopAttack(r, refusal, map[string]interface{}{"refused": true, "reason": dproblem})
-							}
-							plan, problem = dplan, ""
-						}
-					}
+					// the GM's declared composition, checked against the text before anything is rolled, else the text's plan
+					// (monster_multiattack_form_2024.go: the server never chooses for the GM)
+					plan, _, _, problem := multiattackChosen(a.Desc, actions, multiattackDeclaredIn(r))
 					if problem != "" {
 						// a plan/cap problem is a server limit or an adjudication detail: the GM reads the
 						// full reason, the shared log the player-safe refusal (docs/skill.md)
@@ -641,17 +326,6 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 	}
 	if len(chosen) == 0 {
 		return "", nil, false
-	}
-	// An unreadable, ambiguous or over-cap use count invalidates the whole Multiattack before anything is rolled:
-	// the GM adjudicates the plan, never a partial execution of it (the attacks are validated the same way below).
-	if strings.EqualFold(stripUsage(action), "Multiattack") {
-		multi := multiattackDesc(actions)
-		for _, a := range multiattackUseActions(actions) {
-			if _, problem := multiattackUseCount(multi, strings.ToLower(stripUsage(a.Name))); problem != "" {
-				why := "The Multiattack is refused before anything is rolled: " + problem
-				return stopAttack(r, why, map[string]interface{}{"refused": true, "reason": why})
-			}
-		}
 	}
 	// An attack limited to a form ("Rend (Bear or Hybrid Form Only)") the monster isn't in refuses the whole request before any
 	// roll (monster_shape_shift_2024.go)

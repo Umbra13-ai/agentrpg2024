@@ -442,18 +442,7 @@ func preflightMonsterAction(meta *monsterMeta, name, use string, declared []stri
 		}
 		chosen := []monsterActionRow{a}
 		if strings.EqualFold(stripUsage(a.Name), "Multiattack") {
-			plan, problem := multiattackPlan(a.Desc, rows)
-			if len(declared) > 0 {
-				// the same declared-composition contract resolveMonsterAttack applies: the declaration takes
-				// over where the text leaves a choice or offers a substitute, validated before anything rolls.
-				if spec, ok := parseMultiattackChoice(a.Desc, rows); ok && (problem != "" || spec.substitute != "") {
-					dplan, _, dproblem := multiattackDeclaredPlan(spec, rows, declared)
-					if dproblem != "" {
-						return refusalAudiences("The Multiattack could not be resolved. Nothing was rolled.", dproblem)
-					}
-					plan, problem = dplan, ""
-				}
-			}
+			plan, _, _, problem := multiattackChosen(a.Desc, rows, declared) // the one choice resolveMonsterAttack makes
 			if problem != "" {
 				return refusalAudiences("The Multiattack could not be resolved. Nothing was rolled.", problem)
 			}

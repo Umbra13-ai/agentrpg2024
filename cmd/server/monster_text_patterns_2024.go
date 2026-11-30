@@ -111,12 +111,8 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"whileAttachedOnlyAdvRe":   whileAttachedOnlyAdvRe,   // monster_attach_2024.go
 	"attackLockoutRe":          attackLockoutRe,          // monster_attack_lockout_2024.go
 	"swallowLockoutRe":         swallowLockoutRe,         // monster_attack_lockout_2024.go
-	"anyCombinationRe":         anyCombinationRe,         // monster_attacks.go
-	"anyCombinationSegRe":      anyCombinationSegRe,      // monster_attacks.go
-	"attackChoiceRe":           attackChoiceRe,           // monster_attacks.go
 	"meleeRe":                  meleeRe,                  // monster_attacks.go
 	"rangedOnlyRe":             rangedOnlyRe,             // monster_attacks.go
-	"replaceAttackRe":          replaceAttackRe,          // monster_attacks.go
 	"replaceAttackSentenceRe":  replaceAttackSentenceRe,  // monster_attacks.go
 	"castAbilityRe":            castAbilityRe,            // monster_cast_effects_2024.go
 	"healUpToRe":               healUpToRe,               // monster_cast_effects_2024.go

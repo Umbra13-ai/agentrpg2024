@@ -274,9 +274,15 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 				var attacks []string
 				if strings.HasPrefix(e.Name, "Multiattack") {
 					if _, problem := multiattackPlan(e.Text, rows); problem != "" {
-						if spec, ok := parseMultiattackChoice(e.Text, rows); ok {
-							for k := 0; k < spec.budget; k++ {
-								attacks = append(attacks, titleCase(spec.options[0]))
+						for _, slot := range readMultiattack(e.Text, rows).Slots { // the first reading of each choice, declared
+							if slot.Pool > 0 {
+								for k := 0; k < slot.Pool; k++ {
+									attacks = append(attacks, titleCase(slot.Names[0]))
+								}
+							} else if len(slot.Each) > 0 {
+								for k := 0; k < slot.Each[0].Count; k++ {
+									attacks = append(attacks, titleCase(slot.Each[0].Name))
+								}
 							}
 						}
 					}

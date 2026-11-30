@@ -119,10 +119,25 @@ func TestMultiattackUseCount(t *testing.T) {
 		{"the flail snail uses flail tentacle many times.", "flail tentacle", 0, true},
 		{"the flail snail uses flail tentacle 3.", "flail tentacle", 0, true},
 	}
+	rows := []monsterActionRow{{Name: "Bite", Desc: "Melee Attack Roll: +4. Hit: 5 (1d6 + 2) Piercing damage."},
+		{Name: "Grave Strike", Desc: "Melee Attack Roll: +4. Hit: 5 (1d6 + 2) Slashing damage."},
+		{Name: "Fist", Desc: "Melee Attack Roll: +4. Hit: 5 (1d6 + 2) Bludgeoning damage."},
+		{Name: "Antennae", Desc: "Constitution Saving Throw: DC 11."}, {Name: "Swallow", Desc: "Strength Saving Throw: DC 12."},
+		{Name: "Flail Tentacle", Desc: "Strength Saving Throw: DC 12."}}
 	for _, c := range cases {
-		got, problem := multiattackUseCount(c.multi, c.name)
-		if got != c.want || (problem != "") != c.problem {
-			t.Errorf("multiattackUseCount(%q, %q): got %d, %q; want %d, problem=%t", c.multi, c.name, got, problem, c.want, c.problem)
+		local := append([]monsterActionRow{}, rows...)
+		if c.name == "bite" { // Bite as a use: the vampire's (a non-attack entry)
+			local[0].Desc = "Constitution Saving Throw: DC 14."
+		}
+		f := readMultiattack(c.multi, local)
+		got := 0
+		for _, u := range f.Uses {
+			if containsStr(u.Names, c.name) {
+				got += u.Count
+			}
+		}
+		if got != c.want || (f.Problem != "") != c.problem {
+			t.Errorf("readMultiattack(%q) uses of %q: got %d, %q; want %d, problem=%t", c.multi, c.name, got, f.Problem, c.want, c.problem)
 		}
 	}
 }
@@ -227,13 +242,13 @@ func TestPostgresMultiattackInvalidCountRefusesPlan(t *testing.T) {
 	}
 	result := fmt.Sprint(j["monster_action_result"])
 	atk, _ := j["monster_attack"].(map[string]interface{})
-	if atk["refused"] != true {
+	if atk["refused"] != true && fmt.Sprint(j["monster_action_refused"]) == "" { // refused by the attack or, before it, by the preflight's reading of the plan
 		t.Fatalf("the plan was not refused: %v", j)
 	}
 	if strings.Contains(result, "Slam:") {
 		t.Fatalf("the listed attack executed despite the unreadable count: %s", result)
 	}
-	if !strings.Contains(result, "refused before anything is rolled") {
+	if !strings.Contains(result, "Nothing was rolled") {
 		t.Fatalf("the refusal does not say nothing was rolled: %s", result)
 	}
 	var hpAfter int

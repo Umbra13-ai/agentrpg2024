@@ -20,60 +20,49 @@ func declaredRows() []monsterActionRow {
 }
 
 func TestParseMultiattackChoiceShapes(t *testing.T) {
-	cases := []struct {
-		desc       string
-		budget     int
-		options    []string
-		uniform    bool
-		substitute string
-		subCap     int
-	}{
-		{"The creature makes two attacks, using Bite or Claw in any combination.", 2, []string{"bite", "claw"}, false, "", 0},
-		{"The creature makes two Slam attacks or two Bite attacks.", 2, []string{"slam", "bite"}, true, "", 0},
-		{"The creature makes two Bite or Slam attacks.", 2, []string{"bite", "slam"}, false, "", 0},
-		{"The creature makes one Bite or Claw attack, and it can use Roar.", 1, []string{"bite", "claw"}, false, "", 0},
-		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", 2, []string{"slam"}, false, "roar", 1},
-		{"The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache.", 2, []string{"bite"}, false, "enthralling panache", 1},
+	// the shape each text is read as (readMultiattack): a pool where the count is shared, a choice where each option has its own, the
+	// replacement read by replaceRuleOf
+	cases := []struct{ desc, want string }{
+		{"The creature makes two attacks, using Bite or Claw in any combination.", "[{Each:[] Pool:2 Names:[bite claw]}]"},
+		{"The creature makes two Slam attacks or two Bite attacks.", "[{Each:[{Name:slam Count:2} {Name:bite Count:2}] Pool:0 Names:[]}]"},
+		{"The creature makes two Bite or Slam attacks.", "[{Each:[] Pool:2 Names:[bite slam]}]"},
+		{"The creature makes one Bite or Claw attack, and it can use Roar.", "[{Each:[] Pool:1 Names:[bite claw]}]"},
+		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", "[{Each:[{Name:slam Count:2}] Pool:0 Names:[]}]"},
 	}
 	for _, c := range cases {
-		spec, ok := parseMultiattackChoice(c.desc, declaredRows())
-		if !ok {
-			t.Errorf("%q: did not parse", c.desc)
-			continue
+		if got := fmt.Sprintf("%+v", readMultiattack(c.desc, declaredRows()).Slots); got != c.want {
+			t.Errorf("%q: %s, want %s", c.desc, got, c.want)
 		}
-		if spec.budget != c.budget || spec.uniform != c.uniform || spec.substitute != c.substitute || spec.subCap != c.subCap {
-			t.Errorf("%q: spec %+v", c.desc, spec)
-		}
-		if strings.Join(spec.options, ",") != strings.Join(c.options, ",") {
-			t.Errorf("%q: options %v, want %v", c.desc, spec.options, c.options)
-		}
+	}
+	if f := readMultiattack("The creature makes one Bite or Claw attack, and it can use Roar.", declaredRows()); len(f.Uses) != 1 || f.Uses[0].Names[0] != "roar" {
+		t.Errorf("can use Roar: %+v", f.Uses)
+	}
+	if f := readMultiattack("The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache.", declaredRows()); !f.HasRepl || f.Replace.Count != 1 || !f.replaceNames("enthralling panache") {
+		t.Errorf("the replacement: %+v", f.Replace)
 	}
 }
 
 func TestMultiattackDeclaredPlanValidation(t *testing.T) {
-	spec := func(desc string) multiattackChoiceSpec {
-		s, ok := parseMultiattackChoice(desc, declaredRows())
-		if !ok {
-			t.Fatalf("%q did not parse", desc)
-		}
-		return s
+	chosen := func(desc string, declared ...string) ([]monsterActionRow, []string, string) {
+		plan, subs, _, problem := multiattackChosen(desc, declaredRows(), declared)
+		return plan, subs, problem
 	}
 	// happy paths
-	if plan, _, problem := multiattackDeclaredPlan(spec("The creature makes two attacks, using Bite or Claw in any combination."), declaredRows(), []string{"Claw", "Bite"}); problem != "" || len(plan) != 2 || plan[0].Name != "Claw" || plan[1].Name != "Bite" {
+	if plan, _, problem := chosen("The creature makes two attacks, using Bite or Claw in any combination.", "Claw", "Bite"); problem != "" || len(plan) != 2 || plan[0].Name != "Claw" {
 		t.Errorf("any-combination declaration: %d %q", len(plan), problem)
 	}
-	if plan, _, problem := multiattackDeclaredPlan(spec("The creature makes two Slam attacks or two Bite attacks."), declaredRows(), []string{"Bite", "Bite"}); problem != "" || len(plan) != 2 {
+	if plan, _, problem := chosen("The creature makes two Slam attacks or two Bite attacks.", "Bite", "Bite"); problem != "" || len(plan) != 2 {
 		t.Errorf("uniform declaration: %d %q", len(plan), problem)
 	}
-	plan, subs, problem := multiattackDeclaredPlan(spec("The creature makes two Slam attacks. It can replace one attack with a use of Roar."), declaredRows(), []string{"Slam", "Roar"})
+	plan, subs, problem := chosen("The creature makes two Slam attacks. It can replace one attack with a use of Roar.", "Slam", "Roar")
 	if problem != "" || len(plan) != 1 || len(subs) != 1 || subs[0] != "roar" {
 		t.Errorf("substitution declaration: plan %d subs %v %q", len(plan), subs, problem)
 	}
-	plan, subs, problem = multiattackDeclaredPlan(spec("The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache."), declaredRows(), []string{"Bite", "Enthralling Panache"})
+	plan, subs, problem = chosen("The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache.", "Bite", "Enthralling Panache")
 	if problem != "" || len(plan) != 1 || len(subs) != 1 || subs[0] != "enthralling panache" {
 		t.Errorf("multi-word substitution declaration: plan %d subs %v %q", len(plan), subs, problem)
 	}
-	if _, _, problem = multiattackDeclaredPlan(spec("The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache."), declaredRows(), []string{"Enthralling Panache", "Enthralling Panache"}); problem == "" {
+	if _, _, problem = chosen("The creature makes two Bite attacks. It can replace one attack with a use of Enthralling Panache.", "Enthralling Panache", "Enthralling Panache"); problem == "" {
 		t.Errorf("an over-cap multi-word substitution was accepted")
 	}
 	// refusals, each before anything is rolled
@@ -81,16 +70,16 @@ func TestMultiattackDeclaredPlanValidation(t *testing.T) {
 		desc     string
 		declared []string
 	}{
-		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite"}},                                                                                                                               // wrong count
-		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite", "Slam"}},                                                                                                                       // Slam is not an option
-		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite", "Roar"}},                                                                                                                       // no substitute in the text
-		{"The creature makes two Slam attacks or two Bite attacks.", []string{"Slam", "Bite"}},                                                                                                                                     // mixed when uniform
-		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", []string{"Slam", "Bite"}},                                                                                                           // Bite not in the fixed plan
-		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", []string{"Roar", "Roar"}},                                                                                                           // over the replacement cap
-		{"The creature makes two Slam attacks.", []string{"Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam"}}, // over the plan cap
+		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite"}},
+		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite", "Slam"}},
+		{"The creature makes two attacks, using Bite or Claw in any combination.", []string{"Bite", "Roar"}},
+		{"The creature makes two Slam attacks or two Bite attacks.", []string{"Slam", "Bite"}},
+		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", []string{"Slam", "Bite"}},
+		{"The creature makes two Slam attacks. It can replace one attack with a use of Roar.", []string{"Roar", "Roar"}},
+		{"The creature makes two Slam attacks.", []string{"Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam", "Slam"}},
 	}
 	for _, c := range refusals {
-		if _, _, problem := multiattackDeclaredPlan(spec(c.desc), declaredRows(), c.declared); problem == "" {
+		if _, _, problem := chosen(c.desc, c.declared...); problem == "" {
 			t.Errorf("%q %v: accepted, want a refusal", c.desc, c.declared)
 		} else if !strings.Contains(problem, "Nothing was rolled") && !strings.HasPrefix(problem, multiattackOverCapProblem) {
 			t.Errorf("%q %v: refusal does not say nothing was rolled: %s", c.desc, c.declared, problem)
