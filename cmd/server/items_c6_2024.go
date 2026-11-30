@@ -56,10 +56,7 @@ func saveOrDamage(lobby int, ids []int, ability string, dc int, dice, dtype, con
 		saved := sv.Success
 		line := sv.Line(creatureName(lobby, id))
 		if dmg > 0 {
-			x := dmg
-			if saved {
-				x /= 2
-			}
+			x, _ := saveDamageFor(lobby, id, ability, dmg, saved, true)
 			var res string
 			if id < 0 {
 				res, _ = damageMonster(lobby, id, x, dtype)

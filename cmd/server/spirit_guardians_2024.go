@@ -114,9 +114,7 @@ func spiritGuardiansSave(lobbyID int, a sgActive, monsterID int, why string) str
 	name := monsterName(lobbyID, monsterID)
 	dmg := game.RollDamage(a.D.Dice, false)
 	sv := monsterSpellSaveFor(lobbyID, monsterID, "wis", a.D.DC, saveStakes{Damage: dmg})
-	if sv.Success {
-		dmg /= 2
-	}
+	dmg, _ = saveDamageFor(lobbyID, monsterID, "wis", dmg, sv.Success, true)
 	text, _ := damageMonster(lobbyID, monsterID, dmg, a.D.Type)
 	return fmt.Sprintf("👼 Spirit Guardians (%s, %s): %s. %s", creatureName(lobbyID, a.Caster), why, sv.Line(name), text)
 }

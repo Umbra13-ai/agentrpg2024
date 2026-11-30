@@ -90,10 +90,7 @@ func javelinOfLightning(charID int, it invItem, req itemCastReq, description str
 		seen[id] = true
 		name := creatureName(lobby, id)
 		sv := creatureSave(lobby, id, "dex", 13)
-		d := dmg
-		if sv.Success {
-			d = dmg / 2
-		}
+		d, _ := saveDamageFor(lobby, id, "dex", dmg, sv.Success, true)
 		var res string
 		if id < 0 {
 			res, _ = damageMonster(lobby, id, d, "lightning")

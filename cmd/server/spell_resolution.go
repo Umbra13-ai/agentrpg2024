@@ -279,8 +279,7 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 				how = sv.Clause()
 			}
 			half := onSave == "half" || potentCantrip(charID, spell) // F119: Potent Cantrip halves a cantrip's damage on a success
-			evasion := half && creatureEvasion(lobbyID, id, ability)
-			d := game.SaveDamage(mainDmg, saved, half, evasion)
+			d, evasion := saveDamageFor(lobbyID, id, ability, mainDmg, saved, half)
 			if evasion {
 				how += " (Evasion)"
 			}
@@ -306,7 +305,7 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 			for _, e := range extras {
 				d2 := e.dmg
 				if e.save != "" {
-					d2 = game.SaveDamage(e.dmg, saved, e.on == "half", creatureEvasion(lobbyID, id, e.save))
+					d2, _ = saveDamageFor(lobbyID, id, e.save, e.dmg, saved, e.on == "half")
 				}
 				if d2 > 0 {
 					text, _ := damageMonster(lobbyID, id, d2, e.typ)

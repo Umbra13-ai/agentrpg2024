@@ -47,18 +47,12 @@ func necklaceOfFireballs(charID int, it invItem, req itemCastReq, description st
 	for _, id := range ids {
 		if id < 0 {
 			sv := creatureSave(lobby, id, "dex", 15)
-			d := dmg
-			if sv.Success {
-				d = dmg / 2
-			}
+			d, _ := saveDamageFor(lobby, id, "dex", dmg, sv.Success, true)
 			res, _ := damageMonster(lobby, id, d, "fire")
 			lines = append(lines, fmt.Sprintf("%s. %s", sv.LineAgainst(monsterName(lobby, id)), strings.TrimSpace(res)))
 		} else {
 			sv := creatureSave(lobby, id, "dex", 15)
-			d := dmg
-			if sv.Success {
-				d = dmg / 2
-			}
+			d, _ := saveDamageFor(lobby, id, "dex", dmg, sv.Success, true)
 			lines = append(lines, fmt.Sprintf("%s and %s.", sv.LineAgainst(characterNameOf(id)), damageCharacter(id, d, "fire")))
 		}
 	}

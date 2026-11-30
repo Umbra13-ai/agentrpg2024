@@ -1384,7 +1384,7 @@ func runSaveEffectTargets(lobbyID int, c saveEffectCursor) (lines []string, immu
 		}
 		var parts []string
 		parts = append(parts, protect...)
-		evasion := e.HalfOnSuccess && creatureEvasion(lobbyID, tid, e.Ability)
+		evasion := false
 		dropped := e.dropsToZero(lobbyID, tid, saved)
 		if dropped {
 			parts = append(parts, e.dropToZero(lobbyID, tid, apply))
@@ -1393,7 +1393,8 @@ func runSaveEffectTargets(lobbyID int, c saveEffectCursor) (lines []string, immu
 			if dropped {
 				break
 			}
-			d := game.SaveDamage(rolled[i], saved, e.HalfOnSuccess, evasion)
+			d, ev := saveDamageFor(lobbyID, tid, e.Ability, rolled[i], saved, e.HalfOnSuccess)
+			evasion = evasion || ev
 			if d <= 0 {
 				continue
 			}

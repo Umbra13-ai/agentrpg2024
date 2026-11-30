@@ -106,10 +106,7 @@ func divineSpark(charID int, description string) string {
 	}
 	dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
 	sv := creatureSave(lobby, monster, "con", dc)
-	dmg := total
-	if sv.Success {
-		dmg = total / 2
-	}
+	dmg, _ := saveDamageFor(lobby, monster, "con", total, sv.Success, true)
 	text, ok := damageMonster(lobby, monster, dmg, dtype)
 	if !ok {
 		return "Divine Spark could not reach that creature."

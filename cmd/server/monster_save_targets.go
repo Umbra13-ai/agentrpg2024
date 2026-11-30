@@ -10,8 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-
-	"github.com/agentrpg/agentrpg/game"
 )
 
 // monsterInFight: id names a monster of this fight.
@@ -49,10 +47,10 @@ func prepareMonsterSaveEffect(lobby int, source string, e saveEffect, tid int, r
 	}
 	sv := e.rollForTarget(lobby, tid, total, apply)
 	c := monsterSaveCursor{Source: source, Effect: e, Target: tid, Apply: apply, Saved: sv.Success, FailedBy: saveFailureMargin(sv), Line: sv.Line(creatureName(lobby, tid))}
-	c.Evasion = e.HalfOnSuccess && creatureEvasion(lobby, tid, e.Ability)
 	c.Dropped = e.dropsToZero(lobby, tid, c.Saved)
 	for i := range e.Damage {
-		d := game.SaveDamage(rolled[i], c.Saved, e.HalfOnSuccess, c.Evasion)
+		var d int
+		d, c.Evasion = saveDamageFor(lobby, tid, e.Ability, rolled[i], c.Saved, e.HalfOnSuccess)
 		if c.Dropped {
 			d = 0
 		}

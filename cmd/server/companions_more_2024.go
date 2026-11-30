@@ -349,10 +349,7 @@ func companionSpecialAction(c companion, charID, lobbyID int, action, descriptio
 				continue
 			}
 			sv := creatureSave(lobbyID, id, "dex", dc)
-			d := dmg
-			if sv.Success {
-				d /= 2
-			}
+			d, _ := saveDamageFor(lobbyID, id, "dex", dmg, sv.Success, true)
 			text, _ := damageMonster(lobbyID, id, d, dtype)
 			lines = append(lines, sv.LineAgainst(monsterName(lobbyID, id))+": "+text)
 		}

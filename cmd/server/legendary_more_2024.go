@@ -870,11 +870,8 @@ func retributiveStrike(lobbyID, charID int, it invItem, charges int, targets []i
 		if id == charID {
 			continue
 		}
-		dmg := 6 * charges
 		sv := creatureSave(lobbyID, id, "dex", 17)
-		if sv.Success {
-			dmg /= 2
-		}
+		dmg, _ := saveDamageFor(lobbyID, id, "dex", 6*charges, sv.Success, true)
 		what := sv.LineAgainst(creatureName(lobbyID, id)) + "; "
 		out = append(out, what+damageAny(lobbyID, id, dmg, "force")+".")
 	}

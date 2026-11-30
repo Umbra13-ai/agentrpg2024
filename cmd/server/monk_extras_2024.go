@@ -239,10 +239,7 @@ func quiveringPalm(charID int, description string) string {
 		}
 		dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
 		sv := creatureSave(lobby, target, "con", dc)
-		dmg := game.RollDamage("10d12", false)
-		if sv.Success {
-			dmg /= 2
-		}
+		dmg, _ := saveDamageFor(lobby, target, "con", game.RollDamage("10d12", false), sv.Success, true)
 		text, _ := damageMonster(lobby, target, dmg, "force")
 		return "🌀 Quivering Palm ends: " + sv.LineAgainst("the target") + ". " + text
 	case strings.Contains(low, "start"):

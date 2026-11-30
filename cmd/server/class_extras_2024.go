@@ -122,9 +122,7 @@ func landsAid(charID int, description string) string {
 		}
 		dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
 		sv := creatureSave(lobby, monster, "con", dc)
-		if sv.Success {
-			dmg /= 2
-		}
+		dmg, _ = saveDamageFor(lobby, monster, "con", dmg, sv.Success, true)
 		text, _ := damageMonster(lobby, monster, dmg, "necrotic")
 		parts = append(parts, sv.Line("the creature")+". "+text)
 	}

@@ -52,4 +52,28 @@ func TestPostgresEvasionOnEverySaveRoute(t *testing.T) {
 	if hpAfter != hpBefore || !strings.Contains(res, "Evasion") {
 		t.Errorf("the Rogue's successful Dexterity save with Evasion: Hit Points %d to %d (none lost): %s", hpBefore, hpAfter, res)
 	}
+
+	// a feature's save (fix plan phase 5, step 45): a Dragonborn's Breath Weapon, DC 6 (Constitution 1 at level 5), 2d10 Dexterity save for
+	// half. The Rogue and the Assassin always succeed and take none with Evasion (by hand it was half: at least 1)
+	pgExec(t, `UPDATE characters SET species = 'dragonborn', draconic_ancestry = 'red', con = 1, action_used = false, attacks_remaining = NULL WHERE id = $1`, caster)
+	for _, target := range []int{rogue, assassin} {
+		pgExec(t, `UPDATE characters SET class_resources_used = '{}'::jsonb, action_used = false, attacks_remaining = NULL WHERE id = $1`, caster)
+		pgTurnTo(t, camp, caster)
+		hp := func() int {
+			if target < 0 {
+				return monsterHPOf(camp, target)
+			}
+			var v int
+			db.QueryRow(`SELECT hp FROM characters WHERE id = $1`, target).Scan(&v)
+			return v
+		}
+		was := hp()
+		c, j := pgCall(t, "POST", "/api/characters/breath-weapon", toks[0], map[string]interface{}{"character_id": caster, "target_ids": []int{target}, "shape": "cone"})
+		if c != 200 {
+			t.Fatalf("breath weapon at %d: %d %v", target, c, j)
+		}
+		if now := hp(); now != was {
+			t.Errorf("Breath Weapon at %d, a successful Dexterity save with Evasion: Hit Points %d to %d (none lost): %v", target, was, now, j)
+		}
+	}
 }

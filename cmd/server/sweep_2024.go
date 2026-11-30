@@ -104,10 +104,7 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 	for _, id := range targets {
 		tn := creatureName(lobby, id)
 		sv := creatureSave(lobby, id, "dex", dc)
-		d := dmg
-		if sv.Success {
-			d = dmg / 2
-		}
+		d, _ := saveDamageFor(lobby, id, "dex", dmg, sv.Success, true)
 		lines = append(lines, fmt.Sprintf("%s: %s.", sv.Line(tn), damageAny(lobby, id, d, dtype)))
 	}
 	result := fmt.Sprintf("%s exhales %s in a %d-foot %s (DC %d Dexterity save, %d %s damage, half on a success). %s%s", name, dtype, size,

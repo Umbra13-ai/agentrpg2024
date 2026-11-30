@@ -277,9 +277,8 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 		// the damage after the save: game.SaveDamage (half on a success for a leveled area spell; none for a cantrip unless Potent
 		// Cantrip; Sculpt Spells none) with the target's Evasion (evasion_2024.go: a character's or a monster's)
 		half := !sculptSpellsApplied && (spellLevel > 0 || hasPotentCantrip)
-		evasionApplied := half && creatureEvasion(campaignID, targetID, savingThrow)
+		damage, evasionApplied := saveDamageFor(campaignID, targetID, savingThrow, baseDamage, saved, half)
 		potentCantripApplied := saved && half && spellLevel == 0 && !evasionApplied
-		damage := game.SaveDamage(baseDamage, saved, half, evasionApplied)
 
 		result := map[string]interface{}{
 			"target_id":   targetID,

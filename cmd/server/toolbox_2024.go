@@ -162,8 +162,8 @@ func handleGMApplyPoison2024(w http.ResponseWriter, r *http.Request) {
 			dmg = game.RollDamage(dice, false)
 		}
 		if saved {
-			if rule.Half && dmg > 0 {
-				line += "; " + damageAny(lobby, id, dmg/2, "poison")
+			if d, _ := saveDamageFor(lobby, id, "con", dmg, true, rule.Half); d > 0 {
+				line += "; " + damageAny(lobby, id, d, "poison")
 			}
 		} else {
 			if dmg > 0 {
@@ -401,8 +401,8 @@ func handleGMMentalStress(w http.ResponseWriter, r *http.Request) {
 		dmg := game.RollDamage(req.Damage, false)
 		line := sv.Line(name)
 		if sv.Success {
-			if req.HalfOnSuccess {
-				line += "; " + damageAny(lobby, id, dmg/2, "psychic")
+			if d, _ := saveDamageFor(lobby, id, ab, dmg, true, req.HalfOnSuccess); d > 0 {
+				line += "; " + damageAny(lobby, id, d, "psychic")
 			}
 		} else {
 			line += "; " + damageAny(lobby, id, dmg, "psychic")

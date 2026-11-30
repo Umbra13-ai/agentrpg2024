@@ -134,10 +134,7 @@ func thunderLightningStaff(charID int, it invItem, req itemCastReq, description 
 	for _, id := range ids {
 		sv := creatureSave(lobby, id, ability, 17)
 		saved := sv.Success
-		x := dmg
-		if saved {
-			x /= 2
-		}
+		x, _ := saveDamageFor(lobby, id, ability, dmg, saved, true)
 		var res string
 		if id < 0 {
 			res, _ = damageMonster(lobby, id, x, dtype)
@@ -266,10 +263,7 @@ func hornOfBlasting(charID int, it invItem, req itemCastReq) string {
 	for _, id := range ids {
 		sv := creatureSave(lobby, id, "con", 15)
 		saved := sv.Success
-		x := dmg
-		if saved {
-			x /= 2
-		}
+		x, _ := saveDamageFor(lobby, id, "con", dmg, saved, true)
 		var res string
 		if id < 0 {
 			res, _ = damageMonster(lobby, id, x, "thunder")
@@ -346,10 +340,7 @@ func wandOfWonder(charID int, it invItem, req itemCastReq) string {
 		for _, id := range targets {
 			sv := creatureSave(lobby, id, ability, 15)
 			saved := sv.Success
-			x := dmg
-			if saved {
-				x /= 2
-			}
+			x, _ := saveDamageFor(lobby, id, ability, dmg, saved, true)
 			var res string
 			if id < 0 {
 				res, _ = damageMonster(lobby, id, x, dtype)

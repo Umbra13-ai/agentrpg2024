@@ -408,8 +408,7 @@ func resolveSpellOnCharacters(charID int, spellKey string, spell SRDSpell, slotL
 		r := sc.roll()
 		saved := r.Success
 		how := r.Clause()
-		evasion := onSave == "half" && creatureEvasion(lobbyOfChar(charID), id, ability)
-		d := game.SaveDamage(mainDmg, saved, onSave == "half", evasion)
+		d, evasion := saveDamageFor(lobbyOfChar(charID), id, ability, mainDmg, saved, onSave == "half")
 		if evasion {
 			how += " (Evasion)"
 		}
@@ -433,7 +432,7 @@ func resolveSpellOnCharacters(charID int, spellKey string, spell SRDSpell, slotL
 			}
 			d2 := partRoll(charID, i, p.diceAt(slotLevel))
 			if p.Save != "" {
-				d2 = game.SaveDamage(d2, saved, p.OnSave == "half", creatureEvasion(lobbyOfChar(charID), id, p.Save))
+				d2, _ = saveDamageFor(lobbyOfChar(charID), id, p.Save, d2, saved, p.OnSave == "half")
 			}
 			if d2 > 0 {
 				lines = append(lines, " "+damageCharacter(id, d2, strings.ToLower(p.Type))+".")

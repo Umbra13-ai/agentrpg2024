@@ -2,6 +2,8 @@ package main
 
 import (
 	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // evasion_2024.go: which creature has Evasion (SRD 5.2.1: a Monk or Rogue of level 7 or more; a stat block's trait, the Assassin), for
@@ -72,4 +74,13 @@ func evasionByWords(lobbyID, id int, ability string) bool {
 		}
 	}
 	return false
+}
+
+// saveDamageFor is the damage a creature takes from a saving throw's effect (fix plan phase 5, step 45, code review R16): full on a failure,
+// half or none on a success as the effect says (halfOnSuccess), and Evasion for the creature that has it on a Dexterity saving throw (none on a
+// success, half on a failure). Every route that deals a save's damage asks it: a spell's, a stat block's, an item's, a feature's, a companion's.
+// The second answer says whether Evasion changed it. TestNoSaveDamageByHand fails on a halving of damage under a save's success outside it.
+func saveDamageFor(lobbyID, id int, ability string, full int, saved, halfOnSuccess bool) (int, bool) {
+	evasion := halfOnSuccess && creatureEvasion(lobbyID, id, ability)
+	return game.SaveDamage(full, saved, halfOnSuccess, evasion), evasion
 }
