@@ -390,6 +390,10 @@ func handleGMMentalStress(w http.ResponseWriter, r *http.Request) {
 	if req.Damage == "" {
 		req.Damage = map[bool]string{true: "9d6", false: map[bool]string{true: "3d6", false: "1d6"}[req.DC >= 15]}[req.DC >= 20]
 	}
+	if _, _, _, err := game.DiceTerms(req.Damage); err != nil { // the one dice reader (game/dice.go): "10" is 10, "2d10x" is refused, never 1d6
+		dmBadRequest(w, "invalid_dice", err.Error()+". Nothing was rolled.")
+		return
+	}
 	cond := strings.ToLower(req.Condition)
 	if req.Prolonged == "short" && cond != "frightened" && cond != "incapacitated" && cond != "stunned" {
 		cond = "frightened"

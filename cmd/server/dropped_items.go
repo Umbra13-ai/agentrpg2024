@@ -146,37 +146,9 @@ func dropToGround(charID int, itemRef string, quantity int, place string) (*drop
 		return nil, refusalCode(err, "character_not_found")
 	}
 
-	// a weapon that was in hand and is no longer carried leaves the hand
-	clearHandsIfGone(charID)
+	// a weapon that was in hand and is no longer carried left the hand in the save (emptySlotsNotCarriedIn, inventory_2024.go)
 	syncHeldItems(charID) // the dropped item's own "held" mark, also when the hands didn't change
 	return &dropResult{DroppedID: dropID, Name: itemStr(bundle[0], "name"), Quantity: qty, Contents: len(bundle) - 1, Attunement: strings.TrimSpace(done.Note)}, ""
-}
-
-// clearHandsIfGone empties a hand whose weapon is no longer in the inventory.
-func clearHandsIfGone(charID int) {
-	var raw []byte
-	var mainHand, offHand sql.NullString
-	if err := db.QueryRow(`SELECT COALESCE(inventory, '[]'), equipped_main_hand, equipped_off_hand FROM characters WHERE id = $1`, charID).
-		Scan(&raw, &mainHand, &offHand); err != nil {
-		return
-	}
-	var inv []invItem
-	json.Unmarshal(raw, &inv)
-	isLostItem := lostChecker(inv)
-	carried := func(weapon string) bool {
-		for _, it := range inv {
-			if !isContainer(it) && !isLostItem(it) && sameWeapon(itemStr(it, "name"), weapon) {
-				return true
-			}
-		}
-		return false
-	}
-	if mainHand.Valid && mainHand.String != "" && !carried(mainHand.String) {
-		changeHands(charID, `UPDATE characters SET equipped_main_hand = NULL WHERE id = $1`, charID)
-	}
-	if offHand.Valid && offHand.String != "" && !carried(offHand.String) {
-		changeHands(charID, `UPDATE characters SET equipped_off_hand = NULL WHERE id = $1`, charID)
-	}
 }
 
 // pickUpFromGround gives a dropped item to a character in the same campaign.

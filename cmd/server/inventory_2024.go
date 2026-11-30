@@ -137,8 +137,13 @@ func changeInventoryIn(tx *sql.Tx, charID int, change func(tx *sql.Tx, inv []inv
 	}
 	// the "held" marks follow the hands on every save, whatever path wrote the inventory (creation's starting gear included:
 	// playtest I-ROWAN-7, a spellcaster with a Shield whose Mace was left "held" with the hand empty)
-	var main, off sql.NullString
-	if err := tx.QueryRow(`SELECT equipped_main_hand, equipped_off_hand FROM characters WHERE id = $1`, charID).Scan(&main, &off); err != nil {
+	var main, off, armor sql.NullString
+	if err := tx.QueryRow(`SELECT equipped_main_hand, equipped_off_hand, equipped_armor FROM characters WHERE id = $1`, charID).Scan(&main, &off, &armor); err != nil {
+		return nil, err
+	}
+	// a hand or the armor slot whose item is no longer carried is emptied in the same save (fix plan phase 5, step 49, code review R28: a weapon
+	// corrosion destroyed stayed in the hand and attacked at its full bonus; only a drop emptied a hand): the slots follow the inventory
+	if err := emptySlotsNotCarriedIn(tx, charID, out, &main, &off, &armor); err != nil {
 		return nil, err
 	}
 	syncHands(out, main.String, off.String)
@@ -372,4 +377,36 @@ func countNamed(list []string, name string) int {
 		}
 	}
 	return n
+}
+
+// emptySlotsNotCarriedIn clears, in the save's transaction, each hand and the armor slot naming an item the inventory no longer carries (a
+// container's contents and lost items don't count), and updates the values the caller holds. The hands' marks then follow (syncHands).
+func emptySlotsNotCarriedIn(tx *sql.Tx, charID int, inv []invItem, main, off, armor *sql.NullString) error {
+	isLostItem := lostChecker(inv)
+	carried := func(name string, weapon bool) bool {
+		for _, it := range inv {
+			if isContainer(it) || isLostItem(it) {
+				continue
+			}
+			n := itemStr(it, "name")
+			if strings.EqualFold(n, name) || weapon && sameWeapon(n, name) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, slot := range []struct {
+		col    string
+		v      *sql.NullString
+		weapon bool
+	}{{"equipped_main_hand", main, true}, {"equipped_off_hand", off, true}, {"equipped_armor", armor, false}} {
+		if !slot.v.Valid || strings.TrimSpace(slot.v.String) == "" || carried(slot.v.String, slot.weapon) {
+			continue
+		}
+		if _, err := tx.Exec(`UPDATE characters SET `+slot.col+` = NULL WHERE id = $1`, charID); err != nil { // hands: the slots follow the inventory (TestNoOtherHandWriter names it)
+			return err
+		}
+		*slot.v = sql.NullString{}
+	}
+	return nil
 }

@@ -32,7 +32,7 @@ func buildActionEconomy(charID int, class string, level int, actionUsed, bonusAc
 		"reaction":                !reactionUsed,
 		"reaction_status":         reactionStatus,
 		"movement_remaining_ft":   movementRemaining,
-		"movement_speed_ft":       getMovementSpeed(species),
+		"movement_speed_ft":       characterSpeed(charID, species), // the one Speed (armor_rules.go)
 		"bonus_action_spell_cast": bonusActionSpellCast,
 		"cantrips_only_warning":   cantripsOnlyWarning,
 		"is_prone":                conditionListHas(conditions, "prone"),
@@ -1682,16 +1682,6 @@ func parseStorySoFar(campaignDocRaw []byte) string {
 		return s
 	}
 	return ""
-}
-
-// getMovementSpeed returns base movement speed for a species
-func getMovementSpeed(species string) int {
-	speciesKey := strings.ToLower(strings.ReplaceAll(species, " ", "_"))
-	speciesKey = strings.ReplaceAll(speciesKey, "-", "_")
-	if r, ok := srdSpecies[speciesKey]; ok {
-		return r.Speed
-	}
-	return 30 // default
 }
 
 // actionableCombatCharacterID returns the current player turn, or zero when

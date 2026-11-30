@@ -71,6 +71,27 @@ func characterSpeed(charID int, species string) int {
 	return speed
 }
 
+// speciesBaseSpeed is the Speed the character's species gives it (fix plan phase 5, step 48, code review R25): its origin record's (a Wood
+// Elf's 35, a lineage's), else the species table's (speciesTableSpeed). characterBaseSpeed adds the rest; nothing else reads a species' Speed.
+func speciesBaseSpeed(charID int, species string) int {
+	var raw []byte
+	if db.QueryRow(`SELECT COALESCE(origin, '{}') FROM characters WHERE id = $1`, charID).Scan(&raw) == nil {
+		if rec, ok := loadOriginRecord(raw); ok && rec.Species.Speed > 0 {
+			return rec.Species.Speed
+		}
+	}
+	return speciesTableSpeed(species)
+}
+
+// speciesTableSpeed: the SRD species table's Speed for a species name (30 for one it doesn't know).
+func speciesTableSpeed(species string) int {
+	key := strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(species), " ", "_"), "-", "_")
+	if r, ok := srdSpecies[key]; ok {
+		return r.Speed
+	}
+	return 30
+}
+
 // characterBaseSpeed is the Speed before any effect of a fight changes it.
 func characterBaseSpeed(charID int, species string) int {
 	// in Wild Shape the beast's Speed replaces the druid's (its game statistics are the stat block's; wild_shape_2024.go)
@@ -78,13 +99,7 @@ func characterBaseSpeed(charID int, species string) int {
 	if db.QueryRow(`SELECT COALESCE(m.speed,0) FROM characters c JOIN monsters m ON m.slug = c.wild_shape_form WHERE c.id = $1`, charID).Scan(&beastSpeed) == nil && beastSpeed > 0 {
 		return beastSpeed
 	}
-	speed := getMovementSpeed(species)
-	var raw []byte
-	if db.QueryRow(`SELECT COALESCE(origin, '{}') FROM characters WHERE id = $1`, charID).Scan(&raw) == nil {
-		if rec, ok := loadOriginRecord(raw); ok {
-			speed = rec.Species.Speed
-		}
-	}
+	speed := speciesBaseSpeed(charID, species)
 	if speciesEffectActive(charID, "large_form") {
 		speed += 10
 	}

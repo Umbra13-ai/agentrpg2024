@@ -87,7 +87,7 @@ func resolvedSpeciesTraits(sp *game.SpeciesResult) []game.Trait {
 
 // addSpeciesView shows size, speed, the species choices and the species traits as the character has them.
 func addSpeciesView(response map[string]interface{}, charID int, species string, rec *originRecord, hasOrigin bool) {
-	size, baseSpeed := game.GetSpeciesSize(species), getMovementSpeed(species)
+	size, baseSpeed := game.GetSpeciesSize(species), speciesTableSpeed(species)
 	if hasOrigin {
 		size, baseSpeed = rec.Species.Size, rec.Species.Speed
 	}

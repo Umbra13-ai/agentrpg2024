@@ -32,7 +32,7 @@ func wornItem(charID int, prefix string) bool {
 func baseSpeed(charID int) int {
 	var sp string
 	db.QueryRow(`SELECT COALESCE(species,'') FROM characters WHERE id = $1`, charID).Scan(&sp)
-	return getMovementSpeed(sp)
+	return speciesBaseSpeed(charID, sp) // the species' Speed (armor_rules.go): never characterSpeed, which reads the items' Speeds
 }
 
 // itemSpeeds: the Swim and Climb Speeds worn items give.

@@ -134,30 +134,6 @@ func GetSpeciesSize(species string) string {
 	return SizeMedium
 }
 
-// GetDefaultSpeed returns the base walking speed for a species.
-// Most species have 30ft, but some have different speeds.
-func GetDefaultSpeed(species string) int {
-	norm := normalizeSpecies(species)
-
-	// Small species typically have 25ft speed
-	if IsHalfling(species) || IsGnome(species) {
-		return 25
-	}
-
-	// Dwarves have 25ft speed
-	if IsDwarf(species) {
-		return 25
-	}
-
-	// Wood elves have 35ft speed
-	if strings.Contains(norm, "wood") && strings.Contains(norm, "elf") {
-		return 35
-	}
-
-	// Default speed for most species
-	return 30
-}
-
 // SizeOrder returns the numeric order for a size category.
 // Higher numbers mean larger creatures.
 func SizeOrder(size string) int {

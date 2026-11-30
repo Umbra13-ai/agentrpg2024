@@ -240,7 +240,7 @@ func checkActionEconomy(charID int, actionType string, movementCost int) (bool, 
 
 			if effectiveCost > movementRemaining {
 				if isProne {
-					return false, resourceType, fmt.Sprintf("Not enough movement. Crawling while prone costs 2ft per 1ft. You need %dft (2x%dft) but only have %dft remaining. Consider using 'stand' action first (costs %dft).", effectiveCost, movementCost, movementRemaining, getMovementSpeed(species)/2)
+					return false, resourceType, fmt.Sprintf("Not enough movement. Crawling while prone costs 2ft per 1ft. You need %dft (2x%dft) but only have %dft remaining. Consider using 'stand' action first (costs %dft).", effectiveCost, movementCost, movementRemaining, characterSpeed(charID, species)/2)
 				}
 				return false, resourceType, fmt.Sprintf("Not enough movement. You have %dft remaining, need %dft.", movementRemaining, movementCost)
 			}

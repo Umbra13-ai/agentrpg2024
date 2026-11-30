@@ -128,7 +128,7 @@ func buildStatBlock(charID int, species, class string, level int, subclassSlug, 
 
 	// Size and Speed (species)
 	sb["size"] = game.GetSpeciesSize(species)
-	sb["speed_feet"] = game.GetDefaultSpeed(species)
+	sb["speed_feet"] = speciesTableSpeed(species)
 	if hasOrigin {
 		sb["size"] = rec.Species.Size
 		sb["speed_feet"] = rec.Species.Speed

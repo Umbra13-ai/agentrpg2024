@@ -240,3 +240,23 @@ func TestSignedRulebookDamage(t *testing.T) {
 		t.Fatal("damage must not become negative")
 	}
 }
+
+// TestDiceTerms (fix plan phase 5, step 49, code review R26): the strict reading of dice; a plain amount rolls as itself, garbage is an error.
+func TestDiceTerms(t *testing.T) {
+	for _, tt := range []struct {
+		in                 string
+		count, sides, flat int
+		ok                 bool
+	}{
+		{"2d6", 2, 6, 0, true}, {"1d8+2", 1, 8, 2, true}, {"3d4 − 1", 3, 4, -1, true}, {"d20", 1, 20, 0, true}, {"10", 0, 0, 10, true}, {"0", 0, 0, 0, true},
+		{"abc", 0, 0, 0, false}, {"2d10x", 0, 0, 0, false}, {"1d0", 0, 0, 0, false}, {"", 0, 0, 0, false}, {"5000d6", 0, 0, 0, false},
+	} {
+		c, s, f, err := DiceTerms(tt.in)
+		if (err == nil) != tt.ok || tt.ok && (c != tt.count || s != tt.sides || f != tt.flat) {
+			t.Errorf("DiceTerms(%q) = %d, %d, %d, %v", tt.in, c, s, f, err)
+		}
+	}
+	if RollDamage("10", false) != 10 || RollDamage("10", true) != 10 || FlatBonus("7") != 7 {
+		t.Errorf("a plain amount: RollDamage(10) %d, critical %d, FlatBonus(7) %d", RollDamage("10", false), RollDamage("10", true), FlatBonus("7"))
+	}
+}

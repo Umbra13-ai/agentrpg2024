@@ -5,7 +5,9 @@ package game
 
 import (
 	"crypto/rand"
+	"fmt"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -77,6 +79,40 @@ func NormalizeDice(dice string) string {
 	return strings.NewReplacer(" ", "", "\t", "", "\n", "", "–", "-", "−", "-").Replace(strings.ToLower(dice))
 }
 
+// DiceTerms is the strict reading of a dice expression (fix plan phase 5, step 49, code review R26): NdM, NdM+K, NdM-K, dM (one die) or a plain
+// amount K, in any letter case, with spaces and the rulebook's minus signs (NormalizeDice); count and sides within MaxDice and MaxDieSides. A
+// plain amount is count 0 and flat K, so it rolls as itself. Anything else is an error a request answers ("abc", "2d10x", "1d0").
+func DiceTerms(dice string) (count, sides, flat int, err error) {
+	d := NormalizeDice(dice)
+	if d == "" {
+		return 0, 0, 0, fmt.Errorf("no dice: write NdM, NdM+K or a number")
+	}
+	if n, e := strconv.Atoi(d); e == nil {
+		return 0, 0, n, nil
+	}
+	m := diceTermsRe.FindStringSubmatch(d)
+	if m == nil {
+		return 0, 0, 0, fmt.Errorf("%q isn't dice: write NdM, NdM+K or a number", dice)
+	}
+	count = 1
+	if m[1] != "" {
+		count, _ = strconv.Atoi(m[1])
+	}
+	sides, _ = strconv.Atoi(m[2])
+	if m[3] != "" {
+		flat, _ = strconv.Atoi(m[3])
+	}
+	switch {
+	case count < 1 || count > MaxDice:
+		return 0, 0, 0, fmt.Errorf("%q: 1 to %d dice", dice, MaxDice)
+	case sides < 1 || sides > MaxDieSides:
+		return 0, 0, 0, fmt.Errorf("%q: a die has 1 to %d sides", dice, MaxDieSides)
+	}
+	return count, sides, flat, nil
+}
+
+var diceTermsRe = regexp.MustCompile(`^(\d*)d(\d+)([+-]\d+)?$`)
+
 // ParseDice parses a dice string like "2d6" or "1d8+2" and returns (count, sides).
 // The +modifier is ignored for pure dice parsing.
 func ParseDice(dice string) (count int, sides int) {
@@ -112,6 +148,16 @@ func ParseDice(dice string) (count int, sides int) {
 // If critical is true, dice are doubled (but not the modifier).
 // Returns the total of all dice rolled.
 func RollDamage(dice string, critical bool) int {
+	if count, sides, flat, err := DiceTerms(dice); err == nil { // a plain amount rolls as itself
+		if count == 0 { // a plain amount: no dice (RollDice rolls at least one)
+			return max(0, flat)
+		}
+		if critical {
+			count *= 2
+		}
+		_, total := RollDice(count, sides)
+		return max(0, total+flat)
+	}
 	count, sides := ParseDice(dice)
 
 	if critical {
@@ -124,6 +170,9 @@ func RollDamage(dice string, critical bool) int {
 
 // FlatBonus is the fixed amount in a dice string such as "3d4+3" (0 when there is none).
 func FlatBonus(dice string) int {
+	if _, _, flat, err := DiceTerms(dice); err == nil { // a plain amount is all bonus
+		return flat
+	}
 	dice = NormalizeDice(dice)
 	idx := strings.IndexAny(dice, "+-")
 	if idx < 0 {
@@ -159,6 +208,9 @@ func RollDamageGWF(dice string, critical bool) int {
 // RollDamageMax returns the maximum possible roll for a dice string.
 // Used for features like Life Domain's Supreme Healing.
 func RollDamageMax(dice string) int {
+	if count, sides, _, err := DiceTerms(dice); err == nil {
+		return count * sides // Max roll = count * sides (a plain amount: 0 dice)
+	}
 	count, sides := ParseDice(dice)
 	return count * sides // Max roll = count * sides
 }

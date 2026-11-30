@@ -136,10 +136,7 @@ func corrodeItem(charID int, name, kind string) (penalty int, destroyed bool, er
 	if err != nil {
 		return 0, false, err
 	}
-	if kind == "armor" {
-		if destroyed { // worn armor that is gone comes off
-			db.Exec(`UPDATE characters SET equipped_armor = NULL WHERE id = $1 AND equipped_armor = $2`, charID, name)
-		}
+	if kind == "armor" { // worn armor that is gone came off with the inventory's save (emptySlotsNotCarriedIn, inventory_2024.go)
 		refreshStoredAC(charID) // multiclass_2024.go
 	}
 	return penalty, destroyed, nil

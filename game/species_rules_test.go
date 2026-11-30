@@ -49,31 +49,6 @@ func TestGetSpeciesSize(t *testing.T) {
 	}
 }
 
-func TestGetDefaultSpeed(t *testing.T) {
-	tests := []struct {
-		species  string
-		expected int
-	}{
-		{"Human", 30},
-		{"Elf", 30},
-		{"Wood Elf", 35},
-		{"Dwarf", 25},
-		{"Hill Dwarf", 25},
-		{"Halfling", 25},
-		{"Gnome", 25},
-		{"Orc", 30},
-		{"Tiefling", 30},
-		{"Dragonborn", 30},
-	}
-
-	for _, tt := range tests {
-		got := GetDefaultSpeed(tt.species)
-		if got != tt.expected {
-			t.Errorf("GetDefaultSpeed(%q) = %d, want %d", tt.species, got, tt.expected)
-		}
-	}
-}
-
 func TestSizeOrder(t *testing.T) {
 	if SizeOrder(SizeTiny) >= SizeOrder(SizeSmall) {
 		t.Error("Tiny should be smaller than Small")
