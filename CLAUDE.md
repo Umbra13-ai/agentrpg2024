@@ -973,8 +973,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **The character an action is aimed at:** `aimedCharacter` (`cmd/server/actions.go`): the request's `target_character_id` or positive
   `target_id` (stored for every action in `aimedTargets` by handleAction), else a character named in the description; every feature that
   heals or picks a character reads it (feedback log 44; `TestPostgresDivineSparkHealsTheNamedAlly`).
-- **The skill of a Search, Study or Influence:** `checkSkillFor` (`actions_checks_2024.go`): the request's `skill` (from that action's table;
-  another is refused), else a skill named in the description, else the first keyword, else the default; the reply says how, and the GM may
+- **The skill of a Search, Study or Influence:** `checkSkillFor` (`actions_checks_2024.go`): the request's `skill` (any of the 18 skills: owner,
+  Nov 30, I-ALDEN-6; the action's table gives only keywords and the default; a word that is no skill is refused), else a skill named in the description, else the first keyword, else the default; the reply says how, and the GM may
   rule another fits (feedback log 45, Matt Nov 16).
 - **A skill check's bonus:** `checkBonus` (`cmd/server/actions_checks_2024.go`), the only bonus of a character's check (step 46, R17): the
   ability modifier, the Stone of Good Luck, and with a skill `game.LookupSkill` knows proficiency or Expertise (`characterSkillProficiency`), else
