@@ -161,6 +161,8 @@ img { max-width: 100%; }
 .pin-btn .pin-icon { filter: grayscale(1); opacity: 0.65; }
 .pin-btn[aria-pressed="true"] { border-color: var(--accent-gold); color: var(--accent-gold); }
 .pin-btn[aria-pressed="true"] .pin-icon { filter: none; opacity: 1; }
+.pin-btn.pin-icon-only { flex-shrink: 0; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+.pin-btn.pin-icon-only .pin-label { display: none; }
 a.btn, a.pill-btn { text-decoration: none; }
 a.plain-link, a.plain-link:visited { color: inherit; text-decoration: none; }
 a.plain-link:hover { text-decoration: underline; }

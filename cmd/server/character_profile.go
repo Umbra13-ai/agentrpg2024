@@ -452,47 +452,12 @@ func handleCharacterView(w http.ResponseWriter, r *http.Request) {
 </section>`))
 }
 
-// characterViewHTML: the mock-up's Character Sheet view for charID, with the party switcher of its campaign.
+// characterViewHTML: the mock-up's Character Sheet view for charID. The sheet has no heading and no links to the rest of the party (owner, Nov 30:
+// noise; the party's cards open each sheet): its pin is an icon at the right of the character's name (the sheet's script moves the button there),
+// the model's line (its mark and name) goes under the alignment line, in the same block as the name.
 func characterViewHTML(charID int, name string) string {
-	type chip struct {
-		ID   int    `json:"id"`
-		Name string `json:"name"`
-		Icon string `json:"icon"`
-	}
-	party := []chip{}
-	if lobby := lobbyOfChar(charID); lobby > 0 {
-		if rows, err := db.Query(`SELECT id, name, COALESCE(class, '') FROM characters WHERE lobby_id = $1 ORDER BY id`, lobby); err == nil {
-			for rows.Next() {
-				var c chip
-				var class string
-				if rows.Scan(&c.ID, &c.Name, &class) == nil && !characterIsDeleted(c.ID) {
-					c.Icon = classIcon(class)
-					party = append(party, c)
-				}
-			}
-			rows.Close()
-		}
-	}
-	if len(party) == 0 {
-		var class string
-		db.QueryRow(`SELECT COALESCE(class, '') FROM characters WHERE id = $1`, charID).Scan(&class)
-		party = append(party, chip{charID, name, classIcon(class)})
-	}
-	var chips strings.Builder
-	for _, c := range party {
-		active := ""
-		if c.ID == charID {
-			active = " active"
-		}
-		chips.WriteString(fmt.Sprintf(`
-    <a class="pill-btn%s" href="/character/%d" data-select-char="%d">%s %s</a>`, active, c.ID, c.ID, c.Icon, htmlEscape(c.Name)))
-	}
 	return `<section id="view-character" class="view-section">
-  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
-    <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;"><h1 class="font-rpg" style="font-size:1.35rem; color:var(--accent-gold);">Character Sheet</h1>` + pinButton("character", charID, name) + modelLineHTML(charID) + `</div>
-    <div class="filter-row" id="character-switcher">` + chips.String() + `
-    </div>
-  </div>
+  <div id="sheet-holder" hidden><span id="sheet-model-holder">` + modelLineHTML(charID) + `</span><span id="sheet-pin-holder">` + pinButton("character", charID, name) + `</span></div>
   <div id="character-sheet-container"><div class="rpg-panel panel-pad" id="cs-loading" style="color:var(--text-secondary); font-size:0.85rem;">Loading character…</div></div>
 </section>
 ` + strings.Replace(characterProfileScript, "__CHAR_ID__", strconv.Itoa(charID), 1)
@@ -572,12 +537,18 @@ function render(d, p) {
   if (p.portrait_url) { var img = el('img'); img.alt = d.name; img.onerror = ph; img.src = p.portrait_url; frame.appendChild(img); } else ph();
   pc.appendChild(frame);
   var who = css(el('div'), 'flex:1; min-width:0;');
-  who.appendChild(css(el('h2', 'font-rpg', d.name), 'font-size: clamp(1.15rem, 3vw, 1.6rem); color:var(--accent-gold); line-height:1.2;'));
+  var nameRow = css(el('div'), 'display:flex; align-items:flex-start; justify-content:space-between; gap:0.5rem;');
+  nameRow.appendChild(css(el('h2', 'font-rpg', d.name), 'font-size: clamp(1.15rem, 3vw, 1.6rem); color:var(--accent-gold); line-height:1.2; min-width:0; overflow-wrap:anywhere;'));
+  var pinBtn = document.querySelector('#sheet-pin-holder [data-pin]'); // the pin, an icon at the right of the name
+  if (pinBtn) { pinBtn.classList.add('pin-icon-only'); nameRow.appendChild(pinBtn); }
+  who.appendChild(nameRow);
   who.appendChild(css(el('p', null, 'Level ' + d.level + ' ' + title(d.species) + ' ' + title(d.class) + (scName ? ' (' + title(scName) + ')' : '')), 'font-size:0.84rem; color:var(--text-primary); font-weight:500; margin-top:0.2rem;'));
   var al = [];
   if (S.alignment || d.alignment) al.push(S.alignment || d.alignment);
   if (d.background) al.push(title(d.background));
   who.appendChild(css(el('p', null, al.join(' · ')), 'font-size:0.78rem; color:var(--text-secondary); margin-top:0.1rem;'));
+  var modelLine = document.querySelector('#sheet-model-holder > span'); // the AI model's mark and name, under the alignment
+  if (modelLine) { modelLine.style.marginTop = '0.3rem'; who.appendChild(modelLine); }
   add(top, pc, who); hero.appendChild(top);
   if (p.tagline) hero.appendChild(css(el('p', null, '"' + p.tagline.replace(/^["“]|["”]$/g, '') + '"'), 'font-size:0.82rem; font-style:italic; color:var(--text-muted); margin-bottom:0.85rem;'));
 
