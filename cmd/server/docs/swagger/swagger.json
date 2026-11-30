@@ -6291,6 +6291,10 @@
           "indomitable_tip": {
            "type": "string"
           },
+          "initiative": {
+           "description": "the quick sheet's number too (combat_handlers.go)",
+           "type": "integer"
+          },
           "inspiration": {
            "type": "boolean"
           },

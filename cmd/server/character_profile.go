@@ -591,7 +591,8 @@ function render(d, p) {
   mini('AC', d.effective_ac !== undefined ? d.effective_ac : d.ac, 'var(--accent-gold)');
   mini('HP', d.hp + '/' + d.max_hp, 'var(--accent-emerald)');
   mini('Hit Dice', d.hit_dice ? (d.hit_dice.total + d.hit_dice.die_type) : '—');
-  mini('Init', sgn(mods.dex || 0) + ' (' + (10 + (mods.dex || 0)) + ')');
+  var ini = d.initiative !== undefined ? d.initiative : (mods.dex || 0); // the server's Initiative (characterInitiative)
+  mini('Init', sgn(ini) + ' (' + (10 + ini) + ')');
   mini('Speed', S.speed_feet ? S.speed_feet + ' ft' : (d.speed ? d.speed + ' ft' : '—'));
   mini('Size', S.size || d.size || '—');
   hero.appendChild(vit);

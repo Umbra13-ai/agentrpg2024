@@ -1161,6 +1161,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			return carryingOf(str, species, inv, lobbyOfChar(charID)).view()
 		}(),
 		"proficiency_bonus": game.ProficiencyBonus(level),
+		"initiative":        characterInitiative(charID), // the quick sheet's number too (combat_handlers.go)
 		// each skill's check bonus as the rolls work it out (checkBonus): the character page shows these (playtest I-ALDEN-3)
 		"skill_bonuses": skillBonuses(charID, class, level, map[string]int{"str": effectiveStr, "dex": dex, "con": effectiveCon, "int": intl, "wis": wis, "cha": cha}),
 		"skill_proficiencies": func() []string {

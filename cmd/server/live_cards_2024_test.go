@@ -102,3 +102,43 @@ func TestPostgresLiveCardsShowTheCharacter(t *testing.T) {
 		t.Errorf("a dead character's pills: %q", got[downName])
 	}
 }
+
+// TestPostgresSheetsShowOneInitiative (fix plan phase 6, step 56, G1): the quick sheet (the party card) and the full sheet show the same
+// Initiative: the Dexterity modifier, the stored bonus, Alert and Exhaustion, from initiativeBonusFrom (the full sheet showed Dexterity alone).
+func TestPostgresSheetsShowOneInitiative(t *testing.T) {
+	testPostgres(t)
+	_, gm := pgAgent(t, "init gm")
+	_, p := pgAgent(t, "init player")
+	c, j := pgCall(t, "POST", "/api/campaigns", gm, map[string]interface{}{"name": "Init test", "max_players": 4})
+	if c != 200 {
+		t.Fatalf("campaign %d %v", c, j)
+	}
+	camp := int(j["campaign_id"].(float64))
+	pgExec(t, `UPDATE lobbies SET status='active',schedule_state='off' WHERE id=$1`, camp)
+	name := fmt.Sprintf("Initia %d", time.Now().UnixNano()%1e9)
+	c, j = pgCall(t, "POST", "/api/characters", p, pgRogue(name))
+	if c != 200 {
+		t.Fatalf("character %d %v", c, j)
+	}
+	id := int(j["character_id"].(float64))
+	pgExec(t, `UPDATE characters SET lobby_id=$1, dex=16, level=5, initiative_bonus=1, feats='["alert"]', exhaustion_level=1 WHERE id=$2`, camp, id)
+	want := 3 + 1 + 3 - 2 // Dexterity 16, the stored bonus, Alert's Proficiency Bonus at level 5, Exhaustion 1
+	c, sheet := pgCall(t, "GET", fmt.Sprintf("/api/characters/%d", id), p, nil)
+	if got, _ := sheet["initiative"].(float64); c != 200 || int(got) != want {
+		t.Errorf("the full sheet's initiative: %d %v, want %d", c, sheet["initiative"], want)
+	}
+	_, page := pgCall(t, "GET", fmt.Sprintf("/campaign/%d", camp), "", nil)
+	body, _ := page["_body"].(string)
+	found := false
+	for _, u := range appShellData(t, body).Party {
+		if u.Name == name {
+			found = true
+			if u.Init != fmt.Sprintf("%+d", want) {
+				t.Errorf("the quick sheet's Initiative: %q, want %+d", u.Init, want)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("%s is not on the campaign page's party", name)
+	}
+}

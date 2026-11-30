@@ -1956,6 +1956,15 @@ func initiativeBonus(charID, level, stored int) int {
 	return initiativeBonusFrom(level, stored, hasSpecificFeat(charID, "alert"), exhaustion)
 }
 
+// characterInitiative: the Initiative modifier a sheet shows (the Dexterity modifier and initiativeBonus): the full sheet's, as the quick
+// sheet's (liveCardExtras) is the same rule over the party's row (fix plan phase 6, step 56, G1: the full sheet showed the Dexterity
+// modifier alone).
+func characterInitiative(charID int) int {
+	var dex, level, stored int
+	db.QueryRow(`SELECT COALESCE(dex,10), COALESCE(level,1), COALESCE(initiative_bonus,0) FROM characters WHERE id = $1`, charID).Scan(&dex, &level, &stored)
+	return game.Modifier(dex) + initiativeBonus(charID, level, stored)
+}
+
 // initiativeBonusFrom: the rule of initiativeBonus from what a reader already loaded (the stored bonus, Alert, Exhaustion).
 func initiativeBonusFrom(level, stored int, alert bool, exhaustion int) int {
 	b := stored
