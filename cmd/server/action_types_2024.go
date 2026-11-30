@@ -21,7 +21,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -589,8 +588,8 @@ func effectLookup(charID int) func(string) bool {
 }
 
 // bardicDieHeld: a Bardic Inspiration die is held and hasn't faded (it lasts an hour).
-func bardicDieHeld(die int, until *time.Time, now time.Time) bool {
-	return die != 0 && (until == nil || !now.After(*until))
+func bardicDieHeld(die int, untilRound *int64, nowRound int64) bool {
+	return die != 0 && (untilRound == nil || nowRound < *untilRound)
 }
 
 func actorFactsOf(charID int) actorFacts {
@@ -600,19 +599,20 @@ func actorFactsOf(charID int) actorFacts {
 	var hp, die int
 	var stable, dead, burning bool
 	var form *string
-	var dieUntil *time.Time
+	var dieUntil *int64
+	var nowRound int64
 	var choices []byte
 	db.QueryRow(`SELECT COALESCE(hp, 0), COALESCE(is_stable, false), COALESCE(is_dead, false), wild_shape_form, COALESCE(subclass_choices, '{}'),
-		COALESCE(bardic_die, 0), bardic_die_until,
+		COALESCE(bardic_die, 0), bardic_die_until_round, COALESCE((SELECT story_rounds FROM lobbies l WHERE l.id = characters.lobby_id), 0),
 		EXISTS (SELECT 1 FROM burning b WHERE b.target_id = characters.id AND b.lobby_id = characters.lobby_id)
-		FROM characters WHERE id = $1`, charID).Scan(&hp, &stable, &dead, &form, &choices, &die, &dieUntil, &burning)
+		FROM characters WHERE id = $1`, charID).Scan(&hp, &stable, &dead, &form, &choices, &die, &dieUntil, &nowRound, &burning)
 	json.Unmarshal(choices, &f.choices)
 	f.dying = hp <= 0 && !stable && !dead
 	f.wildShaped = form != nil && *form != ""
 	f.raging = hasCondition(charID, "raging")
 	f.prone = hasCondition(charID, "prone")
 	f.burning = burning
-	f.inspired = bardicDieHeld(die, dieUntil, time.Now())
+	f.inspired = bardicDieHeld(die, dieUntil, nowRound)
 	var list []companion
 	read := false
 	f.companions = func() []companion {

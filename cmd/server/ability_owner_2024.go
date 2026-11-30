@@ -11,9 +11,9 @@ package main
 //   - A reduction (SRD 5.2.1 Shadow Draining Swipe: "the target's Strength score decreases by 1d4. The target dies if this reduces
 //     that score to 0") is reduceAbility: one ability_reductions row per reduction, with its source; a character's column is the
 //     score as it is now (lowered), so every reader of the column reads the reduced score; a monster's or a companion's score is its
-//     stat block's less its open reductions (creatureAbilityScore, read by saveModifier and the monster checks). The 2024 text gives
-//     the reduction no end of its own: it lasts until an effect removes it (Greater Restoration: "Any reduction to one of the
-//     target's ability scores", endAbilityReductions).
+//     stat block's less its open reductions (creatureAbilityScore, read by saveModifier and the monster checks). It ends with a Long Rest
+//     (SRD 5.2.1: "If any of your ability scores has been reduced, it is restored": restoreReducedScores) or an effect that removes it
+//     (Greater Restoration: "Any reduction to one of the target's ability scores", endAbilityReductions).
 //   - TestNoOtherAbilityScoreWriter fails on a statement that writes a score column anywhere else.
 
 import (
@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -294,4 +295,24 @@ func monsterAbilityShift(lobby, id int, ability string) int {
 func endMonsterAbilityReductionsIn(ex execer, lobby int) error {
 	_, err := ex.Exec(`UPDATE ability_reductions SET ended_at = NOW() WHERE lobby_id = $1 AND creature_id < 0 AND ended_at IS NULL`, lobby)
 	return err
+}
+
+// restoreReducedScores ends every open reduction of a character's scores, one ability at a time through endAbilityReductions (the Long Rest: SRD
+// 5.2.1 "If any of your ability scores has been reduced, it is restored"); it says what came back ("" for nothing).
+func restoreReducedScores(lobby, charID int) (string, error) {
+	var back []string
+	for i := 0; i < 6; i++ {
+		short, total, err := endAbilityReductions(lobby, charID, "")
+		if err != nil {
+			return strings.Join(back, ", "), err
+		}
+		if short == "" || total == 0 {
+			break
+		}
+		back = append(back, fmt.Sprintf("%s +%d", strings.ToUpper(short), total))
+	}
+	if len(back) == 0 {
+		return "", nil
+	}
+	return "Reduced ability scores restored: " + strings.Join(back, ", ") + ".", nil
 }

@@ -1469,6 +1469,22 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 			"hit_dice_requested": req.HitDice, "message": fmt.Sprintf("You have %d Hit Point Dice left. Nothing was changed.", hitDiceAvailable)})
 		return
 	}
+	if len(req.RecoverSlots) > 0 { // the slot recovery asked for, checked before the hour passes and anything is spent (R37)
+		abilityName, maxCombined := slotRecoveryOf(charID)
+		if abilityName == "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_slot_recovery",
+				"message": "Only a Wizard (Arcane Recovery) and a Circle of the Land Druid of level 6 or higher (Natural Recovery) recover spell slots on a Short Rest. Nothing was changed."})
+			return
+		}
+		err := slotRecoveryProblem(charID, abilityName, maxCombined, req.RecoverSlots)
+		if r, ok := refusedSpend(err); ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "slot_recovery_refused", "message": r.Msg + " Nothing was changed.", "max_combined": maxCombined})
+			return
+		}
+		if answerDBFailure(w, err, "the character") {
+			return
+		}
+	}
 	if lobbyID.Valid {
 		passSpellTimeOn(int(lobbyID.Int64), 600, charID) // a Short Rest is 1 hour: this character's shorter spell effects end (F72)
 	}
@@ -1812,6 +1828,12 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	if _, err := restoreAllHP(charID); answerDBFailure(w, err, "the character") {
 		return
 	}
+	// SRD 5.2.1 Long Rest: "If any of your ability scores has been reduced, it is restored" (fix plan phase 5, step 50, code review R36): every
+	// open reduction ends through the ability owner, one ability at a time
+	scoresRestored, err := restoreReducedScores(lobbyOfChar(charID), charID)
+	if answerDBFailure(w, err, "the character's ability scores") {
+		return
+	}
 	// Reset everything else for long rest
 	db.Exec(`
 		UPDATE characters SET
@@ -1901,6 +1923,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 
 	if note := spellChangeWindowNote(charID); note != "" { // a Cleric, Druid or Wizard may change its prepared spells now (prepared_spells_2024.go)
 		response["spell_change"] = note
+	}
+	if scoresRestored != "" {
+		response["ability_scores_restored"] = scoresRestored
 	}
 	logRest(charID, "long", fmt.Sprint(response["message"]))
 	json.NewEncoder(w).Encode(response)

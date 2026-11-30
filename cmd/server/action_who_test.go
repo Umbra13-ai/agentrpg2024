@@ -96,9 +96,9 @@ func TestWhoRefusalCodes(t *testing.T) {
 	if companionRefusal("fey_step", steed) != nil || companionRefusal("healing_touch", steed) == nil || companionRefusal("dismiss_familiar", steed) == nil {
 		t.Error("a companion's own action is checked against the companion it was sent for")
 	}
-	until := time.Now().Add(-time.Minute)
-	if bardicDieHeld(0, nil, time.Now()) || bardicDieHeld(8, &until, time.Now()) || !bardicDieHeld(8, nil, time.Now()) {
-		t.Error("a Bardic Inspiration die is held until it fades")
+	until := int64(600) // an hour of game time from round 0, on the story clock (R38)
+	if bardicDieHeld(0, nil, 0) || bardicDieHeld(8, &until, 600) || !bardicDieHeld(8, &until, 599) || !bardicDieHeld(8, nil, 9999) {
+		t.Error("a Bardic Inspiration die is held until its hour of game time ends")
 	}
 }
 

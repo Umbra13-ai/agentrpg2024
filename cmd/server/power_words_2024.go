@@ -154,13 +154,22 @@ func powerWordOn(lobby int, spellKey string, id, saveDC int) string {
 		return name + " has more than 150 Hit Points: its Speed is 0 until the start of your next turn."
 	case "power-word-heal":
 		ended, _ := endSpellConditions(lobby, id, spellKey, "") // the table (spell_ends_conditions_2024.go), before the healing
-		if id < 0 {
-			setMonsterHP(lobby, id, maxHP)
+		var text string
+		if id < 0 { // the monster Hit Point owner (cantRegainHP: Chill Touch, a no-healing aura), worded by how it looks, never its numbers (R44)
+			_, after, err := healMonster(lobby, id, maxHP)
+			switch {
+			case err != nil:
+				text = name + " could not be healed (a database problem)."
+			case after.HP <= hp:
+				text = name + " regains no Hit Points (it can't regain them now)."
+			default:
+				text = fmt.Sprintf("%s regains all its Hit Points and looks %s.", name, game.MonsterHealth(after.HP, after.Max))
+			}
 		} else {
 			_, before, after := healCharacter(id, maxHP)
 			defer func() { _ = lifeBond(id, after-before) }() // Life Bond (the steed regains as many)
+			text = fmt.Sprintf("%s regains all its Hit Points (%d → %d).", name, hp, maxHP)
 		}
-		text := fmt.Sprintf("%s regains all its Hit Points (%d → %d).", name, hp, maxHP)
 		if len(ended) > 0 {
 			text += " The " + joinNames(ended) + " condition ends."
 		}

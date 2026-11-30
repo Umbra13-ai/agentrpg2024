@@ -33,10 +33,30 @@ func slotRecoveryOf(charID int) (ability string, budget int) {
 // recoverSpellSlots recovers the expended slots of the given levels with the ability, in one locked step: refused (nothing changes) when the
 // ability was used since the last Long Rest, a level is outside 1 to 5 or not expended, or the levels add up to more than the budget.
 func recoverSpellSlots(charID int, ability string, budget int, levels []int) ([]string, error) {
-	name := titleCase(strings.ReplaceAll(ability, "_", " "))
 	var got []string
-	_, _, err := changeSpent(charID, func(sp *spent) error {
-		got = nil
+	_, _, err := changeSpent(charID, slotRecoveryChange(ability, budget, levels, &got))
+	return got, err
+}
+
+// slotRecoveryProblem is the same check on the slots as they are now, unlocked and changing nothing (fix plan phase 5, step 50, code review
+// R37): the Short Rest asks it before its hour passes and its Hit Point Dice are spent, so a refused recover_slots changes nothing; the
+// locked change (recoverSpellSlots) checks again.
+func slotRecoveryProblem(charID int, ability string, budget int, levels []int) error {
+	sp, err := scanSpent(db.QueryRow(`SELECT `+spentColumns+` FROM characters WHERE id = $1`, charID))
+	if err != nil {
+		return err
+	}
+	var got []string
+	c := sp.copy()
+	return slotRecoveryChange(ability, budget, levels, &got)(&c)
+}
+
+// slotRecoveryChange: the one rule of a recovery, as a change of what was spent.
+func slotRecoveryChange(ability string, budget int, levels []int, out *[]string) func(sp *spent) error {
+	name := titleCase(strings.ReplaceAll(ability, "_", " "))
+	return func(sp *spent) error {
+		var got []string
+		defer func() { *out = got }()
 		if sp.Uses[ability] > 0 {
 			return &notEnough{fmt.Sprintf("You already recovered spell slots with %s; finish a Long Rest.", name), 0}
 		}
@@ -58,6 +78,5 @@ func recoverSpellSlots(charID int, ability string, budget int, levels []int) ([]
 		}
 		sp.Uses[ability] = 1
 		return nil
-	})
-	return got, err
+	}
 }

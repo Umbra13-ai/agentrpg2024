@@ -242,7 +242,7 @@ type elsewhereScene struct {
 
 var elsewhereTasks = []elsewhereTask{
 	{Group: "resting", Title: "Long Rest", Method: "POST", Path: "/api/characters/{id}/rest", Body: `{}`,
-		What: "8 hours: all Hit Points, spell slots and class resources, and half your Hit Point Dice",
+		What: "8 hours: " + longRestRestores,
 		When: func(c elsewhereScene) bool { return !c.InFight }},
 	{Group: "resting", Title: "Short Rest", Method: "POST", Path: "/api/characters/{id}/short-rest", Body: `{"hit_dice": 1}`,
 		What: "1 hour: spend Hit Point Dice to heal; some features come back",

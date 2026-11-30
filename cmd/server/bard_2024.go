@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
-	"time"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -55,7 +54,9 @@ func giveBardicInspiration(charID int, description string) string {
 		return "Cannot inspire: " + msg
 	}
 	die := game.BardicInspirationDie(level)
-	db.Exec(`UPDATE characters SET bardic_die = $1, bardic_die_until = $2 WHERE id = $3`, die, time.Now().Add(time.Hour), target)
+	// the die lasts an hour of game time: the campaign's story clock (fix plan phase 5, step 50, code review R38: the wall clock ended it in a
+	// fight's third round and kept it through an 8-hour pass of time)
+	db.Exec(`UPDATE characters SET bardic_die = $1, bardic_die_until_round = $2 WHERE id = $3`, die, storyRoundsOf(lobby)+bardicDieRounds, target)
 	return fmt.Sprintf("🎶 Bardic Inspiration: %s gains a d%d for the next hour. When they fail a D20 Test they can roll it and add the number to the d20 (use_bardic_inspiration).", tname, die)
 }
 
@@ -64,18 +65,17 @@ var totalDCRe = regexp.MustCompile(`(?i)total\D*(-?\d+).*?dc\D*(\d+)`)
 // useBardicInspiration spends the die a creature was given.
 func useBardicInspiration(charID int, description string) string {
 	var die int
-	var until *time.Time
-	if db.QueryRow(`SELECT COALESCE(bardic_die,0), bardic_die_until FROM characters WHERE id = $1`, charID).Scan(&die, &until) != nil {
+	if db.QueryRow(`SELECT COALESCE(bardic_die,0) FROM characters WHERE id = $1`, charID).Scan(&die) != nil {
 		die = 0
 	}
 	if why := actionRefusal("use_bardic_inspiration", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
 		if die != 0 { // a die past its hour fades
-			db.Exec(`UPDATE characters SET bardic_die = 0, bardic_die_until = NULL WHERE id = $1`, charID)
+			db.Exec(`UPDATE characters SET bardic_die = 0, bardic_die_until_round = NULL WHERE id = $1`, charID)
 		}
 		return why
 	}
 	roll := game.RollDie(die)
-	db.Exec(`UPDATE characters SET bardic_die = 0, bardic_die_until = NULL WHERE id = $1`, charID)
+	db.Exec(`UPDATE characters SET bardic_die = 0, bardic_die_until_round = NULL WHERE id = $1`, charID)
 	if m := totalDCRe.FindStringSubmatch(description); m != nil {
 		total, _ := strconv.Atoi(m[1])
 		dc, _ := strconv.Atoi(m[2])
@@ -87,3 +87,6 @@ func useBardicInspiration(charID int, description string) string {
 	}
 	return fmt.Sprintf("🎶 Bardic Inspiration: d%d = %d. Add %d to the d20 of the failed test.", die, roll, roll)
 }
+
+// bardicDieRounds: Bardic Inspiration's hour (600 rounds of 6 seconds), on the campaign's story clock.
+const bardicDieRounds = 600

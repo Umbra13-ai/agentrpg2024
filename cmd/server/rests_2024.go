@@ -125,7 +125,7 @@ func restGuide(charID int) map[string]interface{} {
 	long := map[string]interface{}{
 		"takes":    "8 hours, when the GM allows it (the GM keeps time)",
 		"send":     fmt.Sprintf("POST /api/characters/%d/rest", charID),
-		"restores": "all Hit Points, spell slots and class resources, and half your Hit Point Dice",
+		"restores": longRestRestores,
 	}
 	out := map[string]interface{}{"hp": fmt.Sprintf("%d/%d", r.HP, r.MaxHP), "short_rest": short, "long_rest": long}
 	if usesScheduleFor(charID) {
@@ -251,3 +251,7 @@ func longRestTooSoon(charID, restRounds int) map[string]interface{} {
 	}
 	return nil
 }
+
+// longRestRestores is what a Long Rest gives back, in the SRD 5.2.1's words, as the Long Rest applies it (handleRest): the rest guide and the
+// scene menu say it (fix plan phase 5, step 50, code review R36: they said half the Hit Point Dice, and reduced scores weren't restored).
+const longRestRestores = "all Hit Points and all spent Hit Point Dice, spell slots and class resources; reduced ability scores are restored and one Exhaustion level is removed"
