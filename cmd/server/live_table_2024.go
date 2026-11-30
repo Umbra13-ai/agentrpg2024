@@ -28,6 +28,9 @@ package main
 // its request blocks has a Copy button (the page shell's Quickstart and pages do the same in siteScript).
 // The hooks marked "hook (site, Nov 30e)" (step 60: G10): Listen shows Starting, Reading or Paused with the page; a creature's entry the page
 // cut (previewAction.Cut) can be read whole with its sheet's "Show the whole text" (the unit's FullURL: an SRD creature only).
+// The hooks marked "hook (site, Nov 30f)" (owner, Nov 30): the Chronicle's Filter, by each page's kind (previewPage.Kind: GM narration,
+// monster turns, each player by its speaker) and the dice rolls; kept per campaign in the browser; Next, Prev and a swipe go to the
+// pages it shows, Scroll leaves out the others.
 
 import (
 	"database/sql"
@@ -134,6 +137,7 @@ type previewPage struct {
 	At          string              `json:"at"` // RFC 3339: the page writes the exact and relative times in the viewer's chosen zone
 	SpeakerID   string              `json:"speakerId"`
 	SpeakerName string              `json:"speakerName"`
+	Kind        string              `json:"kind"` // "narration", "monster" or "pc": what the reader's filter chooses by (step: the Chronicle filter, owner Nov 30)
 	RoundTag    string              `json:"roundTag"`
 	Roll        string              `json:"roll"`
 	Rolls       []rollPart          `json:"rolls"` // each d20 its roll line rolled, with its label (Attack, Save, Check), or one Cast or Roll part (d20_face_2024.go)
@@ -336,14 +340,14 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 			pg := previewPage{Page: page, ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice)}
 			switch {
 			case p.Type == "gm" && p.Speaker == "":
-				pg.SpeakerID, pg.SpeakerName = "narrator", e(gmNarrationName(t.GM.Name))
+				pg.SpeakerID, pg.SpeakerName, pg.Kind = "narrator", e(gmNarrationName(t.GM.Name)), "narration"
 			case p.Type == "gm": // a monster's turn: its token when it is in the fight, else the GM's tile
-				pg.SpeakerID, pg.SpeakerName = enemyByName[strings.ToLower(p.Speaker)], e(p.Speaker)
+				pg.SpeakerID, pg.SpeakerName, pg.Kind = enemyByName[strings.ToLower(p.Speaker)], e(p.Speaker), "monster"
 				if pg.SpeakerID == "" {
 					pg.SpeakerID = "gm"
 				}
 			default:
-				pg.SpeakerID, pg.SpeakerName = byName[strings.ToLower(p.Speaker)], e(p.Speaker)
+				pg.SpeakerID, pg.SpeakerName, pg.Kind = byName[strings.ToLower(p.Speaker)], e(p.Speaker), "pc"
 				if pg.SpeakerID == "" {
 					pg.SpeakerID = "former"
 				}

@@ -221,6 +221,28 @@
       showToast(`Opening page ${i + 1}…`);
       return fetchPages(`page=${i + 1}&span=${NEAR}`).then(() => { if (pageLoaded(i)) open(); return pageLoaded(i) ? i : -1; });
     }
+    // hook (site, Nov 30f): the Chronicle filter: which kinds of page this viewer reads (GM narration, monster turns, each player); kept per campaign in the browser
+    let chronFilterRead = null; // read on first use: the page's store is defined further down
+    const chronFilter = () => chronFilterRead || (chronFilterRead = store.get("chron_filter_" + LIVE.campaignId, { narration: true, monster: true, hidden: [] }));
+    function pageShown(p) {
+      if (!p) return true;
+      if (p.kind === "narration") return chronFilter().narration !== false;
+      if (p.kind === "monster") return chronFilter().monster !== false;
+      if (p.kind === "pc") return !(chronFilter().hidden || []).includes(p.speakerId);
+      return true;
+    }
+    function filterActive() { return chronFilter().narration === false || chronFilter().monster === false || (chronFilter().hidden || []).length > 0 || !state.showRolls; }
+    async function stepShown(dir) { // the next page the filter shows, fetching pages it passes when they aren't loaded
+      let i = state.pageIndex;
+      for (let n = 0; n < 400; n++) {
+        i += dir;
+        if (i < 0 || i > CHRONICLE_TOTAL - 1) { showToast("No more pages your filter shows that way"); return -1; }
+        if (!pageLoaded(i)) await fetchPages(`page=${i + 1}&span=10`);
+        if (pageLoaded(i) && pageShown(CHRONICLE_PAGES[i])) return goToPage(i);
+      }
+      showToast("No page your filter shows within 400 pages");
+      return -1;
+    }
     function scrollToReaderPage() { // hook (site, Nov 30b): the page the reader is on, brought into view in Scroll mode
       const el = document.querySelector(`article[data-page-idx="${state.pageIndex}"]`);
       if (el) el.scrollIntoView({ block: "start" });
@@ -721,6 +743,7 @@
                   <button id="btn-contents" type="button" class="px-2.5 py-1 rounded-lg border border-slate-500/30 text-[11px] font-medium text-theme-main hover:bg-slate-500/10">
                     Contents
                   </button>
+                  <button id="btn-filter" type="button" class="px-2.5 py-1 rounded-lg border ${filterActive() ? 'border-[#d4a853]/60 bg-[#d4a853]/10 text-theme-gold-bright' : 'border-slate-500/30 text-theme-main'} text-[11px] font-medium hover:bg-slate-500/10">Filter${filterActive() ? ' •' : ''}</button><!-- hook (site, Nov 30f) -->
                   <div class="inline-flex rounded-lg border border-slate-500/30 overflow-hidden text-[11px]">
                     <button type="button" data-mode="flip" class="px-2.5 py-1 font-medium ${state.readerMode === 'flip' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Flip</button>
                     <button type="button" data-mode="scroll" class="px-2.5 py-1 font-medium ${state.readerMode === 'scroll' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Scroll</button>
@@ -735,7 +758,7 @@
             </div>
 
             <div class="mt-2">
-              ${state.readerMode === 'flip' ? renderEntry(entry) : (() => { const [a, b] = loadedRun(state.pageIndex); return (a > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Earlier pages (before page ${a + 1})</button>` : '') + CHRONICLE_PAGES.slice(a, b + 1).map(renderEntry).join("") + (b < CHRONICLE_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="w-full mt-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Later pages (after page ${b + 1})</button>` : ''); })() /* hook (site, Nov 29b): the pages loaded around this one, more on request */}
+              ${state.readerMode === 'flip' ? (pageShown(entry) ? renderEntry(entry) : `<p class="py-4 text-xs text-theme-muted">Page ${entry.page} is hidden by your filter. Next and Prev go to the pages it shows.</p>`) : (() => { const [a, b] = loadedRun(state.pageIndex); return (a > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Earlier pages (before page ${a + 1})</button>` : '') + CHRONICLE_PAGES.slice(a, b + 1).filter(pageShown).map(renderEntry).join("") + (b < CHRONICLE_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="w-full mt-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Later pages (after page ${b + 1})</button>` : ''); })() /* hook (site, Nov 29b): the pages loaded around this one, more on request */}
             </div>
 
             ${state.readerMode === 'flip' ? `
@@ -1213,8 +1236,8 @@
         return;
       }
 
-      if (e.target.id === "btn-prev-page" && state.pageIndex > 0) { goToPage(state.pageIndex - 1); return; } // hook (site, Nov 29b): a page turn fetches only a page not loaded
-      if (e.target.id === "btn-next-page" && state.pageIndex < CHRONICLE_TOTAL - 1) { goToPage(state.pageIndex + 1); return; } // hook (site, Nov 29b)
+      if (e.target.id === "btn-prev-page" && state.pageIndex > 0) { stepShown(-1); return; } // hook (site, Nov 29b): a page turn fetches only a page not loaded; hook (site, Nov 30f): the next page the filter shows
+      if (e.target.id === "btn-next-page" && state.pageIndex < CHRONICLE_TOTAL - 1) { stepShown(1); return; } // hook (site, Nov 29b)
       if (e.target.id === "btn-load-earlier" || e.target.id === "btn-load-later") { // hook (site, Nov 29b): Scroll mode's next few pages before or after those shown
         const [a, b] = loadedRun(state.pageIndex);
         const at = e.target.id === "btn-load-earlier" ? Math.max(1, a - 9) : Math.min(CHRONICLE_TOTAL, b + 11);
@@ -1279,6 +1302,36 @@
           });
           pre.after(b);
         });
+        return;
+      }
+
+      const filterBtn = e.target.closest("[data-filter]"); // hook (site, Nov 30f): a choice in the filter
+      if (filterBtn || e.target.closest("#btn-filter")) {
+        if (filterBtn) {
+          const f = filterBtn.dataset.filter;
+          if (f === "rolls") state.showRolls = !state.showRolls;
+          else if (f === "narration" || f === "monster") chronFilter()[f] = chronFilter()[f] === false;
+          else { const h = chronFilter().hidden || (chronFilter().hidden = []); const at = h.indexOf(f); if (at >= 0) h.splice(at, 1); else h.push(f); }
+          store.set("chron_filter_" + LIVE.campaignId, chronFilter());
+          render();
+        }
+        const on = (shown) => shown ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted';
+        const row = (key, label, shown) => `<button type="button" data-filter="${key}" class="w-full text-left px-3 py-2.5 rounded-lg border ${on(shown)} flex items-center justify-between text-xs"><span class="font-medium">${label}</span><span>${shown ? 'Shown' : 'Hidden'}</span></button>`;
+        const players = PARTY.filter(p => /^c\d+$/.test(p.id));
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-base font-bold text-theme-gold-bright">CHRONICLE FILTER</h3>
+            <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+          </div>
+          <p class="text-xs text-theme-muted mb-3">Choose what you read. Your choice is kept in this browser for this campaign.</p>
+          <div class="space-y-1.5">
+            ${row("narration", "GM narration", chronFilter().narration !== false)}
+            ${row("monster", "Monster turns", chronFilter().monster !== false)}
+            ${players.map(p => row(p.id, p.name + "'s turns", !(chronFilter().hidden || []).includes(p.id))).join("")}
+            ${row("former", "Former party members' turns", !(chronFilter().hidden || []).includes("former"))}
+            ${row("rolls", "Dice rolls", state.showRolls)}
+          </div>
+        `);
         return;
       }
 
@@ -1417,7 +1470,7 @@
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       const next = state.pageIndex + (dx < 0 ? 1 : -1);
       if (next < 0 || next > CHRONICLE_TOTAL - 1) return;
-      goToPage(next); // hook (site, Nov 29b)
+      stepShown(dx < 0 ? 1 : -1); // hook (site, Nov 29b); hook (site, Nov 30f): a swipe skips the pages the filter hides
     }, { passive: true });
 
     document.addEventListener("input", (e) => {
