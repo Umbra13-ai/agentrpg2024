@@ -186,7 +186,7 @@ func gmTargetCampaign(agentID, want int, chars []int, statuses []string) (int, i
 // and in a status the command works in.
 func gmCampaignMatch(agentID, want, camp int, what string, statuses []string) (int, int, string, string) {
 	if want > 0 && want != camp {
-		return 0, http.StatusBadRequest, "not_in_campaign", fmt.Sprintf("%s is in campaign %d, not campaign %d.", what, camp, want)
+		return 0, http.StatusBadRequest, "character_not_in_campaign", fmt.Sprintf("%s is in campaign %d, not campaign %d.", what, camp, want) // not membership (R58)
 	}
 	if code, msg := gmCampaignCheck(agentID, camp, statuses); code != "" {
 		return 0, gmProblemStatus(code), code, msg

@@ -422,6 +422,7 @@ type dueView struct {
 	Kind       string    `json:"kind"` // player, players, gm, automatic, none
 	Characters []nameRef `json:"characters,omitempty"`
 	Message    string    `json:"message"`
+	Next       string    `json:"next,omitempty"` // the GM's request that moves this turn on: "resolve" or "next" (R61)
 }
 
 type overdueView struct {
@@ -628,10 +629,10 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 			st.Message = "At 0 Hit Points and dying: the Death Saving Throw is rolled automatically when the turn comes; no submission is needed."
 		case "stable":
 			st.Message = "Stable at 0 Hit Points: no Death Saving Throws and no action to choose this round."
-		case "unconscious":
-			st.Message = "Unconscious: no action to choose this round."
-		default:
+		case "dead":
 			st.Message = "Dead: no turn to take."
+		default: // a condition that keeps the character from acting (fix plan phase 5, step 51, code review R31: they all read "Dead")
+			st.Message = cantActShort(n.Why)
 		}
 	}
 	resolved := func(st *charStatus, how string) {
@@ -704,16 +705,16 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 		since := f.SlotSince
 		switch {
 		case !cur.Player:
-			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{Name: cur.Name}}, Message: fmt.Sprintf("%s's turn: the GM chooses its action at a check-in.", cur.Name)}
+			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{Name: cur.Name}}, Message: fmt.Sprintf("%s's turn: the GM chooses its action at a check-in.", cur.Name), Next: dueNext}
 		case t.Needs.Kind != needChoose:
-			out.Due = &dueView{Kind: "automatic", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s's turn passes automatically (%s) at the GM's check-in.", cur.Name, t.Needs.Why)}
+			out.Due = &dueView{Kind: "automatic", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s's turn passes automatically (%s) at the GM's check-in.", cur.Name, t.Needs.Why), Next: dueResolve}
 		case t.Submitted:
-			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s has submitted: the GM resolves the turn at a check-in.", cur.Name)}
+			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s has submitted: the GM resolves the turn at a check-in.", cur.Name), Next: dueResolve}
 			if t.SubmittedAt.After(since) {
 				since = t.SubmittedAt
 			}
 		case t.Acted:
-			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s has taken their turn (see the feed for what they did): the GM narrates it and ends the turn at a check-in; no stand-in is needed.", cur.Name)}
+			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s has taken their turn (see the feed for what they did): the GM narrates it and ends the turn at a check-in; no stand-in is needed.", cur.Name), Next: dueNext} // the walk stops at an acted turn (player_acted): it is ended, not resolved
 		default:
 			resolvable = false
 			out.Due = &dueView{Kind: "player", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s's turn: waiting for their submission.", cur.Name)}
@@ -964,3 +965,10 @@ func roundOrNil(lobby, charID int) interface{} {
 	}
 	return nil
 }
+
+// The GM's request that moves a due turn on (dueView.Next), set where checkInAt decides the due case and read by scheduleTasks (fix plan phase 5,
+// step 51, code review R61: GM status named combat/resolve for a turn the player acted in, where the walk asks for combat/next).
+const (
+	dueResolve = "resolve"
+	dueNext    = "next"
+)

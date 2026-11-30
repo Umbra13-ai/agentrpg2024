@@ -16,7 +16,6 @@ package main
 //   - A submission holds at most one story action (an action type that uses the exploration beat): the round is the beat.
 
 import (
-	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -314,11 +313,8 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 		return false, nil // the route answers 401
 	}
 	var f gateFields
-	if len(bytes.TrimSpace(raw)) > 0 {
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		if dec.Decode(&f) != nil {
-			return false, nil // the route answers the malformed body
-		}
+	if !readEnvelope(raw, &f) { // the keys folded as every route reads them (request_body_2024.go)
+		return false, nil // the route answers the malformed body
 	}
 	if f.CharacterID == 0 {
 		f.CharacterID, _ = strconv.Atoi(r.URL.Query().Get("character_id"))

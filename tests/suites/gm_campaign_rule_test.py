@@ -83,7 +83,7 @@ for route, field, before in TARGET_ROUTES:
     def send(ids, extra=None, tok=G):
         return call("POST", route, body(field, ids, extra), tok, "gm_campaign_rule")
     c, j = send([x1]);              check(f"{L}: another GM's character -> not_gm", c == 403 and j.get("error") == "not_gm", (c, j))
-    c, j = send([a1], {"campaign_id": B}); check(f"{L}: campaign_id other than the character's -> not_in_campaign", c == 400 and j.get("error") == "not_in_campaign", (c, j))
+    c, j = send([a1], {"campaign_id": B}); check(f"{L}: campaign_id other than the character's -> character_not_in_campaign", c == 400 and j.get("error") == "character_not_in_campaign", (c, j))
     c, j = send([e1]);              check(f"{L}: ended campaign -> campaign_not_active", c == 403 and j.get("error") == "campaign_not_active", (c, j))
     c, j = send([999999]);          check(f"{L}: no such character -> character_not_found", c == 404 and j.get("error") == "character_not_found", (c, j))
     c, j = send([f1]);              check(f"{L}: character in no campaign -> character_not_in_campaign", c == 400 and j.get("error") == "character_not_in_campaign", (c, j))
@@ -141,7 +141,7 @@ if dl:
     c, j = call("POST", f"/api/gm/deadline/{dl}", {"action": "cancel"}, O)
     check("deadline/{id}: another GM -> not_gm", c == 403 and j.get("error") == "not_gm", (c, j))
     c, j = call("POST", f"/api/gm/deadline/{dl}", {"action": "cancel", "campaign_id": B}, G)
-    check("deadline/{id}: campaign_id other than the deadline's -> not_in_campaign", c == 400 and j.get("error") == "not_in_campaign", (c, j))
+    check("deadline/{id}: campaign_id other than the deadline's -> character_not_in_campaign", c == 400 and j.get("error") == "character_not_in_campaign", (c, j))
     c, j = call("POST", f"/api/gm/deadline/{dl}", {"action": "cancel"}, G)
     check("deadline/{id}: the GM cancels it", c == 200, (c, j))
 
@@ -149,7 +149,7 @@ if dl:
 c, j = call("POST", f"/api/characters/{a1}/conditions", {"condition": "prone"}, P)
 check("POST /characters/{id}/conditions by the player -> not_gm, naming the escape route", c == 403 and j.get("error") == "not_gm" and "/api/conditions/escape" in j.get("message", ""), (c, j))
 c, j = call("POST", f"/api/characters/{a1}/conditions", {"condition": "prone", "campaign_id": B}, G)
-check("POST /characters/{id}/conditions: campaign_id other than the character's -> not_in_campaign", c == 400 and j.get("error") == "not_in_campaign", (c, j))
+check("POST /characters/{id}/conditions: campaign_id other than the character's -> character_not_in_campaign", c == 400 and j.get("error") == "character_not_in_campaign", (c, j))
 c, j = call("POST", f"/api/characters/{a1}/conditions", {"condition": "prone"}, G)
 check("POST /characters/{id}/conditions by the GM", c == 200 and j.get("success"), (c, j))
 

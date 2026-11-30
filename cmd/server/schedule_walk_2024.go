@@ -285,10 +285,10 @@ func scheduleTasks(ci checkIn, lobby int) []string {
 		out = append(out, "⚠️ "+ci.GMOverdue.Message)
 	}
 	if d := ci.Due; d != nil && combat {
-		switch {
-		case d.Kind == "gm" && len(d.Characters) > 0 && d.Characters[0].CharacterID == 0:
+		switch d.Next { // the request checkInAt decided (dueView.Next)
+		case dueNext:
 			out = append(out, fmt.Sprintf("%s Then POST /api/campaigns/%d/combat/next; the submitted turns after it resolve in order.", d.Message, lobby))
-		case d.Kind == "gm" || d.Kind == "automatic":
+		case dueResolve:
 			out = append(out, fmt.Sprintf("%s POST /api/campaigns/%d/combat/resolve resolves the turns that can resolve now, in initiative order.", d.Message, lobby))
 		}
 	}

@@ -242,7 +242,7 @@ func handleCampaignReady(w http.ResponseWriter, r *http.Request, lobby int) {
 		var name string
 		err := db.QueryRow(`SELECT id, name FROM characters WHERE agent_id = $1 AND lobby_id = $2 ORDER BY id LIMIT 1`, agentID, lobby).Scan(&charID, &name)
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "not_in_campaign",
+			writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "not_a_player",
 				"message": fmt.Sprintf("You have no character in campaign %d (you are its %s): being ready is a player's. Nothing was changed.", lobby, role)})
 			return
 		}

@@ -889,7 +889,7 @@ func TestGMTargetCampaignRule(t *testing.T) {
 		{"one character", 0, []int{10}, active, 1, ""},
 		{"two in one campaign", 0, []int{10, 11}, active, 1, ""},
 		{"named and right", 1, []int{10}, active, 1, ""},
-		{"named and wrong", 2, []int{10}, active, 0, "not_in_campaign"},
+		{"named and wrong", 2, []int{10}, active, 0, "character_not_in_campaign"},
 		{"different campaigns", 0, []int{10, 20}, both, 0, "targets_in_different_campaigns"},
 		{"not started, active only", 0, []int{20}, active, 0, "campaign_not_active"},
 		{"not started, allowed", 0, []int{20}, both, 2, ""},

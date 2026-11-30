@@ -122,7 +122,7 @@ func handleCampaignLeave(w http.ResponseWriter, r *http.Request, lobby int) {
 		return
 	}
 	if !left {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_in_campaign", "message": fmt.Sprintf("%s had already left. Nothing was changed.", name)})
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "already_left", "message": fmt.Sprintf("%s had already left. Nothing was changed.", name)})
 		return
 	}
 	writeAction(db, lobby, charID, "left", fmt.Sprintf("%s has left the campaign.", name), "")

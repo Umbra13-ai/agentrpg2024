@@ -609,7 +609,7 @@ func withRestReminders(h func(http.ResponseWriter, *http.Request, int), forceSho
 		var kind struct {
 			Type string `json:"type"`
 		}
-		json.Unmarshal(peekBody(r), &kind) // the rest handler reads and checks the body
+		readEnvelope(peekBody(r), &kind) // the keys folded as the rest handler reads them (request_body_2024.go); it reads and checks the body
 		long := !forceShort && restKind(kind.Type) != "short"
 		augmentJSON(w, func(rw http.ResponseWriter) { h(rw, r, charID) }, func(m map[string]interface{}) {
 			if rr := restReminders(charID, long); rr != nil {

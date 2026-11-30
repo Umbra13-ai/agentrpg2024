@@ -200,6 +200,11 @@ func cantActNote(cond string) string {
 		"place in the order (the GM's next check-in or combat/next moves past it). It stays that way until the condition ends or is removed.", cond)
 }
 
+// cantActShort: the same in a status line (checkInAt's automatic turn): "Paralyzed: no action to choose this round."
+func cantActShort(cond string) string {
+	return titleCase(cond) + ": no action to choose this round; the turn passes on its own."
+}
+
 // canMove checks if character's speed is not reduced to 0 by conditions
 // Grappled, restrained, and stunned set speed to 0
 func canMove(charID int) bool {

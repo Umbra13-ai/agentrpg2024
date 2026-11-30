@@ -285,7 +285,7 @@ func handleMarchingOrder(w http.ResponseWriter, r *http.Request, campaignID int)
 			var c int
 			db.QueryRow(`SELECT count(*) FROM characters WHERE id = $1 AND lobby_id = $2`, id, campaignID).Scan(&c)
 			if c == 0 {
-				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_in_campaign", "message": fmt.Sprintf("Character %d isn't in this campaign.", id)})
+				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_not_in_campaign", "message": fmt.Sprintf("Character %d isn't in this campaign.", id)})
 				return
 			}
 		}

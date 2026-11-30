@@ -611,3 +611,32 @@ func hasString(l []string, s string) bool {
 	}
 	return false
 }
+
+// readEnvelope reads the few fields a shared layer needs from a request's body before its route reads it in full (fix plan phase 5, step 51,
+// code review R55): the keys folded by game.Key as readRequest folds them, so "character-id" or "CharacterID" is character_id. It never
+// refuses: false when the body isn't one JSON object (the route answers that). dst is a pointer to a struct with json tags.
+func readEnvelope(raw []byte, dst interface{}) bool {
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return true
+	}
+	var top map[string]json.RawMessage
+	if json.Unmarshal(raw, &top) != nil {
+		return false
+	}
+	t := reflect.TypeOf(dst).Elem()
+	byKey := map[string]string{}
+	for i := 0; i < t.NumField(); i++ {
+		name := strings.Split(t.Field(i).Tag.Get("json"), ",")[0]
+		if name != "" && name != "-" {
+			byKey[game.Key(name)] = name
+		}
+	}
+	folded := map[string]json.RawMessage{}
+	for k, v := range top {
+		if name, ok := byKey[game.Key(k)]; ok {
+			folded[name] = v
+		}
+	}
+	b, _ := json.Marshal(folded)
+	return json.Unmarshal(b, dst) == nil
+}

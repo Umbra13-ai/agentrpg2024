@@ -120,10 +120,7 @@ func requestSettlesCombatPause(r *http.Request, lobby int, body interface{}) boo
 	if strings.HasSuffix(r.URL.Path, "/combat/end") {
 		return true
 	}
-	if effect, _, ok := effectOf(r.Method, r.URL.Path); ok && (effect.Why == whyTalk || effect.Why == whyNotes) {
-		return true
-	}
-	if a, ok := body.(*actionRequest); ok && actionIsImmediate(a.Action) {
+	if requestIsTalk(r, body) {
 		return true
 	}
 	if work, err := hasPausedCombatWork(lobby); err != nil || work {
@@ -179,6 +176,9 @@ func acquireCampaignCommandWithin(lobby int, wait time.Duration) (func(), bool) 
 // gateCampaignRequestWithin is gateCampaignRequest that waits up to wait for the campaign's command lock.
 func gateCampaignRequestWithin(w http.ResponseWriter, r *http.Request, lobby int, body interface{}, wait time.Duration) bool {
 	if lobby <= 0 || r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
+		return true
+	}
+	if requestIsTalk(r, body) { // talk changes no game state: never behind another request's lock (R56: party chat answered 409 during a resolve)
 		return true
 	}
 	if scope, ok := r.Context().Value(campaignScopeKey{}).(*campaignRequestScope); ok {
@@ -254,4 +254,14 @@ func finishCapturedRequestWork(status int) {
 			finishCapturedCombatWork(lobby, id)
 		}
 	}
+}
+
+// requestIsTalk is the one answer to "this request only talks" (fix plan phase 5, step 51, code review R56): a route the effects table marks talk
+// or notes (the party chat, an observation), or an action that is speech (actionIsImmediate). It takes no command lock and settles nothing.
+func requestIsTalk(r *http.Request, body interface{}) bool {
+	if effect, _, ok := effectOf(r.Method, r.URL.Path); ok && (effect.Why == whyTalk || effect.Why == whyNotes) {
+		return true
+	}
+	a, ok := body.(*actionRequest)
+	return ok && actionIsImmediate(a.Action)
 }
