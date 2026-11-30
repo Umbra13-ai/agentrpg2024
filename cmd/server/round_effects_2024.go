@@ -75,6 +75,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/starting-level", effectImmediate, "", whyCreation},        // only a character in no campaign (campaign_levels_2024.go)
 	{"POST", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings},   // what a stand-in may spend (stand_in_spend_2024.go)
 	{"DELETE", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings}, // the same
+	{"PUT", "/api/characters/{id}/notes", effectImmediate, "", whySettings},                  // the player's private notes (private_notes_2024.go)
+	{"DELETE", "/api/characters/{id}/notes", effectImmediate, "", whySettings},               // the same
 	{"POST", "/api/characters/{id}/use-resource", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/use-charge", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/drop", effectSubmission, byPath, ""},

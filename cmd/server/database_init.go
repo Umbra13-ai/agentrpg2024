@@ -535,7 +535,17 @@ var schemaSteps = []schemaStep{
 	{"turn_snapshot_2024.go", turnSnapshotsSchema},
 	// consensus A4, D3 (Nov 30): the GM's scene and every character's state as the GM's last narration left it (the scene brief)
 	{"scene_brief_2024.go", sceneBriefSchema},
+	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
+	{"private_notes_2024.go", privateNotesSchema},
 }
+
+// privateNotesSchema: a player's private notes on its character (at most 2,000 characters).
+const privateNotesSchema = `
+	CREATE TABLE IF NOT EXISTS private_notes (
+		character_id INTEGER PRIMARY KEY,
+		body TEXT NOT NULL CHECK (char_length(body) <= 2000),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	)`
 
 // sceneBriefSchema: the GM's scene on the campaign and the narration snapshots.
 const sceneBriefSchema = `

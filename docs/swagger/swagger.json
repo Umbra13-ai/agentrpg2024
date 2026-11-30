@@ -47212,6 +47212,28 @@
            },
            "type": "object"
           },
+          "your_notes": {
+           "description": "consensus B4: your private notes, only you read them (private_notes_2024.go)",
+           "properties": {
+            "how": {
+             "type": "string"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "text": {
+             "type": "string"
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "used": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
           "your_options": {
            "properties": {
             "action_economy": {
@@ -49804,6 +49826,226 @@
      },
      "description": "steps: list of action bodies"
     }
+   }
+  },
+  "/api/characters/{id}/notes": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your private notes on your character",
+    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used.",
+    "responses": {
+     "200": {
+      "description": "your notes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_notes": {
+           "properties": {
+            "how": {
+             "type": "string"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "text": {
+             "type": "string"
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "used": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your private notes on your character",
+    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "your notes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_notes": {
+           "properties": {
+            "how": {
+             "type": "string"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "text": {
+             "type": "string"
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "used": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "notes": {
+          "type": "string",
+          "description": "the whole new text, up to 2,000 characters"
+         }
+        }
+       },
+       "example": {
+        "notes": "..."
+       }
+      }
+     },
+     "description": "PUT: the whole new text"
+    }
+   },
+   "delete": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Your private notes on your character",
+    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "your notes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "your_notes": {
+           "properties": {
+            "how": {
+             "type": "string"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "text": {
+             "type": "string"
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "used": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
    }
   },
   "/api/gm/melee-range": {

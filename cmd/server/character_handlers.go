@@ -913,6 +913,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		case "hit-dice":
 			handleHitDice(w, r, charID) // Hit Point Dice right after a Short Rest (rests_2024.go)
 			return
+		case "notes":
+			handlePrivateNotes(w, r, charID) // the player's private notes (consensus B4, private_notes_2024.go)
+			return
 		case "stand-in-exceptions":
 			handleStandInExceptions(w, r, charID) // what a stand-in may spend (consensus D5, stand_in_spend_2024.go)
 			return

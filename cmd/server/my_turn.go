@@ -887,6 +887,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"table_pause":                    tablePauseView(lobbyID),                     // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
 		"changed_since_your_last_action": changedSinceLastAction(charID),              // consensus A6: evidence only (turn_snapshot_2024.go)
 		"your_stand_in_exceptions":       liveStandInExceptions(charID),               // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
+		"your_notes":                     privateNotesView(charID),                    // consensus B4: your private notes, only you read them (private_notes_2024.go)
 		"distances":                      distanceSourceIn(inCombat, lobbyID, charID), // consensus D1: where distance_ft comes from (map_rules.go)
 		"round":                          roundNote,                                   // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"is_my_turn":                     isMyTurn,
