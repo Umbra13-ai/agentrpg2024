@@ -767,6 +767,9 @@ func handleCharacters(w http.ResponseWriter, r *http.Request) {
 			return nil
 		})
 		if err != nil {
+			if characterNameTaken(w, err) {
+				return
+			}
 			if !answerHelperDBFailure(w, err) {
 				writeDBWriteError(w, err, "the new character")
 			}

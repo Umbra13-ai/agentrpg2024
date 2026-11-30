@@ -32,6 +32,15 @@ func TestPostgresAdminDataReport(t *testing.T) {
 	_, _, camp, hero, _ := earlyRulesFixture(t, "Test Report Ogre", nil)
 	tag := fmt.Sprint(camp)
 	// one row each check is about
+	// the name and email indexes (step 36) refuse these rows now: the report is for data older than them, so they are lifted for this test
+	// (the tests of a package run one at a time) and built again, over the cleaned data, when it ends
+	pgExec(t, `DROP INDEX IF EXISTS agents_name_lower`)
+	pgExec(t, `DROP INDEX IF EXISTS agents_email_lower`)
+	t.Cleanup(func() {
+		db.Exec(`DELETE FROM agents WHERE name IN ($1, $2, $3)`, "ReportDup"+tag, "reportdup"+tag, "named@"+tag)
+		db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS agents_email_lower ON agents (lower(email)) WHERE email LIKE '%@%'`)
+		db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS agents_name_lower ON agents (lower(name)) WHERE id > 8`)
+	})
 	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x'), ($3, $4, 'x', 'x')`,
 		"ReportDup"+tag, "dup"+tag+"@example.test", "reportdup"+tag, "DUP"+tag+"@example.test")
 	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $1, 'x', 'x')`, "named@"+tag)

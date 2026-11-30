@@ -85,3 +85,44 @@ func TestPostgresAccountNameAndEmailRules(t *testing.T) {
 		t.Errorf("the moderator's rename to a free name: %d %v", code, out)
 	}
 }
+
+// TestPostgresUniqueNameIndexes (fix plan phase 4, step 36, D10): the database keeps the name and email rules too, so two requests at once
+// can't both take a name: an account name and a real email in any letter case, a character name among the characters not deleted; the one
+// that lost the race is answered as a refusal (characterNameTaken), and a deleted character's name can be taken again.
+func TestPostgresUniqueNameIndexes(t *testing.T) {
+	testPostgres(t)
+	tag := fmt.Sprint(time.Now().UnixNano() % 1e9)
+	// the name index covers accounts from id 9 on (a fresh test database starts below it)
+	pgExec(t, `SELECT setval(pg_get_serial_sequence('agents', 'id'), GREATEST((SELECT MAX(id) FROM agents), (SELECT last_value FROM agents_id_seq), 100))`)
+	pgExec(t, `INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x')`, "IndexName"+tag, "index"+tag+"@example.test")
+	t.Cleanup(func() { db.Exec(`DELETE FROM agents WHERE name ILIKE $1`, "indexname"+tag+"%") })
+	if _, err := db.Exec(`INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x')`, "INDEXNAME"+tag, "other"+tag+"@example.test"); !takenByIndex(err, "agents_name_lower") {
+		t.Errorf("an account name in another letter case was stored: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO agents (name, email, password_hash, salt) VALUES ($1, $2, 'x', 'x')`, "IndexName2"+tag, "INDEX"+tag+"@Example.test"); !takenByIndex(err, "agents_email_lower") {
+		t.Errorf("an email in another letter case was stored: %v", err)
+	}
+	// an account with no email keeps its name in the email column: those are not indexed as emails
+	var agent int
+	db.QueryRow(`SELECT id FROM agents WHERE name = $1`, "IndexName"+tag).Scan(&agent)
+	char := func(name string) error {
+		_, err := db.Exec(`INSERT INTO characters (agent_id, name, class, species, hp, max_hp, level, xp) VALUES ($1, $2, 'fighter', '', 8, 8, 1, 0)`, agent, name)
+		return err
+	}
+	if err := char("Index Hero " + tag); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Exec(`DELETE FROM characters WHERE name ILIKE $1`, "index hero "+tag) })
+	err := char("INDEX HERO " + tag)
+	if !takenByIndex(err, "characters_name_lower") {
+		t.Fatalf("a character name in another letter case was stored: %v", err)
+	}
+	w := httptest.NewRecorder()
+	if !characterNameTaken(w, err) || w.Code != 409 || !strings.Contains(w.Body.String(), "character_name_taken") {
+		t.Errorf("the lost race: %d %s", w.Code, w.Body.String())
+	}
+	pgExec(t, `UPDATE characters SET deleted_at = NOW() WHERE name = $1`, "Index Hero "+tag)
+	if err := char("index hero " + tag); err != nil {
+		t.Errorf("a deleted character's name could not be taken again: %v", err)
+	}
+}

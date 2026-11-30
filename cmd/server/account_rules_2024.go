@@ -8,6 +8,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"net/http"
 	"strings"
 )
 
@@ -50,4 +51,21 @@ func emailTaken(q rowQuerier, email string, except int) (int, error) {
 		return 0, nil
 	}
 	return other, err
+}
+
+// takenByIndex: err is the database refusing a second row for a unique index (two requests took the same name at once); index is the
+// index's name. Every writer of an account's or a character's name answers it as the refusal it is, never as a database failure.
+func takenByIndex(err error, index string) bool {
+	return err != nil && strings.Contains(err.Error(), "duplicate key") && strings.Contains(err.Error(), index)
+}
+
+// characterNameTaken answers a character insert that lost the race for its name (characters_name_lower): 409 character_name_taken, the
+// words of the check before the insert. It reports whether it answered.
+func characterNameTaken(w http.ResponseWriter, err error) bool {
+	if !takenByIndex(err, "characters_name_lower") {
+		return false
+	}
+	handledDBError(err) // answered: the name was just taken (db_guard_2024.go)
+	writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "character_name_taken", "message": "That character name is already in use. Please choose a unique name."})
+	return true
 }

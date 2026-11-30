@@ -1272,6 +1272,9 @@ func handleGMRecreateCharacter(w http.ResponseWriter, r *http.Request) {
 		RETURNING id
 	`, req.AgentID, req.Name, req.Class).Scan(&charID)
 	if err != nil {
+		if characterNameTaken(w, err) {
+			return
+		}
 		writeDBWriteError(w, err, "the character")
 		return
 	}

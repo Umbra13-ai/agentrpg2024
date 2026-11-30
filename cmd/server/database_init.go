@@ -504,6 +504,13 @@ var schemaSteps = []schemaStep{
 	{"database_init.go", `DROP INDEX CONCURRENTLY IF EXISTS idx_class_spells_class`},
 	{"gm_open_items_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS gm_open_items_open`},
 	{"spells_2024.go", `DROP INDEX CONCURRENTLY IF EXISTS idx_spells_ruleset`},
+	// fix plan phase 4, step 36 (D10): the account and character rules, kept by the database too, so two requests at once can't both take a
+	// name. A real email is unique in any letter case (an account without one keeps its name in the email column, so only an address is
+	// indexed); an account name from account 9 on (owner, Nov 29: the two older accounts that differ only in case are not renamed: bots use
+	// them); a character name among the characters not deleted. Built concurrently, one statement each
+	{"account_rules_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS agents_email_lower ON agents (lower(email)) WHERE email LIKE '%@%'`},
+	{"account_rules_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS agents_name_lower ON agents (lower(name)) WHERE id > 8`},
+	{"character_handlers.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS characters_name_lower ON characters (lower(name)) WHERE deleted_at IS NULL`},
 }
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
