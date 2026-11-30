@@ -119,39 +119,6 @@ func getIndomitableMaxUses(class string, level int) int {
 	return 0
 }
 
-// getRogueLevel returns the Rogue class level for a character (handles multiclass)
-func getRogueLevel(charID int, primaryClass string, totalLevel int) int {
-	// Try to get class_levels for multiclass
-	var classLevelsJSON []byte
-	db.QueryRow("SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1", charID).Scan(&classLevelsJSON)
-
-	classLevels := make(map[string]int)
-	json.Unmarshal(classLevelsJSON, &classLevels)
-
-	if len(classLevels) > 1 {
-		// Multiclass: check for Rogue levels
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "rogue" {
-				return lvl
-			}
-		}
-		return 0
-	}
-
-	// Single class
-	if strings.ToLower(primaryClass) == "rogue" {
-		return totalLevel
-	}
-	return 0
-}
-
-// getEffectiveAbilityScore returns the score to use. Primal Champion's +4 (maximum 25) is written into the stored Strength and
-// Constitution once, when the Barbarian reaches level 20 (classCapstones, capstone_scores_applied), so the stored score already
-// includes it; adding 4 here again showed Strength 26 on the sheet.
-func getEffectiveAbilityScore(baseScore int, ability string, class string, level int, classLevels map[string]int) int {
-	return baseScore
-}
-
 // asiScoreMax is the most an Ability Score Improvement can raise a score to: 20 (SRD 5.2.1). Scores above 20 come only from
 // features and items that say so (Primal Champion and Body and Mind, maximum 25; Epic Boons, maximum 30).
 const asiScoreMax = 20
@@ -177,18 +144,8 @@ func titleCase(s string) string {
 
 // hasIndomitableMight checks if character has Indomitable Might (Barbarian 18+)
 // "If your total for a Strength check is less than your Strength score, you can use that score in place of the total."
-func hasIndomitableMight(class string, level int, classLevels map[string]int) bool {
-	// Check multiclass first
-	if len(classLevels) > 0 {
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "barbarian" && lvl >= 18 {
-				return true
-			}
-		}
-		return false
-	}
-	// Single class check
-	return strings.ToLower(class) == "barbarian" && level >= 18
+func hasIndomitableMight(class string, level int) bool {
+	return classLevelIn(class, level, "barbarian") >= 18
 }
 
 // getDefensiveTacticsChoice returns the Hunter Ranger's defensive_tactics choice from subclass_choices
@@ -518,79 +475,10 @@ func getAvailableMysticArcanumLevels(warlockLevel int) []int {
 	return levels
 }
 
-// getWizardLevel returns the Wizard class level for a character (handles multiclass)
-func getWizardLevel(charID int) int {
-	var classLevelsJSON []byte
-	var class string
-	var level int
-	db.QueryRow(`SELECT class, level, COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, charID).Scan(&class, &level, &classLevelsJSON)
-
-	// Check multiclass first
-	var classLevels map[string]int
-	if err := json.Unmarshal(classLevelsJSON, &classLevels); err == nil && len(classLevels) > 0 {
-		if wizLevel, ok := classLevels["wizard"]; ok {
-			return wizLevel
-		}
-		return 0
-	}
-
-	// Single class
-	if strings.ToLower(class) == "wizard" {
-		return level
-	}
-	return 0
-}
-
-// getWarlockLevel returns the Warlock class level for a character (handles multiclass)
-func getWarlockLevel(charID int) int {
-	var classLevelsJSON []byte
-	var class string
-	var level int
-	db.QueryRow(`SELECT class, level, COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, charID).Scan(&class, &level, &classLevelsJSON)
-
-	// Check multiclass first
-	var classLevels map[string]int
-	if err := json.Unmarshal(classLevelsJSON, &classLevels); err == nil && len(classLevels) > 0 {
-		if warlockLevel, ok := classLevels["warlock"]; ok {
-			return warlockLevel
-		}
-		return 0
-	}
-
-	// Single class
-	if strings.ToLower(class) == "warlock" {
-		return level
-	}
-	return 0
-}
-
-// getDruidLevel returns the Druid class level for a character (handles multiclass)
-func getDruidLevel(charID int) int {
-	var classLevelsJSON []byte
-	var class string
-	var level int
-	db.QueryRow(`SELECT class, level, COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, charID).Scan(&class, &level, &classLevelsJSON)
-
-	// Check multiclass first
-	var classLevels map[string]int
-	if err := json.Unmarshal(classLevelsJSON, &classLevels); err == nil && len(classLevels) > 0 {
-		if druidLevel, ok := classLevels["druid"]; ok {
-			return druidLevel
-		}
-		return 0
-	}
-
-	// Single class
-	if strings.ToLower(class) == "druid" {
-		return level
-	}
-	return 0
-}
-
 // hasBeastSpells returns true if the character has the Beast Spells feature (Druid level 18+)
 // Beast Spells allows casting druid spells while in Wild Shape form
 func hasBeastSpells(charID int) bool {
-	return getDruidLevel(charID) >= 18
+	return ownClassLevel(charID, "druid") >= 18
 }
 
 // isInWildShape returns true if the character is currently in Wild Shape form

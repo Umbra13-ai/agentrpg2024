@@ -52,11 +52,11 @@ func spellAvailableNatively(charID int, spellKey, description string) (bool, str
 	}
 	var class, subclass string
 	var level int
-	var known, prepared, secrets, arcanum, mastery, signature, choices, levels []byte
+	var known, prepared, secrets, arcanum, mastery, signature, choices []byte
 	if db.QueryRow(`SELECT COALESCE(class,''), COALESCE(subclass,''), COALESCE(level,1), COALESCE(known_spells,'[]'), COALESCE(prepared_spells,'[]'),
 		COALESCE(magical_secrets,'[]'), COALESCE(mystic_arcanum,'{}'), COALESCE(spell_mastery,'[]'), COALESCE(signature_spells,'[]'),
-		COALESCE(subclass_choices,'{}'), COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).
-		Scan(&class, &subclass, &level, &known, &prepared, &secrets, &arcanum, &mastery, &signature, &choices, &levels) != nil {
+		COALESCE(subclass_choices,'{}') FROM characters WHERE id = $1`, charID).
+		Scan(&class, &subclass, &level, &known, &prepared, &secrets, &arcanum, &mastery, &signature, &choices) != nil {
 		return true, ""
 	}
 	c := strings.ToLower(class)
@@ -66,11 +66,6 @@ func spellAvailableNatively(charID int, spellKey, description string) (bool, str
 
 	if _, isOrigin := originSpellsOf(charID)[spellKey]; isOrigin {
 		return true, ""
-	}
-	classLevels := map[string]int{}
-	json.Unmarshal(levels, &classLevels)
-	if len(classLevels) > 1 && (has(knownL) || has(preparedL)) {
-		return true, "" // multiclass: any list it has
 	}
 	if sp.Level == 0 {
 		if has(knownL) || has(preparedL) {

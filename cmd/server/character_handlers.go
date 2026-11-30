@@ -414,14 +414,14 @@ func handleCharacters(w http.ResponseWriter, r *http.Request) {
 			}
 			if len(chosen) > 0 {
 				msg := "no_tool_choices_for_this_class"
-				if choices := game.ToolChoicesFor(req.Class, nil); len(choices) > 0 {
+				if choices := game.ToolChoicesFor(req.Class); len(choices) > 0 {
 					_, msg = game.ValidateToolChoices(chosen, choices)
 				}
 				if msg != "" {
 					writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 						"error":           "invalid_tool_proficiencies",
 						"message":         "tool_proficiencies is only for the tools your class lets you choose (a Bard's three Musical Instruments, a Monk's Artisan's Tools or Musical Instrument); your class's own tools and those of your background (background_tool), species and feats are added for you. Refused: " + msg,
-						"pending_choices": game.ToolChoicesFor(req.Class, nil),
+						"pending_choices": game.ToolChoicesFor(req.Class),
 					})
 					return
 				}
@@ -435,7 +435,7 @@ func handleCharacters(w http.ResponseWriter, r *http.Request) {
 				if game.SameTool(t, bgx.Tool) {
 					writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "duplicate_tool", "nothing_created": true,
 						"message":         fmt.Sprintf("tool_proficiencies: %s also comes from your background (%s): choose another so you don't lose a proficiency. Nothing was created.", game.ToolDisplayName(bgx.Tool), bgx.Name),
-						"pending_choices": game.ToolChoicesFor(req.Class, nil)})
+						"pending_choices": game.ToolChoicesFor(req.Class)})
 					return
 				}
 			}
@@ -443,7 +443,7 @@ func handleCharacters(w http.ResponseWriter, r *http.Request) {
 
 		// Some classes make the player choose tool proficiencies (Bard: three Musical
 		// Instruments; Monk: one Artisan's Tools or Musical Instrument).
-		if pendingTools := game.PendingToolChoices(game.ToolChoicesFor(req.Class, nil), toolProfsStr); len(pendingTools) > 0 {
+		if pendingTools := game.PendingToolChoices(game.ToolChoicesFor(req.Class), toolProfsStr); len(pendingTools) > 0 {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 				"error":           "tool_choice_required",
 				"message":         fmt.Sprintf("%s characters choose tool proficiencies at creation.", req.Class),
@@ -991,7 +991,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	var tempHP, deathSuccesses, deathFailures, coverBonus, xp, pendingASI int
 	var hitDiceSpent, exhaustionLevel int
 	var isStable, isDead, hasInspiration bool
-	var conditionsJSON, slotsUsedJSON, pactSlotsUsedJSON, classLevelsJSON, knownSpellsJSON, preparedSpellsJSON, featsJSON []byte
+	var conditionsJSON, slotsUsedJSON, knownSpellsJSON, preparedSpellsJSON, featsJSON []byte
 	var concentratingOn string
 	var gold, copper, silver, electrum, platinum int
 	var inventoryJSON []byte
@@ -1013,7 +1013,6 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			COALESCE(temp_hp, 0), COALESCE(death_save_successes, 0), COALESCE(death_save_failures, 0),
 			COALESCE(is_stable, false), COALESCE(is_dead, false),
 			COALESCE(conditions, '[]'), COALESCE(spell_slots_used, '{}'),
-			COALESCE(pact_slots_used, '{}'), COALESCE(class_levels, '{}'),
 			COALESCE(concentrating_on, ''), COALESCE(cover_bonus, 0), COALESCE(xp, 0),
 			COALESCE(gold, 0), COALESCE(copper, 0), COALESCE(silver, 0), 
 			COALESCE(electrum, 0), COALESCE(platinum, 0),
@@ -1032,7 +1031,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	`, charID).Scan(&name, &class, &species, &background, &subclassRaw, &level, &hp, &maxHP, &ac,
 		&str, &dex, &con, &intl, &wis, &cha,
 		&tempHP, &deathSuccesses, &deathFailures, &isStable, &isDead,
-		&conditionsJSON, &slotsUsedJSON, &pactSlotsUsedJSON, &classLevelsJSON, &concentratingOn, &coverBonus, &xp,
+		&conditionsJSON, &slotsUsedJSON, &concentratingOn, &coverBonus, &xp,
 		&gold, &copper, &silver, &electrum, &platinum,
 		&inventoryJSON, &pendingASI, &hitDiceSpent, &exhaustionLevel, &skillProfsRaw, &hasInspiration, &toolProfsRaw,
 		&weaponProfsRaw, &armorProfsRaw, &expertiseRaw, &languageProfsRaw, &equippedArmor, &equippedShield,
@@ -1061,24 +1060,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	knowsItems := readerKnowsItems(r, charID)
 	inventory = inventoryAsRead(knowsItems, inventory) // an unidentified item as its player sees it, but for the GM (item_identity_2024.go)
 
-	// Parse pact slots used and class levels for multiclass Warlock support
-	var pactSlotsUsed map[string]int
-	json.Unmarshal(pactSlotsUsedJSON, &pactSlotsUsed)
-
-	var classLevels map[string]int
-	json.Unmarshal(classLevelsJSON, &classLevels)
-
-	// Check for Warlock levels (for pact magic tracking)
-	warlockLevel := 0
-	isMulticlass := len(classLevels) > 1
-	for c, lvl := range classLevels {
-		if strings.ToLower(c) == "warlock" {
-			warlockLevel = lvl
-			break
-		}
-	}
-	// For single-class Warlock, get level from main class
-	if !isMulticlass && strings.ToLower(class) == "warlock" {
+	warlockLevel := 0 // a Warlock's Pact Magic is its slot table (spell_slots_used)
+	if strings.EqualFold(class, "warlock") {
 		warlockLevel = level
 	}
 
@@ -1149,8 +1132,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Calculate effective STR/CON with Primal Champion bonus
-	effectiveStr := getEffectiveAbilityScore(str, "str", class, level, classLevels)
-	effectiveCon := getEffectiveAbilityScore(con, "con", class, level, classLevels)
+	effectiveStr := str
+	effectiveCon := con
 
 	var sheetAlignment string
 	db.QueryRow(`SELECT COALESCE(alignment, '') FROM characters WHERE id = $1`, charID).Scan(&sheetAlignment)
@@ -1382,7 +1365,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	response["equipment"] = equipment
 	response["worn_items"] = wornItemsView(charID, knowsItems) // by place: armor, shield, feet, hands, wrists, head, shoulders, fingers, neck ... (F213)
 	response["in_melee_range"] = isInMeleeRange(charID)
-	if owed := game.PendingToolChoices(game.ToolChoicesFor(class, classLevels), toolProfsRaw); len(owed) > 0 {
+	if owed := game.PendingToolChoices(game.ToolChoicesFor(class), toolProfsRaw); len(owed) > 0 {
 		response["pending_choices"] = map[string]interface{}{
 			"tool_proficiencies": owed,
 			"how":                "POST /api/characters/" + strconv.Itoa(charID) + "/tool-proficiencies with {\"tools\": [...]}",
@@ -1461,29 +1444,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		response["spellcasting_ability"] = spellAbility
 	}
 
-	// Pact Magic slots for multiclass Warlocks
-	// Pact slots are tracked separately and recover on short rest
-	if isMulticlass && warlockLevel > 0 {
-		pactSlots := game.SpellSlots("warlock", warlockLevel)
-		pactRemainingSlots := map[string]int{}
-		for lvl, total := range pactSlots {
-			key := fmt.Sprintf("%d", lvl)
-			used := pactSlotsUsed[key]
-			pactRemainingSlots[key] = total - used
-		}
-		response["pact_magic"] = map[string]interface{}{
-			"warlock_level": warlockLevel,
-			"total":         pactSlots,
-			"remaining":     pactRemainingSlots,
-			"note":          "Pact Magic slots are separate from regular spell slots. They recover on short rest, not long rest.",
-		}
-	}
-
 	// Eldritch Invocations for Warlocks
 	effectiveWarlockLevel := warlockLevel
-	if !isMulticlass && strings.ToLower(class) == "warlock" {
-		effectiveWarlockLevel = level
-	}
 	if effectiveWarlockLevel >= 1 { // 2024 rules: one Eldritch Invocation at level 1 (Nov 14 tester: Armor of Shadows didn't show)
 		invocations := getCharacterInvocations(charID)
 		maxInvocations := game.GetMaxInvocations(effectiveWarlockLevel)
@@ -1833,9 +1795,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Barbarian Indomitable Might (level 18+)
-	if hasIndomitableMight(class, level, classLevels) {
+	if hasIndomitableMight(class, level) {
 		// Get effective STR score (includes Primal Champion bonus at level 20)
-		effectiveStr := getEffectiveAbilityScore(str, "str", class, level, classLevels)
+		effectiveStr := str
 		response["indomitable_might"] = map[string]interface{}{
 			"description":    "If your total for a Strength check is less than your Strength score, you can use that score in place of the total.",
 			"str_score":      effectiveStr,
@@ -1944,13 +1906,13 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Warlock Eldritch Master (level 20)
-	warlockLevel = getWarlockLevel(charID)
+	warlockLevel = ownClassLevel(charID, "warlock")
 	if warlockLevel >= 20 {
 		response["eldritch_master"] = eldritchMasterView(charID)
 	}
 
 	// Wizard Signature Spells (level 20)
-	wizardLevel := getWizardLevel(charID)
+	wizardLevel := ownClassLevel(charID, "wizard")
 	if wizardLevel >= 20 {
 		signatureSpells := jsonListOf(charID, "signature_spells")
 		var signatureSpellsUsed []string // the free casts spent: the one ledger (signatureUsed, wizard_fixes_2024.go: R41)
@@ -2046,7 +2008,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Rogue Stroke of Luck info (level 20)
-	rogueLevel := getRogueLevel(charID, class, level)
+	rogueLevel := classLevelIn(class, level, "rogue")
 	if rogueLevel >= 20 {
 		var strokeUsed bool
 		db.QueryRow("SELECT COALESCE(stroke_of_luck_used, false) FROM characters WHERE id = $1", charID).Scan(&strokeUsed)

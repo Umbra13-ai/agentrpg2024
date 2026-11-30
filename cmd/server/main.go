@@ -450,7 +450,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/characters/metamagic", guardCharacterRead(handleCharacterMetamagic))
 	http.HandleFunc("/api/characters/invocations", guardCharacterRead(handleCharacterInvocations))
 	http.HandleFunc("/api/characters/flexible-casting", guardCharacterRead(handleFlexibleCasting))
-	http.HandleFunc("/api/characters/multiclass", handleMulticlassNotSupported) // multiclassing is not supported (multiclass_2024.go)
+	http.HandleFunc("/api/characters/multiclass", handleMulticlassNotSupported) // multiclassing is not supported (class_levels_2024.go)
 	http.HandleFunc("/api/characters/fighting-style", guardCharacterRead(handleCharacterFightingStyle))
 	http.HandleFunc("/api/characters/breath-weapon", guardCharacterRead(handleBreathWeapon2024))
 	http.HandleFunc("/api/characters/wholeness-of-body", guardCharacterRead(handleWholenessOfBody2024))

@@ -152,11 +152,10 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 	var charName, class string
 	var currentHP, maxHP, level int
 	var reactionUsed bool
-	var classLevelsJSON []byte
 	err = db.QueryRow(`
-		SELECT name, hp, max_hp, class, level, COALESCE(reaction_used, false), COALESCE(class_levels, '{}')
+		SELECT name, hp, max_hp, class, level, COALESCE(reaction_used, false)
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&charName, &currentHP, &maxHP, &class, &level, &reactionUsed, &classLevelsJSON)
+	`, req.CharacterID).Scan(&charName, &currentHP, &maxHP, &class, &level, &reactionUsed)
 	reactionUsed = reactionUsed || charCantTakeReactions(req.CharacterID)
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -178,15 +177,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 	slowFallMsg := ""
 
 	if req.UseSlowFall {
-		// Calculate monk level (supports multiclassing)
-		monkLevel := 0
-		var classLevels map[string]int
-		json.Unmarshal(classLevelsJSON, &classLevels)
-		if len(classLevels) > 0 {
-			monkLevel = classLevels["monk"]
-		} else if strings.ToLower(class) == "monk" {
-			monkLevel = level
-		}
+		monkLevel := classLevelIn(class, level, "monk")
 
 		if monkLevel < 4 {
 			if monkLevel == 0 {

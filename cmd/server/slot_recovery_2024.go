@@ -15,7 +15,7 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-// subclassResources: a class resource only one subclass has, read by the maxima (multiclass_2024.go).
+// subclassResources: a class resource only one subclass has, read by the maxima (class_levels_2024.go).
 var subclassResources = map[string]string{"natural_recovery": "land"}
 
 // slotRecoveryOf: the character's slot recovery ("arcane_recovery", "natural_recovery", "" for none) and its combined-level budget.

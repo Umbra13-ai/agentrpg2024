@@ -99,7 +99,6 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	var mountIsControlled sql.NullBool
 	var attacksRemaining sql.NullInt32
 	var wildShapeForm sql.NullString
-	var classLevelsJSONMyTurn []byte // For Primal Champion
 
 	charID, _, err = actingCharacter(db, r, agentID, 0, 0) // acting_character_2024.go
 	if answerNoActiveGame(w, err, http.StatusOK, map[string]interface{}{"is_my_turn": false}) {
@@ -121,8 +120,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			c.mounted_on_creature, c.mount_is_controlled,
 			c.attacks_remaining,
 			COALESCE(c.subclass_choices, '{}'), COALESCE(c.horde_breaker_used, false),
-			c.wild_shape_form,
-			COALESCE(c.class_levels, '{}')
+			c.wild_shape_form
 		FROM characters c
 		JOIN lobbies l ON c.lobby_id = l.id
 		WHERE c.id = $1
@@ -134,7 +132,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		&charElectrum, &charPlatinum, &pendingASI,
 		&actionUsed, &bonusActionUsed, &movementRemaining, &bonusActionSpellCast, &campaignDocRaw,
 		&mountedOnCreature, &mountIsControlled, &attacksRemaining, &subclassChoicesJSON, &hordeUsed,
-		&wildShapeForm, &classLevelsJSONMyTurn)
+		&wildShapeForm)
 	reactionUsed = reactionUsed || charCantTakeReactions(charID) // shown as unavailable while "can't take Reactions" stands
 
 	if answerNoActiveGame(w, err, http.StatusOK, map[string]interface{}{"is_my_turn": false}) { // gone since the lookup above
@@ -361,7 +359,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	if charSubclass.Valid && charSubclass.String != "" {
 		subSlug := charSubclass.String
 		if sub, ok := game.AvailableSubclasses[subSlug]; ok {
-			activeFeatures := characterSubclassFeatures(charID, class, subSlug, level) // multiclass: every class's subclass at its own level
+			activeFeatures := characterSubclassFeatures(charID, class, subSlug, level)
 			featuresInfo := []map[string]interface{}{}
 			for _, f := range activeFeatures {
 				featuresInfo = append(featuresInfo, map[string]interface{}{
@@ -413,24 +411,14 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"gold":        charGold, // Keep for backwards compatibility
 		"pending_asi": pendingASI,
 		"stats": func() map[string]int {
-			// Apply Primal Champion bonus to STR/CON for level 20 Barbarians
-			var classLevelsMyTurn map[string]int
-			json.Unmarshal(classLevelsJSONMyTurn, &classLevelsMyTurn)
-			effectiveStr := getEffectiveAbilityScore(str, "str", class, level, classLevelsMyTurn)
-			effectiveCon := getEffectiveAbilityScore(con, "con", class, level, classLevelsMyTurn)
-			return map[string]int{
-				"str": effectiveStr, "dex": dex, "con": effectiveCon,
+			return map[string]int{ // Primal Champion's +4 is in the stored scores (classCapstones)
+				"str": str, "dex": dex, "con": con,
 				"int": intl, "wis": wis, "cha": cha,
 			}
 		}(),
 		"modifiers": func() map[string]int {
-			// Apply Primal Champion bonus to STR/CON modifiers
-			var classLevelsMyTurn map[string]int
-			json.Unmarshal(classLevelsJSONMyTurn, &classLevelsMyTurn)
-			effectiveStr := getEffectiveAbilityScore(str, "str", class, level, classLevelsMyTurn)
-			effectiveCon := getEffectiveAbilityScore(con, "con", class, level, classLevelsMyTurn)
 			return map[string]int{
-				"str": game.Modifier(effectiveStr), "dex": game.Modifier(dex), "con": game.Modifier(effectiveCon),
+				"str": game.Modifier(str), "dex": game.Modifier(dex), "con": game.Modifier(con),
 				"int": game.Modifier(intl), "wis": game.Modifier(wis), "cha": game.Modifier(cha),
 			}
 		}(),
@@ -660,22 +648,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	if notes := movementFeatureNotes(charID); len(notes) > 0 {
 		characterInfo["movement_features"] = notes
 	}
-	if pact := characterPactSlots(charID); len(pact) > 0 { // a multiclass Warlock's Pact Magic slots, apart from the other slots
-		var pactUsedJSON []byte
-		db.QueryRow(`SELECT COALESCE(pact_slots_used,'{}') FROM characters WHERE id = $1`, charID).Scan(&pactUsedJSON)
-		pactUsed := map[string]int{}
-		json.Unmarshal(pactUsedJSON, &pactUsed)
-		total, remaining := map[string]int{}, map[string]int{}
-		for lvl, n := range pact {
-			k := strconv.Itoa(lvl)
-			total[k], remaining[k] = n, n-pactUsed[k]
-		}
-		characterInfo["pact_slots"] = map[string]interface{}{"total": total, "remaining": remaining,
-			"note": "Pact Magic: they come back on a Short Rest. A cast uses one when no other slot of that level is left, or say \"pact slot\"."}
-	}
 	characterInfo["inventory"] = carriedView(charID) // what the character carries, in short (character_equipment.go)
 	characterInfo["class_levels"] = classLevelsOf(charID)
-	characterInfo["hit_dice_by_type"] = hitDiceLeftByType(charID) // the dice left to spend, as the rest options say (multiclass_2024.go)
+	characterInfo["hit_dice_by_type"] = hitDiceLeftByType(charID) // the dice left to spend, as the rest options say (class_levels_2024.go)
 
 	// Words of Creation (Bard 20): Power Word Heal and Power Word Kill always prepared
 	if woc := wordsOfCreationSpells(class, level); len(woc) > 0 {
@@ -1210,12 +1185,8 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Barbarian Indomitable Might (level 18+)
-	// Parse class levels for multiclass support
-	var classLevelsMyTurn map[string]int
-	json.Unmarshal(classLevelsJSONMyTurn, &classLevelsMyTurn)
-	if hasIndomitableMight(class, level, classLevelsMyTurn) {
-		// Get effective STR score (includes Primal Champion bonus at level 20)
-		effectiveStr := getEffectiveAbilityScore(str, "str", class, level, classLevelsMyTurn)
+	if hasIndomitableMight(class, level) {
+		effectiveStr := str // includes Primal Champion's +4 (stored)
 		response["indomitable_might"] = map[string]interface{}{
 			"str_score":      effectiveStr,
 			"minimum_result": effectiveStr,
@@ -1487,13 +1458,13 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Warlock Eldritch Master (level 20)
-	warlockLevelMyTurn := getWarlockLevel(charID)
+	warlockLevelMyTurn := ownClassLevel(charID, "warlock")
 	if warlockLevelMyTurn >= 20 {
 		response["eldritch_master"] = eldritchMasterView(charID)
 	}
 
 	// Wizard Signature Spells (level 20)
-	wizardLevelMyTurn := getWizardLevel(charID)
+	wizardLevelMyTurn := ownClassLevel(charID, "wizard")
 	if wizardLevelMyTurn >= 20 {
 		signatureSpells := jsonListOf(charID, "signature_spells")
 		var signatureSpellsUsed []string // the free casts spent: the one ledger (signatureUsed, wizard_fixes_2024.go: R41)
@@ -1608,7 +1579,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Rogue Stroke of Luck (level 20)
-	rogueLevel := getRogueLevel(charID, class, level)
+	rogueLevel := classLevelIn(class, level, "rogue")
 	if rogueLevel >= 20 {
 		var strokeUsed bool
 		db.QueryRow("SELECT COALESCE(stroke_of_luck_used, false) FROM characters WHERE id = $1", charID).Scan(&strokeUsed)

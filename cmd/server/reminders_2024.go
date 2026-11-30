@@ -78,11 +78,6 @@ func slotFreeAtOrAbove(charID, lvl int) bool {
 			return true
 		}
 	}
-	for l, n := range characterPactSlots(charID) {
-		if l >= lvl && n-pact[strconv.Itoa(l)] > 0 {
-			return true
-		}
-	}
 	return false
 }
 
@@ -174,7 +169,7 @@ func resourceLines(charID int) []string {
 	}
 	if len(parts) > 0 {
 		when := "a Long Rest"
-		if strings.EqualFold(class, "warlock") && len(classLevelsOf(charID)) <= 1 {
+		if strings.EqualFold(class, "warlock") {
 			when = "a Short Rest (Pact Magic)"
 		}
 		out = append(out, "Spell slots "+strings.Join(parts, ", ")+" (back on "+when+")")
@@ -486,7 +481,7 @@ func shortRestRestores(charID int) []string {
 			out = append(out, d.Name)
 		}
 	}
-	if strings.EqualFold(class, "warlock") && len(classLevelsOf(charID)) <= 1 && string(usedRaw) != "{}" && !slotsAllFree(usedRaw) {
+	if strings.EqualFold(class, "warlock") && string(usedRaw) != "{}" && !slotsAllFree(usedRaw) {
 		out = append(out, "Pact Magic spell slots")
 	}
 	return out

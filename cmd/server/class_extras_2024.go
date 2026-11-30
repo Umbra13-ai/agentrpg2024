@@ -72,9 +72,6 @@ func subclassOf(charID int) (class, sub string, level int) {
 		sub = strings.ToLower(*s)
 	}
 	class = strings.ToLower(class)
-	if cl := classLevelsOf(charID)[class]; cl > 0 && cl < level {
-		level = cl // multiclass: the features these callers gate follow the class's own level, not the total level
-	}
 	return
 }
 
@@ -461,19 +458,14 @@ func eldritchSmite(charID int, class string, level int, descLower string, crit b
 		return 0, ""
 	}
 	slots := game.SpellSlots("warlock", level)
-	inSlots := pactSlotColumn(charID) == "spell_slots_used" // F132
 	slotLvl := 0
 	// once per turn, and a Pact Magic slot: one locked step (resources_2024.go)
 	if _, _, err := changeSpent(charID, func(sp *spent) error {
 		if sp.Uses["eldritch_smite"] > 0 {
 			return &notEnough{" [Eldritch Smite: already used this turn]", 0}
 		}
-		counts := sp.Pact
-		if inSlots {
-			counts = sp.Slots
-		}
-		for lvl, n := range slots {
-			if spendSlotIn(counts, lvl, n, "") == nil {
+		for lvl, n := range slots { // a Warlock's Pact Magic slots are its spell_slots_used (F132)
+			if spendSlotIn(sp.Slots, lvl, n, "") == nil {
 				slotLvl = lvl
 				sp.Uses["eldritch_smite"] = 1
 				return nil
@@ -504,38 +496,23 @@ func saveProficiency(charID int, class string, level int, short string) (bool, s
 			return true, ""
 		}
 	}
-	if classLevelIn(charID, class, level, "monk") >= 14 {
+	if classLevelIn(class, level, "monk") >= 14 {
 		return true, "Disciplined Survivor"
 	}
-	if (short == "wis" || short == "cha") && classLevelIn(charID, class, level, "rogue") >= 15 {
+	if (short == "wis" || short == "cha") && classLevelIn(class, level, "rogue") >= 15 {
 		return true, "Slippery Mind"
 	}
 	return false, ""
 }
 
-// classLevelIn is the character's level in one class: from class_levels for a multiclass character, else its level when
-// that is its class.
 // attunementMax: a creature can be attuned to no more than three magic items (SRD 5.2.1 Attunement); a Thief can attune to up to
 // four from Rogue level 13 (Use Magic Device).
 func attunementMax(charID int) int {
 	class, sub, level := subclassOf(charID)
-	if sub == "thief" && classLevelIn(charID, class, level, "rogue") >= 13 {
+	if sub == "thief" && classLevelIn(class, level, "rogue") >= 13 {
 		return 4
 	}
 	return 3
-}
-
-func classLevelIn(charID int, class string, level int, key string) int {
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, charID).Scan(&raw)
-	var m map[string]int
-	if json.Unmarshal(raw, &m) == nil && len(m) > 0 {
-		return m[key]
-	}
-	if strings.ToLower(class) == key {
-		return level
-	}
-	return 0
 }
 
 // natureWardImmune: Nature's Ward (Circle of the Land, level 10) makes the Druid immune to the Poisoned condition.

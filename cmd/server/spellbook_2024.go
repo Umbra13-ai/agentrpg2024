@@ -44,7 +44,7 @@ func handleCopySpell2024(w http.ResponseWriter, r *http.Request) {
 	var level int
 	var raw []byte
 	db.QueryRow(`SELECT COALESCE(class,''), level, COALESCE(known_spells,'[]') FROM characters WHERE id = $1`, req.CharacterID).Scan(&class, &level, &raw)
-	wiz := classLevelsOf(req.CharacterID)["wizard"]
+	wiz := ownClassLevel(req.CharacterID, "wizard")
 	if wiz == 0 && strings.EqualFold(class, "wizard") {
 		wiz = level
 	}

@@ -24,7 +24,7 @@ type combatInput struct {
 	MainHand, OffHand        string
 	BaseSpeed                int
 	TraitNames               []string
-	ExtraAttacks             int // attacks per Attack action when known (multiclass: the best one class gives); 0 = from Class and Level
+	ExtraAttacks             int // attacks per Attack action when known; 0 = from Class and Level
 	CharID                   int // the stored character (its Fighting Styles, magic weapons, Pact of the Blade); 0: the scores alone
 }
 

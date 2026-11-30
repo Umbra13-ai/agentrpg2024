@@ -174,17 +174,6 @@ func hasElusive(characterID int) bool {
 		return true
 	}
 
-	// Check multiclass: need at least 18 levels in Rogue
-	var classLevels map[string]int
-	var classLevelsJSON []byte
-	err = db.QueryRow(`SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, characterID).Scan(&classLevelsJSON)
-	if err == nil && len(classLevelsJSON) > 2 {
-		json.Unmarshal(classLevelsJSON, &classLevels)
-		if rogueLevel, ok := classLevels["rogue"]; ok && rogueLevel >= 18 {
-			return true
-		}
-	}
-
 	return false
 }
 
@@ -201,17 +190,6 @@ func hasFeralSenses(characterID int) bool {
 	// Ranger gets Feral Senses at level 18
 	if strings.ToLower(class) == "ranger" && level >= 18 {
 		return true
-	}
-
-	// Check multiclass: need at least 18 levels in Ranger
-	var classLevels map[string]int
-	var classLevelsJSON []byte
-	err = db.QueryRow(`SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1`, characterID).Scan(&classLevelsJSON)
-	if err == nil && len(classLevelsJSON) > 2 {
-		json.Unmarshal(classLevelsJSON, &classLevels)
-		if rangerLevel, ok := classLevels["ranger"]; ok && rangerLevel >= 18 {
-			return true
-		}
 	}
 
 	return false

@@ -335,9 +335,6 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if wl := classLevelsOf(charID)["warlock"]; wl > 0 {
-			class, level = "warlock", wl // multiclass: the Warlock level
-		}
 		if strings.ToLower(class) != "warlock" {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 				"error":   "not_a_warlock",
@@ -519,9 +516,6 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if wl := classLevelsOf(req.CharacterID)["warlock"]; wl > 0 {
-		class, level = "warlock", wl // a multiclass character's invocations follow its Warlock level (count and prerequisites)
-	}
 	if strings.ToLower(class) != "warlock" {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 			"error":   "not_a_warlock",
@@ -2174,8 +2168,8 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Check Wizard level (multiclass support)
-		wizardLevel := getWizardLevel(charID)
+		// Check Wizard level
+		wizardLevel := ownClassLevel(charID, "wizard")
 		if wizardLevel < 20 {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]interface{}{
@@ -2319,8 +2313,8 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check Wizard level (multiclass support)
-	wizardLevel := getWizardLevel(req.CharacterID)
+	// Check Wizard level
+	wizardLevel := ownClassLevel(req.CharacterID, "wizard")
 	if wizardLevel < 20 {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{

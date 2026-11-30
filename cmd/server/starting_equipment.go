@@ -446,18 +446,15 @@ func handleCharacterStartingEquipment(w http.ResponseWriter, r *http.Request, ch
 // @Router /characters/{id}/tool-proficiencies [post]
 func handleCharacterToolProficiencies(w http.ResponseWriter, r *http.Request, charID int) {
 	var class, tools string
-	var classLevelsRaw []byte
-	if err := db.QueryRow(`SELECT COALESCE(class,''), COALESCE(class_levels,'{}'), COALESCE(tool_proficiencies,'') FROM characters WHERE id = $1`, charID).
-		Scan(&class, &classLevelsRaw, &tools); err != nil {
+	if err := db.QueryRow(`SELECT COALESCE(class,''), COALESCE(tool_proficiencies,'') FROM characters WHERE id = $1`, charID).
+		Scan(&class, &tools); err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
 		}
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_found"})
 		return
 	}
-	var levels map[string]int
-	json.Unmarshal(classLevelsRaw, &levels)
-	pending := game.PendingToolChoices(game.ToolChoicesFor(class, levels), tools)
+	pending := game.PendingToolChoices(game.ToolChoicesFor(class), tools)
 
 	switch r.Method {
 	case http.MethodGet:
@@ -482,7 +479,7 @@ func handleCharacterToolProficiencies(w http.ResponseWriter, r *http.Request, ch
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		still := game.PendingToolChoices(game.ToolChoicesFor(class, levels), merged)
+		still := game.PendingToolChoices(game.ToolChoicesFor(class), merged)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "tool_proficiencies": game.ParseProficiencyList(merged), "pending_choices": still})
 	default:
 		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})

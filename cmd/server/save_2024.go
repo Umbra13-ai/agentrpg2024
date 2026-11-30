@@ -460,7 +460,7 @@ var saveAdjustRows = []func(c *saveCtx) (int, string){
 // barbarianLevel: the character's Barbarian level.
 func barbarianLevel(charID int) int {
 	class, _, level := subclassOf(charID)
-	return classLevelIn(charID, class, level, "barbarian")
+	return classLevelIn(class, level, "barbarian")
 }
 
 // auraOfProtection: the best Aura of Protection covering a character (SRD 5.2.1, Paladin 6): a conscious Paladin's Charisma
@@ -471,7 +471,7 @@ func auraOfProtection(lobbyID, charID int) (int, string) {
 		return 0, ""
 	}
 	rows, err := db.Query(`SELECT id, name, COALESCE(cha,10), COALESCE(level,1), COALESCE(class,'') FROM characters
-		WHERE lobby_id = $1 AND (LOWER(class) = 'paladin' OR COALESCE(class_levels::text,'') ILIKE '%paladin%')`, lobbyID)
+		WHERE lobby_id = $1 AND LOWER(class) = 'paladin'`, lobbyID)
 	if err != nil {
 		return 0, ""
 	}
@@ -489,7 +489,7 @@ func auraOfProtection(lobbyID, charID int) (int, string) {
 	rows.Close()
 	best, who := 0, ""
 	for _, p := range ps {
-		pl := classLevelIn(p.id, p.class, p.level, "paladin")
+		pl := classLevelIn(p.class, p.level, "paladin")
 		if pl < 6 || isIncapacitated(p.id) || !auraReaches(lobbyID, p.id, charID, pl) {
 			continue
 		}

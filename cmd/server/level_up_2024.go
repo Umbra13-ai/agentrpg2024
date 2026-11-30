@@ -229,7 +229,7 @@ func handleCharacterLevelUp(w http.ResponseWriter, r *http.Request, charID int) 
 	if answerDBFailure(w, err, "the character") {
 		return
 	}
-	// a level is only ever taken in the character's own class: multiclassing is not supported (multiclass_2024.go)
+	// a level is only ever taken in the character's own class: multiclassing is not supported (class_levels_2024.go)
 	if c := strings.ToLower(strings.TrimSpace(req.Class)); c != "" && c != strings.ToLower(class) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": multiclassRefusal, "message": multiclassOffMessage()})
 		return
@@ -293,16 +293,9 @@ func setCharacterClass(charID int, class string) error {
 	return nil
 }
 
-// missingCantrips: how many cantrips the character's classes give that it hasn't chosen (origin and feat cantrips don't fill them).
+// missingCantrips: how many cantrips the character's class gives that it hasn't chosen (origin and feat cantrips don't fill them).
 func missingCantrips(charID int, class string, level int) int {
-	levels := classLevelsOf(charID)
-	if len(levels) == 0 {
-		levels = map[string]int{strings.ToLower(class): level}
-	}
-	want := 0
-	for c, l := range levels {
-		want += game.ClassTableInt(c, l, "Cantrips")
-	}
+	want := game.ClassTableInt(strings.ToLower(class), level, "Cantrips")
 	if want == 0 {
 		return 0
 	}
@@ -330,11 +323,9 @@ func missingCantrips(charID int, class string, level int) int {
 	// a class can't learn more cantrips than its list has: cantrips already known another way (Magic Initiate, lineage) leave fewer
 	// (Nov 13: an Acolyte Thaumaturge Cleric with Guidance and Sacred Flame from Magic Initiate ran out of Cleric cantrips at level 10)
 	left := 0
-	for c := range levels {
-		for _, k := range getClassSpellList(c) {
-			if sp, ok := srdSpellsMemory[k]; ok && sp.Level == 0 && !seen[k] {
-				left++
-			}
+	for _, k := range getClassSpellList(strings.ToLower(class)) {
+		if sp, ok := srdSpellsMemory[k]; ok && sp.Level == 0 && !seen[k] {
+			left++
 		}
 	}
 	if left < want-have {

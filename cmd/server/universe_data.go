@@ -150,34 +150,6 @@ func init() {
 	}
 }
 
-// Multiclass prerequisites (SRD 5.2.1 Multiclassing): to take a level in a new class, a character needs a score of at least 13 in the
-// primary ability of the new class and of its current classes.
-type MulticlassPrereqs struct {
-	STR int `json:"str,omitempty"`
-	DEX int `json:"dex,omitempty"`
-	INT int `json:"int,omitempty"`
-	WIS int `json:"wis,omitempty"`
-	CHA int `json:"cha,omitempty"`
-	// Some classes require meeting EITHER stat (use -1 to indicate OR logic)
-	OrLogic bool `json:"or_logic,omitempty"` // If true, meet ANY of the stats, not ALL
-}
-
-// multiclassPrereqs maps each class to its multiclassing prerequisites
-var multiclassPrereqs = map[string]MulticlassPrereqs{
-	"barbarian": {STR: 13},
-	"bard":      {CHA: 13},
-	"cleric":    {WIS: 13},
-	"druid":     {WIS: 13},
-	"fighter":   {STR: 13, DEX: 13, OrLogic: true}, // STR 13 OR DEX 13
-	"monk":      {DEX: 13, WIS: 13},                // Both required
-	"paladin":   {STR: 13, CHA: 13},                // Both required
-	"ranger":    {DEX: 13, WIS: 13},                // Both required
-	"rogue":     {DEX: 13},
-	"sorcerer":  {CHA: 13},
-	"warlock":   {CHA: 13},
-	"wizard":    {INT: 13},
-}
-
 type SRDSpecies struct {
 	Name            string         `json:"name"`
 	Size            string         `json:"size"`

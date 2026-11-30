@@ -412,7 +412,7 @@ func checkBuilderInput(upd, body map[string]interface{}) builderInput {
 			}
 			if k == "tool_proficiencies" { // "Smiths Tools" is saved as "smith's tools"
 				canon := map[string]string{}
-				for _, o := range game.ToolChoicesFor("monk", nil)[0].Options { // every Artisan's Tool and Musical Instrument
+				for _, o := range game.ToolChoicesFor("monk")[0].Options { // every Artisan's Tool and Musical Instrument
 					canon[strings.NewReplacer("'", "", "’", "").Replace(o)] = o
 				}
 				for i, x := range l {

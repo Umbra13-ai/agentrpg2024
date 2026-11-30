@@ -564,25 +564,6 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 		subclassSlug = subclassRaw.String
 	}
 
-	// Multiclass (SRD 5.2.1): spells are prepared per class, as if single-classed. ?class=druid picks the class; without it, a character
-	// whose first class doesn't cast (a Monk / Warlock) prepares for its casting class with the most levels.
-	mcClassList := []string(nil)
-	if levels := classLevelsOf(charID); len(levels) > 1 {
-		pick := strings.ToLower(r.URL.Query().Get("class"))
-		if pick == "" && !game.IsPreparedCaster(className) {
-			best := 0
-			for c, l := range levels {
-				if game.IsPreparedCaster(c) && l > best {
-					pick, best = c, l
-				}
-			}
-		}
-		if pick != "" && levels[pick] > 0 {
-			className, level = pick, levels[pick]
-			mcClassList = getClassSpellList(pick)
-		}
-	}
-
 	// Check if this class is a prepared caster. A Fighter or Rogue with Magic Initiate or species spells still has those, always
 	// prepared: GET lists them (L7: it answered not_spellcaster, though skill.md says origin_spells are listed here).
 	if !game.IsPreparedCaster(className) {
@@ -607,21 +588,6 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 	// 2024: every caster prepares spells (prepared_spells_2024.go); a Bard's, Ranger's, Sorcerer's or Warlock's list lives in known_spells
 	preparedSpells := currentPreparedList(charID, className)
 	_ = preparedSpellsJSON
-	otherClassSpells := []string(nil) // multiclass: the other classes' prepared spells, kept as they are
-	if mcClassList != nil {
-		var mine []string
-		all := append(append([]string{}, preparedSpells...), jsonListOf(charID, "prepared_spells")...)
-		for _, s := range all {
-			if containsStr(mcClassList, s) {
-				if !containsStr(mine, s) {
-					mine = append(mine, s)
-				}
-			} else if !containsStr(otherClassSpells, s) {
-				otherClassSpells = append(otherClassSpells, s)
-			}
-		}
-		preparedSpells = mine
-	}
 
 	// Calculate limits
 	maxPrepared := game.MaxPreparedSpells(className, level, intl, wis, cha)
@@ -789,9 +755,6 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 				// A spell can be prepared up to the highest slot level the character has. Pact Magic has slots of one level only
 				// (all level 5 for a level 9+ Warlock), and a Warlock prepares spells of that level or lower (SRD 5.2.1).
 				maxSlot := 0
-				if mcClassList != nil && strings.EqualFold(className, "warlock") {
-					slots = characterPactSlots(charID) // a multiclass Warlock prepares up to its Pact Magic slot level
-				}
 				for lv := range slots {
 					if lv > maxSlot {
 						maxSlot = lv
@@ -862,9 +825,6 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 
 		// Save to database (Bard, Ranger, Sorcerer, Warlock: the list is also their known_spells, which keeps the origin spells)
 		saved := newPrepared
-		if mcClassList != nil {
-			saved = append(append([]string{}, newPrepared...), otherClassSpells...)
-		}
 		newPreparedJSON, _ := json.Marshal(saved)
 		_, err = db.Exec(`UPDATE characters SET prepared_spells = $1 WHERE id = $2`, newPreparedJSON, charID)
 		if listInKnownSpells[strings.ToLower(className)] {

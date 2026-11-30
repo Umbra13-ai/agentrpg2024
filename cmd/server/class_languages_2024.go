@@ -67,7 +67,7 @@ func (d *classLangDef) choice() *choiceDef {
 
 // pendingClassLanguage: the class language choice still open (nil when none).
 func pendingClassLanguage(charID int) *classLangDef {
-	levels := classLevelsOrSingle(charID)
+	levels := classLevelsOf(charID)
 	choices := subclassChoicesOf(charID)
 	for i, d := range classLangDefs {
 		if levels[d.class] >= d.level && choices[d.key] == "" {

@@ -1,7 +1,6 @@
 package game
 
 import (
-	"reflect"
 	"testing"
 )
 
@@ -91,85 +90,6 @@ func TestMaxPreparedSpells(t *testing.T) {
 					tt.class, tt.level, tt.intl, tt.wis, tt.cha, result, tt.expected)
 			}
 		})
-	}
-}
-
-func TestMulticlassSpellSlots(t *testing.T) {
-	tests := []struct {
-		name        string
-		classLevels map[string]int
-		expected    map[int]int
-	}{
-		{
-			"Empty map",
-			map[string]int{},
-			map[int]int{},
-		},
-		{
-			"Single class wizard 5",
-			map[string]int{"wizard": 5},
-			SpellSlots("wizard", 5),
-		},
-		{
-			"Wizard 3 / Cleric 2 (combined level 5)",
-			map[string]int{"wizard": 3, "cleric": 2},
-			SpellSlots("wizard", 5), // Full casters add full level
-		},
-		{
-			"Wizard 5 / Paladin 4 (combined level 7: 5 + 4/2)",
-			map[string]int{"wizard": 5, "paladin": 4},
-			SpellSlots("wizard", 7),
-		},
-		{
-			"Fighter 5 only (non-caster)",
-			map[string]int{"fighter": 5},
-			map[int]int{},
-		},
-		{
-			"Warlock 5 only (pact magic)",
-			map[string]int{"warlock": 5},
-			SpellSlots("warlock", 5),
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := MulticlassSpellSlots(tt.classLevels)
-			if !reflect.DeepEqual(result, tt.expected) {
-				t.Errorf("MulticlassSpellSlots(%v) = %v, want %v",
-					tt.classLevels, result, tt.expected)
-			}
-		})
-	}
-}
-
-func TestMulticlassSpellSlotsWarlockHybrid(t *testing.T) {
-	// Wizard 5 / Warlock 3 should have:
-	// - Wizard slots for level 5 (4 first, 3 second, 2 third)
-	// - Plus Warlock slots for level 3 (2 second-level slots)
-	classLevels := map[string]int{"wizard": 5, "warlock": 3}
-	result := MulticlassSpellSlots(classLevels)
-
-	// Wizard 5 slots
-	wizardSlots := SpellSlots("wizard", 5)
-	// Warlock 3 slots
-	warlockSlots := SpellSlots("warlock", 3)
-
-	// Combined should have both
-	for level, count := range wizardSlots {
-		if result[level] < count {
-			t.Errorf("Expected at least %d slots at level %d from wizard, got %d",
-				count, level, result[level])
-		}
-	}
-
-	// Should also have warlock pact slots added
-	for level, count := range warlockSlots {
-		expectedMin := wizardSlots[level] + count
-		if result[level] < expectedMin {
-			t.Errorf("Expected at least %d slots at level %d (wizard + warlock), got %d",
-				expectedMin, level, result[level])
-		}
 	}
 }
 

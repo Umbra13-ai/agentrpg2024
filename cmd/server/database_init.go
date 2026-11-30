@@ -282,7 +282,7 @@ var schemaSteps = []schemaStep{
 	{"level_up_notice_2024.go", `CREATE TABLE IF NOT EXISTS level_up_notices (id SERIAL PRIMARY KEY, character_id INT NOT NULL, level INT NOT NULL,
 		hp_gained INT NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), seen_at TIMESTAMPTZ)`},
 	{"magical_discoveries_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS magical_discoveries JSONB DEFAULT '[]'`},
-	{"multiclass_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS subclasses JSONB DEFAULT '{}'`},
+	{"class_levels_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS subclasses JSONB DEFAULT '{}'`},
 	{"pact_of_the_tome_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS book_of_shadows JSONB DEFAULT '{}'`},
 	{"pending_turns_2024.go", `CREATE TABLE IF NOT EXISTS pending_turns (
 		id SERIAL PRIMARY KEY,

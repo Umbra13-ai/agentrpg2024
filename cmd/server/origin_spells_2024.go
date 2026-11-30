@@ -11,7 +11,6 @@ package main
 //     Rogue) uses the free cast automatically. The uses are counted in characters.species_uses and come back on a Long Rest.
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -115,13 +114,6 @@ func originSpellMod(charID int, spellKey, class string, intl, wis, cha, classMod
 
 // hasAnySpellSlots: does the character have spell slots (or Pact Magic slots) at all?
 func hasAnySpellSlots(charID int, class string, level int) bool {
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).Scan(&raw)
-	levels := map[string]int{}
-	json.Unmarshal(raw, &levels)
-	if len(levels) > 1 {
-		return len(game.MulticlassSpellSlots(levels)) > 0 || levels["warlock"] > 0 || levels["Warlock"] > 0
-	}
 	return len(game.SpellSlots(class, level)) > 0
 }
 

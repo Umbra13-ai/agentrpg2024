@@ -320,7 +320,7 @@ func featureAlwaysPreparedInfo(charID int) []map[string]interface{} {
 		}
 		out = append(out, e)
 	}
-	levels := classLevelsOrSingle(charID)
+	levels := classLevelsOf(charID)
 	for _, g := range classSpellGrants {
 		if levels[g.class] >= g.level {
 			add(g.spell, g.feature)
@@ -335,7 +335,7 @@ func featureAlwaysPreparedInfo(charID int) []map[string]interface{} {
 // featureAlwaysPrepared: the always-prepared spells that come from class features and invocations (classAlwaysPrepared and a
 // Warlock's Book of Shadows), for the lists that already add subclass and origin spells.
 func featureAlwaysPrepared(charID int) []string {
-	return append(classAlwaysPrepared(classLevelsOrSingle(charID)), bookOfShadowsSpells(charID)...)
+	return append(classAlwaysPrepared(classLevelsOf(charID)), bookOfShadowsSpells(charID)...)
 }
 
 // allAlwaysPrepared: every spell the character has prepared without choosing it (subclass, origin, class features, Book of
@@ -398,7 +398,7 @@ func spellsReady(charID int) []string {
 	return out
 }
 
-// maxSpellLevelFor: the highest spell level the character has slots for (Pact Magic included); 0 without slots.
+// maxSpellLevelFor: the highest spell level the character has slots for (a Warlock's are its Pact Magic table); 0 without slots.
 func maxSpellLevelFor(charID int, class string, level int) int {
 	m := 0
 	for lv, n := range characterSpellSlots(charID, class, level) {
@@ -406,21 +406,15 @@ func maxSpellLevelFor(charID int, class string, level int) int {
 			m = lv
 		}
 	}
-	for lv, n := range characterPactSlots(charID) {
-		if n > 0 && lv > m {
-			m = lv
-		}
-	}
 	return m
 }
 
-// preparedListProblems: what is wrong with a single-class character's prepared list as stored: more spells or cantrips than the
+// preparedListProblems: what is wrong with a character's prepared list as stored: more spells or cantrips than the
 // class table allows, a spell that isn't on the class list, or a spell above the character's highest spell slot. The setup spells
 // step and to_finish both use it, so they agree (F3: setup said "ready to play" while to_finish still had an open spells item).
 func preparedListProblems(charID int) []string {
-	levels := classLevelsOf(charID)
-	if len(levels) > 1 || db == nil {
-		return nil // multiclass lists are checked per class by /prepare
+	if db == nil {
+		return nil
 	}
 	class, _, level := subclassOf(charID)
 	c := strings.ToLower(class)

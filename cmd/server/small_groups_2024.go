@@ -54,7 +54,7 @@ func eldritchSpearBonus(charID int, spellKey string) int {
 	if !invocationOn(charID, "eldritch-spear", spellKey) {
 		return 0
 	}
-	lv := classLevelsOf(charID)["warlock"]
+	lv := ownClassLevel(charID, "warlock")
 	if lv == 0 {
 		if class, _, level := subclassOf(charID); strings.EqualFold(class, "warlock") {
 			lv = level

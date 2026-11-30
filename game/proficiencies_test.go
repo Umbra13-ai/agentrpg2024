@@ -34,31 +34,11 @@ func TestClassProficiencies2024(t *testing.T) {
 	}
 }
 
-func TestEveryClassHasStartAndMulticlassEntry(t *testing.T) {
+func TestEveryClassHasStartEntry(t *testing.T) {
 	for _, c := range []string{"barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"} {
 		if _, ok := classStartProficiencies[c]; !ok {
 			t.Errorf("missing start proficiencies for %s", c)
 		}
-		if _, ok := classMulticlassProficiencies[c]; !ok {
-			t.Errorf("missing multiclass proficiencies for %s", c)
-		}
-	}
-}
-
-func TestMulticlassProficiencies2024(t *testing.T) {
-	// Wizard 3 / Fighter 1: fighter multiclass gives Martial weapons and Light, Medium, Shields
-	p := ProficienciesFor(CharacterInput{FirstClass: "wizard", ClassLevels: map[string]int{"wizard": 3, "fighter": 1}})
-	if !strings.Contains(list(p.Weapons), "martial") || list(p.Armor) != "light, medium, shields" {
-		t.Errorf("wizard/fighter = weapons [%s] armor [%s]", list(p.Weapons), list(p.Armor))
-	}
-	// Barbarian multiclass: Martial weapons and Shields only
-	b := MulticlassProficiencies("barbarian")
-	if list(b.Weapons) != "martial" || list(b.Armor) != "shields" {
-		t.Errorf("barbarian multiclass = %v %v", b.Weapons, b.Armor)
-	}
-	// Monk and Sorcerer multiclass grant nothing
-	if m := MulticlassProficiencies("monk"); len(m.Weapons)+len(m.Armor)+len(m.Tools) != 0 {
-		t.Errorf("monk multiclass should grant nothing, got %+v", m)
 	}
 }
 
@@ -135,25 +115,21 @@ func TestToolFullNames(t *testing.T) {
 }
 
 func TestBardAndMonkToolChoices(t *testing.T) {
-	bard := ToolChoicesFor("bard", nil)
+	bard := ToolChoicesFor("bard")
 	if len(bard) != 1 || bard[0].Count != 3 || bard[0].Categories[0] != ToolInstrument {
 		t.Errorf("bard choices = %+v", bard)
 	}
-	monk := ToolChoicesFor("monk", nil)
+	monk := ToolChoicesFor("monk")
 	if len(monk) != 1 || monk[0].Count != 1 || len(monk[0].Categories) != 2 {
 		t.Errorf("monk choices = %+v", monk)
 	}
-	multi := ToolChoicesFor("fighter", map[string]int{"fighter": 5, "bard": 1})
-	if len(multi) != 1 || multi[0].Count != 1 {
-		t.Errorf("fighter/bard choices = %+v", multi)
-	}
-	if len(ToolChoicesFor("wizard", nil)) != 0 {
+	if len(ToolChoicesFor("wizard")) != 0 {
 		t.Error("wizard owes no tool choices")
 	}
 }
 
 func TestPendingToolChoicesCountsOwnedTools(t *testing.T) {
-	choices := ToolChoicesFor("bard", nil)
+	choices := ToolChoicesFor("bard")
 	if p := PendingToolChoices(choices, ""); len(p) != 1 || p[0].Count != 3 {
 		t.Errorf("none owned = %+v", p)
 	}
@@ -164,13 +140,13 @@ func TestPendingToolChoicesCountsOwnedTools(t *testing.T) {
 		t.Errorf("all owned = %+v", p)
 	}
 	// a Monk who picked Smith's Tools has nothing pending
-	if p := PendingToolChoices(ToolChoicesFor("monk", nil), "smith's tools"); len(p) != 0 {
+	if p := PendingToolChoices(ToolChoicesFor("monk"), "smith's tools"); len(p) != 0 {
 		t.Errorf("monk with smith's tools = %+v", p)
 	}
 }
 
 func TestValidateToolChoices(t *testing.T) {
-	pending := ToolChoicesFor("bard", nil)
+	pending := ToolChoicesFor("bard")
 	names, msg := ValidateToolChoices([]string{"Lute", "drum", "flute"}, pending)
 	if msg != "" || len(names) != 3 || names[0] != "musical instrument (lute)" {
 		t.Errorf("valid picks = %v %q", names, msg)
@@ -191,7 +167,7 @@ func TestValidateToolChoices(t *testing.T) {
 		t.Errorf("none pending: %q", msg)
 	}
 	// Monk may pick either an artisan tool or an instrument
-	if _, msg := ValidateToolChoices([]string{"lyre"}, ToolChoicesFor("monk", nil)); msg != "" {
+	if _, msg := ValidateToolChoices([]string{"lyre"}, ToolChoicesFor("monk")); msg != "" {
 		t.Errorf("monk instrument: %q", msg)
 	}
 }

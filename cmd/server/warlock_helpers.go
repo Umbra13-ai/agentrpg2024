@@ -170,10 +170,6 @@ func meetsInvocationPrerequisites(charID int, invocation game.EldritchInvocation
 		return false, "Character not found"
 	}
 
-	// Must have Warlock levels; prerequisites count the Warlock level (a multiclass character's, not its total level)
-	if wl := classLevelsOf(charID)["warlock"]; wl > 0 {
-		class, level = "warlock", wl
-	}
 	if strings.ToLower(class) != "warlock" {
 		return false, "Only Warlocks can take Eldritch Invocations"
 	}

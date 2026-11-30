@@ -44,8 +44,8 @@ var errNotEnoughHitDice = errors.New("not enough Hit Point Dice left")
 
 // rollHitDice spends n Hit Point Dice: claimed in one guarded statement, so two requests at once never spend more than are left;
 // each is rolled and adds the Constitution modifier (at least 1; a Periapt of Wound Closure doubles it); the Hit Point owner heals.
-// die picks a multiclass pool first (spendHitDiceByType). n of 0 spends nothing.
-func rollHitDice(charID, n int, die string) (hitDiceRoll, error) {
+// n of 0 spends nothing.
+func rollHitDice(charID, n int) (hitDiceRoll, error) {
 	var out hitDiceRoll
 	var class string
 	var con, level, spent int
@@ -66,14 +66,9 @@ func rollHitDice(charID, n int, die string) (hitDiceRoll, error) {
 		return out, err
 	}
 	out.Spent = n
-	sizes := spendHitDiceByType(charID, n, die)
 	out.Periapt = periaptActive(charID)
 	for i := 0; i < n; i++ {
-		size := out.Die
-		if i < len(sizes) {
-			size = sizes[i]
-		}
-		roll := game.RollDie(size)
+		roll := game.RollDie(out.Die)
 		heal := max(roll+out.ConMod, 1)
 		if out.Periapt {
 			heal *= 2 // Periapt of Wound Closure: a Hit Point Die heals double (F142)
@@ -101,7 +96,7 @@ func hitDiceSuggestion(hp, maxHP, left, die, conMod int) (suggested int, average
 
 // restGuide: what resting gives this character now, and how to ask for it (one source for my-turn, the reminders and the rest replies).
 func restGuide(charID int) map[string]interface{} {
-	r, err := rollHitDice(charID, 0, "")
+	r, err := rollHitDice(charID, 0)
 	if err != nil {
 		return nil
 	}
@@ -175,8 +170,7 @@ func handleHitDice(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 	var req struct {
-		Count int    `json:"count"` // Hit Point Dice to spend now (default 1): roll one, read it, send again for another
-		Die   string `json:"die"`   // which Hit Point Die to spend first ("d10"), when the character has more than one kind
+		Count int `json:"count"` // Hit Point Dice to spend now (default 1): roll one, read it, send again for another
 	}
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
@@ -197,7 +191,7 @@ func handleHitDice(w http.ResponseWriter, r *http.Request, charID int) {
 			"message": fmt.Sprintf("Hit Point Dice are spent when a Short Rest finishes: take one with POST /api/characters/%d/short-rest (send hit_dice with it, or 0 and then spend them here one at a time). This works only right after that rest, outside a fight. Nothing was spent.", charID)})
 		return
 	}
-	res, err := rollHitDice(charID, req.Count, req.Die)
+	res, err := rollHitDice(charID, req.Count)
 	if errors.Is(err, errNotEnoughHitDice) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_enough_hit_dice", "hit_dice_remaining": res.Left,
 			"message": fmt.Sprintf("You have %d Hit Point Dice left. Nothing was spent.", res.Left)})

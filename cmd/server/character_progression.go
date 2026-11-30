@@ -46,13 +46,12 @@ func handleCharacterASI(w http.ResponseWriter, r *http.Request, charID int) {
 	var str, dex, con, intl, wis, cha int
 	var asiClass string
 	var asiLevel int
-	var asiClassLevelsJSON []byte
 	err = db.QueryRow(`
 		SELECT agent_id, COALESCE(pending_asi, 0), str, dex, con, intl, wis, cha,
-			class, level, COALESCE(class_levels, '{}')
+			class, level
 		FROM characters WHERE id = $1
 	`, charID).Scan(&ownerID, &pendingASI, &str, &dex, &con, &intl, &wis, &cha,
-		&asiClass, &asiLevel, &asiClassLevelsJSON)
+		&asiClass, &asiLevel)
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -726,38 +725,6 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// a multiclass character's other classes each get their own subclass at that class's level (SRD 5.2.1)
-		if sub2, ok2 := game.AvailableSubclasses[strings.ToLower(strings.TrimSpace(req.Subclass))]; ok2 && !strings.EqualFold(sub2.Class, class.String) {
-			slug2 := strings.ToLower(strings.TrimSpace(req.Subclass))
-			cls2 := strings.ToLower(sub2.Class)
-			if clsLevel := classLevelsOf(req.CharacterID)[cls2]; clsLevel > 0 {
-				if clsLevel < sub2.SubclassLevel {
-					w.WriteHeader(http.StatusBadRequest)
-					json.NewEncoder(w).Encode(map[string]interface{}{"error": "level_too_low", "required_level": sub2.SubclassLevel, "current_level": clsLevel,
-						"message": fmt.Sprintf("You choose the %s subclass at %s level %d; you are a level %d %s.", sub2.Name, titleCase(cls2), sub2.SubclassLevel, clsLevel, titleCase(cls2))})
-					return
-				}
-				if have := subclassesByClass(req.CharacterID)[cls2]; have != "" {
-					w.WriteHeader(http.StatusConflict)
-					json.NewEncoder(w).Encode(map[string]interface{}{"error": "already_has_subclass", "current_subclass": have,
-						"message": fmt.Sprintf("Your %s levels already have a subclass (%s). Subclasses cannot be changed once selected.", titleCase(cls2), have)})
-					return
-				}
-				setSecondarySubclass(req.CharacterID, cls2, slug2)
-				hpBonus := 0
-				if bonusStr, ok := getSubclassMechanic(slug2, clsLevel, "bonus_hp_per_level"); ok { // Draconic Resilience: +1 HP per Sorcerer level
-					if b, err := strconv.Atoi(bonusStr); err == nil && b > 0 {
-						hpBonus = b * clsLevel
-						changeMaxHP(req.CharacterID, hpBonus, true) // the Hit Point owner (hit_points_2024.go)
-					}
-				}
-				refreshStoredAC(req.CharacterID)
-				json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "character_id": req.CharacterID, "class": cls2, "subclass": slug2, "subclass_name": sub2.Name,
-					"hp_bonus": hpBonus, "features": characterSubclassFeatures(req.CharacterID, class.String, currentSubclass.String, level),
-					"message": fmt.Sprintf("%s's %s levels follow the %s (%s level %d).", charName, titleCase(cls2), sub2.Name, titleCase(cls2), clsLevel)})
-				return
-			}
-		}
 		// Check if already has a subclass
 		if currentSubclass.Valid && currentSubclass.String != "" {
 			w.WriteHeader(http.StatusConflict)
@@ -811,10 +778,6 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Check level requirement: the class's own level (a multiclass character's total level isn't its class level)
-		if cl := classLevelsOf(req.CharacterID)[strings.ToLower(class.String)]; cl > 0 && cl < level {
-			level = cl
-		}
 		if level < sub.SubclassLevel {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]interface{}{

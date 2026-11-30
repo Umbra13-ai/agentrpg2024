@@ -34,7 +34,7 @@ var attunementNotes map[string]string
 var attunementNotesOnce sync.Once
 
 // attunementRestriction says why a character can't attune to an item ("" when it can): the item's "by a Paladin", "by a Cleric or
-// Paladin", "by a Spellcaster" or "by a Dwarf ..." note. A multiclass character qualifies through any of its classes.
+// Paladin", "by a Spellcaster" or "by a Dwarf ..." note.
 func attunementRestriction(charID int, item string) string {
 	attunementNotesOnce.Do(func() {
 		attunementNotes = map[string]string{}

@@ -21,7 +21,7 @@ import (
 
 // pactWeaponAttacks is the number of attacks of the Attack action with the pact weapon (0 = not changed).
 func pactWeaponAttacks(charID int, class string) int {
-	if (!strings.EqualFold(class, "warlock") && classLevelsOf(charID)["warlock"] == 0) || !hasPactBoon(charID, "blade") { // multiclass too
+	if !strings.EqualFold(class, "warlock") || !hasPactBoon(charID, "blade") {
 		return 0
 	}
 	switch {

@@ -27,10 +27,7 @@ import (
 
 // classLanguages: the languages a class teaches (SRD 5.2.1: Druidic at Druid 1, Thieves' Cant at Rogue 1).
 func classLanguages(charID int, class string) []string {
-	levels := classLevelsOf(charID)
-	has := func(c string) bool {
-		return strings.EqualFold(class, c) || levels[c] > 0 || levels[strings.Title(c)] > 0
-	}
+	has := func(c string) bool { return strings.EqualFold(class, c) }
 	var out []string
 	if has("druid") {
 		out = append(out, "Druidic")

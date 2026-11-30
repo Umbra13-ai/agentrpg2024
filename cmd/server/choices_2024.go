@@ -53,7 +53,7 @@ func loadChoiceChar(charID int) (*choiceChar, bool) {
 		return nil, false
 	}
 	c.class = strings.ToLower(c.class)
-	c.levels = classLevelsOrSingle(charID)
+	c.levels = classLevelsOf(charID)
 	for class, sub := range subclassesByClass(charID) {
 		c.subs[strings.ToLower(class)] = subclassSlug(sub)
 	}

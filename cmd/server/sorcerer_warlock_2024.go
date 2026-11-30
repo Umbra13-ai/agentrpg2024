@@ -8,7 +8,6 @@ package main
 //	                   once per Long Rest.
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -84,7 +83,6 @@ func magicalCunning(charID int) string {
 	if inActiveCombat(lobbyOfChar(charID)) { // PHB 2024: "you can perform an esoteric rite for 1 minute": not within a fight's rounds
 		return "Cannot use Magical Cunning: it is a 1-minute rite, too long to perform during a fight. Nothing was spent."
 	}
-	col := pactSlotColumn(charID) // F132: a single-class Warlock spends its Pact slots from spell_slots_used
 	total := 0
 	for _, n := range game.SpellSlots("warlock", level) {
 		total += n
@@ -104,10 +102,7 @@ func magicalCunning(charID int) string {
 		return featureRefusal("Magical Cunning", "you already used it; finish a Long Rest.")
 	}
 	if _, _, err := changeSpentTx(tx, charID, func(sp *spent) error {
-		spent := sp.Pact
-		if col == "spell_slots_used" {
-			spent = sp.Slots
-		}
+		spent := sp.Slots // a Warlock's Pact Magic slots are its spell_slots_used (F132)
 		spentTotal := 0
 		for _, n := range spent {
 			spentTotal += max(0, n)
@@ -141,8 +136,7 @@ func magicalCunning(charID int) string {
 func naturalACBaseFor(charID int, subclass string, level int) int {
 	// Unarmored Defense (level 1): a Barbarian adds the Constitution modifier (a Shield still counts); a Monk adds the Wisdom modifier
 	// while wearing no armor and wielding no Shield. (The armor calculation uses this base only when no armor is worn.)
-	// A multiclass character gains a later class's level 1 features too (a Barbarian 1 / Monk 1 has both Unarmored Defenses) and uses
-	// the better one; Draconic Resilience counts from a Sorcerer subclass in any position.
+	// Only one base AC calculation counts: the better one.
 	var class string
 	var con, wis int
 	var shield bool
@@ -154,9 +148,6 @@ func naturalACBaseFor(charID int, subclass string, level int) int {
 	}
 	if levels["monk"] > 0 && !shield {
 		unarmored = maxInt(unarmored, 10+game.Modifier(wis))
-	}
-	if subs := subclassesByClass(charID); len(levels) > 1 && subs["sorcerer"] == "draconic" {
-		subclass, level = "draconic", levels["sorcerer"]
 	}
 	if strings.ToLower(subclass) == "draconic" && level >= 3 {
 		var cha int
@@ -199,26 +190,13 @@ func dragonWings(charID int) string {
 	return "🐉 Dragon Wings: draconic wings appear on your back for 1 hour, giving you a Fly Speed of 60 feet (dismiss them with no action)."
 }
 
-// pactSlotColumn: where a Warlock's spent Pact Magic slots are kept: pact_slots_used for a multiclass character, spell_slots_used for a
-// single-class Warlock (the cast action spends them there).
-func pactSlotColumn(charID int) string {
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).Scan(&raw)
-	levels := map[string]int{}
-	json.Unmarshal(raw, &levels)
-	if len(levels) > 1 {
-		return "pact_slots_used"
-	}
-	return "spell_slots_used"
-}
-
 // pactBladeWeapon: a Warlock with the Pact of the Blade invocation attacking with a melee weapon (the conjured or bonded pact weapon)
 // uses Charisma for its attack and damage rolls and is proficient with it (SRD 5.2.1; F133).
 func pactBladeWeapon(charID int, class string, hasWeapon bool, weapon SRDWeapon) bool {
 	if !hasWeapon || weapon.Type == "ranged" {
 		return false
 	}
-	if !strings.EqualFold(class, "warlock") && classLevelsOf(charID)["warlock"] == 0 {
+	if !strings.EqualFold(class, "warlock") {
 		return false
 	}
 	return hasPactBoon(charID, "blade")

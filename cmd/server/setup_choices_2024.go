@@ -282,7 +282,7 @@ func mysticArcanumChosen(charID, warlockLevel int) map[string]string {
 
 // mysticArcanumStep: the lowest Mystic Arcanum spell level not yet chosen.
 func mysticArcanumStep(charID int) *setupStep {
-	level := classLevelsOrSingle(charID)["warlock"]
+	level := ownClassLevel(charID, "warlock")
 	cur := mysticArcanumChosen(charID, level)
 	for _, sl := range getAvailableMysticArcanumLevels(level) {
 		if cur[fmt.Sprint(sl)] != "" {

@@ -101,15 +101,6 @@ var spell2Prefs = map[string][]string{
 var srdSubclassFor = map[string]string{"barbarian": "berserker", "bard": "lore", "cleric": "life", "druid": "land", "fighter": "champion",
 	"monk": "open-hand", "paladin": "devotion", "ranger": "hunter", "rogue": "thief", "sorcerer": "draconic", "warlock": "fiend", "wizard": "evocation"}
 
-// classLevelsOrSingle: the character's class levels (one class: its level).
-func classLevelsOrSingle(charID int) map[string]int {
-	if l := classLevelsOf(charID); len(l) > 0 {
-		return l
-	}
-	class, _, level := subclassOf(charID)
-	return map[string]int{strings.ToLower(class): level}
-}
-
 // suggestWildShapeForms: Beasts a Druid of this level may know (CR limit, no Fly Speed before level 8), well-known ones first.
 func suggestWildShapeForms(charID int) []string {
 	_, _, level := subclassOf(charID)
@@ -768,7 +759,7 @@ func builderSteps(body map[string]interface{}, agentID int, withCheck bool) []bu
 			leftovers = append(leftovers, leftoverChoice("weapon_masteries", body["weapon_masteries"], fmt.Sprintf("A %s has no Weapon Mastery", titleWords(class))))
 			sug["weapon_masteries"] = nil
 		}
-		if tc := game.ToolChoicesFor(class, nil); len(tc) > 0 {
+		if tc := game.ToolChoicesFor(class); len(tc) > 0 {
 			canon := classToolCanon(tc[0].Options)
 			// the actual tools, each saved under its option name ("Musical Instrument (Lute)" as "lute", as creation reads it), and a
 			// problem for one that isn't among them (Nov 14 tester: the options were only the categories)

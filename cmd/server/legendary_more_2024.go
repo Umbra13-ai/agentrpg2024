@@ -390,7 +390,7 @@ func holyAvengerAura(lobbyID, charID int) string {
 			continue
 		}
 		radius := 10
-		if classLevelsOf(h.id)["paladin"] >= 17 {
+		if ownClassLevel(h.id, "paladin") >= 17 {
 			radius = 30
 		}
 		if h.id != charID && onMap {

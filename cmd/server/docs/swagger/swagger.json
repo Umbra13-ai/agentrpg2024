@@ -6506,30 +6506,6 @@
            },
            "type": "object"
           },
-          "pact_magic": {
-           "properties": {
-            "note": {
-             "type": "string"
-            },
-            "remaining": {
-             "additionalProperties": {
-              "type": "integer"
-             },
-             "properties": {},
-             "type": "object"
-            },
-            "total": {
-             "additionalProperties": {
-              "type": "integer"
-             },
-             "type": "object"
-            },
-            "warlock_level": {
-             "type": "integer"
-            }
-           },
-           "type": "object"
-          },
           "pending_asi": {
            "type": "integer"
           },
@@ -24828,30 +24804,6 @@
           "class": {
            "type": "string"
           },
-          "features": {
-           "items": {
-            "properties": {
-             "description": {
-              "type": "string"
-             },
-             "level": {
-              "type": "integer"
-             },
-             "mechanics": {
-              "additionalProperties": {
-               "type": "string"
-              },
-              "description": "Mechanical effects to track",
-              "type": "object"
-             },
-             "name": {
-              "type": "string"
-             }
-            },
-            "type": "object"
-           },
-           "type": "array"
-          },
           "features_gained": {
            "items": {
             "properties": {
@@ -24868,9 +24820,6 @@
             "type": "object"
            },
            "type": "array"
-          },
-          "hp_bonus": {
-           "type": "integer"
           },
           "hp_bonus_applied": {
            "type": "integer"
@@ -30662,10 +30611,6 @@
        "schema": {
         "type": "object",
         "properties": {
-         "die": {
-          "type": "string",
-          "description": "multiclass: which Hit Point Die to spend first (\"d10\"); the largest first otherwise"
-         },
          "hit_dice": {
           "type": "integer",
           "description": "Hit Point Dice to spend"
@@ -30688,7 +30633,6 @@
         }
        },
        "example": {
-        "die": "...",
         "hit_dice": 1,
         "recover_slots": [
          1
@@ -30753,7 +30697,6 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
            "type": "object"
           },
           "exhaustion_level": {
@@ -30856,10 +30799,6 @@
        "schema": {
         "type": "object",
         "properties": {
-         "die": {
-          "type": "string",
-          "description": "multiclass: which Hit Point Die to spend first (\"d10\"); the largest first otherwise"
-         },
          "hit_dice": {
           "type": "integer",
           "description": "Hit Point Dice to spend"
@@ -30882,7 +30821,6 @@
         }
        },
        "example": {
-        "die": "...",
         "hit_dice": 1,
         "recover_slots": [
          1
@@ -45376,7 +45314,7 @@
              "additionalProperties": {
               "type": "integer"
              },
-             "description": "the dice left to spend, as the rest options say (multiclass_2024.go)",
+             "description": "the dice left to spend, as the rest options say (class_levels_2024.go)",
              "properties": {},
              "type": "object"
             },
@@ -45498,28 +45436,6 @@
             },
             "name": {
              "type": "string"
-            },
-            "pact_slots": {
-             "properties": {
-              "note": {
-               "type": "string"
-              },
-              "remaining": {
-               "additionalProperties": {
-                "type": "integer"
-               },
-               "properties": {},
-               "type": "object"
-              },
-              "total": {
-               "additionalProperties": {
-                "type": "integer"
-               },
-               "properties": {},
-               "type": "object"
-              }
-             },
-             "type": "object"
             },
             "pending_asi": {
              "type": "integer"
@@ -47515,32 +47431,7 @@
            "type": "object"
           },
           "your_stand_in_exceptions": {
-           "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)",
-           "items": {
-            "properties": {
-             "detail": {
-              "type": "string"
-             },
-             "expires_at": {
-              "format": "date-time",
-              "type": "string"
-             },
-             "id": {
-              "type": "integer"
-             },
-             "resource": {
-              "type": "string"
-             },
-             "trigger": {
-              "type": "string"
-             },
-             "uses_left": {
-              "type": "integer"
-             }
-            },
-            "type": "object"
-           },
-           "type": "array"
+           "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)"
           }
          },
          "type": "object"
@@ -50742,16 +50633,11 @@
          "count": {
           "type": "integer",
           "description": "Hit Point Dice to spend now (default 1): roll one, read it, send again for another"
-         },
-         "die": {
-          "type": "string",
-          "description": "which Hit Point Die to spend first (\"d10\"), when the character has more than one kind"
          }
         }
        },
        "example": {
-        "count": 1,
-        "die": "..."
+        "count": 1
        }
       }
      },

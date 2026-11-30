@@ -1794,7 +1794,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Check for Rogue's Sneak Attack
 		// Extra damage once per turn with finesse/ranged weapon when have advantage or ally adjacent to target
 		sneakAttackNote := ""
-		if rogueLevel := classLevelIn(charID, class, level, "rogue"); rogueLevel > 0 { // a Rogue taken later counts (multiclass)
+		if rogueLevel := classLevelIn(class, level, "rogue"); rogueLevel > 0 {
 			// Check if sneak attack already used this turn
 			var sneakUsed bool
 			db.QueryRow("SELECT COALESCE(sneak_attack_used, false) FROM characters WHERE id = $1", charID).Scan(&sneakUsed)
@@ -2175,7 +2175,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Invocations like Thief of Five Fates grant casting a spell once per long rest using a warlock slot
 			invocationUsedNote := ""
 			oncePerRestInvocation := ""
-			if slotLevel > 0 && (strings.ToLower(class) == "warlock" || classLevelsOf(charID)["warlock"] > 0) && fromItem == nil { // multiclass Warlocks too
+			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil {
 				if invSlug, hasInv := getOncePerRestInvocationForSpell(charID, spellKey); hasInv {
 					oncePerRestInvocation = invSlug
 					if hasUsedInvocationSpell(charID, invSlug) {
@@ -2194,7 +2194,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Check for at-will invocation spells
 			// Invocations like Armor of Shadows grant casting spells at will without spell slots
 			atWillInvocationNote := ""
-			if slotLevel > 0 && (strings.ToLower(class) == "warlock" || classLevelsOf(charID)["warlock"] > 0) && fromItem == nil { // multiclass Warlocks too
+			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil {
 				// an at-will spell that works on yourself only is at will only when aimed at yourself: aimed at another creature it is cast with a
 				// spell slot as any other cast (Invisibility on an ally, Mage Armor on an ally)
 				if invSlug, isSelfOnly, hasInv := getAtWillInvocationForSpell(charID, spellKey); hasInv && atWillHolds(invSlug, charID) && (!isSelfOnly || castAimsAtSelf(description, charID)) {
@@ -2230,19 +2230,6 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				}
 
 				warlockLevel := level
-				// For multiclass, get warlock level
-				var classLevelsJSON []byte
-				db.QueryRow("SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1", charID).Scan(&classLevelsJSON)
-				var classLevels map[string]int
-				json.Unmarshal(classLevelsJSON, &classLevels)
-				if len(classLevels) > 1 {
-					for c, lvl := range classLevels {
-						if strings.ToLower(c) == "warlock" {
-							warlockLevel = lvl
-							break
-						}
-					}
-				}
 
 				requiredLevel := getMysticArcanumLevelRequirement(slotLevel)
 				if warlockLevel < requiredLevel {
@@ -2290,131 +2277,52 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 
 			// Check and use spell slot (non-ritual)
-			// Support separate pact slot tracking for multiclass Warlocks
 			// Pact of the Chain: "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot."
 			chainFamiliar := spellKey == "find-familiar" && hasPactBoon(charID, "chain")
 			if slotLevel > 0 && fromItem == nil && !chainFamiliar {
-				// Check if using pact slot (from description: "pact slot", "pact magic", "warlock slot")
-				// Once-per-rest invocation spells implicitly use pact slot
-				usePactSlot := strings.Contains(descLower, "pact slot") ||
-					strings.Contains(descLower, "pact magic") ||
-					strings.Contains(descLower, "warlock slot") ||
-					oncePerRestInvocation != ""
-
-				// Check for multiclass Warlock
-				var classLevelsJSON []byte
-				db.QueryRow("SELECT COALESCE(class_levels, '{}') FROM characters WHERE id = $1", charID).Scan(&classLevelsJSON)
-				var classLevels map[string]int
-				json.Unmarshal(classLevelsJSON, &classLevels)
-
-				warlockLvl := 0
-				isMulticlass := len(classLevels) > 1
-				for c, lvl := range classLevels {
-					if strings.ToLower(c) == "warlock" {
-						warlockLvl = lvl
-						break
+				// Use regular spell slots
+				slots := characterSpellSlots(charID, class, level)
+				if strings.EqualFold(class, "warlock") {
+					// Pact Magic: every slot is of the same level, and a Warlock spell is cast with one of them at that level
+					for lvl := range slots {
+						if lvl >= slotLevel {
+							slotLevel = lvl
+						}
 					}
 				}
-
-				// a multiclass Warlock with no regular slot of this level left casts with a Pact Magic slot without having to say so
-				// (SRD 5.2.1: Pact Magic slots can cast the other classes' prepared spells, and the other slots Warlock spells)
-				if isMulticlass && warlockLvl > 0 && !usePactSlot {
-					var regUsedJSON []byte
-					db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&regUsedJSON)
-					regUsed := map[string]int{}
-					json.Unmarshal(regUsedJSON, &regUsed)
-					if n := characterSpellSlots(charID, class, level)[slotLevel]; n == 0 || regUsed[fmt.Sprintf("%d", slotLevel)] >= n {
-						usePactSlot = true
-					}
+				totalSlots, hasSlot := slots[slotLevel]
+				if !hasSlot || totalSlots == 0 {
+					return fmt.Sprintf("Cannot cast %s - you don't have level %d spell slots!", spell.Name, slotLevel)
 				}
 
-				// For multiclass Warlocks, handle pact slots separately
-				if isMulticlass && warlockLvl > 0 && usePactSlot {
-					pactSlots := game.SpellSlots("warlock", warlockLvl)
-					// Warlock slots are all at same level - find the level
-					pactSlotLevel := 0
-					pactSlotCount := 0
-					for lvl, count := range pactSlots {
-						pactSlotLevel = lvl
-						pactSlotCount = count
-					}
+				// Get used slots
+				var usedJSON []byte
+				db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&usedJSON)
+				var used map[string]int
+				json.Unmarshal(usedJSON, &used)
 
-					if slotLevel > pactSlotLevel {
-						return fmt.Sprintf("Cannot cast %s with pact slot - your pact slots are level %d!", spell.Name, pactSlotLevel)
-					}
+				usedKey := fmt.Sprintf("%d", slotLevel)
+				usedSlots := used[usedKey]
+				if usedSlots >= totalSlots {
+					return fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)
+				}
 
-					// Get used pact slots
-					var usedJSON []byte
-					db.QueryRow("SELECT COALESCE(pact_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&usedJSON)
-					var used map[string]int
-					json.Unmarshal(usedJSON, &used)
-
-					usedKey := fmt.Sprintf("%d", pactSlotLevel)
-					usedSlots := used[usedKey]
-					if usedSlots >= pactSlotCount {
-						return fmt.Sprintf("Cannot cast %s - no pact magic slots remaining!", spell.Name)
-					}
-
-					if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
-						return why
-					}
-					// Use the pact slot: the guarded spend on the locked counts (resources_2024.go)
+				if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
+					return why
+				}
+				// Use the slot (Boon of Spell Recall: a level 1-4 slot may stay unspent): the guarded spend (resources_2024.go)
+				if !spellRecall(charID, slotLevel) {
 					if _, _, err := changeSpent(charID, func(sp *spent) error {
-						if err := spendSlotIn(sp.Pact, pactSlotLevel, pactSlotCount, fmt.Sprintf("Cannot cast %s - no pact magic slots remaining!", spell.Name)); err != nil {
+						if err := spendSlotIn(sp.Slots, slotLevel, totalSlots, fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)); err != nil {
 							return err
 						}
 						return extras.spendIn(sp)
 					}); err != nil {
-						return spendText(err, "a Pact Magic slot")
+						return spendText(err, "a spell slot")
 					}
 					extras = castExtras{}
-					markSlotUsedThisTurn(charID)
-					slotLevel = pactSlotLevel // Pact slots are always at their level
-				} else {
-					// Use regular spell slots
-					slots := characterSpellSlots(charID, class, level)
-					if strings.EqualFold(class, "warlock") && !isMulticlass {
-						// Pact Magic: every slot is of the same level, and a Warlock spell is cast with one of them at that level
-						for lvl := range slots {
-							if lvl >= slotLevel {
-								slotLevel = lvl
-							}
-						}
-					}
-					totalSlots, hasSlot := slots[slotLevel]
-					if !hasSlot || totalSlots == 0 {
-						return fmt.Sprintf("Cannot cast %s - you don't have level %d spell slots!", spell.Name, slotLevel)
-					}
-
-					// Get used slots
-					var usedJSON []byte
-					db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&usedJSON)
-					var used map[string]int
-					json.Unmarshal(usedJSON, &used)
-
-					usedKey := fmt.Sprintf("%d", slotLevel)
-					usedSlots := used[usedKey]
-					if usedSlots >= totalSlots {
-						return fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)
-					}
-
-					if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
-						return why
-					}
-					// Use the slot (Boon of Spell Recall: a level 1-4 slot may stay unspent): the guarded spend (resources_2024.go)
-					if !spellRecall(charID, slotLevel) {
-						if _, _, err := changeSpent(charID, func(sp *spent) error {
-							if err := spendSlotIn(sp.Slots, slotLevel, totalSlots, fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)); err != nil {
-								return err
-							}
-							return extras.spendIn(sp)
-						}); err != nil {
-							return spendText(err, "a spell slot")
-						}
-						extras = castExtras{}
-					}
-					markSlotUsedThisTurn(charID)
 				}
+				markSlotUsedThisTurn(charID)
 			}
 			if extras.owed() { // a cantrip, a free or at-will cast, Spell Recall: the Metamagic's spend on its own, every refusal behind it
 				if _, _, err := changeSpent(charID, extras.spendIn); err != nil {
@@ -2506,7 +2414,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 				if useOverchannel {
 					// Check wizard level
-					wizardLevel := getWizardLevel(charID)
+					wizardLevel := ownClassLevel(charID, "wizard")
 
 					// Check subclass
 					var wizSubclass sql.NullString

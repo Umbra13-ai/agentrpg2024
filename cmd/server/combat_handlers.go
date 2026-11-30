@@ -1364,7 +1364,6 @@ func handleHeal(w http.ResponseWriter, r *http.Request, charID int) {
 type shortRestRequest struct {
 	Type         string `json:"type"`          // "short" (on .../rest); a Long Rest takes only type
 	HitDice      int    `json:"hit_dice"`      // Hit Point Dice to spend
-	Die          string `json:"die"`           // multiclass: which Hit Point Die to spend first ("d10"); the largest first otherwise
 	RecoverSlots []int  `json:"recover_slots"` // slot levels to recover (Arcane Recovery, Natural Recovery): [1, 2] is one level 1 and one level 2 slot
 	StudyItem    string `json:"study_item"`    // an unidentified magic item to focus on during the rest (its look or id): at its end you learn what it is
 }
@@ -1412,16 +1411,15 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		studyLook, req.StudyItem = playerItemName(it), itemStr(it, "id")
 	}
 
-	// Get character info including subclass for Natural Recovery, class_levels for multiclass, and lobby_id for the spell clock
+	// Get character info including subclass for Natural Recovery and lobby_id for the spell clock
 	var class string
 	var level, hp, maxHP, con, hitDiceSpent int
 	var subclass sql.NullString
-	var classLevelsJSON []byte
 	var lobbyID sql.NullInt64
 	err := db.QueryRow(`
-		SELECT class, level, hp, max_hp, con, COALESCE(hit_dice_spent, 0), subclass, COALESCE(class_levels, '{}'), lobby_id
+		SELECT class, level, hp, max_hp, con, COALESCE(hit_dice_spent, 0), subclass, lobby_id
 		FROM characters WHERE id = $1
-	`, charID).Scan(&class, &level, &hp, &maxHP, &con, &hitDiceSpent, &subclass, &classLevelsJSON, &lobbyID)
+	`, charID).Scan(&class, &level, &hp, &maxHP, &con, &hitDiceSpent, &subclass, &lobbyID)
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
@@ -1432,10 +1430,6 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		})
 		return
 	}
-
-	// Parse class_levels for multiclass detection
-	classLevels := make(map[string]int)
-	json.Unmarshal(classLevelsJSON, &classLevels)
 
 	// Calculate available hit dice (total = level, available = level - spent)
 	hitDiceAvailable := level - hitDiceSpent
@@ -1496,7 +1490,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 
 	// the Hit Point Dice spent as the rest finishes (rests_2024.go: one guarded claim, rolled, healed by the Hit Point owner)
-	dice, err := rollHitDice(charID, req.HitDice, req.Die)
+	dice, err := rollHitDice(charID, req.HitDice)
 	if errors.Is(err, errNotEnoughHitDice) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_enough_hit_dice", "hit_dice_available": dice.Left,
 			"message": "Another request spent Hit Point Dice at the same moment; send the rest again."})
@@ -1510,33 +1504,11 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 	clearUses(charID, "improve_fate") // Boon of Fate returns on a Short Rest
 	restStudy(charID, false)
 
-	// Check for Warlock levels - recover Pact Magic slots
-	// For multiclass, check class_levels; for single class, check primary class
+	// A Warlock's Pact Magic slots (its spell_slots_used) come back on a Short Rest
 	warlockRecovery := ""
-	warlockLevel := 0
-	if len(classLevels) > 1 {
-		// Multiclass character - check for Warlock levels
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "warlock" {
-				warlockLevel = lvl
-				break
-			}
-		}
-	} else if strings.ToLower(class) == "warlock" {
-		// Single class Warlock
-		warlockLevel = level
-	}
-
-	if warlockLevel > 0 {
-		if len(classLevels) > 1 {
-			// Multiclass: only reset pact_slots_used (keep regular spell slots)
-			db.Exec("UPDATE characters SET pact_slots_used = '{}' WHERE id = $1", charID)
-			warlockRecovery = fmt.Sprintf("Pact Magic slots recovered! (Warlock %d)", warlockLevel)
-		} else {
-			// Single class Warlock: reset spell_slots_used (backward compatible)
-			db.Exec("UPDATE characters SET spell_slots_used = '{}' WHERE id = $1", charID)
-			warlockRecovery = "Pact Magic spell slots recovered!"
-		}
+	if strings.ToLower(class) == "warlock" {
+		db.Exec("UPDATE characters SET spell_slots_used = '{}' WHERE id = $1", charID)
+		warlockRecovery = "Pact Magic spell slots recovered!"
 	}
 
 	// Handle Arcane Recovery (Wizard) / Natural Recovery (Land Druid) slot recovery
@@ -1603,17 +1575,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 
 	// Reset Rogue's Stroke of Luck on short rest
 	var strokeOfLuckReset bool
-	rogueLevel := 0
-	if len(classLevels) > 1 {
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "rogue" {
-				rogueLevel = lvl
-				break
-			}
-		}
-	} else if strings.ToLower(charClass) == "rogue" {
-		rogueLevel = charLevel
-	}
+	rogueLevel := classLevelIn(charClass, charLevel, "rogue")
 	if rogueLevel >= 20 {
 		var strokeUsed bool
 		db.QueryRow("SELECT COALESCE(stroke_of_luck_used, false) FROM characters WHERE id = $1", charID).Scan(&strokeUsed)
@@ -1631,18 +1593,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 	// Sorcerous Restoration (Sorcerer level 20)
 	// Regain 4 expended sorcery points on short rest
 	var sorcerousRestorationRecovered int
-	sorcererLevel := 0
-	if len(classLevels) > 1 {
-		// Multiclass: check for Sorcerer levels
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "sorcerer" {
-				sorcererLevel = lvl
-				break
-			}
-		}
-	} else if strings.ToLower(class) == "sorcerer" {
-		sorcererLevel = level
-	}
+	sorcererLevel := classLevelIn(class, level, "sorcerer")
 
 	if sorcererLevel >= 5 { // 2024 Sorcerous Restoration (level 5)
 		// 2024: no more than half your Sorcerer level (round down), once per Long Rest; on the locked counts (resources_2024.go)
@@ -1868,10 +1819,7 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	`, charID, newHitDiceSpent)
 	longRestConditions(charID) // the markers end, one level of Exhaustion goes (condition_owner_2024.go)
 	resetSpeciesUsesOnRest(charID, true)
-	clearSignatureUses(charID) // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
-	if newHitDiceSpent == 0 {  // a Long Rest gives back every Hit Point Die: the multiclass pools too
-		db.Exec(`UPDATE characters SET hit_dice_spent_by_type = '{}' WHERE id = $1`, charID)
-	}
+	clearSignatureUses(charID)                 // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
 	grantSpellChangesOnLongRest(charID, class) // 2024 spell preparation (prepared_spells_2024.go)
 
 	// Get updated info for response

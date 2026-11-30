@@ -52,10 +52,7 @@ func spellChoiceState(ch *choiceChar) *spellChoice {
 	sc.origin = originSpellsOf(ch.id)
 	sc.always = allAlwaysPrepared(ch.id)
 	// the prepared list as POST /prepare reads it (a Bard's, Ranger's, Sorcerer's or Warlock's list lives in known_spells)
-	prepList := sc.prepared
-	if len(classLevelsOf(ch.id)) <= 1 {
-		prepList = currentPreparedList(ch.id, cl)
-	}
+	prepList := currentPreparedList(ch.id, cl)
 	for _, s := range append(append([]string{}, sc.known...), sc.prepared...) {
 		if sc.seen[s] {
 			continue

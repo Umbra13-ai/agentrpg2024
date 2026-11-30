@@ -393,15 +393,9 @@ func itemPlace(it invItem, u *magicItemUse) string {
 func thiefUseMagicDevice(charID int) bool {
 	var class, subclass string
 	var level int
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class,''), COALESCE(subclass,''), level, COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).Scan(&class, &subclass, &level, &raw)
+	db.QueryRow(`SELECT COALESCE(class,''), COALESCE(subclass,''), level FROM characters WHERE id = $1`, charID).Scan(&class, &subclass, &level)
 	if !strings.EqualFold(subclass, "thief") {
 		return false
-	}
-	levels := map[string]int{}
-	json.Unmarshal(raw, &levels)
-	if n := levels["rogue"] + levels["Rogue"]; n > 0 {
-		return n >= 13
 	}
 	return strings.EqualFold(class, "rogue") && level >= 13
 }
@@ -504,44 +498,21 @@ func scrollOf(it invItem) (scrollInfo, bool) {
 	return s, true
 }
 
-// onSpellList: the spell is on the spell list of one of the character's classes.
+// onSpellList: the spell is on the spell list of the character's class.
 func onSpellList(charID int, slug string) bool {
 	var class string
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class,''), COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).Scan(&class, &raw)
-	classes := map[string]int{strings.ToLower(class): 1}
-	levels := map[string]int{}
-	json.Unmarshal(raw, &levels)
-	for c := range levels {
-		classes[strings.ToLower(c)] = 1
-	}
-	for c := range classes {
-		if c != "" && containsStr(getClassSpellList(c), slug) {
-			return true
-		}
-	}
-	return false
+	db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, charID).Scan(&class)
+	return class != "" && containsStr(getClassSpellList(strings.ToLower(class)), slug)
 }
 
 // highestSlotLevel is the highest level of spell slot the character has (Pact Magic included).
 func highestSlotLevel(charID int) int {
 	var class string
 	var level int
-	var raw []byte
-	db.QueryRow(`SELECT COALESCE(class,''), level, COALESCE(class_levels,'{}') FROM characters WHERE id = $1`, charID).Scan(&class, &level, &raw)
+	db.QueryRow(`SELECT COALESCE(class,''), level FROM characters WHERE id = $1`, charID).Scan(&class, &level)
 	best := 0
-	consider := func(c string, l int) {
-		for lvl := range game.SpellSlots(strings.ToLower(c), l) {
-			if lvl > best {
-				best = lvl
-			}
-		}
-	}
-	consider(class, level)
-	levels := map[string]int{}
-	json.Unmarshal(raw, &levels)
-	for c, l := range levels {
-		consider(c, l)
+	for lvl := range game.SpellSlots(strings.ToLower(class), level) {
+		best = max(best, lvl)
 	}
 	return best
 }

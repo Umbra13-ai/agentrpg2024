@@ -1,5 +1,5 @@
 // Package game provides the core game rules (SRD 5.2.1).
-// spells.go - Spell mechanics, cantrip scaling, prepared spells, multiclass slots
+// spells.go - Spell mechanics, cantrip scaling, prepared spells, spell slots
 package game
 
 import (
@@ -81,67 +81,6 @@ func MaxPreparedSpells(class string, level, intl, wis, cha int) int {
 		preparedCount = 1
 	}
 	return preparedCount
-}
-
-// MulticlassSpellSlots calculates spell slots for multiclass characters.
-// Uses the SRD 5.2.1 multiclass spellcasting rules (multiclassing itself is never offered: multiclassAllowed):
-// - Full casters (Bard, Cleric, Druid, Sorcerer, Wizard): add full level
-// - Half casters (Paladin, Ranger): add half level (round down)
-// - Warlocks: separate Pact Magic, added on top of regular slots
-// - Non-casters: don't contribute
-func MulticlassSpellSlots(classLevels map[string]int) map[int]int {
-	if len(classLevels) == 0 {
-		return map[int]int{}
-	}
-
-	// Single class - use standard calculation
-	if len(classLevels) == 1 {
-		for class, level := range classLevels {
-			return SpellSlots(class, level)
-		}
-	}
-
-	// Multiclass spellcasting calculation
-	fullCasters := map[string]bool{"bard": true, "cleric": true, "druid": true, "sorcerer": true, "wizard": true}
-	halfCasters := map[string]bool{"paladin": true, "ranger": true}
-
-	combinedLevel := 0
-	warlockLevel := 0
-
-	for class, level := range classLevels {
-		class = strings.ToLower(class)
-		if fullCasters[class] {
-			combinedLevel += level
-		} else if halfCasters[class] {
-			combinedLevel += (level + 1) / 2 // 2024: half the Paladin and Ranger levels, rounded up
-		} else if class == "warlock" {
-			warlockLevel = level // Warlock pact magic is separate
-		}
-		// Note: Eldritch Knight and Arcane Trickster would need subclass checking
-		// For now, non-caster classes don't contribute
-	}
-
-	// If no spellcasting levels, return empty
-	if combinedLevel == 0 && warlockLevel == 0 {
-		return map[int]int{}
-	}
-
-	// Get spell slots based on combined caster level
-	// Use the full caster table for combined level
-	result := map[int]int{}
-	if combinedLevel > 0 {
-		result = SpellSlots("wizard", combinedLevel) // Use wizard table for combined slots
-	}
-
-	// Warlock pact magic is separate - add those slots
-	if warlockLevel > 0 {
-		warlockSlotMap := SpellSlots("warlock", warlockLevel)
-		for slotLevel, count := range warlockSlotMap {
-			result[slotLevel] += count
-		}
-	}
-
-	return result
 }
 
 // SlotRecoveryAbility returns information about a class's spell slot recovery ability.

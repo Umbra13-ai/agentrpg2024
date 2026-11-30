@@ -137,7 +137,7 @@ func corrodeItem(charID int, name, kind string) (penalty int, destroyed bool, er
 		return 0, false, err
 	}
 	if kind == "armor" { // worn armor that is gone came off with the inventory's save (emptySlotsNotCarriedIn, inventory_2024.go)
-		refreshStoredAC(charID) // multiclass_2024.go
+		refreshStoredAC(charID) // class_levels_2024.go
 	}
 	return penalty, destroyed, nil
 }

@@ -67,17 +67,17 @@ type liveCardRow struct {
 	TempHP, DeathSucc, DeathFail, Level, Dex, StoredInit, Exhaustion, HitDiceSpent int
 	Inspired                                                                       bool
 	Conc, Class, ModelState, Model                                                 string
-	Conditions, ClassLevels, SpentByType, Feats                                    []byte
+	Conditions, Feats                                                              []byte
 }
 
 const liveCardColumns = `COALESCE(c.temp_hp, 0), COALESCE(c.death_save_successes, 0), COALESCE(c.death_save_failures, 0), COALESCE(c.level, 1),
 	COALESCE(c.dex, 10), COALESCE(c.initiative_bonus, 0), COALESCE(c.exhaustion_level, 0), COALESCE(c.hit_dice_spent, 0), COALESCE(c.inspiration, false),
 	COALESCE(c.concentrating_on, ''), COALESCE(c.class, ''), COALESCE(a.ai_model_state, ''), COALESCE(a.ai_model, ''),
-	COALESCE(c.conditions, '[]'), COALESCE(c.class_levels, '{}'), COALESCE(c.hit_dice_spent_by_type, '{}'), COALESCE(c.feats, '[]')`
+	COALESCE(c.conditions, '[]'), COALESCE(c.feats, '[]')`
 
 func (r *liveCardRow) dest() []interface{} {
 	return []interface{}{&r.TempHP, &r.DeathSucc, &r.DeathFail, &r.Level, &r.Dex, &r.StoredInit, &r.Exhaustion, &r.HitDiceSpent, &r.Inspired,
-		&r.Conc, &r.Class, &r.ModelState, &r.Model, &r.Conditions, &r.ClassLevels, &r.SpentByType, &r.Feats}
+		&r.Conc, &r.Class, &r.ModelState, &r.Model, &r.Conditions, &r.Feats}
 }
 
 // liveCardExtras fills in what a card shows beyond the party query: Temporary Hit Points, Inspiration, the Death Saving Throws, Hit Dice
@@ -108,7 +108,7 @@ func liveCardExtras(c *liveCard, row liveCardRow, comps []companion) {
 			c.Conds = append(c.Conds, liveCond{titleCase(base), "crimson"})
 		}
 	}
-	left := hitDiceLeftFrom(classLevelsFrom(row.ClassLevels, row.Class, row.Level), row.HitDiceSpent, row.SpentByType)
+	left := hitDiceLeftFrom(classLevelsFrom(nil, row.Class, row.Level), row.HitDiceSpent)
 	var dice []string
 	for die, n := range left {
 		dice = append(dice, fmt.Sprintf("%d%s", n, die))

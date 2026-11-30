@@ -34,10 +34,7 @@ func withToFinish(w http.ResponseWriter, r *http.Request, charID int, h func(htt
 		// cantrips and 4 spells showed 7 of 4 and slots_remaining -3). The sheet builds these fields in character_handlers.go.
 		if max, ok := m["max_prepared"].(float64); ok {
 			class, _, _ := subclassOf(charID)
-			list := jsonListOf(charID, "prepared_spells")
-			if len(classLevelsOf(charID)) <= 1 {
-				list = currentPreparedList(charID, class)
-			}
+			list := currentPreparedList(charID, class)
 			n := preparedCount(charID, list)
 			m["prepared_count"], m["preparations_left"] = n, int(max)-n
 		}

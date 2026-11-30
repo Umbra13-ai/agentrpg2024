@@ -35,8 +35,7 @@ func refundMissedSpends(charID int) {
 		return
 	}
 	p := v.(pendingSpend)
-	pactInSlots := p.EldritchLevel > 0 && pactSlotColumn(charID) == "spell_slots_used" // F132
-	changeSpent(charID, func(s *spent) error {                                         // everything given back in one locked step (resources_2024.go)
+	changeSpent(charID, func(s *spent) error { // everything given back in one locked step (resources_2024.go)
 		if p.SmiteSlot > 0 {
 			regainSlotIn(s.Slots, p.SmiteSlot)
 		}
@@ -44,11 +43,7 @@ func refundMissedSpends(charID int) {
 			s.regain("paladins_smite", 1)
 		}
 		if p.EldritchLevel > 0 {
-			if pactInSlots {
-				regainSlotIn(s.Slots, p.EldritchLevel)
-			} else {
-				regainSlotIn(s.Pact, p.EldritchLevel)
-			}
+			regainSlotIn(s.Slots, p.EldritchLevel) // a Warlock's Pact Magic slots are its spell_slots_used (F132)
 			s.regain("eldritch_smite", 1)
 		}
 		return nil

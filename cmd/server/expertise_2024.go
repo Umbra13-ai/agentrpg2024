@@ -38,7 +38,7 @@ func skillSet(csv string) (map[string]bool, []string) {
 func loadExpertise(charID int) expertiseState {
 	var exp, other string
 	db.QueryRow(`SELECT COALESCE(expertise,''), COALESCE(expertise_other,'') FROM characters WHERE id = $1`, charID).Scan(&exp, &other)
-	st := expertiseState{levels: classLevelsOrSingle(charID)}
+	st := expertiseState{levels: classLevelsOf(charID)}
 	st.held, _ = heldSkills(charID)
 	st.other, _ = skillSet(other)
 	_, all := skillSet(exp)

@@ -162,7 +162,7 @@ func reactionBeforeDamage(lobby, charID, attackerID int, attackerConds []string,
 			var dex, level int
 			var class string
 			db.QueryRow(`SELECT dex, COALESCE(level,1), COALESCE(class,'') FROM characters WHERE id = $1`, charID).Scan(&dex, &level, &class)
-			monk := classLevelsOf(charID)["monk"]
+			monk := ownClassLevel(charID, "monk")
 			if monk == 0 && strings.EqualFold(class, "monk") {
 				monk = level
 			}

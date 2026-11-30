@@ -1,10 +1,9 @@
 package main
 
 // Keeps each character's weapon, armor and tool proficiencies in step with
-// their class, multiclassing, subclass and species. Only ever adds entries.
+// their class, subclass and species. Only ever adds entries.
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
 
@@ -15,20 +14,16 @@ import (
 // It returns true if the character's row changed.
 func syncCharacterProficiencies(charID int) bool {
 	var class, species, subclass, weapons, armor, tools, divine, primal string
-	var classLevelsRaw []byte
 	err := db.QueryRow(`
-		SELECT COALESCE(class, ''), COALESCE(species, ''), COALESCE(subclass, ''), COALESCE(class_levels, '{}'),
+		SELECT COALESCE(class, ''), COALESCE(species, ''), COALESCE(subclass, ''),
 			COALESCE(weapon_proficiencies, ''), COALESCE(armor_proficiencies, ''), COALESCE(tool_proficiencies, ''),
 			COALESCE(divine_order, ''), COALESCE(primal_order, '')
 		FROM characters WHERE id = $1`, charID).
-		Scan(&class, &species, &subclass, &classLevelsRaw, &weapons, &armor, &tools, &divine, &primal)
+		Scan(&class, &species, &subclass, &weapons, &armor, &tools, &divine, &primal)
 	if err != nil {
 		return false
 	}
-	var levels map[string]int
-	json.Unmarshal(classLevelsRaw, &levels)
-
-	p := game.ProficienciesFor(game.CharacterInput{FirstClass: class, ClassLevels: levels, DivineOrder: divine, PrimalOrder: primal})
+	p := game.ProficienciesFor(game.CharacterInput{FirstClass: class, DivineOrder: divine, PrimalOrder: primal})
 	nw := game.MergeProficiencyList(weapons, p.Weapons)
 	na := game.MergeProficiencyList(armor, p.Armor)
 	nt := game.MergeToolList(tools, p.Tools) // also stores older short tool names under their full names ("gaming set (dice)")
@@ -70,7 +65,7 @@ func backfillProficiencies() {
 }
 
 // withProficiencySync runs a handler, then re-syncs the proficiencies of the
-// calling agent's characters (a subclass or multiclass choice may grant more).
+// calling agent's characters (a subclass choice may grant more).
 func withProficiencySync(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		h(w, r)

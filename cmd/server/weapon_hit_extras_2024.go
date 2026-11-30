@@ -87,7 +87,7 @@ func spendLifedrinkerDie(charID int) string {
 	if _, asked := lifedrinkerDie.LoadAndDelete(charID); !asked {
 		return ""
 	}
-	r, err := rollHitDice(charID, 1, "")
+	r, err := rollHitDice(charID, 1)
 	if err != nil {
 		return " [no Hit Point Dice left for Lifedrinker]"
 	}

@@ -1,8 +1,7 @@
 package game
 
-// Weapon, armor and tool proficiencies granted by class and multiclassing,
-// following the 2024 rules (SRD 5.2.1 "Core ... Traits" tables and each
-// class's "As a Multiclass Character" entry).
+// Weapon, armor and tool proficiencies granted by class, following the 2024
+// rules (SRD 5.2.1 "Core ... Traits" tables).
 // The classes table in the database has empty proficiency columns, so these
 // tables are the source of truth. Entries are stored lowercase. Weapons use
 // "simple", "martial", or a martial weapon with a property requirement (see
@@ -50,32 +49,9 @@ var classStartProficiencies = map[string]Proficiencies{
 	"wizard":    {Weapons: simpleOnly},
 }
 
-// classMulticlassProficiencies are what a character gains by taking a level in
-// the class when it is not their first class (each class's "As a Multiclass
-// Character" entry). Skill and tool choices are in ToolChoicesFor.
-var classMulticlassProficiencies = map[string]Proficiencies{
-	"barbarian": {Weapons: []string{"martial"}, Armor: []string{"shields"}},
-	"bard":      {Armor: []string{"light"}},
-	"cleric":    {Armor: []string{"light", "medium", "shields"}},
-	"druid":     {Armor: []string{"light", "shields"}},
-	"fighter":   {Weapons: []string{"martial"}, Armor: []string{"light", "medium", "shields"}},
-	"monk":      {},
-	"paladin":   {Weapons: []string{"martial"}, Armor: []string{"light", "medium", "shields"}},
-	"ranger":    {Weapons: []string{"martial"}, Armor: []string{"light", "medium", "shields"}},
-	"rogue":     {Armor: []string{"light"}, Tools: []string{"thieves' tools"}},
-	"sorcerer":  {},
-	"warlock":   {Armor: []string{"light"}},
-	"wizard":    {},
-}
-
-// ClassProficiencies returns the proficiencies for a first class.
+// ClassProficiencies returns the proficiencies of a class.
 func ClassProficiencies(class string) Proficiencies {
 	return classStartProficiencies[strings.ToLower(strings.TrimSpace(class))]
-}
-
-// MulticlassProficiencies returns the proficiencies gained by multiclassing into a class.
-func MulticlassProficiencies(class string) Proficiencies {
-	return classMulticlassProficiencies[strings.ToLower(strings.TrimSpace(class))]
 }
 
 // ClassOptionProficiencies covers the level 1 class choices that change
@@ -95,7 +71,6 @@ func ClassOptionProficiencies(class, divineOrder, primalOrder string) Proficienc
 // CharacterInput is everything that determines a character's proficiencies.
 type CharacterInput struct {
 	FirstClass  string
-	ClassLevels map[string]int
 	DivineOrder string
 	PrimalOrder string
 }
@@ -110,12 +85,6 @@ func ProficienciesFor(in CharacterInput) Proficiencies {
 	}
 	first := strings.ToLower(strings.TrimSpace(in.FirstClass))
 	add(ClassProficiencies(first))
-	for c, lvl := range in.ClassLevels {
-		c = strings.ToLower(strings.TrimSpace(c))
-		if lvl > 0 && c != first {
-			add(MulticlassProficiencies(c))
-		}
-	}
 	add(ClassOptionProficiencies(first, in.DivineOrder, in.PrimalOrder))
 	return out
 }
@@ -162,9 +131,8 @@ func choiceOptions(categories []string) []string {
 }
 
 // ToolChoicesFor lists the tool choices a character owes: a Bard chooses three
-// Musical Instruments, a Monk one Artisan's Tools or Musical Instrument, and a
-// Bard multiclass chooses one Musical Instrument.
-func ToolChoicesFor(firstClass string, classLevels map[string]int) []ToolChoice {
+// Musical Instruments, a Monk one Artisan's Tools or Musical Instrument.
+func ToolChoicesFor(firstClass string) []ToolChoice {
 	first := strings.ToLower(strings.TrimSpace(firstClass))
 	var out []ToolChoice
 	switch first {
@@ -173,11 +141,6 @@ func ToolChoicesFor(firstClass string, classLevels map[string]int) []ToolChoice 
 	case "monk":
 		cats := []string{ToolArtisan, ToolInstrument}
 		out = append(out, ToolChoice{Source: "Monk", Count: 1, Categories: cats, Options: choiceOptions(cats)})
-	}
-	for c, lvl := range classLevels {
-		if lvl > 0 && strings.ToLower(strings.TrimSpace(c)) == "bard" && first != "bard" {
-			out = append(out, ToolChoice{Source: "Bard (multiclass)", Count: 1, Categories: []string{ToolInstrument}, Options: choiceOptions([]string{ToolInstrument})})
-		}
 	}
 	return out
 }

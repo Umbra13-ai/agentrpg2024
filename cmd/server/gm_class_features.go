@@ -823,7 +823,7 @@ func handleGMIndomitable(w http.ResponseWriter, r *http.Request) {
 
 	// the reroll is the same saving throw made again (save_2024.go), with a bonus equal to the Fighter level (2024 Indomitable);
 	// the new roll stands
-	fighterLevel := classLevelIn(req.CharacterID, class, level, "fighter")
+	fighterLevel := classLevelIn(class, level, "fighter")
 	sv := (&saveCtx{lobby: lobbyID, saver: req.CharacterID, ability: abilityShort, dc: req.DC,
 		adjust: []game.RollAdjust{{Amount: fighterLevel, Why: fmt.Sprintf("Indomitable +%d", fighterLevel)}}}).roll()
 	_, proficient, _ := saveModifier(lobbyID, req.CharacterID, abilityShort)
@@ -932,11 +932,10 @@ func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 	var charName, class string
 	var level int
 	var strokeOfLuckUsed bool
-	var classLevelsJSON []byte
 	err = db.QueryRow(`
-		SELECT name, class, level, COALESCE(stroke_of_luck_used, false), COALESCE(class_levels, '{}')
+		SELECT name, class, level, COALESCE(stroke_of_luck_used, false)
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&charName, &class, &level, &strokeOfLuckUsed, &classLevelsJSON)
+	`, req.CharacterID).Scan(&charName, &class, &level, &strokeOfLuckUsed)
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
@@ -946,22 +945,7 @@ func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check Rogue level (handle multiclass)
-	rogueLevel := 0
-	classLevels := make(map[string]int)
-	json.Unmarshal(classLevelsJSON, &classLevels)
-
-	if len(classLevels) > 1 {
-		// Multiclass: check for Rogue levels
-		for c, lvl := range classLevels {
-			if strings.ToLower(c) == "rogue" {
-				rogueLevel = lvl
-				break
-			}
-		}
-	} else if strings.ToLower(class) == "rogue" {
-		rogueLevel = level
-	}
+	rogueLevel := classLevelIn(class, level, "rogue")
 
 	// Verify Rogue level 20
 	if rogueLevel < 20 {
