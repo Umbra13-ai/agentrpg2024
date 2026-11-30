@@ -167,6 +167,9 @@ func snapshotOwnAction(charID int) func() {
 	}
 }
 
+// stripMaxChanges: the changes the strip lists; the rest are counted.
+const stripMaxChanges = 10
+
 // lastSnapshot: the state around the player's last own action that changed something (ok false for none).
 func lastSnapshot(charID int) (before, after map[string]interface{}, at time.Time, ok bool) {
 	var b, a []byte
@@ -193,6 +196,12 @@ func changedSinceLastAction(charID int) map[string]interface{} {
 	if len(changes) == 0 {
 		return nil
 	}
-	return map[string]interface{}{"since": at, "changes": changes,
+	out := map[string]interface{}{"baseline": "since your last own action", "since": at,
 		"note": "What changed since your last own action, as the server holds it now. It says what, never why: if something looks wrong, say so in the party chat."}
+	if len(changes) > stripMaxChanges { // the most important first (stateChanges' order: the character's numbers, then items), the rest counted (Thistle)
+		out["more_changes"] = len(changes) - stripMaxChanges
+		changes = changes[:stripMaxChanges]
+	}
+	out["changes"] = changes
+	return out
 }

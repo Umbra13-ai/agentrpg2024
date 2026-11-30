@@ -886,6 +886,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"table_held":                     nilIfEmpty(heldNote),
 		"table_pause":                    tablePauseView(lobbyID),        // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
 		"changed_since_your_last_action": changedSinceLastAction(charID), // consensus A6: evidence only (turn_snapshot_2024.go)
+		"your_stand_in_exceptions":       liveStandInExceptions(charID),  // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
 		"round":                          roundNote,                      // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"is_my_turn":                     isMyTurn,
 		"gm_asks_you":                    playerAskView(lobbyID, charID), // what the GM is waiting on you for (gm_asks_2024.go)

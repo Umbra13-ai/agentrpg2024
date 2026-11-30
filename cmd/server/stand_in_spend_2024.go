@@ -264,3 +264,23 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "exceptions": list,
 		"rule": "A stand-in spends none of your limited resources except within a live exception; the GM checks its trigger, and each spend is logged."})
 }
+
+// liveStandInExceptions: the player's exceptions still in force, as my-turn shows them (uses left, expiry, the trigger), nil for none.
+func liveStandInExceptions(charID int) []map[string]interface{} {
+	rows, err := db.Query(`SELECT id, resource, detail, trigger_text, cap - used, expires_at FROM stand_in_exceptions
+		WHERE character_id = $1 AND expires_at > NOW() AND used < cap ORDER BY id`, charID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []map[string]interface{}
+	for rows.Next() {
+		var id, left int
+		var res, detail, trig string
+		var exp time.Time
+		if rows.Scan(&id, &res, &detail, &trig, &left, &exp) == nil {
+			out = append(out, map[string]interface{}{"id": id, "resource": res, "detail": detail, "trigger": trig, "uses_left": left, "expires_at": exp})
+		}
+	}
+	return out
+}

@@ -110,6 +110,16 @@ func applyTargetGone(lobbyID int, steps []map[string]interface{}) targetGoneOutc
 			out.Hold = fmt.Sprintf("%s: its target %v is gone, and your if_target_gone is hold: the turn waits for the GM, nothing was spent", at, gone)
 			return out
 		case "next_enemy":
+			enemiesOnly := true // only a step aimed at an enemy becomes next_enemy: never one aimed at a Friendly or Indifferent creature (Wren, design review)
+			for _, id := range gone {
+				if !hostileInFight(attitudes[id]) {
+					enemiesOnly = false
+				}
+			}
+			if !enemiesOnly {
+				out.Steps = append(out.Steps, clean) // the strict default decides
+				continue
+			}
 			next := 0
 			for _, id := range order {
 				if !containsInt(stepCreatureTargets(clean), id) {

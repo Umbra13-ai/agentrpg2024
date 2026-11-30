@@ -74,9 +74,7 @@ func TestPostgresStagedSaveOnEveryTurnEndRoute(t *testing.T) {
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The turn ends.", "advance_turn": true})
 		}},
 		{"pending turn + combat/resolve", func() {
-			if c, j := pgCall(t, "POST", "/api/pending-turn", tok, map[string]interface{}{"steps": []map[string]interface{}{{"action": "dodge"}}}); c != 200 {
-				t.Fatalf("pending turn: %d %v", c, j)
-			}
+			pgQueueTurn(t, camp, charID, []map[string]interface{}{{"action": "dodge"}}) // held before the slot came (sent on it, it resolves at once)
 			pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/resolve", camp), gm, nil)
 		}},
 	}

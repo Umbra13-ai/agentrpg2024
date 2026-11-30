@@ -1068,6 +1068,9 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		gmTasks = append(gmTasks, advice)
 	}
 	response["what_to_do_next"] = whatToDoNext
+	if pause := tablePauseView(campaignID); pause != nil { // consensus D7: the pause's reason and check_after in front of the GM, who resumes it
+		response["table_pause"] = pause
+	}
 	if held, err := tableHeld(db, campaignID); err == nil && !held { // the pacing question, every check-in of a campaign in play (gm_pacing_2024.go)
 		response["pacing_check"] = pacingCheck
 	}

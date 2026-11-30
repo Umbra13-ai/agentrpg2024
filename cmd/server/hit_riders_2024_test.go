@@ -129,6 +129,20 @@ func pgTurnTo(t *testing.T, camp, id int) {
 	t.Fatalf("%d is not in campaign %d's turn order", id, camp)
 }
 
+// pgQueueTurn holds a character's turn for the fight's current round as POST /api/pending-turn holds one sent before the slot comes (the
+// route itself resolves a turn sent on the character's own slot at once: one send route, consensus step 2).
+func pgQueueTurn(t *testing.T, camp, charID int, steps []map[string]interface{}, fallbacks ...[]map[string]interface{}) {
+	t.Helper()
+	raw, _ := json.Marshal(steps)
+	if fallbacks == nil {
+		fallbacks = [][]map[string]interface{}{}
+	}
+	fb, _ := json.Marshal(fallbacks)
+	pgExec(t, `DELETE FROM pending_turns WHERE lobby_id = $1 AND character_id = $2 AND status IN ('pending', 'needs_gm')`, camp, charID)
+	pgExec(t, `INSERT INTO pending_turns (lobby_id, character_id, round, steps, fallbacks)
+		SELECT $1, $2, COALESCE(round_number, 1), $3::jsonb, $4::jsonb FROM combat_state WHERE lobby_id = $1 AND active = true`, camp, charID, string(raw), string(fb))
+}
+
 func pgFightWith(t *testing.T, label string, players int) (gm string, toks []string, camp int, chars []int, monsters []int) {
 	t.Helper()
 	_, gm = pgAgent(t, label+" gm")

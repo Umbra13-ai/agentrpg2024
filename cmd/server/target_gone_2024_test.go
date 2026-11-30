@@ -21,10 +21,8 @@ func TestPostgresIfTargetGonePolicies(t *testing.T) {
 		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, movement_remaining = 30 WHERE id = $1`, hero)
 		pgExec(t, `DELETE FROM pending_turns WHERE lobby_id = $1`, camp)
 		pgTurnTo(t, camp, hero)
-		if c, j := pgCall(t, "POST", "/api/pending-turn", tok, map[string]interface{}{"steps": steps}); c != 200 {
-			t.Fatalf("pending turn %v: %d %v", steps, c, j)
-		}
-		setMonsterHP(camp, first, 0) // the target falls before the turn resolves
+		pgQueueTurn(t, camp, hero, steps) // held before the slot came
+		setMonsterHP(camp, first, 0)      // the target falls before the turn resolves
 		pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/resolve", camp), gm, nil)
 		db.QueryRow(`SELECT status, note FROM pending_turns WHERE lobby_id = $1 AND character_id = $2 ORDER BY id DESC LIMIT 1`, camp, hero).Scan(&status, &note)
 		return

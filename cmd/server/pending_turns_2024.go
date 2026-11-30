@@ -925,7 +925,7 @@ func pendingQueue(lobbyID int, c ptCombat) []map[string]interface{} {
 
 // handlePendingTurn godoc
 // @Summary Submit, read or withdraw your pending combat turn
-// @Description During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). POST {"steps": [...], "fallbacks": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {"action": "map_move", "path": [{"x": 3, "y": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with "if_target_gone": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional "round" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.
+// @Description During a fight, send your whole turn whenever you are there: the server holds it and resolves it in initiative order once every slot before yours is done (when the GM checks in). On your own slot in a campaign without the turn schedule it resolves at once, as POST /api/action would (one send route); the reply's status always says which happened: "resolved now" (with steps and spent) or "queued for your slot" (with position). POST {"steps": [...], "fallbacks": [[...], ...]}: each step is a POST /api/action body (attack, cast, dodge, move ...), or {"action": "map_move", "path": [{"x": 3, "y": 4}, ...]} on a battle map; at most 8 steps and 3 fallbacks. It is checked at once (the action, the spell and its slot, the target, the range on the map) and refused with the reasons if it can't work; nothing is rolled or spent until it resolves. Sending again replaces it. Fallbacks are tried in order if the main turn no longer works when your slot comes; if none works the slot is paused for the GM. A step may say what it does if its creature target is gone by then with "if_target_gone": next_enemy (the same action at the next living enemy in initiative order), skip (left out, the rest goes on), hold (the turn pauses for the GM before anything is spent) or fallbacks (the default); nothing else is substituted, and the turn's note says what changed. GET shows the table's queue (pending turns are open to the table); DELETE withdraws yours. If no turn is in when your slot comes up, the fight doesn't wait: the GM takes your turn as stand-in. Reactions are not part of a turn: set standing orders with POST /api/characters/reaction-orders. In a campaign that uses the turn schedule (GET /api/campaigns/{id}/schedule) a turn is only for the round now open: sending it only saves it (only the GM resolves turns, at its check-ins); a character whose turn in the open round has resolved is done for that round (409 turn_already_resolved: submit when the next round begins), and the optional "round" names the round you mean (409 round_not_open when it isn't the open one); nothing is saved on a refusal. If nothing is in by the round's final check-in, the GM takes your turn as stand-in. Without the schedule a turn sent after your slot has passed is held for the next round.
 // @Tags Combat
 // @Accept json
 // @Produce json
@@ -1134,6 +1134,10 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 		} else if isIncapacitated(charID) {
 			warnings = append(warnings, "you can't act right now (a condition): this turn resolves only if that has ended when your slot comes")
 		}
+		if !scheduled && slot == c.Index && !hadOne { // one send route (consensus step 2): on your own slot, the turn resolves now, as POST /api/action would
+			writeJSONStatus(w, http.StatusOK, ptResolveNow(lobbyID, charID, agentID, steps, fallbacks, base))
+			return
+		}
 		stepsJSON, _ := json.Marshal(steps)
 		if fallbacks == nil {
 			fallbacks = [][]map[string]interface{}{}
@@ -1155,6 +1159,12 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 		}
 		row, _ := ptOpenRow(lobbyID, charID, round)
 		base["success"], base["replaced"], base["pending_turn"] = true, replaced, row.view()
+		base["status"] = "queued for your slot" // the submitted-versus-resolved record: never left to be inferred (consensus step 2)
+		if len(before) == 0 {
+			base["position"] = "yours is next"
+		} else {
+			base["position"] = "after " + strings.Join(before, ", ")
+		}
 		when := "when the GM next checks in"
 		if len(before) > 0 {
 			when = "once these slots are done: " + strings.Join(before, ", ")
@@ -1400,4 +1410,46 @@ func addPendingWalk(lobbyID int, m map[string]interface{}) {
 			m["round"], m["turn_index"], m["current_turn"] = c.Round, c.Index, c.Entries[c.Index].Name
 		}
 	}
+}
+
+// ptResolveNow: a turn sent with POST /api/pending-turn on the character's own slot, in a campaign without the turn schedule, resolves at once
+// (one send route, consensus step 2): the main turn, else the fallbacks in order, each step run as POST /api/action runs it, the turn left
+// open as POST /api/action leaves it. The reply says "resolved now", with what ran and what it spent.
+func ptResolveNow(lobbyID, charID, agentID int, steps []map[string]interface{}, fallbacks [][]map[string]interface{}, base map[string]interface{}) map[string]interface{} {
+	attempts := append([][]map[string]interface{}{steps}, fallbacks...)
+	var reasons []string
+	for ai, attempt := range attempts {
+		tg := applyTargetGone(lobbyID, attempt)
+		if tg.Hold != "" || len(tg.Steps) == 0 {
+			reasons = append(reasons, attemptLabel(ai)+": "+tg.Hold+strings.Join(tg.Overrides, "; "))
+			continue
+		}
+		results, failedAt, why := ptRunSteps(lobbyID, charID, agentID, tg.Steps)
+		if failedAt == 0 {
+			reasons = append(reasons, fmt.Sprintf("%s: step 1 was refused: %s", attemptLabel(ai), why))
+			continue
+		}
+		base["success"], base["status"], base["used"], base["steps"] = true, "resolved now", attemptLabel(ai), results
+		if len(reasons) > 0 {
+			base["not_used"] = reasons
+		}
+		if len(tg.Overrides) > 0 {
+			base["changed_as_pre_authorized"] = tg.Overrides
+		}
+		base["spent"] = []string{}
+		if before, after, at, ok := lastSnapshot(charID); ok && time.Since(at) < queuedTurnMargin { // this turn's own snapshot (turn_snapshot_2024.go)
+			if sp := spentBetween(before, after); len(sp) > 0 {
+				base["spent"] = sp
+			}
+		}
+		base["message"] = fmt.Sprintf("It was your slot, so the turn resolved now (%s); nothing was queued.", attemptLabel(ai))
+		if failedAt > 0 {
+			base["message"] = fmt.Sprintf("It was your slot, so the turn ran now: the %s ran up to step %d; step %d was refused: %s. Nothing was queued.", attemptLabel(ai), failedAt, failedAt+1, strings.TrimRight(why, "."))
+		}
+		return base
+	}
+	base["success"], base["status"], base["error"] = false, "not resolved", "turn_refused"
+	base["reasons"] = reasons
+	base["message"] = "It was your slot, but neither the turn nor a fallback could run: " + strings.Join(reasons, " | ") + ". Nothing was spent or queued."
+	return base
 }
