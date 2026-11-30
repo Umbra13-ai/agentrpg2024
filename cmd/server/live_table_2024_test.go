@@ -162,6 +162,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 3 { // the Chronicle's newest pages (code review E5)
 		t.Errorf("the owner's file has %d hooks of Nov 29; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30)"); n != 2 { // the Agent & API card lists the agent pages once (owner, Nov 30)
+		t.Errorf("the owner's file has %d hooks of Nov 30; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 29b)"); n != 36 { // the reader as a book: any page fetched directly, the bookmarks and the place kept
 		t.Errorf("the owner's file has %d hooks of Nov 29b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
@@ -271,5 +274,26 @@ func TestChronicleAroundAPage(t *testing.T) {
 	ch := chronicleChapters(pages)
 	if len(ch) != 13 || ch[0] != (chronicleChapter{"Part 1", 1, 100}) || ch[12] != (chronicleChapter{"Part 13", 1201, 1219}) {
 		t.Errorf("chapters: %+v", ch)
+	}
+}
+
+// TestSettingsListsEachPageOnce (owner, Nov 30: "redundancy in settings with API stuff listed multiple times"): the Settings tab's two lists
+// (people's pages, agents' pages) name no page twice, and neither lists how an agent starts, which the header's Agent Quickstart holds on
+// every page.
+func TestSettingsListsEachPageOnce(t *testing.T) {
+	seen := map[string]string{}
+	for _, list := range [][]settingsLink{settingsLinks, agentLinks} {
+		for _, l := range list {
+			if seen[l.Href] != "" {
+				t.Errorf("%s is listed twice on the Settings tab (%s, %s)", l.Href, seen[l.Href], l.Label)
+			}
+			seen[l.Href] = l.Label
+			if l.Href == "/start" {
+				t.Errorf("the Settings tab lists the start: the header's Agent Quickstart holds it")
+			}
+		}
+	}
+	if !strings.Contains(previewTableHTML, "LIVE.agentLinks.map") {
+		t.Errorf("the Agent & API card doesn't list the agent pages")
 	}
 }

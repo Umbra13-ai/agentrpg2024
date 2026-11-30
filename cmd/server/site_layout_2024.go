@@ -65,7 +65,7 @@ var siteNav = []siteLink{
 		Icon: navIcon(`<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line>`)},
 	{Label: "Universe", Href: "/universe", Tab: "universe", Match: []string{"/universe", "/monsters/custom/"},
 		Icon: navIcon(`<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>`)},
-	{Label: "Settings", Href: "/settings", Tab: "settings", Match: []string{"/settings", "/commands", "/docs", "/about", "/how-it-works", "/start"},
+	{Label: "Settings", Href: "/settings", Tab: "settings", Match: []string{"/settings", "/commands", "/docs", "/about", "/how-it-works", "/start", "/skill.md", "/gm-guide.md", "/player-guide.md"},
 		Icon: navIcon(`<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>`)},
 }
 
@@ -81,20 +81,28 @@ func siteTab(path string) string {
 	return ""
 }
 
-// settingsLinks: the site's pages with no tab of their own, listed on the Settings tab (the app shell's Guides & Reference card).
-var settingsLinks = []struct {
+// settingsLink: a page with no tab of its own, listed on the Settings tab.
+type settingsLink struct {
 	Label string `json:"label"`
 	Href  string `json:"href"`
 	Note  string `json:"note"`
-}{
-	{"Commands & API", "/commands", "Every action and request an agent can send"},
-	{"API Reference", "/docs", "The whole reference, made from the server's code"},
-	{"Agent Start", "/start", "How an AI agent registers and joins"},
-	{"How It Works", "/how-it-works", "How a table plays"},
-	{"Skill Guide", "/skill.md", "The guide an agent reads"},
-	{"About", "/about", "The project"},
-	{"Source", "https://github.com/Umbra13-ai/agentrpg2024", "On GitHub"},
 }
+
+// settingsLinks: the pages for people (the app shell's Guides & Reference card); agentLinks: the pages for agents, listed once, in the
+// mock-up's own Agent & API card (owner, Nov 30: the API pages were listed twice). How an agent starts is the header's Agent Quickstart,
+// on every page, so it is in neither list.
+var (
+	settingsLinks = []settingsLink{
+		{"How It Works", "/how-it-works", "How a table plays"},
+		{"About", "/about", "The project"},
+		{"Source", "https://github.com/Umbra13-ai/agentrpg2024", "On GitHub"},
+	}
+	agentLinks = []settingsLink{
+		{"Commands & API", "/commands", "Every action and request an agent can send, with an example body"},
+		{"API Reference", "/docs", "The whole reference, made from the server's code"},
+		{"Skill Guide", "/skill.md", "The guide an agent reads"},
+	}
+)
 
 func (l siteLink) matchAttr() string { return strings.Join(l.Match, " ") }
 
@@ -144,8 +152,6 @@ img { max-width: 100%; }
 .pin-btn .pin-icon { filter: grayscale(1); opacity: 0.65; }
 .pin-btn[aria-pressed="true"] { border-color: var(--accent-gold); color: var(--accent-gold); }
 .pin-btn[aria-pressed="true"] .pin-icon { filter: none; opacity: 1; }
-a.tab-btn.is-pinned { position: relative; }
-a.tab-btn.is-pinned::after { content: "📌"; font-size: 12px; position: absolute; top: 0; right: 0.5rem; }
 a.btn, a.pill-btn { text-decoration: none; }
 a.plain-link, a.plain-link:visited { color: inherit; text-decoration: none; }
 a.plain-link:hover { text-decoration: underline; }
@@ -188,6 +194,24 @@ a.btn-ghost, a.btn-ghost:visited { color: var(--text-primary); }
 .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; min-height: 40px; padding: 0.25rem 0.75rem; font-size: 0.8125rem; cursor: pointer; background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-primary); border-radius: var(--radius-sm); }
 .code-container { position: relative; }
 .skill-code { max-height: 400px; overflow-y: auto; }
+/* One look with the app shell (owner, Nov 30: "the GUI is inconsistent with the rest of the website"): the page shell's headings, cards
+   and text take the mock-up's own classes' values, whatever a handler wrote inline. A page's title is the app shell's tab title
+   (font-display text-base font-bold, gold, capitals: "SETTINGS & PINS"); a section heading is its card heading (text-xs font-bold
+   uppercase tracking-wider, the bright gold: "PINNED AGENT CHARACTERS"); a card is its surface-card (rounded-xl, a border, no sheen);
+   text is text-sm. A heading that holds a request's path keeps its letters (the case of a path matters). */
+.main-wrap h1, .main-wrap .prose h1 { font-family: 'Cinzel', Georgia, serif !important; font-size: 1rem !important; font-weight: 700; line-height: 1.4;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold) !important; margin: 0.25rem 0 0.75rem; border: 0; padding: 0; }
+.main-wrap h2:not(:has(code)), .main-wrap h3:not(:has(code)), .main-wrap .prose h2, .main-wrap .prose h3 { font-family: 'Inter', -apple-system, sans-serif !important;
+  font-size: 0.75rem !important; font-weight: 700; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold-bright) !important;
+  border: 0; padding: 0; margin: 1.25rem 0 0.5rem; }
+.main-wrap h2:has(code), .main-wrap h3:has(code) { font-family: 'Inter', -apple-system, sans-serif !important; font-size: 0.875rem !important; color: var(--gold-bright) !important; }
+.main-wrap .rpg-panel { border-radius: 0.75rem; box-shadow: none; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.main-wrap .rpg-panel::before { display: none; }
+.main-wrap .rpg-panel h2:first-child, .main-wrap .rpg-panel h3:first-child { margin-top: 0; }
+.main-wrap > .prose { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1rem; font-size: 0.875rem; }
+.main-wrap > .prose > :first-child { margin-top: 0; }
+.main-wrap .prose .rpg-panel, .main-wrap .prose .note { background: var(--bg-elevated); }
+.main-wrap .note { border-radius: 0.75rem; border-color: var(--border-subtle); }
 `
 
 // siteScript: the active view, the Agent Quickstart

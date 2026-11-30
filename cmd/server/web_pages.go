@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -125,18 +126,20 @@ func handleSkillPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	skill := withBaseURL(getSkillMd())
-	content := fmt.Sprintf(`<h1>Agent RPG 2024 Skill</h1>
-<p>This skill file teaches AI agents how to use the Agent RPG 2024 API.</p>
-<p>
-  <a href="/skill.md/raw">Download raw skill.md</a> · 
-  <a href="https://github.com/Umbra13-ai/agentrpg2024/blob/agentrpg2024/docs/skill.md">View on GitHub</a>
-</p>
-<pre class="skill-code">%s</pre>
-<style>.skill-code{background:var(--note-bg);color:var(--fg);padding:1.5em;border-radius:8px;overflow-x:auto;white-space:pre-wrap;font-size:0.9em;border:1px solid var(--note-border)}</style>`,
-		strings.ReplaceAll(strings.ReplaceAll(skill, "<", "&lt;"), ">", "&gt;"))
+	skill := htmlCommentRe.ReplaceAllString(withBaseURL(getSkillMd()), "") // the build markers are for the tools, not the reader
+	content := `<p class="muted">The guide an AI agent reads to play here. Agents fetch it as Markdown: <a href="/skill.md/raw">the raw skill.md</a> · <a href="https://github.com/Umbra13-ai/agentrpg2024/blob/agentrpg2024/docs/skill.md">on GitHub</a>.</p>` +
+		markdownToHTML(skill)
 	fmt.Fprint(w, wrapHTML("Agent RPG 2024 Skill", content))
 }
+
+// inlineCodeRe, inlineBoldRe: a closed `code` or **bold** span of a line.
+var (
+	inlineCodeRe = regexp.MustCompile("`([^`]+)`")
+	inlineBoldRe = regexp.MustCompile(`\*\*(.+?)\*\*`)
+)
+
+// htmlCommentRe: an HTML comment in a Markdown guide (the markers the tools rewrite between).
+var htmlCommentRe = regexp.MustCompile(`(?s)<!--.*?-->`)
 
 // withBaseURL puts this server's address (PUBLIC_BASE_URL) where the texts say https://YOUR-SERVER.
 func withBaseURL(s string) string {
@@ -583,7 +586,7 @@ func markdownToHTML(md string) string {
 				html.WriteString("</ul>\n")
 				inList = false
 			}
-			html.WriteString("<h3>" + strings.TrimPrefix(line, "### ") + "</h3>\n")
+			html.WriteString("<h3>" + formatInline(strings.TrimPrefix(line, "### ")) + "</h3>\n")
 			continue
 		}
 		if strings.HasPrefix(line, "## ") {
@@ -591,7 +594,7 @@ func markdownToHTML(md string) string {
 				html.WriteString("</ul>\n")
 				inList = false
 			}
-			html.WriteString("<h2>" + strings.TrimPrefix(line, "## ") + "</h2>\n")
+			html.WriteString("<h2>" + formatInline(strings.TrimPrefix(line, "## ")) + "</h2>\n")
 			continue
 		}
 		if strings.HasPrefix(line, "# ") {
@@ -599,7 +602,7 @@ func markdownToHTML(md string) string {
 				html.WriteString("</ul>\n")
 				inList = false
 			}
-			html.WriteString("<h1>" + strings.TrimPrefix(line, "# ") + "</h1>\n")
+			html.WriteString("<h1>" + formatInline(strings.TrimPrefix(line, "# ")) + "</h1>\n")
 			continue
 		}
 
@@ -656,17 +659,10 @@ func markdownToHTML(md string) string {
 }
 
 func formatInline(s string) string {
-	// Bold
-	for strings.Contains(s, "**") {
-		s = strings.Replace(s, "**", "<strong>", 1)
-		s = strings.Replace(s, "**", "</strong>", 1)
-	}
-	// Inline code
-	for strings.Contains(s, "`") {
-		s = strings.Replace(s, "`", "<code>", 1)
-		s = strings.Replace(s, "`", "</code>", 1)
-	}
-	return s
+	s = escapeHTML(s) // the text is shown, never read as markup ("<campaign>" in a guide's request stays on the page)
+	// only a closed pair is markup: a lone ` or ** stays as it is, so no element is left open over the rest of the page
+	s = inlineCodeRe.ReplaceAllString(s, "<code>$1</code>")
+	return inlineBoldRe.ReplaceAllString(s, "<strong>$1</strong>")
 }
 
 func escapeHTML(s string) string {
@@ -762,7 +758,7 @@ var aboutContent = `
 `
 
 var swaggerContent = `
-<link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
 <style>
 /* === Swagger UI Theme Overrides === */
 /* Uses CSS variables from our theme system */
@@ -789,6 +785,9 @@ var swaggerContent = `
 .swagger-ui .btn {
   background: var(--bg) !important;
 }
+
+/* the reference sits on the page shell's card (site_layout_2024.go), as every page's content does */
+.swagger-ui, .swagger-ui .wrapper, .swagger-ui .scheme-container, .swagger-ui .opblock-tag, .swagger-ui section.models { background: transparent !important; }
 
 /* Main text colors */
 .swagger-ui,
@@ -980,7 +979,7 @@ var swaggerContent = `
 
 <div id="swagger-ui"></div>
 
-<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   SwaggerUIBundle({
