@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
+
+	"github.com/lib/pq"
 )
 
 // A stat-block trait that acts when the monster dies ("The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each
@@ -45,8 +48,22 @@ func deathTriggerOf(traits []srdMonsterEntry) (srdMonsterEntry, bool) {
 	return srdMonsterEntry{}, false
 }
 
-// deathTriggersPending: a request recorded a trigger that no drain has resolved yet (a cheap check before the drain's query).
+// deathTriggersPending: work with no request (a worker's turn change) recorded a trigger that no drain has resolved yet. A request keeps
+// its own ids on its watch (dbWatch.deaths) and resolves only those, so one request never takes another's trigger or its reply's lines.
 var deathTriggersPending atomic.Bool
+
+// hasOwnDeathTriggers: the calling request recorded a death trigger (or, with no request, some work did) that is not resolved yet.
+func hasOwnDeathTriggers() bool {
+	if wch := watchOf(); wch != nil {
+		wch.mu.Lock()
+		defer wch.mu.Unlock()
+		return len(wch.deaths) > 0
+	}
+	return deathTriggersPending.Load()
+}
+
+// deathTriggerStale: a trigger left this long unresolved (its request ended before it could) is resolved by any later drain.
+const deathTriggerStale = "1 minute"
 
 // recordDeathTriggerIn records the death of a monster whose form has a death trigger, in the transaction of the Hit Point change
 // that killed it. A failed catalog read is the change's error (it rolls back), never a silent skip.
@@ -62,9 +79,16 @@ func recordDeathTriggerIn(tx *sql.Tx, lobby, id int, name, key string) error {
 	if !ok {
 		return nil
 	}
-	if _, err := tx.Exec(`INSERT INTO pending_death_triggers (lobby_id, monster_id, name, trait_name, trait_text) VALUES ($1,$2,$3,$4,$5)`,
-		lobby, id, name, stripUsage(trait.Name), trait.Text); err != nil {
+	var rowID int
+	if err := tx.QueryRow(`INSERT INTO pending_death_triggers (lobby_id, monster_id, name, trait_name, trait_text) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+		lobby, id, name, stripUsage(trait.Name), trait.Text).Scan(&rowID); err != nil {
 		return err
+	}
+	if wch := watchOf(); wch != nil {
+		wch.mu.Lock()
+		wch.deaths = append(wch.deaths, rowID)
+		wch.mu.Unlock()
+		return nil
 	}
 	deathTriggersPending.Store(true)
 	return nil
@@ -89,7 +113,7 @@ func drainDeathTriggers() []string {
 // are resolved and what they did is added to the reply as after_this_request: whole for the campaign's GM, as playerText for one of
 // its players, nothing for anyone else. A reply that failed or isn't a JSON object leaves them to the drain after the request.
 func addDeathTriggersToReply(h http.Header, status int, body *bytes.Buffer) {
-	if status >= 400 || !deathTriggersPending.Load() || !strings.Contains(h.Get("Content-Type"), "json") {
+	if status >= 400 || !hasOwnDeathTriggers() || !strings.Contains(h.Get("Content-Type"), "json") {
 		return
 	}
 	var m map[string]interface{}
@@ -122,23 +146,47 @@ func addDeathTriggersToReply(h http.Header, status int, body *bytes.Buffer) {
 	body.Write(out)
 }
 
-// resolvePendingDeathTriggers resolves every pending trigger (of every campaign, oldest first), including those its own bursts set off.
+// resolvePendingDeathTriggers resolves the pending triggers of the calling request, oldest first, including those its own bursts set off
+// (each is recorded on its watch as it is made), and any left unresolved for deathTriggerStale; with no request (a worker), every one.
 func resolvePendingDeathTriggers() []deathTriggerResult {
 	if db == nil {
 		return nil
 	}
-	deathTriggersPending.Store(false)
+	wch := watchOf()
+	if wch == nil {
+		deathTriggersPending.Store(false)
+	}
 	var lines []deathTriggerResult
 	for n := 0; n < 200; n++ { // each row is one monster's death; a chain ends when no living monster is left in reach
+		var own []int
+		where := ``
+		if wch != nil {
+			wch.mu.Lock()
+			own = append(own, wch.deaths...)
+			wch.mu.Unlock()
+			where = ` WHERE id = ANY($1) OR created_at < NOW() - INTERVAL '` + deathTriggerStale + `'`
+		}
 		var lobby, id int
 		var name, traitName, text string
-		err := db.QueryRow(`DELETE FROM pending_death_triggers WHERE id = (SELECT id FROM pending_death_triggers ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
-			RETURNING lobby_id, monster_id, name, trait_name, trait_text`).Scan(&lobby, &id, &name, &traitName, &text)
+		var claimed int
+		query := `DELETE FROM pending_death_triggers WHERE id = (SELECT id FROM pending_death_triggers` + where + ` ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+			RETURNING id, lobby_id, monster_id, name, trait_name, trait_text`
+		var err error
+		if wch != nil {
+			err = db.QueryRow(query, pq.Array(own)).Scan(&claimed, &lobby, &id, &name, &traitName, &text)
+		} else {
+			err = db.QueryRow(query).Scan(&claimed, &lobby, &id, &name, &traitName, &text)
+		}
 		if err != nil {
 			if err != sql.ErrNoRows {
 				logDBProblem("death trigger claim", err)
 			}
-			return lines
+			break
+		}
+		if wch != nil { // claimed: no longer the request's to resolve
+			wch.mu.Lock()
+			wch.deaths = slices.DeleteFunc(wch.deaths, func(d int) bool { return d == claimed })
+			wch.mu.Unlock()
 		}
 		lines = append(lines, deathTriggerResult{lobby, resolveDeathTrigger(lobby, id, name, traitName, text)})
 	}

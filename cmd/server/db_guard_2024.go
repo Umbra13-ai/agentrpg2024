@@ -57,6 +57,7 @@ type dbWatch struct {
 	dbTime     time.Duration          // the time they took, until each answered
 	reads      map[string]*readResult // the request's answered reads, by statement and arguments (rereadOf)
 	reused     int                    // the reads answered from reads (the reply's Server-Timing)
+	deaths     []int                  // the death triggers this request recorded (pending_death_triggers ids): it resolves only those (monster_death_trigger_2024.go)
 }
 
 var (
@@ -384,6 +385,11 @@ func guardDB(w http.ResponseWriter, r *http.Request, next http.Handler) {
 		watchMu.Lock()
 		delete(watching, id)
 		watchMu.Unlock()
+	}()
+	defer func() { // what the reply left unresolved of this request's own death triggers (a failed or non-JSON reply), before its watch ends
+		if hasOwnDeathTriggers() {
+			drainDeathTriggers()
+		}
 	}()
 	held := &heldReply{w: w}
 	next.ServeHTTP(held, r)

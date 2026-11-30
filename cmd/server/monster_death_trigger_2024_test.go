@@ -141,6 +141,15 @@ func TestPostgresDeathBurst(t *testing.T) {
 	pgExec(t, `INSERT INTO pending_death_triggers (lobby_id, monster_id, name, trait_name, trait_text) VALUES ($1,$2,'Burst Imp','Death Burst',$3)`,
 		camp, id("Burst Imp"), burst("x").Traits[0].Text)
 	c2 := charHP()
+	// a fresh row is another request's (R62): this request resolves only its own, so the turn start leaves it to its own request
+	if c, r := pgCall(t, "POST", cp+"/combat/next", gm, map[string]interface{}{}); c != 200 {
+		t.Fatalf("combat/next: %d %v", c, r)
+	}
+	if pending() != 1 || charHP() != c2 {
+		t.Fatalf("a request took another request's fresh death trigger: pending %d, hero %d->%d", pending(), c2, charHP())
+	}
+	// one left unresolved for a minute (its request ended) is the backstop's
+	pgExec(t, `UPDATE pending_death_triggers SET created_at = NOW() - INTERVAL '2 minutes' WHERE lobby_id=$1`, camp)
 	if c, r := pgCall(t, "POST", cp+"/combat/next", gm, map[string]interface{}{}); c != 200 {
 		t.Fatalf("combat/next: %d %v", c, r)
 	}
