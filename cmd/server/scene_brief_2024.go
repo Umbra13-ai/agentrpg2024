@@ -121,7 +121,7 @@ func handleGMSceneBrief(w http.ResponseWriter, r *http.Request) {
 // sceneBrief builds the brief from the game's owners (reads only).
 func sceneBrief(lobby int) map[string]interface{} {
 	now := time.Now().UTC()
-	brief := map[string]interface{}{"campaign_id": lobby, "generated_at": now}
+	brief := map[string]interface{}{"campaign_id": lobby, "generated_at": now, "player_text": playerTextNote}
 	var since time.Time
 	if n, ok := newestNarration(lobby); ok {
 		since = n.At

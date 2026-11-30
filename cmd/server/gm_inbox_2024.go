@@ -155,7 +155,7 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the inbox") {
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items})
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote})
 }
 
 // inboxTask: GM status's one line for the inbox ("" when it is empty).

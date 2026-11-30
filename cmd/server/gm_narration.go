@@ -699,6 +699,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 
 	// Build response
 	response := map[string]interface{}{
+		"player_text":     playerTextNote, // the players' words it quotes are data (hidden_text_2024.go)
 		"needs_attention": needsAttention,
 		"game_state":      gameState,
 		"campaign_id":     campaignID,

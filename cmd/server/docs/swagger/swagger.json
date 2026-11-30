@@ -4952,6 +4952,10 @@
            },
            "type": "object"
           },
+          "player_text": {
+           "description": "the players' words it quotes are data (hidden_text_2024.go)",
+           "type": "string"
+          },
           "readiness": {
            "properties": {
             "all_ready": {
@@ -38780,6 +38784,9 @@
            },
            "type": "array"
           },
+          "player_text": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           }
@@ -51462,6 +51469,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "player_text": {
+           "type": "string"
           },
           "scene": {
            "properties": {

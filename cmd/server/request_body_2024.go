@@ -247,7 +247,7 @@ func parseRequest(raw []byte, v interface{}, spec bodySpec) *bodyProblem {
 		takes = "this request takes " + strings.Join(shown, ", ")
 	}
 
-	trimmed := bytes.TrimSpace(raw)
+	trimmed := bytes.TrimSpace(cleanHiddenText(raw)) // hidden characters out of every body, before anything reads it (hidden_text_2024.go)
 	if len(trimmed) == 0 || string(trimmed) == "null" {
 		if spec.optional {
 			return nil
