@@ -326,6 +326,21 @@ type requestLogIDs struct {
 
 type requestLogIDsKey struct{}
 
+// withRequestLogIDs gives the request one holder of the campaign and character it acts for (kept if it has one), so the request log and the
+// failure log (logRequestFailure) carry the same ids.
+func withRequestLogIDs(r *http.Request) *http.Request {
+	if requestLogIDsOf(r) != nil {
+		return r
+	}
+	return r.WithContext(context.WithValue(r.Context(), requestLogIDsKey{}, &requestLogIDs{}))
+}
+
+// requestLogIDsOf: the request's holder (nil: none).
+func requestLogIDsOf(r *http.Request) *requestLogIDs {
+	ids, _ := r.Context().Value(requestLogIDsKey{}).(*requestLogIDs)
+	return ids
+}
+
 // noteRequestFor records the campaign and character the request acts for, when it is logged (withAPILogging).
 func noteRequestFor(r *http.Request, lobby, char int) {
 	if r == nil {
@@ -365,8 +380,8 @@ func withAPILogging(handler http.HandlerFunc) http.HandlerFunc {
 
 		// Capture response
 		capture := &responseCapture{ResponseWriter: w, statusCode: 200}
-		ids := &requestLogIDs{} // the campaign and character the handler acts for (noteRequestFor)
-		r = r.WithContext(context.WithValue(r.Context(), requestLogIDsKey{}, ids))
+		r = withRequestLogIDs(r) // the campaign and character the handler acts for (noteRequestFor); withProtections' holder when it made one
+		ids := requestLogIDsOf(r)
 
 		// Call the actual handler
 		handler(capture, r)

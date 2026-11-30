@@ -106,6 +106,16 @@ func (f *failureRecorder) logRequestFailure(r *http.Request) {
 	if g := pathCharacterRe.FindStringSubmatch(r.URL.Path); g != nil {
 		char, _ = strconv.Atoi(g[1])
 	}
+	if ids := requestLogIDsOf(r); ids != nil { // the campaign and character the route's reader resolved (actingCharacter): a body or query names them
+		ids.mu.Lock()
+		if lobby == nil && ids.lobby > 0 {
+			lobby = ids.lobby
+		}
+		if char == nil && ids.char > 0 {
+			char = ids.char
+		}
+		ids.mu.Unlock()
+	}
 	code := ""
 	if g := errorCodeRe.FindSubmatch(f.head); g != nil {
 		code = string(g[1])

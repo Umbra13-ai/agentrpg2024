@@ -32120,6 +32120,56 @@
     }
    }
   },
+  "/api/admin/consensus-metrics": {
+   "get": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "The consensus metrics for one campaign over a period (operator only)",
+    "description": "Read only. What the server's records count for campaign_id between from and to (RFC 3339; default the last 7 days): refusals by code apart from server failures, fight turns refused off the slot, queued turns by status (needs_gm: paused for the GM) and those whose unused steps the player pre-authorized (never mismatches), how turns ended (stand-ins included), standing-plan steps, and repeated unchanged cycles as an indicator to review. By campaign and period only, no ranking of GMs or players. The request log keeps failures 30 days.",
+    "responses": {
+     "200": {
+      "description": "the counts",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": true,
+      "description": "The campaign",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "description": "From (RFC 3339)",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "To (RFC 3339)",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
   "/api/gm/compendium/monsters/edit": {
    "post": {
     "tags": [

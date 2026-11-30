@@ -68,7 +68,7 @@ func withProtections(next http.Handler) http.Handler {
 		}
 		r, finishCampaignScope := withCampaignRequestScope(r)
 		defer finishCampaignScope()
-		rr := withAuthMemo(r)
+		rr := withRequestLogIDs(withAuthMemo(r)) // the campaign and character the request acts for, read by both logs (auth_and_logging.go)
 		rec := &failureRecorder{ResponseWriter: w}
 		help := &refusalHelpWriter{ResponseWriter: rec} // a refusal says what failed and the next safe step (refusal_help_2024.go)
 		guardDB(help, rr, next)                         // signed in once per request (auth_and_logging.go); no success over a database failure (db_guard_2024.go)
