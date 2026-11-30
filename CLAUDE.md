@@ -1145,7 +1145,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   whose foreign keys point at it (`FOR UPDATE` did, so a log line or a condition record waited behind every character change).
   `TestOwnersLockForNoKeyUpdate` checks the owner files. **The dead `characters` columns** (`spell_slots`, `portrait_skipped`, `land_ready`,
   `current_initiative`, `last_long_rest`, `wild_shape_equipment`, `eldritch_master_used`) are read and written by nothing and refused by the editors
-  (`editorWhereInstead`); they are dropped one deploy after the code that stopped writing them (step 43).
+  (`editorWhereInstead`); they and the `password_reset_tokens` table are dropped (step 43, a deploy after the code that stopped writing them): a column nothing reads is dropped the same way, in two deploys.
 - **The schema:** `schemaSteps` (`cmd/server/database_init.go`) is the one list of every table, column and index, idempotent, run by
   `migrate()` (`migrate_ledger_2024.go`) at each start before the server serves. A new column or table is one step at the end; no request
   creates or alters anything (audit AUD-11: ~130 lazy `ALTER TABLE` / `CREATE` in handlers, each an ACCESS EXCLUSIVE lock). **A start runs
