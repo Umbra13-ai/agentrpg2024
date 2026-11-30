@@ -69,6 +69,25 @@ const (
 	codeTurnAlreadyResolve = "turn_already_resolved"
 )
 
+// nextSlotOf is the one answer to "which slot of this round is the character's next": among a fight's n entries (is says whether entry i
+// is the character's), the first at or after the current slot, so a Thief's Reflexes second turn still ahead counts, else the first (its
+// turn has passed); -1 when none is. pendingRoundFor's slot (slotOf), the pending-turn route and checkInAt all read it.
+func nextSlotOf(n, current int, is func(i int) bool) int {
+	first := -1
+	for i := 0; i < n; i++ {
+		if !is(i) {
+			continue
+		}
+		if first < 0 {
+			first = i
+		}
+		if i >= current {
+			return i
+		}
+	}
+	return first
+}
+
 // pendingRoundFor is the round a pending turn sent now is for. A campaign without the schedule: this round while the character's
 // slot is still to come (or is the current one), the next round once it has passed (as before). With the schedule: only the round
 // now open, the fight's round; a character whose slot has passed (its turn resolved) is done for that round, so a turn for it is

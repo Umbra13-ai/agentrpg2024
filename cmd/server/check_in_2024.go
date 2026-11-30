@@ -655,13 +655,15 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 				continue
 			}
 			st := statusOf[slot.ID]
-			if st == nil || inFight[slot.ID] { // a second entry (Thief's Reflexes): the first decides
+			if st == nil || inFight[slot.ID] { // a second entry (Thief's Reflexes) is read with the first
 				continue
 			}
 			inFight[slot.ID] = true
+			first := i
+			i = nextSlotOf(len(f.Slots), f.Current, func(j int) bool { return f.Slots[j].Player && f.Slots[j].ID == slot.ID }) // the slot still to come, else the first
 			t := in.Turns[slot.ID]
 			switch {
-			case t.How != "" || (i < f.Current && t.Needs.Why != "dead"): // a dead character has no turn to resolve
+			case (i == first && t.How != "") || (i < f.Current && t.Needs.Why != "dead"): // a dead character has no turn to resolve; the first turn's result is not the second turn's
 				resolved(st, t.How)
 			case t.Needs.Kind != needChoose:
 				automatic(st, t.Needs)

@@ -64,14 +64,10 @@ func ptLoadCombat(lobbyID int) (ptCombat, bool) {
 	return c, true
 }
 
-// slotOf: the character's place in the initiative order (-1: not in this fight).
+// slotOf: the character's next place in the initiative order this round (-1: not in this fight): nextSlotOf, so a Thief's Reflexes second
+// turn still ahead is its slot while the first has passed.
 func (c ptCombat) slotOf(charID int) int {
-	for i, e := range c.Entries {
-		if e.ID == charID && !e.IsMonster {
-			return i
-		}
-	}
-	return -1
+	return nextSlotOf(len(c.Entries), c.Index, func(i int) bool { return c.Entries[i].ID == charID && !c.Entries[i].IsMonster })
 }
 
 // roundFor: the round a turn submitted now is for: this round while the character's slot is still to come (or is the current
