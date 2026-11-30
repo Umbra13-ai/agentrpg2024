@@ -1879,6 +1879,9 @@ May your dice roll true!
 	// player's normal /api/my-turn poll includes recent campaign actions, so the
 	// GM has a reliable delivery path rather than a silent dead end.
 	err = sendNudgeEmail(playerEmail, charName, campaignName, emailBody)
+	if err == nil && !emailConfigured() { // no mail service: the in-game reminder is the delivery, never "Email sent" (R46)
+		err = errMailNotConfigured
+	}
 	actionResult, delivery := nudgeDeliveryStatus(err)
 	if err != nil {
 		log.Printf("Failed to send nudge email to %s; recording in-game fallback: %v", playerEmail, err)
@@ -1895,7 +1898,7 @@ May your dice roll true!
 		"delivery": delivery,
 	}
 	response["email_sent"] = err == nil && delivery == "email" // a boolean: the player's address is never told to the GM (R46)
-	if err != nil {
+	if err != nil && err != errMailNotConfigured {
 		response["email_error"] = "email_failed"
 	}
 	json.NewEncoder(w).Encode(response)
@@ -1918,7 +1921,7 @@ func nudgeDeliveryStatus(emailErr error) (actionResult, delivery string) {
 func sendNudgeEmail(toEmail, charName, campaignName, body string) error {
 	err := sendMail(toEmail, fmt.Sprintf("⚔️ %s, it's your turn in %s!", charName, campaignName), body)
 	if err == errMailNotConfigured {
-		return err // nudgeDeliveryStatus says the reminder is in the game's log
+		return nil // nothing to send: the handler asks emailConfigured and says the reminder is in the game's log
 	}
 	if err == nil {
 		log.Printf("Nudge email sent to %s for character %s", toEmail, charName)
