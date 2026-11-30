@@ -962,8 +962,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   doesn't (`laterHitDamageNote`). **A smite** (Divine, Searing, Shining: cast "immediately after hitting ... with a Melee weapon or an Unarmed
   Strike", `smiteCastRe`) is cast on the hit its attack's words name (`smite_2024.go`: `smiteAsked`, `smiteRefusal` before anything is spent, `spendSmite`,
   `smiteRoll` from the spell data at the slot with the type die from its text, `smiteLasting` an open item for what goes on); a cast of its own is refused
-  (`livingTargetRefusal`). Go: `TestPostgresEverySmiteOnTheHit`. Not done: Conjure Minor Elementals' extra damage (a type chosen per attack, a 15-foot
-  Emanation on the battle map). Go: `TestPostgresMagicMissileAtCharacters`, `TestLaterHitDamageSpellsAreReadFromTheirText`.
+  (`livingTargetRefusal`). Go: `TestPostgresEverySmiteOnTheHit`. **A spell whose Emanation adds damage to its caster's hits** (Conjure Minor Elementals,
+  `emanationRiderRe`) is a `hitRiderRules` row (`emanation_rider_2024.go`: the cast records the slot's dice and the type it named as a spell effect on the caster,
+  ended with its Concentration; a hit within the Emanation on the battle map adds it, of the type the attack's words name, `attackWords`, else the cast's). Go:
+  `TestPostgresEmanationRiderOnHits`. Go: `TestPostgresMagicMissileAtCharacters`, `TestLaterHitDamageSpellsAreReadFromTheirText`.
 - **The pages at a phone's width:** `tools/page_check_320.js` (Playwright with the installed Chromium; `BASE`, `ADMIN_PATH`, `ADMIN_KEY`): the four
   tabs, the page shell's pages they link and the signed-in admin page at 320 px: no horizontal scroll, no text under 12 px, no control under 40 px high. The admin
   page's own stylesheet (`admin_page_2024.go`) had 36 px inputs, 20 px chip buttons and a card 415 px wide; fixed there once.
