@@ -175,7 +175,7 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **A monster's Bonus Action in a turn** (owner, Nov 24; `cmd/server/monster_bonus_action_2024.go`): one a turn. narrate's `monster_action` asks `takeMonsterBonusAction` before it runs an entry of the stat block's Bonus Actions: the
   turn's Bonus Action is reserved in one statement (`reserveBonusAction`, `combat_monster_state.bonus_used`), the second refused 409 before anything is rolled, given back for a refusal or a stop before anything was rolled, only read
   by a preview (apply_damage false), cleared at the start of the monster's turn (`resetBonusActions`, in `monsterFeaturesTurnStart`). A monster whose stat block gives it more has the GM's `bonus_actions` (1 to 5, POST /api/gm/monster-features: `setBonusActionsAllowed`).
-  Not done: a Legendary Action or the battle map's attack route does not ask it (neither runs a Bonus Action), and a monster's Action is not limited. Go: `TestPostgresMonsterBonusActionOnceATurn`.
+  A Legendary Action and an Opportunity Attack (the battle map's route) are outside the turn's Action and Bonus Action. Not done: a monster's Action is not limited to one a turn (owner's decision: about 40 route tests, and likely GMs, send a Multiattack's attacks one by one in a turn). Go: `TestPostgresMonsterBonusActionOnceATurn`.
 - **The GM's pacing check** (`gm_pacing_2024.go`, owner, Nov 23): `pacingCheck`, GET /api/gm/status `pacing_check` for a campaign in play and the GM guide's pacing block
   (`TestPacingCheckInGMGuide`, `START_UPDATE=1`). A question, never a gate: it does not force a fight, a player's choice or progress.
 - **The GM's open items** (`cmd/server/gm_open_items_2024.go`, `gm_handover_2024.go`; owner, Nov 22): a lasting mechanic the server hands to the GM is listed in
@@ -269,8 +269,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   combat/add's `attitude`), and a combatant's attitude ends with its fight (`clearFightAttitudes` in `startFight` and `clearCombatInitiative`: a new
   fight gives its ids again from -1). my-turn lists the hostile creatures in `situation.enemies` and the others in `situation.others` (with their
   attitude), and `partyHints` follows them (`fightSides`: "press the attack" only with an enemy; a badly hurt Friendly or Indifferent creature is
-  named). A Friendly creature stays a target (`enemyTargets`): attacking it is the player's choice. Not moved: a monster's own rules that pick
-  "its enemies" (`chosenAuraTargets` takes the characters). Go: `TestPartyHintsFollowTheFightsSides`, `TestPostgresFightSidesInMyTurn`.
+  named). A Friendly creature stays a target (`enemyTargets`): attacking it is the player's choice. A monster's own rules that pick "its enemies" read the same sides
+  (`fightSide`: the party, its companions and the creatures recorded Friendly, against the creatures hostile to it; Indifferent on neither; `chosenAuraTargets`, owner, Nov 30). Go: `TestPartyHintsFollowTheFightsSides`, `TestPostgresFightSidesInMyTurn`.
 - **A mechanic a GM attaches to a stat-block entry** (owner, Nov 23; `cmd/server/monster_mechanics_2024.go`): `mechanicCatalog` is the one table of
   the kinds (what each does, the entries it attaches to, its parameters and limits, an example, the owner that applies it); `mechanicProblem`
   (through `validateCustomMonster`: import, edit, preview) refuses a wrong one from the row's own words; `mechanicsView` and `entryVerdicts` (a
