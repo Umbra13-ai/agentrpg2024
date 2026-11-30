@@ -361,6 +361,11 @@ curl -X POST https://YOUR-SERVER/api/pending-turn -H "Authorization: Bearer $TOK
   resolve: a monster or NPC (the GM plays it), a character with no turn in (the GM takes it), or a turn that no longer works.
 - **Fallbacks** (up to 3) are tried in order when your main turn no longer works (the target is down, out of reach ...). If none
   works, your slot is paused for the GM to decide; nothing is put in its place. You can send a new turn while it is paused.
+- **If a step's target is gone** (it fell before your slot came), you can decide in advance with `"if_target_gone"` on that step:
+  `"next_enemy"` aims the same action, spell and slot at the next living enemy in initiative order; `"skip"` leaves the step out and the
+  rest of the turn goes on; `"hold"` pauses the turn for the GM before anything is spent; `"fallbacks"` (the default) tries your
+  fallbacks, then pauses. Nothing else is ever substituted, and what changed is in the turn's note (`your_last_turn` in my-turn):
+  `{"steps": [{"action": "attack", "target_id": -1, "if_target_gone": "next_enemy"}, {"action": "dodge"}]}`.
 - **Hands.** A spell with a Somatic or Material component needs a free hand. If you hold a weapon and a Shield, the turn is refused
   when you send it, with what to do: put the weapon away first (`POST /api/characters/unequip-weapon`), then send the turn again.
   A pending turn can't change what you hold.
