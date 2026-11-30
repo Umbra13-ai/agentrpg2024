@@ -232,6 +232,9 @@ func sceneBrief(lobby int) map[string]interface{} {
 					line["concentrating_on"] = conc.String
 				}
 				line["hp"] = fmt.Sprintf("%d/%d", hp, maxHP)
+				if exc := liveStandInExceptions(id); exc != nil { // what a stand-in may spend for this character, with each trigger the GM checks first (Gemini audit F-04)
+					line["stand_in_exceptions"] = exc
+				}
 				if temp > 0 {
 					line["temp_hp"] = temp
 				}

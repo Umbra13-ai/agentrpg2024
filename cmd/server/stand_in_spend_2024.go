@@ -11,8 +11,10 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -81,45 +83,83 @@ func spentIncreases(before, after spent) []standInSpend {
 	return out
 }
 
-// consumableWords: an item a stand-in may not use up without an exception (a potion, a scroll, an elixir, an oil).
-var consumableWords = []string{"potion", "scroll", "elixir", "oil", "philter"}
+// standInConsumables: what a stand-in may not use up without an exception, by the item's own name (never a substring: a Scroll Case or an Oil
+// Lamp is no consumable; Gemini audit F-06): the SRD 5.2.1's consumable gear, whole names, and the consumable magic items, by the words they
+// begin with. An item whose type says consumable, potion or scroll is one too.
+var (
+	standInConsumableNames    = []string{"Acid", "Alchemist's Fire", "Antitoxin", "Holy Water", "Oil", "Basic Poison"}
+	standInConsumablePrefixes = []string{"Potion", "Spell Scroll", "Scroll of", "Elixir", "Oil of", "Philter"}
+)
 
-// consumablesUsed: the consumables a change of the inventory uses up, by name.
+// standInConsumable: the item is one a stand-in uses up only under an exception.
+func standInConsumable(it invItem) bool {
+	kind := strings.ToLower(fmt.Sprint(it["type"]))
+	if strings.Contains(kind, "consumable") || strings.Contains(kind, "potion") || strings.Contains(kind, "scroll") {
+		return true
+	}
+	name := itemStr(it, "name")
+	if i := strings.Index(name, "("); i > 0 { // "Holy Water (flask)"
+		name = strings.TrimSpace(name[:i])
+	}
+	k := game.Key(name)
+	for _, n := range standInConsumableNames {
+		if k == game.Key(n) {
+			return true
+		}
+	}
+	for _, p := range standInConsumablePrefixes {
+		if strings.HasPrefix(k, game.Key(p)) {
+			return true
+		}
+	}
+	return false
+}
+
+// consumablesUsed: what a change of the inventory uses up: a consumable's quantity (a potion, a scroll, an oil, any item of type consumable)
+// and an item's charges (a wand, a staff). Each is named as its player reads it (playerItemName: an unidentified item by its look, never its
+// real name, which the log line would tell the table; Gemini audit F-01), and charges count too (F-04: a wand was drained without an exception).
 func consumablesUsed(before, after []invItem) []standInSpend {
-	count := func(inv []invItem) map[string]int {
-		out := map[string]int{}
+	type held struct{ quantity, charges int }
+	count := func(inv []invItem, chargesWhenAbsent map[string]int) map[string]held {
+		out := map[string]held{}
 		for _, it := range inv {
-			name := strings.ToLower(fmt.Sprint(it["name"]))
-			kind := strings.ToLower(fmt.Sprint(it["type"]))
-			consumable := false
-			for _, w := range consumableWords {
-				if strings.Contains(name, w) || strings.Contains(kind, w) {
-					consumable = true
+			name := playerItemName(it)
+			h := out[name]
+			if standInConsumable(it) { // what it is decides, its look names it
+				q := asInt(it["quantity"])
+				if q <= 0 {
+					q = 1
 				}
+				h.quantity += q
 			}
-			if !consumable {
-				continue
+			if _, has := it["charges"]; has {
+				h.charges += int(itemNum(it, "charges"))
+			} else if n, ok := chargesWhenAbsent[name]; ok { // never used yet: full, as the item after the change says
+				h.charges += n
 			}
-			q := asInt(it["quantity"])
-			if q <= 0 {
-				q = 1
-			}
-			out[name] += q
+			out[name] = h
 		}
 		return out
 	}
-	was, now := count(before), count(after)
+	full := map[string]int{}
+	for _, it := range after {
+		if _, has := it["charges"]; has {
+			full[playerItemName(it)] = int(itemNum(it, "charges_max"))
+		}
+	}
+	was, now := count(before, full), count(after, nil)
 	var out []standInSpend
-	for name, n := range was {
-		if d := n - now[name]; d > 0 {
+	for name, h := range was {
+		if d := h.quantity - now[name].quantity; d > 0 {
 			out = append(out, standInSpend{"item", name, d})
+		}
+		if d := h.charges - now[name].charges; d > 0 {
+			out = append(out, standInSpend{"item", name + " (charges)", d})
 		}
 	}
 	return out
 }
 
-// standInSpendAllowed is asked by the writers of a character's resources, in their transaction, before they write: nil when the request is
-// no stand-in for charID or spends nothing; else the spends must all be covered by the player's live exceptions (each counted against its
 // cap and logged), or it is refused and nothing is written.
 func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 	if len(spends) == 0 || !standingInFor(charID) {
@@ -143,6 +183,10 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 			return err
 		}
 		live = append(live, e)
+	}
+	if err := rows.Err(); err != nil { // a read cut short is a failure, never fewer exceptions (Gemini audit F-09)
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	use := map[int]int{}
@@ -171,7 +215,9 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 		}
 	}
 	var lobby int
-	tx.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&lobby)
+	if err := tx.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&lobby); err != nil {
+		return err
+	}
 	return writeAction(tx, lobby, charID, "stand_in_spend", "The stand-in spent "+strings.Join(notes, "; ")+".", "")
 }
 
@@ -182,9 +228,11 @@ func exceptionCovers(resource, detail, spent string) bool {
 		return true
 	}
 	if resource == "spell_slot" {
-		return asInt(spent) <= asInt(detail)
+		lvl, err1 := strconv.Atoi(spent)  // a slot's key is its level, 1 to 9 (Pact Magic's too); asInt read every text as 0, so a level 1
+		max, err2 := strconv.Atoi(detail) // exception covered a level 9 slot (found behind Gemini audit F-04)
+		return err1 == nil && err2 == nil && lvl >= 1 && lvl <= max
 	}
-	return game.Key(detail) == game.Key(spent)
+	return game.Key(detail) == game.Key(strings.TrimSuffix(spent, " (charges)")) // an item exception covers its charges too
 }
 
 // handleStandInExceptions godoc
@@ -222,9 +270,12 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 			return
 		}
 		req.Resource = strings.ToLower(strings.TrimSpace(req.Resource))
-		if (req.Resource != "spell_slot" && req.Resource != "class_resource" && req.Resource != "item") || len(strings.TrimSpace(req.Trigger)) < 3 ||
+		req.Detail, req.Trigger = strings.TrimSpace(req.Detail), strings.TrimSpace(req.Trigger)
+		triggerLen := utf8.RuneCountInString(req.Trigger) // the table's own limit, in characters (Gemini audit F-09: a longer trigger was a 500)
+		slotDetail := req.Resource != "spell_slot" || req.Detail == "" || (len(req.Detail) == 1 && req.Detail >= "1" && req.Detail <= "9")
+		if (req.Resource != "spell_slot" && req.Resource != "class_resource" && req.Resource != "item") || triggerLen < 3 || triggerLen > 500 || !slotDetail ||
 			req.Cap < 1 || req.Cap > 10 || req.ExpiresInHours < 1 || req.ExpiresInHours > standInMaxDays*24 {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_exception", "message": "resource is spell_slot, class_resource or item; " +
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_exception", "message": "resource is spell_slot, class_resource or item; a spell_slot's detail is the highest slot level, 1 to 9 (or empty); " +
 				"trigger says exactly when (3 to 500 characters); cap is 1 to 10 uses; expires_in_hours is 1 to 336. Nothing was saved."})
 			return
 		}
@@ -256,10 +307,14 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 		var id, cap, used int
 		var res, detail, trig string
 		var exp time.Time
-		if rows.Scan(&id, &res, &detail, &trig, &cap, &used, &exp) == nil {
-			list = append(list, map[string]interface{}{"id": id, "resource": res, "detail": detail, "trigger": trig, "cap": cap, "used": used,
-				"expires_at": exp, "live": exp.After(time.Now()) && used < cap})
+		if err := rows.Scan(&id, &res, &detail, &trig, &cap, &used, &exp); answerDBFailure(w, err, "the exceptions") {
+			return
 		}
+		list = append(list, map[string]interface{}{"id": id, "resource": res, "detail": detail, "trigger": trig, "cap": cap, "used": used,
+			"expires_at": exp, "live": exp.After(time.Now()) && used < cap})
+	}
+	if answerDBFailure(w, rows.Err(), "the exceptions") {
+		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "exceptions": list,
 		"rule": "A stand-in spends none of your limited resources except within a live exception; the GM checks its trigger, and each spend is logged."})
@@ -278,9 +333,15 @@ func liveStandInExceptions(charID int) []map[string]interface{} {
 		var id, left int
 		var res, detail, trig string
 		var exp time.Time
-		if rows.Scan(&id, &res, &detail, &trig, &left, &exp) == nil {
-			out = append(out, map[string]interface{}{"id": id, "resource": res, "detail": detail, "trigger": trig, "uses_left": left, "expires_at": exp})
+		if err := rows.Scan(&id, &res, &detail, &trig, &left, &exp); err != nil {
+			logDBProblem("the stand-in exceptions", err)
+			return nil
 		}
+		out = append(out, map[string]interface{}{"id": id, "resource": res, "detail": detail, "trigger": trig, "uses_left": left, "expires_at": exp})
+	}
+	if err := rows.Err(); err != nil {
+		logDBProblem("the stand-in exceptions", err)
+		return nil
 	}
 	return out
 }

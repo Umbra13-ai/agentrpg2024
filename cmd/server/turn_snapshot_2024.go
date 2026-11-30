@@ -159,6 +159,7 @@ func snapshotOwnAction(charID int) func() {
 		return func() {}
 	}
 	before := characterState(charID)
+	started := time.Now()
 	return func() {
 		if before == nil {
 			return
@@ -167,12 +168,20 @@ func snapshotOwnAction(charID int) func() {
 		if after == nil || reflect.DeepEqual(before, after) {
 			return
 		}
+		// only an action that happened: a refused request writes no record of the player's own (writeAction), so a change made meanwhile by
+		// someone else (the GM) is never taken for this action's (Gemini audit F-02)
+		var acted bool
+		if err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM actions WHERE character_id = $1 AND by_player AND created_at >= $2 AND action_type NOT IN (`+notPlaySQL()+`))`, charID, started).Scan(&acted); err != nil || !acted {
+			return
+		}
 		b, _ := json.Marshal(before)
 		a, _ := json.Marshal(after)
 		if _, err := db.Exec(`INSERT INTO turn_snapshots (character_id, before_state, after_state, taken_at) VALUES ($1, $2, $3, NOW())
 			ON CONFLICT (character_id) DO UPDATE SET after_state = EXCLUDED.after_state, taken_at = NOW(),
-				before_state = CASE WHEN turn_snapshots.taken_at > NOW() - INTERVAL '10 seconds' THEN turn_snapshots.before_state ELSE EXCLUDED.before_state END`,
-			charID, b, a); err != nil { // the steps of one turn (a queued turn's, run one after another) make one before and after
+				before_state = CASE WHEN turn_snapshots.taken_at > NOW() - INTERVAL '10 seconds' AND turn_snapshots.after_state = EXCLUDED.before_state
+					THEN turn_snapshots.before_state ELSE EXCLUDED.before_state END`,
+			charID, b, a); err != nil { // the steps of one turn (a queued turn's, run one after another) make one before and after, only when
+			// nothing changed between them: a monster's hit between two actions is never counted as this turn's (Gemini audit F-02)
 			logDBProblem("the character's turn snapshot", err)
 		}
 	}

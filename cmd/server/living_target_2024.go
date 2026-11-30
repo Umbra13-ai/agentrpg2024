@@ -92,7 +92,7 @@ const othersNote = " No character or creature of the fight was named, so the GM 
 	" (to aim at a character, send target_character_id or target_ids; at a creature of the fight, its target_id)."
 
 // selfWords: the words with which a description names the caster itself.
-var selfWords = map[string]bool{"myself": true, "me": true, "self": true, "own": true, "herself": true, "himself": true, "themself": true, "itself": true}
+var selfWords = map[string]bool{"myself": true, "me": true, "self": true, "herself": true, "himself": true, "themself": true, "itself": true}
 
 // namesSelf: the description aims at the caster in so many words ("on myself").
 func namesSelf(description string) bool {
@@ -138,9 +138,12 @@ func noTargetNamed(charID int, description string, targets []int) bool {
 
 // missingTargetRefusal: the refusal of a cast that names no target (the refusal form: nothing spent, a pending turn's fallback runs).
 func missingTargetRefusal(spellName string) string {
-	return "Cannot cast " + spellName + ": it needs a target and the request names none. Send target_id (a creature of the fight by its negative id, " +
-		"an ally by their character id) or target_ids, or say \"myself\" in the description to aim it at yourself. Nothing was spent."
+	return "Cannot cast " + spellName + ": " + missingTargetReason + " Nothing was spent."
 }
+
+// missingTargetReason: why a cast that names no target is refused, in the one wording the refusal and a queued turn's check share.
+const missingTargetReason = "it needs a target and the request names none. Send target_id (a creature of the fight by its negative id, " +
+	"an ally by their character id) or target_ids, or say \"myself\" in the description to aim it at yourself."
 
 // describesOthers: the description names someone, once the casting words are taken away ("I cast Cure Wounds at 2nd level" names no
 // one; "over the five freed prisoners" does). "myself", "own" and the like name the caster.

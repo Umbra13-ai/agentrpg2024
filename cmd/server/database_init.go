@@ -541,6 +541,28 @@ var schemaSteps = []schemaStep{
 	{"world_history_2024.go", worldHistorySchema},
 	// consensus step 5 (Nov 30): standing plans outside a fight and their members
 	{"standing_plans_2024.go", standingPlansSchema},
+	// Gemini audit F-12 (Nov 30): the consensus tables' rows belong to their character or campaign: a foreign key each, NOT VALID (new
+	// writes are checked, the rows already there are not read), cascading with the row (a character is only soft-deleted, so rarely)
+	{"stand_in_spend_2024.go", `DO $$ BEGIN
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stand_in_exceptions_character_id_fk') THEN
+			ALTER TABLE stand_in_exceptions ADD CONSTRAINT stand_in_exceptions_character_id_fk FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'turn_snapshots_character_id_fk') THEN
+			ALTER TABLE turn_snapshots ADD CONSTRAINT turn_snapshots_character_id_fk FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'private_notes_character_id_fk') THEN
+			ALTER TABLE private_notes ADD CONSTRAINT private_notes_character_id_fk FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'narration_snapshots_character_id_fk') THEN
+			ALTER TABLE narration_snapshots ADD CONSTRAINT narration_snapshots_character_id_fk FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'standing_plan_members_character_id_fk') THEN
+			ALTER TABLE standing_plan_members ADD CONSTRAINT standing_plan_members_character_id_fk FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'narration_snapshots_lobby_id_fk') THEN
+			ALTER TABLE narration_snapshots ADD CONSTRAINT narration_snapshots_lobby_id_fk FOREIGN KEY (lobby_id) REFERENCES lobbies(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'world_facts_lobby_id_fk') THEN
+			ALTER TABLE world_facts ADD CONSTRAINT world_facts_lobby_id_fk FOREIGN KEY (lobby_id) REFERENCES lobbies(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'world_fact_dismissals_lobby_id_fk') THEN
+			ALTER TABLE world_fact_dismissals ADD CONSTRAINT world_fact_dismissals_lobby_id_fk FOREIGN KEY (lobby_id) REFERENCES lobbies(id) ON DELETE CASCADE NOT VALID; END IF;
+		IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'standing_plans_lobby_id_fk') THEN
+			ALTER TABLE standing_plans ADD CONSTRAINT standing_plans_lobby_id_fk FOREIGN KEY (lobby_id) REFERENCES lobbies(id) ON DELETE CASCADE NOT VALID; END IF;
+	END $$`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

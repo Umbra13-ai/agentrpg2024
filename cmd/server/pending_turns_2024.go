@@ -406,7 +406,7 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 			}
 			if kind, self, lasting := lastingKindOf(normalizeSpellSlug(slug)); (spellRestores(normalizeSpellSlug(slug), sp) || lasting && kind != "") &&
 				spellNeedsChosenTarget(sp, self) && noTargetNamed(charID, actionNarrative(s.Description, s.Result), targets) { // consensus D2, as POST /api/action
-				problems = append(problems, at+": "+strings.TrimSuffix(strings.TrimPrefix(missingTargetRefusal(sp.Name), "Cannot cast "+sp.Name+": "), " Nothing was spent."))
+				problems = append(problems, at+": "+missingTargetReason)
 				continue
 			}
 			if len(targets) > 0 {
@@ -668,6 +668,14 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 	if serr != nil {
 		stop = map[string]interface{}{"reason": "database_error", "message": "The campaign's turn schedule couldn't be read; nothing was resolved."}
 	}
+	// every status write of the walk is checked (Gemini audit F-03): a failed write stops the walk where it is, never advancing past a turn
+	// whose record says otherwise
+	markFailed := func(slot map[string]interface{}, err error) {
+		logDBProblem("a pending turn's status", err)
+		slot["reason"], slot["message"] = "database_error", "A pending turn's record couldn't be written; the walk stopped here and nothing more was resolved."
+		stop = slot
+	}
+walk:
 	for guard := 0; guard < 80 && stop == nil; guard++ {
 		c, ok := ptLoadCombat(lobbyID)
 		if !ok {
@@ -738,8 +746,11 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 			if ok {
 				res := []map[string]interface{}{{"step": 1, "action": "death_save", "result": text}}
 				raw, _ := json.Marshal(map[string]interface{}{"used": "death saving throw", "steps": res})
-				db.Exec(`UPDATE pending_turns SET status = 'closed', note = 'At 0 Hit Points when the slot came: the server rolled the Death Saving Throw instead.', result = $4, resolved_at = NOW()
-					WHERE lobby_id = $1 AND character_id = $2 AND round = $3 AND status IN ('pending', 'needs_gm')`, lobbyID, e.ID, c.Round, raw)
+				if _, err := db.Exec(`UPDATE pending_turns SET status = 'closed', note = 'At 0 Hit Points when the slot came: the server rolled the Death Saving Throw instead.', result = $4, resolved_at = NOW()
+					WHERE lobby_id = $1 AND character_id = $2 AND round = $3 AND status IN ('pending', 'needs_gm')`, lobbyID, e.ID, c.Round, raw); err != nil {
+					markFailed(slot, err)
+					break walk
+				}
 				resolved = append(resolved, map[string]interface{}{"slot": c.Index + 1, "name": e.Name, "character_id": e.ID, "round": c.Round,
 					"used": "death saving throw (at 0 Hit Points: rolled by the server)", "steps": res})
 				recordGMAction(db, lobbyID, "pending_turn", fmt.Sprintf("%s is at 0 Hit Points: the Death Saving Throw was rolled", e.Name), "")
@@ -791,12 +802,15 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 		// the turn is checked again against the state as it is now, then the fallbacks in order
 		attempts := append([][]map[string]interface{}{row.Steps}, row.Fallbacks...)
 		var reasons, overrides []string
-		done := false
+		done, claimed := false, false
 		for ai, steps := range attempts {
 			tg := applyTargetGone(lobbyID, steps) // what the player pre-authorized for a step whose target is gone (consensus B1)
 			if tg.Hold != "" {
 				note := "Paused before anything was spent: " + tg.Hold + "."
-				db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1 WHERE id = $2`, note, row.ID)
+				if _, err := db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1 WHERE id = $2`, note, row.ID); err != nil {
+					markFailed(slot, err)
+					break walk
+				}
 				row.Status, row.Note = "needs_gm", note
 				slot["reason"], slot["pending_turn"] = "needs_gm", row.view()
 				slot["message"] = fmt.Sprintf("%s's pending turn is paused for you: %s Decide it: take the turn as stand-in (POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]}) or end it (POST /api/campaigns/%d/combat/next). Nothing was substituted.", e.Name, note, lobbyID, lobbyID)
@@ -813,6 +827,19 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 				reasons = append(reasons, attemptLabel(ai)+": "+strings.Join(problems, "; "))
 				continue
 			}
+			if !claimed { // the turn is claimed before any step runs: a failed write afterwards leaves it paused for the GM, never run twice (F-03)
+				res, err := db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = 'Being resolved: if this note stays, the server failed while it ran; read the log before deciding.' WHERE id = $1 AND status = 'pending'`, row.ID)
+				if err != nil {
+					markFailed(slot, err)
+					break walk
+				}
+				if k, _ := res.RowsAffected(); k != 1 {
+					slot["reason"], slot["message"] = "turn_changed", "This pending turn changed while it was being resolved (another request took it); nothing was run."
+					stop = slot
+					break walk
+				}
+				claimed = true
+			}
 			results, failedAt, why := ptRunSteps(lobbyID, e.ID, owner, steps)
 			if failedAt == 0 {
 				reasons = append(reasons, fmt.Sprintf("%s: step 1 was refused: %s", attemptLabel(ai), why))
@@ -821,7 +848,10 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 			raw, _ := json.Marshal(map[string]interface{}{"used": attemptLabel(ai), "steps": results})
 			if failedAt > 0 { // part of the turn happened: the rest is the GM's to decide, nothing is substituted
 				note := fmt.Sprintf("The %s ran up to step %d; step %d was refused: %s.", attemptLabel(ai), failedAt, failedAt+1, strings.TrimRight(why, "."))
-				db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1, result = $2 WHERE id = $3`, note, raw, row.ID)
+				if _, err := db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1, result = $2 WHERE id = $3`, note, raw, row.ID); err != nil {
+					markFailed(slot, err)
+					break walk
+				}
 				slot["reason"], slot["partly_resolved"] = "needs_gm", results
 				slot["message"] = fmt.Sprintf("%s's pending turn is paused for you: %s Finish the turn as stand-in (POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]}) or end it (POST /api/campaigns/%d/combat/next).", e.Name, note, lobbyID, lobbyID)
 				stop = slot
@@ -836,7 +866,10 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 			if len(overrides) > 0 {
 				note += ". Changed as you pre-authorized: " + strings.Join(overrides, "; ")
 			}
-			db.Exec(`UPDATE pending_turns SET status = 'resolved', note = $1, result = $2, resolved_at = NOW() WHERE id = $3`, note, raw, row.ID)
+			if _, err := db.Exec(`UPDATE pending_turns SET status = 'resolved', note = $1, result = $2, resolved_at = NOW() WHERE id = $3`, note, raw, row.ID); err != nil {
+				markFailed(slot, err)
+				break walk
+			}
 			line := map[string]interface{}{"slot": c.Index + 1, "name": e.Name, "character_id": e.ID, "round": c.Round, "used": attemptLabel(ai), "steps": results}
 			if len(reasons) > 0 {
 				line["not_used"] = reasons
@@ -856,7 +889,10 @@ func resolvePendingTurns(lobbyID int) map[string]interface{} {
 		}
 		if !done {
 			note := "It no longer works, and no fallback does: " + strings.Join(reasons, " | ") + "."
-			db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1 WHERE id = $2`, note, row.ID)
+			if _, err := db.Exec(`UPDATE pending_turns SET status = 'needs_gm', note = $1 WHERE id = $2`, note, row.ID); err != nil {
+				markFailed(slot, err)
+				break walk
+			}
 			row.Status, row.Note = "needs_gm", note
 			slot["reason"] = "needs_gm"
 			slot["pending_turn"] = row.view()
@@ -1135,7 +1171,12 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 			warnings = append(warnings, "you can't act right now (a condition): this turn resolves only if that has ended when your slot comes")
 		}
 		if !scheduled && slot == c.Index && !hadOne { // one send route (consensus step 2): on your own slot, the turn resolves now, as POST /api/action would
-			writeJSONStatus(w, http.StatusOK, ptResolveNow(lobbyID, charID, agentID, steps, fallbacks, base))
+			out := ptResolveNow(lobbyID, charID, agentID, steps, fallbacks, base)
+			code := http.StatusOK
+			if out["success"] == false { // a turn none of whose attempts ran is a refusal (Gemini audit F-05): nothing was spent or queued
+				code = http.StatusConflict
+			}
+			writeJSONStatus(w, code, out)
 			return
 		}
 		stepsJSON, _ := json.Marshal(steps)
@@ -1420,8 +1461,14 @@ func ptResolveNow(lobbyID, charID, agentID int, steps []map[string]interface{}, 
 	var reasons []string
 	for ai, attempt := range attempts {
 		tg := applyTargetGone(lobbyID, attempt)
-		if tg.Hold != "" || len(tg.Steps) == 0 {
-			reasons = append(reasons, attemptLabel(ai)+": "+tg.Hold+strings.Join(tg.Overrides, "; "))
+		if tg.Hold != "" { // hold stops the turn before anything, its fallbacks included (Gemini audit F-05): on its own slot the player decides again
+			base["success"], base["status"], base["error"] = false, "held", "target_gone_hold"
+			base["reasons"] = append(reasons, attemptLabel(ai)+": "+tg.Hold)
+			base["message"] = "It was your slot, but a step's target is gone and its if_target_gone is hold: no fallback was tried and nothing was spent or queued. Send the turn again with a target."
+			return base
+		}
+		if len(tg.Steps) == 0 {
+			reasons = append(reasons, attemptLabel(ai)+": "+strings.Join(tg.Overrides, "; "))
 			continue
 		}
 		results, failedAt, why := ptRunSteps(lobbyID, charID, agentID, tg.Steps)

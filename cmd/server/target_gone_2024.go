@@ -116,26 +116,49 @@ func applyTargetGone(lobbyID int, steps []map[string]interface{}) targetGoneOutc
 					enemiesOnly = false
 				}
 			}
-			if !enemiesOnly {
+			if !enemiesOnly || stepHasArea(clean) { // an area's point is never moved: it could land beside an ally (Gemini audit F-08)
 				out.Steps = append(out.Steps, clean) // the strict default decides
 				continue
 			}
-			next := 0
+			var nexts []int // a living enemy for each gone target, in initiative order, none already a target (Gemini audit F-05)
 			for _, id := range order {
-				if !containsInt(stepCreatureTargets(clean), id) {
-					next = id
-					break
+				if len(nexts) < len(gone) && !containsInt(stepCreatureTargets(clean), id) {
+					nexts = append(nexts, id)
 				}
 			}
-			if next == 0 {
-				out.Steps = append(out.Steps, clean) // no enemy left: the strict default decides
+			if len(nexts) == 0 {
+				if left := len(stepCreatureTargets(clean)) - len(gone); left > 0 { // every other enemy is already a target: the gone ones are dropped (F-08)
+					clean = retargetEach(clean, gone, nil)
+					out.Overrides = append(out.Overrides, fmt.Sprintf("%s: its target %v is gone, so it went to its other targets (your if_target_gone: next_enemy)", at, gone))
+				}
+				out.Steps = append(out.Steps, clean) // no enemy left to aim at: the strict default decides
 				continue
 			}
-			clean = retarget(clean, gone, next)
-			out.Overrides = append(out.Overrides, fmt.Sprintf("%s: its target %v is gone, so it was aimed at %s (%d) instead (your if_target_gone: next_enemy)",
-				at, gone, creatureName(lobbyID, next), next))
+			clean = retargetEach(clean, gone, nexts)
+			var names []string
+			for _, id := range nexts {
+				names = append(names, fmt.Sprintf("%s (%d)", creatureName(lobbyID, id), id))
+			}
+			note := fmt.Sprintf("%s: its target %v is gone, so it was aimed at %s instead (your if_target_gone: next_enemy)", at, gone, strings.Join(names, ", "))
+			if len(nexts) < len(gone) {
+				note += fmt.Sprintf("; %d gone target(s) had no living enemy left to replace them and were dropped", len(gone)-len(nexts))
+			}
+			out.Overrides = append(out.Overrides, note)
 			out.Steps = append(out.Steps, clean)
 		}
+	}
+	return out
+}
+
+// retargetEach: the step with the gone creatures replaced, in order, by the living enemies found for them; one with none left is dropped.
+func retargetEach(m map[string]interface{}, gone, nexts []int) map[string]interface{} {
+	out := m
+	for i, g := range gone {
+		n := 0 // 0: dropped
+		if i < len(nexts) {
+			n = nexts[i]
+		}
+		out = retarget(out, []int{g}, n)
 	}
 	return out
 }
@@ -146,9 +169,13 @@ func retarget(m map[string]interface{}, gone []int, next int) map[string]interfa
 	for k, v := range m {
 		out[k] = v
 	}
-	used := false
+	used := next == 0 // next 0: the gone creatures are only dropped
 	if containsInt(gone, asInt(out["target_id"])) {
-		out["target_id"], used = next, true
+		if next != 0 {
+			out["target_id"], used = next, true
+		} else {
+			delete(out, "target_id") // dropped: the step's other targets stay
+		}
 	}
 	if list, ok := out["target_ids"].([]interface{}); ok {
 		var kept []interface{}
@@ -164,4 +191,14 @@ func retarget(m map[string]interface{}, gone []int, next int) map[string]interfa
 		out["target_ids"] = kept
 	}
 	return out
+}
+
+// stepHasArea: a cast step whose spell covers an area (its aim is a point, not a creature to replace).
+func stepHasArea(m map[string]interface{}) bool {
+	if canonicalAction(fmt.Sprint(m["action"])) != "cast" {
+		return false
+	}
+	slug, _ := lookupSpell(fmt.Sprint(m["spell_slug"]))
+	sp, ok := srdSpellsMemory[normalizeSpellSlug(slug)]
+	return ok && sp.AoEShape != ""
 }

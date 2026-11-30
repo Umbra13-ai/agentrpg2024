@@ -47,6 +47,21 @@ func isCharacterInCombat(characterID int) (campaignID int, inCombat bool, err er
 // every action type (feedback log 44: Divine Spark aimed at an ally by id healed the caster, because only the description was read).
 var aimedTargets sync.Map
 
+// scopedStore sets a request's value for a character in one of the per-character maps and returns what puts back the value it found
+// (Gemini audit F-03): a request the server runs inside another for the same character (a replay, a readied action, a pending turn's step)
+// leaves the outer request's value as it was, instead of deleting it.
+func scopedStore(m *sync.Map, charID int, v interface{}) func() {
+	prev, had := m.Load(charID)
+	m.Store(charID, v)
+	return func() {
+		if had {
+			m.Store(charID, prev)
+		} else {
+			m.Delete(charID)
+		}
+	}
+}
+
 // requestCharacterTarget: the character the request itself names: target_character_id, else a positive target_id (0: none).
 func requestCharacterTarget(req actionRequest) int {
 	if req.TargetCharacterID > 0 {
@@ -1246,16 +1261,13 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			defer readyRequests.Delete(charID)
 		}
 		if req.Skill != "" { // a check action's named skill (checkSkillFor, actions_checks_2024.go)
-			namedSkills.Store(charID, req.Skill)
-			defer namedSkills.Delete(charID)
+			defer scopedStore(&namedSkills, charID, req.Skill)()
 		}
 		if t := requestCharacterTarget(req); t > 0 { // the character the request names, for every action (aimedCharacter)
-			aimedTargets.Store(charID, t)
-			defer aimedTargets.Delete(charID)
+			defer scopedStore(&aimedTargets, charID, t)()
 		}
 		if (attackAction || req.Action == "grapple" || req.Action == "shove" || req.Action == "cast" || req.Action == "spiritual_weapon" || req.Action == "flame_blade" || req.Action == "influence" || req.Action == "divine_spark" || req.Action == "lands_aid" || req.Action == "quivering_palm" || req.Action == "flurry_of_blows" || req.Action == "martial_arts") && req.TargetID != 0 {
-			attackTargets.Store(charID, req.TargetID)
-			defer attackTargets.Delete(charID)
+			defer scopedStore(&attackTargets, charID, req.TargetID)()
 		}
 		if req.Action == "cast" { // a character a spell is aimed at, by any of the request's character fields, is one of the cast's targets,
 			// so every spell family reads the same aim (I-SERVER-1: a Bless sent with target_character_id landed on its caster)
@@ -1269,13 +1281,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if req.Action == "cast" && len(req.TargetIDs) > 0 {
-			castTargets.Store(charID, req.TargetIDs)
-			defer castTargets.Delete(charID)
+			defer scopedStore(&castTargets, charID, req.TargetIDs)()
 			if req.TargetID == 0 {
 				for _, id := range req.TargetIDs { // the first monster is the main target
 					if id < 0 {
-						attackTargets.Store(charID, id)
-						defer attackTargets.Delete(charID)
+						defer scopedStore(&attackTargets, charID, id)()
 						break
 					}
 				}

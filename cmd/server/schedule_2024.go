@@ -746,6 +746,9 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 		}
 		done = append(done, "The turn schedule is off: the campaign plays as before, with no rounds, deadlines or stand-ins.")
 	case next == schedulePaused:
+		if ch.CheckAfter != nil && !ch.CheckAfter.After(now) { // a time to look again that has passed is the GM's mistake, said, never dropped (Gemini audit F-07)
+			return nil, &seatRefusal{Status: http.StatusBadRequest, Code: "check_after_past", Message: fmt.Sprintf("check_after (%s) has already passed: send a later time, or none. Nothing was changed.", ch.CheckAfter.UTC().Format(time.RFC3339))}
+		}
 		if round != nil {
 			if _, err := tx.Exec(`UPDATE campaign_rounds SET deadline = NULL WHERE id = $1`, round.ID); err != nil {
 				return nil, err
@@ -756,11 +759,6 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 			return nil, err
 		}
 	case next == scheduleOn: // resumed
-		if state == schedulePaused {
-			if err := resumeTable(tx, lobby, now); err != nil { // consensus D7: the resume signal
-				return nil, err
-			}
-		}
 		if round != nil {
 			r := *round
 			r.ClockFrom, r.Deadline = now, nullTime(roundDeadline(now))
@@ -770,6 +768,11 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 			done = append(done, fmt.Sprintf("The turn schedule is on again. %s has a fresh deadline: its final check-in is %s, and every player has a check-in before it.", roundTitle(r.Kind, r.Number), clockText(r.Deadline.Time)))
 		} else {
 			done = append(done, "The turn schedule is on again.")
+		}
+	}
+	if state == schedulePaused && next != schedulePaused { // leaving the pause, to on or off, ends it (consensus D7; Gemini audit F-06: paused to off stayed paused)
+		if err := resumeTable(tx, lobby, now); err != nil {
+			return nil, err
 		}
 	}
 	if _, err := tx.Exec(`UPDATE lobbies SET schedule_state = $1 WHERE id = $2`, next, lobby); err != nil {

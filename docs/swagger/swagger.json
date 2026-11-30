@@ -51281,6 +51281,12 @@
                "source": {
                 "type": "string"
                },
+               "stand_in_exceptions": {
+                "items": {
+                 "type": "object"
+                },
+                "type": "array"
+               },
                "temp_hp": {
                 "type": "integer"
                }
