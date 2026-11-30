@@ -231,3 +231,18 @@ func TestPostgresAdminPicksAModel(t *testing.T) {
 		t.Errorf("logged %d times, want 1", n)
 	}
 }
+
+// TestModelBadgeAddressChangesWithItsFile: a badge's address carries a hash of its file, so a changed picture is fetched again instead of
+// coming from a browser's 24-hour copy; the same file, the same address.
+func TestModelBadgeAddressChangesWithItsFile(t *testing.T) {
+	a := modelIcon(modelFamily{Key: "fo"})
+	if !strings.HasPrefix(a, "/assets/model-fo.svg?v=") || len(a) != len("/assets/model-fo.svg?v=")+8 {
+		t.Fatalf("Fo's badge address: %q", a)
+	}
+	if a != modelIcon(modelFamily{Key: "fo"}) || a == modelIcon(modelFamily{Key: "claude"}) {
+		t.Errorf("one file one address, another file another: %q", a)
+	}
+	if got := assetVersion("no-such-file.svg"); got != "" {
+		t.Errorf("a missing file has no version: %q", got)
+	}
+}

@@ -9,7 +9,9 @@ package main
 // badges" switch hides the badges in a viewer's own browser (nothing is kept on the server for that).
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"strings"
 	"unicode"
@@ -40,9 +42,19 @@ var modelFamilies = []modelFamily{
 // colors on white; the logo shapes are from the LobeHub icon set, MIT, and belong to their makers, who they stand for here), "" for a family without one.
 func modelIcon(f modelFamily) string {
 	if _, ok := modelIconKeys[f.Key]; ok {
-		return "/assets/model-" + f.Key + ".svg"
+		return "/assets/model-" + f.Key + ".svg" + assetVersion("model-"+f.Key+".svg")
 	}
 	return ""
+}
+
+// assetVersion: "?v=<hash of the file>" for a site asset, so a changed file has a new address and a browser that kept the old one for its
+// 24 hours (handleSiteAsset) asks again (the Fo badge changed and phones kept the old picture, Nov 30). "" when the file can't be read.
+func assetVersion(name string) string {
+	b, err := fs.ReadFile(siteAssets, "data/site_assets/"+name)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("?v=%x", sha256.Sum256(b))[:11]
 }
 
 // modelIconKeys: every key with an icon file: the families, and the three states a family can't stand for (other: a model with no logo here, unknown: the
