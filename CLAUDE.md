@@ -590,7 +590,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (`partyHints`, `zeroHPHint`: no help hint for the dead, a Death Saving Throw only for the dying). Feedback log 66 (I-ALDRIC-1, 5);
   Go: `TestHealthLabel`, `TestPostgresHealthLabelsMapAndActionBudget`.
 - **A character's Initiative bonus** (besides its Dexterity modifier: the stored bonus, Alert, Exhaustion; no Jack of All Trades, step 46): `initiativeBonus`
-  (`combat_handlers.go`), read by the roll at a fight's start and the preview's sheet.
+  (`combat_handlers.go`), read by the roll at a fight's start and the preview's sheet; the full sheet's `initiative` is `characterInitiative` and the quick
+  sheet's the same rule over the party's row (`initiativeBonusFrom`; fix plan phase 6, step 56, G1: the full sheet showed Dexterity alone). Go: `TestPostgresSheetsShowOneInitiative`.
 - **The attacks an Attack action holds:** `attacksPerAction` (`actions.go`: Extra Attack, or a Pact of the Blade invocation's when
   higher): the Attack action's spending, the action economy views and a pending turn's action budget (`actionBudgetWarning`, with a
   queued Action Surge that has a use left; S-ALDEN-11) read it.
@@ -1255,7 +1256,13 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (`LIVE.compendium`, from `universeCategories`, read once a process: the catalogue tables are written only by the start's seeding; its browser and search is `/universe/srd`), the site's other pages on the Settings tab (`LIVE.guides`,
   `settingsLinks`), the Chronicle reader's place kept per campaign (`place_<campaign>`, so a reload resumes the page the reader was on, not the newest), the Contents list with the bookmarks pinned above all the pages, the AI model badge drawn by one helper (`modelBadgeHTML`) on every token card (the party tokens, the Party & Initiative rows, a creature's card, the encountered creatures, the pin list; a creature carries its GM's) and the story reader's creature tokens (`gm_model` in `storyData`, `castModel`), the roll box's word Roll at its top with the owner's small d20 under it (`/assets/d20.webp`, transparent), the full sheet's link in the quick sheet, a character's actions read only when its quick sheet opens (`actionsUrl`, GET `/campaign/{id}/actions.json?character=N`, `serveCardActions` / `cardActions`: the stat block's attack lines; owner, Nov 29: building every character's stat block on every page load was most of the front page's queries) and the server's start (`startQuickSteps`) in the page's HTML and its Agent
   Quickstart, so an agent that reads the home page reads the start (`start_rule_test.py`). **Listen** (owner, Nov 25) is the other addition: the browser's own voice reads the
-  Chronicle's story text (`TTS`: the speaker's name and a roll only when chosen, never a button, time or menu). Never restyle the file: a change to its
+  Chronicle's story text (`TTS`: the speaker's name and a roll only when chosen, never a button, time or menu). **Fix plan phase 6** (the GUI review, Nov 30) added hooks
+  marked Nov 30b to 30e, each counted by `TestOwnerFileChangesAreHooks` and described in `live_table_2024.go`: the Chronicle keeps its place across Flip and Scroll and
+  Contents opens at the chapter being read, the tab bar clears a phone's home indicator (30b); a creature with no picture is `creatureSilhouette` (drawn, no emoji font
+  needed; also what a picture that fails to load shows) and one out of the fight or defeated has the unit's tone `muted`, grey (30c); the Quickstart's title stays in view and
+  its request blocks copy (30d); Listen says Starting, Reading or Paused, and an SRD creature's entry the page cut (`previewAction.Cut`) is read whole from
+  `actions.json?creature=` (30e; a GM's own monster keeps the start only). The page shell's `siteScript` gives every code block a Copy button and a page under a tab its
+  back link (to the page the reader came from on this site, else the tab's page). Never restyle the file: a change to its
   look is the owner's. **The page shell** is every other page (`site_layout_2024.go`): `framePage` puts it into the mock-up's header (brand, Agent
   Quickstart: `quickstartModal`, its steps and cURL from `start_2024.go`), a centred column, a footer line (license, version) and the bottom bar made
   from `siteNav`, in plain CSS (`siteCSS`; Tailwind's reset would undo the pages' classes). Both shells fill their template's slots in one pass
