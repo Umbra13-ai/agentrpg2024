@@ -559,7 +559,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   award, a milestone, the editors and a start at a higher level; it returns `levelGain` and refuses with `levelChanged` (a lost claim) or `maxLevelReached`,
   apart from a database failure (`answerLevelGainError`). **The highest level** is `game.MaxLevel` (20). An editor's level is `setCharacterLevel` (raise
   through the owner, lower guarded; 1 to 20, `invalidLevel`) and its class `setCharacterClass` (with class_levels, refused while a subclass is set);
-  `class_levels` is the one class at the level (`syncClassLevels`); a start's money is paid once (`startAtLevel`, a guarded write). Go:
+  `class_levels` is the one class at the level, written by the database itself (the `characters_one_class` trigger, fix plan phase 4, step 33: no code writes it); a start's money is paid once (`startAtLevel`, a guarded write). Go:
   `TestPostgresNoLevelAboveTheMaximum`, `TestPostgresOneLevelGainOnEveryRoute`, `TestPostgresAdminEditorUsesTheOwners`. Suite: `progression_race_test.py` (audit AUD-07).
 - **A character's Hit Points:** `game.TakeDamage`, `game.Heal`, `Vitals.SetHP` / `Revive` / `Kill` / `DeathSave` and
   `game.ConcentrationDC` (`game/hit_points.go`) are the rule (Temporary Hit Points first, never below 0 or above the maximum,
@@ -1136,6 +1136,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   returns `dbFailureError(err, what)` (its text is the owner's words) and the handler answers it with `answerHelperDBFailure`.
   `guardDB` also replaces a 5xx a handler wrote itself over a failed call (only the owner's replies keep their words).
   `publicError` (a guess from the error's text) is gone; `TestNoDatabaseErrorTextInReplies` scans every function (go/ast).
+- **The database's checks on a character and a campaign** (fix plan phase 4, step 33, D9; schema steps at the end of `schemaSteps`): `characters_level_range`
+  (1 to 20), `lobbies_seats` (1 to 6, with the schedule off too: `adminCapacityProblem` asks `seatCapacityProblem`), `lobbies_level_range` (1 to 20, low to
+  high) and `lobbies_status` (recruiting, active, completed, archived, deleted: the soft delete's), added NOT VALID after a one-time repair (old 8-seat
+  campaigns cut to 6: owner, Nov 29) and validated once the data report finds none; `class_levels` is the trigger's. Go: `TestPostgresAdminDataReport`,
+  `TestPostgresAdminEditorUsesTheOwners`, `TestPostgresClassLevelsAreWrittenWithTheClass`.
 - **A row lock an owner takes** is `FOR NO KEY UPDATE` (fix plan phase 4, step 39): it keeps the row's changes in order without blocking the inserts
   whose foreign keys point at it (`FOR UPDATE` did, so a log line or a condition record waited behind every character change).
   `TestOwnersLockForNoKeyUpdate` checks the owner files. **The dead `characters` columns** (`spell_slots`, `portrait_skipped`, `land_ready`,
