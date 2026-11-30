@@ -51513,14 +51513,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "properties": {
-          "result": {
-           "type": "string"
-          },
-          "success": {
-           "type": "boolean"
-          }
-         },
          "type": "object"
         }
        }
