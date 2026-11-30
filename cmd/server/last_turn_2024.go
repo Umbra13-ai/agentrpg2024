@@ -19,7 +19,7 @@ const queuedTurnMargin = 5 * time.Second
 func lastTurnOf(lobby, charID int) map[string]interface{} {
 	var out map[string]interface{}
 	var newest, queuedEnd time.Time // the chosen record's time; the latest a queued turn or submission was sent or ended
-	{ // a fight's pending turn
+	{                               // a fight's pending turn
 		var round int
 		var steps, status, note string
 		var submitted time.Time

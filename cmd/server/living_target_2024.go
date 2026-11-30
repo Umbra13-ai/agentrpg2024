@@ -91,6 +91,57 @@ func spellAllyTargets(charID int, description string) []int {
 const othersNote = " No character or creature of the fight was named, so the GM applies it to the creatures the description names" +
 	" (to aim at a character, send target_character_id or target_ids; at a creature of the fight, its target_id)."
 
+// selfWords: the words with which a description names the caster itself.
+var selfWords = map[string]bool{"myself": true, "me": true, "self": true, "own": true, "herself": true, "himself": true, "themself": true, "itself": true}
+
+// namesSelf: the description aims at the caster in so many words ("on myself").
+func namesSelf(description string) bool {
+	for _, w := range strings.FieldsFunc(strings.ToLower(description), func(r rune) bool { return !(r >= 'a' && r <= 'z') }) {
+		if selfWords[w] {
+			return true
+		}
+	}
+	return false
+}
+
+// Explicit targets (consensus D2, Nov 30; the owner's approval): a spell aimed at a creature of the caster's choosing that names no target
+// is refused before anything is spent, with what is missing. Before, a helping or lasting spell sent with no target landed on its caster
+// (I-CALLA-31's class of failure). A spell whose rules aim it at its caster (Range Self) or at an area is never refused; the caster may
+// still name itself ("myself", or its own id).
+
+// spellNeedsChosenTarget: the spell is aimed at a creature the caster chooses: not one of Range Self, not an area. self is the lasting
+// spell owner's own word that the effect is the caster's.
+func spellNeedsChosenTarget(sp SRDSpell, self bool) bool {
+	return !self && !strings.HasPrefix(strings.ToLower(strings.TrimSpace(sp.Range)), "self") && sp.AoEShape == ""
+}
+
+// noTargetNamed: the request names no creature for the cast: no target in its fields (targets, or what handleAction stored: castTargets,
+// attackTargets, aimedTargets), no character or creature in the description, and no word for the caster itself.
+func noTargetNamed(charID int, description string, targets []int) bool {
+	if len(targets) > 0 {
+		return false
+	}
+	if v, ok := castTargets.Load(charID); ok && len(v.([]int)) > 0 {
+		return false
+	}
+	if v, ok := attackTargets.Load(charID); ok && v.(int) != 0 {
+		return false
+	}
+	if v, ok := aimedTargets.Load(charID); ok && v.(int) > 0 {
+		return false
+	}
+	if len(parseTargetsFromDescription(description, charID)) > 0 || characterNamedIn(description, charID) > 0 {
+		return false
+	}
+	return !describesOthers(description) && !namesSelf(description)
+}
+
+// missingTargetRefusal: the refusal of a cast that names no target (the refusal form: nothing spent, a pending turn's fallback runs).
+func missingTargetRefusal(spellName string) string {
+	return "Cannot cast " + spellName + ": it needs a target and the request names none. Send target_id (a creature of the fight by its negative id, " +
+		"an ally by their character id) or target_ids, or say \"myself\" in the description to aim it at yourself. Nothing was spent."
+}
+
 // describesOthers: the description names someone, once the casting words are taken away ("I cast Cure Wounds at 2nd level" names no
 // one; "over the five freed prisoners" does). "myself", "own" and the like name the caster.
 func describesOthers(description string) bool {
@@ -114,7 +165,7 @@ func describesOthers(description string) bool {
 	for _, w := range strings.FieldsFunc(strings.ToLower(description), func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') }) {
 		switch {
 		case casting[w] || len(w) == 1 || (w[0] >= '0' && w[0] <= '9') || namesCondition(w):
-		case w == "myself" || w == "me" || w == "self" || w == "own" || w == "herself" || w == "himself" || w == "themself" || w == "itself":
+		case selfWords[w]:
 			return false
 		default:
 			return true
@@ -152,6 +203,9 @@ func livingTargetRefusal(action, description string, charID int, castSpellSlug .
 		sp, ok := srdSpellsMemory[key]
 		if !ok || !spellRestores(key, sp) {
 			return ""
+		}
+		if spellNeedsChosenTarget(sp, false) && noTargetNamed(charID, description, nil) { // consensus D2
+			return missingTargetRefusal(sp.Name)
 		}
 		if r := allyAimRefusal(charID, sp, description); r != "" {
 			return r

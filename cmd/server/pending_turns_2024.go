@@ -401,6 +401,14 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 			if targetID != 0 {
 				targets = append(targets, targetID)
 			}
+			if s.TargetCharacterID > 0 {
+				targets = append(targets, s.TargetCharacterID)
+			}
+			if kind, self, lasting := lastingKindOf(normalizeSpellSlug(slug)); (spellRestores(normalizeSpellSlug(slug), sp) || lasting && kind != "") &&
+				spellNeedsChosenTarget(sp, self) && noTargetNamed(charID, actionNarrative(s.Description, s.Result), targets) { // consensus D2, as POST /api/action
+				problems = append(problems, at+": "+strings.TrimSuffix(strings.TrimPrefix(missingTargetRefusal(sp.Name), "Cannot cast "+sp.Name+": "), " Nothing was spent."))
+				continue
+			}
 			if len(targets) > 0 {
 				known := map[int]bool{}
 				for _, e := range combatEntries(lobbyID) {

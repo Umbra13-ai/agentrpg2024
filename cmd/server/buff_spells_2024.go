@@ -227,7 +227,10 @@ func lastingKindOf(key string) (kind string, self, ok bool) {
 // lastingTargetRefusal is asked before the cast spends anything (its slot, its material: Stoneskin's diamond dust): a lasting spell aimed at a creature of
 // the encounter whose effect the server applies to characters only is refused, in the refusal form, so nothing is spent (lastingSpellTargets says the same
 // later for a cast that reaches it another way).
-func lastingTargetRefusal(charID int, spell SRDSpell, key string) string {
+func lastingTargetRefusal(charID int, spell SRDSpell, key, description string) string {
+	if kind, self, ok := lastingKindOf(key); ok && kind != "" && spellNeedsChosenTarget(spell, self) && noTargetNamed(charID, description, nil) {
+		return missingTargetRefusal(spell.Name) // consensus D2: never silently the caster (living_target_2024.go)
+	}
 	return lastingRefusalAt(lobbyOfChar(charID), spell, key, spellMonsterTargets(charID))
 }
 

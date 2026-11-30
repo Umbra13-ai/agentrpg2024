@@ -362,7 +362,7 @@ func TestPostgresHealingRefusesTheDead(t *testing.T) {
 	var status, note string
 	var result []byte
 	db.QueryRow(`SELECT status, COALESCE(note,''), COALESCE(result::text,'') FROM pending_turns WHERE character_id = $1 ORDER BY id DESC LIMIT 1`, healer).Scan(&status, &note, &result)
-	if status != "resolved" || note != "fallback 1" || !strings.Contains(string(result), "Sacred Flame") || slots() != was {
+	if status != "resolved" || !strings.HasPrefix(note, "fallback 1") || !strings.Contains(note, "is dead") || !strings.Contains(string(result), "Sacred Flame") || slots() != was {
 		t.Errorf("the pending turn: %s %q %s; slots %s -> %s", status, note, result, was, slots())
 	}
 }

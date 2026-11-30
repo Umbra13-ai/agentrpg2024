@@ -59,10 +59,13 @@ func TestPostgresHealingSpellAimsAtWhomItNames(t *testing.T) {
 		t.Errorf("a heal aimed at NPCs: %d %s (caster at %d)", c, res, hp(healer))
 	}
 
-	// no one named: the caster
+	// no one named: refused before anything is spent (consensus D2, Nov 30: before, it landed on the caster); "myself" names the caster
 	hurt()
-	if c, res = cast(map[string]interface{}{"spell_slug": "cure-wounds", "description": "I cast Cure Wounds"}); c != 200 || hp(healer) <= 3 || hp(ally) != 3 {
+	if c, res = cast(map[string]interface{}{"spell_slug": "cure-wounds", "description": "I cast Cure Wounds"}); c != 409 || !strings.Contains(res, "needs a target") || hp(healer) != 3 || hp(ally) != 3 {
 		t.Errorf("a heal aimed at no one: %d %s (caster %d, ally %d)", c, res, hp(healer), hp(ally))
+	}
+	if c, res = cast(map[string]interface{}{"spell_slug": "cure-wounds", "description": "I cast Cure Wounds on myself"}); c != 200 || hp(healer) <= 3 || hp(ally) != 3 {
+		t.Errorf("a heal aimed at myself: %d %s (caster %d, ally %d)", c, res, hp(healer), hp(ally))
 	}
 
 	// both characters by name: both healed

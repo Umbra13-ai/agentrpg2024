@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -51,6 +52,50 @@ func TestPostgresEverySpellReadsEveryTargetField(t *testing.T) {
 			if _, ok := buffEffect(camp, caster, sp.kind); ok {
 				t.Errorf("%s with %s landed on the caster: %s", sp.slug, field, res)
 			}
+		}
+	}
+}
+
+// TestPostgresACastThatNamesNoTargetIsRefused (consensus D2, Nov 30): a helping or lasting spell aimed at a creature of the caster's choosing
+// that names no target is refused before anything is spent, on POST /api/action and when a queued turn is sent; the caster may name
+// itself ("myself"). A spell of Range Self or an area is never refused for it.
+func TestPostgresACastThatNamesNoTargetIsRefused(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "no target", 1)
+	tok, caster := toks[0], chars[0]
+	pgExec(t, `UPDATE characters SET class = 'cleric', subclass = NULL, level = 11, wis = 20, hp = max_hp, known_spells = '["bless","cure-wounds"]'::jsonb,
+		prepared_spells = '["bless","cure-wounds"]'::jsonb, inventory = '[{"id":"i1","name":"Holy Symbol","type":"focus","spellcasting_focus":true}]'::jsonb WHERE id = $1`, caster)
+	slots := func() (s string) {
+		db.QueryRow(`SELECT COALESCE(spell_slots_used::text, '{}') FROM characters WHERE id = $1`, caster).Scan(&s)
+		return
+	}
+	for _, slug := range []string{"bless", "cure-wounds"} {
+		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, slot_spent_turn = '', spell_slots_used = '{}'::jsonb, concentrating_on = NULL WHERE id = $1`, caster)
+		pgTurnTo(t, camp, caster)
+		before := slots()
+		c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": slug, "slot_level": 1, "description": "I cast it"})
+		if c != 409 || !strings.Contains(fmt.Sprint(j["result"], j["message"]), "needs a target") || slots() != before {
+			t.Errorf("%s naming no target: %d %v (slots %s -> %s)", slug, c, j, before, slots())
+		}
+		c, j = pgCall(t, "POST", "/api/pending-turn", tok, map[string]interface{}{"steps": []map[string]interface{}{{"action": "cast", "spell_slug": slug, "slot_level": 1}}})
+		if c != 400 || !strings.Contains(fmt.Sprint(j["problems"]), "needs a target") {
+			t.Errorf("a queued %s naming no target: %d %v", slug, c, j)
+		}
+	}
+	pgExec(t, `UPDATE characters SET action_used = false, spell_slots_used = '{}'::jsonb, concentrating_on = NULL WHERE id = $1`, caster)
+	pgExec(t, `DELETE FROM spell_effects WHERE lobby_id = $1`, camp)
+	if c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "bless", "slot_level": 1, "description": "I bless myself"}); c != 200 {
+		t.Errorf("bless on myself: %d %v", c, j)
+	} else if _, ok := buffEffect(camp, caster, "bless"); !ok {
+		t.Errorf("bless on myself did not land on the caster: %v", j["result"])
+	}
+}
+
+// TestSpellNeedsChosenTargetOverTheData: a spell of Range Self or an area never needs a chosen target (consensus D2).
+func TestSpellNeedsChosenTargetOverTheData(t *testing.T) {
+	for key, sp := range srdSpellsMemory {
+		if (strings.HasPrefix(strings.ToLower(sp.Range), "self") || sp.AoEShape != "") && spellNeedsChosenTarget(sp, false) {
+			t.Errorf("%s (range %q, area %q) would be refused for naming no target", key, sp.Range, sp.AoEShape)
 		}
 	}
 }
