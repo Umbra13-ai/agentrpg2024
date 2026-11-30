@@ -1064,6 +1064,9 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	if advice := levelRangeAdvice(campaignID); advice != "" { // the party has passed the starting level (campaign_levels_2024.go)
 		gmTasks = append(gmTasks, advice)
 	}
+	if advice := milestoneAdvice(campaignID); advice != "" { // a milestone campaign that has gone long without a level (advancement_2024.go)
+		gmTasks = append(gmTasks, advice)
+	}
 	response["what_to_do_next"] = whatToDoNext
 	if held, err := tableHeld(db, campaignID); err == nil && !held { // the pacing question, every check-in of a campaign in play (gm_pacing_2024.go)
 		response["pacing_check"] = pacingCheck

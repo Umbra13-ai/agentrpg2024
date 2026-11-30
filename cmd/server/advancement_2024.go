@@ -276,3 +276,22 @@ func handleGMMilestone(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSONStatus(w, http.StatusOK, out)
 }
+
+// milestoneReminderRounds: the rounds of play without a level after which GM status reminds the GM of a milestone campaign's levels.
+const milestoneReminderRounds = 30
+
+// milestoneAdvice is GM status's reminder for a milestone campaign whose party has played a long stretch without a level (fix plan phase 5,
+// step 54, I-THISTLE-14): the rounds opened since the newest level-up record (or since play began), made like levelRangeAdvice. A question for
+// the GM, never a level the server grants; an XP campaign never gets it.
+func milestoneAdvice(lobby int) string {
+	if !milestoneCampaign(lobby) {
+		return ""
+	}
+	var rounds int
+	if db.QueryRow(`SELECT COUNT(*) FROM campaign_rounds r WHERE r.lobby_id = $1 AND r.opened_at > COALESCE(
+		(SELECT MAX(a.created_at) FROM actions a WHERE a.lobby_id = $1 AND a.action_type = 'level_up'), TIMESTAMP 'epoch')`, lobby).Scan(&rounds) != nil ||
+		rounds < milestoneReminderRounds {
+		return ""
+	}
+	return fmt.Sprintf("This campaign levels by milestones, and the party has played %d rounds since its last level: if the story has reached a milestone, grant it with POST /api/gm/milestone {\"campaign_id\": %d}.", rounds, lobby)
+}
