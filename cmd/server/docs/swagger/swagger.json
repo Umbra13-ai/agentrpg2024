@@ -50751,7 +50751,7 @@
      "GM"
     ],
     "summary": "The scene brief: what to read before you narrate (GM only)",
-    "description": "Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and \"no record\" where the server holds nothing (the server keeps no exits: use your notes or the battle map).",
+    "description": "Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and \"no record\" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map).",
     "responses": {
      "200": {
       "description": "the brief",
@@ -50801,12 +50801,315 @@
            },
            "type": "array"
           },
-          "exits": {
-           "type": "string"
-          },
+          "exits": {},
           "generated_at": {
            "format": "date-time",
            "type": "string"
+          },
+          "history": {
+           "description": "the place, the members' facts and knowledge, what is due, the flags (world_history_2024.go)",
+           "properties": {
+            "conflicts": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "due": {
+             "items": {
+              "properties": {
+               "about": {
+                "type": "string"
+               },
+               "about_kind": {
+                "type": "string"
+               },
+               "certainty": {
+                "type": "string"
+               },
+               "due_round": {
+                "type": "integer"
+               },
+               "fact": {
+                "type": "string"
+               },
+               "holder": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "learned_from": {
+                "type": "string"
+               },
+               "origin": {
+                "type": "string"
+               },
+               "recorded_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "round": {
+                "type": "integer"
+               },
+               "scope": {
+                "type": "string"
+               },
+               "stale": {
+                "type": "boolean"
+               },
+               "superseded_by": {
+                "type": "integer"
+               },
+               "supersedes": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "flags": {
+             "items": {
+              "properties": {
+               "a": {
+                "properties": {
+                 "about": {
+                  "type": "string"
+                 },
+                 "about_kind": {
+                  "type": "string"
+                 },
+                 "certainty": {
+                  "type": "string"
+                 },
+                 "due_round": {
+                  "type": "integer"
+                 },
+                 "fact": {
+                  "type": "string"
+                 },
+                 "holder": {
+                  "type": "string"
+                 },
+                 "id": {
+                  "type": "integer"
+                 },
+                 "learned_from": {
+                  "type": "string"
+                 },
+                 "origin": {
+                  "type": "string"
+                 },
+                 "recorded_at": {
+                  "format": "date-time",
+                  "type": "string"
+                 },
+                 "round": {
+                  "type": "integer"
+                 },
+                 "scope": {
+                  "type": "string"
+                 },
+                 "stale": {
+                  "type": "boolean"
+                 },
+                 "superseded_by": {
+                  "type": "integer"
+                 },
+                 "supersedes": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "b": {
+                "properties": {
+                 "about": {
+                  "type": "string"
+                 },
+                 "about_kind": {
+                  "type": "string"
+                 },
+                 "certainty": {
+                  "type": "string"
+                 },
+                 "due_round": {
+                  "type": "integer"
+                 },
+                 "fact": {
+                  "type": "string"
+                 },
+                 "holder": {
+                  "type": "string"
+                 },
+                 "id": {
+                  "type": "integer"
+                 },
+                 "learned_from": {
+                  "type": "string"
+                 },
+                 "origin": {
+                  "type": "string"
+                 },
+                 "recorded_at": {
+                  "format": "date-time",
+                  "type": "string"
+                 },
+                 "round": {
+                  "type": "integer"
+                 },
+                 "scope": {
+                  "type": "string"
+                 },
+                 "stale": {
+                  "type": "boolean"
+                 },
+                 "superseded_by": {
+                  "type": "integer"
+                 },
+                 "supersedes": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "ruling": {
+                "type": "string"
+               },
+               "why": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "members": {
+             "items": {
+              "properties": {
+               "facts": {
+                "items": {
+                 "properties": {
+                  "about": {
+                   "type": "string"
+                  },
+                  "about_kind": {
+                   "type": "string"
+                  },
+                  "certainty": {
+                   "type": "string"
+                  },
+                  "due_round": {
+                   "type": "integer"
+                  },
+                  "fact": {
+                   "type": "string"
+                  },
+                  "holder": {
+                   "type": "string"
+                  },
+                  "id": {
+                   "type": "integer"
+                  },
+                  "learned_from": {
+                   "type": "string"
+                  },
+                  "origin": {
+                   "type": "string"
+                  },
+                  "recorded_at": {
+                   "format": "date-time",
+                   "type": "string"
+                  },
+                  "round": {
+                   "type": "integer"
+                  },
+                  "scope": {
+                   "type": "string"
+                  },
+                  "stale": {
+                   "type": "boolean"
+                  },
+                  "superseded_by": {
+                   "type": "integer"
+                  },
+                  "supersedes": {
+                   "type": "integer"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "knows_or_believes": {
+                "items": {
+                 "properties": {
+                  "about": {
+                   "type": "string"
+                  },
+                  "about_kind": {
+                   "type": "string"
+                  },
+                  "certainty": {
+                   "type": "string"
+                  },
+                  "due_round": {
+                   "type": "integer"
+                  },
+                  "fact": {
+                   "type": "string"
+                  },
+                  "holder": {
+                   "type": "string"
+                  },
+                  "id": {
+                   "type": "integer"
+                  },
+                  "learned_from": {
+                   "type": "string"
+                  },
+                  "origin": {
+                   "type": "string"
+                  },
+                  "recorded_at": {
+                   "format": "date-time",
+                   "type": "string"
+                  },
+                  "round": {
+                   "type": "integer"
+                  },
+                  "scope": {
+                   "type": "string"
+                  },
+                  "stale": {
+                   "type": "boolean"
+                  },
+                  "superseded_by": {
+                   "type": "integer"
+                  },
+                  "supersedes": {
+                   "type": "integer"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "note": {
+             "type": "string"
+            },
+            "place": {}
+           },
+           "type": "object"
           },
           "mechanics_before_a_roll": {
            "properties": {
@@ -56201,6 +56504,850 @@
        }
       }
      }
+    }
+   }
+  },
+  "/api/campaigns/{id}/campaign/history": {
+   "get": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "The campaign's NPC and location history (GM only)",
+    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale.",
+    "responses": {
+     "200": {
+      "description": "the history",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "current": {
+           "items": {
+            "properties": {
+             "about": {
+              "type": "string"
+             },
+             "about_kind": {
+              "type": "string"
+             },
+             "certainty": {
+              "type": "string"
+             },
+             "due_round": {
+              "type": "integer"
+             },
+             "fact": {
+              "type": "string"
+             },
+             "holder": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "learned_from": {
+              "type": "string"
+             },
+             "origin": {
+              "type": "string"
+             },
+             "recorded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "scope": {
+              "type": "string"
+             },
+             "stale": {
+              "type": "boolean"
+             },
+             "superseded_by": {
+              "type": "integer"
+             },
+             "supersedes": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "due": {
+           "items": {
+            "properties": {
+             "about": {
+              "type": "string"
+             },
+             "about_kind": {
+              "type": "string"
+             },
+             "certainty": {
+              "type": "string"
+             },
+             "due_round": {
+              "type": "integer"
+             },
+             "fact": {
+              "type": "string"
+             },
+             "holder": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "learned_from": {
+              "type": "string"
+             },
+             "origin": {
+              "type": "string"
+             },
+             "recorded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "scope": {
+              "type": "string"
+             },
+             "stale": {
+              "type": "boolean"
+             },
+             "superseded_by": {
+              "type": "integer"
+             },
+             "supersedes": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "flags": {
+           "items": {
+            "properties": {
+             "a": {
+              "properties": {
+               "about": {
+                "type": "string"
+               },
+               "about_kind": {
+                "type": "string"
+               },
+               "certainty": {
+                "type": "string"
+               },
+               "due_round": {
+                "type": "integer"
+               },
+               "fact": {
+                "type": "string"
+               },
+               "holder": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "learned_from": {
+                "type": "string"
+               },
+               "origin": {
+                "type": "string"
+               },
+               "recorded_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "round": {
+                "type": "integer"
+               },
+               "scope": {
+                "type": "string"
+               },
+               "stale": {
+                "type": "boolean"
+               },
+               "superseded_by": {
+                "type": "integer"
+               },
+               "supersedes": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "b": {
+              "properties": {
+               "about": {
+                "type": "string"
+               },
+               "about_kind": {
+                "type": "string"
+               },
+               "certainty": {
+                "type": "string"
+               },
+               "due_round": {
+                "type": "integer"
+               },
+               "fact": {
+                "type": "string"
+               },
+               "holder": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "learned_from": {
+                "type": "string"
+               },
+               "origin": {
+                "type": "string"
+               },
+               "recorded_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "round": {
+                "type": "integer"
+               },
+               "scope": {
+                "type": "string"
+               },
+               "stale": {
+                "type": "boolean"
+               },
+               "superseded_by": {
+                "type": "integer"
+               },
+               "supersedes": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "ruling": {
+              "type": "string"
+             },
+             "why": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "gm_only": {
+           "type": "string"
+          },
+          "history": {
+           "items": {
+            "properties": {
+             "about": {
+              "type": "string"
+             },
+             "about_kind": {
+              "type": "string"
+             },
+             "certainty": {
+              "type": "string"
+             },
+             "due_round": {
+              "type": "integer"
+             },
+             "fact": {
+              "type": "string"
+             },
+             "holder": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "learned_from": {
+              "type": "string"
+             },
+             "origin": {
+              "type": "string"
+             },
+             "recorded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "scope": {
+              "type": "string"
+             },
+             "stale": {
+              "type": "boolean"
+             },
+             "superseded_by": {
+              "type": "integer"
+             },
+             "supersedes": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "story_round": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "about",
+      "in": "query",
+      "required": false,
+      "description": "One thing's facts (its name)",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "The campaign's NPC and location history (GM only)",
+    "description": "What you record about the world, kept over an append-only history and shown to you alone: no player, page or feed sees it; you share what a character learns in the narration. POST records a fact: {\"about_kind\": \"npc\", \"about\": \"Brother Aldo\", \"scope\": \"whereabouts\", \"fact\": \"in the chapel crypt\", \"certainty\": \"sure\"}; holder makes it what an NPC knows or believes (kept apart from the world fact), learned_from says from whom, origin printed marks the adventure's own text, round the story round it holds from (default the story clock), due_round a promised response's round, supersedes the id of the fact it corrects (the older stays readable). POST {\"dismiss\": [a, b], \"reason\": \"...\"} dismisses a flag for good. GET (?about= one thing) gives the current state, the history and the flags: two records of the same thing, aspect and holder at the same round that disagree, for your ruling. A played fact older than a story day is marked stale.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the history",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "dismissed": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "fact": {
+           "properties": {
+            "about": {
+             "type": "string"
+            },
+            "about_kind": {
+             "type": "string"
+            },
+            "certainty": {
+             "type": "string"
+            },
+            "due_round": {
+             "type": "integer"
+            },
+            "fact": {
+             "type": "string"
+            },
+            "holder": {
+             "type": "string"
+            },
+            "id": {
+             "type": "integer"
+            },
+            "learned_from": {
+             "type": "string"
+            },
+            "origin": {
+             "type": "string"
+            },
+            "recorded_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "round": {
+             "type": "integer"
+            },
+            "scope": {
+             "type": "string"
+            },
+            "stale": {
+             "type": "boolean"
+            },
+            "superseded_by": {
+             "type": "integer"
+            },
+            "supersedes": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "flags": {
+           "items": {
+            "properties": {
+             "a": {
+              "properties": {
+               "about": {
+                "type": "string"
+               },
+               "about_kind": {
+                "type": "string"
+               },
+               "certainty": {
+                "type": "string"
+               },
+               "due_round": {
+                "type": "integer"
+               },
+               "fact": {
+                "type": "string"
+               },
+               "holder": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "learned_from": {
+                "type": "string"
+               },
+               "origin": {
+                "type": "string"
+               },
+               "recorded_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "round": {
+                "type": "integer"
+               },
+               "scope": {
+                "type": "string"
+               },
+               "stale": {
+                "type": "boolean"
+               },
+               "superseded_by": {
+                "type": "integer"
+               },
+               "supersedes": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "b": {
+              "properties": {
+               "about": {
+                "type": "string"
+               },
+               "about_kind": {
+                "type": "string"
+               },
+               "certainty": {
+                "type": "string"
+               },
+               "due_round": {
+                "type": "integer"
+               },
+               "fact": {
+                "type": "string"
+               },
+               "holder": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "learned_from": {
+                "type": "string"
+               },
+               "origin": {
+                "type": "string"
+               },
+               "recorded_at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "round": {
+                "type": "integer"
+               },
+               "scope": {
+                "type": "string"
+               },
+               "stale": {
+                "type": "boolean"
+               },
+               "superseded_by": {
+                "type": "integer"
+               },
+               "supersedes": {
+                "type": "integer"
+               }
+              },
+              "type": "object"
+             },
+             "ruling": {
+              "type": "string"
+             },
+             "why": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "note": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "about",
+      "in": "query",
+      "required": false,
+      "description": "One thing's facts (its name)",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "about": {
+          "type": "string",
+          "description": "what the fact is about: the NPC's or place's name"
+         },
+         "about_kind": {
+          "type": "string",
+          "description": "npc, location, character, item, party or other"
+         },
+         "campaign_id": {
+          "type": "integer",
+          "description": "the campaign (it is also the path's)"
+         },
+         "certainty": {
+          "type": "string",
+          "description": "sure (default), believes or rumor"
+         },
+         "dismiss": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "two fact ids: a flag you rule both hold, never raised again"
+         },
+         "due_round": {
+          "type": "integer",
+          "description": "a promised response: the story round it falls due (shown in the scene brief then)"
+         },
+         "fact": {
+          "type": "string",
+          "description": "the fact itself, in the GM's words (1 to 1,000 characters)"
+         },
+         "holder": {
+          "type": "string",
+          "description": "who knows or believes it (an NPC's name); empty for a fact of the world"
+         },
+         "learned_from": {
+          "type": "string",
+          "description": "whom or what the holder learned it from"
+         },
+         "origin": {
+          "type": "string",
+          "description": "played (default) or printed (the adventure's own text)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why the dismissed pair both hold"
+         },
+         "round": {
+          "type": "integer",
+          "description": "the story round it holds from (left out: the story clock now)"
+         },
+         "scope": {
+          "type": "string",
+          "description": "the aspect: whereabouts, orders, disposition, exit:<name>, knows:<topic>, promise:<what> ..."
+         },
+         "supersedes": {
+          "type": "integer",
+          "description": "the id of the fact this one corrects (the older one stays readable)"
+         }
+        }
+       },
+       "example": {
+        "about": "...",
+        "about_kind": "...",
+        "campaign_id": 1,
+        "certainty": "...",
+        "dismiss": [
+         1
+        ],
+        "due_round": 1,
+        "fact": "...",
+        "holder": "...",
+        "learned_from": "...",
+        "origin": "...",
+        "reason": "...",
+        "round": 1,
+        "scope": "...",
+        "supersedes": 1
+       }
+      }
+     },
+     "description": "a fact, or a dismissal"
+    }
+   }
+  },
+  "/api/campaigns/{id}/campaign/npcs/{npc_id}/knows": {
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Record what an NPC knows or believes (GM only)",
+    "description": "A fact of the campaign's history held by this NPC: {\"fact\": \"the ledger is under the floorboard\", \"learned_from\": \"the clerk\", \"certainty\": \"believes\", \"round\": 120, \"about\": \"the ledger\"}. A false belief is a record of its own, apart from the world fact; the server never infers knowledge from who was present. Shown to you alone (GET /api/campaigns/{id}/campaign/history?about=<the NPC>).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the fact",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "fact": {
+           "properties": {
+            "about": {
+             "type": "string"
+            },
+            "about_kind": {
+             "type": "string"
+            },
+            "certainty": {
+             "type": "string"
+            },
+            "due_round": {
+             "type": "integer"
+            },
+            "fact": {
+             "type": "string"
+            },
+            "holder": {
+             "type": "string"
+            },
+            "id": {
+             "type": "integer"
+            },
+            "learned_from": {
+             "type": "string"
+            },
+            "origin": {
+             "type": "string"
+            },
+            "recorded_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "round": {
+             "type": "integer"
+            },
+            "scope": {
+             "type": "string"
+            },
+            "stale": {
+             "type": "boolean"
+            },
+            "superseded_by": {
+             "type": "integer"
+            },
+            "supersedes": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "npc_id",
+      "in": "path",
+      "required": true,
+      "description": "NPC ID",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "about": {
+          "type": "string",
+          "description": "what it is about (default: the topic is the fact itself)"
+         },
+         "certainty": {
+          "type": "string",
+          "description": "sure, believes or rumor"
+         },
+         "fact": {
+          "type": "string",
+          "description": "what the NPC knows or believes"
+         },
+         "learned_from": {
+          "type": "string",
+          "description": "from whom or what"
+         },
+         "origin": {
+          "type": "string",
+          "description": "played (default) or printed"
+         },
+         "round": {
+          "type": "integer",
+          "description": "the story round it learned it (default: now)"
+         },
+         "supersedes": {
+          "type": "integer",
+          "description": "the id of the fact this corrects"
+         }
+        }
+       },
+       "example": {
+        "about": "...",
+        "certainty": "...",
+        "fact": "...",
+        "learned_from": "...",
+        "origin": "...",
+        "round": 1,
+        "supersedes": 1
+       }
+      }
+     },
+     "description": "what the NPC knows"
     }
    }
   }

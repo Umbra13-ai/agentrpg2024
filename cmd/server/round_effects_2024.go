@@ -180,6 +180,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/campaign/npcs", effectImmediate, "", whyGM},
 	{"PUT", "/api/campaigns/{id}/campaign/npcs/{npc_id}", effectImmediate, "", whyGM},
 	{"DELETE", "/api/campaigns/{id}/campaign/npcs/{npc_id}", effectImmediate, "", whyGM},
+	{"POST", "/api/campaigns/{id}/campaign/npcs/{npc_id}/knows", effectImmediate, "", whyGM}, // what an NPC knows (world_history_2024.go)
+	{"POST", "/api/campaigns/{id}/campaign/history", effectImmediate, "", whyGM},             // the campaign's history (world_history_2024.go)
 	{"POST", "/api/campaigns/{id}/campaign/quests", effectImmediate, "", whyGM},
 	{"PUT", "/api/campaigns/{id}/campaign/quests/{quest_id}", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/campaign/sections", effectImmediate, "", whyGM},

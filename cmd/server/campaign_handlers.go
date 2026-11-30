@@ -365,7 +365,14 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 					}
 					handleCampaignSections(w, r, campaignID)
 					return
+				case "history":
+					handleWorldHistory(w, r, campaignID) // NPC and location history, the GM's alone (world_history_2024.go)
+					return
 				case "npcs":
+					if len(parts) > 4 && parts[4] == "knows" {
+						handleNPCKnows(w, r, campaignID, parts[3]) // what an NPC knows or believes (world_history_2024.go)
+						return
+					}
 					if len(parts) > 3 {
 						npcID := parts[3]
 						handleCampaignNPCByID(w, r, campaignID, npcID)

@@ -537,7 +537,41 @@ var schemaSteps = []schemaStep{
 	{"scene_brief_2024.go", sceneBriefSchema},
 	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
 	{"private_notes_2024.go", privateNotesSchema},
+	// consensus step 4 (Nov 30): NPC and location history, append-only, and the GM's dismissed flags
+	{"world_history_2024.go", worldHistorySchema},
 }
+
+// worldHistorySchema: the campaign's history of facts and the flags the GM dismissed.
+const worldHistorySchema = `
+	CREATE TABLE IF NOT EXISTS world_facts (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		about_kind TEXT NOT NULL CHECK (about_kind IN ('npc', 'location', 'character', 'item', 'party', 'other')),
+		about TEXT NOT NULL,
+		about_key TEXT NOT NULL,
+		scope TEXT NOT NULL,
+		scope_key TEXT NOT NULL,
+		fact TEXT NOT NULL CHECK (char_length(fact) BETWEEN 1 AND 1000),
+		origin TEXT NOT NULL CHECK (origin IN ('played', 'printed')),
+		certainty TEXT NOT NULL CHECK (certainty IN ('sure', 'believes', 'rumor')),
+		holder TEXT NOT NULL DEFAULT '',
+		holder_key TEXT NOT NULL DEFAULT '',
+		learned_from TEXT NOT NULL DEFAULT '',
+		story_round BIGINT NOT NULL DEFAULT 0,
+		due_round BIGINT,
+		supersedes INTEGER REFERENCES world_facts(id),
+		recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS world_facts_lobby ON world_facts (lobby_id, about_key);
+	CREATE TABLE IF NOT EXISTS world_fact_dismissals (
+		lobby_id INTEGER NOT NULL,
+		fact_a INTEGER NOT NULL REFERENCES world_facts(id),
+		fact_b INTEGER NOT NULL REFERENCES world_facts(id),
+		reason TEXT NOT NULL,
+		dismissed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (fact_a, fact_b),
+		CHECK (fact_a < fact_b)
+	)`
 
 // privateNotesSchema: a player's private notes on its character (at most 2,000 characters).
 const privateNotesSchema = `

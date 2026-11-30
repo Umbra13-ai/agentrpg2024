@@ -97,7 +97,7 @@ func handleGMScene(w http.ResponseWriter, r *http.Request) {
 
 // handleGMSceneBrief godoc
 // @Summary The scene brief: what to read before you narrate (GM only)
-// @Description Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and "no record" where the server holds nothing (the server keeps no exits: use your notes or the battle map).
+// @Description Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and "no record" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map).
 // @Tags GM
 // @Produce json
 // @Param campaign_id query int false "The campaign (optional with one active campaign)"
@@ -142,11 +142,16 @@ func sceneBrief(lobby int) map[string]interface{} {
 	} else {
 		brief["scene"] = map[string]interface{}{"place": "no record", "members": []sceneMember{}, "how": "POST /api/gm/scene {\"place\": \"...\", \"members\": [...]}"}
 	}
-	exits := "no record: the server keeps no exits; use your notes on the place"
-	if m, ok := activeEncounterMap(lobby); ok {
-		exits += " or the battle map (revision " + m.Revision + ")"
+	brief["history"] = worldBriefFor(lobby, scene.Place, scene.Members) // the place, the members' facts and knowledge, what is due, the flags (world_history_2024.go)
+	if ex := worldExits(lobby, scene.Place); len(ex) > 0 {
+		brief["exits"] = ex
+	} else {
+		exits := "no record: the history holds no exits of this place (scope exit:<name>); use your notes"
+		if m, ok := activeEncounterMap(lobby); ok {
+			exits += " or the battle map (revision " + m.Revision + ")"
+		}
+		brief["exits"] = exits
 	}
-	brief["exits"] = exits
 	// characters: what changed and what was spent since the last narration; suggestions for membership
 	var suggested []sceneMember
 	type pc struct {
