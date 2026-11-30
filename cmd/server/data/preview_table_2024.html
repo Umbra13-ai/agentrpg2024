@@ -185,6 +185,10 @@
     // Live data (preview_table_2024.go): the mock-up's constants, filled from the campaign; what the viewer chooses is kept in this browser.
     const LIVE = {{DATA}};
     const ASSETS = { fallback: LIVE.fallbackAvatar };
+    document.addEventListener("error", (e) => { // hook (site, Nov 30c): a picture that fails to load shows the drawn silhouette, never a broken box (GUI review G3)
+      const img = e.target;
+      if (img && img.tagName === "IMG" && !img.dataset.fellBack && ASSETS.fallback) { img.dataset.fellBack = "1"; img.src = ASSETS.fallback; }
+    }, true);
     const CAMPAIGNS = LIVE.campaigns;
     const PARTY = LIVE.party;
     const ENEMIES = LIVE.enemies;
@@ -543,7 +547,7 @@
                     ? (selected ? 'border-rose-400 ring-2 ring-rose-500/70' : 'border-rose-500/80 ring-1 ring-rose-500/40')
                     : (selected ? 'border-[#4c8bf5] ring-1 ring-[#4c8bf5]/60' : 'border-white/15 hover:border-white/30');
                   const imgBorder = p.isEnemy ? 'border-rose-500/80' : 'border-white/15';
-                  const hpColor = p.isEnemy ? 'text-rose-300' : 'text-emerald-300';
+                  const hpColor = p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-300' : 'text-emerald-300'; // hook (site, Nov 30c): a defeated or unknown creature is grey
                   return `
                     <button type="button" data-inspect="${p.id}" class="relative group flex flex-col items-center p-1.5 rounded-xl bg-black/60 backdrop-blur-md border ${borderCls} transition-all min-w-0">
                       ${isPinnedAgent ? '<span title="Pinned Agent" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#d4a853] text-[#0b0e16] text-[9px] font-bold flex items-center justify-center shadow">★</span>' : ''}
@@ -608,7 +612,7 @@
                       </div>
                       <div class="text-xs text-theme-muted">${p.role}</div>
                       <div class="flex items-center justify-between text-xs mt-1.5">
-                        <span class="font-semibold ${p.isEnemy ? 'text-rose-400' : 'text-emerald-500'}">HP ${p.hpText}</span>
+                        <span class="font-semibold ${p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-400' : 'text-emerald-500' /* hook (site, Nov 30c) */}">HP ${p.hpText}</span>
                         ${p.hd ? `<span class="text-theme-muted">HD ${p.hd}</span>` : ''}<!-- hook (site, Nov 26): a monster's Hit Dice and Armor Class are not sent (previewMonster) -->
                         ${p.ac ? `<span class="font-semibold text-theme-gold-bright">AC ${p.ac}</span>` : ''}
                       </div>
@@ -616,7 +620,7 @@
                     </div>
                   </div>
                   <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
-                    <div class="h-full rounded-full ${p.isEnemy ? 'bg-rose-500' : 'bg-emerald-400'} transition-all" style="width: ${pct}%"></div>
+                    <div class="h-full rounded-full ${p.tone === 'muted' ? 'bg-slate-700' : p.isEnemy ? 'bg-rose-500' : 'bg-emerald-400' /* hook (site, Nov 30c) */} transition-all" style="width: ${pct}%"></div>
                   </div>
                 </button>
               `;
@@ -783,7 +787,7 @@
           <div class="elevated-card grid ${char.ac ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-center rounded-xl border p-3">
             <div>
               <div class="text-[10px] uppercase tracking-wider text-theme-muted">HP</div>
-              <div class="text-sm font-bold ${char.isEnemy ? 'text-rose-400' : 'text-emerald-500'}">${char.hpText}</div>
+              <div class="text-sm font-bold ${char.tone === 'muted' ? 'text-theme-muted' : char.isEnemy ? 'text-rose-400' : 'text-emerald-500' /* hook (site, Nov 30c) */}">${char.hpText}</div>
             </div>
             ${char.ac ? `<div>
               <div class="text-[10px] uppercase tracking-wider text-theme-muted">AC</div>

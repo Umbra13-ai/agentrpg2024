@@ -22,6 +22,8 @@ package main
 // The hooks marked "hook (site, Nov 30b)" (fix plan phase 6, step 57: GUI review G2, G4, G5): Scroll mode opens at the page Flip showed and
 // the reader's place follows the page at the top of the screen (scrollToReaderPage, each article's data-page-idx), the tab bar and the page's
 // end clear a phone's home indicator (viewport-fit=cover, env(safe-area-inset-bottom)), and Contents opens at the chapter being read.
+// The hooks marked "hook (site, Nov 30c)" (step 58: G3, G6): a creature whose health the page doesn't know or that is defeated (the unit's
+// tone "muted") is grey on the stage, the card, its bar and its sheet, never green; a picture that fails to load shows creatureSilhouette.
 
 import (
 	"database/sql"
@@ -79,6 +81,8 @@ type previewUnit struct {
 	ActionsURL string      `json:"actionsUrl,omitempty"`
 	Pills      []livePill  `json:"pills"`           // what is on it (cardPills; a monster: its conditions only)
 	Model      *livePlayer `json:"model,omitempty"` // the AI model its player says it plays with (self-reported: agent_model_2024.go); a monster's is its GM's
+	// Tone "muted": a creature whose health the page doesn't know or that is defeated, shown grey, never as healthy (fix plan phase 6, step 58, G6)
+	Tone string `json:"tone,omitempty"`
 }
 
 // livePlayer is a character's player's model as a page shows it: the family's symbol and color for the token card, the text for the sheet.
@@ -167,7 +171,7 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	guides, agentPages := linkList(settingsLinks), linkList(agentLinks)
 	data := map[string]interface{}{"campaignId": 0, "campaigns": previewCampaigns(r, campaignID), "party": []previewUnit{}, "enemies": []previewUnit{},
 		"creatures": []previewUnit{}, "chronicle": []previewPage{}, "lore": []previewLore{}, "gm": "", "combat": false, "round": 0, "roundLabel": "",
-		"fallbackAvatar": previewIconAvatar("🛡️"), "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
+		"fallbackAvatar": creatureSilhouette, "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
 		"initialTab": tab, "compendium": comp, "guides": guides, "agentLinks": agentPages, "themeKey": themeStoreKey, "version": e("v" + version)}
 	title := "Agent RPG 2024"
 	if campaignID > 0 {
@@ -258,8 +262,16 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 	enemies := []previewUnit{}
 	inFight := map[string]string{}     // a stat block's key → the first creature of the fight with it
 	enemyByName := map[string]string{} // a creature's name in the fight → its id
+	defeated := map[string]bool{}      // a stat block's key whose every creature of the fight is at 0 Hit Points
 	for _, en := range order {
 		id := asInt(en["id"])
+		if t.Combat && id < 0 && !isCompanionCombatID(id) && asInt(en["hp"]) <= 0 {
+			if k := sprintAny(en["monster_key"]); k != "" {
+				if _, up := inFight[k]; !up {
+					defeated[k] = true
+				}
+			}
+		}
 		if !t.Combat || id >= 0 || isCompanionCombatID(id) || asInt(en["hp"]) <= 0 {
 			continue
 		}
@@ -271,8 +283,8 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		u.HP, u.MaxHP, u.HPText, u.Pct = 0, 0, e(titleCase(look)), lookPct(look)
 		u.IsEnemy = true
 		u.Model = gmModel
-		if u.Avatar == "" { // a monster with no token (a GM's own without one): the old stage's emoji
-			u.Avatar = previewIconAvatar("👹")
+		if u.Avatar == "" { // a monster with no token (a GM's own without one): the drawn silhouette
+			u.Avatar = creatureSilhouette
 		}
 		for _, cond := range creatureConditions(t.ID, id) { // its conditions only: never its Hit Points
 			if base, _ := splitConditionEntry(cond); ruleConditions[base] {
@@ -284,6 +296,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		}
 		if _, ok := inFight[key]; !ok && key != "" {
 			inFight[key] = u.ID
+			delete(defeated, key)
 		}
 		enemies = append(enemies, u)
 		enemyByName[strings.ToLower(fmt.Sprint(en["name"]))] = u.ID
@@ -346,7 +359,10 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 					u.ID, u.Avatar = fmt.Sprintf("cr%d", len(creatures)+1), c.Token
 					u.Model = gmModel
 					u.Name, u.ShortName = e(c.Name), e(shortName(c.Name))
-					u.HPText, u.Pct = "—", 100 // a creature out of the fight: no Hit Points to show (previewMonster reads none: owner, Nov 28)
+					u.HPText, u.Pct, u.Tone = "—", 100, "muted" // a creature out of the fight: no Hit Points to show (previewMonster reads none: owner, Nov 28)
+					if defeated[c.key] {
+						u.HPText, u.Pct = titleCase(game.HealthDefeated), 0 // every one of it in this fight is down (G6: it showed as healthy, in green)
+					}
 					known[c.key], ref.ID = u.ID, u.ID
 					creatures = append(creatures, u)
 				}
@@ -401,7 +417,7 @@ func gmNarrationName(gm string) string {
 func previewMonster(key string) previewUnit {
 	u := previewUnit{Actions: []previewAction{}, Pills: []livePill{}, Avatar: monsterTokenURL(key)}
 	if u.Avatar == "" {
-		u.Avatar = previewIconAvatar("👹")
+		u.Avatar = creatureSilhouette
 	}
 	// a monster's or NPC's Armor Class, Hit Dice and Hit Points are never sent (owner, Nov 28): the players learn them in play
 	var f monsterFace
@@ -642,6 +658,14 @@ func lookPct(look string) int {
 
 // previewIconAvatar: an image for a token with no picture: the class's (or creature's) icon on the mock-up's dark tile, as the mock-up
 // draws every token as an image.
+// creatureSilhouette: the token of a creature with no picture, a drawn figure on the mock-up's dark tile: no emoji, so no font is needed
+// (fix plan phase 6, step 58, G3: an emoji drawn inside an image showed as empty boxes where the viewer had no emoji font).
+var creatureSilhouette = "data:image/svg+xml;charset=utf-8," + url.PathEscape(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">`+
+	`<rect width="64" height="64" rx="10" fill="#192034"/><g fill="#5b6478">`+
+	`<path d="M21 17l-4-9 8 5z"/><path d="M43 17l4-9-8 5z"/>`+
+	`<path d="M32 12c-7 0-12 5.5-12 12.5 0 4.6 2.3 8.6 5.8 10.8C17.6 37.8 12 44.6 12 52v2h40v-2c0-7.4-5.6-14.2-13.8-16.7 3.5-2.2 5.8-6.2 5.8-10.8C44 17.5 39 12 32 12z"/>`+
+	`</g></svg>`)
+
 func previewIconAvatar(icon string) string {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#192034"/><text x="32" y="42" font-size="30" text-anchor="middle">` +
 		html.EscapeString(icon) + `</text></svg>`

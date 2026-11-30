@@ -53,7 +53,7 @@ func TestEverySRDMonsterHasAToken(t *testing.T) {
 }
 
 // TestPostgresMonsterTokensOnThePages: the Live Table's cards show a monster's token; an enemy with no token (a GM's own monster) keeps the
-// emoji; one at 0 Hit Points is gone; the Universe page of a monster shows its token; the file is served.
+// drawn silhouette (creatureSilhouette); one at 0 Hit Points is gone; the Universe page of a monster shows its token; the file is served.
 func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 	testPostgres(t)
 	_, gm := pgAgent(t, "tokens gm")
@@ -81,7 +81,7 @@ func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 			t.Errorf("%s's token: %q", name, avatars[name])
 		}
 	}
-	if avatars["Homebrew Thing 1"] != previewIconAvatar("👹") {
+	if avatars["Homebrew Thing 1"] != creatureSilhouette {
 		t.Errorf("a monster with no token: %q", avatars["Homebrew Thing 1"])
 	}
 	if _, ok := avatars["Ogre 1"]; ok {
@@ -93,5 +93,28 @@ func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 	}
 	if c, _ := pgCall(t, "GET", "/assets/monster-goblin-warrior.webp", "", nil); c != 200 {
 		t.Errorf("the token file: %d", c)
+	}
+
+	// fix plan phase 6, step 58 (G6): a creature the story shows out of the fight is grey, never shown healthy; one whose every creature of
+	// the fight is down reads Defeated
+	if c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The ogre lies still.",
+		"appearing": []string{"Ogre"}}); c != 200 {
+		t.Fatalf("narrate %d %v", c, j)
+	}
+	if c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "A bandit watches from the trees.",
+		"appearing": []string{"Bandit"}}); c != 200 { // a passage shows its first creature: one each
+		t.Fatalf("narrate %d %v", c, j)
+	}
+	_, j = pgCall(t, "GET", fmt.Sprintf("/campaign/%d", camp), "", nil)
+	page, _ = j["_body"].(string)
+	seen := map[string]previewUnit{}
+	for _, u := range appShellData(t, page).Creatures {
+		seen[u.Name] = u
+	}
+	if u := seen["Ogre"]; u.HPText != "Defeated" || u.Tone != "muted" {
+		t.Errorf("a defeated creature: %q tone %q, want Defeated, muted", u.HPText, u.Tone)
+	}
+	if u := seen["Bandit"]; u.HPText != "—" || u.Tone != "muted" {
+		t.Errorf("a creature out of the fight: %q tone %q, want —, muted (seen %v)", u.HPText, u.Tone, len(seen))
 	}
 }
