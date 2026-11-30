@@ -133,7 +133,7 @@ func TestAdjustRidersAbsorbs(t *testing.T) {
 	}
 	_, e := f.entry(id)
 	key := sprintAny(e["monster_key"])
-	total, text, _ := adjustRiders(key, map[string]int{"fire": 7, "cold": 3})
+	total, text, _ := adjustRiders(monsterAt{Key: key}, map[string]int{"fire": 7, "cold": 3})
 	if total != -7+3 || !strings.Contains(text, "absorbs the extra 7 fire") {
 		t.Errorf("rider absorption: total=%d text=%q", total, text)
 	}
@@ -151,28 +151,28 @@ func TestPostgresExtraDamageAbsorbed(t *testing.T) {
 		_, e := f.entry(id)
 		key := sprintAny(e["monster_key"])
 		dt := strings.ToLower(tc.dtype)
-		d, how := adjustMonsterExtra(key, dt, 9)
+		d, how := adjustMonsterExtra(monsterAt{Key: key}, dt, 9)
 		if d != -9 || how != "absorbed" {
 			t.Errorf("%s: adjustMonsterExtra = %d %q, want -9 absorbed", dt, d, how)
 		}
 		// the same monster takes other types as before
-		if d, how := adjustMonsterExtra(key, "poison", 9); d != 0 || how != "immune" {
+		if d, how := adjustMonsterExtra(monsterAt{Key: key}, "poison", 9); d != 0 || how != "immune" {
 			t.Errorf("poison: %d %q (immune, not absorbed)", d, how)
 		}
 		var amount int
 		var text string
 		switch dt {
 		case "slashing":
-			amount, text = viciousHit(key, "Vicious Weapon", false)
+			amount, text = viciousHit(monsterAt{Key: key}, "Vicious Weapon", false)
 		case "cold":
-			amount, text = frostBrandHit(key, false)
+			amount, text = frostBrandHit(monsterAt{Key: key}, false)
 		}
 		if amount >= 0 || !strings.Contains(text, "absorbs") || !strings.Contains(text, "regains that many Hit Points") {
 			t.Errorf("%s helper: amount %d, text %q", dt, amount, text)
 		}
 	}
 	// a monster that does not absorb is unchanged
-	if d, how := adjustMonsterExtra("", "fire", 9); d != 9 || how != "" {
+	if d, how := adjustMonsterExtra(monsterAt{Key: ""}, "fire", 9); d != 9 || how != "" {
 		t.Errorf("no monster: %d %q", d, how)
 	}
 }
@@ -186,7 +186,7 @@ func TestPostgresWeaponHitEffectsAbsorbs(t *testing.T) {
 	}
 	_, e := f.entry(id)
 	key := sprintAny(e["monster_key"])
-	extra, dies, text := weaponHitEffects(camp, 0, id, key, "Absorbing Cold Golem", "Frost Brand", false, 10, 50)
+	extra, dies, text := weaponHitEffects(camp, 0, id, monsterAt{camp, id, key}, "Absorbing Cold Golem", "Frost Brand", false, 10, 50)
 	if extra >= 0 || dies || !strings.Contains(text, "absorbs") {
 		t.Errorf("extra=%d dies=%v text=%q", extra, dies, text)
 	}

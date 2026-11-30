@@ -174,11 +174,11 @@ func helmOfBrilliance(charID int, it invItem, description string) string {
 }
 
 // helmFlamesHit: +1d6 Fire on a hit with the blazing weapon.
-func helmFlamesHit(charID int, monsterKey string, crit bool) (int, string) {
+func helmFlamesHit(charID int, at monsterAt, crit bool) (int, string) {
 	if _, on := charBuff(charID, "helm_flames"); !on {
 		return 0, ""
 	}
-	d, how := adjustMonsterExtra(monsterKey, "fire", game.RollDamage("1d6", crit))
+	d, how := adjustMonsterExtra(at, "fire", game.RollDamage("1d6", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Helm of Brilliance flames", "fire", d)
 	}
@@ -187,22 +187,22 @@ func helmFlamesHit(charID int, monsterKey string, crit bool) (int, string) {
 
 // ---------------------------------------------------------------- weapons
 
-func giantSlayerHit(lobbyID, targetID int, monsterKey, name, heldItem string, crit bool) (int, string) {
-	if monsterKind(monsterKey) != "giant" {
+func giantSlayerHit(lobbyID, targetID int, at monsterAt, name, heldItem string, crit bool) (int, string) {
+	if monsterKind(at.Key) != "giant" {
 		return 0, ""
 	}
 	dtype := "slashing"
 	if _, w, ok := findWeapon(baseWeaponOf(heldItem)); ok {
 		dtype = strings.ToLower(w.DamageType)
 	}
-	d, how := adjustMonsterExtra(monsterKey, dtype, game.RollDamage("2d6", crit))
+	d, how := adjustMonsterExtra(at, dtype, game.RollDamage("2d6", crit))
 	text := fmt.Sprintf(" Giant Slayer: +%d %s against the Giant.", d, titleCase(dtype))
 	if how == "absorbed" {
 		text = absorbedExtraText("Giant Slayer", dtype, d)
 	}
 	if sv := creatureSave(lobbyID, targetID, "str", 15); sv.Success {
 		text += " " + sv.LineAgainst(name) + " and keeps its footing."
-	} else if sizeAtMost(monsterKey, "gargantuan") {
+	} else if sizeAtMost(at.Key, "gargantuan") {
 		applyCondition(lobbyID, targetID, "prone", "Giant Slayer", 0, "", 0)
 		text += " " + sv.LineAgainst(name) + " and has the Prone condition."
 	}
@@ -430,14 +430,14 @@ func oathbowRoll(charID int, weaponKey, description string) (adv, dis bool, note
 }
 
 // oathbowHit: +3d6 Piercing against the sworn enemy.
-func oathbowHit(charID, targetID int, monsterKey string, crit bool) (int, string) {
+func oathbowHit(charID, targetID int, at monsterAt, crit bool) (int, string) {
 	if _, ok := attunedTo(charID, "oathbow"); !ok {
 		return 0, ""
 	}
 	if sworn, alive := swornEnemyAlive(charID); !alive || sworn != targetID {
 		return 0, ""
 	}
-	d, how := adjustMonsterExtra(monsterKey, "piercing", game.RollDamage("3d6", crit))
+	d, how := adjustMonsterExtra(at, "piercing", game.RollDamage("3d6", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Oathbow", "piercing", d)
 	}

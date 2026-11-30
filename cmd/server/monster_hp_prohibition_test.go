@@ -75,14 +75,14 @@ func TestPostgresHPGainProhibitionAbsorption(t *testing.T) {
 			if restricted && strings.Contains(text, "absorbs") {
 				t.Errorf("a prohibited creature was told to absorb: %s", text)
 			}
-			d, how := adjustMonsterExtra(key, "fire", 9) // the one funnel of a hit's extra damage (Graze, weapon effects)
+			d, how := adjustMonsterExtra(monsterAt{Key: key}, "fire", 9) // the one funnel of a hit's extra damage (Graze, weapon effects)
 			if !restricted && (d != -9 || how != "absorbed") {
 				t.Errorf("adjustMonsterExtra = %d %q, want -9 absorbed", d, how)
 			}
 			if restricted && (d != 0 || how != "immune") {
 				t.Errorf("adjustMonsterExtra = %d %q, want 0 immune for a prohibited creature", d, how)
 			}
-			total, rtext, _ := adjustRiders(key, map[string]int{"fire": 7})
+			total, rtext, _ := adjustRiders(monsterAt{Key: key}, map[string]int{"fire": 7})
 			if !restricted && (total != -7 || !strings.Contains(rtext, "absorbs")) {
 				t.Errorf("adjustRiders = %d %q, want -7 with absorption", total, rtext)
 			}

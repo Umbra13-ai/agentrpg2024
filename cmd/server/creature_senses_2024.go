@@ -73,10 +73,44 @@ func textLightPenalty(t srdMonsterEntry) (lightPenalty, bool) {
 
 // lightHolds: the creature is in that light now.
 func lightHolds(lobbyID, id int, light string) bool {
-	if light == "sunlight" {
-		return inSunlight(lobbyID, id)
+	if lobbyID <= 0 {
+		return false
 	}
-	return lobbyID > 0 && monsterLightingAt(lobbyID, id) == "bright"
+	switch light {
+	case "sunlight":
+		return inSunlight(lobbyID, id)
+	case "dim_or_darkness": // Dim Light or Darkness at the creature (magical Darkness too)
+		return monsterLightingAt(lobbyID, id) != "bright"
+	case "darkness":
+		at := monsterLightingAt(lobbyID, id)
+		return at == "darkness" || at == "magical darkness"
+	}
+	return monsterLightingAt(lobbyID, id) == "bright"
+}
+
+// lightDefenseNow: the defense ("resistance", "immunity" or "vulnerability"; "" for none) the creature's own trait gives it against a damage
+// type in the light it stands in now (a light_resistance mechanic the GM attached, monster_mechanics_2024.go); the monster damage rule
+// (adjustMonsterDamage) asks it for every damage route at a creature of a fight.
+func lightDefenseNow(at monsterAt, dtype string) string {
+	if at.ID == 0 || at.Lobby <= 0 || (at.ID > 0 && !isCompanionCombatID(at.ID)) {
+		return ""
+	}
+	traits, _ := creatureTraitsAndVitals(at.Lobby, at.ID)
+	out := ""
+	for _, t := range traits {
+		m, ok := t.mechanic("light_resistance")
+		if !ok || !lightHolds(at.Lobby, at.ID, m.str("light")) {
+			continue
+		}
+		for _, d := range m.list("damage_types") {
+			if strings.EqualFold(d, dtype) {
+				if def := m.str("defense"); out == "" || def == "immunity" {
+					out = def
+				}
+			}
+		}
+	}
+	return out
 }
 
 // lightPenaltyNow: what the creature's light traits give it now (the rolls of every one whose light holds, their names joined).

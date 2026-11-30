@@ -53,7 +53,7 @@ func init() {
 }
 
 // thunderLightningHit: "lightning", "thunder" or "thunder and lightning" in the attack's description with the staff (each once a dawn).
-func thunderLightningHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool) (int, string) {
+func thunderLightningHit(lobbyID, charID, targetID int, at monsterAt, name string, crit bool) (int, string) {
 	it, ok := itemActive(charID, "staff of thunder and lightning", "held")
 	if !ok {
 		return 0, ""
@@ -75,7 +75,7 @@ func thunderLightningHit(lobbyID, charID, targetID int, monsterKey, name string,
 		if dawnUsed(it, key("tl_lightning")) {
 			text += " [the staff's Lightning is used until the next dawn]"
 		} else {
-			x, how := adjustMonsterExtra(monsterKey, "lightning", game.RollDamage("2d6", crit))
+			x, how := adjustMonsterExtra(at, "lightning", game.RollDamage("2d6", crit))
 			extra += x
 			if how == "absorbed" {
 				text += absorbedExtraText("Staff of Thunder and Lightning", "lightning", x)
@@ -210,7 +210,7 @@ func daggerOfVenom(charID int, it invItem) string {
 	return "You coat the blade with poison (a Bonus Action): the next creature it hits within 1 minute makes a DC 15 Constitution save or takes 2d10 Poison damage and has the Poisoned condition for 1 minute. Again after the next dawn."
 }
 
-func venomHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool) (int, string) {
+func venomHit(lobbyID, charID, targetID int, at monsterAt, name string, crit bool) (int, string) {
 	e, on := charBuff(charID, "venom_coat")
 	if !on {
 		return 0, ""
@@ -220,7 +220,7 @@ func venomHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool)
 	if sv.Success {
 		return 0, " Dagger of Venom: " + sv.LineAgainst(name) + "; the poison is spent."
 	}
-	d, how := adjustMonsterExtra(monsterKey, "poison", game.RollDamage("2d10", crit))
+	d, how := adjustMonsterExtra(at, "poison", game.RollDamage("2d10", crit))
 	applyCondition(lobbyID, targetID, "poisoned", "Dagger of Venom", 10, "", 0)
 	if how == "absorbed" {
 		return d, " Dagger of Venom: " + sv.LineAgainst(name) + absorbedExtraText("; it", "poison", d) + " It has the Poisoned condition for 1 minute."
@@ -228,8 +228,8 @@ func venomHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool)
 	return d, fmt.Sprintf(" Dagger of Venom: %s: +%d Poison%s and the Poisoned condition for 1 minute.", sv.LineAgainst(name), d, map[string]string{"resistant": " (it resists)", "immune": " (it is immune)"}[how])
 }
 
-func woundingHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool) (int, string) {
-	d, how := adjustMonsterExtra(monsterKey, "necrotic", game.RollDamage("2d6", crit))
+func woundingHit(lobbyID, charID, targetID int, at monsterAt, name string, crit bool) (int, string) {
+	d, how := adjustMonsterExtra(at, "necrotic", game.RollDamage("2d6", crit))
 	text := fmt.Sprintf(" Sword of Wounding: +%d Necrotic%s.", d, map[string]string{"resistant": " (it resists)", "immune": " (it is immune)"}[how])
 	if how == "absorbed" {
 		text = absorbedExtraText("Sword of Wounding", "necrotic", d)
@@ -242,8 +242,8 @@ func woundingHit(lobbyID, charID, targetID int, monsterKey, name string, crit bo
 	return d, text + " " + sv.LineAgainst(name) + ": it can't regain Hit Points for 1 hour (it repeats the save at the end of each of its turns)."
 }
 
-func frostBrandHit(monsterKey string, crit bool) (int, string) {
-	d, how := adjustMonsterExtra(monsterKey, "cold", game.RollDamage("1d6", crit))
+func frostBrandHit(at monsterAt, crit bool) (int, string) {
+	d, how := adjustMonsterExtra(at, "cold", game.RollDamage("1d6", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Frost Brand", "cold", d)
 	}

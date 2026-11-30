@@ -151,25 +151,33 @@ func validateAttackTarget(lobbyID, targetID int) (bool, string) {
 
 // adjustMonsterDamage applies a monster's resistances, immunities and vulnerabilities.
 // The attack is treated as nonmagical unless the text of the resistance says otherwise.
-func adjustMonsterDamage(monsterKey, damageType string, dmg int) (int, string) {
-	if monsterKey == "" || damageType == "" || dmg <= 0 {
+func adjustMonsterDamage(at monsterAt, damageType string, dmg int) (int, string) {
+	if at.Key == "" || damageType == "" || dmg <= 0 {
 		return dmg, ""
 	}
 	var resist, immune, vuln string
-	if monsterQueryRow(`SELECT COALESCE(damage_resistances,''), COALESCE(damage_immunities,''), COALESCE(damage_vulnerabilities,'') FROM monsters WHERE slug = $1`, monsterKey).
+	if monsterQueryRow(`SELECT COALESCE(damage_resistances,''), COALESCE(damage_immunities,''), COALESCE(damage_vulnerabilities,'') FROM monsters WHERE slug = $1`, at.Key).
 		Scan(&resist, &immune, &vuln) != nil {
 		return dmg, ""
 	}
 	has := func(list string) bool { return defendsAgainst(list, damageType) } // the defenses reader (monster_defenses_2024.go, R14)
+	light := lightDefenseNow(at, damageType)                                  // a defense its trait gives it in some light (light_resistance, monster_mechanics_2024.go)
 	switch {
-	case has(immune):
+	case has(immune) || light == "immunity":
 		return 0, "immune"
-	case has(vuln):
+	case has(vuln) || light == "vulnerability":
 		return dmg * 2, "vulnerable"
-	case has(resist):
+	case has(resist) || light == "resistance":
 		return dmg / 2, "resistant"
 	}
 	return dmg, ""
+}
+
+// monsterAt: the creature a damage rule reads: its stat block (Key: an SRD slug, a compendium key, a companion's form) and, for what
+// depends on where it is now (a defense in some light), its fight (Lobby) and combat id (ID; 0 when the damage isn't on a creature of a fight).
+type monsterAt struct {
+	Lobby, ID int
+	Key       string
 }
 
 // adjustMonsterExtra is adjustMonsterDamage for the extra damage a weapon hit carries (a magic weapon's rider, a Divine Strike, a
@@ -185,12 +193,12 @@ func grazeHP(hp, maxHP, gd int) (newHP int, absorbed bool) {
 	return max(hp-gd, 0), false
 }
 
-func adjustMonsterExtra(monsterKey, damageType string, dmg int) (int, string) {
-	d, how := adjustMonsterDamage(monsterKey, damageType, dmg)
+func adjustMonsterExtra(at monsterAt, damageType string, dmg int) (int, string) {
+	d, how := adjustMonsterDamage(at, damageType, dmg)
 	if how == "immune" && dmg > 0 {
 		// an absorption trait turns the damage into Hit Points unless the form forbids regaining them; an unreadable
 		// catalog answers "not absorbed" (never a silent regain)
-		if heals, err := absorptionHealsHP(db, monsterKey, strings.ToLower(damageType)); err == nil && heals {
+		if heals, err := absorptionHealsHP(db, at.Key, strings.ToLower(damageType)); err == nil && heals {
 			return -dmg, "absorbed"
 		}
 	}
@@ -319,7 +327,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 			db.Exec(`UPDATE characters SET sneak_attack_used = false WHERE id = $1`, charID)
 		}
 		if hasMastery && mu.Name == "Graze" && mu.Mod > 0 {
-			gd, gh := adjustMonsterExtra(fmt.Sprint(t["monster_key"]), o.DamageType, mu.Mod) // a monster that absorbs this type heals instead
+			gd, gh := adjustMonsterExtra(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.DamageType, mu.Mod) // a monster that absorbs this type heals instead
 			if gd != 0 {
 				newHP, absorbed := grazeHP(hp, maxHP, gd)
 				grazeNote := ""
@@ -365,7 +373,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	}
 	ignoreRes, owExtra := boonOffense(charID, o.DamageType, o.Natural)
 	base += owExtra // Boon of Irresistible Offense, Overwhelming Strike
-	dmg, how := adjustMonsterDamage(fmt.Sprint(t["monster_key"]), o.DamageType, base)
+	dmg, how := adjustMonsterDamage(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.DamageType, base)
 	defer noteGatedDefenses(lobbyID, targetID, fmt.Sprint(t["monster_key"]), name, o.DamageType, dmg) // a defense the server can't prove: the GM's (R14)
 	if how != "resistant" && how != "immune" {
 		if d, ok := underwaterFire(lobbyID, o.DamageType, dmg); ok {
@@ -391,7 +399,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	if vorpal && how == "resistant" && o.DamageType == "slashing" { // the Vorpal Sword ignores Resistance to Slashing damage
 		dmg, how = base, ""
 	}
-	extraDmg, riderText, damageAmounts := adjustRiders(fmt.Sprint(t["monster_key"]), riders)
+	extraDmg, riderText, damageAmounts := adjustRiders(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, riders)
 	if extraDmg > 0 && monsterPetrified(lobbyID, targetID) {
 		extraDmg /= 2 // F196
 		for kind, riderAmount := range damageAmounts {
@@ -431,7 +439,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		info["vorpal"] = strings.TrimSpace(note)
 	}
 	if heldItem != "" && hp > 0 { // Holy Avenger, the Rod's blade and powers, the Hammer of Thunderbolts (legendary_more_2024.go)
-		wx, dies, wtext := weaponHitEffects(lobbyID, charID, targetID, fmt.Sprint(t["monster_key"]), name, heldItem, o.Crit, o.Natural, hp)
+		wx, dies, wtext := weaponHitEffects(lobbyID, charID, targetID, monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, name, heldItem, o.Crit, o.Natural, hp)
 		hp -= wx
 		extraDmg += wx
 		if dies {
@@ -442,7 +450,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	if hp > 0 {
 		vorpalNote += remarkableAthleteNote(charID, o.Crit) // Champion (fighter_fixes_2024.go, F94)
 		words, _ := attackDescriptions.Load(charID)
-		if dx, dt := weaponHitExtras(lobbyID, charID, targetID, fmt.Sprint(t["monster_key"]), o.Weapon, hpStart < maxHP, o.Crit, strings.ToLower(fmt.Sprint(words)), o.DamageType); dx > 0 || dt != "" { // Divine Strike, Colossus Slayer (weapon_hit_extras_2024.go, R8)
+		if dx, dt := weaponHitExtras(lobbyID, charID, targetID, monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.Weapon, hpStart < maxHP, o.Crit, strings.ToLower(fmt.Sprint(words)), o.DamageType); dx > 0 || dt != "" { // Divine Strike, Colossus Slayer (weapon_hit_extras_2024.go, R8)
 			hp -= dx
 			extraDmg += dx
 			vorpalNote += dt
@@ -452,12 +460,12 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 			extraDmg += dx
 			vorpalNote += dt
 		}
-		if dx, dt := divineFavorHit(charID, fmt.Sprint(t["monster_key"]), o.Weapon, o.Crit); dx != 0 { // Divine Favor (buff_spells_2024.go)
+		if dx, dt := divineFavorHit(charID, monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.Weapon, o.Crit); dx != 0 { // Divine Favor (buff_spells_2024.go)
 			hp -= dx
 			extraDmg += dx
 			vorpalNote += dt
 		}
-		if dx, dt := helmFlamesHit(charID, fmt.Sprint(t["monster_key"]), o.Crit); dx != 0 { // Helm of Brilliance (F152)
+		if dx, dt := helmFlamesHit(charID, monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.Crit); dx != 0 { // Helm of Brilliance (F152)
 			hp -= dx
 			extraDmg += dx
 			damageAmounts["fire"] += max(0, dx)

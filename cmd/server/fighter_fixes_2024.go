@@ -28,14 +28,14 @@ func remarkableAthleteNote(charID int, crit bool) string {
 }
 
 // swordOfSharpnessHit: a natural 20 against a creature with the attuned Sword of Sharpness.
-func swordOfSharpnessHit(lobbyID, charID, targetID int, monsterKey string, natural int) (int, string) {
+func swordOfSharpnessHit(lobbyID, charID, targetID int, at monsterAt, natural int) (int, string) {
 	if natural != 20 {
 		return 0, ""
 	}
 	if _, ok := attunedTo(charID, "sword of sharpness"); !ok {
 		return 0, " (the Sword of Sharpness needs attunement for its sharpness)"
 	}
-	d, how := adjustMonsterExtra(monsterKey, "slashing", 14)
+	d, how := adjustMonsterExtra(at, "slashing", 14)
 	note := fmt.Sprintf(" Sword of Sharpness: +%d Slashing", d)
 	if how == "absorbed" {
 		note = strings.TrimSuffix(absorbedExtraText("Sword of Sharpness", "slashing", d), ".")

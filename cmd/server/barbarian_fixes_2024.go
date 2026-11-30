@@ -90,12 +90,12 @@ func flameTongueToggle(charID int, it invItem) string {
 }
 
 // flameTongueHit: +2d6 Fire on a hit with the ablaze Flame Tongue in hand.
-func flameTongueHit(charID int, monsterKey, held string, crit bool) (int, string) {
+func flameTongueHit(charID int, at monsterAt, held string, crit bool) (int, string) {
 	e, on := charBuff(charID, "flame_tongue")
 	if !on || !strings.EqualFold(e.Detail, held) {
 		return 0, ""
 	}
-	d, how := adjustMonsterExtra(monsterKey, "fire", game.RollDamage("2d6", crit))
+	d, how := adjustMonsterExtra(at, "fire", game.RollDamage("2d6", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Flame Tongue", "fire", d)
 	}

@@ -175,7 +175,7 @@ func TestPostgresCustomCompendium(t *testing.T) {
 	if got := monsterSaveBonus(key, "dex", m.Abilities["dex"].Score); got != m.Abilities["dex"].Save {
 		t.Fatalf("save %d", got)
 	}
-	if d, _ := adjustMonsterDamage(key, "poison", 20); d != 0 {
+	if d, _ := adjustMonsterDamage(monsterAt{Key: key}, "poison", 20); d != 0 {
 		t.Fatalf("immunity %d", d)
 	}
 	for _, id := range []int{camp, otherCamp} {

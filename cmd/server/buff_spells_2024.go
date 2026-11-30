@@ -716,14 +716,14 @@ func buffWeaponPlus(charID int, weapon string) int {
 }
 
 // divineFavorHit: Divine Favor adds 1d4 Radiant damage to a weapon hit.
-func divineFavorHit(charID int, monsterKey, weapon string, crit bool) (int, string) {
+func divineFavorHit(charID int, at monsterAt, weapon string, crit bool) (int, string) {
 	if strings.Contains(strings.ToLower(weapon), "unarmed") {
 		return 0, ""
 	}
 	if _, ok := charBuff(charID, "divine_favor"); !ok {
 		return 0, ""
 	}
-	d, how := adjustMonsterExtra(monsterKey, "radiant", game.RollDamage("1d4", crit))
+	d, how := adjustMonsterExtra(at, "radiant", game.RollDamage("1d4", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Divine Favor", "radiant", d)
 	}

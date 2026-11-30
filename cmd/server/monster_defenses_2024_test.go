@@ -36,7 +36,7 @@ func TestMonsterDefensesReadEverySRDStatBlock(t *testing.T) {
 
 func TestPostgresMonsterDefensesOnTheRoutes(t *testing.T) {
 	testPostgres(t)
-	if d, how := adjustMonsterDamage("rakshasa", "Piercing", 9); d != 9 || how != "" {
+	if d, how := adjustMonsterDamage(monsterAt{Key: "rakshasa"}, "Piercing", 9); d != 9 || how != "" {
 		t.Errorf("a Piercing hit on a Rakshasa, no Bless: %d %q", d, how)
 	}
 	if !catalogConditionImmune("vampire-familiar", "charmed") {

@@ -389,7 +389,7 @@ func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDa
 	}
 	e0 := copyEntry(e)
 	h := monsterDamage{Name: sprintAny(e["name"]), Before: asInt(e["hp"])}
-	d, how := adjustMonsterDamage(sprintAny(e["monster_key"]), dtype, dmg)
+	d, how := adjustMonsterDamage(monsterAt{lobbyID, targetID, sprintAny(e["monster_key"])}, dtype, dmg)
 	defer noteGatedDefenses(lobbyID, targetID, sprintAny(e["monster_key"]), h.Name, dtype, d) // a defense the server can't prove: the GM's (R14)
 	d, how = petrifiedDamage(lobbyID, targetID, d, how)                                       // F196
 	defer noteRegenerationBlock(lobbyID, targetID, dtype)                                     // Troll: no Regeneration on its next turn after Acid or Fire
@@ -561,7 +561,7 @@ func changeCompanionHP(id int, change func(v game.Vitals) game.Vitals, recordDam
 // applied to a companion (listed in docs). Before this, a companion took the full amount of every type.
 func damageCompanion(c companion, dmg int, dtype string) string {
 	dtype = strings.ToLower(strings.TrimSpace(dtype))
-	d, how := adjustMonsterDamage(c.Form, dtype, dmg)
+	d, how := adjustMonsterDamage(monsterAt{c.LobbyID, c.CombatID, c.Form}, dtype, dmg)
 	d, how = petrifiedDamage(c.LobbyID, c.CombatID, d, how)
 	if how == "immune" && dmg > 0 {
 		heals, aerr := absorptionHealsHP(db, c.Form, dtype)

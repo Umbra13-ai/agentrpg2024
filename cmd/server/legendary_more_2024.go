@@ -637,50 +637,50 @@ func monsterKind(key string) string {
 // weaponHitEffects: what the held item adds to a hit on a monster that is still standing (hp after the hit's damage): extra damage
 // (Holy Avenger, the Rod's flaming blade) and the hit's riders (Drain Life, Paralyze, the hurled hammer's thunderclap, Giant's Bane).
 // It returns the extra damage dealt, whether the monster dies (Giant's Bane), and the text.
-func weaponHitEffects(lobbyID, charID, targetID int, monsterKey, name, heldItem string, crit bool, natural int, hpAfter int) (extra int, dies bool, text string) {
+func weaponHitEffects(lobbyID, charID, targetID int, at monsterAt, name, heldItem string, crit bool, natural int, hpAfter int) (extra int, dies bool, text string) {
 	held := strings.ToLower(heldItem)
-	mtype := monsterKind(monsterKey)
+	mtype := monsterKind(at.Key)
 	switch {
 	case strings.HasPrefix(held, "sun blade"):
-		d, note := sunBladeHit(monsterKey, crit) // F205 (items_more_2024.go)
+		d, note := sunBladeHit(at, crit) // F205 (items_more_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "staff of striking"):
-		d, note := staffOfStrikingHit(charID, monsterKey, crit) // F205
+		d, note := staffOfStrikingHit(charID, at, crit) // F205
 		return d, false, note
 	case strings.HasPrefix(held, "flame tongue"):
-		d, note := flameTongueHit(charID, monsterKey, heldItem, crit) // F103 (barbarian_fixes_2024.go)
+		d, note := flameTongueHit(charID, at, heldItem, crit) // F103 (barbarian_fixes_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "staff of thunder and lightning"):
-		d, note := thunderLightningHit(lobbyID, charID, targetID, monsterKey, name, crit) // F161 (items_c5_2024.go)
+		d, note := thunderLightningHit(lobbyID, charID, targetID, at, name, crit) // F161 (items_c5_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "sword of wounding"):
-		d, note := woundingHit(lobbyID, charID, targetID, monsterKey, name, crit) // F171
+		d, note := woundingHit(lobbyID, charID, targetID, at, name, crit) // F171
 		return d, false, note
 	case strings.HasPrefix(held, "frost brand"):
-		d, note := frostBrandHit(monsterKey, crit) // F172
+		d, note := frostBrandHit(at, crit) // F172
 		return d, false, note
 	case strings.HasPrefix(held, "dagger of venom"):
-		d, note := venomHit(lobbyID, charID, targetID, monsterKey, name, crit) // F167
+		d, note := venomHit(lobbyID, charID, targetID, at, name, crit) // F167
 		return d, false, note
 	case strings.HasPrefix(held, "giant slayer"):
-		d, note := giantSlayerHit(lobbyID, targetID, monsterKey, name, heldItem, crit) // F153 (items_c4_2024.go)
+		d, note := giantSlayerHit(lobbyID, targetID, at, name, heldItem, crit) // F153 (items_c4_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "mace of smiting"):
-		return maceOfSmitingHit(lobbyID, targetID, monsterKey, name, natural, hpAfter) // F158
+		return maceOfSmitingHit(lobbyID, targetID, at.Key, name, natural, hpAfter) // F158
 	case strings.HasPrefix(held, "oathbow"):
-		d, note := oathbowHit(charID, targetID, monsterKey, crit)
+		d, note := oathbowHit(charID, targetID, at, crit)
 		return d, false, note
 	case strings.HasPrefix(held, "vicious weapon"):
-		d, note := viciousHit(monsterKey, heldItem, crit) // F143 (ranger_fixes_2024.go)
+		d, note := viciousHit(at, heldItem, crit) // F143 (ranger_fixes_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "sword of sharpness"):
-		d, note := swordOfSharpnessHit(lobbyID, charID, targetID, monsterKey, natural) // F95 (fighter_fixes_2024.go)
+		d, note := swordOfSharpnessHit(lobbyID, charID, targetID, at, natural) // F95 (fighter_fixes_2024.go)
 		return d, false, note
 	case strings.HasPrefix(held, "mace of disruption"):
-		return maceOfDisruptionHit(lobbyID, charID, targetID, monsterKey, name, crit, hpAfter) // F86 (cleric_fixes_2024.go)
+		return maceOfDisruptionHit(lobbyID, charID, targetID, at, name, crit, hpAfter) // F86 (cleric_fixes_2024.go)
 	case strings.HasPrefix(held, "holy avenger"):
 		if _, ok := attunedTo(charID, "holy avenger"); ok && (mtype == "fiend" || mtype == "undead") {
-			d, how := adjustMonsterExtra(monsterKey, "radiant", game.RollDamage("2d10", crit))
+			d, how := adjustMonsterExtra(at, "radiant", game.RollDamage("2d10", crit))
 			extra += d
 			if how == "absorbed" {
 				text += absorbedExtraText("Holy Avenger", "radiant", d)
@@ -694,7 +694,7 @@ func weaponHitEffects(lobbyID, charID, targetID int, monsterKey, name, heldItem 
 			break
 		}
 		if strings.HasPrefix(rodForm(it), "flame") {
-			d, how := adjustMonsterExtra(monsterKey, "fire", game.RollDamage("2d6", crit))
+			d, how := adjustMonsterExtra(at, "fire", game.RollDamage("2d6", crit))
 			extra += d
 			if how == "absorbed" {
 				text += absorbedExtraText("The fiery blade", "fire", d)
@@ -703,7 +703,7 @@ func weaponHitEffects(lobbyID, charID, targetID int, monsterKey, name, heldItem 
 			}
 		}
 		if v, ok := rodPowerOnHit.LoadAndDelete(charID); ok && hpAfter-extra > 0 {
-			x, t := rodPower(lobbyID, charID, targetID, name, monsterKey, it, v.(string))
+			x, t := rodPower(lobbyID, charID, targetID, name, at, it, v.(string))
 			extra += x
 			text += t
 		}
@@ -756,7 +756,7 @@ func rodPlus(it invItem) int {
 
 // rodPower resolves Drain Life or Paralyze after a hit. The extra Necrotic damage is returned for the caller to apply (it runs inside the
 // attack's transaction on the turn order).
-func rodPower(lobbyID, charID, targetID int, name, monsterKey string, it invItem, power string) (int, string) {
+func rodPower(lobbyID, charID, targetID int, name string, at monsterAt, it invItem, power string) (int, string) {
 	key := map[string]string{"drain": "drain_life", "paralyze": "paralyze"}[power]
 	if key == "" {
 		return 0, ""
@@ -771,7 +771,7 @@ func rodPower(lobbyID, charID, targetID int, name, monsterKey string, it invItem
 		if sv.Success {
 			return 0, " Drain Life: " + sv.LineAgainst(name) + "."
 		}
-		d, how := adjustMonsterExtra(monsterKey, "necrotic", dmg)
+		d, how := adjustMonsterExtra(at, "necrotic", dmg)
 		if how == "absorbed" { // the monster turns the Necrotic damage into Hit Points; nothing is drained for the wielder
 			return d, " Drain Life: " + sv.LineAgainst(name) + "; it absorbs " + fmt.Sprint(-d) + " Necrotic damage and regains that many Hit Points, so you regain none."
 		}

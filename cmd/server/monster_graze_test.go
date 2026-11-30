@@ -30,14 +30,14 @@ func TestPostgresGrazeAbsorbed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, e := f.entry(id)
-	gd, how := adjustMonsterExtra(sprintAny(e["monster_key"]), "cold", 4)
+	gd, how := adjustMonsterExtra(monsterAt{Key: sprintAny(e["monster_key"])}, "cold", 4)
 	if gd != -4 || how != "absorbed" {
 		t.Fatalf("Graze of 4 Cold on a Cold-absorbing monster: %d %q, want -4 absorbed", gd, how)
 	}
 	if hp, abs := grazeHP(10, 100, gd); hp != 14 || !abs {
 		t.Fatalf("hp %d absorbed %v, want 14 true", hp, abs)
 	}
-	if gd, _ := adjustMonsterExtra(sprintAny(e["monster_key"]), "slashing", 4); gd < 0 {
+	if gd, _ := adjustMonsterExtra(monsterAt{Key: sprintAny(e["monster_key"])}, "slashing", 4); gd < 0 {
 		t.Fatalf("a Slashing Graze was absorbed: %d", gd)
 	}
 }

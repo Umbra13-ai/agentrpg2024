@@ -13,12 +13,12 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-func viciousHit(monsterKey, heldItem string, crit bool) (int, string) {
+func viciousHit(at monsterAt, heldItem string, crit bool) (int, string) {
 	dtype := "slashing"
 	if _, w, ok := findWeapon(baseWeaponOf(heldItem)); ok {
 		dtype = strings.ToLower(w.DamageType)
 	}
-	d, how := adjustMonsterExtra(monsterKey, dtype, game.RollDamage("2d6", crit))
+	d, how := adjustMonsterExtra(at, dtype, game.RollDamage("2d6", crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Vicious Weapon", dtype, d)
 	}

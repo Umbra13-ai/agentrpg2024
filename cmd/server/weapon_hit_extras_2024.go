@@ -22,15 +22,15 @@ var colossusSlayerUsed sync.Map // charID -> the combat turn marker of the turn 
 // weaponHitExtras: the extra damage of a hit with a weapon (weapon "" or "unarmed": none). targetID is the creature hit (a monster's
 // negative id, or a character), monsterKey "" for a character; wounded: the target was missing Hit Points before this hit; words: the
 // attack's description (Divine Strike's Necrotic); dtype: the weapon's damage type (Colossus Slayer's die).
-func weaponHitExtras(lobbyID, charID, targetID int, monsterKey, weapon string, wounded, crit bool, words, dtype string) (int, string) {
+func weaponHitExtras(lobbyID, charID, targetID int, at monsterAt, weapon string, wounded, crit bool, words, dtype string) (int, string) {
 	if weapon == "" || strings.EqualFold(weapon, "unarmed") || targetID == 0 {
 		return 0, ""
 	}
 	total, notes := 0, ""
-	if d, n := divineStrikeHit(lobbyID, charID, monsterKey, crit, words); d > 0 || n != "" { // Blessed Strikes (cleric_fixes_2024.go)
+	if d, n := divineStrikeHit(lobbyID, charID, at, crit, words); d > 0 || n != "" { // Blessed Strikes (cleric_fixes_2024.go)
 		total, notes = total+d, notes+n
 	}
-	if d, n := colossusSlayerHit(lobbyID, charID, monsterKey, wounded, crit, dtype); d > 0 || n != "" {
+	if d, n := colossusSlayerHit(lobbyID, charID, at, wounded, crit, dtype); d > 0 || n != "" {
 		total, notes = total+d, notes+n
 	}
 	return total, notes
@@ -38,7 +38,7 @@ func weaponHitExtras(lobbyID, charID, targetID int, monsterKey, weapon string, w
 
 // colossusSlayerHit: the Hunter's Colossus Slayer (Hunter's Prey), once on each of the Ranger's turns: 1d8 more of the weapon's type when
 // the target was missing any of its Hit Points.
-func colossusSlayerHit(lobbyID, charID int, monsterKey string, wounded, crit bool, dtype string) (int, string) {
+func colossusSlayerHit(lobbyID, charID int, at monsterAt, wounded, crit bool, dtype string) (int, string) {
 	class, sub, level := subclassOf(charID)
 	if !wounded || !strings.EqualFold(class, "ranger") || sub != "hunter" || level < 3 || subclassChoicesOf(charID)["hunters_prey"] != "colossus_slayer" {
 		return 0, ""
@@ -52,7 +52,7 @@ func colossusSlayerHit(lobbyID, charID int, monsterKey string, wounded, crit boo
 	if dtype == "" {
 		dtype = "slashing"
 	}
-	d, how := adjustMonsterExtra(monsterKey, dtype, game.RollDamage("1d8", crit))
+	d, how := adjustMonsterExtra(at, dtype, game.RollDamage("1d8", crit))
 	switch how {
 	case "absorbed":
 		return d, absorbedExtraText("Colossus Slayer", dtype, d)

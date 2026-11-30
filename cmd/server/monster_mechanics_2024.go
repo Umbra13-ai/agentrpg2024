@@ -302,6 +302,31 @@ var mechanicCatalog = []mechanicKind{
 		},
 	},
 	{
+		Kind:  "light_resistance",
+		Hints: []string{"resistance", "immunity", "in darkness", "in dim light", "in bright light", "in sunlight"},
+		Does: "While the creature is in the light it names (sunlight; bright_light, sunlight included; dim_or_darkness: Dim Light or Darkness; darkness), it " +
+			"has Resistance (or Immunity, or Vulnerability) to the damage types it lists, beside the ones its stat block gives at all times. The GM's " +
+			"lighting (POST /api/gm/set-lighting) and the battle map's lights decide the light.",
+		On:        "trait",
+		AppliedBy: "lightDefenseNow (creature_senses_2024.go), asked by adjustMonsterDamage for every damage route at a creature of a fight",
+		Params: []mechanicParam{
+			{Name: "light", Type: "choice", Options: []string{"sunlight", "bright_light", "dim_or_darkness", "darkness"}, Required: true, Does: "the light it has the defense in"},
+			{Name: "defense", Type: "choice", Options: []string{"resistance", "immunity", "vulnerability"}, Required: true, Does: "what it has"},
+			{Name: "damage_types", Type: "damage_types", Min: 1, Required: true, Does: "the damage types it covers"},
+		},
+		Example: entryMechanic{"kind": "light_resistance", "light": "dim_or_darkness", "defense": "resistance", "damage_types": []interface{}{"cold", "necrotic"},
+			"covers": "While in Dim Light or Darkness, the gloomling has Resistance to Cold and Necrotic damage."},
+		ExampleOn: "While in Dim Light or Darkness, the gloomling has Resistance to Cold and Necrotic damage.",
+		describe: func(m entryMechanic) string {
+			light := map[string]string{"sunlight": "sunlight", "bright_light": "Bright Light", "dim_or_darkness": "Dim Light or Darkness", "darkness": "Darkness"}[m.str("light")]
+			var types []string
+			for _, d := range m.list("damage_types") {
+				types = append(types, titleCase(d))
+			}
+			return fmt.Sprintf("has %s to %s damage while in %s", titleCase(m.str("defense")), strings.Join(types, " and "), light)
+		},
+	},
+	{
 		Kind:  "light_turn_damage",
 		Hints: []string{"starts its turn in sunlight", "starts its turn in bright light"},
 		Does: "The creature takes damage (a fixed amount of a type) when it starts its turn in light (sunlight; or bright_light, sunlight included), through " +
@@ -1804,12 +1829,12 @@ func damageImmune(lobby, target int, dtype string) bool {
 		if !ok {
 			return false
 		}
-		_, how := adjustMonsterDamage(c.Form, dtype, 10)
+		_, how := adjustMonsterDamage(monsterAt{lobby, target, c.Form}, dtype, 10)
 		return how == "immune"
 	case target > 0:
 		return applyDamageResistance(target, 10, dtype).WasNegated
 	}
-	_, how := adjustMonsterDamage(monsterKeyOfCombatant(lobby, target), dtype, 10)
+	_, how := adjustMonsterDamage(monsterAt{lobby, target, monsterKeyOfCombatant(lobby, target)}, dtype, 10)
 	return how == "immune"
 }
 

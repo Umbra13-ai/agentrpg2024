@@ -25,7 +25,7 @@ var divineStrikeUsed sync.Map // charID -> the combat turn marker of the turn th
 
 // divineStrikeHit: Blessed Strikes (Divine Strike), once on each of the Cleric's turns when a weapon attack hits: 1d8 Radiant (or
 // Necrotic, "necrotic" in the description) from level 7, 2d8 from level 14. Out of combat each attack counts as its own turn.
-func divineStrikeHit(lobbyID, charID int, monsterKey string, crit bool, description string) (int, string) {
+func divineStrikeHit(lobbyID, charID int, at monsterAt, crit bool, description string) (int, string) {
 	class, _, level := subclassOf(charID)
 	if !strings.EqualFold(class, "cleric") || level < 7 || !choseBlessedStrikesDivine(charID) {
 		return 0, ""
@@ -44,7 +44,7 @@ func divineStrikeHit(lobbyID, charID int, monsterKey string, crit bool, descript
 	if strings.Contains(strings.ToLower(description), "necrotic") {
 		dtype = "necrotic"
 	}
-	d, how := adjustMonsterExtra(monsterKey, dtype, game.RollDamage(dice, crit))
+	d, how := adjustMonsterExtra(at, dtype, game.RollDamage(dice, crit))
 	if how == "absorbed" {
 		return d, absorbedExtraText("Divine Strike", dtype, d)
 	}
@@ -61,14 +61,14 @@ func divineStrikeHit(lobbyID, charID int, monsterKey string, crit bool, descript
 // maceOfDisruptionHit: a hit on a Fiend or an Undead with the Mace of Disruption (attuned) deals 2d6 Radiant more; if the target has 25
 // Hit Points or fewer after that, it makes a DC 15 Wisdom save or is destroyed; on a success it is Frightened until the end of the
 // attacker's next turn.
-func maceOfDisruptionHit(lobbyID, charID, targetID int, monsterKey, name string, crit bool, hpAfter int) (extra int, dies bool, text string) {
+func maceOfDisruptionHit(lobbyID, charID, targetID int, at monsterAt, name string, crit bool, hpAfter int) (extra int, dies bool, text string) {
 	if _, ok := attunedTo(charID, "mace of disruption"); !ok {
 		return 0, false, " (the Mace of Disruption needs attunement for its Radiant damage)"
 	}
 	if !fiendOrUndead(lobbyID, targetID) { // the one type answer (weapon_hit_extras_2024.go): a Polymorphed Fiend is still one
 		return 0, false, ""
 	}
-	d, how := adjustMonsterExtra(monsterKey, "radiant", game.RollDamage("2d6", crit))
+	d, how := adjustMonsterExtra(at, "radiant", game.RollDamage("2d6", crit))
 	text = fmt.Sprintf(" Mace of Disruption: +%d Radiant (2d6)", d)
 	if how == "absorbed" {
 		text = strings.TrimSuffix(absorbedExtraText("Mace of Disruption", "radiant", d), ".")

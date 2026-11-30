@@ -1832,7 +1832,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				dmg += riderTotal(rs)
 				markNote = riderNote(rs)
 				// what a weapon hit adds once the hit is settled, at the character hit (weapon_hit_extras_2024.go, R8)
-				wd, wn := weaponHitExtras(lobbyID, charID, atk.target, "", weaponName, woundedTarget(charID, atk.target), crit, descLower, attackDamageType(hasWeapon, weapon))
+				wd, wn := weaponHitExtras(lobbyID, charID, atk.target, monsterAt{}, weaponName, woundedTarget(charID, atk.target), crit, descLower, attackDamageType(hasWeapon, weapon))
 				dmg += wd
 				markNote += wn + spendLifedrinkerDie(charID)
 			} else {

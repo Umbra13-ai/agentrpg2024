@@ -258,19 +258,19 @@ func takeRiders(charID int) map[string]int {
 }
 
 // adjustRiders applies a monster's resistances to each rider and says what they did.
-func adjustRiders(monsterKey string, riders map[string]int) (int, string, map[string]int) {
+func adjustRiders(at monsterAt, riders map[string]int) (int, string, map[string]int) {
 	total := 0
 	amounts := make(map[string]int, len(riders)+2)
 	var parts []string
 	for dtype, amount := range riders {
-		d, how := adjustMonsterDamage(monsterKey, dtype, amount)
+		d, how := adjustMonsterDamage(at, dtype, amount)
 		amounts[dtype] = d
 		total += d
 		switch how {
 		case "immune":
 			absorbs := false
 			if amount > 0 { // an absorption trait turns the rider's damage into Hit Points, unless the form forbids regaining them
-				heals, aerr := absorptionHealsHP(db, monsterKey, dtype)
+				heals, aerr := absorptionHealsHP(db, at.Key, dtype)
 				absorbs = aerr == nil && heals // an unreadable catalog answers "not absorbed" (never a silent regain)
 			}
 			if absorbs {
