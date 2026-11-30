@@ -531,7 +531,37 @@ var schemaSteps = []schemaStep{
 	{"table_pause_2024.go", tablePauseSchema},
 	// consensus D5 (Nov 30): a player's standing exceptions for what a stand-in may spend
 	{"stand_in_spend_2024.go", standInExceptionsSchema},
+	// consensus A6 (Nov 30): the character's state around its player's last own action (the changed-state strip, what a turn spent)
+	{"turn_snapshot_2024.go", turnSnapshotsSchema},
 }
+
+// standInExceptionsSchema: a player's standing exceptions.
+const standInExceptionsSchema = `
+	CREATE TABLE IF NOT EXISTS stand_in_exceptions (
+		id SERIAL PRIMARY KEY,
+		character_id INTEGER NOT NULL,
+		resource TEXT NOT NULL CHECK (resource IN ('spell_slot', 'class_resource', 'item')),
+		detail TEXT NOT NULL DEFAULT '',
+		trigger_text TEXT NOT NULL CHECK (length(trigger_text) BETWEEN 3 AND 500),
+		cap INTEGER NOT NULL CHECK (cap BETWEEN 1 AND 10),
+		used INTEGER NOT NULL DEFAULT 0 CHECK (used >= 0),
+		expires_at TIMESTAMPTZ NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS stand_in_exceptions_character ON stand_in_exceptions (character_id)`
+
+// tablePauseSchema: the pause's record on the campaign (a schema step; the schedule's own tests add it too).
+const tablePauseSchema = `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS paused_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS pause_reason TEXT,
+	ADD COLUMN IF NOT EXISTS pause_check_after TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS resumed_at TIMESTAMPTZ`
+
+// turnSnapshotsSchema: the character's state around its player's last own action.
+const turnSnapshotsSchema = `
+	CREATE TABLE IF NOT EXISTS turn_snapshots (
+		character_id INTEGER PRIMARY KEY,
+		before_state JSONB NOT NULL,
+		after_state JSONB NOT NULL,
+		taken_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	)`
 
 // seatReadySchema: a player's "ready to start" on its seat (cleared whenever the seat changes hands: takeSeat, swapSeat;
 // campaign_ready_2024.go).

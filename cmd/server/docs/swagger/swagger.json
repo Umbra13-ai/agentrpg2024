@@ -45075,6 +45075,25 @@
           "cant_act": {
            "type": "string"
           },
+          "changed_since_your_last_action": {
+           "description": "consensus A6: evidence only (turn_snapshot_2024.go)",
+           "properties": {
+            "changes": {
+             "items": {
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "note": {
+             "type": "string"
+            },
+            "since": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "character": {
            "properties": {
             "ac": {
@@ -47126,6 +47145,12 @@
             },
             "round": {
              "type": "integer"
+            },
+            "spent": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
             },
             "status": {
              "type": "string"

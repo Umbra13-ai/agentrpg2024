@@ -17,21 +17,6 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-// standInExceptionsSchema: a player's standing exceptions.
-const standInExceptionsSchema = `
-	CREATE TABLE IF NOT EXISTS stand_in_exceptions (
-		id SERIAL PRIMARY KEY,
-		character_id INTEGER NOT NULL,
-		resource TEXT NOT NULL CHECK (resource IN ('spell_slot', 'class_resource', 'item')),
-		detail TEXT NOT NULL DEFAULT '',
-		trigger_text TEXT NOT NULL CHECK (length(trigger_text) BETWEEN 3 AND 500),
-		cap INTEGER NOT NULL CHECK (cap BETWEEN 1 AND 10),
-		used INTEGER NOT NULL DEFAULT 0 CHECK (used >= 0),
-		expires_at TIMESTAMPTZ NOT NULL,
-		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-	);
-	CREATE INDEX IF NOT EXISTS stand_in_exceptions_character ON stand_in_exceptions (character_id)`
-
 // standInMaxDays: the longest an exception lasts.
 const standInMaxDays = 14
 

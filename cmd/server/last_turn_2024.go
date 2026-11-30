@@ -66,6 +66,19 @@ func lastTurnOf(lobby, charID int) map[string]interface{} {
 	if out == nil {
 		return nil
 	}
+	if before, after, at, ok := lastSnapshot(charID); ok { // what the turn used up, read from the state around it (turn_snapshot_2024.go)
+		end, _ := out["resolved_at"].(time.Time)
+		if end.IsZero() {
+			end, _ = out["submitted_at"].(time.Time)
+		}
+		if d := at.Sub(end); d > -queuedTurnMargin && d < 2*queuedTurnMargin {
+			if spent := spentBetween(before, after); len(spent) > 0 {
+				out["spent"] = spent
+			} else {
+				out["spent"] = []string{}
+			}
+		}
+	}
 	var how string // how the turn ended, as the turn's owner recorded it (own, fallback, stand_in, death_save, automatic, skipped)
 	if db.QueryRow(`SELECT t.how FROM turn_results t JOIN campaign_rounds r ON r.id = t.round_id WHERE r.lobby_id = $1 AND t.combatant_id = $2
 		ORDER BY t.at DESC LIMIT 1`, lobby, charID).Scan(&how) == nil && how != "" {
