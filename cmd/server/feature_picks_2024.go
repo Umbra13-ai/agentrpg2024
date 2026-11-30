@@ -6,7 +6,9 @@ package main
 // (POST /api/characters/{id}/class-options and POST /api/characters/subclass-choice) are made from the row.
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -311,22 +313,27 @@ func applyFeaturePick(charID int, p *featurePick, value string) (string, *pickRe
 				map[string]interface{}{"current_choice": current}}
 		}
 	}
-	if p.column != "" {
-		db.Exec(`UPDATE characters SET `+p.column+` = $1 WHERE id = $2`, chosen, charID)
-	} else {
-		stored := subclassChoicesOf(charID)
-		stored[p.key] = chosen
-		b, _ := json.Marshal(stored)
-		db.Exec(`UPDATE characters SET subclass_choices = $1 WHERE id = $2`, string(b), charID)
-	}
-	if current != "" { // made again: the rest's chance is used
-		var left []string
-		for _, k := range ready {
-			if k != p.key {
-				left = append(left, k)
-			}
+	var left []string
+	for _, k := range ready {
+		if k != p.key {
+			left = append(left, k)
 		}
-		setPicksReadyAgain(charID, left)
+	}
+	err := inTx(func(tx *sql.Tx) error { // the pick and the rest's chance it uses, together and guarded (setPickIn)
+		if err := setPickIn(tx, charID, p.key, p.column, current, chosen); err != nil {
+			return err
+		}
+		if current != "" { // made again: the rest's chance is used
+			_, err := tx.Exec(`UPDATE characters SET hunter_swaps = $1 WHERE id = $2`, strings.Join(left, ","), charID)
+			return err
+		}
+		return nil
+	})
+	var refused *pickRefusal
+	if errors.As(err, &refused) {
+		return "", refused
+	} else if err != nil {
+		return "", &pickRefusal{http.StatusInternalServerError, dbErrorCode, dbWriteMessage("the choice"), nil}
 	}
 	if p.after != nil {
 		p.after(charID)
@@ -400,3 +407,28 @@ func (p *featurePick) optionDetails() map[string]string {
 	}
 	return out
 }
+
+// setPickIn is the one writer of a feature pick (fix plan phase 5, step 48, code review R30): its column, or its key of subclass_choices (a jsonb
+// merge of that key alone), written only while the pick is still what the request read (expected; "" for not chosen yet). Two requests at once
+// take it once: the other is refused 409 pick_changed, and a key written beside it is never lost (every writer of subclass_choices rewrote the
+// whole map).
+func setPickIn(tx execer, charID int, key, column, expected, value string) error {
+	var res sql.Result
+	var err error
+	if column != "" {
+		res, err = tx.Exec(`UPDATE characters SET `+column+` = $1 WHERE id = $2 AND COALESCE(`+column+`::text, '') = $3`, value, charID, expected)
+	} else {
+		res, err = tx.Exec(`UPDATE characters SET subclass_choices = COALESCE(subclass_choices, '{}'::jsonb) || jsonb_build_object($2::text, $3::text)
+			WHERE id = $1 AND COALESCE(subclass_choices ->> $2, '') = $4`, charID, key, value, expected)
+	}
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return &pickRefusal{http.StatusConflict, "pick_changed", "That choice changed while this request was worked out (another request made it): read it again before choosing. Nothing was changed.", nil}
+	}
+	return nil
+}
+
+func (e *pickRefusal) Error() string { return e.message }
+func (e *pickRefusal) isRefusal()    {}

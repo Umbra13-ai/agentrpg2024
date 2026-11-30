@@ -4,6 +4,7 @@ package main
 // handler knows no feature: the fields it takes, who may send each and what each accepts all come from the definitions.
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -179,10 +180,15 @@ func saveSkillChoice(c *choiceChar, key string, add []string) map[string]interfa
 			csv += ", " + s
 		}
 	}
-	stored := subclassChoicesOf(c.id)
-	stored[key] = strings.Join(add, ", ")
-	b, _ := json.Marshal(stored)
-	db.Exec(`UPDATE characters SET skill_proficiencies = $1, subclass_choices = $2 WHERE id = $3`, csv, string(b), c.id)
+	if err := inTx(func(tx *sql.Tx) error { // the pick (setPickIn, guarded: not chosen yet) and the skills it gives, together
+		if err := setPickIn(tx, c.id, key, "", "", strings.Join(add, ", ")); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`UPDATE characters SET skill_proficiencies = $1 WHERE id = $2`, csv, c.id)
+		return err
+	}); err != nil {
+		return map[string]interface{}{"success": false, "error": "pick_changed", "message": err.Error()}
+	}
 	return map[string]interface{}{"success": true, key: add, "skill_proficiencies": csv, "message": fmt.Sprintf("You are now proficient in %s.", joinNames(add))}
 }
 

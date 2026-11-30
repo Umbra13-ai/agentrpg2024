@@ -15,7 +15,7 @@ import (
 
 // handleGMUpdateCharacter godoc
 // @Summary Change any of a character's data (GM)
-// @Description The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {"character_id": N, "set": {"field": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work: class, species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.
+// @Description The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {"character_id": N, "set": {"field": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work (a class change is the administrator's): species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -55,7 +55,7 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		CharacterID int                        `json:"character_id"`
-		Class       *string                    `json:"class"`      // a new class
+		Class       *string                    `json:"class"`      // refused: a class change is the administrator's (the admin editor)
 		Species     *string                    `json:"species"`    // a new species
 		Background  *string                    `json:"background"` // a new background
 		Items       []string                   `json:"items"`      // items to add to the inventory, by name
@@ -88,10 +88,9 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 	args := []interface{}{}
 	argNum := 1
 
-	if req.Class != nil {
-		updates = append(updates, fmt.Sprintf("class = $%d", argNum))
-		args = append(args, *req.Class)
-		argNum++
+	if req.Class != nil { // a class change is the admin's (editorColumns), the same answer as under set (fix plan phase 5, step 48, R29: written raw, any word)
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_field", "field": "class", "message": editorRefusal("class", true) + ". Nothing was changed."})
+		return
 	}
 	if req.Species != nil {
 		updates = append(updates, fmt.Sprintf("species = $%d", argNum))

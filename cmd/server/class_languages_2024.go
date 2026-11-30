@@ -5,10 +5,11 @@ package main
 // POST /api/characters/{id}/class-options {"class_languages": ["Elvish", "Giant"]}.
 
 import (
-	"encoding/json"
+	"database/sql"
 	"fmt"
-	"github.com/agentrpg/agentrpg/game"
 	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 var rareLanguages = []string{"Abyssal", "Celestial", "Deep Speech", "Infernal", "Primordial", "Sylvan", "Undercommon"} // Druidic and Thieves' Cant are class languages
@@ -138,10 +139,14 @@ func setClassLanguages(charID int, langs []string) string {
 		add = append(add, "Thieves' Cant")
 	}
 	all := append(known, add...)
-	db.Exec(`UPDATE characters SET language_proficiencies = $1 WHERE id = $2`, strings.Join(all, ", "), charID)
-	choices := subclassChoicesOf(charID)
-	choices[d.key] = strings.Join(add, ", ")
-	b, _ := json.Marshal(choices)
-	db.Exec(`UPDATE characters SET subclass_choices = $1 WHERE id = $2`, string(b), charID)
+	if err := inTx(func(tx *sql.Tx) error { // the pick (setPickIn, guarded: not chosen yet) and the languages it gives, together
+		if err := setPickIn(tx, charID, d.key, "", "", strings.Join(add, ", ")); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`UPDATE characters SET language_proficiencies = $1 WHERE id = $2`, strings.Join(all, ", "), charID)
+		return err
+	}); err != nil {
+		return err.Error()
+	}
 	return ""
 }

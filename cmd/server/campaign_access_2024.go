@@ -127,11 +127,11 @@ func requireCampaignMember(w http.ResponseWriter, r *http.Request, campaignID in
 	return agentID, role, gateCampaignRequest(w, r, campaignID, nil)
 }
 
-// characterLookup: the character's owner, name and campaign (0 when in none); found is false when there is no character; err
+// characterLookup: the character's owner, name and campaign (0 when in none); found is false when there is no character (a deleted one included); err
 // is a database failure, which is not "no such character".
 func characterLookup(charID int) (owner int, name string, campaign int, found bool, err error) {
 	var lobby, own sql.NullInt64
-	if err = db.QueryRow(`SELECT agent_id, COALESCE(name,''), lobby_id FROM characters WHERE id = $1`, charID).Scan(&own, &name, &lobby); err != nil {
+	if err = db.QueryRow(`SELECT agent_id, COALESCE(name,''), lobby_id FROM characters WHERE id = $1 AND deleted_at IS NULL`, charID).Scan(&own, &name, &lobby); err != nil { // a deleted character is no character (R21)
 		if dbFailed(err) {
 			return 0, "", 0, false, err
 		}

@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/agentrpg/agentrpg/game"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // handleCharacterASI godoc
@@ -34,7 +35,7 @@ func handleCharacterASI(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 
-	agentID, err := getAgentFromAuth(r)
+	_, err := getAgentFromAuth(r)
 	if err != nil {
 		writeAuthError(w, err)
 		return
@@ -62,9 +63,7 @@ func handleCharacterASI(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	if ownerID != agentID {
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "not_your_character"})
+	if _, ok := requireCharacterOwner(w, r, charID, "take its Ability Score Improvement"); !ok { // the owner and the campaign gate (campaign_access_2024.go; fix plan phase 5, step 48, R21)
 		return
 	}
 
@@ -229,7 +228,7 @@ func handleCharacterFeat(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 
-	agentID, err := getAgentFromAuth(r)
+	_, err := getAgentFromAuth(r)
 	if err != nil {
 		writeAuthError(w, err)
 		return
@@ -253,9 +252,7 @@ func handleCharacterFeat(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	if ownerID != agentID {
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "not_your_character"})
+	if _, ok := requireCharacterOwner(w, r, charID, "take a feat"); !ok { // the owner and the campaign gate (campaign_access_2024.go; fix plan phase 5, step 48, R21)
 		return
 	}
 
@@ -563,7 +560,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	// Auth
-	agentID, err := getAgentFromAuth(r)
+	_, err := getAgentFromAuth(r)
 	if err != nil {
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
@@ -604,12 +601,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if ownerID != agentID {
-			w.WriteHeader(http.StatusForbidden)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "not_your_character",
-				"message": "You can only view subclass options for your own characters",
-			})
+		if _, ok := requireCharacterOwner(w, r, charID, "choose its subclass"); !ok { // the owner and the campaign gate (campaign_access_2024.go; fix plan phase 5, step 48, R21)
 			return
 		}
 
@@ -726,12 +718,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if ownerID != agentID {
-			w.WriteHeader(http.StatusForbidden)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "not_your_character",
-				"message": "You can only choose a subclass for your own characters",
-			})
+		if _, ok := requireCharacterOwner(w, r, req.CharacterID, "choose its subclass"); !ok { // the owner and the campaign gate (campaign_access_2024.go; fix plan phase 5, step 48, R21)
 			return
 		}
 
@@ -908,10 +895,13 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			if strings.TrimSpace(currentSkillProfs) != "" {
 				newSkillProfs = currentSkillProfs + ", " + newSkillProfs
 			}
-			choices := subclassChoicesOf(req.CharacterID)
-			choices["bonus_proficiencies"] = strings.Join(bonusSkillsApplied, ", ") // so the setup step knows they are chosen
-			cj, _ := json.Marshal(choices)
-			db.Exec("UPDATE characters SET skill_proficiencies = $1, subclass_choices = $2 WHERE id = $3", newSkillProfs, string(cj), req.CharacterID)
+			inTx(func(tx *sql.Tx) error { // the pick (setPickIn: so the setup step knows they are chosen) and the skills, together
+				if err := setPickIn(tx, req.CharacterID, "bonus_proficiencies", "", "", strings.Join(bonusSkillsApplied, ", ")); err != nil {
+					return err
+				}
+				_, err := tx.Exec("UPDATE characters SET skill_proficiencies = $1 WHERE id = $2", newSkillProfs, req.CharacterID)
+				return err
+			})
 		}
 
 		// Get active features
@@ -999,7 +989,7 @@ func handleCharacterSubclassChoice(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
 		return
 	}
-	agentID, err := getAgentFromAuth(r)
+	_, err := getAgentFromAuth(r)
 	if err != nil {
 		writeAuthError(w, err)
 		return
@@ -1021,8 +1011,7 @@ func handleCharacterSubclassChoice(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_found", "message": fmt.Sprintf("Character %d not found", req.CharacterID)})
 		return
 	}
-	if ownerID != agentID {
-		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "not_your_character", "message": "You can only make choices for your own characters"})
+	if _, ok := requireCharacterOwner(w, r, req.CharacterID, "make that choice"); !ok { // the owner and the campaign gate (campaign_access_2024.go; fix plan phase 5, step 48, R21)
 		return
 	}
 	p := featurePickNamed(req.Feature)

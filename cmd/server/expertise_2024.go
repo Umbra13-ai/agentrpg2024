@@ -170,14 +170,12 @@ func creationExpertise(class string, held map[string]bool, picks []string, compl
 // @Router /characters/{id}/expertise [get]
 // @Router /characters/{id}/expertise [post]
 func handleCharacterExpertise(w http.ResponseWriter, r *http.Request, charID int) {
-	agentID, err := getAgentFromAuth(r)
-	if err != nil {
+	if _, err := getAgentFromAuth(r); err != nil {
 		writeAuthError(w, err)
 		return
 	}
-	var owner int
 	var current string
-	if err := db.QueryRow(`SELECT agent_id, COALESCE(expertise,'') FROM characters WHERE id = $1`, charID).Scan(&owner, &current); err != nil {
+	if err := db.QueryRow(`SELECT COALESCE(expertise,'') FROM characters WHERE id = $1 AND deleted_at IS NULL`, charID).Scan(&current); err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
 		}
@@ -191,8 +189,7 @@ func handleCharacterExpertise(w http.ResponseWriter, r *http.Request, charID int
 			"your_features": expertiseFeatures(st.levels), "options": options})
 		return
 	}
-	if owner != agentID {
-		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "not_your_character"})
+	if _, ok := requireCharacterOwner(w, r, charID, "choose its Expertise"); !ok { // the owner and the campaign gate (fix plan phase 5, step 48, R21)
 		return
 	}
 	var req struct {

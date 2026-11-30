@@ -862,12 +862,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A deleted character is gone for everyone but the admin (admin_2024.go)
-	if characterIsDeleted(charID) {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_found"})
-		return
-	}
-	// every /api/characters/{id}/... route: the character exists (404 otherwise), and a database failure is answered as one
+	// every /api/characters/{id}/... route: the character exists and isn't deleted (404 otherwise: a deleted character is gone for everyone
+	// but the admin), and a database failure is answered as one
 	if _, _, _, ok := characterFound(w, charID); !ok { // campaign_access_2024.go
 		return
 	}
