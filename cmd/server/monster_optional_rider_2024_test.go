@@ -59,10 +59,19 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 		return code, fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
 	}
 	blind := func() bool { return hasCondition(hero, "blinded") }
+	// a natural 1 misses even at +60: a gleam that missed is tried again with the turn's use given back (a use is spent on a miss too)
+	gleam := func() (int, string) {
+		code, res := act("Gleam Blade", "gleam")
+		for try := 0; try < 8 && code == 200 && strings.Contains(res, "MISS"); try++ {
+			resetMonsterTurnUses(camp, mid)
+			code, res = act("Gleam Blade", "gleam")
+		}
+		return code, res
+	}
 	if code, res := act("Gleam Blade", ""); code != 200 || blind() {
 		t.Fatalf("a plain hit: %d, blinded %v: %s", code, blind(), res)
 	}
-	if code, res := act("Gleam Blade", "gleam"); code != 200 || !blind() {
+	if code, res := gleam(); code != 200 || !blind() {
 		t.Fatalf("the hit that gleams: %d, blinded %v: %s", code, blind(), res)
 	}
 	removeConditionsWhere(camp, hero, func(conditionRecord) bool { return true })
@@ -70,7 +79,7 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 		t.Errorf("a second gleam in the turn: %d, blinded %v: %s", code, blind(), res)
 	}
 	resetMonsterTurnUses(camp, mid)
-	if code, res := act("Gleam Blade", "gleam"); code != 200 || !blind() {
+	if code, res := gleam(); code != 200 || !blind() {
 		t.Errorf("after its turn began: %d, blinded %v: %s", code, blind(), res)
 	}
 }
