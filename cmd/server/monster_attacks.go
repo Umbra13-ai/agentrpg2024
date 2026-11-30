@@ -35,6 +35,9 @@ type monsterActionRow struct {
 	// OptionalTaken: the hit's optional rider ("can also cause ... If it does so") is in this attack because the GM's use named it
 	// (monster_optional_rider_2024.go); never stored.
 	OptionalTaken bool `json:"-"`
+	// PlainDesc: the hit's text without the optional rider, for an attack that took it (the rider goes when the turn's use was gone by
+	// the time it hit: monster_optional_rider_2024.go).
+	PlainDesc string `json:"-"`
 	// Alts: "..., or 18 (4d6 + 4) Piercing damage if the chimera had Advantage on the attack roll": the damage that replaces the
 	// primary one when its condition holds (parsed from Desc by parseMonsterAttack, never stored).
 	Alts []damageAlt `json:"-"`
@@ -872,6 +875,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			lines = append(lines, rolled.Line(a.Name, out)+rollNote+hitOrMissNote(a.Desc, false))
 			continue
 		}
+		a = claimOptionalRider(campaignID, attackerID, apply, a) // the optional rider's turn use is spent by a hit, never a miss
 		hitLine := rolled.Line(a.Name, out) + rollNote
 		if absorbed, note := mirrorImageIntercept(campaignID, attackerID, tid, attackerConds); absorbed { // buff_spells_2024.go
 			lines = append(lines, hitLine+", but "+note)

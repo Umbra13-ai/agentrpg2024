@@ -103,7 +103,8 @@ func optionalRiderUsed(lobbyID, id int) bool {
 }
 
 // settleOptionalRiders: the optional rider goes to the first attack that took it, once a turn (a later attack of the same Multiattack
-// is made without it); the turn's use is reserved here, before anything is rolled, and refused when already taken.
+// is made without it); a use already gone this turn is refused here, before anything is rolled. The use itself is spent by the hit
+// (claimOptionalRider): "can also cause ... If it does so" is chosen on a hit, so a miss leaves it for a later attack of the turn.
 func settleOptionalRiders(r *http.Request, campaignID, attackerID int, apply bool, chosen []monsterActionRow, use string) (string, bool) {
 	given := false
 	for i := range chosen {
@@ -115,14 +116,24 @@ func settleOptionalRiders(r *http.Request, campaignID, attackerID int, apply boo
 			chosen[i].OptionalTaken = false
 			continue
 		}
-		if attackerID != 0 {
-			if (apply && !reserveOptionalRider(campaignID, attackerID)) || (!apply && optionalRiderUsed(campaignID, attackerID)) {
-				return "The optional effect of " + stripUsage(chosen[i].Name) + " was already used this turn. Nothing was rolled.", false
-			}
+		if attackerID != 0 && optionalRiderUsed(campaignID, attackerID) { // read only: the use is spent by the hit (claimOptionalRider)
+			return "The optional effect of " + stripUsage(chosen[i].Name) + " was already used this turn. Nothing was rolled.", false
 		}
 		given = true
 	}
 	return "", true
+}
+
+// claimOptionalRider: the attack that took the optional rider hit: the turn's use is spent now, in one statement; when another request
+// spent it first, the hit goes without the rider (its text without it). A preview spends nothing.
+func claimOptionalRider(lobbyID, attackerID int, apply bool, a monsterActionRow) monsterActionRow {
+	if !a.OptionalTaken || !apply || attackerID == 0 {
+		return a
+	}
+	if !reserveOptionalRider(lobbyID, attackerID) {
+		a.Desc, a.OptionalTaken = a.PlainDesc, false
+	}
+	return a
 }
 
 // optionalEffectsView: the optional hit riders of a stat block as the GM's list of what the creature may choose on its turn: the attack, what

@@ -18,7 +18,7 @@ import (
 func monsterAttacksMonster(r *http.Request, lobbyID, attackerID int, attackerName string, attackerConds []string, chosen, actions []monsterActionRow, tid int, apply bool) (string, map[string]interface{}) {
 	c := monsterAttackCursor{Attacker: attackerID, AttackerName: attackerName, Target: tid, Apply: apply, Actions: actions}
 	for _, a := range chosen {
-		c.Chosen = append(c.Chosen, savedMonsterAttack{Action: a, Alternatives: a.Alts})
+		c.Chosen = append(c.Chosen, savedMonsterAttack{Action: a, Alternatives: a.Alts, OptionalTaken: a.OptionalTaken, PlainDesc: a.PlainDesc})
 	}
 	text, info, err := runMonsterAttackSequence(lobbyID, c)
 	if err != nil {

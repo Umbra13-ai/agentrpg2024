@@ -371,8 +371,9 @@ func prepareMonsterAttack(a monsterActionRow, use string) (monsterActionRow, str
 		}
 		a.Desc = desc
 	}
-	optionalTaken := false
+	optionalTaken, plain := false, ""
 	if strings.Contains(a.Desc, "Hit:") {
+		plain, _ = withOptionalRider(a.Desc, "")
 		a.Desc, optionalTaken = withOptionalRider(a.Desc, use) // a rider the creature may choose is in the hit only when use names it
 		parsed := parseMonsterAttack(a.Name, a.Desc)
 		if parsed.Problem != "" {
@@ -387,9 +388,15 @@ func prepareMonsterAttack(a monsterActionRow, use string) (monsterActionRow, str
 				return a, problem
 			}
 			a.Desc = chosen // the rest of the engine reads an ordinary typed amount
+			if optionalTaken {
+				plain, _ = withChosenDamageType(a.Name, plain, use)
+			}
 		}
 	}
 	a.OptionalTaken = optionalTaken
+	if optionalTaken {
+		a.PlainDesc = plain
+	}
 	if !validStatBlockDamage(a.DamageDice, a.DamageType, a.FlatDamage) && !noDamageHit(a.Desc) {
 		return a, fmt.Sprintf("%s has unsupported or missing attack damage; the GM must resolve it. Nothing was rolled.", a.Name)
 	}

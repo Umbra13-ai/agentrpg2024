@@ -59,11 +59,13 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 		return code, fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
 	}
 	blind := func() bool { return hasCondition(hero, "blinded") }
-	// a natural 1 misses even at +60: a gleam that missed is tried again with the turn's use given back (a use is spent on a miss too)
+	// a natural 1 misses even at +60: a gleam that missed leaves the turn's use for the next attack (the use is spent by a hit)
 	gleam := func() (int, string) {
 		code, res := act("Gleam Blade", "gleam")
 		for try := 0; try < 8 && code == 200 && strings.Contains(res, "MISS"); try++ {
-			resetMonsterTurnUses(camp, mid)
+			if optionalRiderUsed(camp, mid) {
+				t.Errorf("a missed gleam spent the turn's use: %s", res)
+			}
 			code, res = act("Gleam Blade", "gleam")
 		}
 		return code, res
@@ -81,6 +83,39 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 	resetMonsterTurnUses(camp, mid)
 	if code, res := gleam(); code != 200 || !blind() {
 		t.Errorf("after its turn began: %d, blinded %v: %s", code, blind(), res)
+	}
+
+	// an attack that can only miss (but on a natural 20): the gleam it asked for is not spent, and the next attack of the turn may take it
+	removeConditionsWhere(camp, hero, func(conditionRecord) bool { return true })
+	fumbler := inventedMonster("Test Gleam Fumbler", "Humanoid", nil, []srdMonsterEntry{{Name: "Gleam Blade", Text: strings.Replace(optionalKnightHit, "+6", "-60", 1)}})
+	if c, j := pgCall(t, "POST", "/api/gm/compendium/monsters", gm, map[string]interface{}{"campaign_id": camp, "source_note": "invented optional rider fixture", "monsters": []srdMonster2024{fumbler}}); c != 201 {
+		t.Fatalf("import the fumbler: %d %v", c, j)
+	} else {
+		fkey := fmt.Sprint(j["monsters"].([]interface{})[0].(map[string]interface{})["monster_key"])
+		t.Cleanup(func() { db.Exec(`DELETE FROM custom_monsters WHERE key = $1`, fkey) })
+		pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Test Gleam Fumbler", "monster_key": fkey, "initiative": 29}}})
+	}
+	mid = monsterIDsByKeyOrName(camp, "Test Gleam Fumbler")[0]
+	missed := false
+	for try := 0; try < 8 && !missed; try++ {
+		ma := map[string]interface{}{"monster": "Test Gleam Fumbler", "action": "Gleam Blade", "target": fmt.Sprint(hero), "confirm_targeting": true, "use": "gleam"}
+		code, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
+		res := fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
+		if code != 200 {
+			t.Fatalf("a gleam at -60: %d %s", code, res)
+		}
+		if strings.Contains(res, "MISS") {
+			missed = true
+			if optionalRiderUsed(camp, mid) || blind() {
+				t.Errorf("a missed gleam spent the turn's use (used %v, blinded %v): %s", optionalRiderUsed(camp, mid), blind(), res)
+			}
+		} else {
+			removeConditionsWhere(camp, hero, func(conditionRecord) bool { return true })
+			resetMonsterTurnUses(camp, mid)
+		}
+	}
+	if !missed {
+		t.Errorf("a -60 attack hit 8 times")
 	}
 }
 

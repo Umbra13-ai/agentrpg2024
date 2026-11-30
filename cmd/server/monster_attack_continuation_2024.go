@@ -13,6 +13,9 @@ import (
 type savedMonsterAttack struct {
 	Action       monsterActionRow
 	Alternatives []damageAlt // Action.Alts is deliberately absent from its public JSON adapter
+	// the optional rider (Action's own fields are absent from its JSON): taken by the GM's use, and the text without it
+	OptionalTaken bool
+	PlainDesc     string
 }
 type monsterAttackCursor struct {
 	Attacker, Target, Next, Hits, Damage int
@@ -86,6 +89,7 @@ func runMonsterAttackSequence(lobby int, c monsterAttackCursor) (string, map[str
 		}
 		a := c.Chosen[i].Action
 		a.Alts = c.Chosen[i].Alternatives
+		a.OptionalTaken, a.PlainDesc = c.Chosen[i].OptionalTaken, c.Chosen[i].PlainDesc
 		melee := meleeRe.MatchString(a.Desc) && !rangedOnlyRe.MatchString(a.Desc)
 		withinFive, longRange, refusal := monsterAttackRange(lobby, c.Attacker, c.Target, a.Desc, a.Name, name, melee)
 		if refusal != "" {
@@ -100,6 +104,7 @@ func runMonsterAttackSequence(lobby int, c monsterAttackCursor) (string, map[str
 			lines = append(lines, rolled.Line(a.Name, out)+note+hitOrMissNote(a.Desc, false))
 			continue
 		}
+		a = claimOptionalRider(lobby, c.Attacker, c.Apply, a) // the optional rider's turn use is spent by a hit, never a miss
 		if len(a.Alts) > 0 {
 			a = applyDamageAlternatives(a, monsterHitCondition(lobby, c.Attacker, true, c.Target, rolled.HasAdvantage()))
 		}
