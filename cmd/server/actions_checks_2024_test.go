@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/agentrpg/agentrpg/game"
 	"strings"
 	"testing"
 )
@@ -39,21 +40,23 @@ func TestPickSkill2024Actions(t *testing.T) {
 	}
 }
 
-// A named skill decides, for every skill of each check action; a skill from another action's table is refused (feedback log 45).
+// Any of the 18 skills may be named or described for Search, Study and Influence (owner, Nov 30, I-ALDEN-6: a bard's Search with
+// Investigation was refused); the skill keeps its own ability from the Skills table; only a word that is no skill is refused.
 func TestCheckSkillNamed(t *testing.T) {
-	for action, tbl := range checkSkills {
-		for _, c := range tbl.list {
-			got, how, refused := checkSkillFor(action, "a description that names nothing", c.skill)
-			if got.skill != c.skill || !strings.Contains(how, "you named") || refused != "" {
-				t.Errorf("%s with %s: %s %q %q", action, c.skill, got.skill, how, refused)
+	for action := range checkSkills {
+		for _, name := range game.SkillNames() {
+			sk, _ := game.LookupSkill(name)
+			got, how, refused := checkSkillFor(action, "a description that names nothing", name)
+			if got.skill != sk.Name || got.ability != sk.Ability || !strings.Contains(how, "you named") || refused != "" {
+				t.Errorf("%s with %s: %q (%s) %q %q", action, name, got.skill, got.ability, how, refused)
 			}
 		}
 	}
-	if _, _, refused := checkSkillFor("study", "x", "perception"); !strings.HasPrefix(refused, "Cannot use Study") {
-		t.Errorf("a Search skill for Study: %q", refused)
+	if got, _, refused := checkSkillFor("search", "I study the pillowcase with careful investigation", ""); got.skill != "investigation" || refused != "" {
+		t.Errorf("a skill outside the table named in the description: %q %q", got.skill, refused)
 	}
-	if got, _, _ := checkSkillFor("study", "x", "Animal Handling"); got.skill != "" {
-		t.Errorf("Animal Handling for Study: %v", got)
+	if _, _, refused := checkSkillFor("study", "x", "juggling"); !strings.HasPrefix(refused, "Cannot use Study") {
+		t.Errorf("a word that is no skill: %q", refused)
 	}
 }
 

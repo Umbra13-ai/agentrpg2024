@@ -327,7 +327,13 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 	if applied == 0 {
 		out["resolved"] = false
 		out["message"] = fmt.Sprintf("Every step of %s's submission was refused, so the turn is not resolved: the player is told why and can send a new one before the round's final check-in.", name)
-		return out, writeAction(db, lobby, charID, "submission", fmt.Sprintf("%s's submission for round %d was refused at resolution", name, round.Number), "")
+		var why []string // the feed says why (I-ALDEN-6: it said only "refused at resolution")
+		for _, r := range results {
+			if w := fmt.Sprint(r["result"]); w != "" {
+				why = append(why, w)
+			}
+		}
+		return out, writeAction(db, lobby, charID, "submission", fmt.Sprintf("%s's submission for round %d was refused at resolution", name, round.Number), strings.Join(why, " "))
 	}
 	now, err := campaignNow(db, lobby)
 	if err != nil {

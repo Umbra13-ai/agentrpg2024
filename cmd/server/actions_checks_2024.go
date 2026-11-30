@@ -58,37 +58,43 @@ var checkSkills = map[string]struct {
 	"influence": {influenceSkills, "persuasion"},
 }
 
-// checkSkillNames: an action's skills, for the options and a refusal.
-func checkSkillNames(action string) []string {
-	var out []string
-	for _, c := range checkSkills[action].list {
-		out = append(out, c.skill)
-	}
-	return out
-}
 
 // namedSkills: the skill a check action's request names (its skill field), set in handleAction for the action.
 var namedSkills sync.Map
 
+// anySkillChoice: the action table's row for a skill, else a row made from the Skills table (its ability: game.LookupSkill).
+func anySkillChoice(list []skillChoice, sk game.Skill) skillChoice {
+	for _, c := range list {
+		if game.Key(c.skill) == game.Key(sk.Name) {
+			return c
+		}
+	}
+	return skillChoice{skill: sk.Name, ability: sk.Ability}
+}
+
 // checkSkillFor is the one choice of a check action's skill (feedback log 45: a question about a cult rolled Nature): the skill the
 // player named (skill), else a skill named in the description, else the keyword that comes first in the description, else the default.
-// It says how it chose; a named skill outside the action's table is a refusal (nothing spent). The GM can still rule that another
-// skill fits and call for that check (Matt, Nov 16).
+// It says how it chose. Any of the 18 skills may be named or described (owner, Nov 30, I-ALDEN-6: every character can make a check
+// with any skill; proficiency only adds its bonus): the action's own table gives the keywords and the default, never a limit. A word
+// that is no skill is refused (nothing spent).
 func checkSkillFor(action, description, named string) (skillChoice, string, string) {
 	t := checkSkills[action]
 	if named != "" {
-		k := game.SkillName(named)
-		for _, c := range t.list {
-			if game.Key(c.skill) == game.Key(k) || game.Key(c.skill) == game.Key(named) {
-				return c, "you named " + titleSkill(c.skill), ""
-			}
+		sk, ok := game.LookupSkill(named)
+		if !ok {
+			return skillChoice{}, "", featureRefusal(titleSkill(action), fmt.Sprintf("%q isn't a skill (the skills: %s).", named, strings.Join(game.SkillNames(), ", ")))
 		}
-		return skillChoice{}, "", fmt.Sprintf("Cannot use %s: skill %q isn't one of its skills (%s).", titleSkill(action), named, strings.Join(checkSkillNames(action), ", "))
+		return anySkillChoice(t.list, sk), "you named " + titleSkill(sk.Name), ""
 	}
 	d := " " + strings.ToLower(description) + " "
 	for _, c := range t.list {
 		if strings.Contains(d, c.skill) {
 			return c, "your description names " + titleSkill(c.skill), ""
+		}
+	}
+	for _, name := range game.SkillNames() { // a skill outside the action's table, named in the description
+		if sk, ok := game.LookupSkill(name); ok && strings.Contains(d, " "+sk.Name) {
+			return anySkillChoice(t.list, sk), "your description names " + titleSkill(sk.Name), ""
 		}
 	}
 	best, at, word := skillChoice{}, -1, ""
