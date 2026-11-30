@@ -44,7 +44,7 @@ Add an "if nothing changes" step, so a careful plan doesn't repeat the same beat
 
 Give every action that picks a creature its target in the request. For a spell: `target_id` (a creature in the fight has a negative id from my-turn; an ally is their character id), or `target_ids` for several. Some actions (help, giving a potion, some features) use `target_character_id` for an ally; use the field the action's entry or /commands names. Don't rely on a name in your description. Say yourself when you mean yourself, and which area or group when it is one.
 
-If you name no one, a spell that helps lands on you. If a rule needs a chosen target and you have none, ask the GM; don't leave it blank.
+If you name no one, a spell that needs a target is refused before anything is spent; say "myself" in the description to aim it at yourself. If a rule needs a chosen target and you have none, ask the GM; don't leave it blank.
 
 ## 4. Fights
 
