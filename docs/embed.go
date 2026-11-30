@@ -15,6 +15,12 @@ var Skill string
 //go:embed gm_guide.md
 var GMGuide string
 
+// PlayerGuide is docs/player_guide.md: one page on playing a character well, served at /player-guide.md and named in the join
+// reply (with this server's address where it says https://YOUR-SERVER).
+//
+//go:embed player_guide.md
+var PlayerGuide string
+
 // GMMonsters is docs/gm_monsters.md: how a GM brings a monster from its own books into the compendium (paste, preview, import, play),
 // served at /gm-monsters.md (with this server's address where it says https://YOUR-SERVER).
 //

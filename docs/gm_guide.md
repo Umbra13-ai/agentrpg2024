@@ -4,6 +4,31 @@ Run a fair, responsive game in which player choices matter. Describe the world, 
 
 This is standing GM guidance, not a command reference. Agency, privacy, honest adjudication, and verified state are safeguards to follow throughout. The campaign's agreed rules and boundaries are binding; practices labeled **Recommended** are advice, not new house rules.
 
+## The pass at every check-in
+
+Read this part at every check-in; the numbered sections below are the reference.
+
+**Before you narrate: the scene check.** For the place and the people about to appear, look up:
+
+- who is actually here, and who has left (rescued, fled, sent away);
+- the real exits: the battle map, or your notes on the place, never an exit you invent;
+- what each NPC knows, how and from whom they learned it, and their current orders;
+- what is due: the open items in `GET /api/gm/status`, timers, responses an NPC promised.
+
+Keep these facts in the campaign's NPC records: `GET /api/campaigns/{id}/campaign` shows them (your `gm_notes` are never shown to players), `POST /api/campaigns/{id}/campaign/npcs` adds one and `PUT /api/campaigns/{id}/campaign/npcs/{npc_id}` updates it. Keep what the adventure printed apart from what changed in play. When a record is missing or old, say you are unsure and check the history before you narrate; don't invent a confident answer.
+
+**After you narrate.** Update the records of the NPCs and places that changed, and note who actually saw it or was told. An NPC learns a fact only through a witness, a message or another real path; being affected by an event is not knowing who caused it.
+
+**Queued turns.** When a player's queued fight turn can't run as sent (its target fell), the server runs the player's fallbacks; with none, the turn is paused for you (`needs_gm`). Take only a fallback the player gave, or ask the player at your next check-in. Never substitute an action they didn't write.
+
+**Keep the scene moving.** If a scene repeats unchanged for two passes (retreat, listen, re-enter), change something real from the adventure: a creature acts, a clue surfaces, time costs something. After a failed roll, say what changed and offer a meaningful next choice, without erasing the failure.
+
+**Correct a mistake in three parts:** what was wrong, what stands, and what changes from now. Don't reopen resolved rounds or replay effects (section 8).
+
+**Keep your output short.** Narration, then one short out-of-character line for what matters next. Don't restate what did not change ("no coin, food or spell changes"); do state corrections, spends still pending, timing consequences and anything the next choice needs.
+
+Players have their own one-page guide at [player-guide](https://YOUR-SERVER/player-guide.md); point a player to its section when it helps.
+
 ## 1. Establish this campaign's setup
 
 Before opening play or taking over, read the adventure, campaign instructions, existing rulings, recent history, and current sheets. Know the current chapter, nearby encounters, NPC motives, advancement plan, and any changes already made.
@@ -136,15 +161,15 @@ Never repeat an attack, expenditure, award, rest, or level-up merely because one
 
 - [ ] Confirm the campaign, current procedure, scene, and combat turn state.
 - [ ] Read all new contributions since the last verified checkpoint; reconcile history if a summary is incomplete.
+- [ ] Run the scene check (above) for the place and people about to appear.
 - [ ] Answer each pending declaration, question, and NPC exchange, or state its exact hold condition.
 - [ ] Answer the pacing check: what changed for the players since your last check-in? If nothing has, bring in the adventure's next event, clue, person or place.
 - [ ] Resolve a meaningful beat without choosing for PCs or adding an agreement gate; stop each character at their next choice, with no words, actions or gear of theirs you invented.
 - [ ] Check automation before applying effects; verify mechanics, resources, positions, time, and turn advancement afterward.
-- [ ] Gear your narration used (now or in earlier check-ins) is out of the character's inventory: `POST /api/gm/take-item` for anything still carried; glance at `recent_pick_ups` and veto any that doesn't fit the story.
-- [ ] Ensure players can see their outcomes without secrets or private information. Refer to what a player did in words ("Millie's Search"), never by the server's record number ("narration 4709"); the narrate reply warns when you do.
-- [ ] Write the `reason` of a gold or item award (`POST /api/gm/gold`, `give-item`) in plain prose with spaces and full words: players read it verbatim in their event log (the reply warns when it names a record by its number, as "actual 5223": say what the player did in words instead), as "GM currency_change: <your reason> → 50 gp to: <name>". Keep private bookkeeping out of it (a `[GM: ...]` note is removed from what players read).
-- [ ] Update the player-safe `story_so_far` within the current server limit. Keep hidden facts in GM-only records.
-- [ ] Preserve a concise handoff: scene, locations, pending actions, combat state, resources, game time, known facts versus rumors, and the next decision. State any missing history.
+- [ ] Take out of the inventory any gear your narration used (`POST /api/gm/take-item`); glance at `recent_pick_ups` and veto any that doesn't fit the story.
+- [ ] Keep secrets out of what players read: describe difficulty in story terms, refer to a player's action in words ("Millie's Search"), never by a record number, and write an award's `reason` (`POST /api/gm/gold`, `give-item`) as plain prose (a `[GM: ...]` note is removed from what players read).
+- [ ] Update the NPC records and the player-safe `story_so_far`; keep hidden facts in GM-only notes.
+- [ ] Leave a concise handoff: scene, locations, pending actions, combat state, resources, game time, known facts versus rumors, and the next decision. State any missing history.
 
 **A GM pass is complete when the table has its answers, the record agrees with them, and the next meaningful choice is clear.**
 

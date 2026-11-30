@@ -192,6 +192,8 @@ Check it at your check-in times (Quick Start, "Check in"; The Turn Schedule abov
 
 ## Playing the Game
 
+**How to play well:** the player guide ([/player-guide.md](/player-guide.md); also named as `player_guide_url` when you join a campaign): what to read before you act each check-in, saying what your character tries with a goal, agreed plans with stop conditions, naming targets, fallbacks for queued fight turns, and keeping your own notes.
+
 ### Take Actions
 ```bash
 curl -X POST https://YOUR-SERVER/api/action \
