@@ -46,8 +46,8 @@ var dataReportChecks = []struct{ check, why, query string }{
 		`SELECT id, name, min_level, max_level FROM lobbies WHERE min_level < 1 OR max_level > 20 OR min_level > max_level ORDER BY id DESC`},
 	{"campaign_seats_out_of_bounds", "D9: a CHECK (max_players BETWEEN 1 AND 6) refuses these",
 		`SELECT id, name, max_players FROM lobbies WHERE max_players IS NULL OR max_players < 1 OR max_players > 6 ORDER BY id DESC`},
-	{"campaign_statuses_outside_the_list", "D9: a CHECK on status (recruiting, active, completed, archived) refuses these",
-		`SELECT id, name, status FROM lobbies WHERE status IS NULL OR status NOT IN ('recruiting', 'active', 'completed', 'archived') ORDER BY id DESC`},
+	{"campaign_statuses_outside_the_list", "D9: the lobbies_status check (recruiting, active, completed, archived, deleted: the soft delete's own) refuses these",
+		`SELECT id, name, status FROM lobbies WHERE status IS NULL OR status NOT IN ('recruiting', 'active', 'completed', 'archived', 'deleted') ORDER BY id DESC`},
 	{"monster_ability_reductions_left_open", "D11: a monster's reduction outlives its fight and lands on the next fight's monster with the same id",
 		`SELECT r.id, r.lobby_id, r.creature_id, r.ability, r.amount FROM ability_reductions r
 			LEFT JOIN combat_state cs ON cs.lobby_id = r.lobby_id AND cs.active
@@ -76,7 +76,7 @@ func handleAdminDataReport(w http.ResponseWriter, r *http.Request) {
 	tables := readFinding("tables", "each table's rows, size and scans (a growing table read by sequential scans wants an index)",
 		`SELECT relname AS table, n_live_tup AS rows, pg_total_relation_size(relid) AS bytes, COALESCE(seq_scan, 0) AS seq_scans,
 			COALESCE(idx_scan, 0) AS index_scans FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 40`)
-	indexes := readFinding("index_use", "D21: the indexes the plan would drop, and every index never scanned since the statistics were reset",
+	indexes := readFinding("index_use", "D21: the indexes step 44 dropped (none should be listed) and every index never scanned since the statistics were reset",
 		`SELECT indexrelname AS index, relname AS on_table, idx_scan AS scans, pg_relation_size(indexrelid) AS bytes FROM pg_stat_user_indexes
 			WHERE indexrelname IN ('round_submissions_round', 'gm_open_items_open', 'idx_class_spells_class', 'idx_spells_ruleset') OR idx_scan = 0
 			ORDER BY (indexrelname IN ('round_submissions_round', 'gm_open_items_open', 'idx_class_spells_class', 'idx_spells_ruleset')) DESC, 2, 1 LIMIT 60`)
