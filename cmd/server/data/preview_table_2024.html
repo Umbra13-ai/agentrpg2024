@@ -549,11 +549,8 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-900/70 text-slate-200 border border-white/15">${camp.levels}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-toggle-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border ${camp.pinned ? 'border-[#d4a853]/60 bg-[#d4a853]/15 text-[#eab95c]' : 'border-white/15 bg-black/40 text-slate-300'} backdrop-blur-sm transition-colors">
+                <button id="btn-toggle-pin" type="button" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${camp.pinned ? 'border-[#d4a853]/60 bg-[#d4a853]/15 text-[#eab95c]' : 'border-white/15 bg-black/40 text-slate-300'} backdrop-blur-sm transition-colors"><!-- hook (site, Nov 30h): Pinned is a pill like Active and Exploration; the Campaigns tab switches campaigns, so Switch is gone -->
                   ${camp.pinned ? 'Pinned' : 'Pin'}
-                </button>
-                <button id="btn-switch-camp" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-white/15 bg-black/50 text-slate-200 hover:bg-black/70 backdrop-blur-sm transition-colors">
-                  Switch
                 </button>
               </div>
             </div>
