@@ -73,7 +73,7 @@ func laterHitDamageNote(spellSlug string) string {
 	if !castDamageOnLaterHits(spellSlug) || isMarkSpell(spellSlug) {
 		return ""
 	}
-	if sp, ok := srdSpellsMemory[strings.ToLower(spellSlug)]; ok && isSmite(sp) {
+	if sp, ok := srdSpellsMemory[strings.ToLower(spellSlug)]; ok && (isSmite(sp) || emanationRiderTypes(sp) != nil) {
 		return "" // a smite is cast on its hit (smite_2024.go)
 	}
 	if _, buff := buffSpells[strings.ToLower(spellSlug)]; buff {

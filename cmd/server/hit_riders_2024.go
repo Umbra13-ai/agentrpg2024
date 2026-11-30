@@ -38,6 +38,8 @@ type hitRiderRule struct {
 }
 
 var hitRiderRules = []hitRiderRule{
+	// a spell whose Emanation adds damage to the caster's hits on the creatures in it (Conjure Minor Elementals: emanation_rider_2024.go)
+	{"spell's Emanation", emanationRiderDice},
 	// Hex: "you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll"
 	{"Hex", func(a, t int) (string, string) {
 		if markOn(a, t) == "hex" {

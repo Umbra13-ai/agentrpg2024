@@ -1263,6 +1263,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if req.Skill != "" { // a check action's named skill (checkSkillFor, actions_checks_2024.go)
 			defer scopedStore(&namedSkills, charID, req.Skill)()
 		}
+		if req.Description != "" { // the attack's words, for a choice made "when you make the attack" (emanation_rider_2024.go)
+			defer scopedStore(&attackWords, charID, req.Description)()
+		}
 		if t := requestCharacterTarget(req); t > 0 { // the character the request names, for every action (aimedCharacter)
 			defer scopedStore(&aimedTargets, charID, t)()
 		}
@@ -2522,7 +2525,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if conditionText == "" && itemLearningSpells[spellKey] {
 				conditionText = identifyBySpell(charID, description) // Identify learns an unidentified item (item_identify_2024.go)
 			}
-			conditionText += markCastText + laterHitDamageNote(spellKey)
+			conditionText += markCastText + laterHitDamageNote(spellKey) + castEmanationRider(charID, spell, slotLevel, description)
 			dcNote := "" // only a spell with a saving throw has a DC to show (F229: Bless showed "DC 13")
 			if spell.SavingThrow != "" {
 				dcNote = fmt.Sprintf(" (DC %d)", saveDC)
