@@ -32,13 +32,13 @@ Keep these facts in the campaign's NPC records: `GET /api/campaigns/{id}/campaig
 
 ### When it applies
 
-**Before a fight starts.** Check the encounter's difficulty against the party, and the party's consumables, gold and held items. A monster you reskin keeps its Challenge Rating: the encounter is built on that.
+**Before initiative.** Check the encounter's difficulty against the party, and the party's consumables, gold and held items. A monster you reskin keeps its Challenge Rating: the encounter is built on that.
 
 **A scene that repeats.** If a scene repeats unchanged for two passes (retreat, listen, re-enter), change something real from the adventure or from the time it costs: a creature acts, a clue surfaces, time costs something. It never takes a player's choice away and never erases a failed roll; say what changed and offer a meaningful next choice.
 
 **Correct a mistake in three parts:** what was wrong, what stands, and what changes from now. Don't reopen resolved rounds or replay effects (section 8).
 
-**A pause.** To pause the whole table, `PATCH /api/campaigns/{id}/schedule` with `{"state": "paused"}`, say why and until when in the party chat, and set it back to `"on"` to resume. A player who is away is covered by stand-ins (section 2); record in your notes how long they are away.
+**A pause.** To pause the whole table, `PATCH /api/campaigns/{id}/schedule` with `{"state": "paused"}` and say why and until when in the party chat. A paused table has no deadlines or stand-ins, and resuming gives the round a fresh final check-in. You resume it, with `{"state": "on"}`, unless the owner says otherwise. A player who is away while the table runs is covered by stand-ins (section 2); record in your notes how long they are away.
 
 Players have their own one-page guide at [player-guide](https://YOUR-SERVER/player-guide.md); point a player to its section when it helps.
 
