@@ -172,35 +172,42 @@ func handleGMEscapeGrapple2024(w http.ResponseWriter, r *http.Request) {
 	if len(rec.Escapes) > 0 && rec.Escapes[0].DC > 0 {
 		dc = rec.Escapes[0].DC
 	}
-	str, dex, pb, _, _ := creatureStats(lobby, req.TargetID)
-	bonus := game.Modifier(str)
-	if b := game.Modifier(dex); b > bonus {
-		bonus = b
-	}
-	if req.TargetID < 0 {
-		key := monsterKeyOfCombatant(lobby, req.TargetID)
-		for skill, ab := range map[string]string{"athletics": "str", "acrobatics": "dex"} { // a listed skill, less what a reduction took
-			if m := monsterSkillBonus(key, skill); m > -99 && m+monsterAbilityShift(lobby, req.TargetID, ab) > bonus {
-				bonus = m + monsterAbilityShift(lobby, req.TargetID, ab)
+	// The escape is a Strength (Athletics) or Dexterity (Acrobatics) check, the better of the two. A character's bonus is checkBonus's (code
+	// review R17: this route gave a character no proficiency) with Reliable Talent; a monster's is its stat block's listed skill, less what a
+	// reduction took; a companion's its better modifier. The roll is the check owner's, with the skill chosen and the after-roll stage.
+	ability, skill, reliable := "str", "athletics", false
+	var bonus int
+	switch {
+	case req.TargetID > 0 && !isCompanionCombatID(req.TargetID):
+		ath, _ := characterCheckBonus(req.TargetID, "athletics")
+		acr, _ := characterCheckBonus(req.TargetID, "acrobatics")
+		best := ath
+		if acr.Bonus > ath.Bonus {
+			best = acr
+		}
+		ability, skill, bonus, reliable = best.Ability, best.Skill, best.Bonus, best.Reliable
+	default:
+		str, dex, _, _, _ := creatureStats(lobby, req.TargetID)
+		bonus = game.Modifier(str)
+		if b := game.Modifier(dex); b > bonus {
+			ability, skill, bonus = "dex", "acrobatics", b
+		}
+		if req.TargetID < 0 {
+			key := monsterKeyOfCombatant(lobby, req.TargetID)
+			for sk, ab := range map[string]string{"athletics": "str", "acrobatics": "dex"} { // a listed skill, less what a reduction took
+				if m := monsterSkillBonus(key, sk); m > -99 && m+monsterAbilityShift(lobby, req.TargetID, ab) > bonus {
+					ability, skill, bonus = ab, sk, m+monsterAbilityShift(lobby, req.TargetID, ab)
+				}
 			}
 		}
-	} else {
-		_ = pb
 	}
 	// What gives the check Advantage or Disadvantage has one owner (check_2024.go): Poisoned, Frightened, riders, Sunlight Sensitivity, the
-	// holder's own words (the Mimic), Large Form, Powerful Build. This route had none.
-	why := checkCtx{lobby: lobby, who: req.TargetID, ability: "str", skill: "athletics", escape: true, holder: rec.SourceID}.sources()
-	bonus -= why.Penalty // Exhaustion (-2 per level, any kind of creature) and a die subtracted from the check
-	roll, r1, r2, _ := rollCheckD20(why.Advantage(), why.Disadvantage())
-	total := roll + bonus
+	// holder's own words (the Mimic), Large Form, Powerful Build
+	res := checkCtx{lobby: lobby, who: req.TargetID, ability: ability, skill: skill, escape: true, holder: rec.SourceID}.
+		rollWith(checkAfter{Bonus: bonus, DC: dc, Reliable: reliable})
+	bonus -= res.Penalty // Exhaustion (-2 per level, any kind of creature) and a die subtracted from the check
+	total, dice := res.Total, res.dice()
 	name := creatureName(lobby, req.TargetID)
-	dice := fmt.Sprintf("d20 %d", roll)
-	switch {
-	case why.Disadvantage() && !why.Advantage():
-		dice = fmt.Sprintf("d20s %d and %d with Disadvantage (%s): %d", r1, r2, strings.Join(why.Dis, ", "), roll)
-	case why.Advantage() && !why.Disadvantage():
-		dice = fmt.Sprintf("d20s %d and %d with Advantage (%s): %d", r1, r2, strings.Join(why.Adv, ", "), roll)
-	}
 	result := fmt.Sprintf("%s tries to escape: %d (%s + %d) vs DC %d, ", name, total, dice, bonus, dc)
 	if total >= dc {
 		deleteConditionRecord(lobby, req.TargetID, rec.ID)

@@ -601,24 +601,20 @@ func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// The bonus is checkBonus's (proficiency, Expertise, Jack of All Trades, items, Wild Shape: code review R17, this route added only
+	// proficiency by hand) and the roll the check owner's with its after-roll stage (Halfling Luck, Reliable Talent, the Luck Blade,
+	// Indomitable Might); what gives it Advantage or Disadvantage: Poisoned, Frightened, riders, Sunlight Sensitivity, the holder's own
+	// words, Large Form, Powerful Build, Help (check_2024.go)
 	scores := map[string]int{"Strength": str, "Dexterity": dex, "Constitution": con, "Intelligence": intl, "Wisdom": wis, "Charisma": cha}
-	mod := game.Modifier(scores[esc.Ability])
-	if esc.Skill != "" {
-		if proficient, expert := characterSkillProficiency(req.CharacterID, esc.Skill); proficient { // the one proficiency reader
-			mod += game.ProficiencyBonus(level)
-			if expert {
-				mod += game.ProficiencyBonus(level)
-			}
-		}
-	}
-	// What gives the check Advantage or Disadvantage has one owner (check_2024.go): Poisoned, Frightened, riders, Sunlight Sensitivity, the
-	// holder's own words, Large Form, Powerful Build, Help
-	why := checkCtx{lobby: lobby, who: req.CharacterID, ability: esc.Ability, skill: esc.Skill, escape: rec.Condition == "grappled", holder: rec.SourceID}.sources()
-	mod -= why.Penalty // Exhaustion and a die subtracted from the check (check_2024.go)
-	disadv, adv := why.Disadvantage(), why.Advantage()
-	roll, r1, r2, _ := rollCheckD20(adv, disadv)
-	total := roll + mod
+	var class string
+	db.QueryRow(`SELECT COALESCE(class, '') FROM characters WHERE id = $1`, req.CharacterID).Scan(&class)
+	m, p, _, reliable := checkBonus(req.CharacterID, class, level, esc.Skill, scores[esc.Ability])
+	cc := checkCtx{lobby: lobby, who: req.CharacterID, ability: esc.Ability, skill: esc.Skill, escape: rec.Condition == "grappled", holder: rec.SourceID}
+	res := cc.rollWith(checkAfter{Bonus: m + p, DC: esc.DC, Reliable: reliable})
+	mod, roll, total := m+p-res.Penalty, res.D20, res.Total
 	success := total >= esc.DC
+	why, r1, r2 := res.Why, res.R1, res.R2
+	disadv, adv := why.Disadvantage(), why.Advantage()
 	resp := map[string]interface{}{"character": name, "condition": rec.Condition, "attempt": escapeLabel(esc), "roll": roll, "modifier": mod, "total": total, "success": success}
 	if disadv && !adv {
 		resp["rolls"] = []int{r1, r2}
@@ -626,6 +622,9 @@ func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 	} else if adv && !disadv {
 		resp["rolls"] = []int{r1, r2}
 		resp["advantage"] = strings.Join(why.Adv, ", ")
+	}
+	if len(res.Changes) > 0 {
+		resp["after_roll"] = res.Changes
 	}
 	if success {
 		deleteConditionRecord(lobby, holder, rec.ID)

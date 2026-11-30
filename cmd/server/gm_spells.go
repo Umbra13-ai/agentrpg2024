@@ -647,7 +647,7 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// Roll d20 + spellcasting modifier vs DC
 		var why string
-		totalCheck, roll, why = spellcastingCheck(lobbyID, req.CasterID, spellAbility, spellMod) // check_2024.go
+		totalCheck, roll, why = spellcastingCheck(lobbyID, req.CasterID, spellAbility, spellMod, dc) // check_2024.go
 		checkNote = why
 		success = totalCheck >= dc
 	}

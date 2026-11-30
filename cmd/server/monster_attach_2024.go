@@ -9,8 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/agentrpg/agentrpg/game"
 )
 
 // The attach owner: "..., and the stirge attaches to the target." (Stirge Proboscis; Darkmantle Crush). The
@@ -652,29 +650,31 @@ func handleAttachDetach2024(w http.ResponseWriter, r *http.Request) {
 		finish(true, fmt.Sprintf("%s detaches %s.", name, attacherName))
 		return
 	}
-	mod := game.Modifier(str)
-	if rule.Skill != "" {
-		if proficient, expert := characterSkillProficiency(req.CharacterID, rule.Skill); proficient { // the one proficiency reader
-			mod += game.ProficiencyBonus(level)
-			if expert {
-				mod += game.ProficiencyBonus(level)
-			}
-		}
+	// The bonus is checkBonus's (code review R17: this route added only proficiency by hand) and the roll the check owner's with its
+	// after-roll stage; what gives it Advantage or Disadvantage is the owner's (check_2024.go), as for the condition escape
+	word := rule.Skill
+	if word == "" {
+		word = rule.Ability
 	}
-	// What gives the check Advantage or Disadvantage has one owner (check_2024.go), as for the condition escape
-	why := checkCtx{lobby: lobby, who: req.CharacterID, ability: rule.Ability, skill: rule.Skill}.sources()
-	mod -= why.Penalty // Exhaustion and a die subtracted from the check (check_2024.go)
-	disadv, adv := why.Disadvantage(), why.Advantage()
-	roll, r1, r2, _ := rollCheckD20(adv, disadv)
+	ch, _ := characterCheckBonus(req.CharacterID, word)
+	ability := abilityKeyOf(rule.Ability)
+	if ability == "" {
+		ability = ch.Ability
+	}
+	res := checkCtx{lobby: lobby, who: req.CharacterID, ability: ability, skill: ch.Skill}.rollWith(checkAfter{Bonus: ch.Bonus, DC: rule.DC, Reliable: ch.Reliable})
+	mod, roll, total := ch.Bonus-res.Penalty, res.D20, res.Total
+	disadv, adv := res.Why.Disadvantage(), res.Why.Advantage()
 	switch {
 	case disadv && !adv:
-		resp["rolls"] = []int{r1, r2}
+		resp["rolls"] = []int{res.R1, res.R2}
 		resp["disadvantage"] = true
 	case adv && !disadv:
-		resp["rolls"] = []int{r1, r2}
-		resp["advantage"] = strings.Join(why.Adv, ", ")
+		resp["rolls"] = []int{res.R1, res.R2}
+		resp["advantage"] = strings.Join(res.Why.Adv, ", ")
 	}
-	total := roll + mod
+	if len(res.Changes) > 0 {
+		resp["after_roll"] = res.Changes
+	}
 	resp["roll"], resp["modifier"], resp["total"], resp["dc"] = roll, mod, total, rule.DC
 	if total >= rule.DC {
 		finish(true, fmt.Sprintf("%s total %d: success. %s is detached.", name, total, attacherName))

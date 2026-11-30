@@ -116,12 +116,12 @@ func TestPostgresCheckSourcesOnEveryRoute(t *testing.T) {
 		t.Errorf("the Kobold in bright light: %s", r)
 	}
 	pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "sunlight"})
-	if r := escape(kobold); !strings.Contains(r, "Disadvantage (Sunlight Sensitivity)") {
+	if r := escape(kobold); !strings.Contains(r, "Disadvantage: Sunlight Sensitivity") {
 		t.Errorf("the Kobold in sunlight should escape with Disadvantage: %s", r)
 	}
 	pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "bright"})
 	addCondition(camp, hero, condAdd{Condition: "grappled", Source: "Check Mimic's Pseudopod", SourceID: mimic, Escapes: holdEscape})
-	if r := escape(hero); !strings.Contains(r, "Disadvantage (its holder's own words") {
+	if r := escape(hero); !strings.Contains(r, "Disadvantage: its holder's own words") {
 		t.Errorf("escaping a Mimic's grapple should have Disadvantage: %s", r)
 	}
 	endConditionRecords(recordsOf(camp, hero, "grappled"))
@@ -161,12 +161,8 @@ func TestPostgresMonsterHideReadsTheCheckOwner(t *testing.T) {
 // (initiative, an item's last charge, the dice roller). A listed function that no longer rolls fails too: a moved route leaves the list.
 func TestNoOtherCheckRoll(t *testing.T) {
 	notACheck := map[string]string{
-		// rerolls of a check rolled by the owner
-		"gm_checks.go:handleGMSkillCheck": "Heroic Inspiration's reroll of a check rolled by the owner",
-		"gm_checks.go:handleGMToolCheck":  "Heroic Inspiration's reroll of a check rolled by the owner",
-		"hide_2024.go:attemptHide":        "the Luck Blade's reroll of a check rolled by the owner",
-		// rerolls of a check rolled by the owner (the group check's Luck Blade)
-		"gm_group_check_2024.go:handleGMGroupCheck": "the Luck Blade's reroll of a check rolled by the owner",
+		// the after-roll stage's rerolls (Heroic Inspiration, the Luck Blade) of a check the owner rolled: every route's (code review R18)
+		"check_2024.go:resolve": "the after-roll stage's rerolls of a check rolled by the owner",
 		// not checks
 		"attack_target.go:resolveAttackOnMonster":    "the Luck Blade's reroll of an attack roll, judged by game.AttackRoll",
 		"combat_handlers.go:handleCombatAdd":         "Initiative",
@@ -244,7 +240,7 @@ func TestPostgresCheckSourcesOnTheOtherRoutes(t *testing.T) {
 		}
 		return s
 	}
-	dispel := func() string { _, _, note := spellcastingCheck(camp, hero, "wis", 0); return note }
+	dispel := func() string { _, _, note := spellcastingCheck(camp, hero, "wis", 0, 0); return note }
 
 	if got := contested(); got != "normal" {
 		t.Errorf("contested with no source rolled %q", got)
@@ -253,7 +249,7 @@ func TestPostgresCheckSourcesOnTheOtherRoutes(t *testing.T) {
 		t.Error("a check with no source mentions Disadvantage")
 	}
 	addCondition(camp, hero, condAdd{Condition: "poisoned", Source: "test"})
-	if got := contested(); got != "disadvantage" {
+	if got := contested(); !strings.HasPrefix(got, "disadvantage") {
 		t.Errorf("a Poisoned initiator's contested check rolled %q", got)
 	}
 	for name, got := range map[string]string{"group": group(), "Search": search(), "Influence": influence(), "Stabilize": stabilize(), "Dispel Magic": dispel()} {

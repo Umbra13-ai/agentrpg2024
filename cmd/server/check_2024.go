@@ -265,11 +265,12 @@ func (c checkCtx) roll() checkRoll {
 	return checkRoll{Final: f, R1: r1, R2: r2, Kind: kind, Why: why, Penalty: why.Penalty}
 }
 
-// spellcastingCheck is a caster's spellcasting ability check (Dispel Magic against a higher-level spell): the d20 the owner's, the
-// modifier the route's. total is the d20 and the modifier less Exhaustion; note says why it had Advantage or Disadvantage.
-func spellcastingCheck(lobby, caster int, ability string, mod int) (total, d20 int, note string) {
-	cr := checkCtx{lobby: lobby, who: caster, ability: ability}.roll()
-	return cr.Final + mod - cr.Penalty, cr.Final, cr.Why.note()
+// spellcastingCheck is a caster's spellcasting ability check (Dispel Magic against a higher-level spell, a scroll above what it can cast):
+// the roll the owner's with its after-roll stage, the modifier the route's. total is after everything; note says what changed the d20 and
+// why it had Advantage or Disadvantage.
+func spellcastingCheck(lobby, caster int, ability string, mod, dc int) (total, d20 int, note string) {
+	cr := checkCtx{lobby: lobby, who: caster, ability: ability}.rollWith(checkAfter{Bonus: mod, DC: dc})
+	return cr.Total, cr.D20, cr.afterNote()
 }
 
 // checkExhaustion: the penalty Exhaustion puts on a creature's check (SRD 5.2.1: -2 per level, a D20 Test), any kind of creature.
@@ -333,4 +334,126 @@ func powerfulBuild(charID int) bool {
 func checkIsCharisma(ability string) bool {
 	k, ok := game.AbilityKey(ability)
 	return ok && k == "cha"
+}
+
+// ---------------------------------------------------------------- after the roll (fix plan phase 5, step 46, code review R18)
+
+// checkAfter is what a check's route gives the after-roll stage.
+type checkAfter struct {
+	Bonus       int  // what the route adds to the d20: checkBonus's modifier and proficiency, Guidance, Pass without Trace, Peerless Skill
+	DC          int  // the DC when the route knows it: Heroic Inspiration and the Luck Blade reroll only a check that fails it (0: unknown)
+	Reliable    bool // Reliable Talent: a d20 of 9 or lower counts as 10 (checkBonus or toolCheckBonus says when it applies)
+	Inspiration bool // the request spends Heroic Inspiration on a failure; the route refused it before anything when it isn't held
+}
+
+// checkResult is a check after every rule that changes its d20 or its total.
+type checkResult struct {
+	checkRoll                    // the d20s as first rolled and every source of Advantage or Disadvantage
+	D20                 int      // the d20 that counts
+	Total               int      // D20 + Bonus - Penalty, then Indomitable Might
+	Changes             []string // what changed the d20 or the total, in order ("Halfling Luck: 1 → 14", "Reliable Talent: 7 → 10" ...)
+	InspirationSpent    bool     // Heroic Inspiration was spent (the request asked for it: spent either way, after the roll)
+	InspirationRerolled bool     // ... and the failed d20 was rolled again
+}
+
+// rollWith rolls the check and resolves it: the call of every route that rolls a character's (or any creature's) check with a bonus.
+func (c checkCtx) rollWith(a checkAfter) checkResult {
+	return c.roll().resolve(c, a)
+}
+
+// resolve is the one after-roll stage of an ability check, in the order saveCtx.roll applies a saving throw's (SRD 5.2.1): Halfling Luck
+// (a 1 on the d20 is rolled again), Reliable Talent (9 or lower counts as 10), Heroic Inspiration (spent once the roll is made, never
+// before a refusal; a failure is rolled again), the Luck Blade (an armed Luck rerolls a failure), then Indomitable Might last (a Strength check's total is at least the
+// Strength score). Every d20 rolled again goes through Glibness's floor, Halfling Luck and Reliable Talent as the first did.
+func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
+	res := checkResult{checkRoll: cr}
+	settle := func(d int) int {
+		if c.who > 0 && d == 1 {
+			if re, used, was := applyHalflingLucky(1, c.who); used {
+				res.Changes = append(res.Changes, fmt.Sprintf("Halfling Luck: %d → %d", was, re))
+				d = re
+			}
+		}
+		if a.Reliable && d <= 9 {
+			res.Changes = append(res.Changes, fmt.Sprintf("Reliable Talent: %d → 10", d))
+			d = 10
+		}
+		return d
+	}
+	total := func() int { return res.D20 + a.Bonus - cr.Penalty }
+	failed := func() bool { return a.DC > 0 && res.Total < a.DC }
+	reroll := func(why string) {
+		d, floor := cr.Why.floored(game.RollDie(20))
+		res.Changes = append(res.Changes, fmt.Sprintf("%s: the %d is rolled again, %d%s", why, res.D20, d, floor))
+		res.D20 = settle(d)
+		res.Total = total()
+	}
+	res.D20 = settle(cr.Final)
+	res.Total = total()
+	if c.who > 0 && a.Inspiration && spendHeroicInspiration(c.who) { // spent either way, once the roll is made (skill.md)
+		res.InspirationSpent = true
+		if failed() {
+			res.InspirationRerolled = true
+			reroll("Heroic Inspiration")
+		}
+	}
+	if c.who > 0 && failed() && luckReroll(c.who, false) {
+		reroll("Luck Blade")
+	}
+	if c.who > 0 {
+		if t, note := indomitableMight(c.who, c.ability, res.Total); note != "" {
+			res.Changes = append(res.Changes, fmt.Sprintf("Indomitable Might: the Strength score %d stands in for %d", t, res.Total))
+			res.Total = t
+		}
+	}
+	return res
+}
+
+// dice is the d20 as a reply shows it: "d20(12)" or "d20(4,15→15)", then what changed it ("[Reliable Talent: 7 → 10]") and why it had
+// Advantage or Disadvantage (checkWhy.note).
+func (res checkResult) dice() string {
+	s := fmt.Sprintf("d20(%d)", res.Final)
+	if res.Kind != "normal" {
+		s = fmt.Sprintf("d20(%d,%d→%d)", res.R1, res.R2, res.Final)
+	}
+	if len(res.Changes) > 0 {
+		s += " [" + strings.Join(res.Changes, "; ") + "]"
+	}
+	return s + res.Why.note()
+}
+
+// afterNote is what changed the d20 after the roll and why it had Advantage or Disadvantage, for a reply that shows the d20 itself.
+func (res checkResult) afterNote() string {
+	s := ""
+	if len(res.Changes) > 0 {
+		s = " [" + strings.Join(res.Changes, "; ") + "]"
+	}
+	return s + res.Why.note()
+}
+
+// rollWords is how the roll was made, in words: "normal", "advantage (Charmed target)", "disadvantage (poisoned)", or why the two cancelled.
+func (res checkResult) rollWords() string {
+	w := res.Why
+	switch {
+	case w.Advantage() && w.Disadvantage():
+		return "normal (Advantage from " + strings.Join(w.Adv, ", ") + " and Disadvantage from " + strings.Join(w.Dis, ", ") + " cancel)"
+	case w.Advantage():
+		return "advantage (" + strings.Join(w.Adv, ", ") + ")"
+	case w.Disadvantage():
+		return "disadvantage (" + strings.ToLower(strings.Join(w.Dis, ", ")) + ")"
+	}
+	return "normal"
+}
+
+// spendHeroicInspiration spends a character's Heroic Inspiration, once: false when it isn't held (another request spent it).
+func spendHeroicInspiration(charID int) bool {
+	if db == nil || charID <= 0 {
+		return false
+	}
+	r, err := db.Exec(`UPDATE characters SET inspiration = false WHERE id = $1 AND COALESCE(inspiration, false)`, charID)
+	if err != nil {
+		return false
+	}
+	n, _ := r.RowsAffected()
+	return n == 1
 }

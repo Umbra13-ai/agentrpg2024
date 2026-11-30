@@ -91,35 +91,27 @@ func handleGMGroupCheck(w http.ResponseWriter, r *http.Request) {
 	var lines []string
 	successes := 0
 	for _, id := range ids {
-		var name, class string
-		var level, score, charLobby int
-		if db.QueryRow(fmt.Sprintf(`SELECT name, class, level, %s, COALESCE(lobby_id,0) FROM characters WHERE id = $1`, col), id).Scan(&name, &class, &level, &score, &charLobby) != nil {
+		if lobbyOfChar(id) != lobby {
 			continue
 		}
-		mod, prof, profNote, reliable := game.Modifier(score), 0, "", false
-		if skill != "" {
-			mod, prof, profNote, reliable = checkBonus(id, class, level, skill, score)
+		word := skill
+		if word == "" {
+			word = ability
 		}
-		guide, _ := 0, ""
-		if skill != "" {
-			guide, _ = guidanceBonus(lobby, id, strings.ReplaceAll(skill, "_", " "))
+		ch, found := characterCheckBonus(id, word) // checkBonus (actions_checks_2024.go)
+		if !found {
+			continue
 		}
-		// each character's d20 is the check owner's (check_2024.go): the GM's Advantage or Disadvantage for the group, Large Form,
-		// Foresight, Enhance Ability, Poisoned, Frightened, armor, Help ...
-		cr := checkCtx{lobby: lobby, who: id, ability: ability, skill: strings.ReplaceAll(skill, "_", " "),
-			gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage}.roll()
-		guide -= cr.Penalty
-		roll := cr.Final
-		roll, rt := reliableRoll(roll, reliable)
-		rt += cr.Why.note()
-		total := roll + mod + prof + guide
+		name, sk, profNote := ch.Name, ch.Skill, ch.ProfNote
+		guide, _ := guidanceBonus(lobby, id, sk)
+		// each character's roll is the check owner's (check_2024.go): the GM's Advantage or Disadvantage for the group, Large Form,
+		// Foresight, Enhance Ability, Poisoned, Frightened, armor, Help ..., then the after-roll stage (Halfling Luck, Reliable Talent,
+		// the Luck Blade, Indomitable Might: code review R18)
+		res := checkCtx{lobby: lobby, who: id, ability: ch.Ability, skill: sk, gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage}.
+			rollWith(checkAfter{Bonus: ch.Bonus + guide, DC: req.DC, Reliable: ch.Reliable})
+		total := res.Total
 		ok := total >= req.DC
-		if !ok && luckReroll(id, false) { // the Luck Blade's Luck
-			r2, _ := reliableRoll(game.RollDie(20), reliable)
-			total = r2 + mod + prof + guide
-			ok = total >= req.DC
-			rt += " [Luck Blade reroll]"
-		}
+		rt := " " + res.dice()
 		if ok {
 			successes++
 		}

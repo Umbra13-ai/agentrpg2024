@@ -110,34 +110,54 @@ func checkSkillFor(action, description, named string) (skillChoice, string, stri
 	return t.list[0], "the default", ""
 }
 
-// checkBonus is the character's bonus to an ability check with one skill: the ability modifier plus proficiency (doubled by
-// Expertise, or half for a Bard's Jack of All Trades), and whether Reliable Talent applies.
+// checkBonus is the one bonus of a character's ability check (fix plan phase 5, step 46, code review R17): the ability modifier, the
+// Stone of Good Luck (every ability check) and, with a skill game.LookupSkill knows, proficiency (doubled by Expertise), else a Bard's
+// Jack of All Trades (SRD 5.2.1: half the Proficiency Bonus on "an ability check that uses a skill proficiency you lack", never a check
+// with no skill), Wild Shape's skill, the Thaumaturge or Magician bonus and the Gloves of Thievery; reliable says Reliable Talent applies
+// (a skill the character is proficient in). A check with no skill (Initiative, a bare ability, a word that is no skill) gets no proficiency.
 func checkBonus(charID int, class string, level int, skill string, abilityScore int) (mod, prof int, profNote string, reliable bool) {
 	mod = game.Modifier(abilityScore)
-	var profs, expertise string
-	var wis int
-	db.QueryRow("SELECT COALESCE(skill_proficiencies, ''), COALESCE(expertise, ''), COALESCE(wis, 10) FROM characters WHERE id = $1", charID).Scan(&profs, &expertise, &wis)
-	profs, expertise = strings.ReplaceAll(strings.ToLower(profs), "_", " "), strings.ReplaceAll(strings.ToLower(expertise), "_", " ")
-	skill = strings.ReplaceAll(skill, "_", " ")
-	if skill == "" {
-		return mod, 0, "", false
+	sk, known := game.LookupSkill(strings.ReplaceAll(skill, "_", " "))
+	if !known {
+		return mod + magicCheckBonus(charID), 0, "", false // Stone of Good Luck
 	}
-	proficient := strings.Contains(profs, skill)
+	skill = strings.ToLower(sk.Name)
+	var wis int
+	db.QueryRow("SELECT COALESCE(wis, 10) FROM characters WHERE id = $1", charID).Scan(&wis)
+	proficient, expert := characterSkillProficiency(charID, skill) // the one proficiency reader
 	switch {
-	case proficient && strings.Contains(expertise, skill):
+	case expert:
 		prof, profNote = game.ProficiencyBonus(level)*2, " (expertise)"
 	case proficient:
 		prof, profNote = game.ProficiencyBonus(level), " (proficient)"
-	case strings.EqualFold(class, "bard") && level >= 2:
+	case game.HasClassFeature(class, level, "jack_of_all_trades"):
 		prof, profNote = game.ProficiencyBonus(level)/2, " (Jack of All Trades)"
 	}
-	reliable = proficient && strings.EqualFold(class, "rogue") && level >= 11
+	reliable = proficient && game.HasClassFeature(class, level, "reliable_talent")
 	if v, ok := wildShapeBeastMod(charID, skill); ok && v > mod+prof {
 		mod = v - prof // Wild Shape: the beast's skill modifier when it's higher
 	}
 	mod += orderSkillBonus(charID, skill, wis) // Thaumaturge / Magician (class_orders.go; playtest I-ALDEN-3)
 	mod += magicCheckBonus(charID)             // Stone of Good Luck
 	mod += glovesOfThievery(charID, skill)     // F165 (items_c5_2024.go)
+	return
+}
+
+// toolCheckBonus is a tool check's bonus, built on checkBonus (SRD 5.2.1 Tools): the skill the check also uses, if any, as checkBonus
+// gives it; proficiency with the tool adds the Proficiency Bonus (once: a skill's proficiency or Expertise already counts it, and it
+// replaces Jack of All Trades); Reliable Talent applies with a skill or tool proficiency. toolProf says the character has the tool;
+// toolAndSkill that it is proficient in both (the check owner's Advantage).
+func toolCheckBonus(charID int, class string, level int, tool, skill string, abilityScore int) (mod, prof int, profNote string, reliable, toolProf, toolAndSkill bool) {
+	mod, prof, profNote, reliable = checkBonus(charID, class, level, skill, abilityScore)
+	var tools string
+	db.QueryRow(`SELECT COALESCE(tool_proficiencies, '') FROM characters WHERE id = $1`, charID).Scan(&tools)
+	toolProf = game.HasToolProficiency(game.ParseProficiencyList(tools), tool)
+	skillProf := profNote == " (proficient)" || profNote == " (expertise)"
+	toolAndSkill = toolProf && skillProf
+	if toolProf && !skillProf {
+		prof, profNote = game.ProficiencyBonus(level), " (proficient with the tool)"
+	}
+	reliable = reliable || (toolProf && game.HasClassFeature(class, level, "reliable_talent"))
 	return
 }
 
@@ -173,14 +193,6 @@ func characterSkillProficiency(charID int, skill string) (proficient, expert boo
 	return
 }
 
-// reliableRoll applies Reliable Talent (a d20 roll of 9 or lower counts as 10).
-func reliableRoll(roll int, reliable bool) (int, string) {
-	if reliable && roll <= 9 {
-		return 10, fmt.Sprintf(" (Reliable Talent: %d→10)", roll)
-	}
-	return roll, ""
-}
-
 func titleSkill(s string) string {
 	words := strings.Fields(s)
 	for i, w := range words {
@@ -206,14 +218,10 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	guide, guideNote := guidanceBonus(lobbyOfChar(charID), charID, c.skill)
 	bonus := mod + prof + guide
 	if action != "influence" {
-		cr := checkCtx{who: charID, ability: c.ability, skill: c.skill}.roll() // what gives it Advantage or Disadvantage: check_2024.go
-		bonus -= cr.Penalty
-		guideNote += cr.Why.note()
-		d := cr.Final
-		roll, rtNote := reliableRoll(d, reliable)
+		res := checkCtx{who: charID, ability: c.ability, skill: c.skill}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
 		icon := map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action]
-		return fmt.Sprintf("%s (%s/%s)%s: %d (d20: %d%s + %d %s + %d prof%s). %s",
-			icon, titleSkill(c.skill), ab, profNote, roll+bonus, roll, rtNote+guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description)
+		return fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). %s",
+			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description)
 	}
 	// Influence: when the GM has recorded the creature's attitude (attitudes_2024.go), it decides Advantage or Disadvantage.
 	lobby := lobbyOfChar(charID)
@@ -222,31 +230,17 @@ func resolveCheckAction(action, description string, charID int, class string, le
 		tid = mid
 	}
 	if att, who, ok := attitudeFor(lobby, tid, description); ok {
-		cr := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.roll()
-		bonus -= cr.Penalty
-		d, how := cr.Final, "no Advantage or Disadvantage"
-		switch cr.Kind {
-		case "advantage":
-			how = fmt.Sprintf("Advantage (%s), d20s %d and %d", strings.Join(cr.Why.Adv, ", "), cr.R1, cr.R2)
-		case "disadvantage":
-			how = fmt.Sprintf("Disadvantage (%s), d20s %d and %d", strings.Join(cr.Why.Dis, ", "), cr.R1, cr.R2)
-		}
-		roll, rt := reliableRoll(d, reliable)
-		return fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s (%s): %d (d20: %d%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
-			titleSkill(c.skill), ab, profNote, who, titleCase(att), how, roll+bonus, roll, rt+guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description)
+		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
+		return fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s: %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
+			titleSkill(c.skill), ab, profNote, who, titleCase(att), res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description)
 	}
 	// Attitude unknown to the server: the check is rolled for each attitude by the owner (check_2024.go) and the three totals reported;
 	// the GM uses the one that fits.
 	var totals [3]int
 	var dice [3]string
 	for i, att := range []string{"", "friendly", "hostile"} {
-		cr := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.roll()
-		r, n := reliableRoll(cr.Final, reliable)
-		totals[i] = r + bonus - cr.Penalty
-		dice[i] = fmt.Sprintf("%d%s", r, n)
-		if cr.Kind != "normal" {
-			dice[i] = fmt.Sprintf("%d and %d, taking %d%s", cr.R1, cr.R2, r, n)
-		}
+		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
+		totals[i], dice[i] = res.Total, res.dice()
 	}
 	return fmt.Sprintf("🗣️ Influence (%s/%s)%s: %d if the creature is Indifferent, %d if Friendly (Advantage), %d if Hostile (Disadvantage) (d20s: %s; %s; %s%s, + %d %s + %d prof%s). "+
 		"If the creature is hesitant, the GM compares the total with DC 15 or the creature's Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",

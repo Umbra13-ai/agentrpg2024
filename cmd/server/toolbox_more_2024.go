@@ -230,14 +230,14 @@ func jumpAction(charID int, description string) string {
 		out += fmt.Sprintf(" You jump %d feet (%d feet of movement left).", want, moveLeft-want)
 	}
 	if !high && strings.Contains(d, "difficult") {
-		mod, prof, _, _ := checkBonus(charID, class, level, "acrobatics", dex)
-		cr := checkCtx{who: charID, ability: "dex", skill: "acrobatics"}.roll() // check_2024.go
-		total := cr.Final + mod + prof - cr.Penalty
+		mod, prof, _, reliable := checkBonus(charID, class, level, "acrobatics", dex)
+		cr := checkCtx{who: charID, ability: "dex", skill: "acrobatics"}.rollWith(checkAfter{Bonus: mod + prof, DC: 10, Reliable: reliable}) // check_2024.go
+		total := cr.Total
 		if total >= 10 {
-			out += fmt.Sprintf(" Landing in Difficult Terrain: Dexterity (Acrobatics) %d vs DC 10%s, you keep your feet.", total, cr.Why.note())
+			out += fmt.Sprintf(" Landing in Difficult Terrain: Dexterity (Acrobatics) %d vs DC 10%s, you keep your feet.", total, cr.afterNote())
 		} else {
 			addCharacterCondition(charID, "prone")
-			out += fmt.Sprintf(" Landing in Difficult Terrain: Dexterity (Acrobatics) %d vs DC 10%s, you fall Prone.", total, cr.Why.note())
+			out += fmt.Sprintf(" Landing in Difficult Terrain: Dexterity (Acrobatics) %d vs DC 10%s, you fall Prone.", total, cr.afterNote())
 		}
 	}
 	return out

@@ -1456,22 +1456,21 @@ func resolveStabilizeAction(actorID, targetID int, targetName string) (string, e
 		return "", err
 	}
 	// the bonus is checkBonus's (proficiency, Expertise, Jack of All Trades ...), the d20 the check owner's (check_2024.go)
-	m, prof, _, _ := checkBonus(actorID, class, level, "medicine", wisdom)
-	cr := checkCtx{who: actorID, ability: "wis", skill: "medicine"}.roll()
+	m, prof, _, reliable := checkBonus(actorID, class, level, "medicine", wisdom)
+	cr := checkCtx{who: actorID, ability: "wis", skill: "medicine"}.rollWith(checkAfter{Bonus: m + prof, DC: 10, Reliable: reliable})
 	mod := m + prof - cr.Penalty
-	roll := cr.Final
-	total := roll + mod
+	roll, total := cr.D20, cr.Total
 	if total < 10 {
-		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; failed. They remain dying.", targetName, roll, mod, total, cr.Why.note()), nil
+		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; failed. They remain dying.", targetName, roll, mod, total, cr.afterNote()), nil
 	}
 	changed, err := stabilizeCharacter(targetID) // the Hit Point owner (hit_points_2024.go)
 	if err != nil {
 		return "", err
 	}
 	if !changed {
-		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; target already recovered or stabilized. No state changed.", targetName, roll, mod, total, cr.Why.note()), nil
+		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; target already recovered or stabilized. No state changed.", targetName, roll, mod, total, cr.afterNote()), nil
 	}
-	return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; success. They are stable at 0 HP and no longer make death saves.", targetName, roll, mod, total, cr.Why.note()), nil
+	return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; success. They are stable at 0 HP and no longer make death saves.", targetName, roll, mod, total, cr.afterNote()), nil
 }
 
 // What gives an attack roll Advantage or Disadvantage is in attackSources (attack_2024.go), the one table every attack reads.
@@ -3133,25 +3132,17 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			pocket := strings.Contains(descLower, "sleight") || strings.Contains(descLower, "pickpocket") || strings.Contains(strings.ReplaceAll(descLower, "stealth", ""), "steal")
 			if withTools || pocket {
 				var dex int
-				var tools string
-				db.QueryRow("SELECT dex, COALESCE(tool_proficiencies, '') FROM characters WHERE id = $1", charID).Scan(&dex, &tools)
+				db.QueryRow("SELECT dex FROM characters WHERE id = $1", charID).Scan(&dex)
+				// the bonus is checkBonus's, with the tool through toolCheckBonus (actions_checks_2024.go); picking a pocket uses no tool
 				mod, prof, profNote, reliable := checkBonus(charID, class, level, "sleight of hand", dex)
-				advantage := false
-				if withTools && game.HasToolProficiency(game.ParseProficiencyList(tools), "thieves' tools") {
-					if strings.Contains(profNote, "proficient") || strings.Contains(profNote, "expertise") {
-						advantage, profNote = true, profNote+" (and Thieves' Tools)"
-					} else {
-						prof, profNote = game.ProficiencyBonus(level), " (Thieves' Tools)"
+				both := false
+				if withTools {
+					mod, prof, profNote, reliable, _, both = toolCheckBonus(charID, class, level, "thieves' tools", "sleight of hand", dex)
+					if both {
+						profNote += " (and Thieves' Tools)"
 					}
 				}
-				cr := checkCtx{who: charID, ability: "dex", skill: "sleight of hand", toolAndSkill: advantage}.roll() // check_2024.go
-				d, dice := cr.Final, fmt.Sprintf("d20: %d", cr.Final)
-				if cr.Kind != "normal" {
-					dice = fmt.Sprintf("d20s: %d and %d%s", cr.R1, cr.R2, cr.Why.note())
-				} else if n := cr.Why.note(); n != "" {
-					dice += n
-				}
-				roll, rtNote := reliableRoll(d, reliable)
+				res := checkCtx{who: charID, ability: "dex", skill: "sleight of hand", toolAndSkill: both}.rollWith(checkAfter{Bonus: mod + prof, Reliable: reliable}) // check_2024.go
 				what := "pick a pocket"
 				switch {
 				case withTools && strings.Contains(descLower, "trap"):
@@ -3159,10 +3150,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				case withTools:
 					what = "pick a lock with Thieves' Tools"
 				}
-				if cr.Penalty > 0 {
-					rtNote += fmt.Sprintf(" - %d Exhaustion", cr.Penalty)
+				exh := ""
+				if res.Penalty > 0 {
+					exh = fmt.Sprintf(" - %d Exhaustion", res.Penalty)
 				}
-				return fmt.Sprintf("🤏 Fast Hands (Sleight of Hand/DEX)%s to %s: %d (%s%s + %d DEX + %d prof). The GM compares it with the DC.", profNote, what, roll+mod+prof-cr.Penalty, dice, rtNote, mod, prof)
+				return fmt.Sprintf("🤏 Fast Hands (Sleight of Hand/DEX)%s to %s: %d (%s%s + %d DEX + %d prof). The GM compares it with the DC.", profNote, what, res.Total, res.dice(), exh, mod, prof)
 			}
 
 			if strings.Contains(descLower, "use") && (strings.Contains(descLower, "object") || strings.Contains(descLower, "item") || strings.Contains(descLower, "potion")) {

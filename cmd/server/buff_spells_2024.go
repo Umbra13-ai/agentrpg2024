@@ -1061,7 +1061,7 @@ func dispelSpellEffects(lobbyID, targetID, casterID, slot, mod int, ability, eff
 		}
 		ends, note := sp.Level <= slot, ""
 		if !ends {
-			total, _, why := spellcastingCheck(lobbyID, casterID, ability, mod) // the check owner (check_2024.go)
+			total, _, why := spellcastingCheck(lobbyID, casterID, ability, mod, 10+sp.Level) // the check owner (check_2024.go)
 			ends = total >= 10+sp.Level
 			note = fmt.Sprintf(" (ability check %d%s vs DC %d)", total, why, 10+sp.Level)
 		}

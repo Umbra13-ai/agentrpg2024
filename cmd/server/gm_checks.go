@@ -65,24 +65,17 @@ func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 		req.DC = 10 // Default DC
 	}
 
-	// Get character stats (including inspiration, expertise, subclass, and class)
+	// Get character stats (proficiencies are checkBonus's to read)
 	var charName string
 	var str, dex, con, intl, wis, cha, level int
 	var charLobbyID int
-	var skillProfsRaw sql.NullString
-	var expertiseRaw sql.NullString
 	var hasInspiration bool
 	var subclassRaw sql.NullString
 	var class string
-	var classLevelsJSON []byte
 	err = db.QueryRow(`
-		SELECT name, str, dex, con, intl, wis, cha, level, lobby_id, COALESCE(skill_proficiencies, ''), COALESCE(expertise, ''), COALESCE(inspiration, false), COALESCE(subclass, ''), COALESCE(class, ''), COALESCE(class_levels, '{}')
+		SELECT name, str, dex, con, intl, wis, cha, level, lobby_id, COALESCE(inspiration, false), COALESCE(subclass, ''), COALESCE(class, '')
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&charName, &str, &dex, &con, &intl, &wis, &cha, &level, &charLobbyID, &skillProfsRaw, &expertiseRaw, &hasInspiration, &subclassRaw, &class, &classLevelsJSON)
-
-	// Parse class levels for multiclass feature checks
-	var classLevels map[string]int
-	json.Unmarshal(classLevelsJSON, &classLevels)
+	`, req.CharacterID).Scan(&charName, &str, &dex, &con, &intl, &wis, &cha, &level, &charLobbyID, &hasInspiration, &subclassRaw, &class)
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -136,22 +129,6 @@ func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Parse skill proficiencies into a set for quick lookup
-	skillProfs := make(map[string]bool)
-	if skillProfsRaw.Valid && skillProfsRaw.String != "" {
-		for _, skill := range strings.Split(skillProfsRaw.String, ",") {
-			skillProfs[strings.TrimSpace(strings.ToLower(skill))] = true
-		}
-	}
-
-	// Parse expertise into a set
-	expertiseSkills := make(map[string]bool)
-	if expertiseRaw.Valid && expertiseRaw.String != "" {
-		for _, exp := range strings.Split(expertiseRaw.String, ",") {
-			expertiseSkills[strings.TrimSpace(strings.ToLower(exp))] = true
-		}
-	}
-
 	// Determine which ability to use
 	abilityUsed := strings.ToLower(req.Ability)
 	skillUsed := strings.ToLower(strings.ReplaceAll(req.Skill, " ", "_"))
@@ -163,371 +140,161 @@ func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 		abilityUsed, primalKnowledge = primalKnowledgeAbility(req.CharacterID, skillUsed, req.Ability, sk.Ability) // F101
 	}
 
-	// Get the modifier for the ability
-	var abilityMod int
-	var abilityName string
-	switch abilityUsed {
-	case "str", "strength":
-		abilityMod = game.Modifier(str)
-		abilityName = "Strength"
-	case "dex", "dexterity":
-		abilityMod = game.Modifier(dex)
-		abilityName = "Dexterity"
-	case "con", "constitution":
-		abilityMod = game.Modifier(con)
-		abilityName = "Constitution"
-	case "int", "intelligence":
-		abilityMod = game.Modifier(intl)
-		abilityName = "Intelligence"
-	case "wis", "wisdom":
-		abilityMod = game.Modifier(wis)
-		abilityName = "Wisdom"
-	case "cha", "charisma":
-		abilityMod = game.Modifier(cha)
-		abilityName = "Charisma"
-	default:
-		// Default to wisdom for unknown skills
-		abilityMod = game.Modifier(wis)
-		abilityName = "Wisdom"
+	// the ability (Wisdom when none is named)
+	if abilityUsed = abilityKeyOf(abilityUsed); abilityUsed == "" {
+		abilityUsed = "wis"
 	}
+	abilityName := game.AbilityName(abilityUsed)
 
-	// The skill's bonus has one owner, checkBonus (actions_checks_2024.go): proficiency or Expertise, Jack of All Trades, the
-	// Thaumaturge or Magician bonus, items and Wild Shape. A check without a skill: Jack of All Trades and items.
-	totalMod := abilityMod
-	isProficient, hasExpertise := false, false
-	remarkableAthleteBonus, jackOfAllTradesBonus := 0, 0 // 2024 Remarkable Athlete is Advantage (below), not a bonus
-	if skillUsed != "" {
-		score := map[string]int{"Strength": str, "Dexterity": dex, "Constitution": con, "Intelligence": intl, "Wisdom": wis, "Charisma": cha}[abilityName]
-		m, p, note, _ := checkBonus(req.CharacterID, class, level, skillUsed, score)
-		totalMod += m - abilityMod + p
-		isProficient, hasExpertise = note == " (proficient)" || note == " (expertise)", note == " (expertise)"
-		if note == " (Jack of All Trades)" {
-			jackOfAllTradesBonus = p
-		}
-	} else {
-		if game.HasClassFeature(class, level, "jack_of_all_trades") {
-			jackOfAllTradesBonus = game.ProficiencyBonus(level) / 2
-			totalMod += jackOfAllTradesBonus
-		}
-		totalMod += magicCheckBonus(req.CharacterID) // Stone of Good Luck
-	}
+	// The bonus has one owner, checkBonus (actions_checks_2024.go): proficiency or Expertise, Jack of All Trades (a skill only), the
+	// Thaumaturge or Magician bonus, items and Wild Shape; the after-roll rules have one owner too, checkRoll.resolve (check_2024.go)
+	score := map[string]int{"str": str, "dex": dex, "con": con, "int": intl, "wis": wis, "cha": cha}[abilityUsed]
+	m, p, profNote, reliable := checkBonus(req.CharacterID, class, level, skillUsed, score)
+	totalMod := m + p
+	isProficient, hasExpertise := profNote == " (proficient)" || profNote == " (expertise)", profNote == " (expertise)"
 
-	// Handle Heroic Inspiration (2024): reroll after a failure
-	usedInspiration := false
-	if req.UseInspiration {
-		if hasInspiration {
-			db.Exec(`UPDATE characters SET inspiration = false WHERE id = $1`, req.CharacterID)
-			usedInspiration = true
-		} else {
-			// Character doesn't have Heroic Inspiration to spend
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_inspiration",
-				"message": fmt.Sprintf("%s doesn't have Heroic Inspiration to spend", charName),
-			})
-			return
-		}
+	// every refusal before anything is spent (code review R18): Heroic Inspiration is checked here and spent only when it is used
+	peerless, ok := checkRefusals(w, req.CharacterID, charName, subclassRaw.String, level, req.UseInspiration, hasInspiration, req.UsePeerlessSkill)
+	if !ok {
+		return
 	}
 
 	// What gives the check Advantage or Disadvantage has one owner (check_2024.go): conditions, riders, Sunlight Sensitivity, the character's
-	// class, subclass, species, items, spells, armor, Help and travel pace; O-11: the reasons let the reply say when they cancel
-	why := checkCtx{lobby: campaignID, who: req.CharacterID, ability: abilityUsed, skill: skillUsed, targetID: req.TargetID,
-		gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage, halfSpeedMovement: req.HalfSpeedMovement}.sources()
-	req.Advantage, req.Disadvantage = why.Advantage(), why.Disadvantage()
-	totalMod -= why.Penalty // Exhaustion (-2 per level) and a die subtracted from the check (check_2024.go)
-	advWhy, disWhy := why.Adv, why.Dis
-	charmedAdvantage := why.hasAdv("Charmed target")
-	supremeSneakAdvantage := why.hasAdv("Supreme Sneak")
-	largeForm := why.hasAdv("Large Form")
-	poisonedDisadvantage := why.hasDis("Poisoned")
-	exhaustionDisadvantage := false // 2024: Exhaustion is a -2 per level penalty on the D20 Test (above), not Disadvantage
-	var charExhaustion int
-	buffCheckWhy := why.Notes
-
-	// Roll the die (the one check d20, check_2024.go)
-	finalRoll, roll1, roll2, rollKind := rollCheckD20(req.Advantage, req.Disadvantage)
-	finalRoll, floorNote := why.floored(finalRoll) // Glibness (check_2024.go)
-	buffCheckWhy += floorNote
-	rollType := rollKind
-	switch {
-	case rollKind == "advantage":
-		if usedInspiration {
-			rollType = "advantage (inspiration)"
-		}
-		if charmedAdvantage {
-			rollType = "advantage (charmed)"
-		}
-		if supremeSneakAdvantage {
-			rollType = "advantage (Supreme Sneak)"
-		}
-		if largeForm {
-			rollType = "advantage (Large Form)"
-		}
-	case rollKind == "disadvantage":
-		// the reasons, in words: Poisoned and armor as before, every other source the owner named
-		reasons := []string{}
-		for _, d := range disWhy {
-			switch d {
-			case "Poisoned":
-				reasons = append(reasons, "poisoned")
-			case "armor without proficiency":
-				reasons = append(reasons, "non-proficient armor")
-			default:
-				reasons = append(reasons, strings.ToLower(d))
-			}
-		}
-		if len(reasons) > 0 {
-			rollType = "disadvantage (" + strings.Join(reasons, ", ") + ")"
-		}
-	case req.Advantage && req.Disadvantage: // O-11: say why there is one d20
-		rollType = "normal (Advantage from " + strings.Join(advWhy, ", ") + " and Disadvantage from " + strings.Join(disWhy, ", ") + " cancel)"
-	}
-
-	// Halfling Lucky
-	// When you roll a 1 on the d20, you can reroll and must use the new roll
-	halflingLuckyUsed := false
-	halflingLuckyOriginal := 0
-	if finalRoll == 1 {
-		newRoll, rerolled, origRoll := applyHalflingLucky(finalRoll, req.CharacterID)
-		if rerolled {
-			halflingLuckyUsed = true
-			halflingLuckyOriginal = origRoll
-			finalRoll = newRoll
-			// Update roll1 to reflect the reroll for display purposes
-			roll1 = newRoll
-		}
-	}
-
-	// Reliable Talent (Rogue level 11+)
-	// Treat d20 rolls of 9 or lower as 10 on ability checks with proficiency
-	reliableTalentApplied := false
-	originalRoll := finalRoll
-	if isProficient && game.HasClassFeature(class, level, "reliable_talent") && finalRoll <= 9 {
-		finalRoll = 10
-		reliableTalentApplied = true
-	}
-
-	// Peerless Skill (Lore Bard level 14+)
-	// When you make an ability check, you can expend one use of Bardic Inspiration
-	// Roll a Bardic Inspiration die and add the number rolled to your ability check
-	peerlessSkillApplied := false
-	peerlessSkillRoll := 0
-	peerlessSkillRemaining := 0
-	if req.UsePeerlessSkill {
-		// Check if character has Peerless Skill feature
-		if !hasSubclassFeature(subclassRaw.String, level, "peerless_skill") {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_peerless_skill",
-				"message": fmt.Sprintf("%s doesn't have Peerless Skill (requires College of Lore Bard level 14+)", charName),
-			})
-			return
-		}
-
-		// Check and consume Bardic Inspiration
-		success, errMsg, remaining := useClassResource(req.CharacterID, "bardic_inspiration", 1)
-		if !success {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_bardic_inspiration",
-				"message": errMsg,
-			})
-			return
-		}
-
-		// Roll the Bardic Inspiration die
-		dieSize := getBardicInspirationDie(level)
-		peerlessSkillRoll = game.RollDie(dieSize)
-		peerlessSkillApplied = true
-		peerlessSkillRemaining = remaining
-	}
-
-	inspirationRerolled := false
+	// class, subclass, species, items, spells, armor, Help and travel pace
+	cc := checkCtx{lobby: campaignID, who: req.CharacterID, ability: abilityUsed, skill: skillUsed, targetID: req.TargetID,
+		gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage, halfSpeedMovement: req.HalfSpeedMovement}
+	cr := cc.roll()
 	guidanceRoll, guidanceNote := guidanceBonus(campaignID, req.CharacterID, skillUsed) // Guidance: +1d4 with the chosen skill
 	pwtBonus, pwtNote := 0, ""
 	if skillUsed == "stealth" {
 		pwtBonus, pwtNote = buffStealthBonus(req.CharacterID) // Pass without Trace +10 (buff_spells_2024.go)
 	}
-	total := finalRoll + totalMod + peerlessSkillRoll + guidanceRoll + pwtBonus
-	total, mightNote := indomitableMight(req.CharacterID, abilityUsed, total) // F102 (barbarian_fixes_2024.go)
+	res := cr.resolve(cc, checkAfter{Bonus: totalMod + peerless.Roll + guidanceRoll + pwtBonus, DC: req.DC, Reliable: reliable, Inspiration: req.UseInspiration})
+	totalMod -= cr.Penalty // Exhaustion (-2 per level) and a die subtracted from the check
+	note := guidanceNote + pwtNote
 	if primalKnowledge {
-		mightNote += " [Primal Knowledge: a Strength check while raging]"
+		note += " [Primal Knowledge: a Strength check while raging]"
 	}
-	if usedInspiration && req.DC > 0 && total < req.DC { // 2024 Heroic Inspiration: reroll the die after a failure and use the new roll
-		oldRoll := finalRoll
-		finalRoll = game.RollDie(20)
-		roll1, roll2 = finalRoll, 0
-		total = total - oldRoll + finalRoll
-		inspirationRerolled = true
-	}
-	if req.DC > 0 && total < req.DC && luckReroll(req.CharacterID, false) { // the Luck Blade's Luck rerolls a failed check too (O-3)
-		oldRoll := finalRoll
-		finalRoll = game.RollDie(20)
-		roll1, roll2 = finalRoll, 0
-		total = total - oldRoll + finalRoll
-		rollType = "normal"
-		pwtNote += fmt.Sprintf(" [Luck Blade: the %d is rerolled and the new roll stands]", oldRoll)
-	}
-	guidanceNote += buffCheckWhy + pwtNote
+	success := res.Total >= req.DC
 
-	// Indomitable Might (Barbarian 18+)
-	// If the total for a Strength check is less than STR score, use STR score instead
-	indomitableMightApplied := false
-	indomitableMightOriginalTotal := total
-	indomitableMightStrScore := 0
-	isStrCheck := abilityUsed == "str" || abilityUsed == "strength"
-	if isStrCheck {
-		newTotal, applied, effectiveStr := applyIndomitableMight(total, str, class, level, classLevels)
-		if applied {
-			indomitableMightApplied = true
-			indomitableMightOriginalTotal = total
-			indomitableMightStrScore = effectiveStr
-			total = newTotal
-		}
-	}
-
-	success := total >= req.DC
-
-	// Format check name
 	checkName := skillUsed
 	if checkName == "" {
 		checkName = strings.ToLower(abilityName)
 	}
+	outcomeStr := map[bool]string{true: "SUCCESS", false: "FAILURE"}[success] // a natural 20 or 1 means nothing on an ability check
+	fullResult := fmt.Sprintf("%s check%s: %s%+d%s = %d vs DC %d → %s%s",
+		titleCase(checkName), profNote, res.dice(), totalMod, peerless.text(), res.Total, req.DC, outcomeStr, note)
 
-	// Build result description
-	resultStr := fmt.Sprintf("d20(%d)", finalRoll)
-	if halflingLuckyUsed {
-		// Show the reroll: "d20(1→X Lucky)"
-		resultStr = fmt.Sprintf("d20(%d→%d Lucky)", halflingLuckyOriginal, finalRoll)
-	}
-	if reliableTalentApplied {
-		if halflingLuckyUsed {
-			resultStr = fmt.Sprintf("d20(%d→%d Lucky→10)", halflingLuckyOriginal, originalRoll)
-		} else {
-			resultStr = fmt.Sprintf("d20(%d→10)", originalRoll)
-		}
-	} else if rollType == "advantage" {
-		resultStr = fmt.Sprintf("d20(%d,%d→%d)", roll1, roll2, finalRoll)
-	} else if rollType == "disadvantage" {
-		if halflingLuckyUsed {
-			resultStr = fmt.Sprintf("d20(%d,%d→%d→%d Lucky)", roll1, roll2, halflingLuckyOriginal, finalRoll)
-		} else {
-			resultStr = fmt.Sprintf("d20(%d,%d→%d)", roll1, roll2, finalRoll)
-		}
-	}
-
-	modStr := ""
-	if totalMod >= 0 {
-		modStr = fmt.Sprintf("+%d", totalMod)
-	} else {
-		modStr = fmt.Sprintf("%d", totalMod)
-	}
-
-	outcomeStr := "FAILURE"
-	if success {
-		outcomeStr = "SUCCESS"
-	}
-
-	// A natural 20 or 1 means nothing special on an ability check (only attack rolls and death saves use them).
-
-	// Build Peerless Skill string if used
-	peerlessStr := ""
-	if peerlessSkillApplied {
-		peerlessStr = fmt.Sprintf("+d%d(%d)", getBardicInspirationDie(level), peerlessSkillRoll)
-	}
-
-	fullResult := fmt.Sprintf("%s check: %s%s%s = %d vs DC %d → %s%s",
-		titleCase(checkName), resultStr, modStr, peerlessStr, total, req.DC, outcomeStr, guidanceNote)
-
-	// Record the skill check
 	desc := fmt.Sprintf("%s: %s check (DC %d)", charName, titleCase(checkName), req.DC)
 	if req.Description != "" {
 		desc = fmt.Sprintf("%s: %s - %s check (DC %d)", charName, req.Description, titleCase(checkName), req.DC)
 	}
-
 	writeAction(db, campaignID, req.CharacterID, "skill_check", desc, fullResult)
 
-	response := map[string]interface{}{
-		"success":    success,
-		"character":  charName,
-		"check":      checkName,
-		"ability":    abilityName,
-		"roll":       finalRoll,
-		"roll_type":  rollType,
-		"modifier":   totalMod,
-		"proficient": isProficient,
-		"expertise":  hasExpertise,
-		"total":      total,
-		"dc":         req.DC,
-		"outcome":    outcomeStr,
-		"result":     fullResult,
-		"rolls_detail": map[string]interface{}{
-			"die1": roll1,
-			"die2": roll2,
-		},
+	response := checkReply(res, peerless, req.UseInspiration, charName)
+	for k, v := range map[string]interface{}{"success": success, "character": charName, "check": checkName, "ability": abilityName,
+		"modifier": totalMod, "proficient": isProficient, "expertise": hasExpertise, "dc": req.DC, "outcome": outcomeStr, "result": fullResult} {
+		response[k] = v
 	}
-	if mightNote != "" {
-		response["class_feature_note"] = strings.TrimSpace(mightNote) // F101, F102
-	}
-	if usedInspiration {
-		response["used_inspiration"] = true
-		response["inspiration_note"] = fmt.Sprintf("%s spent Heroic Inspiration: rerolled=%v (a failed roll is rolled again and the new roll is used)", charName, inspirationRerolled)
-	}
-	// Add Remarkable Athlete note
-	if remarkableAthleteBonus > 0 {
-		response["remarkable_athlete"] = true
-		response["remarkable_athlete_bonus"] = remarkableAthleteBonus
-		response["class_feature_note"] = fmt.Sprintf("%s adds +%d from Remarkable Athlete (half proficiency for physical checks)", charName, remarkableAthleteBonus)
-	}
-	// Add Jack of All Trades note
-	if jackOfAllTradesBonus > 0 {
+	if profNote == " (Jack of All Trades)" {
 		response["jack_of_all_trades"] = true
-		response["jack_of_all_trades_bonus"] = jackOfAllTradesBonus
-		response["class_feature_note"] = fmt.Sprintf("%s adds +%d from Jack of All Trades (half proficiency for non-proficient checks)", charName, jackOfAllTradesBonus)
-	}
-	// Add Reliable Talent note
-	if reliableTalentApplied {
-		response["reliable_talent"] = true
-		response["original_roll"] = originalRoll
-		response["class_feature_note"] = fmt.Sprintf("%s's Reliable Talent: rolled %d, treated as 10", charName, originalRoll)
-	}
-	// Add Halfling Lucky note
-	if halflingLuckyUsed {
-		response["halfling_lucky"] = true
-		response["halfling_lucky_original"] = halflingLuckyOriginal
-		response["halfling_lucky_reroll"] = finalRoll
-		response["racial_feature_note"] = fmt.Sprintf("🍀 %s's Halfling Lucky: rerolled nat 1 → %d", charName, finalRoll)
-	}
-	// Add Peerless Skill note
-	if peerlessSkillApplied {
-		response["peerless_skill"] = true
-		response["peerless_skill_roll"] = peerlessSkillRoll
-		response["peerless_skill_die"] = fmt.Sprintf("d%d", getBardicInspirationDie(level))
-		response["bardic_inspiration_remaining"] = peerlessSkillRemaining
-		response["class_feature_note"] = fmt.Sprintf("🎭 %s uses Peerless Skill: rolled d%d = %d, added to check (%d Bardic Inspiration remaining)", charName, getBardicInspirationDie(level), peerlessSkillRoll, peerlessSkillRemaining)
-	}
-	// Add condition notes for disadvantage sources
-	if poisonedDisadvantage {
-		response["poisoned"] = true
-		response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (poisoned)", charName)
-	}
-	if exhaustionDisadvantage {
-		response["exhausted"] = true
-		response["exhaustion_level"] = charExhaustion
-		if poisonedDisadvantage {
-			response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (poisoned, exhaustion level %d)", charName, charExhaustion)
-		} else {
-			response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (exhaustion level %d)", charName, charExhaustion)
-		}
-	}
-	// Add Indomitable Might note
-	if indomitableMightApplied {
-		response["indomitable_might"] = true
-		response["indomitable_might_original_total"] = indomitableMightOriginalTotal
-		response["indomitable_might_str_score"] = indomitableMightStrScore
-		response["class_feature_note"] = fmt.Sprintf("💪 %s's Indomitable Might: total %d replaced with STR score %d", charName, indomitableMightOriginalTotal, indomitableMightStrScore)
+		response["jack_of_all_trades_bonus"] = p
 	}
 	json.NewEncoder(w).Encode(response)
+}
+
+// charCheck is a character's check with a skill or an ability as checkBonus gives it: the bonus, its words (" (proficient)" ...), Reliable
+// Talent, the ability and the skill used (lower case, "" for a bare ability), a label for the reply and the character's name.
+type charCheck struct {
+	Bonus                                 int
+	Reliable                              bool
+	ProfNote, Ability, Skill, Label, Name string
+}
+
+// characterCheckBonus reads the character's row and asks checkBonus (actions_checks_2024.go) for a check with a skill or an ability.
+func characterCheckBonus(charID int, skillOrAbility string) (charCheck, bool) {
+	var cc charCheck
+	var class string
+	var level, str, dex, con, intl, wis, cha int
+	if db.QueryRow(`SELECT name, COALESCE(class,''), level, str, dex, con, intl, wis, cha FROM characters WHERE id = $1`, charID).
+		Scan(&cc.Name, &class, &level, &str, &dex, &con, &intl, &wis, &cha) != nil {
+		return cc, false
+	}
+	cc.Ability, cc.Label = abilityKeyOf(skillOrAbility), skillOrAbility
+	if sk, known := game.LookupSkill(strings.ReplaceAll(skillOrAbility, "_", " ")); known {
+		cc.Skill, cc.Label, cc.Ability = strings.ToLower(sk.Name), titleSkill(sk.Name), sk.Ability
+	} else if cc.Ability != "" {
+		cc.Label = game.AbilityName(cc.Ability)
+	}
+	score := map[string]int{"str": str, "dex": dex, "con": con, "int": intl, "wis": wis, "cha": cha}[cc.Ability]
+	m, p, note, rel := checkBonus(charID, class, level, cc.Skill, score)
+	cc.Bonus, cc.ProfNote, cc.Reliable = m+p, note, rel
+	return cc, true
+}
+
+// contestReply: one side of a contested check as the reply shows it.
+func contestReply(label string, mod int, res checkResult, name string) map[string]interface{} {
+	out := checkReply(res, peerlessUse{}, false, name)
+	out["name"], out["skill"], out["modifier"] = name, label, mod
+	return out
+}
+
+// peerlessUse: a Lore Bard's Peerless Skill on one check (its Bardic Inspiration spent, its die rolled); the zero value when it wasn't used.
+type peerlessUse struct {
+	Die, Roll, Remaining int
+}
+
+// text is the die in a check's line ("+d10(7)"), "" when unused.
+func (p peerlessUse) text() string {
+	if p.Die == 0 {
+		return ""
+	}
+	return fmt.Sprintf("+d%d(%d)", p.Die, p.Roll)
+}
+
+// checkRefusals runs every refusal of a GM-called check of a character before anything is spent (code review R18): Heroic Inspiration that
+// isn't held, then Peerless Skill without the feature, then without a use of Bardic Inspiration (the last refusal spends the use as it
+// checks it, so nothing was spent before any other refusal). ok is false when it answered the refusal.
+func checkRefusals(w http.ResponseWriter, charID int, charName, subclass string, level int, useInspiration, hasInspiration, usePeerless bool) (peerlessUse, bool) {
+	if useInspiration && !hasInspiration {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_inspiration", "message": charName + " doesn't have Heroic Inspiration to spend. Nothing was spent."})
+		return peerlessUse{}, false
+	}
+	if !usePeerless {
+		return peerlessUse{}, true
+	}
+	if !hasSubclassFeature(subclass, level, "peerless_skill") {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_peerless_skill", "message": charName + " doesn't have Peerless Skill (College of Lore Bard level 14+). Nothing was spent."})
+		return peerlessUse{}, false
+	}
+	okUse, errMsg, remaining := useClassResource(charID, "bardic_inspiration", 1)
+	if !okUse {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_bardic_inspiration", "message": errMsg})
+		return peerlessUse{}, false
+	}
+	die := getBardicInspirationDie(level)
+	return peerlessUse{Die: die, Roll: game.RollDie(die), Remaining: remaining}, true
+}
+
+// checkReply is what a GM-called check's reply says of the roll: the d20 that counts and the dice as rolled, how it was rolled, the total,
+// what changed it after the roll (after_roll), Heroic Inspiration and Peerless Skill.
+func checkReply(res checkResult, peerless peerlessUse, askedInspiration bool, charName string) map[string]interface{} {
+	out := map[string]interface{}{"roll": res.D20, "roll_type": res.rollWords(), "total": res.Total,
+		"rolls_detail": map[string]interface{}{"die1": res.R1, "die2": res.R2}}
+	if len(res.Changes) > 0 {
+		out["after_roll"] = res.Changes
+	}
+	if askedInspiration {
+		out["used_inspiration"] = res.InspirationSpent
+		out["inspiration_note"] = fmt.Sprintf("%s spent Heroic Inspiration: rerolled=%v (a failed roll is rolled again and the new roll is used)", charName, res.InspirationRerolled)
+	}
+	if peerless.Die > 0 {
+		out["peerless_skill"] = true
+		out["peerless_skill_roll"] = peerless.Roll
+		out["peerless_skill_die"] = fmt.Sprintf("d%d", peerless.Die)
+		out["bardic_inspiration_remaining"] = peerless.Remaining
+	}
+	return out
 }
 
 // handleGMToolCheck godoc
@@ -607,21 +374,13 @@ func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 	var charName string
 	var str, dex, con, intl, wis, cha, level int
 	var charLobbyID int
-	var toolProfsRaw string
-	var expertiseRaw string
 	var hasInspiration bool
 	var toolSubclassRaw sql.NullString
 	var toolClass string
-	var toolClassLevelsJSON []byte
 	err = db.QueryRow(`
-		SELECT name, str, dex, con, intl, wis, cha, level, lobby_id, 
-			COALESCE(tool_proficiencies, ''), COALESCE(expertise, ''), COALESCE(inspiration, false), COALESCE(subclass, ''), COALESCE(class, ''), COALESCE(class_levels, '{}')
+		SELECT name, str, dex, con, intl, wis, cha, level, lobby_id, COALESCE(inspiration, false), COALESCE(subclass, ''), COALESCE(class, '')
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&charName, &str, &dex, &con, &intl, &wis, &cha, &level, &charLobbyID, &toolProfsRaw, &expertiseRaw, &hasInspiration, &toolSubclassRaw, &toolClass, &toolClassLevelsJSON)
-
-	// Parse class levels for multiclass feature checks
-	var toolClassLevels map[string]int
-	json.Unmarshal(toolClassLevelsJSON, &toolClassLevels)
+	`, req.CharacterID).Scan(&charName, &str, &dex, &con, &intl, &wis, &cha, &level, &charLobbyID, &hasInspiration, &toolSubclassRaw, &toolClass)
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -634,9 +393,7 @@ func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 
 	// Verify character is in this campaign
 
-	// Tool proficiencies: "dice", "Dice Set" and "Gaming Set (Dice)" are the same tool (BUGS 45). Expertise is for skills (2024).
-	ownedTools := game.ParseProficiencyList(toolProfsRaw)
-
+	// Tool proficiencies ("dice", "Dice Set" and "Gaming Set (Dice)" are the same tool, BUGS 45) are toolCheckBonus's to read.
 	// Normalize the requested tool name
 	toolLower := strings.TrimSpace(strings.ToLower(req.Tool))
 
@@ -672,348 +429,50 @@ func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Get ability modifier
-	var abilityMod int
-	var abilityName string
-	switch abilityUsed {
-	case "str", "strength":
-		abilityMod = game.Modifier(str)
-		abilityName = "Strength"
-	case "dex", "dexterity":
-		abilityMod = game.Modifier(dex)
-		abilityName = "Dexterity"
-	case "con", "constitution":
-		abilityMod = game.Modifier(con)
-		abilityName = "Constitution"
-	case "int", "intelligence":
-		abilityMod = game.Modifier(intl)
-		abilityName = "Intelligence"
-	case "wis", "wisdom":
-		abilityMod = game.Modifier(wis)
-		abilityName = "Wisdom"
-	case "cha", "charisma":
-		abilityMod = game.Modifier(cha)
-		abilityName = "Charisma"
-	default:
-		abilityMod = game.Modifier(dex)
-		abilityName = "Dexterity"
+	if abilityUsed = abilityKeyOf(abilityUsed); abilityUsed == "" {
+		abilityUsed = "dex"
 	}
+	abilityName := game.AbilityName(abilityUsed)
+	score := map[string]int{"str": str, "dex": dex, "con": con, "int": intl, "wis": wis, "cha": cha}[abilityUsed]
 
-	// Check for proficiency and expertise
-	totalMod := abilityMod
-	isProficient := game.HasToolProficiency(ownedTools, req.Tool)
-	// SRD 5.2.1: a skill that's also used with the check. Proficiency in it adds the Proficiency Bonus (Expertise doubles it), and
-	// proficiency in both the tool and the skill gives Advantage.
-	skillProficient, hasExpertise := false, false
-	if req.Skill != "" {
-		skillProficient, hasExpertise = characterSkillProficiency(req.CharacterID, req.Skill)
-	}
-	toolAndSkill := isProficient && skillProficient // the owner gives the Advantage (check_2024.go)
-	isProficient = isProficient || skillProficient
-	if isProficient {
-		if hasExpertise {
-			// Expertise: double proficiency bonus
-			totalMod += game.ProficiencyBonus(level) * 2
-		} else {
-			totalMod += game.ProficiencyBonus(level)
-		}
-	}
+	// The bonus is checkBonus's, through toolCheckBonus (actions_checks_2024.go, SRD 5.2.1 Tools): the skill the check also uses (send
+	// skill), the tool's Proficiency Bonus once, Reliable Talent with either proficiency; proficiency in both gives Advantage (the check owner)
+	m, p, profNote, reliable, toolProf, toolAndSkill := toolCheckBonus(req.CharacterID, toolClass, level, req.Tool, req.Skill, score)
+	totalMod := m + p
+	isProficient, hasExpertise := p > 0 && profNote != " (Jack of All Trades)", profNote == " (expertise)"
 
-	// Remarkable Athlete (Champion Fighter level 7+)
-	// Add half proficiency bonus (rounded up) to STR, DEX, or CON checks when not proficient
-	toolRemarkableAthleteBonus := 0
-	toolIsPhysicalCheck := abilityUsed == "str" || abilityUsed == "strength" ||
-		abilityUsed == "dex" || abilityUsed == "dexterity" ||
-		abilityUsed == "con" || abilityUsed == "constitution"
-	if !isProficient && toolSubclassRaw.Valid && toolSubclassRaw.String != "" {
-		_ = toolIsPhysicalCheck // 2024 Remarkable Athlete no longer adds a bonus to other checks
-	}
-
-	// Jack of All Trades (Bard level 2+)
-	// Add half proficiency bonus (rounded down) to ability checks not already using proficiency
-	// Does not stack with Remarkable Athlete - RA is better for physical checks (rounds up)
-	toolJackOfAllTradesBonus := 0
-	if !isProficient && toolRemarkableAthleteBonus == 0 && game.HasClassFeature(toolClass, level, "jack_of_all_trades") {
-		// Half proficiency bonus, rounded down
-		toolJackOfAllTradesBonus = game.ProficiencyBonus(level) / 2
-		totalMod += toolJackOfAllTradesBonus
-	}
-
-	// Handle inspiration
-	usedInspiration := false
-	if req.UseInspiration {
-		if hasInspiration {
-			db.Exec(`UPDATE characters SET inspiration = false WHERE id = $1`, req.CharacterID)
-			usedInspiration = true
-		} else {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_inspiration",
-				"message": fmt.Sprintf("%s doesn't have Heroic Inspiration to spend", charName),
-			})
-			return
-		}
+	// every refusal before anything is spent (code review R18)
+	peerless, ok := checkRefusals(w, req.CharacterID, charName, toolSubclassRaw.String, level, req.UseInspiration, hasInspiration, req.UsePeerlessSkill)
+	if !ok {
+		return
 	}
 
 	// What gives the check Advantage or Disadvantage has one owner (check_2024.go), the same list a skill check has; Help names the tool
-	why := checkCtx{lobby: campaignID, who: req.CharacterID, ability: abilityUsed, skill: req.Skill, help: req.Tool,
-		gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage, toolAndSkill: toolAndSkill}.sources()
-	req.Advantage, req.Disadvantage = why.Advantage(), why.Disadvantage()
-	totalMod -= why.Penalty // Exhaustion (-2 per level) and a die subtracted from the check (check_2024.go)
-	poisonedDisadvantage := why.hasDis("Poisoned")
-	exhaustionDisadvantage := false // 2024: Exhaustion is a -2 per level penalty on the D20 Test (above), not Disadvantage
-	var charExhaustion int
+	cc := checkCtx{lobby: campaignID, who: req.CharacterID, ability: abilityUsed, skill: req.Skill, help: req.Tool,
+		gmAdvantage: req.Advantage, gmDisadvantage: req.Disadvantage, toolAndSkill: toolAndSkill}
+	res := cc.rollWith(checkAfter{Bonus: totalMod + peerless.Roll, DC: req.DC, Reliable: reliable, Inspiration: req.UseInspiration})
+	totalMod -= res.Penalty // Exhaustion (-2 per level) and a die subtracted from the check
+	success := res.Total >= req.DC
+	outcomeStr := map[bool]string{true: "SUCCESS", false: "FAILURE"}[success] // a natural 20 or 1 means nothing on an ability check
+	fullResult := fmt.Sprintf("%s check (%s)%s: %s%+d%s = %d vs DC %d → %s",
+		req.Tool, abilityName, profNote, res.dice(), totalMod, peerless.text(), res.Total, req.DC, outcomeStr)
 
-	// Roll the die (the one check d20, check_2024.go)
-	finalRoll, roll1, roll2, rollKind := rollCheckD20(req.Advantage, req.Disadvantage)
-	finalRoll, toolFloorNote := why.floored(finalRoll) // Glibness (check_2024.go)
-	rollType := rollKind
-	if rollKind == "advantage" && usedInspiration {
-		rollType = "advantage (inspiration)"
-	}
-	if rollKind == "disadvantage" {
-		toolReasons := []string{}
-		for _, d := range why.Dis {
-			switch d {
-			case "Poisoned":
-				toolReasons = append(toolReasons, "poisoned")
-			case "armor without proficiency":
-				toolReasons = append(toolReasons, "non-proficient armor")
-			default:
-				toolReasons = append(toolReasons, strings.ToLower(d))
-			}
-		}
-		if len(toolReasons) > 0 {
-			rollType = "disadvantage (" + strings.Join(toolReasons, ", ") + ")"
-		}
-	}
-
-	// Halfling Lucky
-	// When you roll a 1 on the d20, you can reroll and must use the new roll
-	toolHalflingLuckyUsed := false
-	toolHalflingLuckyOriginal := 0
-	if finalRoll == 1 {
-		newRoll, rerolled, origRoll := applyHalflingLucky(finalRoll, req.CharacterID)
-		if rerolled {
-			toolHalflingLuckyUsed = true
-			toolHalflingLuckyOriginal = origRoll
-			finalRoll = newRoll
-			roll1 = newRoll
-		}
-	}
-
-	// Reliable Talent (Rogue level 11+)
-	// Treat d20 rolls of 9 or lower as 10 on ability checks with proficiency
-	toolReliableTalentApplied := false
-	toolOriginalRoll := finalRoll
-	if isProficient && game.HasClassFeature(toolClass, level, "reliable_talent") && finalRoll <= 9 {
-		finalRoll = 10
-		toolReliableTalentApplied = true
-	}
-
-	// Peerless Skill (Lore Bard level 14+)
-	// When you make an ability check, you can expend one use of Bardic Inspiration
-	// Roll a Bardic Inspiration die and add the number rolled to your ability check
-	toolPeerlessSkillApplied := false
-	toolPeerlessSkillRoll := 0
-	toolPeerlessSkillRemaining := 0
-	if req.UsePeerlessSkill {
-		// Check if character has Peerless Skill feature
-		if !hasSubclassFeature(toolSubclassRaw.String, level, "peerless_skill") {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_peerless_skill",
-				"message": fmt.Sprintf("%s doesn't have Peerless Skill (requires College of Lore Bard level 14+)", charName),
-			})
-			return
-		}
-
-		// Check and consume Bardic Inspiration
-		success, errMsg, remaining := useClassResource(req.CharacterID, "bardic_inspiration", 1)
-		if !success {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "no_bardic_inspiration",
-				"message": errMsg,
-			})
-			return
-		}
-
-		// Roll the Bardic Inspiration die
-		dieSize := getBardicInspirationDie(level)
-		toolPeerlessSkillRoll = game.RollDie(dieSize)
-		toolPeerlessSkillApplied = true
-		toolPeerlessSkillRemaining = remaining
-	}
-
-	inspirationRerolled := false
-	total := finalRoll + totalMod + toolPeerlessSkillRoll
-	if usedInspiration && req.DC > 0 && total < req.DC { // 2024 Heroic Inspiration: reroll the die after a failure and use the new roll
-		oldRoll := finalRoll
-		finalRoll = game.RollDie(20)
-		roll1, roll2 = finalRoll, 0
-		total = total - oldRoll + finalRoll
-		inspirationRerolled = true
-	}
-
-	// Indomitable Might (Barbarian 18+)
-	// If the total for a Strength check is less than STR score, use STR score instead
-	toolIndomitableMightApplied := false
-	toolIndomitableMightOriginalTotal := total
-	toolIndomitableMightStrScore := 0
-	isToolStrCheck := abilityUsed == "str" || abilityUsed == "strength"
-	if isToolStrCheck {
-		newTotal, applied, effectiveStr := applyIndomitableMight(total, str, toolClass, level, toolClassLevels)
-		if applied {
-			toolIndomitableMightApplied = true
-			toolIndomitableMightOriginalTotal = total
-			toolIndomitableMightStrScore = effectiveStr
-			total = newTotal
-		}
-	}
-
-	success := total >= req.DC
-
-	// Build result description
-	resultStr := fmt.Sprintf("d20(%d)", finalRoll)
-	if toolHalflingLuckyUsed {
-		resultStr = fmt.Sprintf("d20(%d→%d Lucky)", toolHalflingLuckyOriginal, finalRoll)
-	}
-	if toolReliableTalentApplied {
-		if toolHalflingLuckyUsed {
-			resultStr = fmt.Sprintf("d20(%d→%d Lucky→10)", toolHalflingLuckyOriginal, toolOriginalRoll)
-		} else {
-			resultStr = fmt.Sprintf("d20(%d→10)", toolOriginalRoll)
-		}
-	} else if rollType == "advantage" || rollType == "advantage (inspiration)" {
-		resultStr = fmt.Sprintf("d20(%d,%d→%d)", roll1, roll2, finalRoll)
-	} else if strings.HasPrefix(rollType, "disadvantage") {
-		if toolHalflingLuckyUsed {
-			resultStr = fmt.Sprintf("d20(%d,%d→%d→%d Lucky)", roll1, roll2, toolHalflingLuckyOriginal, finalRoll)
-		} else {
-			resultStr = fmt.Sprintf("d20(%d,%d→%d)", roll1, roll2, finalRoll)
-		}
-	}
-
-	resultStr += toolFloorNote
-
-	// Build Peerless Skill string if used
-	toolPeerlessStr := ""
-	if toolPeerlessSkillApplied {
-		toolPeerlessStr = fmt.Sprintf("+d%d(%d)", getBardicInspirationDie(level), toolPeerlessSkillRoll)
-	}
-
-	modStr := ""
-	if totalMod >= 0 {
-		modStr = fmt.Sprintf("+%d", totalMod)
-	} else {
-		modStr = fmt.Sprintf("%d", totalMod)
-	}
-
-	outcomeStr := "FAILURE"
-	if success {
-		outcomeStr = "SUCCESS"
-	}
-
-	// A natural 20 or 1 means nothing special on an ability check (only attack rolls and death saves use them).
-
-	fullResult := fmt.Sprintf("%s check (%s): %s%s%s = %d vs DC %d → %s",
-		req.Tool, abilityName, resultStr, modStr, toolPeerlessStr, total, req.DC, outcomeStr)
-
-	// Record the tool check
 	desc := fmt.Sprintf("%s: %s check (DC %d)", charName, req.Tool, req.DC)
 	if req.Description != "" {
 		desc = fmt.Sprintf("%s: %s - %s check (DC %d)", charName, req.Description, req.Tool, req.DC)
 	}
-
 	writeAction(db, campaignID, req.CharacterID, "tool_check", desc, fullResult)
 
-	response := map[string]interface{}{
-		"success":    success,
-		"character":  charName,
-		"tool":       req.Tool,
-		"ability":    abilityName,
-		"roll":       finalRoll,
-		"roll_type":  rollType,
-		"modifier":   totalMod,
-		"proficient": isProficient,
-		"expertise":  hasExpertise,
-		"total":      total,
-		"dc":         req.DC,
-		"outcome":    outcomeStr,
-		"result":     fullResult,
-		"rolls_detail": map[string]interface{}{
-			"die1": roll1,
-			"die2": roll2,
-		},
+	response := checkReply(res, peerless, req.UseInspiration, charName)
+	for k, v := range map[string]interface{}{"success": success, "character": charName, "tool": req.Tool, "ability": abilityName,
+		"modifier": totalMod, "proficient": isProficient, "expertise": hasExpertise, "dc": req.DC, "outcome": outcomeStr, "result": fullResult} {
+		response[k] = v
 	}
-	if !isProficient {
-		response["note"] = fmt.Sprintf("%s is not proficient with %s (no proficiency bonus added)", charName, req.Tool)
+	if !toolProf {
+		response["note"] = fmt.Sprintf("%s is not proficient with %s (no Proficiency Bonus from the tool)", charName, req.Tool)
 	}
 	if toolAndSkill {
 		response["tool_and_skill"] = fmt.Sprintf("%s is proficient with %s and in %s: Advantage (SRD 5.2.1)", charName, req.Tool, titleSkill(game.SkillName(req.Skill)))
-	}
-	if usedInspiration {
-		response["used_inspiration"] = true
-		response["inspiration_note"] = fmt.Sprintf("%s spent Heroic Inspiration: rerolled=%v (a failed roll is rolled again and the new roll is used)", charName, inspirationRerolled)
-	}
-	// Add Remarkable Athlete note
-	if toolRemarkableAthleteBonus > 0 {
-		response["remarkable_athlete"] = true
-		response["remarkable_athlete_bonus"] = toolRemarkableAthleteBonus
-		response["class_feature_note"] = fmt.Sprintf("%s adds +%d from Remarkable Athlete (half proficiency for physical checks)", charName, toolRemarkableAthleteBonus)
-		// Update the note to reflect the bonus
-		response["note"] = fmt.Sprintf("%s is not proficient with %s, but gains +%d from Remarkable Athlete", charName, req.Tool, toolRemarkableAthleteBonus)
-	}
-	// Add Jack of All Trades note
-	if toolJackOfAllTradesBonus > 0 {
-		response["jack_of_all_trades"] = true
-		response["jack_of_all_trades_bonus"] = toolJackOfAllTradesBonus
-		response["class_feature_note"] = fmt.Sprintf("%s adds +%d from Jack of All Trades (half proficiency for non-proficient checks)", charName, toolJackOfAllTradesBonus)
-		// Update the note to reflect the bonus
-		response["note"] = fmt.Sprintf("%s is not proficient with %s, but gains +%d from Jack of All Trades", charName, req.Tool, toolJackOfAllTradesBonus)
-	}
-	// Add Reliable Talent note
-	if toolReliableTalentApplied {
-		response["reliable_talent"] = true
-		response["original_roll"] = toolOriginalRoll
-		response["class_feature_note"] = fmt.Sprintf("%s's Reliable Talent: rolled %d, treated as 10", charName, toolOriginalRoll)
-	}
-	// Add Halfling Lucky note
-	if toolHalflingLuckyUsed {
-		response["halfling_lucky"] = true
-		response["halfling_lucky_original"] = toolHalflingLuckyOriginal
-		response["halfling_lucky_reroll"] = finalRoll
-		response["racial_feature_note"] = fmt.Sprintf("🍀 %s's Halfling Lucky: rerolled nat 1 → %d", charName, finalRoll)
-	}
-	// Add Peerless Skill note
-	if toolPeerlessSkillApplied {
-		response["peerless_skill"] = true
-		response["peerless_skill_roll"] = toolPeerlessSkillRoll
-		response["peerless_skill_die"] = fmt.Sprintf("d%d", getBardicInspirationDie(level))
-		response["bardic_inspiration_remaining"] = toolPeerlessSkillRemaining
-		response["class_feature_note"] = fmt.Sprintf("🎭 %s uses Peerless Skill: rolled d%d = %d, added to check (%d Bardic Inspiration remaining)", charName, getBardicInspirationDie(level), toolPeerlessSkillRoll, toolPeerlessSkillRemaining)
-	}
-	// Add condition notes for disadvantage sources
-	if poisonedDisadvantage {
-		response["poisoned"] = true
-		response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (poisoned)", charName)
-	}
-	if exhaustionDisadvantage {
-		response["exhausted"] = true
-		response["exhaustion_level"] = charExhaustion
-		if poisonedDisadvantage {
-			response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (poisoned, exhaustion level %d)", charName, charExhaustion)
-		} else {
-			response["condition_note"] = fmt.Sprintf("%s has disadvantage on ability checks (exhaustion level %d)", charName, charExhaustion)
-		}
-	}
-	// Add Indomitable Might note
-	if toolIndomitableMightApplied {
-		response["indomitable_might"] = true
-		response["indomitable_might_original_total"] = toolIndomitableMightOriginalTotal
-		response["indomitable_might_str_score"] = toolIndomitableMightStrScore
-		response["class_feature_note"] = fmt.Sprintf("💪 %s's Indomitable Might: total %d replaced with STR score %d", charName, toolIndomitableMightOriginalTotal, toolIndomitableMightStrScore)
 	}
 	json.NewEncoder(w).Encode(response)
 }
@@ -1122,7 +581,7 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 	}
 	sv := sc.roll()
 	if req.UseInspiration { // spent either way, as on a check (skill.md: "The inspiration is spent either way")
-		db.Exec(`UPDATE characters SET inspiration = false WHERE id = $1`, req.CharacterID)
+		spendHeroicInspiration(req.CharacterID) // check_2024.go
 	}
 	_, proficient, saveFeature := saveModifier(campaignID, req.CharacterID, abilityShort)
 	label := abilityName + " saving throw"
@@ -1243,103 +702,48 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 		req.DefenderSkill = "athletics" // Default
 	}
 
-	// Helper to get character stats
-	getCharStats := func(charID int) (name string, str, dex, con, intl, wis, cha, level int, lobbyID int, err error) {
-		err = db.QueryRow(`
-			SELECT name, str, dex, con, intl, wis, cha, level, lobby_id
-			FROM characters WHERE id = $1
-		`, charID).Scan(&name, &str, &dex, &con, &intl, &wis, &cha, &level, &lobbyID)
-		return
+	// Each side's bonus is checkBonus's (proficiency, Expertise, Jack of All Trades with a skill only, items, Wild Shape) and its roll the
+	// check owner's with the after-roll stage (Halfling Luck, Reliable Talent, the Luck Blade, Indomitable Might: code review R18)
+	type contestSide struct {
+		name, skill, label string
+		mod                int
+		res                checkResult
 	}
-
-	// Get both characters
-	initName, initStr, initDex, initCon, initInt, initWis, initCha, initLevel, _, err := getCharStats(req.InitiatorID)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "initiator_not_found"})
-		return
-	}
-
-	defName, defStr, defDex, defCon, defInt, defWis, defCha, defLevel, _, err := getCharStats(req.DefenderID)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "defender_not_found"})
-		return
-	}
-
-	// Verify both are in this campaign
-
-	// Helper to calculate skill/ability modifier: a skill adds the Proficiency Bonus only when the character is proficient
-	// (Expertise doubles it, Jack of All Trades gives half), through checkBonus.
-	calcMod := func(charID int, skill string, str, dex, con, intl, wis, cha, level int) (mod int, skillName string) {
-		skill = strings.ToLower(skill)
-		if sk, ok := game.LookupSkill(skill); ok { // any spelling of a skill (game.Skills)
-			var class string
-			db.QueryRow(`SELECT COALESCE(class,'') FROM characters WHERE id = $1`, charID).Scan(&class)
-			score := map[string]int{"str": str, "dex": dex, "con": con, "int": intl, "wis": wis, "cha": cha}[sk.Ability]
-			m, prof, _, _ := checkBonus(charID, class, level, sk.Name, score)
-			return m + prof, titleSkill(sk.Name)
+	sideOf := func(id int, skill string, adv, dis bool) (contestSide, bool) {
+		var cs contestSide
+		ch, ok := characterCheckBonus(id, skill)
+		if !ok {
+			return cs, false
 		}
-		switch skill {
-		// Raw abilities (no proficiency)
-		case "str", "strength":
-			return game.Modifier(str), "Strength"
-		case "dex", "dexterity":
-			return game.Modifier(dex), "Dexterity"
-		case "con", "constitution":
-			return game.Modifier(con), "Constitution"
-		case "int", "intelligence":
-			return game.Modifier(intl), "Intelligence"
-		case "wis", "wisdom":
-			return game.Modifier(wis), "Wisdom"
-		case "cha", "charisma":
-			return game.Modifier(cha), "Charisma"
-		default:
-			return 0, skill // Unknown, return as-is
-		}
+		cs.name, cs.skill, cs.label, cs.mod = ch.Name, ch.Skill, ch.Label, ch.Bonus
+		g, _ := guidanceBonus(campaignID, id, ch.Skill) // Guidance
+		cc := checkCtx{lobby: campaignID, who: id, ability: ch.Ability, skill: ch.Skill, gmAdvantage: adv, gmDisadvantage: dis}
+		cs.res = cc.rollWith(checkAfter{Bonus: cs.mod + g, Reliable: ch.Reliable})
+		return cs, true
 	}
 
-	// Handle "X_or_Y" format for defender (e.g., "athletics_or_acrobatics")
+	// "X_or_Y" for the defender ("athletics_or_acrobatics"): the better bonus
 	defSkill := req.DefenderSkill
-	if strings.Contains(defSkill, "_or_") {
-		parts := strings.Split(defSkill, "_or_")
-		// Calculate both and use the higher
-		mod1, name1 := calcMod(req.DefenderID, parts[0], defStr, defDex, defCon, defInt, defWis, defCha, defLevel)
-		mod2, name2 := calcMod(req.DefenderID, parts[1], defStr, defDex, defCon, defInt, defWis, defCha, defLevel)
-		if mod1 >= mod2 {
-			defSkill = parts[0]
-		} else {
+	if parts := strings.Split(defSkill, "_or_"); len(parts) == 2 {
+		defSkill = parts[0]
+		c0, _ := characterCheckBonus(req.DefenderID, parts[0])
+		if c1, _ := characterCheckBonus(req.DefenderID, parts[1]); c1.Bonus > c0.Bonus {
 			defSkill = parts[1]
-			_ = name1 // Suppress unused warning
 		}
-		_ = name2
 	}
-
-	// Calculate modifiers
-	initMod, initSkillName := calcMod(req.InitiatorID, req.InitiatorSkill, initStr, initDex, initCon, initInt, initWis, initCha, initLevel)
-	defMod, defSkillName := calcMod(req.DefenderID, defSkill, defStr, defDex, defCon, defInt, defWis, defCha, defLevel)
-
-	// Each side's d20 is the check owner's (check_2024.go): the GM's own Advantage or Disadvantage on a side, Large Form, Foresight,
-	// Enhance Ability, Reduce, Poisoned, Frightened, riders, armor, Help ... for a character, a monster or a companion alike.
-	side := func(id int, skill string, adv, dis bool) checkRoll {
-		return checkCtx{lobby: campaignID, who: id, ability: skillAbility(skill), skill: strings.ReplaceAll(skill, "_", " "),
-			gmAdvantage: adv, gmDisadvantage: dis}.roll()
+	initSide, ok := sideOf(req.InitiatorID, req.InitiatorSkill, req.InitiatorAdvantage, req.InitiatorDisadvantage)
+	if !ok {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "initiator_not_found"})
+		return
 	}
-	init := side(req.InitiatorID, req.InitiatorSkill, req.InitiatorAdvantage, req.InitiatorDisadvantage)
-	initRoll1, initRoll2, initFinalRoll, initRollType := init.R1, init.R2, init.Final, init.Kind
-	initTotal := initFinalRoll + initMod - init.Penalty
-	if req.InitiatorID > 0 { // Guidance
-		g, _ := guidanceBonus(campaignID, req.InitiatorID, req.InitiatorSkill)
-		initTotal += g
+	defSide, ok := sideOf(req.DefenderID, defSkill, req.DefenderAdvantage, req.DefenderDisadvantage)
+	if !ok {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "defender_not_found"})
+		return
 	}
-
-	def := side(req.DefenderID, defSkill, req.DefenderAdvantage, req.DefenderDisadvantage)
-	defRoll1, defRoll2, defFinalRoll, defRollType := def.R1, def.R2, def.Final, def.Kind
-	defTotal := defFinalRoll + defMod - def.Penalty
-	if req.DefenderID > 0 { // Guidance
-		g, _ := guidanceBonus(campaignID, req.DefenderID, defSkill)
-		defTotal += g
-	}
+	initName, defName := initSide.name, defSide.name
+	initTotal, defTotal := initSide.res.Total, defSide.res.Total
+	initMod, defMod := initSide.mod-initSide.res.Penalty, defSide.mod-defSide.res.Penalty
 
 	// Determine winner (ties go to defender in 5e grapples)
 	winner := "defender"
@@ -1351,16 +755,7 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 		margin = -margin
 	}
 
-	// Build result strings
-	initResultStr := fmt.Sprintf("d20(%d)", initFinalRoll)
-	if initRollType != "normal" {
-		initResultStr = fmt.Sprintf("d20(%d,%d→%d)", initRoll1, initRoll2, initFinalRoll)
-	}
-
-	defResultStr := fmt.Sprintf("d20(%d)", defFinalRoll)
-	if defRollType != "normal" {
-		defResultStr = fmt.Sprintf("d20(%d,%d→%d)", defRoll1, defRoll2, defFinalRoll)
-	}
+	initResultStr, defResultStr := initSide.res.dice(), defSide.res.dice()
 
 	desc := fmt.Sprintf("%s vs %s", req.InitiatorSkill, defSkill)
 	if req.Description != "" {
@@ -1380,29 +775,7 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 		"winner_name": map[string]string{"initiator": initName, "defender": defName}[winner],
 		"margin":      margin,
 		"result":      fullResult,
-		"initiator": map[string]interface{}{
-			"name":      initName,
-			"skill":     initSkillName,
-			"roll":      initFinalRoll,
-			"roll_type": initRollType,
-			"modifier":  initMod,
-			"total":     initTotal,
-			"rolls_detail": map[string]int{
-				"die1": initRoll1,
-				"die2": initRoll2,
-			},
-		},
-		"defender": map[string]interface{}{
-			"name":      defName,
-			"skill":     defSkillName,
-			"roll":      defFinalRoll,
-			"roll_type": defRollType,
-			"modifier":  defMod,
-			"total":     defTotal,
-			"rolls_detail": map[string]int{
-				"die1": defRoll1,
-				"die2": defRoll2,
-			},
-		},
+		"initiator":   contestReply(initSide.label, initMod, initSide.res, initName),
+		"defender":    contestReply(defSide.label, defMod, defSide.res, defName),
 	})
 }

@@ -85,7 +85,7 @@ func (r *liveCardRow) dest() []interface{} {
 // Initiative bonus and its player's model, each from its owner's rule over the row read with the party.
 func liveCardExtras(c *liveCard, row liveCardRow, comps []companion) {
 	c.TempHP, c.Inspired, c.DeathSucc, c.DeathFail = row.TempHP, row.Inspired, row.DeathSucc, row.DeathFail
-	c.InitBonus = game.Modifier(row.Dex) + initiativeBonusFrom(row.Class, row.Level, row.StoredInit, featsHold(row.Feats, "alert"), row.Exhaustion)
+	c.InitBonus = game.Modifier(row.Dex) + initiativeBonusFrom(row.Level, row.StoredInit, featsHold(row.Feats, "alert"), row.Exhaustion)
 	c.Model = modelBadgeOf(row.ModelState, row.Model)
 	if row.Conc != "" {
 		c.Conds = append(c.Conds, liveCond{"Conc: " + titleCase(strings.ReplaceAll(row.Conc, "-", " ")), "arcane"})

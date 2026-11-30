@@ -30,16 +30,10 @@ func attemptHide(charID int, label string) string {
 	notes := guideNote + pwtNote
 	// What gives the check Advantage or Disadvantage has one owner (check_2024.go): conditions, riders, armor, Boots of Elvenkind, travel
 	// pace, Foresight, Enhance Ability, Reduce ...; they cancel to one d20
-	why := checkCtx{lobby: lobby, who: charID, ability: "dex", skill: "stealth"}.sources()
-	d, _, _, _ := rollCheckD20(why.Advantage(), why.Disadvantage())
-	guide -= why.Penalty // Exhaustion and a die subtracted from the check
-	notes += why.note()
-	roll, rtNote := reliableRoll(d, reliable)
-	total := roll + mod + prof + guide
-	if total < hideDC && luckReroll(charID, false) { // the Luck Blade's Luck
-		roll, rtNote = reliableRoll(game.RollDie(20), reliable)
-		total = roll + mod + prof + guide
-		notes += " [Luck Blade: rerolled]"
+	res := checkCtx{lobby: lobby, who: charID, ability: "dex", skill: "stealth"}.rollWith(checkAfter{Bonus: mod + prof + guide, DC: hideDC, Reliable: reliable})
+	total, roll, rtNote := res.Total, res.D20, ""
+	if d := res.dice(); d != fmt.Sprintf("d20(%d)", res.D20) {
+		rtNote = "; " + d
 	}
 	removeCondition(charID, "hidden")
 	if total < hideDC {

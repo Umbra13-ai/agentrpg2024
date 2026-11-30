@@ -497,14 +497,13 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 	if !strings.Contains(d, "control") {
 		return fmt.Sprintf("Cannot use the %s without saying how: \"control\" (a Magic action within 60 feet: DC 25 Intelligence (Arcana)), then \"move\" with \"target_ids\" (a Bonus Action, or \"move talisman\"). Anything that touches it takes 8d10 Force damage. Nothing was spent.", name)
 	}
-	mod, prof, _, _ := checkBonus(charID, class, level, "arcana", intl)
+	mod, prof, _, reliable := checkBonus(charID, class, level, "arcana", intl)
 	adv := ""
 	if talisman {
 		adv = "Talisman of the Sphere"
 	}
-	cr := checkCtx{who: charID, ability: "int", skill: "arcana", advFrom: adv}.roll() // check_2024.go
-	how := cr.Why.note()
-	total := cr.Final + mod + prof - cr.Penalty
+	cr := checkCtx{who: charID, ability: "int", skill: "arcana", advFrom: adv}.rollWith(checkAfter{Bonus: mod + prof, DC: 25, Reliable: reliable}) // check_2024.go
+	how, total := cr.afterNote(), cr.Total
 	if total < 25 {
 		return fmt.Sprintf("Intelligence (Arcana) check%s: %d against DC 25, a failure. The %s moves 10 feet toward you in a straight line.", how, total, name)
 	}

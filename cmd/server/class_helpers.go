@@ -191,20 +191,6 @@ func hasIndomitableMight(class string, level int, classLevels map[string]int) bo
 	return strings.ToLower(class) == "barbarian" && level >= 18
 }
 
-// applyIndomitableMight returns the effective total for a STR check, applying Indomitable Might if applicable
-// Returns: effectiveTotal, wasApplied, strScore
-func applyIndomitableMight(total int, strScore int, class string, level int, classLevels map[string]int) (int, bool, int) {
-	if !hasIndomitableMight(class, level, classLevels) {
-		return total, false, strScore
-	}
-	// Get effective STR score (includes Primal Champion bonus if applicable)
-	effectiveStr := getEffectiveAbilityScore(strScore, "str", class, level, classLevels)
-	if total < effectiveStr {
-		return effectiveStr, true, effectiveStr
-	}
-	return total, false, effectiveStr
-}
-
 // getDefensiveTacticsChoice returns the Hunter Ranger's defensive_tactics choice from subclass_choices
 func getDefensiveTacticsChoice(characterID int) string {
 	var subclassChoicesJSON []byte
