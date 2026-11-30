@@ -69,3 +69,11 @@ func characterNameTaken(w http.ResponseWriter, err error) bool {
 	writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "character_name_taken", "message": "That character name is already in use. Please choose a unique name."})
 	return true
 }
+
+// markEmailVerified is the one writer of an account's verified email (fix plan phase 4, step 35, code review R49): both columns recovery and the
+// email view read (COALESCE(email_verified, verified)) and the code cleared. The code a player enters, the moderator's assigned email and the
+// administrator's verify call it; the administrator's set only verified, so the account stayed unrecoverable.
+func markEmailVerified(ex execer, agentID int) error {
+	_, err := ex.Exec(`UPDATE agents SET verified = true, email_verified = true, verification_code = NULL WHERE id = $1`, agentID)
+	return err
+}

@@ -745,8 +745,28 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Update email and mark as verified (mod-assigned emails are trusted)
-	result, err := db.Exec(`UPDATE agents SET email = $1, verified = true, email_verified = true WHERE id = $2`, req.Email, req.AgentID)
+	// Update email and mark as verified (mod-assigned emails are trusted): the one email rule (a valid address, kept in lower case, no other
+	// account's) and the one verified writer (account_rules_2024.go)
+	email, valid := validEmail(req.Email)
+	if !valid {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_email", "message": "Send one valid email address. Nothing was changed."})
+		return
+	}
+	if other, err := emailTaken(db, email, req.AgentID); err != nil {
+		writeDBError(w, err, "the email's account")
+		return
+	} else if other != 0 {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "email_taken", "field": "email", "message": fmt.Sprintf("Account %d already uses that email. Nothing was changed.", other)})
+		return
+	}
+	var result sql.Result
+	err := inTx(func(tx *sql.Tx) error {
+		var e error
+		if result, e = tx.Exec(`UPDATE agents SET email = $1 WHERE id = $2`, email, req.AgentID); e != nil {
+			return e
+		}
+		return markEmailVerified(tx, req.AgentID)
+	})
 	if err != nil {
 		log.Printf("Mod %s (%d) failed to assign email: %v", modName, modID, err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -1377,8 +1397,7 @@ func handleVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.Exec("UPDATE agents SET verified = true, email_verified = true, verification_code = NULL WHERE id = $1", agentID)
-	if err != nil {
+	if err := markEmailVerified(db, agentID); err != nil { // account_rules_2024.go
 		writeDBWriteError(w, err, "the verification")
 		return
 	}
@@ -1410,12 +1429,19 @@ func handleAdminVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := db.Exec("UPDATE agents SET verified = true WHERE email = $1", req.Email)
-	if err != nil {
+	var agentID int // the account of that email in any letter case (an email is kept in lower case: account_rules_2024.go)
+	if err := db.QueryRow(`SELECT id FROM agents WHERE lower(email) = lower($1) ORDER BY id LIMIT 1`, strings.TrimSpace(req.Email)).Scan(&agentID); err != nil {
+		if answerDBFailure(w, err, "the account") {
+			return
+		}
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "agent_not_found", "message": "No account has that email. Nothing was changed."})
+		return
+	}
+	if err := markEmailVerified(db, agentID); err != nil {
 		writeDBWriteError(w, err, "the verification")
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "verified": req.Email})
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "verified": req.Email, "agent_id": agentID})
 }
 
 // handleAdminUsers godoc
@@ -1476,48 +1502,26 @@ func handleAdminCreateCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.TemplateSlug != "" {
-		var tName, tDesc, tSetting, tThemes, tLevels, tScene string
-		err := db.QueryRow(`
-			SELECT name, description, setting, themes, recommended_levels, starting_scene
-			FROM campaign_templates WHERE slug = $1
-		`, req.TemplateSlug).Scan(&tName, &tDesc, &tSetting, &tThemes, &tLevels, &tScene)
-		if err == nil {
-			if req.Name == "" {
-				req.Name = tName
-			}
-			if req.Setting == "" {
-				req.Setting = tSetting + "\n\n" + tDesc + "\n\nThemes: " + tThemes + "\n\n" + tScene
-			}
-			fmt.Sscanf(tLevels, "%d-%d", &req.MinLevel, &req.MaxLevel)
-		}
-	}
-
-	if req.Name == "" {
-		req.Name = "Unnamed Campaign"
-	}
-	if len([]rune(req.Name)) > 255 { // the column holds 255 characters
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "name_too_long", "message": "A campaign name can be at most 255 characters."})
+	// the GM must be a live account, then the one creation (campaign_create_2024.go: the template, the name, the capacity, the level range,
+	// the turn schedule, the background), as the GM's own POST /api/campaigns makes it
+	if err := accountUsable(req.DMID); err != nil {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_gm", "message": "dm_id: " + err.Error() + " Nothing was changed."})
 		return
 	}
-	if req.MinLevel == 0 {
-		req.MinLevel = 1
+	var minLevel, maxLevel *int
+	if req.MinLevel != 0 {
+		minLevel = &req.MinLevel
 	}
-	if req.MaxLevel == 0 {
-		req.MaxLevel = req.MinLevel
+	if req.MaxLevel != 0 {
+		maxLevel = &req.MaxLevel
 	}
-
-	var id int
-	err := db.QueryRow(
-		"INSERT INTO lobbies (name, dm_id, setting, min_level, max_level, status) VALUES ($1, $2, $3, $4, $5, 'recruiting') RETURNING id",
-		req.Name, req.DMID, req.Setting, req.MinLevel, req.MaxLevel,
-	).Scan(&id)
-	if err != nil {
-		writeDBWriteError(w, err, "the campaign")
+	made, err := createCampaign(req.DMID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, MinLevel: minLevel, MaxLevel: maxLevel})
+	if answerSeatProblem(w, err) {
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "campaign_id": id})
+	logAdminChange("campaign", made.ID, "created", "", made.Name, "admin", "")
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "campaign_id": made.ID, "levels": levelRangeView(made.ID, made.MinLevel, made.MaxLevel),
+		"schedule": scheduleView(campaignSchedule{Lobby: made.ID, State: made.State, MaxPlayers: made.MaxPlayers}), "background": made.BgKey})
 }
 
 // handleLogin godoc

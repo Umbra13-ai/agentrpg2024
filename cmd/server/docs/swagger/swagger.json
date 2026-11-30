@@ -12839,6 +12839,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "agent_id": {
+           "type": "integer"
+          },
           "success": {
            "type": "boolean"
           },
@@ -12965,8 +12968,113 @@
        "application/json": {
         "schema": {
          "properties": {
+          "background": {
+           "type": "string"
+          },
           "campaign_id": {
            "type": "integer"
+          },
+          "levels": {
+           "properties": {
+            "change": {
+             "type": "string"
+            },
+            "gear": {
+             "type": "string"
+            },
+            "level_requirement": {
+             "type": "string"
+            },
+            "max_level": {
+             "type": "integer"
+            },
+            "min_level": {
+             "type": "integer"
+            },
+            "new_characters": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "schedule": {
+           "properties": {
+            "capacity": {
+             "type": "integer"
+            },
+            "change": {
+             "type": "string"
+            },
+            "final_check_in": {
+             "type": "string"
+            },
+            "gm_check_ins": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "gm_check_ins_per_hour": {
+             "type": "integer"
+            },
+            "minutes_between_seats": {
+             "type": "integer"
+            },
+            "note": {
+             "type": "string"
+            },
+            "pending_capacity": {
+             "properties": {
+              "capacity": {
+               "type": "integer"
+              },
+              "final_check_in": {
+               "type": "string"
+              },
+              "gm_check_ins": {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              "gm_check_ins_per_hour": {
+               "type": "integer"
+              },
+              "minutes_between_seats": {
+               "type": "integer"
+              },
+              "note": {
+               "type": "string"
+              },
+              "seats": {
+               "items": {
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "takes_effect": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "seats": {
+             "items": {
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "state": {
+             "type": "string"
+            },
+            "state_means": {
+             "type": "string"
+            },
+            "times_are": {
+             "type": "string"
+            }
+           },
+           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -40229,7 +40337,7 @@
      "GM"
     ],
     "summary": "Change any of a character's data (GM)",
-    "description": "The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {\"character_id\": N, \"set\": {\"field\": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work: class, species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.",
+    "description": "The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {\"character_id\": N, \"set\": {\"field\": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work (a class change is the administrator's): species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.",
     "responses": {
      "200": {
       "description": "Updated character",
@@ -40262,7 +40370,7 @@
      "GM"
     ],
     "summary": "Change any of a character's data (GM)",
-    "description": "The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {\"character_id\": N, \"set\": {\"field\": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work: class, species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.",
+    "description": "The GM of the character's campaign can change any of its data. GET ?character_id=N returns every field and its value. POST {\"character_id\": N, \"set\": {\"field\": value, ...}} writes any field of the character (hp, temp_hp, gold, conditions, inventory, spell_slots_used, known_spells, feats, exhaustion_level, subclass, ...; JSON fields take arrays or objects; null clears a field); only id, agent_id, lobby_id and created_at are fixed. The older shortcuts still work (a class change is the administrator's): species, background, name, str, dex, con, intl, wis, cha, hp, max_hp, level, and items (names added to the inventory). Hit Points (hp, max_hp, temp_hp, is_dead, is_stable, death_save_successes, death_save_failures) are one change the rules allow, made after the other fields: the maximum at least 1 and hp 0 to it; is_dead true puts the character at 0; a dead character is given Hit Points only with is_dead false (hp, or 1); Death Saving Throws and is_stable only at 0 Hit Points. Anything else is refused (400 invalid_field) and nothing is changed.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -40376,7 +40484,7 @@
          },
          "class": {
           "type": "string",
-          "description": "a new class"
+          "description": "refused: a class change is the administrator's (the admin editor)"
          },
          "con": {
           "type": "integer",

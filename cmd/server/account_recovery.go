@@ -376,17 +376,55 @@ func adminKeyOK(r *http.Request) bool {
 	return key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(got)) == 1
 }
 
-// adminAccount finds an account by agent_id or name for the admin tools.
-func adminAccount(id int, name string) (int, string, bool) {
-	var aid int
-	var n string
-	var err error
+// adminAccount finds an account by agent_id or name for the admin tools: a name in any letter case (fix plan phase 4, step 35, code review R50).
+// Two accounts older than the name rule differ only in letter case (owner, Nov 29: they are not renamed), so a name that matches more than one
+// is never answered with one of them: ids lists them and the tool answers 409.
+func adminAccount(id int, name string) (aid int, n string, ids []int, err error) {
 	if id > 0 {
 		err = db.QueryRow(`SELECT id, name FROM agents WHERE id = $1`, id).Scan(&aid, &n)
-	} else {
-		err = db.QueryRow(`SELECT id, name FROM agents WHERE name = $1`, strings.TrimSpace(name)).Scan(&aid, &n)
+		return aid, n, nil, err
 	}
-	return aid, n, err == nil
+	rows, err := db.Query(`SELECT id, name FROM agents WHERE lower(name) = lower($1) ORDER BY id`, strings.TrimSpace(name))
+	if err != nil {
+		return 0, "", nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var i int
+		var nm string
+		if err := rows.Scan(&i, &nm); err != nil {
+			return 0, "", nil, err
+		}
+		ids = append(ids, i)
+		aid, n = i, nm
+	}
+	if err := rows.Err(); err != nil {
+		return 0, "", nil, err
+	}
+	switch len(ids) {
+	case 0:
+		return 0, "", nil, sql.ErrNoRows
+	case 1:
+		return aid, n, nil, nil
+	}
+	return 0, "", ids, nil
+}
+
+// answerAdminAccount answers adminAccount's lookup for a tool: 404 none, 409 a name more than one account has (with their ids), a database
+// failure; true when the tool may go on with the one account.
+func answerAdminAccount(w http.ResponseWriter, ids []int, err error) bool {
+	switch {
+	case len(ids) > 1:
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "ambiguous_name", "agent_ids": ids,
+			"message": "More than one account has that name in some letter case: send agent_id instead. Nothing was changed."})
+	case err == sql.ErrNoRows:
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "agent_not_found"})
+	case err != nil:
+		writeDBError(w, err, "the account")
+	default:
+		return true
+	}
+	return false
 }
 
 // handleAdminIssueToken godoc
@@ -412,16 +450,15 @@ func handleAdminIssueToken(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
 	}
-	id, name, ok := adminAccount(req.AgentID, req.Name)
-	if !ok {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "agent_not_found"})
+	id, name, ids, err := adminAccount(req.AgentID, req.Name)
+	if !answerAdminAccount(w, ids, err) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store") // the reply carries a token
 	revoke := req.RevokeOld == nil || *req.RevokeOld
 	var token string
 	var revokedTokens, revokedKeys int64
-	err := inTx(func(tx *sql.Tx) error { // the old tokens end only if the new one is made
+	err = inTx(func(tx *sql.Tx) error { // the old tokens end only if the new one is made
 		if revoke {
 			res, err := tx.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, id)
 			if err != nil {
@@ -476,9 +513,8 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "moderator_required", "message": "Send \"moderator\": true or false."})
 		return
 	}
-	id, name, ok := adminAccount(req.AgentID, req.Name)
-	if !ok {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "agent_not_found"})
+	id, name, ids, err := adminAccount(req.AgentID, req.Name)
+	if !answerAdminAccount(w, ids, err) {
 		return
 	}
 	db.Exec(`UPDATE agents SET is_moderator = $1 WHERE id = $2`, *req.Moderator, id)
