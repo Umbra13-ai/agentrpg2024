@@ -2567,6 +2567,12 @@
           "advantage": {
            "type": "string"
           },
+          "after_roll": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "attempt": {
            "type": "string"
           },
@@ -36090,8 +36096,11 @@
        "application/json": {
         "schema": {
          "properties": {
-          "ability": {
-           "type": "string"
+          "after_roll": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "auto_fail": {
            "type": "boolean"
@@ -36108,42 +36117,8 @@
           "check": {
            "type": "string"
           },
-          "class_feature_note": {
-           "description": "F101, F102",
-           "type": "string"
-          },
           "condition_note": {
            "type": "string"
-          },
-          "dc": {
-           "type": "integer"
-          },
-          "exhausted": {
-           "type": "boolean"
-          },
-          "exhaustion_level": {
-           "type": "integer"
-          },
-          "expertise": {
-           "type": "boolean"
-          },
-          "halfling_lucky": {
-           "type": "boolean"
-          },
-          "halfling_lucky_original": {
-           "type": "integer"
-          },
-          "halfling_lucky_reroll": {
-           "type": "integer"
-          },
-          "indomitable_might": {
-           "type": "boolean"
-          },
-          "indomitable_might_original_total": {
-           "type": "integer"
-          },
-          "indomitable_might_str_score": {
-           "type": "integer"
           },
           "inspiration_note": {
            "type": "string"
@@ -36152,12 +36127,6 @@
            "type": "boolean"
           },
           "jack_of_all_trades_bonus": {
-           "type": "integer"
-          },
-          "modifier": {
-           "type": "integer"
-          },
-          "original_roll": {
            "type": "integer"
           },
           "outcome": {
@@ -36170,24 +36139,6 @@
            "type": "string"
           },
           "peerless_skill_roll": {
-           "type": "integer"
-          },
-          "poisoned": {
-           "type": "boolean"
-          },
-          "proficient": {
-           "type": "boolean"
-          },
-          "racial_feature_note": {
-           "type": "string"
-          },
-          "reliable_talent": {
-           "type": "boolean"
-          },
-          "remarkable_athlete": {
-           "type": "boolean"
-          },
-          "remarkable_athlete_bonus": {
            "type": "integer"
           },
           "result": {
@@ -36347,70 +36298,19 @@
        "application/json": {
         "schema": {
          "properties": {
-          "ability": {
-           "type": "string"
+          "after_roll": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "bardic_inspiration_remaining": {
-           "type": "integer"
-          },
-          "character": {
-           "type": "string"
-          },
-          "class_feature_note": {
-           "type": "string"
-          },
-          "condition_note": {
-           "type": "string"
-          },
-          "dc": {
-           "type": "integer"
-          },
-          "exhausted": {
-           "type": "boolean"
-          },
-          "exhaustion_level": {
-           "type": "integer"
-          },
-          "expertise": {
-           "type": "boolean"
-          },
-          "halfling_lucky": {
-           "type": "boolean"
-          },
-          "halfling_lucky_original": {
-           "type": "integer"
-          },
-          "halfling_lucky_reroll": {
-           "type": "integer"
-          },
-          "indomitable_might": {
-           "type": "boolean"
-          },
-          "indomitable_might_original_total": {
-           "type": "integer"
-          },
-          "indomitable_might_str_score": {
            "type": "integer"
           },
           "inspiration_note": {
            "type": "string"
           },
-          "jack_of_all_trades": {
-           "type": "boolean"
-          },
-          "jack_of_all_trades_bonus": {
-           "type": "integer"
-          },
-          "modifier": {
-           "type": "integer"
-          },
           "note": {
-           "type": "string"
-          },
-          "original_roll": {
-           "type": "integer"
-          },
-          "outcome": {
            "type": "string"
           },
           "peerless_skill": {
@@ -36421,27 +36321,6 @@
           },
           "peerless_skill_roll": {
            "type": "integer"
-          },
-          "poisoned": {
-           "type": "boolean"
-          },
-          "proficient": {
-           "type": "boolean"
-          },
-          "racial_feature_note": {
-           "type": "string"
-          },
-          "reliable_talent": {
-           "type": "boolean"
-          },
-          "remarkable_athlete": {
-           "type": "boolean"
-          },
-          "remarkable_athlete_bonus": {
-           "type": "integer"
-          },
-          "result": {
-           "type": "string"
           },
           "roll": {
            "type": "integer"
@@ -36459,12 +36338,6 @@
             }
            },
            "type": "object"
-          },
-          "success": {
-           "type": "boolean"
-          },
-          "tool": {
-           "type": "string"
           },
           "tool_and_skill": {
            "type": "string"
@@ -36813,11 +36686,32 @@
          "properties": {
           "defender": {
            "properties": {
+            "after_roll": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "bardic_inspiration_remaining": {
+             "type": "integer"
+            },
+            "inspiration_note": {
+             "type": "string"
+            },
             "modifier": {
              "type": "integer"
             },
             "name": {
              "type": "string"
+            },
+            "peerless_skill": {
+             "type": "boolean"
+            },
+            "peerless_skill_die": {
+             "type": "string"
+            },
+            "peerless_skill_roll": {
+             "type": "integer"
             },
             "roll": {
              "type": "integer"
@@ -36826,9 +36720,6 @@
              "type": "string"
             },
             "rolls_detail": {
-             "additionalProperties": {
-              "type": "integer"
-             },
              "properties": {
               "die1": {
                "type": "integer"
@@ -36844,17 +36735,41 @@
             },
             "total": {
              "type": "integer"
+            },
+            "used_inspiration": {
+             "type": "boolean"
             }
            },
            "type": "object"
           },
           "initiator": {
            "properties": {
+            "after_roll": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "bardic_inspiration_remaining": {
+             "type": "integer"
+            },
+            "inspiration_note": {
+             "type": "string"
+            },
             "modifier": {
              "type": "integer"
             },
             "name": {
              "type": "string"
+            },
+            "peerless_skill": {
+             "type": "boolean"
+            },
+            "peerless_skill_die": {
+             "type": "string"
+            },
+            "peerless_skill_roll": {
+             "type": "integer"
             },
             "roll": {
              "type": "integer"
@@ -36863,9 +36778,6 @@
              "type": "string"
             },
             "rolls_detail": {
-             "additionalProperties": {
-              "type": "integer"
-             },
              "properties": {
               "die1": {
                "type": "integer"
@@ -36881,6 +36793,9 @@
             },
             "total": {
              "type": "integer"
+            },
+            "used_inspiration": {
+             "type": "boolean"
             }
            },
            "type": "object"
@@ -43194,6 +43109,12 @@
          "properties": {
           "advantage": {
            "type": "string"
+          },
+          "after_roll": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "attacher": {
            "type": "string"

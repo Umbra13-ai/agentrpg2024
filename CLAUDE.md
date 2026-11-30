@@ -454,6 +454,12 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   an unknown one is rolled once per attitude), Stabilize, Fast Hands, the jump landing, the Sphere of Annihilation, a Spell Scroll's
   checks and Dispel Magic (the GM route and the spells it ends); a source a route alone knows is `checkCtx.advFrom`.
   Never roll a check's d20 anywhere else. Go: `TestPostgresCheckSourcesOnEveryRoute`, `TestNoOtherCheckRoll`.
+  **What changes a check after its roll** (fix plan phase 5, step 46, code review R18) is `checkRoll.resolve` (`checkCtx.rollWith` with a
+  `checkAfter`: the route's bonus, the DC, Reliable Talent, use of Heroic Inspiration), in `saveCtx.roll`'s order: Halfling Luck, Reliable Talent,
+  Heroic Inspiration (spent once the roll is made, after every refusal, `spendHeroicInspiration`; a failure is rolled again), the Luck Blade, then
+  Indomitable Might last; a reroll goes through Glibness's floor, Halfling Luck and Reliable Talent again. `checkResult.dice` / `afterNote` /
+  `rollWords` are its wordings, `checkReply` / `checkRefusals` / `peerlessUse` the GM-called checks' reply and refusals. Every route above is on it.
+  Go: `TestPostgresOneAfterRollStage`, `TestNoOtherCheckBonusOrAfterRoll`.
 - **An effect a stat block puts on a creature that is not a rules condition** (`cmd/server/effect_records_2024.go`): a record of a kind in the one
   condition store, read once by `saveEffect.readEffects` (called by `readRider`, so a failed save and a hit alike), written by
   `giveEffects` (in `giveConditions`) and read by every owner it changes: `d20_minus:1d6` (Giggling Magic: "the target rolls 1d6 whenever it
@@ -583,7 +589,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   campaign page's boxes, companions, the GM's monster adjustment and every "looks bloodied" line read it; my-turn's hints follow it
   (`partyHints`, `zeroHPHint`: no help hint for the dead, a Death Saving Throw only for the dying). Feedback log 66 (I-ALDRIC-1, 5);
   Go: `TestHealthLabel`, `TestPostgresHealthLabelsMapAndActionBudget`.
-- **A character's Initiative bonus** (besides its Dexterity modifier: the stored bonus, Alert, Jack of All Trades, Exhaustion): `initiativeBonus`
+- **A character's Initiative bonus** (besides its Dexterity modifier: the stored bonus, Alert, Exhaustion; no Jack of All Trades, step 46): `initiativeBonus`
   (`combat_handlers.go`), read by the roll at a fight's start and the preview's sheet.
 - **The attacks an Attack action holds:** `attacksPerAction` (`actions.go`: Extra Attack, or a Pact of the Blade invocation's when
   higher): the Attack action's spending, the action economy views and a pending turn's action budget (`actionBudgetWarning`, with a
@@ -738,7 +744,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   only talks** is `requestIsTalk` (no command lock); **a shared layer's body fields** are `readEnvelope` (the keys folded as readRequest's); **a due
   turn's next request** is `dueView.Next`; **a character in another campaign** is `character_not_in_campaign`. **A watch password** is
   `checkWatchPassword` (the sign-in throttle). **my-turn's newest narration** is `newestNarration`, **the player's last turn** `lastTurnOf`
-  (`your_last_turn`). **A milestone campaign** long without a level gets `milestoneAdvice` in GM status. **Later in Phase 5** (Nov 30): **Concentration** is started only by `startConcentration` (`concentration_start_2024.go`: the column, then what the earlier cast held ended by cast, never by name prefix; the cast path and the Ring of Djinni Summoning; `TestNoOtherConcentrationStart`); One with Shadows is the at-will self cast of Invisibility through the spell path (`atWillHolds`, `castAimsAtSelf`: a self-only at-will spell aimed at another creature is cast with a slot). **A Thief's Reflexes second turn** is the character's next slot (`nextSlotOf`, read by `slotOf`/`pendingRoundFor` and `checkInAt`); `ptOwner` and the status read one seat rule (`seatedCharacterJoin`). **A request resolves only the death triggers it recorded** (`dbWatch.deaths`; a trigger left a minute is the backstop's). **A swallow** is one transaction under the swallower's lock (`prepareCondition` / `writeIn` / `afterWrite` split `addCondition`). **Boon of Irresistible Offense** adds the score the claim raised (`featRecordsAbility`, `boonOffenseScore`). Not done (the next session): step 46 (one check bonus and after-roll stage, R17, R18); drop the unused `bardic_die_until` column.
+  (`your_last_turn`). **A milestone campaign** long without a level gets `milestoneAdvice` in GM status. **Later in Phase 5** (Nov 30): **Concentration** is started only by `startConcentration` (`concentration_start_2024.go`: the column, then what the earlier cast held ended by cast, never by name prefix; the cast path and the Ring of Djinni Summoning; `TestNoOtherConcentrationStart`); One with Shadows is the at-will self cast of Invisibility through the spell path (`atWillHolds`, `castAimsAtSelf`: a self-only at-will spell aimed at another creature is cast with a slot). **A Thief's Reflexes second turn** is the character's next slot (`nextSlotOf`, read by `slotOf`/`pendingRoundFor` and `checkInAt`); `ptOwner` and the status read one seat rule (`seatedCharacterJoin`). **A request resolves only the death triggers it recorded** (`dbWatch.deaths`; a trigger left a minute is the backstop's). **A swallow** is one transaction under the swallower's lock (`prepareCondition` / `writeIn` / `afterWrite` split `addCondition`). **Boon of Irresistible Offense** adds the score the claim raised (`featRecordsAbility`, `boonOffenseScore`). **Step 46** (R17, R18): see Ability checks and A skill check's bonus. Not done (the next session): drop the unused `bardic_die_until` column.
 - **The live data report** (fix plan phase 4, step 32; `cmd/server/admin_data_report_2024.go`): GET `/api/admin/data-report`, read only, counts and names
   the rows a planned constraint would refuse (`dataReportChecks`, newest first: names and emails differing in case, levels and `class_levels`, campaign
   bounds, open monster reductions, curses kept under a campaign, invalid indexes, `weaponsOutsideTheTable`), each table's size and scans and the use of
@@ -952,8 +958,12 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **The skill of a Search, Study or Influence:** `checkSkillFor` (`actions_checks_2024.go`): the request's `skill` (from that action's table;
   another is refused), else a skill named in the description, else the first keyword, else the default; the reply says how, and the GM may
   rule another fits (feedback log 45, Matt Nov 16).
-- **A skill check's bonus:** `checkBonus` (`cmd/server/actions_checks_2024.go`): the ability modifier, proficiency or Expertise, Jack
-  of All Trades, the Thaumaturge or Magician bonus (`orderSkillBonus`), items and Wild Shape. The player's checks, the GM's skill
+- **A skill check's bonus:** `checkBonus` (`cmd/server/actions_checks_2024.go`), the only bonus of a character's check (step 46, R17): the
+  ability modifier, the Stone of Good Luck, and with a skill `game.LookupSkill` knows proficiency or Expertise (`characterSkillProficiency`), else
+  Jack of All Trades (SRD 5.2.1: only on a skill the character lacks, never a bare ability check, a word that is no skill or Initiative), the
+  Thaumaturge or Magician bonus (`orderSkillBonus`), items and Wild Shape; Reliable Talent from Rogue 7. A tool check is `toolCheckBonus` (built on
+  it: the tool's Proficiency Bonus once, Reliable Talent with a tool proficiency); a character named by a skill or an ability is
+  `characterCheckBonus` (`charCheck`: the contested and group checks, the GM's escape-grapple, the detach action). Go: `TestPostgresOneCheckBonus`. The player's checks, the GM's skill
   checks (`gm_checks.go`) and the sheet's `skill_bonuses` (`skillBonuses`, which the character page shows and its passives use)
   read it (playtest I-ALDEN-3).
 - **Is a character finished:** `characterToFinish` (the open choices of `choiceDefs`): the sheet's and `GET /setup`'s
