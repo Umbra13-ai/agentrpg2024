@@ -180,8 +180,10 @@ func TestPostgresObscuredAreasAndSenses(t *testing.T) {
 		t.Errorf("the character's fog outlived its Concentration: %+v", a)
 	}
 
-	// ---- the Octopus's Ink Cloud: a 5-foot Cube on its own square
+	// ---- the Octopus's Ink Cloud: a 5-foot Cube on its own square (its words work only underwater: the scene is set so for it)
+	pgCall(t, "POST", "/api/gm/underwater", gm, map[string]interface{}{"campaign_id": camp, "underwater": true})
 	c, res = act(map[string]interface{}{"monster": "Ink Octopus", "action": "Ink Cloud"})
+	pgCall(t, "POST", "/api/gm/underwater", gm, map[string]interface{}{"campaign_id": camp, "underwater": false})
 	if c != 200 || !strings.Contains(res, "Heavily Obscured for 1 minute") {
 		t.Fatalf("Ink Cloud: %d %s", c, res)
 	}
