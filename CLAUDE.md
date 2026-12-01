@@ -496,8 +496,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   source's lasting identity (`until_dies=<creature_id>`, `lastingCreatureID`); the creature's death (`monsterDiedIn` → `curseEndsAtDeathIn`) is ended by the
   death owner after the request (`endCursesAtDeath`); a source the fight made by itself is told to the GM. **The curse of lycanthropy**
   (`lycanthropy_2024.go`): the flag names the cursing stat block and Hit Points (`lycanthropy=<key>@10`); a character at 0 is kept at them by a
-  `dropRescues` row (`lycanthropyRescue`, once: a turned creature that drops again drops), takes the creature's stat block through the character form owner
-  (`takeForm` / `leaveFormIn`, `wild_shape_2024.go`, shared with Wild Shape and Polymorph; a compendium stat block too; no time limit; it ends at 0 Hit Points and with the
+  `dropRescues` row (`lycanthropyRescue`, once: a turned creature that drops again drops), takes the creature's whole stat block through the character form owner
+  (`takeForm` / `leaveFormIn`, `wild_shape_2024.go`, shared with Wild Shape and Polymorph, kind `formBecomes`; no time limit; it ends at 0 Hit Points and with the
   curse, in the condition owner's `remove`) and is under the GM's control (`gm_controlled` record tied to the curse, read by `cantActBecause`; an open
   item); its turn is the GM's (`needGM` in `turnNeedOf`: the walk stops with `gm_plays`, the GM plays it with combat/stand-in or round/stand-in at any time, past
   the action gate that refuses its player; owner, Dec 1); a monster takes the stat block (`monsterDropRescue`, `exactDamageFortitude`). **The Aboleth's curse** is the underwater owner's (below).
@@ -509,6 +509,14 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   end-of-turn aura owner's underwater and nothing out of water (`auraTextNow`, also in `traitRuleFor`: Mucus Cloud); the Aboleth's curse keeps Hit
   Points from returning out of water (`no_regain_dry`, `cantRegainHP`) and deals its damage per 10 story minutes out of water (`dryCurseTick`, beside
   `cursedHPMaxTick`; the moisture is the GM's). Go: `TestPostgresUnderwaterStateRules`.
+- **A character in a creature's form** (owner, Dec 1; `cmd/server/creature_form_2024.go`): `characterForm` / `characterFormStats` are the one answer to which stat
+  block a character is in (Wild Shape, Polymorph, a curse of lycanthropy; an SRD or a compendium stat block) and what of it replaces the character's, by the kind
+  the form owner records (`takeForm` / `enterFormStats`, `wild_shape_saved`'s `kind`): `formWildShape` keeps Intelligence, Wisdom, Charisma, proficiencies (the
+  higher modifier) and type; `formPolymorph` takes every score and the stat block's saves and skills and keeps its type; `formBecomes` takes the whole stat block,
+  type too. Every kind takes the stat block's Speed (`characterBaseSpeed`, the swim and fly checks), senses (`getCharacterVision`), damage defenses
+  (`applyDamageResistance`) and condition immunities (a row of the condition immunity table). **A form's attacks** are planned by the one Multiattack reader
+  (`formAttackPlan` on `readMultiattack`: the attacks the description names with their counts, a replacement option, a choice the text leaves asked for).
+  `TestNoOtherFormStatRead`; Go: `TestFormAttackPlan`, `TestPostgresCharacterFormTakesItsStatBlock`.
 - **A character's portrait** (the photo on its sheet): `cmd/server/portrait_2024.go` is the one owner of what it may be (`checkPortraitImage`: not empty, up to
   5 MB, a PNG, JPEG or WebP that decodes, each side 32 to 4096 pixels, a note when the sheet's 4:5 frame will crop it), of reading `image_base64`
   (`decodePortraitBase64`) and of the writes (`savePortrait`, `clearPortrait`). The owner's route (POST, PUT and DELETE `/api/characters/{id}/portrait`,
