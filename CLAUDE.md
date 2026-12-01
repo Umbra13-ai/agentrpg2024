@@ -179,8 +179,7 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Action whole. A second is refused 409 before anything is rolled (`monsterActionRefusal`, `bonusActionRefusal`), given back for a refusal or a stop before a roll (`turnHold.release`),
   only read by a preview (apply_damage false), cleared at the start of the monster's turn (`resetMonsterTurnUses`). A stat block that gives more is the GM's `actions` / `bonus_actions`
   (1 to 5, POST /api/gm/monster-features: `setActionsAllowed`, `setBonusActionsAllowed`; its GET shows both). A Reaction, a Legendary Action and an Opportunity Attack are outside them.
-  Tests that send a monster's actions to test what they do start a new monster turn before each narrate (`pgCall`'s `newMonsterActionTurn`); a test of the ledger keeps it
-  (`keepsActionLedger`). Go: `TestPostgresMonsterActionOnceATurn`, `TestPostgresMonsterBonusActionOnceATurn`.
+  A test whose monster acts more than once passes the monster's turn itself (`newMonsterTurn`; `narrateHit` after each miss). Go: `TestPostgresMonsterActionOnceATurn`, `TestPostgresMonsterBonusActionOnceATurn`.
 - **The GM's pacing check** (`gm_pacing_2024.go`, owner, Nov 23): `pacingCheck`, GET /api/gm/status `pacing_check` for a campaign in play and the GM guide's pacing block
   (`TestPacingCheckInGMGuide`, `START_UPDATE=1`). A question, never a gate: it does not force a fight, a player's choice or progress.
 - **The GM's open items** (`cmd/server/gm_open_items_2024.go`, `gm_handover_2024.go`; owner, Nov 22): a lasting mechanic the server hands to the GM is listed in
