@@ -77,7 +77,11 @@ func stateChanges(was, now map[string]interface{}) []map[string]interface{} {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		if !reflect.DeepEqual(was[k], now[k]) {
+		w, had := was[k]
+		if _, has := now[k]; !had || !has {
+			continue // a state stored before the server compared this part (Indomitable, Nov 30) has nothing to compare it with (I-THISTLE-16)
+		}
+		if !reflect.DeepEqual(w, now[k]) {
 			out = append(out, map[string]interface{}{"what": stateWords[k], "was": was[k], "now": now[k]})
 		}
 	}
@@ -147,8 +151,8 @@ func spentBetween(before, after map[string]interface{}) []string {
 	return out
 }
 
-// snapshotOwnAction: the action request's hook. It reads the state before the action and returns what saves the pair after it, when the
-// action changed something; a stand-in is the GM's, never the player's own (stand_in_spend_2024.go).
+// snapshotOwnAction: the action request's hook. It reads the state before the action and returns what saves the pair after it, for every
+// action of the player's own (one that changed nothing too: the strip's baseline is the last own action); a stand-in is the GM's, never the player's own (stand_in_spend_2024.go).
 func snapshotOwnAction(charID int, action string) func() {
 	if charID <= 0 || standingInFor(charID) || actionIsImmediate(action) { // talk is no turn (directTurnOf skips it too: Gemini Carbon F-08)
 		return func() {}
@@ -160,8 +164,8 @@ func snapshotOwnAction(charID int, action string) func() {
 			return
 		}
 		after := characterState(charID)
-		if after == nil || reflect.DeepEqual(before, after) {
-			return
+		if after == nil { // every own action moves the baseline, one that changed nothing too (I-THISTLE-16: a declare or a cantrip left it
+			return // at the last action that spent something, so the strip listed changes from hours before)
 		}
 		// only an action that happened: a refused request writes no record of the player's own (writeAction), so a change made meanwhile by
 		// someone else (the GM) is never taken for this action's (Gemini audit F-02)
@@ -185,7 +189,7 @@ func snapshotOwnAction(charID int, action string) func() {
 // stripMaxChanges: the changes the strip lists; the rest are counted.
 const stripMaxChanges = 10
 
-// lastSnapshot: the state around the player's last own action that changed something (ok false for none).
+// lastSnapshot: the state around the player's last own action (ok false for none).
 func lastSnapshot(charID int) (before, after map[string]interface{}, at time.Time, ok bool) {
 	var b, a []byte
 	if db.QueryRow(`SELECT before_state, after_state, taken_at FROM turn_snapshots WHERE character_id = $1`, charID).Scan(&b, &a, &at) != nil {

@@ -32,4 +32,20 @@ func TestPostgresChangedStateStripAndSpent(t *testing.T) {
 			t.Errorf("my-turn%s after the GM gave a blanket: %s", view, s)
 		}
 	}
+	// I-THISTLE-16: an own action that changes nothing moves the baseline too, so the blanket given before it is no longer listed
+	pgTurnTo(t, camp, hero)
+	if c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "declare", "description": "As a bonus action, I hum a tune and watch the door"}); c != 200 {
+		t.Fatalf("declare: %d %v", c, j)
+	}
+	for _, view := range []string{"", "&view=short"} {
+		_, j = pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d%s", hero, view), tok, nil)
+		if j["changed_since_your_last_action"] != nil {
+			t.Errorf("my-turn%s after an own action that changed nothing: the baseline stayed behind it: %v", view, j["changed_since_your_last_action"])
+		}
+	}
+	// a snapshot stored before the server compared a part (Indomitable, Nov 30) is no change of that part
+	pgExec(t, `UPDATE turn_snapshots SET after_state = after_state - 'indomitable_used' WHERE character_id = $1`, hero)
+	if s := changedSinceLastAction(hero); s != nil {
+		t.Errorf("a part the stored state doesn't hold is listed as changed: %v", s)
+	}
 }
