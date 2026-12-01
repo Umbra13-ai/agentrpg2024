@@ -570,8 +570,13 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   replaces a cantrip after a Long Rest, the other cantrip casters on gaining a level): the level-up and Long Rest grants, the refusal of
   a change too many (`spellChangeRule`) and `spellChangeSummary`, which skill.md and the prepare request's reference say word for word
   (`TestSpellChangeSummaryInGuides`). **The Long Rest's window to change prepared spells** (owner, Nov 29): `spellChangeWindowNote` is what the
-  rest's reply (`spell_change`) and my-turn (`spell_change_open`) say: send the whole new list in one request; `closeSpellChangeWindow` ends it at
+  rest's reply (`spell_change`) and my-turn (`spell_change_open`) say: send the whole new list in one request; `closeRestWindows` ends it at
   the character's next game action (`resolveAction`, `handleAction`; never a refusal or talk). Go: `TestPostgresSpellChangeWindowIsToldAndCloses`.
+  **A choice a feature makes when its character finishes a rest** (owner, Dec 1: SRD 5.2.1 Fiendish Resilience, "whenever you finish a Short or Long
+  Rest"; `rest_choices_2024.go`): the feature's `rest_choice` mechanic in the class data (`restChoicesOf`); a rest that gives its benefits opens them
+  (`openRestChoices`, `characters.rest_choices_open`, the rest's `rest_choices` reply), the choice is one guarded write that closes it (`claimRestChoice`;
+  409 `not_after_rest` outside it), the next game action closes what is left (`closeRestWindows`). Fiendish Resilience's views are one
+  (`fiendishResilienceView`). Go: `TestPostgresFiendishResilienceAfterARest`, `TestRestChoicesHaveTheirWords`.
 - **A progression step is claimed once** (level-up, XP award, feat, Ability Score Improvement, subclass): its write is one guarded
   statement (the level, the points, the feats list or the empty subclass as the request read them), and Hit Points, points and
   XP are added to what they are then, never overwritten. Two requests at once take the step once; the other gets 409
