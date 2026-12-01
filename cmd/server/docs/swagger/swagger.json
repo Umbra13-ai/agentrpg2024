@@ -1694,6 +1694,9 @@
           "character_id": {
            "type": "integer"
           },
+          "choices_closed": {
+           "type": "string"
+          },
           "crawling_note": {
            "type": "string"
           },
@@ -45843,6 +45846,10 @@
           },
           "character_id": {
            "type": "integer"
+          },
+          "choices_open": {
+           "description": "the choices a rest or a level lets the character change, until it next acts (rest_choices_2024.go)",
+           "type": "string"
           },
           "combat": {
            "properties": {

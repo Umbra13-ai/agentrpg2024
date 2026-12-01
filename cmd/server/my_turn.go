@@ -920,6 +920,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	if note := spellChangeWindowNote(charID); note != "" {
 		response["spell_change_open"] = note // the Long Rest's change of prepared spells, while it is open (prepared_spells_2024.go)
 	}
+	if note := restChoicesNote(charID); note != "" {
+		response["choices_open"] = note // the choices a rest or a level lets the character change, until it next acts (rest_choices_2024.go)
+	}
 	if inCombat {
 		if pt := pendingTurnForMyTurn(lobbyID, charID); pt != nil {
 			response["pending_turn"] = pt                                        // send your whole turn ahead of your slot (pending_turns_2024.go)

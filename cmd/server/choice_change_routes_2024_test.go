@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -72,5 +73,37 @@ func TestPostgresEveryChoiceChangesOnlyWhenItsRuleSays(t *testing.T) {
 				t.Errorf("a change after the character acted: %d %v", code, j)
 			}
 		})
+	}
+}
+
+// TestPostgresPlayersAreToldTheChoicesCloseAtTheirNextAction (owner, Dec 1: "make sure the players know"): while a rest or a level has opened a
+// change, my-turn (full and short) lists it and says the next game action closes it; the action that closes it says so in its reply; my-turn then
+// lists nothing.
+func TestPostgresPlayersAreToldTheChoicesCloseAtTheirNextAction(t *testing.T) {
+	testPostgres(t)
+	_, player, camp, hero, _ := earlyRulesFixture(t, "Test Change Notices", nil)
+	pgExec(t, `UPDATE characters SET class='fighter', level=1, subclass=NULL, weapon_masteries='["longsword","shortbow","greatsword"]', rest_choices_open='[]'::jsonb WHERE id = $1`, hero)
+	openRestChoices(hero, true)
+	for _, view := range []string{"", "&view=short"} {
+		_, j := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d%s", hero, view), player, nil)
+		s := fmt.Sprint(j["choices_open"])
+		if !strings.Contains(s, "Weapon Mastery") || !strings.Contains(s, "next act") {
+			t.Errorf("my-turn%s while a change is open: %v", view, j["choices_open"])
+		}
+	}
+	pgTurnTo(t, camp, hero)
+	c, j := pgCall(t, "POST", "/api/action", player, map[string]interface{}{"character_id": hero, "action": "dodge"})
+	if c != 200 || !strings.Contains(fmt.Sprint(j["choices_closed"]), "Weapon Mastery") {
+		t.Errorf("the action that closed the change doesn't say so: %d %v", c, j["choices_closed"])
+	}
+	if _, j := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d", hero), player, nil); j["choices_open"] != nil {
+		t.Errorf("my-turn still lists a closed change: %v", j["choices_open"])
+	}
+	if note := closesChoicesNote(hero); note != "" {
+		t.Errorf("a submission would warn of a closed change: %s", note)
+	}
+	openRestChoices(hero, true)
+	if note := closesChoicesNote(hero); !strings.Contains(note, "Weapon Mastery") || !strings.Contains(note, "make the change first") {
+		t.Errorf("a submission's warning: %q", note)
 	}
 }

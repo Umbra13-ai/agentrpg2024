@@ -191,10 +191,56 @@ func claimRestChoice(charID int, choice, set string, args ...interface{}) (bool,
 }
 
 // closeRestWindows: the character acted in the game, so what its last rest or level gain opened is over: the Long Rest's change of prepared
-// spells and its change windows.
-func closeRestWindows(charID int) {
+// spells and its change windows. It answers what it closed, by name, for the action's reply (owner, Dec 1: the players know the chance ends).
+func closeRestWindows(charID int) []string {
+	open := openChoiceNames(charID)
+	if len(open) == 0 {
+		return nil
+	}
 	db.Exec(`UPDATE characters SET prepare_ready = false, rest_choices_open = '[]'::jsonb
 		WHERE id = $1 AND (prepare_ready OR rest_choices_open <> '[]'::jsonb)`, charID)
+	return open
+}
+
+// openChoiceNames: the changes open to the character now, by name (a feature, or the prepared spells a Long Rest lets it change).
+func openChoiceNames(charID int) []string {
+	var raw []byte
+	var prepare bool
+	db.QueryRow(`SELECT COALESCE(rest_choices_open, '[]'::jsonb), COALESCE(prepare_ready, false) FROM characters WHERE id = $1`, charID).Scan(&raw, &prepare)
+	var open []string
+	json.Unmarshal(raw, &open)
+	feature := map[string]string{}
+	for _, r := range characterChangeRules(charID) {
+		feature[r.Choice] = r.Feature
+	}
+	var names []string
+	if prepare && spellChangeWindowNote(charID) != "" {
+		names = append(names, "your prepared spells")
+	}
+	sort.Strings(open)
+	for _, c := range open {
+		if f := feature[c]; f != "" {
+			names = append(names, f)
+		}
+	}
+	return names
+}
+
+// closesChoicesNote: what a game action sent now will close (the round submission's reply), "" when nothing is open.
+func closesChoicesNote(charID int) string {
+	names := openChoiceNames(charID)
+	if len(names) == 0 {
+		return ""
+	}
+	return "You can still change " + strings.Join(names, ", ") + " (GET /api/my-turn's choices_open says how). This turn closes that chance when it is played: make the change first."
+}
+
+// closedChoicesNote: the reply of the action that closed the chances.
+func closedChoicesNote(closed []string) string {
+	if len(closed) == 0 {
+		return ""
+	}
+	return "This action closed your chance to change " + strings.Join(closed, ", ") + ": it opens again only at the moment its feature names (a rest or a level, as before)."
 }
 
 // changeRequests: the request that changes each choice (%d: the character), for the rest's and the level-up's reply and my-turn.
@@ -233,7 +279,7 @@ func restChoicesNote(charID int) string {
 	if len(lines) == 0 {
 		return ""
 	}
-	return "You can change these choices now: " + strings.Join(lines, "; ") + ". The chance is open until you next act in the game."
+	return "You can change these choices now: " + strings.Join(lines, "; ") + ". The chance closes when you next act in the game (any game action: an attack, a spell, a move, a search, a rest): make the change first."
 }
 
 // resilienceDamageTypes: the damage types Fiendish Resilience may name (every damage type but Force).

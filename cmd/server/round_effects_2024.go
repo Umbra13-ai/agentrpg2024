@@ -390,6 +390,9 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if err != nil {
 		return false, err
 	}
+	if note := closesChoicesNote(charID); note != "" && e.Effect == effectSubmission && status < 300 { // the player knows the chance ends (owner, Dec 1)
+		reply["choices_open"] = note
+	}
 	writeJSONStatus(w, status, reply)
 	return true, nil
 }

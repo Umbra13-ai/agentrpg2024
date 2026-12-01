@@ -609,6 +609,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
+	var closedChoices []string // what this action closed of the choices a rest or a level opened (rest_choices_2024.go)
 
 	var req actionRequest
 	if !readRequest(w, r, &req, optionalBody()) {
@@ -1312,7 +1313,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		wardsBefore := wardsHeld(lobbyID, charID) // only the wards held before this action end with it (a cast that makes one keeps it)
 		result = resolveActionWithBonusDash(resolveAs, withAllyContext(withActionContext(resolveDesc, req.CloseRange), req.AllyAdjacent), charID, bonusDash, req.SpellSlug)
 		if !actionIsImmediate(resolveAs) && !isRefusalResult(result) {
-			closeRestWindows(charID) // the character acted: what its last rest opened is over (prepared spells, rest choices: rest_choices_2024.go)
+			closedChoices = closeRestWindows(charID) // the character acted: what its last rest or level opened is over (rest_choices_2024.go)
 		}
 		if dashErr != nil {
 			if errors.Is(dashErr, sql.ErrNoRows) {
@@ -1466,6 +1467,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	}
 	if attackTip != "" {
 		response["tip"] = attackTip
+	}
+	if note := closedChoicesNote(closedChoices); note != "" { // the player knows the chance ended (owner, Dec 1)
+		response["choices_closed"] = note
 	}
 	json.NewEncoder(w).Encode(response)
 }
