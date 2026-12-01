@@ -125,10 +125,12 @@ func TestPostgresConcentrationCleanupRollback(t *testing.T) {
 
 func TestPostgresConcentrationShieldedAndBlockedCast(t *testing.T) {
 	f := reviewConcentrationSetup(t)
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	f.cast(t, f.char)
 	enemy := monsterIDsByKeyOrName(f.camp, "Opponent")[0]
 	cast := func(target int) {
 		t.Helper()
+		newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 		code, j := pgCall(t, "POST", "/api/gm/narrate", f.gm, map[string]interface{}{"campaign_id": f.camp, "narration": "Shielded spell.", "monster_action": map[string]interface{}{"monster": "Review Focus Caster", "action": "Spellcasting", "use": "Hold Monster", "target_ids": []int{target}}})
 		if code != 200 {
 			t.Fatalf("cast: %d %v", code, j)

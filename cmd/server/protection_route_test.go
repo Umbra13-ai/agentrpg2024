@@ -81,6 +81,7 @@ func protectionFixture(t *testing.T, extra ...*protectionExtra) (gm, player stri
 func TestPostgresProtectionVersusMonsterAttacker(t *testing.T) {
 	gm, _, camp, char, hpNow, prone := protectionFixture(t)
 	protect := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Prot Guardian", "action": "Protection", "target_ids": []int{char}}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -93,6 +94,7 @@ func TestPostgresProtectionVersusMonsterAttacker(t *testing.T) {
 			clearSpellEffectsIn(db, camp)
 			pgExec(t, `UPDATE characters SET hp=1000,temp_hp=0,reaction_used=false WHERE id=$1`, char)
 			forgetMonsterReaction(camp, -2)
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": action, "target": fmt.Sprint(char)}})
 			hits := thisTurnHits(char)
@@ -136,6 +138,7 @@ func TestPostgresShieldStandingOrderVersusMonsterAttacker(t *testing.T) {
 		removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
 		clearSpellEffectsIn(db, camp)
 		pgExec(t, `UPDATE characters SET hp=1000,temp_hp=0,reaction_used=false,spell_slots_used='{}',slot_spent_turn='' WHERE id=$1`, char)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": "Jab", "target": fmt.Sprint(char)}})
 		res := fmt.Sprint(r["monster_action_result"])
@@ -170,6 +173,7 @@ func TestPostgresShieldCastVersusMonsterAttacker(t *testing.T) {
 		removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
 		clearSpellEffectsIn(db, camp)
 		pgExec(t, `UPDATE characters SET hp=1000,temp_hp=0,reaction_used=false,spell_slots_used='{}',slot_spent_turn='' WHERE id=$1`, char)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": "Jab", "target": fmt.Sprint(char)}})
 		res := fmt.Sprint(r["monster_action_result"])
@@ -222,6 +226,7 @@ func TestPostgresShieldSlotPerTurn(t *testing.T) {
 		for try := 0; try < 40 && len(thisTurnHits(c)) == 0; try++ {
 			monsterHitsOn.Delete(c)
 			pgExec(t, `UPDATE characters SET hp=1000,reaction_used=false WHERE id=$1`, c)
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": "Heavy Jab", "target": fmt.Sprint(c)}})
 		}
@@ -254,6 +259,7 @@ func TestPostgresShieldSlotPerTurn(t *testing.T) {
 	monsterHitsOn.Delete(char)
 	for try := 0; try < 40 && len(thisTurnHits(char)) == 0; try++ {
 		pgExec(t, `UPDATE characters SET hp=1000 WHERE id=$1`, char)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": "Heavy Jab", "target": fmt.Sprint(char)}})
 	}

@@ -58,6 +58,7 @@ func TestPostgresSleepSecondFailure(t *testing.T) {
 		name, target string
 		id           int
 	}{{"character", fmt.Sprint(charID), charID}, {"monster", "Hush Victim", victimID}, {"companion", "React Pet", pet}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Hush Sprite", "action": "Hush Dust", "target": tg.target, "confirm_targeting": true}})
 		res := fmt.Sprint(r["monster_action_result"])
@@ -133,6 +134,7 @@ func TestPostgresMonsterCastEndsConditions(t *testing.T) {
 		if use != "" {
 			ma["use"] = use
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		return fmt.Sprint(r["monster_action_result"])
 	}

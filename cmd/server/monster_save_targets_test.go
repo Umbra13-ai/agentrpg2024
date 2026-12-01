@@ -94,6 +94,7 @@ func TestPostgresSaveEffectOnMonsterTargets(t *testing.T) {
 	act := func(action, target string) string {
 		t.Helper()
 		pgExec(t, `DELETE FROM spell_effects WHERE lobby_id=$1`, camp)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Test Burner", "action": action, "target": target}})
 		if !narrateAnswered(c, j) {
@@ -174,6 +175,7 @@ func TestPostgresSaveEffectOnMonsterTargets(t *testing.T) {
 	}
 	// target_ids with a monster id
 	pgExec(t, `DELETE FROM spell_effects WHERE lobby_id=$1`, camp)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Test Burner", "action": "Soft Burst", "target_ids": []int{ids["Test Victim"], ids["Test Evader"]}}})
 	if got := fmt.Sprint(j["monster_action_result"]); c != 200 || strings.Count(got, "saving throw") < 2 {
@@ -273,6 +275,7 @@ func TestPostgresSaveEffectOnMonsterTargets(t *testing.T) {
 		t.Fatalf("an action with two effects was not refused before rolling: %s", refused)
 	}
 	pgExec(t, `DELETE FROM spell_effects WHERE lobby_id=$1`, camp)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Test Burner", "action": "Prism Rays", "use": "mind ray", "target": "Test Victim"}})
 	named := fmt.Sprint(j["monster_action_result"])

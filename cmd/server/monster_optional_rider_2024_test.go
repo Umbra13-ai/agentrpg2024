@@ -55,6 +55,7 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 		if use != "" {
 			ma["use"] = use
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		code, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		return code, fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
 	}
@@ -99,6 +100,7 @@ func TestPostgresOptionalHitRiderOnTheRoute(t *testing.T) {
 	missed := false
 	for try := 0; try < 8 && !missed; try++ {
 		ma := map[string]interface{}{"monster": "Test Gleam Fumbler", "action": "Gleam Blade", "target": fmt.Sprint(hero), "confirm_targeting": true, "use": "gleam"}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		code, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		res := fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
 		if code != 200 {

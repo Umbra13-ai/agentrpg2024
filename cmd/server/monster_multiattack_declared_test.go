@@ -184,6 +184,7 @@ func TestPostgresMultiattackDeclaredSubstitution(t *testing.T) {
 	f, attacker := declaredUserSetup(t, "The creature makes two Slam attacks. It can replace one attack with a use of Shriek.")
 	before := targetHP(t, f.char)
 	// Over the replacement cap: refused, nothing rolled.
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	j := narrateDeclaredMultiattack(t, f, attacker, fmt.Sprintf("%d", f.char), []string{"Shriek", "Shriek"})
 	if refusal := fmt.Sprint(j["monster_action_refused"]); !strings.Contains(refusal, "Nothing was rolled") {
 		t.Fatalf("an over-cap substitution was not refused: %v", j)
@@ -192,6 +193,7 @@ func TestPostgresMultiattackDeclaredSubstitution(t *testing.T) {
 		t.Fatalf("a refused substitution still dealt damage: %d -> %d", before, after)
 	}
 	// One replacement: one Slam plus the resolved substitute; the exercised option leaves the GM handoff.
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	j = narrateDeclaredMultiattack(t, f, attacker, fmt.Sprintf("%d", f.char), []string{"Slam", "Shriek"})
 	result := fmt.Sprint(j["monster_action_result"])
 	if !strings.Contains(result, "Slam:") || !strings.Contains(result, "Shriek:") {
@@ -201,6 +203,7 @@ func TestPostgresMultiattackDeclaredSubstitution(t *testing.T) {
 		t.Fatalf("the exercised substitute was still handed to the GM: %s", result)
 	}
 	// Undeclared: the fixed sequence rolls and the option stays a handoff (unchanged behavior).
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	j = narrateDeclaredMultiattack(t, f, attacker, fmt.Sprintf("%d", f.char), nil)
 	result = fmt.Sprint(j["monster_action_result"])
 	if n := strings.Count(result, "Slam:"); n != 2 || !strings.Contains(result, "not automated") {

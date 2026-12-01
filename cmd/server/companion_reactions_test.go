@@ -434,6 +434,7 @@ func TestPostgresMonsterHitRidersOnCompanion(t *testing.T) {
 	attack := func(action string) string {
 		for n := 0; n < 30; n++ { // a natural 1 misses: retry until the reply's own hit shows damage
 			removeConditionsWhere(camp, companionIDBase+petID, func(conditionRecord) bool { return true })
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The brute attacks.", "monster_action": map[string]interface{}{"monster": "Rider Brute", "action": action, "target": "React Pet"}})
 			if c != 200 {
 				t.Fatalf("%s: %d %v", action, c, j)
@@ -550,6 +551,7 @@ func TestPostgresCompanionConditionsAffectAttacks(t *testing.T) {
 	gm, _, camp, _, petID, _ := companionReactionFixture(t)
 	pgExec(t, `UPDATE companions SET hp=100000,max_hp=100000,ac=1 WHERE id=$1`, petID)
 	attack := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Opponent", "action": "Bite", "target": "React Pet"}})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -635,6 +637,7 @@ func TestPostgresCompanionParalyzedCriticalNeedsProximity(t *testing.T) {
 	}
 	hp := func() (h int) { db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&h); return }
 	attack := func(action string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Reach Brute", "action": action, "target": "React Pet"}})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -702,6 +705,7 @@ func TestPostgresMonsterEffectAtCompanion(t *testing.T) {
 	hp := func() (h int) { db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&h); return }
 	run := func(action string, ma map[string]interface{}) string {
 		ma["monster"], ma["action"] = "Pulse Caster", action
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -783,6 +787,7 @@ func TestPostgresMonsterEffectCompanionCampaignScope(t *testing.T) {
 	}
 	run := func(action string, ma map[string]interface{}) string {
 		ma["monster"], ma["action"] = "Scope Caster", action
+		newMonsterTurn(campA) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": campA, "narration": "x", "monster_action": ma})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -969,6 +974,7 @@ func TestPostgresMonsterSpellAtCompanion(t *testing.T) {
 	pgExec(t, `UPDATE companions SET hp=100000,max_hp=100000,ac=1 WHERE id=$1`, petID)
 	hp := func() (h int) { db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&h); return }
 	cast := func(sp string, ids []int) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Probe Caster", "action": "Spellcasting", "use": sp, "target_ids": ids}})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -1076,6 +1082,7 @@ func TestPostgresAntimagicFieldCoversCompanion(t *testing.T) {
 		}
 	}
 	cast := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Field Caster", "action": "Spellcasting", "use": "Fireball", "target_ids": []int{pet}}})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -1128,6 +1135,7 @@ func TestPostgresGlobeCoversCompanion(t *testing.T) {
 		}
 	}
 	cast := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Field Caster", "action": "Spellcasting", "use": "Fireball", "target_ids": []int{pet}}})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -1168,9 +1176,11 @@ func TestPostgresUsesActionAtCompanion(t *testing.T) {
 		var before, after int
 		db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&before)
 		ma["monster"], ma["action"] = "Uses Probe", "Frenzy"
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&after)
 		for try := 0; try < 8 && after >= before; try++ { // a natural 1 misses whatever the bonus: send it again
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			if _, r2 := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma}); r2 != nil {
 				db.QueryRow(`SELECT hp FROM companions WHERE id=$1`, petID).Scan(&after)
 			}
@@ -1346,6 +1356,7 @@ func TestPostgresMonsterLineConeAtPointReachCompanions(t *testing.T) {
 	}
 	for _, action := range []string{"Beam", "Fan"} {
 		use := func() string {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Shape Caster", "action": action, "point": []int{20, 0}}})
 			return fmt.Sprint(r["monster_action_result"])
 		}

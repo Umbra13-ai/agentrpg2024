@@ -38,6 +38,7 @@ func TestPostgresItemCorrosion(t *testing.T) {
 	act := func(action string) string {
 		t.Helper()
 		for n := 0; n < 20; n++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			c, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Acid Blob", "action": action, "target": fmt.Sprint(charID), "target_ids": []int{charID}}})
 			res := fmt.Sprint(r["monster_action_result"])

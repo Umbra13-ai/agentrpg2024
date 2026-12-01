@@ -72,6 +72,7 @@ func TestPostgresRollTraitsGiveAdvantage(t *testing.T) {
 	tuskID := monsterIDsByKeyOrName(camp, "Tusk Fixture")[0]
 	attack := func(monster, action, target string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": monster, "action": action, "target": target}})
 		return fmt.Sprint(r["monster_action_result"])

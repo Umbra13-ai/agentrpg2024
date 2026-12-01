@@ -27,6 +27,7 @@ func TestPostgresInfernalWoundOnEveryTarget(t *testing.T) {
 	}
 
 	// the hit's save: the wound, one minute, the Medicine check that stanches it; the loss reads the record
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line := narrateHit(t, gm, camp, devil, "Infernal Glaive", fmt.Sprint(hero), "")
 	recs := recordsOf(camp, hero, woundedConditions)
 	if len(recs) != 1 || recs[0].Detail != "1d10" || recs[0].DurationRounds != 10 || len(recs[0].Escapes) != 1 || recs[0].Escapes[0].DC != 12 || !recs[0].Escapes[0].Adjacent {
@@ -36,6 +37,7 @@ func TestPostgresInfernalWoundOnEveryTarget(t *testing.T) {
 		t.Errorf("the wound is applied, not the GM's: %s", line)
 	}
 	// "doesn't already have an infernal wound": a second hit rolls no save and gives no second wound
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line = narrateHit(t, gm, camp, devil, "Infernal Glaive", fmt.Sprint(hero), "")
 	if len(recordsOf(camp, hero, woundedConditions)) != 1 || !strings.Contains(line, "already has a wound") {
 		t.Errorf("a wounded creature is not given another: %s", line)
@@ -59,6 +61,7 @@ func TestPostgresInfernalWoundOnEveryTarget(t *testing.T) {
 		if target < 0 {
 			ref = fmt.Sprintf("#%d", target)
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		narrateAs(t, gm, camp, devil, "Infernal Tail", ref, "")
 		recs := recordsOf(camp, target, woundedConditions)
 		if len(recs) != 1 || recs[0].Detail != "3d6" || recs[0].Escapes[0].DC != 17 {

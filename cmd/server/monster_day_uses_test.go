@@ -86,6 +86,7 @@ func TestPostgresMonsterDayUses(t *testing.T) {
 		if target != "" {
 			ma["target"] = target
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		return fmt.Sprint(r["monster_action_result"])
 	}
@@ -274,6 +275,7 @@ func TestPostgresMonsterDayUses(t *testing.T) {
 		for i := 0; i < 8; i++ {
 			go func() {
 				<-start
+				newMonsterTurn(camp) // each monster action here stands for a turn of its own
 				code, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": who, "action": action, "target": hero}})
 				results <- response{code, r}
 			}()
@@ -543,6 +545,7 @@ func TestPostgresRestRechargeActions(t *testing.T) {
 	})
 	use := func(action string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", id), "action": action, "target": fmt.Sprint(hero)}})
 		return fmt.Sprint(r["monster_action_result"], r["message"], r["error"])

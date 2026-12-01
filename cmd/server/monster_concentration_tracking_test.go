@@ -44,6 +44,7 @@ func TestPostgresMonsterConcentrationTracking(t *testing.T) {
 	cast := func(spell string) {
 		t.Helper()
 		removeConditionsWhere(camp, char, func(c conditionRecord) bool { return c.SourceID == 0 })
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": who, "action": "Spellcasting", "use": spell, "target_ids": []int{char}}})
 	}
 	held := func() (n int) {

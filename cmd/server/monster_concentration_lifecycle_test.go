@@ -44,6 +44,7 @@ func TestPostgresMonsterConcentrationLifecycle(t *testing.T) {
 	saveMonsterState(camp, resist, s)
 	cast := func(who, spell string) {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": who, "action": "Spellcasting", "use": spell, "target_ids": []int{char}}})
 	}
 	held := func(src int, suffix string) (n int) {

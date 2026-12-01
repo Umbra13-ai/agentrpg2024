@@ -56,6 +56,7 @@ func TestPostgresMultiattackReplacementNeverAddsAnAttack(t *testing.T) {
 		for k, v := range body {
 			ma[k] = v
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		res := fmt.Sprint(j["monster_action_result"])
 		return strings.Count(res, " vs AC "), res

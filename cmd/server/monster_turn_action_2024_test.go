@@ -12,8 +12,6 @@ import (
 func TestPostgresMonsterActionOnceATurn(t *testing.T) {
 	testPostgres(t)
 	gm, _, camp, hero, _ := earlyRulesFixture(t, "Test Action Knave", nil)
-	keepsActionLedger.Store(camp, true)
-	t.Cleanup(func() { keepsActionLedger.Delete(camp) })
 	brute := inventedMonster("Test One Action", "Monstrosity", nil, []srdMonsterEntry{
 		{Name: "Multiattack", Text: "The brute makes two Claw attacks and one Bite attack."},
 		{Name: "Claw", Text: "Melee Attack Roll: +0, reach 5 ft. Hit: 1 Slashing damage."},

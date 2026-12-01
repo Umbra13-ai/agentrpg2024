@@ -18,12 +18,14 @@ func TestPostgresGMDocFixes(t *testing.T) {
 		Mechanics: []entryMechanic{{"kind": "max_hp_drain", "damage_type": "necrotic", "covers": "The wound saps the target's vitality until it rests."}}}
 	gm, _, camp, hero, fiend := earlyRulesFixture(t, "Test Doc Fiend", []srdMonsterEntry{swarm, sap})
 	// an unknown action of a monster named by its combat id: the action is refused, with the monster's actions
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", fiend), "action": "Fireball", "target": fmt.Sprint(hero)}})
 	if b, _ := json.Marshal(j); c != 400 || !strings.Contains(string(b), "No action of that name") || !strings.Contains(string(b), "Gnat Cloud") {
 		t.Errorf("an unknown action by combat id: %d %s", c, b)
 	}
 	// the adjudication fallback hands a lasting area to the GM: an open item
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", fiend), "action": "Gnat Cloud", "target_ids": []int{hero}, "confirm_targeting": true}})
 	_, items := pgCall(t, "GET", fmt.Sprintf("/api/gm/open-items?campaign_id=%d", camp), gm, nil)
@@ -33,6 +35,7 @@ func TestPostgresGMDocFixes(t *testing.T) {
 	// max_hp_drain: the Necrotic damage taken comes off the Hit Point maximum
 	var before, after int
 	db.QueryRow(`SELECT max_hp FROM characters WHERE id=$1`, hero).Scan(&before)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line := narrateHit(t, gm, camp, fiend, "Sapping Claw", fmt.Sprint(hero), "")
 	db.QueryRow(`SELECT max_hp FROM characters WHERE id=$1`, hero).Scan(&after)
 	if after >= before || after < before-16 || strings.Contains(line, "saps the target") { // 1d8 Necrotic, 2d8 on a critical

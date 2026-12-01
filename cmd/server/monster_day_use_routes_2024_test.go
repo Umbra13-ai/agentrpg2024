@@ -15,6 +15,7 @@ func TestPostgresLimitedAttackCountsOnEveryTargetRoute(t *testing.T) {
 	})
 	key, _ := monsterDayUse(srdMonsterEntry{Name: "Venom Spit (1/Day)", Text: "Ranged Attack Roll: +60, range 30/120 ft. Hit: 7 (2d6) Poison damage."}, "")
 	spit := func(target string) (int, map[string]interface{}) {
+		newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 		return pgCall(t, "POST", "/api/gm/narrate", f.gm, map[string]interface{}{"campaign_id": f.camp, "narration": "It spits.",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", f.caster), "action": "Venom Spit", "target": target}})
 	}

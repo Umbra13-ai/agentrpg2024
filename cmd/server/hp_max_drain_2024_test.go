@@ -59,6 +59,7 @@ func TestPostgresLifeDrainOnEveryTarget(t *testing.T) {
 		return
 	}
 	act := func(action, target string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Drain Shade", "action": action, "target": target, "confirm_targeting": true}})
 		return fmt.Sprint(r["monster_action_result"])

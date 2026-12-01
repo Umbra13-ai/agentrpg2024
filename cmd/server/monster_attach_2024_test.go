@@ -76,6 +76,7 @@ func TestPostgresAttach(t *testing.T) {
 	}
 	narrate := func(action string) (string, map[string]interface{}) {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", stirgeID), "action": action, "target": fmt.Sprint(hero)}})
 		atk, _ := r["monster_attack"].(map[string]interface{})
@@ -277,6 +278,7 @@ func TestPostgresAttachDetachAction(t *testing.T) {
 	narrate := func(monsterID int, action string, target int) string {
 		t.Helper()
 		for try := 0; try < 30; try++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", monsterID), "action": action, "target": fmt.Sprint(target)}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "attaches to the target") {
@@ -445,6 +447,7 @@ func TestPostgresAttachAdvantageGate(t *testing.T) {
 	hit := func() string {
 		t.Helper()
 		for try := 0; try < 30; try++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", darkID), "action": "Crush", "target": fmt.Sprint(hero)}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "HIT") {
@@ -559,6 +562,7 @@ func TestPostgresAttachOwnedConditions(t *testing.T) {
 	hit := func() string {
 		t.Helper()
 		for try := 0; try < 30; try++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", darkID), "action": "Crush", "target": fmt.Sprint(hero)}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "HIT") {
@@ -711,6 +715,7 @@ func TestPostgresAttachSuffocation(t *testing.T) {
 	hit := func() string {
 		t.Helper()
 		for try := 0; try < 30; try++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", darkID), "action": "Crush", "target": fmt.Sprint(hero)}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "HIT") {

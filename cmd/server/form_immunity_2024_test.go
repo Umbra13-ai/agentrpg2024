@@ -26,6 +26,7 @@ func TestPostgresMonsterPolymorphRespectsFormImmunity(t *testing.T) {
 	golem := add("Test Glass Golem", []srdMonsterEntry{{Name: "Unchanging Shape", Text: "The test glass golem is immune to any spell or effect that would alter its form."}})
 	plain := add("Test Clay Pot", nil)
 	cast := func(target int) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "A word of change.",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", caster), "action": "Spellcasting", "use": "Polymorph", "target": fmt.Sprintf("#%d", target), "confirm_targeting": true}})
 		return fmt.Sprint(r["monster_action_result"])

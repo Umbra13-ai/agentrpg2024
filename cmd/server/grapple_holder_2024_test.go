@@ -14,6 +14,7 @@ func TestPostgresOwnSaveGrappleIsHeld(t *testing.T) {
 		{Name: "Clutching Root", Text: "Strength Saving Throw: DC 30, one Large or smaller creature the test root blight can see within 15 feet. Failure: The target has the Grappled condition (escape DC 16)."},
 		{Name: "Chew", Text: "Dexterity Saving Throw: DC 5, one creature Grappled by the test root blight. Failure: 9 (2d8) Piercing damage. Success: Half damage."}})
 	narrate := func(action string) (int, string) {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The roots close.",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", blight), "action": action, "target": fmt.Sprint(hero), "confirm_targeting": true}})
 		return c, fmt.Sprint(r["monster_action_result"])

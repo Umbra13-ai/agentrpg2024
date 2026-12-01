@@ -160,6 +160,7 @@ func TestPostgresAttachedDropToZeroOnEveryTarget(t *testing.T) {
 	victim := monsterIDsByKeyOrName(camp, "Ash Victim")[0]
 	hit := func(action, target string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, wight, action, target, "")
 		if !strings.Contains(line, "HIT") {
 			t.Fatalf("%s never hit %s: %s", action, target, line)
@@ -336,17 +337,21 @@ func TestPostgresChosenTypeAndRandomChoiceInPlay(t *testing.T) {
 		db.QueryRow(`SELECT hp FROM characters WHERE id=$1`, hero).Scan(&n)
 		return n
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if c, line := narrateAs(t, gm, camp, watcher, "Prism Spit", fmt.Sprint(hero), ""); c < 400 || hp() != 1000 || strings.Contains(line, "HIT") {
 		t.Fatalf("no type named: %d %s (hp %d)", c, line, hp())
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if c, _ := narrateAs(t, gm, camp, watcher, "Prism Spit", fmt.Sprint(hero), "force"); c < 400 || hp() != 1000 {
 		t.Fatalf("a type off the list: %d", c)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, watcher, "Prism Spit", fmt.Sprint(hero), "cold"); !strings.Contains(strings.ToLower(line), "cold damage") || hp() >= 1000 {
 		t.Fatalf("cold: %s", line)
 	}
 	seen := map[string]bool{}
 	for i := 0; i < 30 && len(seen) < 2; i++ {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, line := narrateAs(t, gm, camp, watcher, "Twin Glance", fmt.Sprint(hero), "")
 		if c != 200 || !strings.Contains(line, "Twin Glance: rolled 1d2 = ") || !strings.Contains(line, "reroll an effect already used this turn") || strings.Contains(line, "Name the one") {
 			t.Fatalf("rolled glance: %d %s", c, line)
@@ -360,9 +365,11 @@ func TestPostgresChosenTypeAndRandomChoiceInPlay(t *testing.T) {
 	if len(seen) != 2 {
 		t.Errorf("both effects should come up in 30 rolls: %v", seen)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, watcher, "Twin Glance", fmt.Sprint(hero), "Ember Glance"); strings.Contains(line, "rolled 1d2") || !strings.Contains(line, "Ember Glance") {
 		t.Errorf("named in use: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if c, _ := narrateAs(t, gm, camp, watcher, "Twin Glance", fmt.Sprint(hero), "Sun Glance"); c < 400 {
 		t.Errorf("a use that names no effect: %d", c)
 	}
@@ -466,11 +473,13 @@ func TestPostgresRandomConditionAndForcedMoveOnEveryTarget(t *testing.T) {
 		name string
 	}{{hero, fmt.Sprint(hero)}, {victim, "Dance Victim"}, {pet, "React Pet"}} {
 		putMap(tg.id, 1)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, dancer, "Fling", tg.name, "")
 		if p := at(tg.id); p != (mapSquare{3, 0}) || !strings.Contains(line, "pushed 10 feet") || strings.Contains(line, "flung") {
 			t.Errorf("Fling %s: at %v: %s", tg.name, p, line)
 		}
-		putMap(tg.id, 1) // back within reach
+		putMap(tg.id, 1)     // back within reach
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line = narrateHit(t, gm, camp, dancer, "Dazing Touch", tg.name, "")
 		if !strings.Contains(line, "Dazing Touch: rolled 1d2 = ") || strings.Contains(line, "rolls for") {
 			t.Errorf("Dazing Touch %s: %s", tg.name, line)
@@ -479,7 +488,8 @@ func TestPostgresRandomConditionAndForcedMoveOnEveryTarget(t *testing.T) {
 			t.Errorf("Dazing Touch gave %s no condition: %s", tg.name, line)
 		}
 	}
-	putMap(ogre, 2) // Large: Fling moves a Medium or smaller target
+	putMap(ogre, 2)      // Large: Fling moves a Medium or smaller target
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, dancer, "Fling", "Dance Ogre", ""); at(ogre) != (mapSquare{1, 0}) || strings.Contains(line, "pushed") {
 		t.Errorf("a Large target was moved: %s", line)
 	}
@@ -724,6 +734,7 @@ func TestPostgresCurseMechanicOnEveryTarget(t *testing.T) {
 		id   int
 		name string
 	}{{hero, fmt.Sprint(hero)}, {victim, "Wither Victim"}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, wight, "Withering Touch", tg.name, "")
 		if !hasCondMarker(camp, tg.id, "cursed") || !hasCondMarker(camp, tg.id, "poisoned") || !strings.Contains(line, "grave soil") || strings.Contains(line, "withers by") {
 			t.Errorf("%s: cursed %v poisoned %v: %s", tg.name, hasCondMarker(camp, tg.id, "cursed"), hasCondMarker(camp, tg.id, "poisoned"), line)
@@ -734,6 +745,7 @@ func TestPostgresCurseMechanicOnEveryTarget(t *testing.T) {
 		if !holdsHPMaxCurse(camp, tg.id) {
 			t.Errorf("%s: the Hit Point maximum count did not start", tg.name)
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		if _, line = narrateHit(t, gm, camp, wight, "Withering Touch", tg.name, ""); !strings.Contains(line, "already cursed") || len(recordsOf(camp, tg.id, "cursed")) != 1 {
 			t.Errorf("%s: a second hit: %s", tg.name, line)
 		}
@@ -786,6 +798,7 @@ func TestPostgresEngulfMechanicInPlay(t *testing.T) {
 		id   int
 		name string
 	}{{hero, fmt.Sprint(hero)}, {victim, "Gulp Victim"}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, line := narrateAs(t, gm, camp, blob, "Gulp", tg.name, "")
 		if c != 200 || !hasCondMarker(camp, tg.id, "restrained") || !hasCondMarker(camp, tg.id, "blinded") || !strings.Contains(line, "DC 5 Athletics") ||
 			!strings.Contains(line, "Total Cover") || strings.Contains(line, "dissolving") {
@@ -846,6 +859,7 @@ func TestPostgresConditionOnHitEndsOnDamage(t *testing.T) {
 		id   int
 		name string
 	}{{hero, fmt.Sprint(hero)}, {victim, "Slumber Victim"}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, viper, "Slumber Bite", tg.name, "")
 		if !hasCondMarker(camp, tg.id, "unconscious") || strings.Contains(line, "deep slumber") {
 			t.Errorf("%s: Slumber Bite: %s", tg.name, line)
@@ -854,6 +868,7 @@ func TestPostgresConditionOnHitEndsOnDamage(t *testing.T) {
 		if rs := recordsOf(camp, tg.id, "unconscious"); len(rs) != 1 || rs[0].DurationRounds != 10 {
 			t.Errorf("%s: Unconscious for 1 minute: %+v", tg.name, rs)
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		narrateHit(t, gm, camp, viper, "Nip", tg.name, "")
 		if hasCondMarker(camp, tg.id, "unconscious") {
 			t.Errorf("%s: damage did not wake it", tg.name)
@@ -897,9 +912,11 @@ func TestPostgresRollRiderOnHit(t *testing.T) {
 	mark := srdMonsterEntry{Name: "Marking Strike", Text: "Melee Attack Roll: +60, reach 5 ft. Hit: 1 (1d1) Radiant damage. The target glows, easy to strike.",
 		Mechanics: []entryMechanic{{"kind": "roll_rider", "rider": "exposed", "until": "start_of_attackers_next_turn", "covers": "The target glows, easy to strike."}}}
 	gm, _, camp, hero, lamp := earlyRulesFixture(t, "Test Glare Lamp", []srdMonsterEntry{glare, mark})
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, lamp, "Glare Strike", fmt.Sprint(hero), ""); !hasCondMarker(camp, hero, "disadv_attacks") || strings.Contains(line, "dazzled") {
 		t.Errorf("Glare Strike: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, lamp, "Marking Strike", fmt.Sprint(hero), ""); !anyContains(combatEffectNames(camp, hero), "xposed") || strings.Contains(line, "glows") {
 		t.Errorf("Marking Strike: %s", line)
 	}
@@ -937,9 +954,11 @@ func TestPostgresBurningMechanic(t *testing.T) {
 	cp := fmt.Sprintf("/api/campaigns/%d", camp)
 	pgCall(t, "POST", cp+"/combat/add", gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Oil Victim", "monster_key": "goblin-warrior", "hp": 1000, "ac": 1, "initiative": -600}}})
 	victim := monsterIDsByKeyOrName(camp, "Oil Victim")[0]
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, imp, "Torch Swipe", fmt.Sprint(hero), ""); !isBurning(camp, hero) || strings.Contains(line, "catch on") {
 		t.Errorf("Torch Swipe: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if c, line := narrateAs(t, gm, camp, imp, "Oil Spit", "Oil Victim", ""); c != 200 || !isBurning(camp, victim) || strings.Contains(line, "ignites") {
 		t.Errorf("Oil Spit at a monster: %d %s", c, line)
 	}
@@ -964,6 +983,7 @@ func TestPostgresGrappleMechanic(t *testing.T) {
 		id   int
 		name string
 	}{{hero, fmt.Sprint(hero)}, {victim, "Coil Victim"}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", tg.name, "")
 		if !hasCondMarker(camp, tg.id, "grappled") || !hasCondMarker(camp, tg.id, "restrained") || !strings.Contains(line, "one target at a time") || strings.Contains(line, "coils around") {
 			t.Errorf("%s: %s", tg.name, line)
@@ -972,6 +992,7 @@ func TestPostgresGrappleMechanic(t *testing.T) {
 			t.Errorf("%s: the grapple's escape: %+v", tg.name, rs)
 		}
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", "Coil Giant", ""); hasCondMarker(camp, giant, "grappled") {
 		t.Errorf("a Huge target was grappled: %s", line)
 	}
@@ -1063,6 +1084,7 @@ func TestPostgresExtraDamageMechanic(t *testing.T) {
 			for k, v := range extra {
 				ma[k] = v
 			}
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 			if line := fmt.Sprint(r["monster_action_result"]); strings.Contains(line, "HIT") {
 				return 1000 - hp(), line
@@ -1116,6 +1138,7 @@ func TestPostgresMechanicTargetGate(t *testing.T) {
 		{"Frost Touch", "Gate Goblin", "restrained", goblin, true},
 		{"Frost Touch", "Gate Wyrmling", "restrained", wyrm, false},
 	} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		narrateHit(t, gm, camp, beast, c.action, c.target, "")
 		if got := hasCondMarker(camp, c.id, c.cond); got != c.want {
 			t.Errorf("%s at %s: %s %v, want %v", c.action, c.target, c.cond, got, c.want)
@@ -1126,6 +1149,7 @@ func TestPostgresMechanicTargetGate(t *testing.T) {
 		id     int
 		want   bool
 	}{{"Gate Goblin", goblin, true}, {"Gate Zombie", zombie, false}} {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		if code, line := narrateAs(t, gm, camp, beast, "Pitch Spit", c.target, ""); code != 200 || isBurning(camp, c.id) != c.want {
 			t.Errorf("Pitch Spit at %s: burning %v, want %v: %s", c.target, isBurning(camp, c.id), c.want, line)
 		}
@@ -1244,6 +1268,7 @@ func TestPostgresSRDEngulfEscape(t *testing.T) {
 	}{{hero, fmt.Sprint(hero)}, {victim, "Engulf Victim"}} {
 		var line string
 		for i := 0; i < 30 && !hasCondMarker(camp, tg.id, "restrained"); i++ { // a success leaves it free: the cube tries again
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, line = narrateAs(t, gm, camp, cube, "Engulf", tg.name, "")
 		}
 		rs := recordsOf(camp, tg.id, "restrained")

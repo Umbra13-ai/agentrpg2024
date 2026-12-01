@@ -54,6 +54,7 @@ func TestPostgresChargeOnEveryTarget(t *testing.T) {
 			for k, v := range extra {
 				ma[k] = v
 			}
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 			res := fmt.Sprint(r["monster_action_result"])
 			if strings.Contains(res, "HIT") {
@@ -146,6 +147,7 @@ func TestPostgresHitPushOnEveryTarget(t *testing.T) {
 		t.Helper()
 		for i := 0; i < 20; i++ {
 			setup()
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Push Satyr", "action": "Hooves", "target": targetName}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "HIT") {
@@ -206,6 +208,7 @@ func TestPostgresEntryMovesAndRampageGate(t *testing.T) {
 		return
 	}
 	narrate := func(monster, action, target string) (int, map[string]interface{}) {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		return pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": monster, "action": action, "target": target}})
 	}
@@ -361,6 +364,7 @@ func TestPostgresShapeShiftAndDrag(t *testing.T) {
 		if use != "" {
 			ma["use"] = use
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		return pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 	}
 	// Shape-Shift: refused without a form, then the bat's Speed 10 ft makes a 20-foot move over it

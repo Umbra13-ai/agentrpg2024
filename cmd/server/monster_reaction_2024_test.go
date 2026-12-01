@@ -66,6 +66,7 @@ func TestPostgresMonsterReactionAndHasteHaveOneOwner(t *testing.T) {
 		t.Error("the Reaction is still used at the start of the monster's turn")
 	}
 	attack := func(apply bool) int {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Rider Target", "action": "Scimitar", "target": fmt.Sprint(hero), "apply_damage": apply}})
 		return strings.Count(fmt.Sprint(j["monster_action_result"]), " vs AC ")

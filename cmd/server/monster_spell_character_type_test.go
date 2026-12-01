@@ -38,6 +38,7 @@ func TestPostgresMonsterSpellCharacterType(t *testing.T) {
 		caster := monsterIDsByKeyOrName(camp, "Type Probe Caster")[0]
 		endMonsterConcentration(camp, caster, "Type Probe Caster", "reset isolated type-eligibility scenario")
 		before := len(noticesOf(t, camp))
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Type Probe Caster", "action": "Spellcasting", "use": spell, "target_ids": ids}})
 		all := noticesOf(t, camp)
 		for _, n := range all[before:] {

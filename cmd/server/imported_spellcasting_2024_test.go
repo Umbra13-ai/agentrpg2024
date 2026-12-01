@@ -80,6 +80,7 @@ func TestPostgresImportedSpellcastingOnTheRoute(t *testing.T) {
 	witch := monsterIDsByKeyOrName(camp, "Test Wording Witch")[0]
 	cast := func(spell, target string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Test Wording Witch", "action": "Spellcasting", "use": spell, "target": target}})
 		return fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
@@ -109,6 +110,7 @@ func TestPostgresImportedSpellcastingOnTheRoute(t *testing.T) {
 	}
 	// a cast the GM says aims at a willing target rolls no save for a spell that has a save and no damage; a spell that deals damage still does
 	willing := func(spell, target string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Test Wording Witch", "action": "Spellcasting", "use": spell, "target": target, "willing": true}})
 		return fmt.Sprint(r["monster_action_result"], r["message"], r["error"])

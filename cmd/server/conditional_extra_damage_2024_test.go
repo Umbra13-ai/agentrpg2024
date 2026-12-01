@@ -27,6 +27,7 @@ func TestPostgresConditionalExtraDamageIsTheGMs(t *testing.T) {
 	hp := func() (h int) { db.QueryRow(`SELECT hp FROM characters WHERE id=$1`, hero).Scan(&h); return }
 	run := func(ma map[string]interface{}) (int, map[string]interface{}) {
 		ma["monster"], ma["target"] = "Test Extra Knave", fmt.Sprint(hero)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		return pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 	}
 	for _, c := range []struct{ action, note string }{

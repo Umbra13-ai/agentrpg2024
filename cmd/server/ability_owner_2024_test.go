@@ -84,6 +84,7 @@ func TestPostgresAbilityDrainOnEveryTarget(t *testing.T) {
 	hit := func(target string) string {
 		t.Helper()
 		for n := 0; n < 20; n++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Gloom Wisp", "action": "Sapping Touch", "target": target}})
 			if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "HIT") {

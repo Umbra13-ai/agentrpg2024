@@ -22,6 +22,7 @@ func TestPostgresD20RidersOnEveryRoute(t *testing.T) {
 	kobold := monsterIDsByKeyOrName(camp, "D20 Kobold")[0]
 
 	// Giggling Magic on the character: a record of the die, until the end of its next turn
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if c, line := narrateAs(t, gm, camp, drake, "Giggling Magic", fmt.Sprint(hero), ""); c != 200 || strings.Contains(line, "GM, not applied") && strings.Contains(line, "subtracts the number rolled") {
 		t.Fatalf("Giggling Magic: %d %s", c, line)
 	}
@@ -61,6 +62,7 @@ func TestPostgresD20RidersOnEveryRoute(t *testing.T) {
 		if target < 0 {
 			ref = fmt.Sprintf("#%d", target) // a creature of the fight, as narrate names the one that acts
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, line0 := narrateAs(t, gm, camp, drake, "Weakening Breath", ref, "")
 		if c != 200 {
 			t.Fatalf("Weakening Breath on %d: %d %s", target, c, line0)
@@ -73,6 +75,7 @@ func TestPostgresD20RidersOnEveryRoute(t *testing.T) {
 			t.Errorf("the record keeps the repeated save and its minute: %+v", recs[0])
 		}
 		// "each creature that isn't currently affected by this breath": a second breath skips it
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateAs(t, gm, camp, drake, "Weakening Breath", ref, "")
 		if !strings.Contains(line, "already affected") || len(recordsOf(camp, target, recWeakened)) != 1 {
 			t.Errorf("an affected creature is not a target again: %s", line)

@@ -39,6 +39,7 @@ func TestPostgresListedSpellWithoutDataIsCastByName(t *testing.T) {
 		{Name: "Spellcasting", Text: "The kenku casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12): At Will: Mage Hand 1/day each: Friends, Disguise Self"},
 	})
 	cast := func(spell string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", id), "action": "Spellcasting", "use": spell, "target": fmt.Sprint(hero)}})
 		return fmt.Sprint(r["monster_action_result"], r["message"], r["error"])
@@ -157,6 +158,7 @@ func TestPostgresSaveImmunityIsPerCreature(t *testing.T) {
 		pgCall(t, "POST", cp+"/combat/add", gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": name, "monster_key": key, "initiative": init}}})
 	}
 	horrifies := func(name string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": name, "action": "Horrify", "target": fmt.Sprint(hero), "confirm_targeting": true}})
 		return fmt.Sprint(r["monster_action_result"], r["message"])

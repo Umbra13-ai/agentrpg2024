@@ -17,6 +17,7 @@ func TestPostgresMonsterCastDirectSpells(t *testing.T) {
 	}
 	cast := func(monster, spell string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": monster, "action": "Spellcasting", "use": spell, "target": fmt.Sprint(charID)}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -88,6 +89,7 @@ func TestPostgresMonsterDarknessSpellAtAPoint(t *testing.T) {
 		for k, v := range extra {
 			ma[k] = v
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 		return fmt.Sprint(r["monster_action_result"])
 	}

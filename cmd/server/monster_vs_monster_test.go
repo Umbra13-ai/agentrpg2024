@@ -112,6 +112,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			if !apply {
 				ma["apply_damage"] = false
 			}
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": ma})
 			res := fmt.Sprint(r["monster_action_result"])
 			if strings.Contains(res, "damage") && !strings.Contains(res, "misses") {
@@ -178,7 +179,8 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		if try == 30 {
 			t.Fatal("Gnaw on a Bloodied target never hit")
 		}
-		setHP(vid, 100) // 100 of 500: Bloodied
+		setHP(vid, 100)      // 100 of 500: Bloodied
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Gnaw", "target": "Mvm Victim"}})
 		if lost := 100 - hpOf(); lost > 0 {
@@ -189,6 +191,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		}
 	}
 	// the attacker cannot target itself as a monster target
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Slam", "target": "Mvm Brute"}})
 	if res := fmt.Sprint(r["monster_action_result"]); strings.Contains(res, "Mvm Brute attacks Mvm Brute") {
@@ -197,6 +200,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	// a (1/Day) attack aimed at a monster target is counted once it was made (hit or miss), and the second try is refused before rolling
 	lunge := func() string {
 		setHP(vid, 500)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Lunge (1/Day)", "target": "Mvm Victim"}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -221,6 +225,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		if strings.Contains(res, "CRITICAL") && hp == 500 {
 			continue
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Parry"}})
 		pr := fmt.Sprint(r["monster_action_result"])
@@ -233,6 +238,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		if !strings.Contains(pr, "now a miss") || hpOf() != 500 {
 			t.Fatalf("Parry against a monster attacker's hit did not undo it (hp %d): %s", hpOf(), pr)
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Parry"}})
 		if second := fmt.Sprint(r["monster_action_result"]); !strings.Contains(second, "already used its Reaction") {
@@ -254,6 +260,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			removeConditionsWhere(camp, ids[target], func(conditionRecord) bool { return true })
 			setHP(ids[target], 500)
 			prepare()
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": action, "target": target}})
 			res := fmt.Sprint(r["monster_action_result"])
@@ -261,6 +268,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 				t.Logf("try %d skipped: %s", try, res)
 				continue
 			}
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": target, "action": "Parry"}})
 			pr := fmt.Sprint(r["monster_action_result"])
@@ -302,6 +310,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 		removeConditionsWhere(camp, ids["Mvm Victim"], func(conditionRecord) bool { return true })
 		setMonsterTempHP(camp, ids["Mvm Victim"], 0)
 		setHP(ids["Mvm Victim"], 1)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Slam", "target": "Mvm Victim"}})
 		res := fmt.Sprint(r["monster_action_result"])
@@ -339,6 +348,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	forgetMonsterReaction(camp, vid)
 	// each try starts with the day's use not yet spent: a try retried after a natural-20 Parry roll would otherwise be refused by the 1/Day count
 	parryAfter("Mvm Victim", "Pounce (1/Day)", func() { pgExec(t, `DELETE FROM monster_day_uses WHERE campaign_id = $1`, camp) }, func(res, pr string) {})
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, pr2 := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Pounce (1/Day)", "target": "Mvm Victim"}})
 	if res := fmt.Sprint(pr2["monster_action_result"]); !strings.Contains(res, "allows") || !strings.Contains(res, "Nothing was rolled") {
@@ -355,6 +365,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			setMonsterTempHP(camp, ids["Mvm Victim"], 0)
 			setHP(ids["Mvm Victim"], 500)
 			prepare()
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": action, "target": "Mvm Victim"}})
 			res := fmt.Sprint(r["monster_action_result"])
@@ -368,6 +379,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	parryNow := func() string {
 		t.Helper()
 		forgetMonsterReaction(camp, ids["Mvm Victim"])
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Parry"}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -420,6 +432,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			removeConditionsWhere(camp, ab, func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ab, 0)
 			setHP(ab, 100)
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Jab", "target": "Mvm Absorber"}})
 			h, ok := thisTurnHitOnMonster(camp, ab)
@@ -427,6 +440,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 				continue
 			}
 			hpHit := vit("Mvm Absorber").HP
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Absorber", "action": "Warding"}})
 			sr := fmt.Sprint(r["monster_action_result"])
@@ -448,6 +462,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 	// hit took, and leaves the recorded hit in the new state so Parry still restores the pre-hit entry
 	deflect := func() string {
 		forgetMonsterReaction(camp, ids["Mvm Victim"])
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Deflect Missile"}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -460,6 +475,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			removeConditionsWhere(camp, ids["Mvm Victim"], func(conditionRecord) bool { return true })
 			setMonsterTempHP(camp, ids["Mvm Victim"], temp)
 			setHP(ids["Mvm Victim"], 500)
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Hurl", "target": "Mvm Victim"}})
 			if h, ok := thisTurnHitOnMonster(camp, ids["Mvm Victim"]); ok && !h.Nat20 {
@@ -504,6 +520,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			setMonsterTempHP(camp, ally, 0)
 			setHP(ally, 300)
 			changeFight(camp, func(f *fight) error { _, e := f.entry(ally); e["ac"] = allyAC; return nil })
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Brute", "action": "Slam", "target": "Mvm Victim"}})
 			h, ok := thisTurnHitOnMonster(camp, ids["Mvm Victim"])
@@ -513,6 +530,7 @@ func TestPostgresMonsterAttacksMonster(t *testing.T) {
 			for _, p := range h.Parts {
 				hitParts += p.Amount
 			}
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, rr := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Mvm Victim", "action": "Redirect Attack", "target_ids": []int{ally}}})
 			return hitParts, fmt.Sprint(rr["monster_action_result"])
@@ -606,6 +624,7 @@ func TestPostgresMonsterAttachesMonster(t *testing.T) {
 		for try := 0; try < 40; try++ { // the roll is real (+5 vs the goblin's AC): retry until the Crush hits
 			setHP(gobID, 500)
 			setHP(otherID, 500)
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "MvA Darkmantle", "action": "Crush", "target": target}})
 			res = fmt.Sprint(r["monster_action_result"])
 			if strings.Contains(res, "damage") && !strings.Contains(res, "misses") {
@@ -669,6 +688,7 @@ func TestPostgresMonsterAttachesMonster(t *testing.T) {
 	if c != 200 {
 		t.Fatalf("detach: %d", c)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, r4 := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "MvA Darkmantle", "action": "Crush", "target": "MvA Other"}})
 	if res4 := fmt.Sprint(r4["monster_action_result"]); strings.Contains(res4, "can attack only") {
 		t.Fatalf("the refusal outlived the attach: %.300s", res4)

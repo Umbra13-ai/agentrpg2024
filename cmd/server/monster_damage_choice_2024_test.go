@@ -101,6 +101,7 @@ func TestPostgresMonsterDamageChoiceCombat(t *testing.T) {
 		if use != "" {
 			ma["use"] = use
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The construct attacks.", "monster_action": ma})
 		if !narrateAnswered(c, j) {
 			t.Fatalf("attack %d %v", c, j)

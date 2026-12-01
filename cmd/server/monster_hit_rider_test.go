@@ -62,6 +62,7 @@ func TestPostgresMonsterHitRiders(t *testing.T) {
 		t.Helper()
 		for try := 0; try < 30; try++ {
 			reset()
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Test Brute", "action": action, "target": fmt.Sprint(char)}})
 			res := fmt.Sprint(r["monster_action_result"])

@@ -68,6 +68,7 @@ func TestPostgresTimedAndLinkedConditions(t *testing.T) {
 	names := map[int]string{ids["Plain Boar"]: "Plain Boar", ids["Bone Thrall"]: "Bone Thrall", pet: "React Pet", charID: fmt.Sprint(charID)}
 	act := func(action string, target int) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Dusk Watcher", "action": action, "target": names[target], "confirm_targeting": true}})
 		if !narrateAnswered(c, j) {
@@ -506,6 +507,7 @@ func TestPostgresSavePushOnEveryTarget(t *testing.T) {
 		if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, map[string]interface{}{"map": m, "forced_movement": true, "confirmation": state["revision"]}); c != 200 {
 			t.Fatalf("put map: %d %v", c, r)
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Gust Drake", "action": "Shove Breath", "target": names[id], "confirm_targeting": true}})
 		res := fmt.Sprint(j["monster_action_result"])
@@ -519,6 +521,7 @@ func TestPostgresSavePushOnEveryTarget(t *testing.T) {
 	m.Tokens = []mapToken{{ID: ids["Gust Drake"], Name: "drake", Position: mapSquare{0, 1}, Size: 1}, {ID: ids["Pushed Boar"], Name: "boar", Position: mapSquare{1, 1}, Size: 1}}
 	_, state := pgCall(t, "GET", cp+"/battle-map", gm, nil)
 	pgCall(t, "PUT", cp+"/battle-map", gm, map[string]interface{}{"map": m, "forced_movement": true, "confirmation": state["revision"]})
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Gust Drake", "action": "Weak Gust", "target": "Pushed Boar", "confirm_targeting": true}})
 	if xOf(ids["Pushed Boar"]) != 1 {

@@ -33,6 +33,7 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 	}
 	hit := func(entry string) string {
 		t.Helper()
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, fiend, entry, fmt.Sprint(hero), "")
 		if !strings.Contains(line, "HIT") {
 			t.Fatalf("%s never hit: %s", entry, line)
@@ -101,6 +102,7 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 	}
 
 	// Lamia: Charmed and Poisoned for an hour, ending with the curse
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	narrateAs(t, gm, camp, fiend, "Corrupting Touch", fmt.Sprint(hero), "")
 	if len(recordsOf(camp, hero, condCursed)) != 1 || len(recordsOf(camp, hero, "charmed")) != 1 || len(recordsOf(camp, hero, "poisoned")) != 1 {
 		t.Fatalf("Lamia: curse %d charmed %d poisoned %d", len(recordsOf(camp, hero, condCursed)), len(recordsOf(camp, hero, "charmed")), len(recordsOf(camp, hero, "poisoned")))
@@ -119,6 +121,7 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{
 		{"name": "Curse Wolf", "monster_key": "wolf", "hp": 1000, "ac": 1, "initiative": -740}}})
 	wolf := monsterIDsByKeyOrName(camp, "Curse Wolf")[0]
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line = narrateHit(t, gm, camp, fiend, "Bite", fmt.Sprintf("#%d", wolf), "")
 	if len(recordsOf(camp, wolf, condCursed)) != 0 || !strings.Contains(line, "isn't a Humanoid") {
 		t.Errorf("a Beast is not subjected to a Humanoid's curse: %v %s", recordsOf(camp, wolf, condCursed), line)

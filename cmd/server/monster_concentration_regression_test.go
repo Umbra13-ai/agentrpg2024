@@ -90,7 +90,9 @@ func TestReviewConcentrationRecastDropsPreviousTargets(t *testing.T) {
 	second := int(j["character_id"].(float64))
 	pgFinish(t, tok, second)
 	pgExec(t, `UPDATE characters SET lobby_id=$1,species='Human',hp=500,max_hp=500 WHERE id=$2`, f.camp, second)
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	f.cast(t, f.char)
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	f.cast(t, second)
 	if got := f.held(f.char); got != 0 {
 		t.Fatalf("recasting Hold Person on a new target retained %d condition(s) on the first target; only the new cast may remain", got)

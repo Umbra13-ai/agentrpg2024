@@ -80,6 +80,7 @@ func TestPostgresSwallowLifecycle(t *testing.T) {
 		return n
 	}
 	narrate := func(action string, target int) (int, map[string]interface{}, string) {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", frogID), "action": action, "target": fmt.Sprint(target)}})
 		return c, r, fmt.Sprint(r["monster_action_result"])

@@ -69,6 +69,7 @@ func TestPostgresCantTakeReactionsRider(t *testing.T) {
 	pgExec(t, `UPDATE characters SET hp=1000,max_hp=1000,reaction_used=false WHERE id=$1`, char)
 	pgExec(t, `UPDATE combat_state SET current_turn_index=$1 WHERE lobby_id=$2`, idx["Slow Ray Caster"], camp)
 	cast := func(action string, target string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Slow Ray Caster", "action": action, "target": target}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -142,6 +143,7 @@ func TestPostgresCantTakeReactionsRider(t *testing.T) {
 	clear(vid)
 	cast("Hard Ray", "Slow Ray Victim")
 	forgetMonsterReaction(camp, vid)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Slow Ray Victim", "action": "Parry"}})
 	if pr := fmt.Sprint(r["monster_action_result"]); !strings.Contains(pr, "can't take Reactions") {

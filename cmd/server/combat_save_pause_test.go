@@ -10,6 +10,7 @@ func TestPostgresSaveEffectPausesRidersAndLaterTargets(t *testing.T) {
 		t.Run(entry, func(t *testing.T) {
 			text := "Constitution Saving Throw: DC 99, each creature. Failure: 4 (1d1 + 3) Force damage plus 2 (1d1 + 1) Radiant damage, and the target has the Frightened condition for 1 minute."
 			f := reviewConcentrationSetup(t, func(m *srdMonster2024) { m.Actions = append(m.Actions, srdMonsterEntry{Name: "Pulse", Text: text}) })
+			newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 			f.cast(t, f.char)
 			pauseFailingConcentration(t, f)
 			s := loadMonsterState(f.camp, f.caster)
@@ -30,6 +31,7 @@ func TestPostgresSaveEffectPausesRidersAndLaterTargets(t *testing.T) {
 			if entry == "owner" {
 				lines, _ = applySaveEffect(f.camp, "Invented pulse", e, []int{f.caster, enemy}, true)
 			} else {
+				newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 				code, j := pgCall(t, "POST", "/api/gm/narrate", f.gm, map[string]interface{}{"campaign_id": f.camp, "narration": "An invented pause probe.", "monster_action": map[string]interface{}{"monster": "Review Focus Caster", "action": "Pulse", "target_ids": []int{f.caster, enemy}}})
 				if code != 200 {
 					t.Fatalf("GM effect: %d %v", code, j)

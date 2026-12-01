@@ -85,6 +85,7 @@ func TestPostgresDarknessAura(t *testing.T) {
 	}
 
 	act := func(action string) (string, int) {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		code, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{
 			"narration":      "The lurker acts.",
 			"monster_action": map[string]interface{}{"monster": "Darkness Lurker", "action": action},

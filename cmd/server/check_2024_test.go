@@ -76,6 +76,7 @@ func TestPostgresCheckSourcesOnEveryRoute(t *testing.T) {
 	putMap(1) // next to the drake: within its reach
 	// "Disadvantage on ... ability checks until ...": a hit's rider and a failed save's lasting effect, each ended with its time or its record
 	for try := 0; try < 40 && !hasCondMarker(camp, hero, "disadv_checks"); try++ {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		narrateHit(t, gm, camp, drake, "Dazing Strike", fmt.Sprint(hero), "")
 	}
 	if !hasCondMarker(camp, hero, "disadv_checks") {
@@ -85,6 +86,7 @@ func TestPostgresCheckSourcesOnEveryRoute(t *testing.T) {
 	removeConditionsWhere(camp, hero, func(r conditionRecord) bool { return r.Condition == "disadv_checks" || r.Condition == "disadv_attacks" })
 	pgExec(t, `UPDATE characters SET wis=1 WHERE id=$1`, hero)
 	for try := 0; try < 40 && !hasCondMarker(camp, hero, "disadv_checks"); try++ {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		narrateAs(t, gm, camp, drake, "Cacophony", fmt.Sprint(hero), "")
 	}
 	if !hasCondMarker(camp, hero, "disadv_checks") || !hasCondMarker(camp, hero, "disadv_attacks") {

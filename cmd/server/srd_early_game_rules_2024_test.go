@@ -53,6 +53,7 @@ func TestPostgresSwallowAtEachTurnEnd(t *testing.T) {
 	})
 	cp := fmt.Sprintf("/api/campaigns/%d", camp)
 	narrate := func(action string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", toad), "action": action, "target": fmt.Sprint(hero)}})
 		return fmt.Sprint(r["monster_action_result"])
@@ -149,6 +150,7 @@ func TestPostgresHitThatDropsToZero(t *testing.T) {
 		{Name: "Gnaw", Text: "Melee Attack Roll: +60, reach 5 ft. Hit: 7 (2d6) Piercing damage. The target dies if it is reduced to 0 Hit Points by this attack."},
 	})
 	bite := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, spider, "Bite", fmt.Sprint(hero), "")
 		return line
 	}
@@ -180,6 +182,7 @@ func TestPostgresHitThatDropsToZero(t *testing.T) {
 	}
 	// "The target dies if it is reduced to 0 Hit Points by this attack" (Gibbering Mouther): standing, nothing; dropped, dead
 	gnaw := func() string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateHit(t, gm, camp, spider, "Gnaw", fmt.Sprint(hero), "")
 		return line
 	}
@@ -243,6 +246,7 @@ func TestPostgresHeldTargetSaveEntries(t *testing.T) {
 		return n
 	}
 	act := func(action string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, line := narrateAs(t, gm, camp, id, action, fmt.Sprint(hero), "")
 		return line
 	}
@@ -275,6 +279,7 @@ func TestPostgresSaveTargetGatesThresholdAndDeath(t *testing.T) {
 		{Name: "Vanish", Text: "The wisp and its light have the Invisible condition until the wisp’s Concentration ends on this effect, which ends early immediately after the wisp makes an attack roll or uses Consume Life."},
 	})
 	act := func(action string) (int, string) {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", hag), "action": action, "target": fmt.Sprint(hero), "confirm_targeting": true}})
 		return c, fmt.Sprint(r["monster_action_result"])
@@ -335,6 +340,7 @@ func narrateHit(t *testing.T, gm string, camp, id int, action, target, use strin
 		if c, line = narrateAs(t, gm, camp, id, action, target, use); strings.Contains(line, "HIT") {
 			return c, line
 		}
+		newMonsterTurn(camp) // a miss: the monster tries again on its next turn
 	}
 	return c, line
 }
@@ -351,6 +357,7 @@ func TestPostgresNoDamageHit(t *testing.T) {
 		endConditionRecords(recordsOf(camp, hero, "grappled"))
 		endConditionRecords(recordsOf(camp, hero, "poisoned"))
 		pgExec(t, `UPDATE characters SET hp=$1,death_save_failures=0,is_stable=false WHERE id=$2`, hp, hero)
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, line := narrateHit(t, gm, camp, roper, "Tentacle", fmt.Sprint(hero), "")
 		if c != 200 || !strings.Contains(line, "HIT") || strings.Contains(line, "damage") {
 			t.Fatalf("hp %d: the damage-less hit: %d %s", hp, c, line)
@@ -483,18 +490,22 @@ func TestPostgresGrappledTargetBarsAnAttack(t *testing.T) {
 		{Name: "Multiattack", Text: "The crocodile makes one Bite attack and one Tail attack."},
 	})
 	target := fmt.Sprint(hero)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, croc, "Tail", target, ""); !strings.Contains(line, "HIT") {
 		t.Fatalf("the Tail before any grapple: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line := narrateHit(t, gm, camp, croc, "Bite", target, "")
 	if len(recordsOf(camp, hero, "grappled")) != 1 || strings.Contains(line, "can’t be targeted") || strings.Contains(line, "can't be targeted") {
 		t.Fatalf("the Bite: grappled %d; the GM was told the applied sentence: %s", len(recordsOf(camp, hero, "grappled")), line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, croc, "Tail", target, ""); strings.Contains(line, "HIT") || !strings.Contains(line, "can't make Tail attacks") {
 		t.Fatalf("the Tail at a grappled creature: %s", line)
 	}
 	endConditionRecords(recordsOf(camp, hero, "grappled"))
 	endConditionRecords(recordsOf(camp, hero, "restrained"))
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, croc, "Tail", target, ""); !strings.Contains(line, "HIT") {
 		t.Fatalf("the Tail after the grapple ended: %s", line)
 	}
@@ -512,22 +523,27 @@ func TestPostgresReelPullsHeldCreatures(t *testing.T) {
 	})
 	cp := fmt.Sprintf("/api/campaigns/%d", camp)
 	target := fmt.Sprint(hero)
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, roper, "Reel", target, ""); !strings.Contains(line, "holds no creature to pull") {
 		t.Fatalf("Reel with nothing held: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	narrateHit(t, gm, camp, roper, "Tentacle", target, "")
 	if len(recordsOf(camp, hero, "grappled")) != 1 {
 		t.Fatal("the Tentacle did not grapple")
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, roper, "Reel", target, ""); !strings.Contains(line, "no battle map: the GM places it") {
 		t.Fatalf("Reel without a map: %s", line)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, roper, "Lash", target, ""); !strings.Contains(line, "isn't Restrained") {
 		t.Fatalf("the Ettercap wording at a creature that is not Restrained by that effect: %s", line)
 	}
 	// with a map: the hero stands 7 squares (35 feet) away; the pull stops next to the roper
 	pgCall(t, "PUT", cp+"/battle-map", gm, map[string]interface{}{"map": encounterMap{Grid: []string{"........"}, Tokens: []mapToken{
 		{ID: roper, Name: "roper", Position: mapSquare{0, 0}, Size: 1}, {ID: hero, Name: "hero", Position: mapSquare{7, 0}, Size: 1}}}, "forced_movement": true})
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, line := narrateAs(t, gm, camp, roper, "Reel", target, "")
 	var raw []byte
 	db.QueryRow(`SELECT battle_map FROM combat_state WHERE lobby_id=$1`, camp).Scan(&raw)
@@ -553,6 +569,7 @@ func TestPostgresReelPullsHeldCreatures(t *testing.T) {
 	if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, req); c != 200 {
 		t.Fatalf("put map: %d %v", c, r)
 	}
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateAs(t, gm, camp, roper, "Lash", target, ""); !strings.Contains(line, "is pulled") {
 		t.Fatalf("Lash at a creature Restrained by its Web Strand: %s", line)
 	}

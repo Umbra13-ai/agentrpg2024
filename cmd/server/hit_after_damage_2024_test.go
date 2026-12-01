@@ -42,6 +42,7 @@ func TestPostgresBurningOnHitEveryTarget(t *testing.T) {
 	}{{"character", fmt.Sprint(charID), charID}, {"monster", "Ember Victim", victimID}, {"companion", "React Pet", pet}} {
 		var res string
 		for n := 0; n < 30 && !isBurning(camp, tg.id); n++ {
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Ember Imp", "action": "Touch", "target": tg.target}})
 			res = fmt.Sprint(r["monster_action_result"])

@@ -70,6 +70,7 @@ func TestPostgresMonsterEndAnchoredToSource(t *testing.T) {
 		for try := 0; try < 30; try++ {
 			pgExec(t, `UPDATE characters SET hp=1000,max_hp=1000,ac=10 WHERE id=$1`, char)
 			removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
+			newMonsterTurn(camp) // each monster action here stands for a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Anchor Brute", "action": action, "target": fmt.Sprint(char)}})
 			res := fmt.Sprint(r["monster_action_result"])
@@ -131,6 +132,7 @@ func TestPostgresMonsterEndAnchoredToSource(t *testing.T) {
 	// the same end-anchored text in a SAVE action (not a hit): stored the same way
 	pgExec(t, `UPDATE characters SET hp=1000,max_hp=1000 WHERE id=$1`, char)
 	removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
+	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	_, sr := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 		"monster_action": map[string]interface{}{"monster": "Anchor Brute", "action": "Dimming Gaze", "target": fmt.Sprint(char)}})
 	recs, _ := readConditionRecords(db, camp, char)

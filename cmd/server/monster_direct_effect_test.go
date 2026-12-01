@@ -66,10 +66,12 @@ func TestPostgresMonsterDirectDamagePreviewAndCreatureTargets(t *testing.T) {
 
 func TestPostgresMonsterDirectDamagePausesBeforeNextTarget(t *testing.T) {
 	f := reviewConcentrationSetup(t, func(m *srdMonster2024) { m.Actions = append(m.Actions, directEffectProbe) })
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	f.cast(t, f.char)
 	pauseFailingConcentration(t, f)
 	other := monsterIDsByKeyOrName(f.camp, "Opponent")[0]
 	beforeCaster, beforeOther := monsterHPNow(f.camp, f.caster), monsterHPNow(f.camp, other)
+	newMonsterTurn(f.camp) // each monster action here stands for a turn of its own
 	code, j := pgCall(t, "POST", "/api/gm/narrate", f.gm, map[string]interface{}{"campaign_id": f.camp, "narration": "An invented damage-only effect.", "monster_action": map[string]interface{}{"monster": "Review Focus Caster", "action": directEffectProbe.Name, "target_ids": []int{f.caster, other}}})
 	if code != 200 {
 		t.Fatalf("damage effect: %d %v", code, j)

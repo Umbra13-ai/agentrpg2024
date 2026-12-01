@@ -192,6 +192,7 @@ func TestPostgresPoisonThatStopsHealing(t *testing.T) {
 		t.Helper()
 		for i := 0; i < 15; i++ {
 			before := hp()
+			newMonsterTurn(lobby) // each monster action here stands for a turn of its own
 			c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": lobby, "narration": "The fiend bites.",
 				"monster_action": map[string]interface{}{"monster": "Test Fiend", "action": "Bite", "target": fmt.Sprint(char)}})
 			if c != 200 {

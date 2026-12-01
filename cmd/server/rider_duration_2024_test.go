@@ -62,6 +62,7 @@ func TestPostgresRiderDurationsOnEveryTarget(t *testing.T) {
 		db.Exec(`DELETE FROM combat_effects WHERE lobby_id=$1 AND target_id=$2`, camp, id)
 	}
 	act := func(action, target string) string {
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		_, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The raider acts.",
 			"monster_action": map[string]interface{}{"monster": "Rider Raider", "action": action, "target": target}})
 		return fmt.Sprint(j["monster_action_result"])

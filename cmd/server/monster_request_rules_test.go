@@ -56,6 +56,7 @@ func TestPostgresImportedAttackRulesThroughTheGMRoute(t *testing.T) {
 		if use != "" {
 			ma["use"] = use
 		}
+		newMonsterTurn(camp) // each monster action here stands for a turn of its own
 		c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The beast attacks.", "monster_action": ma})
 		if !narrateAnswered(c, j) {
 			t.Fatalf("attack %s: %d %v", action, c, j)
