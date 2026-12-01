@@ -113,6 +113,13 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).
   Go: `TestPostgresChoicesWaitForThePause`.
+- **A character's Concentration** (owner, Dec 1; `cmd/server/concentration_start_2024.go`): `characters.concentrating_on` is written only there:
+  `startConcentration` (a cast; it ends what the earlier cast held), `breakConcentration` (a failed save, a drop to 0 Hit Points, an Incapacitating
+  condition, a Long Rest), `breakConcentrationOn` (a spell's end by name or slug: its duration, a target's successful repeated save, Dispel Magic;
+  `concentratesOn` is the one match, read by `concentrationHolds` too) and `restoreConcentration` (a reaction that undoes the hits that broke it).
+  `concentrationSave` is the one save after damage (DC `game.ConcentrationDC`, through the save owner): the damage owner and the `concentration_check`
+  action. What the spell holds lasts while `concentrationHolds` says so (spell effects, condition records `concentrationEnded`, obscured areas), so it
+  ends and comes back with the column. `TestNoOtherConcentrationWriter`; Go: `TestPostgresConcentrationEndsThroughItsOwner`.
 - **Tracked monster Concentration:** `monster_concentration_2024.go` owns cast identity, damage-time `game.SaveResult` queues, decision identity and transactional decisions/cleanup. `resolveMonsterSpell` starts the cast before effects. Cleanup calls `changeConditionsIn` in the same transaction; never write condition rows directly or reroll stored outcomes. The pending-dependent progression boundary is still incomplete; see `docs/MONSTER_REPAIR_LOG.md`.
 - **A monster's saving-throw effect on its targets:** parseSaveEffect and applySaveEffect in
   cmd/server/monster_effects_2024.go; a monster as the target goes through
