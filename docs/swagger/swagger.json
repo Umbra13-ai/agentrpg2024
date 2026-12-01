@@ -29760,6 +29760,9 @@
              "creature_id": {},
              "features": {
               "properties": {
+               "actions": {
+                "type": "object"
+               },
                "auras_on": {
                 "type": "boolean"
                },
@@ -43532,7 +43535,7 @@
      "GM"
     ],
     "summary": "A monster's Legendary Actions, Legendary Resistance, lair and auras in the fight",
-    "description": "GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance (\"auto\": used against effects that give a condition or damage that would drop the monster to 0 HP; \"always\"; \"manual\"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest (\"short\" or \"long\": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\\\"(1/Day)\\\", Spellcasting \\\"2/Day Each\\\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.",
+    "description": "GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance (\"auto\": used against effects that give a condition or damage that would drop the monster to 0 HP; \"always\"; \"manual\"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), actions (how many Actions this monster takes in a turn: 1 unless its stat block gives it more; a Multiattack is one Action, sent whole or as its attacks one by one, and narrate refuses an Action past them before anything is rolled), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest (\"short\" or \"long\": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\\\"(1/Day)\\\", Spellcasting \\\"2/Day Each\\\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.",
     "responses": {
      "200": {
       "description": "Success",
@@ -43569,6 +43572,23 @@
           },
           "features": {
            "properties": {
+            "actions": {
+             "properties": {
+              "allowed_per_turn": {
+               "type": "integer"
+              },
+              "multiattack_parts_made": {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              "taken_this_turn": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
             "auras_on": {
              "type": "boolean"
             },
@@ -43668,6 +43688,17 @@
              },
              "features": {
               "properties": {
+               "actions": {
+                "properties": {
+                 "multiattack_parts_made": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
                "auras_on": {
                 "type": "boolean"
                },
@@ -43790,7 +43821,7 @@
      "GM"
     ],
     "summary": "A monster's Legendary Actions, Legendary Resistance, lair and auras in the fight",
-    "description": "GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance (\"auto\": used against effects that give a condition or damage that would drop the monster to 0 HP; \"always\"; \"manual\"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest (\"short\" or \"long\": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\\\"(1/Day)\\\", Spellcasting \\\"2/Day Each\\\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.",
+    "description": "GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance (\"auto\": used against effects that give a condition or damage that would drop the monster to 0 HP; \"always\"; \"manual\"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), actions (how many Actions this monster takes in a turn: 1 unless its stat block gives it more; a Multiattack is one Action, sent whole or as its attacks one by one, and narrate refuses an Action past them before anything is rolled), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest (\"short\" or \"long\": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\\\"(1/Day)\\\", Spellcasting \\\"2/Day Each\\\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -43857,6 +43888,23 @@
           },
           "features": {
            "properties": {
+            "actions": {
+             "properties": {
+              "allowed_per_turn": {
+               "type": "integer"
+              },
+              "multiattack_parts_made": {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              "taken_this_turn": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
             "auras_on": {
              "type": "boolean"
             },
@@ -43956,6 +44004,17 @@
              },
              "features": {
               "properties": {
+               "actions": {
+                "properties": {
+                 "multiattack_parts_made": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "type": "array"
+                 }
+                },
+                "type": "object"
+               },
                "auras_on": {
                 "type": "boolean"
                },
@@ -44079,6 +44138,10 @@
        "schema": {
         "type": "object",
         "properties": {
+         "actions": {
+          "type": "integer",
+          "description": "how many Actions this monster takes in a turn (default 1; set more only when its stat block gives it more)"
+         },
          "auras": {
           "type": "boolean",
           "description": "false switches the monster's auras off (Regeneration aside)"
@@ -44125,6 +44188,7 @@
         }
        },
        "example": {
+        "actions": 1,
         "auras": true,
         "bonus_actions": 1,
         "campaign_id": 1,

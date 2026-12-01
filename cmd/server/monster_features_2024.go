@@ -1026,8 +1026,8 @@ func monsterFeaturesInfo(lobbyID, id int) map[string]interface{} {
 	if len(s.DayUses) > 0 {
 		out["day_uses"] = s.DayUses // kept per creature across fights until the GM ends the day
 	}
-	if len(out) <= 2 && !s.InLair && len(s.DayUses) == 0 {
-		return nil // nothing the server runs on its own for this monster
+	if len(out) <= 2 && !s.InLair && len(s.DayUses) == 0 && len(meta.Actions)+len(meta.BonusActions) == 0 {
+		return nil // nothing the server runs on its own for this monster (its Action and Bonus Action of the turn are counted)
 	}
 	if meta.XPLair > 0 {
 		xp := meta.XP
@@ -1035,6 +1035,9 @@ func monsterFeaturesInfo(lobbyID, id int) map[string]interface{} {
 			xp = meta.XPLair
 		}
 		out["xp"] = xp
+	}
+	if len(meta.Actions) > 0 {
+		out["actions"] = monsterActionsView(lobbyID, id)
 	}
 	if len(meta.BonusActions) > 0 {
 		out["bonus_actions"] = map[string]interface{}{"allowed_per_turn": bonusActionsAllowed(lobbyID, id), "taken_this_turn": bonusActionsTaken(lobbyID, id)}
@@ -1044,7 +1047,7 @@ func monsterFeaturesInfo(lobbyID, id int) map[string]interface{} {
 
 // handleGMMonsterFeatures godoc
 // @Summary A monster's Legendary Actions, Legendary Resistance, lair and auras in the fight
-// @Description GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance ("auto": used against effects that give a condition or damage that would drop the monster to 0 HP; "always"; "manual"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest ("short" or "long": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\"(1/Day)\", Spellcasting \"2/Day Each\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.
+// @Description GET ?combatant_id=N shows them (uses left, policy, automatic traits, recharging actions). POST sets them: in_lair (one more Legendary Action use and Legendary Resistance; the 2024 rules have no Lair Actions), legendary_resistance ("auto": used against effects that give a condition or damage that would drop the monster to 0 HP; "always"; "manual"), auras (false switches the monster's auras, Regeneration aside, off), new_day (true: every creature's per-day uses in the campaign come back; the server does not track days by itself), actions (how many Actions this monster takes in a turn: 1 unless its stat block gives it more; a Multiattack is one Action, sent whole or as its attacks one by one, and narrate refuses an Action past them before anything is rolled), bonus_actions (how many Bonus Actions this monster takes in a turn: 1 unless its stat block gives it more; narrate refuses a second Bonus Action of the turn before anything is rolled), rest ("short" or "long": the creatures rested, so an action that recharges after a Short or Long Rest, a Long Rest or the next dawn can be used again), day_uses (sets this creature's counts by key, 0 gives one back). Per-day uses (\"(1/Day)\", Spellcasting \"2/Day Each\") are kept per creature (creature_id) across fights; GET without combatant_id lists the known creatures. Send spend_recharge with the name of a Recharge action the GM has already resolved to record that use.
 // @Tags GM
 // @Param combatant_id query int false "Monster id (GET)"
 // @Body Settings (POST)
@@ -1057,6 +1060,7 @@ func handleGMMonsterFeatures(w http.ResponseWriter, r *http.Request) {
 		LegendaryResistance string         `json:"legendary_resistance"` // auto (used against a condition, or damage that would drop it to 0), always or manual
 		Auras               *bool          `json:"auras"`                // false switches the monster's auras off (Regeneration aside)
 		NewDay              bool           `json:"new_day"`              // a new day begins: every creature's per-day uses in the campaign come back
+		Actions             int            `json:"actions"`              // how many Actions this monster takes in a turn (default 1; set more only when its stat block gives it more)
 		BonusActions        int            `json:"bonus_actions"`        // how many Bonus Actions this monster takes in a turn (default 1; set more only when its stat block gives it more)
 		Rest                string         `json:"rest"`                 // short or long: the creatures rested, so an action that "recharges after a Short or Long Rest" (a Long Rest, or the next dawn) is available again
 		DayUses             map[string]int `json:"day_uses"`             // sets this monster's per-day counts by key (action:<name>, spell:<name>, tier:<head>); 0 gives a use back
@@ -1142,6 +1146,16 @@ func handleGMMonsterFeatures(w http.ResponseWriter, r *http.Request) {
 		if err := saveMonsterState(lobbyID, req.CombatantID, s); err != nil {
 			writeDBWriteError(w, err, "the monster's features")
 			return
+		}
+		if req.Actions != 0 {
+			if req.Actions < 1 || req.Actions > 5 {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_actions", "message": "actions is 1 to 5: how many Actions the monster's stat block lets it take in a turn."})
+				return
+			}
+			if err := setActionsAllowed(lobbyID, req.CombatantID, req.Actions); err != nil {
+				writeDBWriteError(w, err, "the monster's Actions")
+				return
+			}
 		}
 		if req.BonusActions != 0 {
 			if req.BonusActions < 1 || req.BonusActions > 5 {

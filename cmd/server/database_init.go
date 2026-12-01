@@ -541,6 +541,8 @@ var schemaSteps = []schemaStep{
 	{"world_history_2024.go", worldHistorySchema},
 	// consensus step 5 (Nov 30): standing plans outside a fight and their members
 	{"standing_plans_2024.go", standingPlansSchema},
+	// owner, Nov 30: a monster's Action of the turn, and the Multiattack parts it has made of it
+	{"monster_turn_action_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_used INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_allowed INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS multi_parts TEXT NOT NULL DEFAULT ''`},
 	// Gemini audit F-12 (Nov 30): the consensus tables' rows belong to their character or campaign: a foreign key each, NOT VALID (new
 	// writes are checked, the rows already there are not read), cascading with the row (a character is only soft-deleted, so rarely)
 	{"stand_in_spend_2024.go", `DO $$ BEGIN

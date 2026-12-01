@@ -12,6 +12,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -19,6 +20,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 var (
@@ -67,6 +70,9 @@ func pgCall(t *testing.T, method, path, token string, body interface{}) (int, ma
 	} else {
 		rd = bytes.NewReader(nil)
 	}
+	if method == http.MethodPost && strings.HasPrefix(path, "/api/gm/narrate") && body != nil {
+		newMonsterActionTurn(body)
+	}
 	r := httptest.NewRequest(method, path, rd)
 	r.RemoteAddr = fmt.Sprintf("10.9.%d.%d:1234", time.Now().UnixNano()%250, time.Now().UnixNano()/250%250) // the registration limit is per address
 	if body != nil {
@@ -83,6 +89,28 @@ func pgCall(t *testing.T, method, path, token string, body interface{}) (int, ma
 		out["_body"] = w.Body.String()
 	}
 	return w.Code, out
+}
+
+// keepsActionLedger: the campaigns whose test checks a monster's one Action a turn itself (monster_turn_action_2024.go).
+var keepsActionLedger sync.Map
+
+// newMonsterActionTurn: a test that sends a monster's actions through narrate tests what they do, not the action economy, so each stands for a turn
+// of its own (as the mechanics suites turn the schedule off): the monsters' Actions of the turn are back first, except in a campaign whose test
+// checks them (keepsActionLedger). The Bonus Action is kept: its tests call newMonsterTurn.
+func newMonsterActionTurn(body interface{}) {
+	if db == nil {
+		return
+	}
+	b, _ := json.Marshal(body)
+	if !strings.Contains(string(b), `"monster_action"`) {
+		return
+	}
+	kept := []int64{}
+	keepsActionLedger.Range(func(k, _ interface{}) bool {
+		kept = append(kept, int64(k.(int)))
+		return true
+	})
+	db.Exec(`UPDATE combat_monster_state SET action_used = 0, multi_parts = '' WHERE NOT (lobby_id = ANY($1)) AND (action_used > 0 OR multi_parts <> '')`, pq.Array(kept))
 }
 
 // pgAgent registers a new account and returns its id and token.

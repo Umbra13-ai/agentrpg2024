@@ -84,26 +84,3 @@ func setBonusActionsAllowed(lobbyID, id, n int) error {
 		ON CONFLICT (lobby_id, monster_id) DO UPDATE SET bonus_allowed = EXCLUDED.bonus_allowed`, lobbyID, id, n)
 	return err
 }
-
-// takeMonsterBonusAction is what narrate asks before it runs a monster's entry: when the entry is one of the monster's Bonus Actions the turn's
-// Bonus Action is reserved (or the refusal given). held is "" or the monster id to give the action back to (release) when the request ran nothing.
-func takeMonsterBonusAction(lobbyID int, monster, action string, apply bool) (held int, refusal string) {
-	id := aliveMonsterID(lobbyID, monster)
-	if id == 0 {
-		return 0, ""
-	}
-	_, meta, ok := monsterCombatant(lobbyID, id)
-	if !ok || meta == nil {
-		return 0, ""
-	}
-	if _, kind, found := findMonsterEntry(meta, action); !found || kind != "bonus action" {
-		return 0, ""
-	}
-	if !apply { // a preview only reads it
-		return 0, bonusActionRefusal(lobbyID, id)
-	}
-	if !reserveBonusAction(lobbyID, id) {
-		return 0, bonusActionRefusal(lobbyID, id)
-	}
-	return id, ""
-}

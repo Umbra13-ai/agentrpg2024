@@ -1593,11 +1593,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		rec.willing = req.MonsterAction.Willing
 		r = withMultiattackDeclared(r, req.MonsterAction.Attacks) // a choice Multiattack's declared composition, validated against its text
 		r = withChargeSaid(r, req.MonsterAction.Charged)          // a charge said by the GM (no battle map: creature_movement_2024.go)
-		bonusHeld := 0                                            // the monster whose Bonus Action of the turn this request took (monster_bonus_action_2024.go)
+		var turnHeld turnHold                                     // what this request took of the monster's turn: its Action or Bonus Action (monster_turn_action_2024.go)
 		refused := func(status int, code, msg string, extra map[string]interface{}) {
-			if bonusHeld != 0 { // it ran nothing: the Bonus Action is back
-				releaseBonusAction(campaignID, bonusHeld)
-			}
+			turnHeld.release(campaignID) // it ran nothing: the Action or Bonus Action is back
 			reply := map[string]interface{}{"success": false, "error": code, "message": msg + " Nothing was recorded: the narration wasn't posted.",
 				"narration_recorded": false, "monster_action_refused": msg, "monster_action_result": msg}
 			for k, v := range extra {
@@ -1606,12 +1604,12 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, status, reply)
 		}
 		if _, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); !legendary && !isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
-			held, why := takeMonsterBonusAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, damageApplies(req.MonsterAction.ApplyDamage))
+			held, why := takeMonsterTurnUse(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, damageApplies(req.MonsterAction.ApplyDamage))
 			if why != "" {
 				refused(http.StatusConflict, "monster_action_refused", why, nil)
 				return
 			}
-			bonusHeld = held
+			turnHeld = held
 		}
 		if lr, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); legendary {
 			// a Legendary Action is taken through its one owner whatever the route (I-ALDENQA-19): its cost, the one-a-turn window and
