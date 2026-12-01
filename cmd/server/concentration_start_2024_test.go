@@ -2,9 +2,12 @@ package main
 
 import (
 	"fmt"
-	"os"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -91,24 +94,99 @@ func TestPostgresOneWithShadowsIsAnInvisibilityCast(t *testing.T) {
 	}
 }
 
-// TestNoOtherConcentrationStart: a character's Concentration is started only by startConcentration (concentration_start_2024.go), which
-// ends what the earlier one held. Writing the column to a spell or an item anywhere else is refused here; an end (NULL or ”) is not a
-// start, and reactions_2024.go puts back the Concentration a refused reaction cast had before it.
-func TestNoOtherConcentrationStart(t *testing.T) {
-	start := regexp.MustCompile(`concentrating_on\s*=\s*(\$\d|'[^']+')`)
+// TestNoOtherConcentrationWriter: a character's Concentration (characters.concentrating_on) is written only by its owner
+// (concentration_start_2024.go: startConcentration, breakConcentration, breakConcentrationOn, restoreConcentration). It reads every string
+// literal of the server and fails on an UPDATE of characters whose SET part (before its WHERE) assigns the column.
+func TestNoOtherConcentrationWriter(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
-	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") || f == "concentration_start_2024.go" || f == "reactions_2024.go" {
+	fset := token.NewFileSet()
+	set := regexp.MustCompile(`(?is)\bUPDATE\s+characters\b.*?\bSET\b(.*?)(\bWHERE\b|$)`)
+	col := regexp.MustCompile(`(?i)\bconcentrating_on\s*=`)
+	checked := 0
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		src, _ := os.ReadFile(f)
-		for i, line := range strings.Split(string(src), "\n") {
-			if !strings.Contains(line, "SET") && !strings.Contains(line, "UPDATE") {
-				continue
-			}
-			if start.MatchString(line) && !strings.Contains(line, "WHERE concentrating_on") && !strings.Contains(line, "AND concentrating_on") {
-				t.Errorf("%s:%d writes Concentration without startConcentration: %s", f, i+1, strings.TrimSpace(line))
-			}
+		f, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			b, ok := n.(*ast.BasicLit)
+			if !ok || b.Kind != token.STRING {
+				return true
+			}
+			text, err := strconv.Unquote(b.Value)
+			if err != nil {
+				return true
+			}
+			for _, m := range set.FindAllStringSubmatch(text, -1) {
+				checked++
+				if col.MatchString(m[1]) && file != "concentration_start_2024.go" {
+					t.Errorf("%s writes a character's Concentration outside its owner (concentration_start_2024.go)", fset.Position(b.Pos()))
+				}
+			}
+			return true
+		})
+	}
+	if checked < 50 {
+		t.Errorf("read only %d UPDATEs of characters: the pattern no longer matches", checked)
+	}
+}
+
+// TestPostgresConcentrationEndsThroughItsOwner (owner, Dec 1: one Concentration owner for players): every way a character's Concentration ends
+// goes through the owner and takes what the spell holds with it: a failed save after damage, a drop to 0 Hit Points, an Incapacitating
+// condition, a Long Rest; a spell's end by name ends it only when it is that spell; a hit undone gives it back, with what it held.
+func TestPostgresConcentrationEndsThroughItsOwner(t *testing.T) {
+	testPostgres(t)
+	_, player, camp, hero, _ := earlyRulesFixture(t, "Test Concentration Owner", nil)
+	_, _, _, ally, _ := earlyRulesFixture(t, "Test Concentration Owner Ally", nil)
+	concentrate := func() {
+		pgExec(t, `UPDATE characters SET hp = 200, max_hp = 200, temp_hp = 0, con = 1, is_dead = false, conditions = '[]' WHERE id = $1`, hero)
+		pgExec(t, `DELETE FROM condition_records WHERE created_by = $1 OR target_id = $1`, hero)
+		startConcentration(hero, "Bless")
+		if !concentrationHolds(hero, "Bless") {
+			t.Fatal("startConcentration didn't start it")
+		}
+	}
+	held := func() bool { return concentrationHolds(hero, "Bless") }
+
+	concentrate() // a failed save: Constitution 1 against DC 30 (60 damage) always fails
+	damageCharacter(hero, 60, "slashing")
+	if held() {
+		t.Error("a failed Concentration save after damage left it")
+	}
+	concentrate() // a drop to 0 Hit Points
+	pgExec(t, `UPDATE characters SET hp = 5 WHERE id = $1`, hero)
+	damageCharacter(hero, 10, "slashing")
+	if held() {
+		t.Error("dropping to 0 Hit Points left it")
+	}
+	concentrate() // an Incapacitating condition
+	applyCondition(camp, hero, "stunned", "test", 1, "", 0)
+	if held() {
+		t.Error("the Stunned condition left it")
+	}
+	concentrate() // a spell's end by name: only its own
+	if breakConcentrationOn(hero, "Hex") || !held() {
+		t.Error("the end of another spell ended it")
+	}
+	if !breakConcentrationOn(hero, "bless") || held() {
+		t.Error("the end of its own spell (by slug) didn't end it")
+	}
+	if !restoreConcentration(hero, "Bless") || !held() {
+		t.Error("an undone hit didn't give it back")
+	}
+	startConcentration(ally, "Bless") // the other character's Concentration is its own
+	if breakConcentration(hero) != "Bless" || !concentrationHolds(ally, "Bless") {
+		t.Error("ending one character's Concentration touched another's")
+	}
+	concentrate() // a Long Rest
+	pgExec(t, `DELETE FROM combat_state WHERE lobby_id = $1`, camp)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", hero), player, map[string]interface{}{"type": "long"}); c != 200 {
+		t.Fatalf("long rest: %d %v", c, j)
+	}
+	if held() {
+		t.Error("a Long Rest left it")
 	}
 }

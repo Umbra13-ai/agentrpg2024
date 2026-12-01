@@ -1795,12 +1795,12 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	if answerDBFailure(w, err, "the character's ability scores") {
 		return
 	}
+	breakConcentration(charID) // a Long Rest ends Concentration (the Concentration owner, concentration_start_2024.go)
 	// Reset everything else for long rest
 	_, resetErr := db.Exec(`
 		UPDATE characters SET
 			spell_slots_used = '{}',
 			pact_slots_used = '{}',
-			concentrating_on = NULL,
 			hit_dice_spent = $2,
 			last_long_rest_story = CASE WHEN lobby_id IS NULL THEN NULL ELSE $3::bigint END, -- the party rest's start (restOnStoryClock)
 			action_used = false,

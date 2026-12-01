@@ -348,8 +348,8 @@ func (d *hpDamage) afterDown(charID int) {
 // characterDown ends what a character's drop to 0 Hit Points ends, and returns the notes for a reply.
 func characterDown(charID int) map[string]interface{} {
 	notes := map[string]interface{}{}
-	db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1`, charID)
-	endWardingBondsOf(charID) // a Warding Bond ends when its caster drops to 0 Hit Points
+	breakConcentration(charID) // Unconscious ends it (concentration_start_2024.go)
+	endWardingBondsOf(charID)  // a Warding Bond ends when its caster drops to 0 Hit Points
 	if n, _ := db.Exec(`DELETE FROM spell_effects WHERE target_id = $1 AND kind = 'gaseous_form'`, charID); n != nil {
 		if c, _ := n.RowsAffected(); c > 0 {
 			notes["gaseous_form_ended"] = "Gaseous Form ends: the creature dropped to 0 Hit Points."
@@ -366,8 +366,11 @@ func (d *hpDamage) concentration(charID int, spell string, taken int) {
 	if relentlessHunter(charID, spell) { // Ranger level 13: damage can't break Hunter's Mark
 		return
 	}
-	dc := game.ConcentrationDC(taken)
-	cs := (&saveCtx{saver: charID, ability: "con", dc: dc, concentration: true}).roll() // Eldritch Mind, War Caster, Extended Spell
+	cs, held, dc, ok := concentrationSave(charID, taken) // the Concentration owner (concentration_start_2024.go)
+	if !ok {
+		return
+	}
+	spell = held
 	d.view["concentration_dc"] = dc
 	d.view["concentrating_on"] = spell
 	d.view["concentration_save"] = cs.Total
@@ -376,7 +379,6 @@ func (d *hpDamage) concentration(charID int, spell string, taken int) {
 		d.view["concentration"] = fmt.Sprintf("Concentration: %s; %s goes on.", cs.Line(characterNameOf(charID)), spell)
 		return
 	}
-	db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1`, charID)
 	d.view["concentration"] = fmt.Sprintf("Concentration: %s; %s ends.", cs.Line(characterNameOf(charID)), spell)
 }
 

@@ -488,7 +488,7 @@ func charmEndsOnDamage(lobbyID, id int, name string) string {
 		}
 		removeConditionsWhere(lobbyID, id, func(r conditionRecord) bool { return r.Source == d.spell })
 		if d.caster > 0 {
-			db.Exec(`UPDATE characters SET concentrating_on = '' WHERE id = $1 AND (concentrating_on ILIKE $2 OR concentrating_on ILIKE $3)`, d.caster, d.spell, strings.ReplaceAll(strings.ToLower(d.spell), " ", "-"))
+			breakConcentrationOn(d.caster, d.spell) // the Concentration owner (concentration_start_2024.go)
 		}
 		out += fmt.Sprintf(" %s repeats the save against %s: %s: the spell ends.", name, d.spell, sv.Line(name))
 	}

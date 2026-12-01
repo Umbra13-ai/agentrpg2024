@@ -2555,16 +2555,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if words := strings.Fields(description); len(words) > 0 {
 			damageTaken, _ = strconv.Atoi(words[0])
 		}
-		dc := game.ConcentrationDC(damageTaken)
-		// a Constitution saving throw (save_2024.go): Eldritch Mind, War Caster and Extended Spell give Advantage
-		cs := (&saveCtx{saver: charID, ability: "con", dc: dc, concentration: true}).roll()
-		var concSpell string
-		db.QueryRow("SELECT COALESCE(concentrating_on, '') FROM characters WHERE id = $1", charID).Scan(&concSpell)
+		// the Concentration owner's save (concentration_start_2024.go): Eldritch Mind, War Caster and Extended Spell give Advantage
+		cs, concSpell, _, ok := concentrationSave(charID, damageTaken)
+		if !ok {
+			return refusedUse("a Concentration check", "you aren't concentrating on anything.")
+		}
 		roll := cs.ForSaver("Concentration (Constitution saving throw)")
 		if cs.Success {
 			return actionDone(fmt.Sprintf("%s. Maintaining %s.", roll, concSpell))
 		}
-		db.Exec("UPDATE characters SET concentrating_on = NULL WHERE id = $1", charID)
 		return actionDone(fmt.Sprintf("%s. Lost concentration on %s.", roll, concSpell))
 
 	case "move":

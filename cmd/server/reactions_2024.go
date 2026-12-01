@@ -104,9 +104,8 @@ func shieldReaction(charID int) string {
 	}
 	if len(undone) == len(hits) { // every hit misses now: back to before the first one
 		f, last := hits[0], hits[len(hits)-1]
-		undoDamage(charID, f.HPBefore, f.TempBefore, f.DeadBefore, true) // the Hit Point owner (hit_points_2024.go)
-		if f.ConcBefore != "" && last.ConcAfter == "" {
-			db.Exec(`UPDATE characters SET concentrating_on = $1 WHERE id = $2`, f.ConcBefore, charID)
+		undoDamage(charID, f.HPBefore, f.TempBefore, f.DeadBefore, true)                              // the Hit Point owner (hit_points_2024.go)
+		if f.ConcBefore != "" && last.ConcAfter == "" && restoreConcentration(charID, f.ConcBefore) { // the Concentration owner
 			out += " (Your Concentration on " + f.ConcBefore + " comes back: no damage, no save.)"
 		}
 	} else if restore > 0 {

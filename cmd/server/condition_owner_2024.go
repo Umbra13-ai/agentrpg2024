@@ -581,10 +581,8 @@ func conditionTakesHold(lobbyID, targetID int, cond, source string) map[string]i
 	notes := map[string]interface{}{}
 	if game.IsIncapacitatingCondition(cond) {
 		if targetID > 0 {
-			if n, err := db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1 AND COALESCE(concentrating_on, '') <> ''`, targetID); err == nil {
-				if k, _ := n.RowsAffected(); k > 0 {
-					notes["concentration_broken"] = "Incapacitated: Concentration is broken"
-				}
+			if breakConcentration(targetID) != "" { // the Concentration owner (concentration_start_2024.go)
+				notes["concentration_broken"] = "Incapacitated: Concentration is broken"
 			}
 			if note := endWildShapeIfDown(targetID); note != "" {
 				notes["wild_shape_ended"] = note

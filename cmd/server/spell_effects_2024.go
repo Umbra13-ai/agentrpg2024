@@ -162,7 +162,7 @@ func concentrationHolds(casterID int, spell string) bool {
 	}
 	var conc string
 	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, casterID).Scan(&conc)
-	return conc != "" && strings.HasPrefix(strings.ToLower(conc), strings.ToLower(spell))
+	return concentratesOn(conc, spell)
 }
 
 // concentrationBound: the effect lasts only while its caster concentrates on it (potions, the GM's grants, an item's effect and the spells
@@ -710,7 +710,7 @@ func spellEffectsTurnEnd(lobbyID, id int, name string) []string {
 	for _, s := range ended {
 		log = append(log, fmt.Sprintf("%s's %s reaches the end of its duration.", name, s))
 		if id > 0 {
-			db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1 AND lower(COALESCE(concentrating_on,'')) LIKE $2`, id, strings.ToLower(s)+"%")
+			breakConcentrationOn(id, s) // the Concentration owner (concentration_start_2024.go)
 		}
 	}
 	return log
@@ -958,7 +958,7 @@ func passSpellTimeOn(lobbyID, rounds, onlyTarget int) []string {
 	var out []string
 	for _, e := range list {
 		if e.caster > 0 {
-			db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1 AND lower(COALESCE(concentrating_on,'')) LIKE $2`, e.caster, strings.ToLower(e.spell)+"%")
+			breakConcentrationOn(e.caster, e.spell) // the Concentration owner (concentration_start_2024.go)
 		}
 		if isSpeciesTraitName(e.spell) || itemEffectSource(e.spell) {
 			out = append(out, fmt.Sprintf("%s's %s has ended.", creatureName(lobbyID, e.caster), e.spell))

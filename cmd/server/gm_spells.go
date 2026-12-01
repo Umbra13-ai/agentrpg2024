@@ -666,7 +666,7 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 	if success {
 		// Clear concentration if that's what we're dispelling
 		if concentratingOn.String != "" && (req.EffectName == "" || strings.EqualFold(req.EffectName, concentratingOn.String)) {
-			db.Exec("UPDATE characters SET concentrating_on = NULL WHERE id = $1", req.TargetID)
+			breakConcentrationOn(req.TargetID, concentratingOn.String) // the Concentration owner (concentration_start_2024.go)
 		}
 	}
 
