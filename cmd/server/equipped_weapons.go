@@ -74,7 +74,7 @@ func repairHeldMarks() error {
 	rows, err := db.Query(`SELECT id, COALESCE(inventory, '[]'), COALESCE(equipped_main_hand, ''), COALESCE(equipped_off_hand, '') FROM characters
 		WHERE COALESCE(inventory::text, '') LIKE '%"held"%' OR COALESCE(equipped_main_hand, '') <> '' OR COALESCE(equipped_off_hand, '') <> ''`)
 	if err != nil {
-		return fmt.Errorf("held marks: reading the characters: %w", err)
+		return err // the startup repairs log it (startup_repairs_2024.go)
 	}
 	var ids []int
 	for rows.Next() {
