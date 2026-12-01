@@ -576,6 +576,8 @@ var schemaSteps = []schemaStep{
 		done_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (name, version))`},
 	// owner, Dec 1: a monster's death looks for the curses that last until it dies (curseEndsAtDeathIn): only the curse records are read
 	{"curse_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS condition_records_cursed ON condition_records (id) WHERE condition = 'cursed'`},
+	// owner, Dec 1: the choices a rest opens until the character's next game action (rest_choices_2024.go: Fiendish Resilience)
+	{"rest_choices_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS rest_choices_open JSONB NOT NULL DEFAULT '[]'::jsonb`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

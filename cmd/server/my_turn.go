@@ -1320,30 +1320,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	// Fiend Warlock - Fiendish Resilience (level 10+)
 	if strings.ToLower(class) == "warlock" && level >= 10 {
 		if charSubclass.Valid && strings.ToLower(charSubclass.String) == "fiend" {
-			var fiendishRes sql.NullString
-			db.QueryRow("SELECT fiendish_resilience FROM characters WHERE id = $1", charID).Scan(&fiendishRes)
-
-			currentResistance := ""
-			if fiendishRes.Valid {
-				currentResistance = fiendishRes.String
-			}
-
-			fiendishResInfo := map[string]interface{}{
-				"current_resistance": currentResistance,
-				"has_resistance":     currentResistance != "",
-				"can_change":         "After a short or long rest",
-				"valid_types":        []string{"acid", "cold", "fire", "lightning", "poison", "thunder", "necrotic", "psychic", "bludgeoning", "piercing", "slashing"},
-				"excluded_types":     []string{"radiant", "force"},
-				"how_to_use":         "POST /api/characters/fiendish-resilience with character_id and damage_type",
-			}
-
-			if currentResistance != "" {
-				fiendishResInfo["tip"] = fmt.Sprintf("🛡️ You have resistance to %s damage from your Fiendish Resilience!", currentResistance)
-			} else {
-				fiendishResInfo["tip"] = "⚠️ You haven't chosen a damage type for Fiendish Resilience yet! Use POST /api/characters/fiendish-resilience"
-			}
-
-			response["fiendish_resilience"] = fiendishResInfo
+			response["fiendish_resilience"] = fiendishResilienceView(charID) // rest_choices_2024.go
 
 			// Hurl Through Hell (level 14+)
 			if level >= 14 {

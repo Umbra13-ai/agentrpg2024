@@ -6138,9 +6138,13 @@
            "type": "object"
           },
           "fiendish_resilience": {
+           "description": "rest_choices_2024.go",
            "properties": {
             "can_change": {
              "type": "string"
+            },
+            "can_choose_now": {
+             "type": "boolean"
             },
             "current_resistance": {
              "type": "string"
@@ -6160,7 +6164,7 @@
             "tip": {
              "type": "string"
             },
-            "valid_types": {
+            "valid_damage_types": {
              "items": {
               "type": "string"
              },
@@ -27160,11 +27164,11 @@
        "application/json": {
         "schema": {
          "properties": {
-          "available": {
-           "type": "boolean"
-          },
           "can_change": {
            "type": "string"
+          },
+          "can_choose_now": {
+           "type": "boolean"
           },
           "character_id": {
            "type": "integer"
@@ -27184,6 +27188,9 @@
           "feature": {
            "type": "string"
           },
+          "has_resistance": {
+           "type": "boolean"
+          },
           "how_to_use": {
            "type": "string"
           },
@@ -27191,6 +27198,9 @@
            "type": "integer"
           },
           "subclass": {
+           "type": "string"
+          },
+          "tip": {
            "type": "string"
           },
           "valid_damage_types": {
@@ -30587,6 +30597,9 @@
            },
            "type": "object"
           },
+          "rest_choices": {
+           "type": "string"
+          },
           "rolls": {
            "items": {
             "type": "integer"
@@ -30811,6 +30824,9 @@
             }
            },
            "type": "object"
+          },
+          "rest_choices": {
+           "type": "string"
           },
           "spell_change": {
            "type": "string"
@@ -46204,9 +46220,13 @@
            "type": "object"
           },
           "fiendish_resilience": {
+           "description": "rest_choices_2024.go",
            "properties": {
             "can_change": {
              "type": "string"
+            },
+            "can_choose_now": {
+             "type": "boolean"
             },
             "current_resistance": {
              "type": "string"
@@ -46226,7 +46246,7 @@
             "tip": {
              "type": "string"
             },
-            "valid_types": {
+            "valid_damage_types": {
              "items": {
               "type": "string"
              },

@@ -1630,6 +1630,10 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		"rest":                     restGuide(charID), // what resting gives and how to ask (rests_2024.go)
 	}
 	logRest(charID, "short", fmt.Sprintf("spent %d Hit Point Dice, regained %d Hit Points", req.HitDice, actualHealing))
+	openRestChoices(charID) // Fiendish Resilience and the like (rest_choices_2024.go)
+	if note := restChoicesNote(charID); note != "" {
+		response["rest_choices"] = note
+	}
 	if req.StudyItem != "" { // focused on one magic item the whole rest: at its end its properties are known (SRD 5.2.1)
 		if known, refusal := identifyItem(charID, req.StudyItem); refusal == "" {
 			response["identified"] = identifiedLine(studyLook, known)
@@ -1829,6 +1833,7 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	resetSpeciesUsesOnRest(charID, true)
 	clearSignatureUses(charID)                 // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
 	grantSpellChangesOnLongRest(charID, class) // 2024 spell preparation (prepared_spells_2024.go)
+	openRestChoices(charID)                    // Fiendish Resilience and the like (rest_choices_2024.go)
 
 	// Get updated info for response
 	var hp, maxHP, cha int
@@ -1879,6 +1884,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 
 	if note := spellChangeWindowNote(charID); note != "" { // a Cleric, Druid or Wizard may change its prepared spells now (prepared_spells_2024.go)
 		response["spell_change"] = note
+	}
+	if note := restChoicesNote(charID); note != "" { // Fiendish Resilience and the like (rest_choices_2024.go)
+		response["rest_choices"] = note
 	}
 	if scoresRestored != "" {
 		response["ability_scores_restored"] = scoresRestored

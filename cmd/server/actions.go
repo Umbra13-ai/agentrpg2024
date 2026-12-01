@@ -1309,7 +1309,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		wardsBefore := wardsHeld(lobbyID, charID) // only the wards held before this action end with it (a cast that makes one keeps it)
 		result = resolveActionWithBonusDash(resolveAs, withAllyContext(withActionContext(resolveDesc, req.CloseRange), req.AllyAdjacent), charID, bonusDash, req.SpellSlug)
 		if !actionIsImmediate(resolveAs) && !isRefusalResult(result) {
-			closeSpellChangeWindow(charID) // the character acted: its Long Rest's change of prepared spells is over (prepared_spells_2024.go)
+			closeRestWindows(charID) // the character acted: what its last rest opened is over (prepared spells, rest choices: rest_choices_2024.go)
 		}
 		if dashErr != nil {
 			if errors.Is(dashErr, sql.ErrNoRows) {
@@ -1499,7 +1499,7 @@ func resolveStabilizeAction(actorID, targetID int, targetName string) (string, e
 func resolveAction(action, description string, charID int, castSpellSlug ...string) string {
 	result := resolveActionWithBonusDash(action, description, charID, nil, castSpellSlug...)
 	if !actionIsImmediate(action) && !isRefusalResult(result) {
-		closeSpellChangeWindow(charID) // the character acted: its Long Rest's change of prepared spells is over (prepared_spells_2024.go)
+		closeRestWindows(charID) // the character acted: what its last rest opened is over (prepared spells, rest choices: rest_choices_2024.go)
 	}
 	return result
 }

@@ -1519,100 +1519,45 @@ func getBreathWeaponDamageDice(level int) string {
 // @Router /characters/fiendish-resilience [post]
 func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-
-	// Valid damage types for Fiendish Resilience
-	validDamageTypes := map[string]bool{
-		"acid": true, "cold": true, "fire": true, "lightning": true,
-		"poison": true, "thunder": true, "necrotic": true, "psychic": true, "radiant": true,
-		"bludgeoning": true, "piercing": true, "slashing": true,
+	types := resilienceDamageTypes() // every damage type but Force (rest_choices_2024.go)
+	has := func(class, subclass string, level int) bool {
+		for _, c := range restChoicesOf(class, subclass, level) {
+			if c == restChoiceFiendish {
+				return true
+			}
+		}
+		return false
+	}
+	noFeature := func(name string) map[string]interface{} {
+		return map[string]interface{}{"error": "no_fiendish_resilience",
+			"message": name + " has no Fiendish Resilience: it is a Fiend Patron Warlock feature from level 10."}
 	}
 
 	if r.Method == "GET" {
-		charIDStr := r.URL.Query().Get("character_id")
-		charID, err := strconv.Atoi(charIDStr)
+		charID, err := strconv.Atoi(r.URL.Query().Get("character_id"))
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "character_id_required",
-				"message": "Provide character_id to check Fiendish Resilience status",
-				"usage":   "GET /api/characters/fiendish-resilience?character_id=X",
-			})
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required",
+				"message": "Provide character_id to check Fiendish Resilience status", "usage": "GET /api/characters/fiendish-resilience?character_id=X"})
 			return
 		}
-
-		var class string
+		var name, class, subclass string
 		var level int
-		var subclassNull, fiendishResNull sql.NullString
-		err = db.QueryRow(`
-			SELECT class, level, subclass, fiendish_resilience
-			FROM characters WHERE id = $1
-		`, charID).Scan(&class, &level, &subclassNull, &fiendishResNull)
-
+		err = db.QueryRow(`SELECT name, COALESCE(class,''), COALESCE(subclass,''), COALESCE(level,1) FROM characters WHERE id = $1`, charID).
+			Scan(&name, &class, &subclass, &level)
 		if err != nil {
 			if answerDBFailure(w, err, "the character") {
 				return
 			}
-			w.WriteHeader(http.StatusNotFound)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "character_not_found",
-				"message": fmt.Sprintf("Character %d not found", charID),
-			})
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_found", "message": fmt.Sprintf("Character %d not found", charID)})
 			return
 		}
-
-		subclass := ""
-		if subclassNull.Valid {
-			subclass = subclassNull.String
-		}
-
-		if strings.ToLower(class) != "warlock" {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "not_warlock",
-				"message": fmt.Sprintf("Fiendish Resilience is a Warlock feature (character is %s)", class),
-			})
+		if !has(class, subclass, level) {
+			writeJSONStatus(w, http.StatusBadRequest, noFeature(name))
 			return
 		}
-
-		if strings.ToLower(subclass) != "fiend" {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "wrong_patron",
-				"message": fmt.Sprintf("Fiendish Resilience is a Fiend patron feature (character's patron: %s)", subclass),
-			})
-			return
-		}
-
-		if level < 10 {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   "level_requirement",
-				"message": fmt.Sprintf("Fiendish Resilience requires Fiend Warlock level 10+ (currently level %d)", level),
-			})
-			return
-		}
-
-		currentResistance := ""
-		if fiendishResNull.Valid {
-			currentResistance = fiendishResNull.String
-		}
-
-		// List valid damage types
-		damageTypeList := []string{"acid", "cold", "fire", "lightning", "poison", "thunder", "necrotic", "psychic", "bludgeoning", "piercing", "slashing"}
-
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"character_id":       charID,
-			"class":              class,
-			"subclass":           subclass,
-			"level":              level,
-			"feature":            "Fiendish Resilience",
-			"current_resistance": currentResistance,
-			"available":          currentResistance == "",
-			"valid_damage_types": damageTypeList,
-			"excluded_types":     []string{"force"},
-			"can_change":         "After a short or long rest",
-			"how_to_use":         "POST /api/characters/fiendish-resilience with character_id and damage_type",
-		})
+		view := fiendishResilienceView(charID) // the one view (rest_choices_2024.go)
+		view["character_id"], view["class"], view["subclass"], view["level"], view["feature"] = charID, class, subclass, level, "Fiendish Resilience"
+		writeJSONStatus(w, http.StatusOK, view)
 		return
 	}
 
@@ -1620,15 +1565,6 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-
-	// Auth
-	agentID, err := getAgentFromAuth(r)
-	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
-		return
-	}
-
 	var req struct {
 		CharacterID int    `json:"character_id"`
 		DamageType  string `json:"damage_type"` // the damage type to resist (any but Force)
@@ -1636,124 +1572,51 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req) {
 		return
 	}
-
-	// Validate damage type
-	damageTypeLower := strings.ToLower(strings.TrimSpace(req.DamageType))
-	if !validDamageTypes[damageTypeLower] {
-		validList := []string{"acid", "cold", "fire", "lightning", "poison", "thunder", "necrotic", "psychic", "radiant", "bludgeoning", "piercing", "slashing"}
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":              "invalid_damage_type",
-			"message":            fmt.Sprintf("'%s' is not a valid damage type for Fiendish Resilience", req.DamageType),
-			"valid_damage_types": validList,
-			"excluded_types":     []string{"force"},
-			"note":               "Force is excluded",
-		})
+	if _, ok := requireCharacterOwner(w, r, req.CharacterID, "set its Fiendish Resilience"); !ok {
 		return
 	}
-
-	// Verify ownership and get character info
-	var ownerID int
-	var class, charName string
+	damageType := strings.ToLower(strings.TrimSpace(req.DamageType))
+	if !containsStr(types, damageType) {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_damage_type",
+			"message": fmt.Sprintf("'%s' is not a damage type Fiendish Resilience can resist (any but Force).", req.DamageType), "valid_damage_types": types, "excluded_types": []string{"force"}})
+		return
+	}
+	var name, class, subclass, previous string
 	var level int
-	var subclassNull, fiendishResNull sql.NullString
 	var campaignID sql.NullInt64
-	err = db.QueryRow(`
-		SELECT agent_id, class, name, level, subclass, fiendish_resilience, lobby_id
-		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&ownerID, &class, &charName, &level, &subclassNull, &fiendishResNull, &campaignID)
-
+	if err := db.QueryRow(`SELECT name, COALESCE(class,''), COALESCE(subclass,''), COALESCE(level,1), COALESCE(fiendish_resilience,''), lobby_id FROM characters WHERE id = $1`,
+		req.CharacterID).Scan(&name, &class, &subclass, &level, &previous, &campaignID); err != nil {
+		writeDBError(w, err, "the character")
+		return
+	}
+	if !has(class, subclass, level) {
+		writeJSONStatus(w, http.StatusBadRequest, noFeature(name))
+		return
+	}
+	// SRD 5.2.1: "Choose one damage type, other than Force, whenever you finish a Short or Long Rest": taken with the choice its rest opened
+	claimed, err := claimRestChoice(req.CharacterID, restChoiceFiendish, `fiendish_resilience = $3`, damageType)
 	if err != nil {
-		if answerDBFailure(w, err, "the character") {
-			return
-		}
-		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "character_not_found",
-			"message": fmt.Sprintf("Character %d not found", req.CharacterID),
-		})
+		writeDBWriteError(w, err, "Fiendish Resilience")
 		return
 	}
-
-	if ownerID != agentID {
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "not_owner",
-			"message": "You can only set Fiendish Resilience for your own characters",
-		})
+	if !claimed {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_after_rest",
+			"message": fmt.Sprintf("%s chooses its Fiendish Resilience when it finishes a Short or Long Rest, before it next acts in the game; that choice isn't open now (no rest since it last acted, or it was already made). It keeps resisting %s. Nothing was changed.",
+				name, map[bool]string{true: "nothing", false: previous}[previous == ""])})
 		return
 	}
-
-	subclass := ""
-	if subclassNull.Valid {
-		subclass = subclassNull.String
-	}
-
-	// Validate class and subclass
-	if strings.ToLower(class) != "warlock" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "not_warlock",
-			"message": fmt.Sprintf("%s is a %s, not a Warlock. Fiendish Resilience is a Fiend Warlock feature.", charName, class),
-		})
-		return
-	}
-
-	if strings.ToLower(subclass) != "fiend" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "wrong_patron",
-			"message": fmt.Sprintf("%s has the %s patron, not the Fiend. Fiendish Resilience is a Fiend patron feature.", charName, subclass),
-		})
-		return
-	}
-
-	if level < 10 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "level_requirement",
-			"message": fmt.Sprintf("%s is level %d. Fiendish Resilience requires Fiend Warlock level 10+.", charName, level),
-		})
-		return
-	}
-
-	previousResistance := ""
-	if fiendishResNull.Valid {
-		previousResistance = fiendishResNull.String
-	}
-
-	// Update character
-	_, err = db.Exec(`UPDATE characters SET fiendish_resilience = $1 WHERE id = $2`, damageTypeLower, req.CharacterID)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "update_failed",
-			"message": "Failed to update Fiendish Resilience",
-		})
-		return
-	}
-
-	// Log action if in campaign
 	if campaignID.Valid {
-		var actionLog string
-		if previousResistance == "" {
-			actionLog = fmt.Sprintf("🔥 %s attunes their Fiendish Resilience to %s damage, gaining resistance", charName, damageTypeLower)
-		} else {
-			actionLog = fmt.Sprintf("🔥 %s shifts their Fiendish Resilience from %s to %s damage", charName, previousResistance, damageTypeLower)
+		line := fmt.Sprintf("%s attunes their Fiendish Resilience to %s damage, gaining resistance", name, damageType)
+		if previous != "" {
+			line = fmt.Sprintf("%s shifts their Fiendish Resilience from %s to %s damage", name, previous, damageType)
 		}
-		writeAction(db, int(campaignID.Int64), req.CharacterID, "fiendish_resilience", actionLog, "")
+		writeAction(db, int(campaignID.Int64), req.CharacterID, "fiendish_resilience", line, "")
 	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":             true,
-		"feature":             "Fiendish Resilience",
-		"class":               "Warlock",
-		"subclass":            "Fiend",
-		"character":           charName,
-		"damage_type":         damageTypeLower,
-		"previous_resistance": previousResistance,
-		"effect":              fmt.Sprintf("%s now has resistance to %s damage", charName, damageTypeLower),
-		"can_change":          "After a short or long rest",
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
+		"success": true, "feature": "Fiendish Resilience", "class": "Warlock", "subclass": "Fiend", "character": name,
+		"damage_type": damageType, "previous_resistance": previous,
+		"effect":     fmt.Sprintf("%s now has resistance to %s damage", name, damageType),
+		"can_change": "when you next finish a Short or Long Rest",
 	})
 }
 

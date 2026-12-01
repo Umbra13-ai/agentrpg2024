@@ -548,7 +548,7 @@ func spellGroupsForSheet(class string, level int, subclassSlug string, response 
 
 // The Long Rest's change of prepared spells (owner, Nov 29): a Cleric, Druid or Wizard is told it may change its prepared list (the rest's
 // reply and my-turn, spellChangeWindowNote), and the chance ends at the first change that replaces a spell (checkSpellListChange's claim) or
-// at the character's next game action (closeSpellChangeWindow, from resolveAction for every action that isn't talk): "after a Long Rest" is
+// at the character's next game action (closeRestWindows, rest_choices_2024.go, from resolveAction for every action that isn't talk): "after a Long Rest" is
 // as the character wakes, before it sets off. Go: TestPostgresSpellChangeWindowIsToldAndCloses.
 
 // spellChangeWindowNote: what the character is told while its Long Rest's change of prepared spells is open ("" when it isn't).
@@ -561,9 +561,4 @@ func spellChangeWindowNote(charID int) string {
 	}
 	return fmt.Sprintf("Your Long Rest lets you change your prepared spells: send the whole new list in one request, POST /api/characters/%d/prepare {\"spells\": [...]}. "+
 		"This is your one chance until your next Long Rest: it ends when you change your list or when you next act in the game.", charID)
-}
-
-// closeSpellChangeWindow: the character acted in the game, so its Long Rest's change of prepared spells is over.
-func closeSpellChangeWindow(charID int) {
-	db.Exec(`UPDATE characters SET prepare_ready = false WHERE id = $1 AND prepare_ready`, charID)
 }
