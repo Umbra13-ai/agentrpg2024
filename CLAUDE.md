@@ -492,9 +492,20 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (`conditionChange.remove`) moves it into the ordinary reduction (`releaseCursedMaxHP`), returned at the next Long Rest; a maximum reduced to 0 is a death. A creature is cursed once (a second hit starts no second count: `holdsHPMaxCurse`); the days count on the campaign's story clock, which only the GM's
   pass-time, travel and rests move (`restOnStoryClock`: a Long Rest 8 hours, a Short Rest 1, once for a party resting together), on the campaign the creature is in (the stamp carries its campaign: a creature that moves to another campaign starts counting again
   there); a cursed creature's Long Rest returns Life Drain's part of the maximum but no Hit Points (`restoreAllHP` asks `cantRegainHP`). Go:
-  `TestPostgresMummyCurseHitPointMaximum`, `TestPostgresMummyCurseEdges`. Not applied, told to the GM: a curse's "or until the
-  incubus dies", the lycanthrope's transformation at 0 Hit Points, the Aboleth's underwater clause (the server has
-  no underwater state). Go: `TestPostgresStatBlockCursesOnEveryTarget`, `TestPostgresInfernalWoundOnEveryTarget`.
+  `TestPostgresMummyCurseHitPointMaximum`, `TestPostgresMummyCurseEdges`. **"Or until the incubus dies"** (owner, Dec 1): the curse records its
+  source's lasting identity (`until_dies=<creature_id>`, `lastingCreatureID`); the creature's death (`monsterDiedIn` → `curseEndsAtDeathIn`) is ended by the
+  death owner after the request (`endCursesAtDeath`); a source the fight made by itself is told to the GM. **The curse of lycanthropy**
+  (`lycanthropy_2024.go`): the flag names the cursing stat block and Hit Points (`lycanthropy=<key>@10`); a character at 0 is kept at them by a
+  `dropRescues` row (`lycanthropyRescue`) and is under the GM's control (`gm_controlled` record tied to the curse, read by `cantActBecause`; an open
+  item); a monster takes the stat block (`monsterDropRescue`, `exactDamageFortitude`). **The Aboleth's curse** is the underwater owner's (below).
+  Go: `TestPostgresStatBlockCursesOnEveryTarget`, `TestPostgresInfernalWoundOnEveryTarget`, `TestPostgresIncubusCurseEndsAtItsDeath`,
+  `TestPostgresLycanthropyAtZeroHitPoints`.
+- **What a stat block does only underwater** (owner, Dec 1; `cmd/server/underwater_rules_2024.go`): the one underwater state is the scene's (the GM's
+  `POST /api/gm/underwater`, `isUnderwaterCombat`, which the Underwater Combat rules read). An entry whose words work only underwater
+  (`underwaterOnlyRe`) is refused out of water (`underwaterRefusal` in `monsterEntryRefusal`); a trait that opens with "While underwater, ..." is the
+  end-of-turn aura owner's underwater and nothing out of water (`auraTextNow`, also in `traitRuleFor`: Mucus Cloud); the Aboleth's curse keeps Hit
+  Points from returning out of water (`no_regain_dry`, `cantRegainHP`) and deals its damage per 10 story minutes out of water (`dryCurseTick`, beside
+  `cursedHPMaxTick`; the moisture is the GM's). Go: `TestPostgresUnderwaterStateRules`.
 - **A character's portrait** (the photo on its sheet): `cmd/server/portrait_2024.go` is the one owner of what it may be (`checkPortraitImage`: not empty, up to
   5 MB, a PNG, JPEG or WebP that decodes, each side 32 to 4096 pixels, a note when the sheet's 4:5 frame will crop it), of reading `image_base64`
   (`decodePortraitBase64`) and of the writes (`savePortrait`, `clearPortrait`). The owner's route (POST, PUT and DELETE `/api/characters/{id}/portrait`,
@@ -984,7 +995,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (playtest I-ROWAN-7). **How many hands a change needs** is `handsAllow` (`hands.go`); its refusal names what fills the hands and
   the request that frees one, from `freeHandRequests` (the held-item refusal uses it too; feedback log 30). The inventory writer
   (`changeInventoryIn`) also runs `syncHands` on every save, so a path that writes the hands another way (creation's row) can't leave
-  a weapon "held" in an empty hand; `repairHeldMarks` (at each start, `seedAndLoad`) brings a character saved before that sync in
+  a weapon "held" in an empty hand; `repairHeldMarks` (a startup repair, once per database) brings a character saved before that sync in
   line. `TestNoOtherHandWriter` and `TestPostgresHeldWeaponViewsAgree` check.
 - **The character an action is aimed at:** `aimedCharacter` (`cmd/server/actions.go`): the request's `target_character_id` or positive
   `target_id` (stored for every action in `aimedTargets` by handleAction), else a character named in the description; every feature that
@@ -1013,7 +1024,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   heartbeat's `turn_status.your_turn`: a fight's slot (or a familiar's), else the round's `your_turn` with the schedule, else the exploration beat; never
   while the table is held or for the dead. Go: `TestPostgresHeartbeatAndMyTurnAgree`.
 - **A character that can't act** (I-ALDENQA-2, Nov 24): `cantActBecause` (`conditions_legacy.go`: the Incapacitating condition holding it, from
-  `game.IsIncapacitatingCondition`) is the one answer, read by the action gate (`handleAction`, its hint `cantActNote`), `turnNeeds` (`turnNeedOf`: the turn
+  `game.IsIncapacitatingCondition`, or the GM's control: `gm_controlled`, the curse of lycanthropy) is the one answer, read by the action gate (`handleAction`, its hint `cantActNote`), a queued turn's warning, `turnNeeds` (`turnNeedOf`: the turn
   needs nothing and passes on its own, `howAutomatic`, as an unconscious one does: the walk, `gmEndsTurn`, `endedHow`) and my-turn (`cant_act`; the menu's
   `sceneFacts.CantAct` moves every entry to `more`). What a turn needs is the same with the turn schedule or without it: the walk passes an automatic turn
   and the stand-in refuses one (409 `automatic_turn`) either way (I-ALDENQA-37: without the schedule the walk asked for a stand-in, and the turn's end, with
@@ -1226,7 +1237,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **Starting the server:** `startDatabase` (`cmd/server/startup_2024.go`): no `DATABASE_URL`, no start; reaching Postgres, the
   schema and the SRD data (`seedAndLoad`, `loadSRDFromDB` returns its errors) are each tried `startupAttempts` times with a log
   line per failure, then the server exits; the port opens only after all of them. `/health` pings the database (503 when it
-  doesn't answer), so the platform's health check sees a broken database (audit AUD-13).
+  doesn't answer), so the platform's health check sees a broken database (audit AUD-13). **A pass over rows saved before a rule** (owner, Dec 1:
+  they ran over every character at every start, a minute at 32,000 characters) is a row of `startupRepairs` (`startup_repairs_2024.go`), run once
+  per database and version, recorded in `startup_repairs_done` (a failure is tried at the next start; a rule change old rows must follow again is
+  a new version). Go: `TestPostgresStartupRepairsRunOnce`, `TestNoStartupPassOutsideTheRepairs`.
 - **Changes that must happen whole** run in one transaction through `inTx` (`cmd/server/db_errors_2024.go`): character creation (the
   row with its choices and first inventory, `changeInventoryIn`), the soft deletes (`admin_2024.go`: `softDeleteCharacterIn`,
   `softDeleteCampaign`: deleting hides, never erases) and the moderator's deletes, which use them (audit AUD-27, AUD-28).
