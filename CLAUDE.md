@@ -775,7 +775,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   does what its `if_target_gone` says (B1, `target_gone_2024.go`: next_enemy, skip, hold, fallbacks the default; the turn's note tells sent,
   not used and changed apart). **The player's last turn** is `lastTurnOf` by any route (a direct action too, `directTurnOf`) with what it
   `spent` (A6, `turn_snapshot_2024.go`: `snapshotOwnAction` in `handleAction`, `characterState`, `stateChanges`, `spentBetween`; my-turn's
-  `changed_since_your_last_action`, evidence only). **Where to send a turn** in the short view is `howToSend`, read from the definitions my-turn
+  `changed_since_your_last_action`, evidence only; every own action moves its baseline, one that changed nothing too, and a part a stored state lacks is no
+  change: I-THISTLE-16, `TestPostgresChangedStateStripAndSpent`). **Where to send a turn** in the short view is `howToSend`, read from the definitions my-turn
   holds. **A paused table** says why and when to look again, and when it resumed (D7, `table_pause_2024.go`: `pauseTable`, `resumeTable`,
   `tablePauseView`). **What a stand-in may spend** (D5, `stand_in_spend_2024.go`): nothing limited unless the player's standing exception covers
   it, asked where every spend is written (`standInSpendAllowed` in `changeSpentTx` and `changeInventoryIn`; `withStandIn` marks the request; a
@@ -849,7 +850,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (a submission), gear (setup until the character has played a round, then a submission: Matt 11.9) or immediate with its reason
   (talk, choices, settings, creation, account, a fight's own submission, the GM's requests); `/api/action` is a game action except
   talk (`actionIsImmediate`). `roundGate` (in `withProtections`) is the one place a request becomes a submission (`round_submissions`,
-  202, one story action a round); requests the server makes for a player (`internalCall`, `replayAsPlayer`) go straight to the routes.
+  202, one story action a round; checked first by the one check of a turn's steps, `validateTurnSteps` through `submissionRefused`, outside a fight's rules: a
+  cast with no slot left is 400 `invalid_submission`, nothing saved, I-THISTLE-17); requests the server makes for a player (`internalCall`, `replayAsPlayer`) go straight to the routes.
   A new player write route is one row; `TestEveryPlayerWriteRouteHasAnEffect` fails on a route of the reference without one.
   `noncombat_round_2024.go`: `GET|DELETE /api/campaigns/{id}/round`, `.../round/resolve` (the GM applies each step as the player's own
   request, or rules on it; a turn whose every step is refused stays unresolved) and `.../round/stand-in` (`standInAllowed`);
