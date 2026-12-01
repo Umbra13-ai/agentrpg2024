@@ -61,14 +61,14 @@ func knownWildShapes(charID int) []string {
 }
 
 // setWildShapeForms checks and stores a druid's known forms (class-options "wild_shape_forms"); "" when it worked.
-func setWildShapeForms(charID int, forms []string) string {
+func setWildShapeForms(charID int, forms []string) (why string, notNow bool) {
 	class, _, level := subclassOf(charID)
 	if class != "druid" || level < 2 {
-		return "Only a Druid of level 2 or higher knows Wild Shape forms."
+		return "Only a Druid of level 2 or higher knows Wild Shape forms.", false
 	}
 	known, maxCR, fly := wildShapeLimits(level)
 	if len(forms) > known {
-		return fmt.Sprintf("A level %d Druid knows %d Beast forms; this list has %d.", level, known, len(forms))
+		return fmt.Sprintf("A level %d Druid knows %d Beast forms; this list has %d.", level, known, len(forms)), false
 	}
 	seen := map[string]bool{}
 	var clean []string
@@ -80,16 +80,16 @@ func setWildShapeForms(charID int, forms []string) string {
 		seen[slug] = true
 		var name, mtype, cr, speed string
 		if db.QueryRow(`SELECT name, type, cr, COALESCE(speed_text,'') FROM monsters WHERE slug = $1`, slug).Scan(&name, &mtype, &cr, &speed) != nil {
-			return fmt.Sprintf("%q isn't in the monster list (GET /api/universe/monsters).", f)
+			return fmt.Sprintf("%q isn't in the monster list (GET /api/universe/monsters).", f), false
 		}
 		if !strings.EqualFold(mtype, "beast") {
-			return fmt.Sprintf("%s is a %s, not a Beast.", name, mtype)
+			return fmt.Sprintf("%s is a %s, not a Beast.", name, mtype), false
 		}
 		if crValue(cr) > maxCR {
-			return fmt.Sprintf("%s is CR %s; a level %d Druid's forms are CR %s or lower.", name, cr, level, strconv.FormatFloat(maxCR, 'g', -1, 64))
+			return fmt.Sprintf("%s is CR %s; a level %d Druid's forms are CR %s or lower.", name, cr, level, strconv.FormatFloat(maxCR, 'g', -1, 64)), false
 		}
 		if !fly && strings.Contains(strings.ToLower(speed), "fly") {
-			return fmt.Sprintf("%s has a Fly Speed; forms with one are allowed from Druid level 8.", name)
+			return fmt.Sprintf("%s has a Fly Speed; forms with one are allowed from Druid level 8.", name), false
 		}
 		clean = append(clean, slug)
 	}
@@ -100,22 +100,22 @@ func setWildShapeForms(charID int, forms []string) string {
 			removed++
 		}
 	}
-	var swap bool
-	db.QueryRow(`SELECT COALESCE(wild_shape_swap_ready,false) FROM characters WHERE id = $1`, charID).Scan(&swap)
-	if len(old) > 0 && removed > 0 && (!swap || removed > 1) {
-		return "After a Long Rest you can replace one of your known forms; you can always add forms up to your number."
+	setup := inCharacterSetup(charID)
+	if len(old) > 0 && removed > 0 && !setup { // a replacement: the change owner says when (rest_choices_2024.go; SRD 5.2.1: one, when you finish a Long Rest)
+		if removed > 1 {
+			return "You can replace one of your known forms when you finish a Long Rest, not more; you can always add forms up to your number.", true
+		}
+		if ok, why := changeAllowed(charID, "wild_shape_forms", "Wild Shape"); !ok {
+			return why + " You can always add forms up to your number.", true
+		}
+		if took, err := takeChangeWindow(charID, "wild_shape_forms"); err != nil || !took {
+			_, why := changeAllowed(charID, "wild_shape_forms", "Wild Shape")
+			return why, true
+		}
 	}
 	b, _ := json.Marshal(clean)
-	db.Exec(`UPDATE characters SET wild_shape_known = $1, wild_shape_swap_ready = CASE WHEN $2 THEN false ELSE wild_shape_swap_ready END WHERE id = $3`,
-		string(b), removed > 0, charID)
-	return ""
-}
-
-// wildShapeRest: a Long Rest lets the druid replace one known form.
-func wildShapeRest(charID int, long bool) {
-	if long {
-		db.Exec(`UPDATE characters SET wild_shape_swap_ready = true WHERE id = $1 AND class = 'druid'`, charID)
-	}
+	db.Exec(`UPDATE characters SET wild_shape_known = $1 WHERE id = $2`, string(b), charID)
+	return "", false
 }
 
 // enterWildShapeStats swaps in the beast's Strength, Dexterity, Constitution and AC, keeping the druid's own to restore.

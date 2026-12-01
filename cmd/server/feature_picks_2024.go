@@ -222,39 +222,6 @@ func (p *featurePick) choice() *choiceDef {
 		}}
 }
 
-func picksReadyAgain(charID int) []string {
-	var csv string
-	db.QueryRow(`SELECT COALESCE(hunter_swaps,'') FROM characters WHERE id = $1`, charID).Scan(&csv)
-	var out []string
-	for _, k := range strings.Split(csv, ",") {
-		if k = strings.TrimSpace(k); k != "" {
-			out = append(out, k)
-		}
-	}
-	return out
-}
-
-func setPicksReadyAgain(charID int, keys []string) {
-	db.Exec(`UPDATE characters SET hunter_swaps = $1 WHERE id = $2`, strings.Join(keys, ","), charID)
-}
-
-// restReadiesPicks: finishing a rest lets a character make again the picks whose row says so.
-func restReadiesPicks(charID int, long bool) {
-	c, ok := loadChoiceChar(charID)
-	if !ok {
-		return
-	}
-	ready := picksReadyAgain(charID)
-	for i := range featurePicks {
-		p := &featurePicks[i]
-		if p.again == "" || (p.again == "long rest" && !long) || !p.has(c) || c.picks[p.key] == "" || containsStr(ready, p.key) {
-			continue
-		}
-		ready = append(ready, p.key)
-	}
-	setPicksReadyAgain(charID, ready)
-}
-
 // pickRefusal: why a pick can't be saved.
 type pickRefusal struct {
 	status  int
@@ -299,33 +266,33 @@ func applyFeaturePick(charID int, p *featurePick, value string) (string, *pickRe
 		return "", &pickRefusal{http.StatusBadRequest, "invalid_choice", msg, map[string]interface{}{"valid_options": p.optionList(c.levels[p.class]), "valid_slugs": p.options}}
 	}
 	current := c.picks[p.key]
-	ready := picksReadyAgain(charID)
 	if current != "" {
 		switch {
 		case p.again == "":
 			return "", &pickRefusal{http.StatusConflict, "already_chosen", fmt.Sprintf("You chose %s for %s, and it is chosen once.", pickOptionName(current), name),
 				map[string]interface{}{"current_choice": current}}
-		case !containsStr(ready, p.key):
-			return "", &pickRefusal{http.StatusConflict, "already_chosen", fmt.Sprintf("You chose %s for %s. %s", pickOptionName(current), name, p.againWords()),
-				map[string]interface{}{"current_choice": current}}
 		case current == chosen:
 			return "", &pickRefusal{http.StatusConflict, "already_chosen", fmt.Sprintf("%s is already your %s.", pickOptionName(current), name),
 				map[string]interface{}{"current_choice": current}}
 		}
-	}
-	var left []string
-	for _, k := range ready {
-		if k != p.key {
-			left = append(left, k)
+		if ok, why := changeAllowed(charID, p.key, p.feature); !ok { // the change owner (rest_choices_2024.go)
+			return "", &pickRefusal{http.StatusConflict, "already_chosen", fmt.Sprintf("You chose %s for %s. %s", pickOptionName(current), name, why),
+				map[string]interface{}{"current_choice": current}}
 		}
 	}
 	err := inTx(func(tx *sql.Tx) error { // the pick and the rest's chance it uses, together and guarded (setPickIn)
 		if err := setPickIn(tx, charID, p.key, p.column, current, chosen); err != nil {
 			return err
 		}
-		if current != "" { // made again: the rest's chance is used
-			_, err := tx.Exec(`UPDATE characters SET hunter_swaps = $1 WHERE id = $2`, strings.Join(left, ","), charID)
-			return err
+		if current != "" { // made again: the rest's chance is used, in the same transaction (rest_choices_2024.go)
+			took, err := takeChangeWindowIn(tx, charID, p.key)
+			if err != nil {
+				return err
+			}
+			if !took {
+				_, why := changeAllowed(charID, p.key, p.feature)
+				return &pickRefusal{http.StatusConflict, "already_chosen", why, map[string]interface{}{"current_choice": current}}
+			}
 		}
 		return nil
 	})

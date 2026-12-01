@@ -244,8 +244,7 @@ func handleWeaponMasteries(w http.ResponseWriter, r *http.Request) {
 	}
 	var owner, level int
 	var class string
-	var swapUsed bool
-	if err := db.QueryRow(`SELECT agent_id, class, level, COALESCE(mastery_swap_used, false) FROM characters WHERE id = $1`, req.CharacterID).Scan(&owner, &class, &level, &swapUsed); err != nil {
+	if err := db.QueryRow(`SELECT agent_id, class, level FROM characters WHERE id = $1`, req.CharacterID).Scan(&owner, &class, &level); err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
 		}
@@ -276,8 +275,9 @@ func handleWeaponMasteries(w http.ResponseWriter, r *http.Request) {
 		for _, c := range eligibleMasteryWeapons(class) {
 			elig = append(elig, map[string]string{"weapon": c.Name, "mastery": c.Mastery})
 		}
-		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"weapon_masteries": describe(current), "allowed": max, "swap_available": !swapUsed,
-			"eligible": elig, "how_to_change": "POST {\"character_id\": N, \"weapon_masteries\": [...]}: after a Long Rest you can swap one choice; new slots from levels can be filled freely."})
+		swapOK, _ := changeAllowed(req.CharacterID, "weapon_mastery", "Weapon Mastery") // the change owner (rest_choices_2024.go)
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"weapon_masteries": describe(current), "allowed": max, "swap_available": swapOK,
+			"eligible": elig, "how_to_change": "POST {\"character_id\": N, \"weapon_masteries\": [...]}: when you finish a Long Rest you can change one choice (until you next act in the game); new slots from levels can be filled freely."})
 		return
 	}
 	// before the campaign starts the character is still being made: the masteries can be corrected freely, and the full number is
@@ -298,13 +298,29 @@ func handleWeaponMasteries(w http.ResponseWriter, r *http.Request) {
 			removed++
 		}
 	}
-	// slots that were never filled (a new level) can be filled without a swap
-	if !inSetup && (removed > 1 || (removed == 1 && swapUsed)) {
+	// slots that were never filled (a new level) can be filled without a change; a change is one, when the change owner opens it
+	if !inSetup && removed > 1 {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_available",
-			"message": "You can change only one Weapon Mastery choice each time you finish a Long Rest."})
+			"message": "You can change only one Weapon Mastery choice at a time (SRD 5.2.1: one, when you finish a Long Rest). Nothing was changed."})
 		return
 	}
+	if removed == 1 {
+		if ok, why := changeAllowed(req.CharacterID, "weapon_mastery", "Weapon Mastery"); !ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_available", "message": why + " Nothing was changed."})
+			return
+		}
+		if took, err := takeChangeWindow(req.CharacterID, "weapon_mastery"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "weapon_mastery", "Weapon Mastery")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_available", "message": why + " Nothing was changed."})
+			return
+		}
+	}
 	b, _ := json.Marshal(picks)
-	db.Exec(`UPDATE characters SET weapon_masteries = $1, mastery_swap_used = $2 WHERE id = $3`, b, (swapUsed || removed == 1) && !inSetup, req.CharacterID) // a correction before the campaign uses no swap
+	if _, err := db.Exec(`UPDATE characters SET weapon_masteries = $1 WHERE id = $2`, b, req.CharacterID); err != nil {
+		writeDBWriteError(w, err, "the Weapon Masteries")
+		return
+	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "weapon_masteries": describe(picks), "allowed": max})
 }

@@ -141,7 +141,10 @@ func setWildShapeChoice(c *choiceChar, value json.RawMessage) (map[string]interf
 	if bad != nil {
 		return nil, bad
 	}
-	if why := setWildShapeForms(c.id, forms); why != "" {
+	if why, notNow := setWildShapeForms(c.id, forms); why != "" {
+		if notNow { // a replacement before its moment (the change owner, rest_choices_2024.go)
+			return nil, &pickRefusal{http.StatusConflict, "swap_not_yet", why, nil}
+		}
 		return nil, &pickRefusal{http.StatusBadRequest, "invalid_wild_shape_forms", why, nil}
 	}
 	return map[string]interface{}{"success": true, "wild_shape_forms": knownWildShapes(c.id)}, nil

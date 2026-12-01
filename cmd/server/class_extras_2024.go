@@ -319,10 +319,8 @@ func handleMemorizeSpell(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_memorize_spell", "message": "Memorize Spell is a feature of a Wizard of level 5 or higher."})
 		return
 	}
-	var ready bool
-	db.QueryRow(`SELECT COALESCE(memorize_ready,false) FROM characters WHERE id = $1`, req.CharacterID).Scan(&ready)
-	if !ready {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_rest", "message": "You can study your spellbook when you finish a Short Rest (once per rest)."})
+	if ok, why := changeAllowed(req.CharacterID, "memorize_spell", "Memorize Spell"); !ok { // the change owner (rest_choices_2024.go)
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_rest", "message": why + " Nothing was changed."})
 		return
 	}
 	oldSlug, ok1 := lookupSpell(req.Replace)
@@ -355,7 +353,18 @@ func handleMemorizeSpell(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, _ := json.Marshal(prepared)
-	db.Exec(`UPDATE characters SET prepared_spells = $1, memorize_ready = false WHERE id = $2`, string(b), req.CharacterID)
+	if took, err := claimRestChoice(req.CharacterID, "memorize_spell", "prepared_spells = $3", string(b)); answerDBFailure(w, err, "the prepared spells") {
+		return
+	} else if !took && !inCharacterSetup(req.CharacterID) { // another request took the study first
+		_, why := changeAllowed(req.CharacterID, "memorize_spell", "Memorize Spell")
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_rest", "message": why + " Nothing was changed."})
+		return
+	} else if !took {
+		if _, err := db.Exec(`UPDATE characters SET prepared_spells = $1 WHERE id = $2`, string(b), req.CharacterID); err != nil {
+			writeDBWriteError(w, err, "the prepared spells")
+			return
+		}
+	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": fmt.Sprintf("You study your spellbook and replace %s with %s.", srdSpellsMemory[oldSlug].Name, srdSpellsMemory[newSlug].Name), "prepared_spells": prepared})
 }
 
@@ -393,17 +402,18 @@ func handleSpellMastery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var raw []byte
-	var swapReady bool
-	db.QueryRow(`SELECT COALESCE(spell_mastery,'[]'), COALESCE(mastery_swap_ready,false) FROM characters WHERE id = $1`, req.CharacterID).Scan(&raw, &swapReady)
+	db.QueryRow(`SELECT COALESCE(spell_mastery,'[]') FROM characters WHERE id = $1`, req.CharacterID).Scan(&raw)
 	var current []string
 	json.Unmarshal(raw, &current)
 	if r.Method == http.MethodGet {
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"spell_mastery": current, "rule": "A level 1 and a level 2 spell in your spellbook with a casting time of an action: always prepared, cast at their lowest level without a spell slot (say \"spell mastery\" in the cast)."})
 		return
 	}
-	if len(current) > 0 && !swapReady {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_long_rest", "message": "You can replace a Spell Mastery spell when you finish a Long Rest."})
-		return
+	if len(current) > 0 { // a replacement: the change owner says when (rest_choices_2024.go; SRD 5.2.1: when you finish a Long Rest)
+		if ok, why := changeAllowed(req.CharacterID, "spell_mastery", "Spell Mastery"); !ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_long_rest", "message": why + " Nothing was changed."})
+			return
+		}
 	}
 	if len(req.Spells) != 2 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "two_spells", "message": "Send two spells: one of level 1 and one of level 2."})
@@ -433,21 +443,31 @@ func handleSpellMastery(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "one_each", "message": "Choose one level 1 and one level 2 spell."})
 		return
 	}
-	b, _ := json.Marshal(slugs)
-	db.Exec(`UPDATE characters SET spell_mastery = $1, mastery_swap_ready = false WHERE id = $2`, string(b), req.CharacterID)
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "spell_mastery": slugs})
-}
-
-// restStudy is called when a character finishes a rest: a Wizard may study the spellbook (Memorize Spell, Spell Mastery).
-func restStudy(charID int, long bool) {
-	wildShapeRest(charID, long) // a Long Rest lets a Druid replace one known Wild Shape form
-	// the feature picks that can be made again after this rest (Hunter's Prey, Defensive Tactics, the land type): from their table
-	restReadiesPicks(charID, long)
-	if long {
-		db.Exec(`UPDATE characters SET memorize_ready = true, mastery_swap_ready = true WHERE id = $1 AND class = 'wizard'`, charID)
-	} else {
-		db.Exec(`UPDATE characters SET memorize_ready = true WHERE id = $1 AND class = 'wizard'`, charID)
+	changed := 0
+	for _, s := range slugs {
+		if !containsStr(current, s) {
+			changed++
+		}
 	}
+	if len(current) > 0 && changed > 1 && !inCharacterSetup(req.CharacterID) {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "one_at_a_time", "message": "You can replace one of your Spell Mastery spells when you finish a Long Rest, not both. Nothing was changed."})
+		return
+	}
+	b, _ := json.Marshal(slugs)
+	if len(current) > 0 && changed > 0 {
+		if took, err := takeChangeWindow(req.CharacterID, "spell_mastery"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "spell_mastery", "Spell Mastery")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_long_rest", "message": why + " Nothing was changed."})
+			return
+		}
+	}
+	if _, err := db.Exec(`UPDATE characters SET spell_mastery = $1 WHERE id = $2`, string(b), req.CharacterID); err != nil {
+		writeDBWriteError(w, err, "Spell Mastery")
+		return
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "spell_mastery": slugs})
 }
 
 // eldritchSmite (Warlock invocation, level 5, Pact of the Blade): once per turn, on a hit with the pact weapon, expend a Pact Magic slot

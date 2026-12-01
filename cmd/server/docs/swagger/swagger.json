@@ -4526,6 +4526,24 @@
            },
            "type": "array"
           },
+          "paused_for_your_decision": {
+           "items": {
+            "properties": {
+             "how_the_gm_settles_it": {
+              "type": "string"
+             },
+             "since": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "pending_turns": {
            "properties": {
             "check_in": {
@@ -26267,12 +26285,17 @@
          "metamagic": {
           "type": "string",
           "description": "slug: careful, distant, empowered, extended, heightened, quickened, subtle, twinned"
+         },
+         "replace": {
+          "type": "string",
+          "description": "a known option to give up for this one (when you gain a Sorcerer level, or freely before your campaign starts)"
          }
         }
        },
        "example": {
         "character_id": 1,
-        "metamagic": "..."
+        "metamagic": "...",
+        "replace": "..."
        }
       }
      },

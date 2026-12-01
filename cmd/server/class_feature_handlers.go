@@ -129,6 +129,7 @@ func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		CharacterID int    `json:"character_id"`
 		Metamagic   string `json:"metamagic"` // slug: careful, distant, empowered, extended, heightened, quickened, subtle, twinned
+		Replace     string `json:"replace"`   // a known option to give up for this one (when you gain a Sorcerer level, or freely before your campaign starts)
 	}
 	if !readRequest(w, r, &req) {
 		return
@@ -222,9 +223,35 @@ func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Replacing one: the change owner says when (SRD 5.2.1: "Whenever you gain a Sorcerer level, you can replace one of your Metamagic options")
+	replacing := strings.ToLower(strings.TrimSpace(req.Replace))
+	if replacing != "" {
+		if !containsStr(currentChoices, replacing) {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_known",
+				"message": fmt.Sprintf("%s doesn't know %q, so it can't be replaced. Nothing was changed.", charName, req.Replace), "known": currentChoices})
+			return
+		}
+		if ok, why := changeAllowed(req.CharacterID, "metamagic", "Metamagic"); !ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
+		}
+		if took, err := takeChangeWindow(req.CharacterID, "metamagic"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "metamagic", "Metamagic")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
+		}
+		for i, c := range currentChoices {
+			if c == replacing {
+				currentChoices[i] = metamagicSlug
+			}
+		}
+	}
+
 	// Check if at capacity
 	_, maxChoices := choiceCount(req.CharacterID, "metamagic") // from the choice's definition (choices_2024.go)
-	if len(currentChoices) >= maxChoices {
+	if replacing == "" && len(currentChoices) >= maxChoices {
 		w.WriteHeader(http.StatusConflict)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":       "at_capacity",
@@ -232,12 +259,15 @@ func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 			"known":       currentChoices,
 			"max_choices": maxChoices,
 			"next_at":     []int{10, 17},
+			"to_replace":  fmt.Sprintf(changeRequests["metamagic"], req.CharacterID) + ", when you gain a Sorcerer level",
 		})
 		return
 	}
 
 	// Add the choice
-	currentChoices = append(currentChoices, metamagicSlug)
+	if replacing == "" {
+		currentChoices = append(currentChoices, metamagicSlug)
+	}
 	updatedJSON, _ := json.Marshal(currentChoices)
 
 	_, err = db.Exec("UPDATE characters SET metamagic_choices = $1 WHERE id = $2", updatedJSON, req.CharacterID)
@@ -595,17 +625,9 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 				"message": fmt.Sprintf("%s needs %s, the invocation you are replacing. Nothing was changed.", inv.Name, oldInv.Name)})
 			return
 		}
-		if open, _ := shopOpen(req.CharacterID); !open {
-			var swapLevel int
-			db.QueryRow(`SELECT COALESCE(invocation_swap_level,0) FROM characters WHERE id = $1`, req.CharacterID).Scan(&swapLevel)
-			if level < 2 || swapLevel >= level {
-				msg := fmt.Sprintf("You can replace one invocation each time you gain a Warlock level; you chose yours at level %d and haven't gained a level since.", level)
-				if swapLevel >= level {
-					msg = fmt.Sprintf("You can replace one invocation each time you gain a Warlock level; you already replaced one at level %d.", swapLevel)
-				}
-				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": msg + " Nothing was changed."})
-				return
-			}
+		if ok, why := changeAllowed(req.CharacterID, "invocations", "Eldritch Invocations"); !ok { // the change owner (rest_choices_2024.go)
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
 		}
 		replacing = old
 	}
@@ -654,6 +676,15 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 		currentInvocations = append(currentInvocations, invocationSlug)
 	}
 	updatedJSON, _ := json.Marshal(currentInvocations)
+	if replacing != "" { // the replacement closes its window (rest_choices_2024.go)
+		if took, err := takeChangeWindow(req.CharacterID, "invocations"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "invocations", "Eldritch Invocations")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
+		}
+	}
 
 	_, err = db.Exec("UPDATE characters SET eldritch_invocations = $1 WHERE id = $2", updatedJSON, req.CharacterID)
 	if err != nil {
@@ -667,9 +698,6 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 		addInvocationCantrip(req.CharacterID, invocationSlug, copyCantrip)
 	}
 	if replacing != "" {
-		if open, _ := shopOpen(req.CharacterID); !open {
-			db.Exec(`UPDATE characters SET invocation_swap_level = $1 WHERE id = $2`, level, req.CharacterID)
-		}
 		if replacing == "pact-of-the-tome" {
 			saveBookOfShadows(req.CharacterID, bookOfShadows{}) // the book disappears with the pact
 		}
@@ -1288,17 +1316,15 @@ func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// before the campaign starts the character is still being made: its Fighting Style can be corrected freely (F23)
-	inSetup, _ := shopOpen(req.CharacterID)
+	// a replacement is the change owner's: before the campaign starts freely, else when its feature's sentence says (a Fighter: on gaining a
+	// Fighter level; rest_choices_2024.go)
 	replacing := ""
 	if len(knownSlugs) >= maxStyles && req.Replace == "" {
 		msg := fmt.Sprintf("You already have %d fighting style(s), the maximum for %s level %d.", len(knownSlugs), class, level)
-		var styleLevel int
-		db.QueryRow(`SELECT COALESCE(fighting_style_level,0) FROM characters WHERE id = $1`, req.CharacterID).Scan(&styleLevel)
-		if inSetup || (classLower == "fighter" && level > styleLevel) {
+		if ok, why := changeAllowed(req.CharacterID, "fighting_style", "Fighting Style"); ok {
 			msg += " To change one, send replace with the style to give up."
-		} else if classLower == "fighter" { // the advice works only after a Fighter level (Nov 14 review)
-			msg += fmt.Sprintf(" A Fighter replaces one when gaining a Fighter level: you chose at level %d, so the next chance is at level %d.", styleLevel, level+1)
+		} else {
+			msg += " " + why
 		}
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "max_styles_reached", "message": msg + " Nothing was changed.", "known": knownSlugs})
 		return
@@ -1309,23 +1335,9 @@ func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_known", "message": "You do not have the fighting style " + req.Replace + ". Nothing was changed.", "known": knownSlugs})
 			return
 		}
-		if !inSetup {
-			if classLower != "fighter" {
-				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_allowed", "message": fmt.Sprintf("A %s can't replace a Fighting Style once the campaign has started (a Fighter replaces one when gaining a Fighter level). Nothing was changed.", class)})
-				return
-			}
-			var lastLevel int
-			db.QueryRow(`SELECT COALESCE(fighting_style_level,0) FROM characters WHERE id = $1`, req.CharacterID).Scan(&lastLevel)
-			if level <= lastLevel {
-				var swapped bool
-				db.QueryRow(`SELECT COALESCE(subclass_choices->>'fighting_style_swapped','') = 'true' FROM characters WHERE id = $1`, req.CharacterID).Scan(&swapped)
-				msg := fmt.Sprintf("You can replace a Fighting Style feat whenever you gain a Fighter level; you chose yours at level %d and haven't gained a level since.", lastLevel)
-				if swapped {
-					msg = fmt.Sprintf("You can replace a Fighting Style feat whenever you gain a Fighter level; you already replaced one at level %d.", lastLevel)
-				}
-				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": msg + " Nothing was changed."})
-				return
-			}
+		if ok, why := changeAllowed(req.CharacterID, "fighting_style", "Fighting Style"); !ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
 		}
 	}
 
@@ -1399,11 +1411,14 @@ func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 	}
 	newStylesJSON, _ := json.Marshal(knownSlugs)
 
-	db.Exec(`UPDATE characters SET fighting_style_level = $1 WHERE id = $2`, level, req.CharacterID)
-	if replacing != "" && !inSetup { // a real swap (not a correction during setup) uses up this level's replacement
-		db.Exec(`UPDATE characters SET subclass_choices = COALESCE(subclass_choices,'{}'::jsonb) || '{"fighting_style_swapped":"true"}'::jsonb WHERE id = $1`, req.CharacterID)
-	} else if replacing == "" {
-		db.Exec(`UPDATE characters SET subclass_choices = COALESCE(subclass_choices,'{}'::jsonb) - 'fighting_style_swapped' WHERE id = $1`, req.CharacterID)
+	if replacing != "" { // the replacement closes its window (rest_choices_2024.go); a second request in the same moment is refused
+		if took, err := takeChangeWindow(req.CharacterID, "fighting_style"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "fighting_style", "Fighting Style")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed."})
+			return
+		}
 	}
 	_, err = db.Exec(`UPDATE characters SET fighting_styles = $1 WHERE id = $2`, newStylesJSON, req.CharacterID)
 	if err != nil {
@@ -1521,8 +1536,8 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	types := resilienceDamageTypes() // every damage type but Force (rest_choices_2024.go)
 	has := func(class, subclass string, level int) bool {
-		for _, c := range restChoicesOf(class, subclass, level) {
-			if c == restChoiceFiendish {
+		for _, c := range changeRulesOf(class, subclass, level) {
+			if c.Choice == restChoiceFiendish {
 				return true
 			}
 		}
@@ -1940,7 +1955,23 @@ func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 	var currentArcanum map[string]string
 	json.Unmarshal(arcanumJSON, &currentArcanum)
 
+	if currentArcanum == nil {
+		currentArcanum = map[string]string{}
+	}
 	oldSpell := currentArcanum[strconv.Itoa(req.SpellLevel)]
+	if oldSpell != "" && oldSpell != req.SpellSlug { // a replacement: the change owner says when (rest_choices_2024.go; SRD 5.2.1: when you gain a Warlock level)
+		if ok, why := changeAllowed(req.CharacterID, "mystic_arcanum", "Mystic Arcanum"); !ok {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed.", "current": oldSpell})
+			return
+		}
+		if took, err := takeChangeWindow(req.CharacterID, "mystic_arcanum"); answerDBFailure(w, err, "the character's choices") {
+			return
+		} else if !took {
+			_, why := changeAllowed(req.CharacterID, "mystic_arcanum", "Mystic Arcanum")
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "swap_not_yet", "message": why + " Nothing was changed.", "current": oldSpell})
+			return
+		}
+	}
 	currentArcanum[strconv.Itoa(req.SpellLevel)] = req.SpellSlug
 
 	arcanumJSONNew, _ := json.Marshal(currentArcanum)

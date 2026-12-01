@@ -193,6 +193,10 @@ func applyLevelGain(charID, oldLevel, newLevel int, how string) (levelGain, erro
 	if len(choices) > 0 {
 		note += " Choices to make: " + strings.Join(choices, "; ") + "."
 	}
+	openChangeWindows(charID, false, false, class) // the choices a level in this class lets the character change (rest_choices_2024.go)
+	if change := restChoicesNote(charID); change != "" {
+		note += " " + change
+	}
 	if lobby > 0 {
 		recordGMAction(db, lobby, "level_up", note, note)
 	}

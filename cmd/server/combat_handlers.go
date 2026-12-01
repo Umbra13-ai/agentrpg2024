@@ -1507,7 +1507,6 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 	hitDieSize, conMod, rolls, totalHealing, actualHealing, newHP := dice.Die, dice.ConMod, dice.Rolls, dice.Healing, dice.Healed, dice.HP
 	maxHP = dice.MaxHP
 	clearUses(charID, "improve_fate") // Boon of Fate returns on a Short Rest
-	restStudy(charID, false)
 
 	// A Warlock's Pact Magic slots (its spell_slots_used) come back on a Short Rest
 	warlockRecovery := ""
@@ -1633,7 +1632,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		"rest":                     restGuide(charID), // what resting gives and how to ask (rests_2024.go)
 	}
 	logRest(charID, "short", fmt.Sprintf("spent %d Hit Point Dice, regained %d Hit Points", req.HitDice, actualHealing))
-	openRestChoices(charID) // Fiendish Resilience and the like (rest_choices_2024.go)
+	openRestChoices(charID, false) // the choices a Short Rest lets the character change (rest_choices_2024.go)
 	if note := restChoicesNote(charID); note != "" {
 		response["rest_choices"] = note
 	}
@@ -1786,7 +1785,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		newExhaustion = exhaustionLevel - 1
 	}
 
-	restStudy(charID, true)
 	// SRD 5.2.1 Long Rest: all Hit Points back; Temporary Hit Points end (F67); the Death Saving Throws reset (the Hit Point owner)
 	if _, err := restoreAllHP(charID); answerDBFailure(w, err, "the character") {
 		return
@@ -1836,7 +1834,7 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	resetSpeciesUsesOnRest(charID, true)
 	clearSignatureUses(charID)                 // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
 	grantSpellChangesOnLongRest(charID, class) // 2024 spell preparation (prepared_spells_2024.go)
-	openRestChoices(charID)                    // Fiendish Resilience and the like (rest_choices_2024.go)
+	openRestChoices(charID, true)              // the choices a Long Rest lets the character change (rest_choices_2024.go)
 
 	// Get updated info for response
 	var hp, maxHP, cha int

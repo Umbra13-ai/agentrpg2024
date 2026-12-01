@@ -294,7 +294,6 @@ func applyGiantBoon(lobbyID, charID, targetID int, dealt int, alive bool) string
 // what says so; a long rest restores everything and ends effects.
 func resetSpeciesUsesOnRest(charID int, long bool) {
 	if long {
-		db.Exec(`UPDATE characters SET mastery_swap_used = false WHERE id = $1`, charID) // a Weapon Mastery swap is available again
 		resetSpeciesUses(charID, true)
 		// Human Resourceful: Heroic Inspiration after a Long Rest
 		var raw []byte

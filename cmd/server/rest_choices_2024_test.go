@@ -60,21 +60,48 @@ func TestPostgresFiendishResilienceAfterARest(t *testing.T) {
 	}
 }
 
-// Every rest choice a feature's data names has its words (what to send) and is opened by the rests.
-func TestRestChoicesHaveTheirWords(t *testing.T) {
+// TestChangeRulesFromTheClassData (G2, owner Dec 1): when each choice may change is read from its feature's SRD 5.2.1 sentence; every choice a
+// feature names has its request (changeRequests), the feature picks' own words ("again") agree with the class data, and the timing is the SRD's
+// for every class that has it (a Paladin's and a Ranger's Fighting Style never change: their sentence is about the cantrips).
+func TestChangeRulesFromTheClassData(t *testing.T) {
+	rules := map[string]changeRule{}
 	for _, class := range []string{"barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"} {
-		for _, sub := range []string{"", "fiend", "archfey", "great-old-one", "celestial"} {
-			for _, c := range restChoicesOf(class, sub, 20) {
-				if restChoiceWords[c] == "" {
-					t.Errorf("%s %s: the rest choice %q has no words", class, sub, c)
+		for _, sub := range []string{"", "fiend", "hunter", "land"} {
+			for _, r := range changeRulesOf(class, sub, 20) {
+				if changeRequests[r.Choice] == "" {
+					t.Errorf("%s %s: the choice %q has no request", class, sub, r.Choice)
 				}
+				rules[class+"/"+r.Choice] = r
 			}
 		}
 	}
-	if got := restChoicesOf("warlock", "fiend", 10); len(got) != 1 || got[0] != restChoiceFiendish {
-		t.Errorf("a Fiend Warlock 10's rest choices: %v", got)
+	want := map[string]changeWhen{
+		"fighter/fighting_style": {Class: "fighter"}, "fighter/weapon_mastery": {Long: true}, "barbarian/weapon_mastery": {Long: true},
+		"paladin/weapon_mastery": {Long: true}, "ranger/weapon_mastery": {Long: true}, "rogue/weapon_mastery": {Long: true},
+		"sorcerer/metamagic": {Class: "sorcerer"}, "warlock/invocations": {Class: "warlock"}, "warlock/mystic_arcanum": {Class: "warlock"},
+		"warlock/fiendish_resilience": {Short: true, Long: true}, "wizard/memorize_spell": {Short: true}, "wizard/spell_mastery": {Long: true},
+		"druid/wild_shape_forms": {Long: true}, "druid/circle_land": {Long: true}, "ranger/hunters_prey": {Short: true, Long: true},
+		"ranger/defensive_tactics": {Short: true, Long: true},
 	}
-	if got := restChoicesOf("warlock", "fiend", 9); len(got) != 0 {
-		t.Errorf("a Fiend Warlock 9 has none: %v", got)
+	for k, w := range want {
+		if got, ok := rules[k]; !ok || got.When != w {
+			t.Errorf("%s: %+v, want %+v", k, got.When, w)
+		}
+	}
+	for _, k := range []string{"paladin/fighting_style", "ranger/fighting_style"} {
+		if r, ok := rules[k]; ok {
+			t.Errorf("%s can't be replaced (its sentence is about cantrips): %+v", k, r)
+		}
+	}
+	for _, p := range featurePicks {
+		r, ok := rules[p.class+"/"+p.key]
+		switch {
+		case p.again == "" && ok:
+			t.Errorf("the pick %s says chosen once, the class data lets it change: %+v", p.key, r.When)
+		case p.again == "long rest" && (!ok || !r.When.Long || r.When.Short):
+			t.Errorf("the pick %s says a Long Rest, the class data: %+v", p.key, r.When)
+		case p.again == "short rest" && (!ok || !r.When.Short):
+			t.Errorf("the pick %s says a Short Rest, the class data: %+v", p.key, r.When)
+		}
 	}
 }
