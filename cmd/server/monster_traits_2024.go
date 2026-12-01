@@ -89,8 +89,9 @@ func traitName(n string) string {
 
 // traitRuleFor: the rule that applies a stat block trait, if the server applies it.
 func traitRuleFor(t srdMonsterEntry) (monsterTraitRule, bool) {
+	text := strings.TrimPrefix(t.Text, underwaterLeadRe.FindString(t.Text)) // "While underwater, ...": the rule its trait follows underwater (underwater_rules_2024.go)
 	for _, r := range monsterTraitRules {
-		if (r.Name != "" && r.Name == traitName(t.Name)) || (r.Match != nil && r.Match.MatchString(t.Text)) || (r.Reads != nil && r.Reads(t.Text)) {
+		if (r.Name != "" && r.Name == traitName(t.Name)) || (r.Match != nil && r.Match.MatchString(text)) || (r.Reads != nil && r.Reads(text)) {
 			return r, true
 		}
 	}

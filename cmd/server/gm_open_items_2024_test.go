@@ -371,7 +371,7 @@ func TestRecurringGMTraitsOverTheCatalog(t *testing.T) {
 		}
 	}
 	want := []string{"Barbed Devil: Barbed Hide", "Clay Golem: Berserk", "Flesh Golem: Berserk", "Fire Elemental: Fire Form", "Hydra: Multiple Heads",
-		"Troll: Loathsome Limbs", "Vampire: Vampire Weakness", "Vampire Spawn: Vampire Weakness", "Water Elemental: Freeze", "Aboleth: Mucus Cloud",
+		"Troll: Loathsome Limbs", "Vampire: Vampire Weakness", "Vampire Spawn: Vampire Weakness", "Water Elemental: Freeze",
 		"Tarrasque: Reflective Carapace", "Marilith: Reactive"}
 	for _, w := range want {
 		if !got[w] {

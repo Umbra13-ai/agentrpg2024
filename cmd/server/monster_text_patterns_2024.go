@@ -62,6 +62,10 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"recurringTraitRe":         recurringTraitRe,         // gm_handover_2024.go
 	"curseRestRe":              curseRestRe,              // curse_records_2024.go
 	"curseNoRegainRe":          curseNoRegainRe,          // curse_records_2024.go
+	"underwaterOnlyRe":         underwaterOnlyRe,         // underwater_rules_2024.go
+	"underwaterLeadRe":         underwaterLeadRe,         // underwater_rules_2024.go
+	"curseNoRegainDryRe":       curseNoRegainDryRe,       // underwater_rules_2024.go
+	"curseDryRe":               curseDryRe,               // underwater_rules_2024.go
 	"curseDropRe":              curseDropRe,              // curse_records_2024.go
 	"curseConditionsRe":        curseConditionsRe,        // curse_records_2024.go
 	"humanoidGateRe":           humanoidGateRe,           // curse_records_2024.go

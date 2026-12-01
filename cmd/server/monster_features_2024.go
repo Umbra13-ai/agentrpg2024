@@ -73,8 +73,8 @@ var (
 	endAuraRe       = regexp.MustCompile(`At the end of each of the [^,]+ turns, each creature( of the [^ ]+ choice)? in an? (\d+)-foot Emanation originating from the [^ ]+ takes (\d+) \(([^)]+)\) ([A-Za-z]+) damage`)
 	// saveEndAuraRe: a saving throw aura at the end of the monster's turn ("Constitution Saving Throw: DC 14, each creature in a 5-foot
 	// Emanation originating from the aboleth at the end of the aboleth's turn": the pattern of the Aboleth's Mucus Cloud)
-	// The save opens the trait: one that begins with a condition of its own ("While underwater, the aboleth is surrounded by mucus.
-	// Constitution Saving Throw ...") is the GM's, who judges the condition.
+	// The save opens the trait; one that opens with "While underwater, ..." is read without that sentence while the scene is underwater
+	// (auraTextNow, underwater_rules_2024.go) and does nothing while it isn't.
 	saveEndAuraRe   = regexp.MustCompile(`^[A-Z][a-z]+ Saving Throw: DC \d+, each (?:creature|enemy)( of the [^ ]+ choice)? in an? (\d+)-foot Emanation originating from the [^ ]+ at the end of the [^ ]+ turns?\b`)
 	legendaryOnceRe = regexp.MustCompile(`can['’]t take this action again until the start of its next turn`)
 	// a Legendary Action that costs more than one use, as its name says ("Wing Attack (Costs 2 Actions)", "Rend (2 Actions)": the older
@@ -645,7 +645,10 @@ func runMonsterEndAuras(lobbyID int, cursor monsterEndAuraCursor) []string {
 	}
 	var log []string
 	for i := cursor.Next; i < len(meta.Traits); i++ {
-		t := meta.Traits[i]
+		t, on := auraTextNow(lobbyID, meta.Traits[i]) // a trait that works only underwater (Mucus Cloud: underwater_rules_2024.go)
+		if !on {
+			continue
+		}
 		if sm := saveEndAuraRe.FindStringSubmatch(t.Text); sm != nil {
 			log = append(log, endSaveAura(lobbyID, id, name, t, sm)...)
 			if combatResolutionPaused(lobbyID) {
@@ -1313,6 +1316,9 @@ func monsterEntryRefusal(lobbyID, id int, entry srdMonsterEntry) string {
 	base := stripUsage(entry.Name)
 	if cond := entryConditionGate(lobbyID, id, entry.Text); cond != "" {
 		return fmt.Sprintf("%s can't use %s while it has the %s condition.", creatureName(lobbyID, id), base, titleCase(cond))
+	}
+	if why := underwaterRefusal(lobbyID, id, entry); why != "" { // "While underwater, ..." (underwater_rules_2024.go)
+		return why
 	}
 	if rechargeRe.MatchString(entry.Name) && containsStr(loadMonsterState(lobbyID, id).RechargeSpent, base) {
 		return fmt.Sprintf("%s's %s hasn't recharged yet (it rolls at the start of each of its turns).", creatureName(lobbyID, id), base)

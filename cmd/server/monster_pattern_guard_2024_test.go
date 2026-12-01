@@ -99,7 +99,7 @@ var patternWitnesses = map[string]patternWitness{
 func monsterTextFile(name string) bool {
 	for _, p := range []string{"monster_", "creature_", "condition_lasting_effects", "disadvantage_riders", "rider_duration", "hit_after_damage",
 		"hp_max_drain", "item_state", "obscured_areas", "hide_2024", "map_spaces", "speed_owner", "area_geometry", "map_rules", "wild_shape",
-		"attack_2024", "attack_target", "monsters_2024", "combat_handlers", "effect_records", "curse_records", "wound_records", "gm_handover", "evasion_2024"} {
+		"attack_2024", "attack_target", "monsters_2024", "combat_handlers", "effect_records", "curse_records", "wound_records", "gm_handover", "evasion_2024", "underwater_rules"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}

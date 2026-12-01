@@ -100,6 +100,7 @@ func (e *saveEffect) readCurse(text string) {
 	if h := curseHPMaxRe.FindStringSubmatch(text); h != nil {
 		c.Flags = append(c.Flags, curseHPMax+"="+h[1]) // the dice; the day it began is added when it is given (giveCurse)
 	}
+	readDryCurse(c, text) // the Aboleth's: no Hit Points regained out of water, damage every 10 minutes out of it (underwater_rules_2024.go)
 	if d := curseDropRe.FindString(text); d != "" {
 		c.Flags = append(c.Flags, curseLycanthropy)
 		c.LycanHP = lycanthropyHP(d)
@@ -110,7 +111,7 @@ func (e *saveEffect) readCurse(text string) {
 
 // stripCurse removes what readCurse applies from a sentence.
 func stripCurse(s string) string {
-	for _, re := range []*regexp.Regexp{curseNoRegainRe, curseRestRe, curseHPMaxRe, curseHPMaxStaysRe, curseConditionsRe, humanoidGateRe} {
+	for _, re := range []*regexp.Regexp{curseNoRegainRe, curseRestRe, curseHPMaxRe, curseHPMaxStaysRe, curseConditionsRe, humanoidGateRe, curseNoRegainDryRe, curseDryRe} {
 		s = re.ReplaceAllString(s, "")
 	}
 	return curseIsRe.ReplaceAllString(s, "") // "or until the incubus dies" is giveCurse's: it says so when it can't follow the source
@@ -129,6 +130,7 @@ func (e saveEffect) giveCurse(lobbyID, tid int, source string) []string {
 			}
 			flags[i] = fmt.Sprintf("%s@%d@%d", f, storyRoundsOf(lobbyID), lobbyID) // its day count starts now, on this campaign's clock
 		}
+		flags[i] = stampDryCurse(lobbyID, flags[i]) // the count out of water starts now
 		if f == curseLycanthropy {
 			flags[i] = lycanthropyFlag(lobbyID, e.SourceID, e.Curse.LycanHP) // the creature it turns into: the source's stat block
 		}
@@ -160,6 +162,8 @@ func curseWords(flags []string) string {
 		switch f {
 		case curseNoRegain:
 			out = append(out, "can't regain Hit Points")
+		case curseNoRegainDry:
+			out = append(out, "can't regain Hit Points unless it is underwater")
 		case curseShortRest:
 			out = append(out, "no benefit from Short Rests")
 		case curseLongRest:
@@ -167,6 +171,10 @@ func curseWords(flags []string) string {
 		case curseLycanthropy:
 			out = append(out, "dropping to 0 Hit Points turns it into the creature, under the GM's control")
 		default:
+			if dice, dtype, minutes, _, _, ok := dryCurseOf(f); ok {
+				out = append(out, fmt.Sprintf("%s %s damage every %d minutes out of water", dice, dtype, minutes))
+				continue
+			}
 			if strings.HasPrefix(f, curseLycanthropy+"=") {
 				key, _, _ := strings.Cut(strings.TrimPrefix(f, curseLycanthropy+"="), "@")
 				out = append(out, "dropping to 0 Hit Points turns it into "+creatureLabel(key)+", under the GM's control")

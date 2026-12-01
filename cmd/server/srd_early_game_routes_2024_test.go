@@ -324,6 +324,8 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 						if hideLightGateRe.MatchString(e.Text) {
 							pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "dim"})
 						}
+						// an entry that works only underwater: the scene is set so, read from the same words as the server's gate (underwaterOnlyRe)
+						pgCall(t, "POST", "/api/gm/underwater", gm, map[string]interface{}{"campaign_id": camp, "underwater": underwaterOnlyRe.MatchString(e.Text)})
 						// what a single save target must be ("one Frightened creature", "one living creature ... that has 0 Hit Points"):
 						// the hero is made so, read from the same header as the server's check (singleSaveTarget)
 						if parts := singleSaveTarget(e.Text); parts != nil {
