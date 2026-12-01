@@ -1053,6 +1053,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		response["inbox"] = map[string]interface{}{"count": len(inbox), "oldest": inbox[0], "all": fmt.Sprintf("GET /api/gm/inbox?campaign_id=%d", campaignID)}
 		gmTasks = append(gmTasks, inboxTask(campaignID, inbox))
 	}
+	if task := pauseTask(campaignID); task != "" { // a fight paused for the GM's decision (combat_pause_2024.go, G1)
+		response["paused_for_your_decision"] = pendingDecisions(campaignID)
+		gmTasks = append([]string{task}, gmTasks...)
+	}
 	if task, items, snoozed, err := openItemsTask(campaignID); err != nil { // lasting mechanics the server can't run, until they end (gm_open_items_2024.go)
 		log.Printf("database error reading the open items: %v", err)
 		handledDBError(err)

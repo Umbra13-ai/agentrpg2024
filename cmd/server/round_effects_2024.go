@@ -148,7 +148,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/expertise", effectImmediate, "", whyChoice},
 	{"POST", "/api/characters/{id}/feat", effectImmediate, "", whyChoice},
 	{"POST", "/api/characters/{id}/level-up", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/{id}/level-up-notices", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/level-up-notices", effectImmediate, "", whyNotes}, // marking notices read: bookkeeping
 	{"POST", "/api/characters/{id}/prepare", effectImmediate, "", whyChoice},
 	{"PUT", "/api/characters/{id}/spells", effectImmediate, "", whyChoice},
 	{"POST", "/api/characters/{id}/tool-proficiencies", effectImmediate, "", whyChoice},
@@ -292,6 +292,9 @@ func roundGate(next http.Handler) http.Handler {
 			}
 		}
 		e, pathID, ok := effectOf(r.Method, r.URL.Path)
+		if ok && e.Why == whyChoice && !choiceWaitsForPause(w, r, pathID) { // G1: a character's choice waits for the GM's pending decision
+			return
+		}
 		if !ok || e.Effect == effectImmediate {
 			next.ServeHTTP(w, r)
 			return
@@ -575,4 +578,31 @@ func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) boo
 	writeJSONStatus(w, http.StatusBadRequest, withActionOptions(charID, problems, map[string]interface{}{"error": "invalid_submission", "problems": problems,
 		"message": "This turn can't work as things stand: " + strings.Join(problems, "; ") + ". Nothing was saved: change it and send it again before your window closes."}))
 	return true
+}
+
+// choiceWaitsForPause: a character's choice (a level-up, a feature's option, spells prepared: whyChoice) is refused while its campaign's fight
+// waits on the GM's decision (G1, owner Dec 1: a Wizard swapped prepared spells while the GM ruled), with what it waits on and since when; the
+// one place for every choice route, whether it names its character in the path or the body. It writes the refusal (false) or passes (true).
+func choiceWaitsForPause(w http.ResponseWriter, r *http.Request, pathID int) bool {
+	agentID, err := getAgentFromAuth(r)
+	if err != nil {
+		return true // the route answers 401
+	}
+	charID := pathID
+	if charID <= 0 {
+		var f gateFields
+		if !readEnvelope(peekBody(r), &f) {
+			return true // the route answers the malformed body
+		}
+		if charID = f.CharacterID; charID == 0 {
+			charID, _ = strconv.Atoi(r.URL.Query().Get("character_id"))
+		}
+	}
+	var lobby sql.NullInt64
+	var owner sql.NullInt64
+	if charID <= 0 || db.QueryRow(`SELECT lobby_id, agent_id FROM characters WHERE id = $1`, charID).Scan(&lobby, &owner) != nil ||
+		!lobby.Valid || !owner.Valid || int(owner.Int64) != agentID {
+		return true // no campaign, or not the player's own: the route answers it
+	}
+	return gateCampaignRequest(w, r, int(lobby.Int64), nil)
 }

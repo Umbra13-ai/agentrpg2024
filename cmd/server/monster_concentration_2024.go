@@ -76,8 +76,10 @@ func saveMonsterConcentrationIn(tx *sql.Tx, lobby, id int, s monsterConcentratio
 	if s.PendingSave == "" {
 		s.PendingSave = "null"
 	}
-	_, err := tx.Exec(`INSERT INTO monster_concentration(lobby_id,monster_id,spell,pending,queue,cast_token,decision_token,pending_save,work_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
- ON CONFLICT(lobby_id,monster_id) DO UPDATE SET spell=EXCLUDED.spell,pending=EXCLUDED.pending,queue=EXCLUDED.queue,cast_token=EXCLUDED.cast_token,decision_token=EXCLUDED.decision_token,pending_save=EXCLUDED.pending_save,work_id=EXCLUDED.work_id`, lobby, id, s.Spell, s.Pending, s.Queue, s.CastToken, s.DecisionToken, s.PendingSave, s.WorkID)
+	// pending_since: when the decision began to wait (the pause's refusal and GM status say it: pendingDecisions, combat_pause_2024.go)
+	_, err := tx.Exec(`INSERT INTO monster_concentration(lobby_id,monster_id,spell,pending,queue,cast_token,decision_token,pending_save,work_id,pending_since) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,CASE WHEN $4<>'' THEN NOW() END)
+ ON CONFLICT(lobby_id,monster_id) DO UPDATE SET spell=EXCLUDED.spell,pending=EXCLUDED.pending,queue=EXCLUDED.queue,cast_token=EXCLUDED.cast_token,decision_token=EXCLUDED.decision_token,pending_save=EXCLUDED.pending_save,work_id=EXCLUDED.work_id,
+ pending_since=CASE WHEN EXCLUDED.pending='' THEN NULL WHEN monster_concentration.pending='' OR monster_concentration.pending_since IS NULL THEN NOW() ELSE monster_concentration.pending_since END`, lobby, id, s.Spell, s.Pending, s.Queue, s.CastToken, s.DecisionToken, s.PendingSave, s.WorkID)
 	return err
 }
 func concentrationFailure(lobby int, name string, err error) {

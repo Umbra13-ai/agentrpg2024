@@ -7,6 +7,7 @@ package main
 // Nested operations in one command reuse its lease. Reads and speech remain open.
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -109,6 +110,72 @@ func pendingCombatDecision(lobby int) (bool, error) {
 
 const combatPauseMessage = "Combat resolution is paused. No new game action was performed. The GM must settle pending decisions and resume saved work before dependent combat or time can continue."
 
+// pendingDecision: one thing a campaign's fight waits on the GM for, and since when (nil: not recorded).
+type pendingDecision struct {
+	What  string     `json:"what"`
+	Since *time.Time `json:"since,omitempty"`
+	Send  string     `json:"how_the_gm_settles_it"`
+}
+
+// pendingDecisions: what pendingCombatDecision is waiting on, in words, for the pause's refusal and GM status (G1, owner Dec 1: the 409 says
+// what is pending and since when). A read only.
+func pendingDecisions(lobby int) []pendingDecision {
+	var out []pendingDecision
+	if rows, err := db.Query(`SELECT monster_id, spell, pending_since FROM monster_concentration WHERE lobby_id=$1 AND pending<>'' ORDER BY pending_since NULLS LAST`, lobby); err == nil {
+		for rows.Next() {
+			var id int
+			var spell string
+			var since *time.Time
+			if rows.Scan(&id, &spell, &since) == nil {
+				out = append(out, pendingDecision{What: fmt.Sprintf("whether %s keeps its Concentration on %s", creatureName(lobby, id), spell), Since: since,
+					Send: "POST /api/gm/monster-concentration"})
+			}
+		}
+		rows.Close()
+	}
+	if rows, err := db.Query(`SELECT created_at FROM combat_paused_work WHERE lobby_id=$1 AND status IN ('capturing','waiting','ready','running') AND id<>$2 ORDER BY created_at`, lobby, healthyCombatWorkID(lobby)); err == nil {
+		for rows.Next() {
+			var at time.Time
+			if rows.Scan(&at) == nil {
+				out = append(out, pendingDecision{What: "a fight's saved work the GM must resume or settle", Since: &at, Send: "POST /api/gm/combat-resume"})
+			}
+		}
+		rows.Close()
+	}
+	return out
+}
+
+// pauseRefusal: the pause's 409, with what it waits on and since when.
+func pauseRefusal(lobby int) map[string]interface{} {
+	reply := map[string]interface{}{"error": "combat_adjudication_pending", "message": combatPauseMessage}
+	if waits := pendingDecisions(lobby); len(waits) > 0 {
+		w := waits[0]
+		msg := combatPauseMessage + " Waiting on the GM to decide " + w.What
+		if w.Since != nil {
+			msg += fmt.Sprintf(" (since %s)", w.Since.UTC().Format("2006-01-02 15:04 UTC"))
+		}
+		reply["message"], reply["waiting_on"] = msg+". Send this again once the GM has decided.", waits
+	}
+	return reply
+}
+
+// pauseTask: GM status's line while the fight waits on the GM ("" when it doesn't).
+func pauseTask(lobby int) string {
+	waits := pendingDecisions(lobby)
+	if len(waits) == 0 {
+		return ""
+	}
+	w := waits[0]
+	line := fmt.Sprintf("The fight is paused until you decide %s (%s)", w.What, w.Send)
+	if w.Since != nil {
+		line += fmt.Sprintf(", waiting since %s", w.Since.UTC().Format("2006-01-02 15:04 UTC"))
+	}
+	if len(waits) > 1 {
+		line += fmt.Sprintf("; %d more waiting", len(waits)-1)
+	}
+	return line + ". Until then players' game actions and character choices are refused."
+}
+
 // Explicit editors allow the GM to settle/correct the current state, not run new
 // automatic game actions. A new Concentration cast by the sole pending caster
 // also explicitly abandons that old cast, per the existing casting rule.
@@ -195,7 +262,7 @@ func gateCampaignRequestWithin(w http.ResponseWriter, r *http.Request, lobby int
 		return false
 	}
 	if pending && !requestSettlesCombatPause(r, lobby, body) {
-		writeJSONStatus(w, 409, map[string]interface{}{"error": "combat_adjudication_pending", "message": combatPauseMessage})
+		writeJSONStatus(w, 409, pauseRefusal(lobby))
 		return false
 	}
 	return true

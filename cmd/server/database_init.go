@@ -578,6 +578,7 @@ var schemaSteps = []schemaStep{
 	{"curse_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS condition_records_cursed ON condition_records (id) WHERE condition = 'cursed'`},
 	// owner, Dec 1: the choices a rest opens until the character's next game action (rest_choices_2024.go: Fiendish Resilience)
 	{"rest_choices_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS rest_choices_open JSONB NOT NULL DEFAULT '[]'::jsonb`},
+	{"combat_pause_2024.go", `ALTER TABLE monster_concentration ADD COLUMN IF NOT EXISTS pending_since TIMESTAMPTZ`}, // when the GM's decision began to wait (G1, Dec 1)
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
