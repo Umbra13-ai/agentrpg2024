@@ -131,6 +131,7 @@ func TestPostgresRecurringDamage(t *testing.T) {
 	hitUntil := func(monsterID int, action string, target int, want string) string {
 		t.Helper()
 		for try := 0; try < 30; try++ {
+			newMonsterTurn(camp) // each try is a turn of its own
 			res, _ := narrate(monsterID, action, target)
 			if strings.Contains(res, want) {
 				return res

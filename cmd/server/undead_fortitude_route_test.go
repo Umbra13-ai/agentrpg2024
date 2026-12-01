@@ -25,6 +25,7 @@ func TestPostgresUndeadFortitudeRoutes(t *testing.T) {
 	seenSave, seenSuccess := false, false
 	for n := 0; n < 30 && !seenSuccess; n++ {
 		setMonsterHP(camp, z, 1)
+		newMonsterTurn(camp) // each try is a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": "Opponent", "action": "Bite", "target": "Shambler"}})
 		res := fmt.Sprint(r["monster_action_result"])

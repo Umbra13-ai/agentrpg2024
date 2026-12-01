@@ -27,6 +27,7 @@ func TestPostgresProperNameRiderLastsToItsTurn(t *testing.T) {
 	gm, _, camp, hero, valor := earlyRulesFixture(t, "Test Valor", []srdMonsterEntry{
 		{Name: "Gleaming Blade", Text: "Melee Attack Roll: +60, reach 5 ft. Hit: 5 (1d6) Slashing damage, and the target has the Blinded condition until the start of Test Valor's next turn."}})
 	for try := 0; try < 20 && len(recordsOf(camp, hero, "blinded")) == 0; try++ {
+		newMonsterTurn(camp) // each try is a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The blade flashes.",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", valor), "action": "Gleaming Blade", "target": fmt.Sprint(hero), "confirm_targeting": true}})
 		if s := fmt.Sprint(r["monster_action_result"]); !strings.Contains(s, "HIT") && !strings.Contains(s, "MISS") {

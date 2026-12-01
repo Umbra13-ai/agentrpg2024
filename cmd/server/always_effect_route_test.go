@@ -96,6 +96,7 @@ func TestPostgresFailureOrSuccessRiders(t *testing.T) {
 		for _, action := range []string{"Soft Pulse", "Hard Pulse"} {
 			clear()
 			before := tg.hp()
+			newMonsterTurn(camp) // each try is a turn of its own
 			_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 				"monster_action": map[string]interface{}{"monster": "Pulse Caster", "action": action, "target": tg.name}})
 			res := fmt.Sprint(r["monster_action_result"])

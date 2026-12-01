@@ -529,6 +529,7 @@ func TestPostgresCompanionDamageTypes(t *testing.T) {
 	pgExec(t, `UPDATE companions SET hp=1000,ac=1 WHERE id=$1`, petID)
 	for n := 0; n < 30; n++ {
 		pgExec(t, `UPDATE companions SET hp=1000 WHERE id=$1`, petID)
+		newMonsterTurn(camp) // each try is a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Opponent", "action": "Bite", "target": "React Pet"}})
 		res := fmt.Sprint(r["monster_action_result"])
 		if !strings.Contains(res, " damage") || strings.Contains(res, "misses") {

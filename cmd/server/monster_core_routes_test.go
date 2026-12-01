@@ -91,6 +91,7 @@ func TestPostgresMonsterCoreRoutes(t *testing.T) {
 	// A monster targeting a companion uses the same definition and typed damage.
 	for i := 0; i < 15; i++ {
 		beforePet, _ := loadCompanion(petID)
+		newMonsterTurn(camp) // each try is a turn of its own
 		j = call("POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "Opponent attacks the companion.", "monster_action": map[string]interface{}{"monster": "Opponent", "action": "Burst", "target": "Elemental Ally", "use": "cold"}})
 		after, _ := loadCompanion(petID)
 		if after.HP < beforePet.HP {

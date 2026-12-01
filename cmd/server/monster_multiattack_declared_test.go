@@ -240,6 +240,7 @@ func TestPostgresMultiattackDeclaredRefusalRollsNothing(t *testing.T) {
 	f, attacker := declaredUserSetup(t, "The creature makes two attacks, using Slam or Bite in any combination.")
 	before := targetHP(t, f.char)
 	for _, declared := range [][]string{{"Bite"}, {"Bite", "Shriek"}, {"Bite", "Nonsense"}} {
+		newMonsterTurn(f.camp) // each try is a turn of its own
 		j := narrateDeclaredMultiattack(t, f, attacker, fmt.Sprintf("%d", f.char), declared)
 		if refusal := fmt.Sprint(j["monster_action_refused"]); !strings.Contains(refusal, "Nothing was rolled") {
 			t.Fatalf("%v: not refused with a nothing-rolled refusal: %v", declared, j)

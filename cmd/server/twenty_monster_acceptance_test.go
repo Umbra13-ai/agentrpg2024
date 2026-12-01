@@ -170,6 +170,7 @@ func TestPostgresTwentyMonsterAcceptance(t *testing.T) {
 			hit := false
 			for i := 0; i < 20; i++ {
 				pgExec(t, `UPDATE characters SET hp=10000,conditions='[]' WHERE id=$1`, character)
+				newMonsterTurn(camp) // each try is a turn of its own
 				j := attack(true)
 				text := fmt.Sprint(j["monster_action_result"])
 				damage := 10000 - hp()

@@ -107,6 +107,7 @@ func TestPostgresMultiattackSpellOptionIsCheckedBeforeTheAttacks(t *testing.T) {
 		t.Fatalf("Sleep in place of one attack: %d (%d attacks): %s", c, strings.Count(res, " vs AC "), res)
 	}
 	was = hp()
+	newMonsterTurn(camp) // its next turn: the Action is back, the 1/Day use is not
 	if c, res := narrate("Sleep"); c != 409 || hp() != was || strings.Contains(res, " vs AC ") {
 		t.Errorf("a second Sleep (1/Day): %d, HP %d -> %d: %s", c, was, hp(), res)
 	}

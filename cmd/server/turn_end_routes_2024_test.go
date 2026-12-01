@@ -97,6 +97,7 @@ func TestPostgresStagedSaveOnEveryTurnEndRoute(t *testing.T) {
 	for _, rt := range routes {
 		removeConditionsWhere(camp, charID, func(conditionRecord) bool { return true })
 		itsTurn()
+		newMonsterTurn(camp) // each route's Stone Nip is a turn of the monster's own
 		act("Stone Nip")
 		if !has("restrained") {
 			t.Fatalf("%s: Stone Nip gave no Restrained", rt.name)
@@ -127,6 +128,7 @@ func TestPostgresStagedSaveOnEveryTurnEndRoute(t *testing.T) {
 	} {
 		removeConditionsWhere(camp, charID, func(conditionRecord) bool { return true })
 		itsTurn()
+		newMonsterTurn(camp) // each route's Drowse Breath is a turn of the monster's own
 		act("Drowse Breath")
 		if !has("incapacitated") {
 			t.Fatalf("%s: Drowse Breath gave no Incapacitated", rt.name)

@@ -116,6 +116,7 @@ func TestPostgresDeafenedAttackDisadvantage(t *testing.T) {
 	})
 	var line string
 	for try := 0; try < 30 && !hasCondMarker(camp, hero, "deafened"); try++ {
+		newMonsterTurn(camp) // each try is a turn of its own
 		_, r := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x",
 			"monster_action": map[string]interface{}{"monster": fmt.Sprintf("#%d", swarm), "action": "Cacophony", "target": fmt.Sprint(hero)}})
 		line = fmt.Sprint(r["monster_action_result"])

@@ -57,6 +57,7 @@ func TestPostgresMonsterHitAppliesByDefault(t *testing.T) {
 	// the default deals a hit's damage and rolls the Bite's saving throw (a natural 1 misses: try a few times)
 	for i := 0; i < 10; i++ {
 		before = hp()
+		newMonsterTurn(lobby) // each try is a turn of its own
 		res, j := bite(nil)
 		if !strings.Contains(res, "HIT") {
 			continue

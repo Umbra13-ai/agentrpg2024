@@ -28,6 +28,7 @@ func TestPostgresHitOrMissNoteIsPrivate(t *testing.T) {
 	pgExec(t, `UPDATE characters SET hp=100000,max_hp=100000 WHERE id=$1`, char)
 	reply := ""
 	for n := 0; n < 30 && !strings.Contains(reply, "Hit or Miss"); n++ { // a natural 1 misses: retry until the reply shows the hit's note
+		newMonsterTurn(camp) // each try is a turn of its own
 		_, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "monster_action": map[string]interface{}{"monster": "Blast Brute", "action": "Blast", "target": fmt.Sprint(char)}})
 		reply = fmt.Sprint(j["monster_action_result"])
 		if strings.Contains(reply, "misses") {

@@ -104,6 +104,7 @@ func TestPostgresCustomCombatSimulation(t *testing.T) {
 	hit := false
 	for i := 0; i < 12; i++ {
 		before := heroHP()
+		newMonsterTurn(camp) // each try is a turn of its own
 		j := call("POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The warden attacks.", "monster_action": map[string]interface{}{"monster": "Warden Alpha", "action": "Slam", "target": fmt.Sprint(char)}})
 		result := fmt.Sprint(j["monster_action_result"])
 		if heroHP() < before {

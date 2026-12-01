@@ -238,6 +238,7 @@ func TestPostgresCustomCompendium(t *testing.T) {
 	}
 	hit := false
 	for i := 0; i < 20; i++ {
+		newMonsterTurn(camp) // each try is a turn of its own
 		c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "custom: is allowed in narration prose. The creature strikes.", "monster_action": map[string]interface{}{"monster": m.Name, "action": attack, "target": fmt.Sprint(char)}})
 		if c != 200 {
 			t.Fatalf("attack %d %v", c, j)

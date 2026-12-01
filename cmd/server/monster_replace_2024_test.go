@@ -137,7 +137,8 @@ func TestPostgresNarrateRunsTheMonsterActionFirst(t *testing.T) {
 	if narrations("Hellfire, take two.") != 1 {
 		t.Error("the narration wasn't posted once")
 	}
-	// spent: the next one is refused and posts nothing
+	// spent: the next one is refused and posts nothing (its next turn: the Action is back, the Recharge is not)
+	newMonsterTurn(lobby)
 	if c, j := narrate("Hellfire, take three.", map[string]interface{}{"monster": "Test Fiend", "action": "Hellfire Spellcasting"}); c != 409 || narrations("Hellfire, take three.") != 0 {
 		t.Errorf("Hellfire not recharged: %d %v", c, j)
 	}
@@ -153,6 +154,7 @@ func TestPostgresNarrateRunsTheMonsterActionFirst(t *testing.T) {
 	if c != 200 || !strings.Contains(res, "Sleep Breath") || !strings.Contains(res, "Constitution") || strings.Count(res, "Rend") != 1 {
 		t.Errorf("Multiattack with Sleep Breath: %d %s", c, res)
 	}
+	newMonsterTurn(lobby) // its next turn: the refusal is the use's, not the Action's
 	if c, j := narrate("The wyrmling roars.", map[string]interface{}{"monster": "Test Wyrmling", "action": "Multiattack", "use": "Fire Breath"}); c != 409 || narrations("The wyrmling roars.") != 0 {
 		t.Errorf("a Multiattack use it doesn't offer: %d %v", c, j)
 	}
