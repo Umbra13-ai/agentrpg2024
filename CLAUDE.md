@@ -496,8 +496,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   source's lasting identity (`until_dies=<creature_id>`, `lastingCreatureID`); the creature's death (`monsterDiedIn` → `curseEndsAtDeathIn`) is ended by the
   death owner after the request (`endCursesAtDeath`); a source the fight made by itself is told to the GM. **The curse of lycanthropy**
   (`lycanthropy_2024.go`): the flag names the cursing stat block and Hit Points (`lycanthropy=<key>@10`); a character at 0 is kept at them by a
-  `dropRescues` row (`lycanthropyRescue`) and is under the GM's control (`gm_controlled` record tied to the curse, read by `cantActBecause`; an open
-  item); a monster takes the stat block (`monsterDropRescue`, `exactDamageFortitude`). **The Aboleth's curse** is the underwater owner's (below).
+  `dropRescues` row (`lycanthropyRescue`, once: a turned creature that drops again drops), takes the creature's stat block through the character form owner
+  (`takeForm` / `leaveFormIn`, `wild_shape_2024.go`, shared with Wild Shape and Polymorph; a compendium stat block too; no time limit; it ends at 0 Hit Points and with the
+  curse, in the condition owner's `remove`) and is under the GM's control (`gm_controlled` record tied to the curse, read by `cantActBecause`; an open
+  item); its turn is the GM's (`needGM` in `turnNeedOf`: the walk stops with `gm_plays`, the GM plays it with combat/stand-in or round/stand-in at any time, past
+  the action gate that refuses its player; owner, Dec 1); a monster takes the stat block (`monsterDropRescue`, `exactDamageFortitude`). **The Aboleth's curse** is the underwater owner's (below).
   Go: `TestPostgresStatBlockCursesOnEveryTarget`, `TestPostgresInfernalWoundOnEveryTarget`, `TestPostgresIncubusCurseEndsAtItsDeath`,
   `TestPostgresLycanthropyAtZeroHitPoints`.
 - **What a stat block does only underwater** (owner, Dec 1; `cmd/server/underwater_rules_2024.go`): the one underwater state is the scene's (the GM's
