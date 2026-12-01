@@ -857,11 +857,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// CHECK: Incapacitated condition blocks ALL actions (except death saves)
-	if req.Action != "death_save" && isIncapacitated(charID) {
-		blockingCondition := cantActBecause(charID)
-		if blockingCondition == "" {
-			blockingCondition = "incapacitated"
-		}
+	blockingCondition := cantActBecause(charID) // the one answer of "its player can't act" (an Incapacitating condition, the GM's control)
+	if blockingCondition == "" && isIncapacitated(charID) {
+		blockingCondition = "incapacitated"
+	}
+	if req.Action != "death_save" && blockingCondition != "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success":            false,

@@ -50,9 +50,6 @@ func endUntilNextTurn(charID int) {
 // undeadFortitude (Zombie, Ogre Zombie; SRD 5.2.1): "If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving
 // throw (DC 5 plus the damage taken) unless the damage is Radiant or from a Critical Hit. On a successful save, the zombie drops
 // to 1 Hit Point instead." hp is what the damage left it with; e is its turn-order entry, still holding the Hit Points before.
-func undeadFortitude(lobbyID int, e map[string]interface{}, hp, taken int, dtype string, crit bool) (int, string) {
-	return undeadFortitudeFor(lobbyID, asInt(e["id"]), fmt.Sprint(e["name"]), asInt(e["hp"]), hp, taken, dtype, crit)
-}
 
 // undeadFortitudeFor is the same for the places that hold the monster's id and Hit Points and not its turn-order entry. It is
 // called wherever damage can take a monster to 0 Hit Points: a weapon hit and a Graze (attack_target.go), every spell, item and
@@ -109,6 +106,9 @@ func exactDamageFortitude(lobbyID, id, amount int, dtype string) (int, string) {
 	hp, note := undeadFortitudeFor(lobbyID, id, fmt.Sprint(e["name"]), v.HP, 0, amount, dtype, false)
 	if hp == 1 {
 		return v.Temp + v.HP - 1, note
+	}
+	if more := lycanthropeTakesOverByID(lobbyID, id); more != "" { // a curse of lycanthropy: the creature instead (lycanthropy_2024.go)
+		return 0, note + more
 	}
 	return amount, note
 }

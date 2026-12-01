@@ -149,6 +149,7 @@ func init() {
 			note := giftOfTheProtectors(id)
 			return 1, note, note != "", ""
 		}},
+		{"lycanthropy", "lycanthropy", "curse_note", lycanthropyRescue}, // the curse of lycanthropy (lycanthropy_2024.go)
 	}
 }
 

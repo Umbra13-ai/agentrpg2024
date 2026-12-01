@@ -1167,8 +1167,8 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 		db.QueryRow(`SELECT COALESCE(hp, 0) FROM characters WHERE id = $1`, charID).Scan(&hp)
 		if hp <= 0 {
 			warnings = append(warnings, "you are at 0 Hit Points now: this turn resolves only if you are up when your slot comes; if you are still down then, the server rolls your Death Saving Throw instead")
-		} else if isIncapacitated(charID) {
-			warnings = append(warnings, "you can't act right now (a condition): this turn resolves only if that has ended when your slot comes")
+		} else if why := cantActBecause(charID); why != "" {
+			warnings = append(warnings, "you can't act right now ("+why+"): this turn resolves only if that has ended when your slot comes")
 		}
 		if !scheduled && slot == c.Index && !hadOne { // one send route (consensus step 2): on your own slot, the turn resolves now, as POST /api/action would
 			out := ptResolveNow(lobbyID, charID, agentID, steps, fallbacks, base)

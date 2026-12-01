@@ -421,7 +421,7 @@ func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDa
 	}
 	if hp <= 0 {
 		var unote string
-		hp, unote = undeadFortitude(lobbyID, e, hp, d, dtype, crit) // Zombie (dodge_2024.go); no save against a Critical Hit
+		hp, unote = monsterDropRescue(lobbyID, e, hp, d, dtype, crit) // Zombie (dodge_2024.go); no save against a Critical Hit
 		pnote += unote
 	}
 	e["hp"] = max(hp, 0)

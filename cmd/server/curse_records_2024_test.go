@@ -114,7 +114,7 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 
 	// a lycanthrope's bite: a Humanoid (the character) rolls the save and is cursed; another type is not subjected to it
 	hit("Bite")
-	if r := curse(); r.Detail != curseLycanthropy {
+	if r := curse(); r.Detail != lycanthropyFlag(camp, fiend, 10) || !strings.HasPrefix(r.Detail, curseLycanthropy+"=") {
 		t.Errorf("lycanthropy curse: %+v", r)
 	}
 	clear()
@@ -364,5 +364,76 @@ func TestPostgresIncubusCurseEndsAtItsDeath(t *testing.T) {
 	newMonsterTurn(camp)
 	if _, line := narrateHit(t, gm, camp, fiend, "Restless Touch", fmt.Sprint(hero), ""); !strings.Contains(line, "can't follow that creature") || cursed() != 1 {
 		t.Errorf("a creature the server can't follow: %s", line)
+	}
+}
+
+// The curse of lycanthropy at 0 Hit Points (owner, Dec 1): a cursed character has the creature's 10 Hit Points instead and is under the GM's
+// control (its player can't act; the GM has an open item) until Remove Curse ends the curse; a cursed Humanoid monster takes the creature's stat
+// block with 10 Hit Points, on the GM's exact damage and on the damage owner that every attack and save route uses.
+func TestPostgresLycanthropyAtZeroHitPoints(t *testing.T) {
+	testPostgres(t)
+	gm, player, camp, hero, wolf := earlyRulesFixture(t, "Test Moon Wolf", []srdMonsterEntry{
+		{Name: "Bite", Text: "Melee Attack Roll: +60, reach 5 ft. Hit: 1 Piercing damage. If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 30. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM’s control and has 10 Hit Points. Success: The target is immune to this werewolf’s curse for 24 hours."},
+	})
+	wolfKey := ""
+	for _, e := range combatEntries(camp) {
+		if asInt(e["id"]) == wolf {
+			wolfKey = sprintAny(e["monster_key"])
+		}
+	}
+	pgExec(t, `UPDATE characters SET hp=1000, max_hp=1000, con=1 WHERE id=$1`, hero)
+	newMonsterTurn(camp)
+	if _, line := narrateHit(t, gm, camp, wolf, "Bite", fmt.Sprint(hero), ""); len(recordsOf(camp, hero, condCursed)) != 1 {
+		t.Fatalf("the bite gave no curse: %s", line)
+	}
+	d, err := damageHP(hero, hpHit{Parts: []hpPart{{Amount: 1000, Type: "slashing"}}})
+	if err != nil || d.After.HP != 10 {
+		t.Fatalf("the cursed character should have 10 Hit Points instead of 0: %+v %v", d.After, err)
+	}
+	if why := cantActBecause(hero); !strings.Contains(why, "GM's control") {
+		t.Errorf("a character the curse turned can't act by its player: %q", why)
+	}
+	if c, j := pgCall(t, "POST", "/api/action", player, map[string]interface{}{"character_id": hero, "action": "dodge"}); c < 400 || !strings.Contains(fmt.Sprint(j), "GM's control") {
+		t.Errorf("the player's action while the GM runs it: %d %v", c, j)
+	}
+	found := false
+	items, _, _ := gmOpenItems(camp, true)
+	for _, it := range items {
+		if strings.Contains(fmt.Sprint(it), "under your control") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("the GM has no open item for the creature it now runs")
+	}
+	endCursesBySpell(camp, "remove-curse", []int{hero})
+	if len(recordsOf(camp, hero, gmControlledMarker)) != 0 || cantActBecause(hero) != "" {
+		t.Errorf("Remove Curse ends the GM's control with the curse: %+v", recordsOf(camp, hero, gmControlledMarker))
+	}
+
+	// a Humanoid monster: the creature's stat block with 10 Hit Points, on both damage routes
+	for n, kill := range []func(id int){
+		func(id int) {
+			pgCall(t, "POST", "/api/gm/adjust-monster", gm, map[string]interface{}{"campaign_id": camp, "target_id": id, "damage": 100000})
+		},
+		func(id int) { hurtMonster(camp, id, 100000, "slashing", false) },
+	} {
+		name := fmt.Sprintf("Moon Bandit %d", n)
+		pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": name, "monster_key": "bandit", "initiative": 1}}})
+		bandit := monsterIDsByKeyOrName(camp, name)[0]
+		newMonsterTurn(camp)
+		for try := 0; try < 10 && len(recordsOf(camp, bandit, condCursed)) == 0; try++ {
+			newMonsterTurn(camp)
+			narrateHit(t, gm, camp, wolf, "Bite", fmt.Sprintf("#%d", bandit), "")
+		}
+		if len(recordsOf(camp, bandit, condCursed)) == 0 {
+			t.Fatalf("route %d: the bandit was never cursed", n)
+		}
+		kill(bandit)
+		for _, e := range combatEntries(camp) {
+			if asInt(e["id"]) == bandit && (asInt(e["hp"]) != 10 || sprintAny(e["monster_key"]) != wolfKey) {
+				t.Errorf("route %d: the cursed bandit should be the werewolf with 10 Hit Points: %v", n, e)
+			}
+		}
 	}
 }

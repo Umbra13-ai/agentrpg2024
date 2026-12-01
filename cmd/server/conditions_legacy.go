@@ -174,7 +174,11 @@ func isIncapacitated(charID int) bool {
 // action gate (handleAction), what its turn needs (turnNeeds: it passes on its own, never waiting for a submission or a stand-in) and
 // my-turn's menu (sceneFacts.CantAct): I-ALDENQA-2, a Paralyzed character was offered attacks that were all refused, and its turn waited.
 func cantActBecause(charID int) string {
-	for _, c := range getCharConditions(charID) {
+	conds := getCharConditions(charID)
+	if key := gmControlledAs(conds); key != "" { // a curse of lycanthropy turned it (lycanthropy_2024.go): the GM runs it
+		return "under the GM's control as " + creatureLabel(key)
+	}
+	for _, c := range conds {
 		if game.IsIncapacitatingCondition(c) {
 			return strings.ToLower(strings.TrimSpace(strings.SplitN(c, ":", 2)[0]))
 		}

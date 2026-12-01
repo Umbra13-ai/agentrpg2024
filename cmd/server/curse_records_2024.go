@@ -61,9 +61,10 @@ var (
 
 // curseRead is a text's curse: the flags of what it does and how long it lasts (0: until a spell ends it).
 type curseRead struct {
-	Flags  []string
-	Rounds int
-	Until  string // "or until the incubus dies": followed by its creature id (giveCurse), else the GM's
+	Flags   []string
+	Rounds  int
+	Until   string // "or until the incubus dies": followed by its creature id (giveCurse), else the GM's
+	LycanHP int    // "and has 10 Hit Points": what the cursed creature has when it turns (lycanthropy_2024.go)
 }
 
 // readCurse reads the curse of a Failure or a Hit.
@@ -99,8 +100,9 @@ func (e *saveEffect) readCurse(text string) {
 	if h := curseHPMaxRe.FindStringSubmatch(text); h != nil {
 		c.Flags = append(c.Flags, curseHPMax+"="+h[1]) // the dice; the day it began is added when it is given (giveCurse)
 	}
-	if curseDropRe.MatchString(text) {
+	if d := curseDropRe.FindString(text); d != "" {
 		c.Flags = append(c.Flags, curseLycanthropy)
+		c.LycanHP = lycanthropyHP(d)
 	}
 	e.Curse = c
 	e.CurseLinked = curseConditionsRe.MatchString(text)
@@ -126,6 +128,9 @@ func (e saveEffect) giveCurse(lobbyID, tid int, source string) []string {
 				return []string{"already cursed (its days keep counting)"}
 			}
 			flags[i] = fmt.Sprintf("%s@%d@%d", f, storyRoundsOf(lobbyID), lobbyID) // its day count starts now, on this campaign's clock
+		}
+		if f == curseLycanthropy {
+			flags[i] = lycanthropyFlag(lobbyID, e.SourceID, e.Curse.LycanHP) // the creature it turns into: the source's stat block
 		}
 	}
 	gmNote := ""
@@ -162,6 +167,11 @@ func curseWords(flags []string) string {
 		case curseLycanthropy:
 			out = append(out, "dropping to 0 Hit Points turns it into the creature, under the GM's control")
 		default:
+			if strings.HasPrefix(f, curseLycanthropy+"=") {
+				key, _, _ := strings.Cut(strings.TrimPrefix(f, curseLycanthropy+"="), "@")
+				out = append(out, "dropping to 0 Hit Points turns it into "+creatureLabel(key)+", under the GM's control")
+				continue
+			}
 			if strings.HasPrefix(f, curseUntilDies+"=") {
 				out = append(out, "it ends when its source dies")
 				continue
