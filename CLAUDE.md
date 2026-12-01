@@ -60,8 +60,8 @@ the whole server, and leave the code with fewer copies than before.
 Two full reviews (code: 68 findings; database: 21) found the same few shapes again and again. Each is now a rule:
 - **Check, then spend.** Everything that can refuse a request is checked before anything is spent, reserved or recorded
   (a slot, Sorcery Points, a day use, a Bonus Action, a Legendary Action, a Reaction). A refusal changes nothing.
-- **A refusal is said in the refusal form** (`featureRefusal`, `blockedBeforeRoll`, a 4xx with a code), never as a result
-  text: only the form spends nothing and records nothing.
+- **A refusal is a value** (`refusedText` / `refusedUse` on an action's `actionOutcome`, `blockedBeforeRoll`, a 4xx with a code), never
+  a result text whose words are read: only the value spends nothing and records nothing.
 - **Editors are not a back door.** The GM's update-character, the admin editor and every repair tool write a value through
   its owner (Hit Points, conditions, what was spent, ability scores, the level, the class, a campaign's level range, seats
   and status). A plain column write from an editor is a bug.
@@ -983,15 +983,18 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `where` the story left it, `dropped_items.left_where`). `droppedByCharacter` is the one reader (an item the GM claimed off the ground stays listed, `gone` with the GM's note, `was_left` instead of `where`, and no pick-up; a claim or return is logged by `logGroundChange`: I-CALLA-20); my-turn's `left_behind`
   (`leftBehindNote`; also the after-battle reminder) reminds the player. **A pick-up is immediate; the GM can veto it** (`.../ground/{id}/veto`: back where it was, through
   `dropToGround`); `recentPickUps` lists the last day's (GM status, the ground list). Go: `TestPostgresGMTakeItemLeavesItWhereTheStoryPutIt` (S-CALLA-9).
-- **How a feature says it refuses** (feature action sweep, Nov 22): `featureRefusal` (`cmd/server/action_types_2024.go`) makes "Cannot use <feature>: <why>",
-  the one form `isRefusalResult` reads: only it spends nothing in a fight, uses no exploration beat and is answered 409 `action_refused`; the table's
-  own refusals (`whoRefusal`) are made by it too. A resolver never words a refusal itself (Action Surge, Second Wind, Steady Aim, Superior Defense,
-  Magical Cunning, Improve Fate and Rage's Heavy armor were played as actions: 200 success, the cost spent).
-  `TestFeatureRefusalsUseTheRefusalForm` (go/ast: a returned text that reads as a refusal in another form); the sweep
-  `TestPostgresEveryFeatureActionResolves` (every class at levels 1, 5, 11, 17 and 20 sends every type the table opens to it, then sends it again in
-  the same turn; the refusal list of an unknown word equals `actionTypesOpenTo`; `FEATURE_ACTIONS_OUT=file` writes its table). Not done: a resolver
-  returning a refusal as a value, not as text (the larger fix: every feature resolver returns text today). `spendText` (`resources_2024.go`) gives every
-  refused spend that form too ("Cannot use Natural Recovery: you have no expended level 3 spell slot.").
+- **How an action says it was refused** (feature action sweep, Nov 22; a value since the owner's item 4, Dec 1): every resolver of POST /api/action's
+  dispatcher (`resolveAction`, `resolveActionWithBonusDash` and the feature, spell and item resolvers they return) answers an `actionOutcome`
+  (`cmd/server/action_outcome_2024.go`): `actionDone(text)`, or `refusedText(text)` / `refusedUse(feature, why)` for a refusal. Only a refused outcome
+  spends nothing in a fight, uses no exploration beat, closes no rest window, is never written to the log and is answered 409 `action_refused`
+  (`handleAction` reads `Refused()`; so do the pending-turn walk's Death Saving Throw and the legendary items); no code reads a result's words to decide it
+  (`isRefusalResult` and the SQL `NOT LIKE 'Cannot %'` are gone). A "why not" helper still returns its words as a string (`livingTargetRefusal`,
+  `actionRefusal(...).text()`, `needAttunedHere`, `chargedUse`'s refusal ...) and its resolver returns `refusedText` of them; `featureRefusal` words a
+  feature's refusal ("Cannot use <feature>: <why>", also the table's own `whoRefusal`), `spendRefusal` a failed spend (`spendText`'s words, a refusal
+  only for `notEnough`). Notes added to an outcome keep it what it is (`with`, `after`: a refused Horde Breaker attack is a refusal).
+  `TestActionResolversSayRefusalsAsRefusals` (go/ast: `actionDone` of words that read as a refusal) and `TestNoRefusalReadFromItsWords` (a "Cannot" prefix
+  test or SQL); the sweep `TestPostgresEveryFeatureActionResolves` (every class at levels 1, 5, 11, 17 and 20 sends every type the table opens to it,
+  then sends it again in the same turn; the refusal list of an unknown word equals `actionTypesOpenTo`; `FEATURE_ACTIONS_OUT=file` writes its table).
 - **The spell sweep** (player-side audit, stage 3): `TestPostgresEveryClassSpellResolves` (`player_spell_sweep_2024_test.go`): a level 20 caster of each of the 8
   casting classes casts every spell of its class list (`class_spells`) at a monster and at an ally through POST /api/action, costly materials in the
   inventory, a free hand, the Warlock's Mystic Arcanum by its words; it fails on a 5xx, a spell on the list refused as not the character's, a refusal
