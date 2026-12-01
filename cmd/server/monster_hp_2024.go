@@ -147,7 +147,10 @@ func monsterDiedIn(tx *sql.Tx, lobby, id int, e map[string]interface{}, hpBefore
 	if hpBefore <= 0 || asInt(e["hp"]) > 0 {
 		return nil
 	}
-	return recordDeathTriggerIn(tx, lobby, id, sprintAny(e["name"]), sprintAny(e["monster_key"]))
+	if err := recordDeathTriggerIn(tx, lobby, id, sprintAny(e["name"]), sprintAny(e["monster_key"])); err != nil {
+		return err
+	}
+	return curseEndsAtDeathIn(tx, lobby, id, sprintAny(e["name"]), sprintAny(e["creature_id"]))
 }
 
 // reduceMonsterMaxHP lowers a monster's Hit Point maximum by amount (never below 1; its Hit Points follow). It returns how much was taken.

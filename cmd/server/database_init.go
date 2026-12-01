@@ -574,6 +574,8 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 1: the passes that bring rows saved before a rule in line with it run once per database (startup_repairs_2024.go)
 	{"startup_repairs_2024.go", `CREATE TABLE IF NOT EXISTS startup_repairs_done (name TEXT NOT NULL, version INTEGER NOT NULL CHECK (version > 0),
 		done_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (name, version))`},
+	// owner, Dec 1: a monster's death looks for the curses that last until it dies (curseEndsAtDeathIn): only the curse records are read
+	{"curse_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS condition_records_cursed ON condition_records (id) WHERE condition = 'cursed'`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

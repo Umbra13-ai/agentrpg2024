@@ -1,8 +1,10 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,16 +20,18 @@ import (
 //	long_rest     the Long Rest half of it
 //	lycanthropy   "If the cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM's control" (the lycanthropes):
 //	              what the record means to the GM when the creature drops (hitAfterDamage names it); the transformation is the GM's
-//
-// Not applied (the GM's, said in the reply): "or until the incubus dies" (the source's id is gone when the fight ends), the Mummy's
-// Hit Point maximum that doesn't return and decreases every 24 hours.
+//	until_dies=<creature id>  "the target is cursed for 24 hours or until the incubus dies" (owner, Dec 1): the source's lasting identity in the
+//	              campaign (its creature_id, kept across fights); its death ends the curse (curseEndsAtDeathIn records it with the death,
+//	              endCursesAtDeath ends it after the request, through the death owner). A source with no lasting identity (a creature
+//	              the fight made, "fight:<id>") can't be followed after its fight: then the GM is told, as before.
 const (
 	condCursed        = "cursed"
 	curseNoRegain     = "no_regain"
 	curseShortRest    = "short_rest"
 	curseLongRest     = "long_rest"
 	curseLycanthropy  = "lycanthropy"
-	curseHPMax        = "hpmax" // hpmax=3d6@<story round of its last tick>: "its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse"
+	curseHPMax        = "hpmax"      // hpmax=3d6@<story round of its last tick>: "its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse"
+	curseUntilDies    = "until_dies" // until_dies=<creature id>: the curse ends when that creature dies
 	woundedConditions = "wounded"
 )
 
@@ -59,7 +63,7 @@ var (
 type curseRead struct {
 	Flags  []string
 	Rounds int
-	Until  string // "or until the incubus dies": the GM's, not applied
+	Until  string // "or until the incubus dies": followed by its creature id (giveCurse), else the GM's
 }
 
 // readCurse reads the curse of a Failure or a Hit.
@@ -107,13 +111,7 @@ func stripCurse(s string) string {
 	for _, re := range []*regexp.Regexp{curseNoRegainRe, curseRestRe, curseHPMaxRe, curseHPMaxStaysRe, curseConditionsRe, humanoidGateRe} {
 		s = re.ReplaceAllString(s, "")
 	}
-	s = curseIsRe.ReplaceAllStringFunc(s, func(m string) string {
-		if i := strings.Index(strings.ToLower(m), " or until "); i >= 0 {
-			return m[i+1:] // the source's death ends it: the GM's, kept
-		}
-		return ""
-	})
-	return s
+	return curseIsRe.ReplaceAllString(s, "") // "or until the incubus dies" is giveCurse's: it says so when it can't follow the source
 }
 
 // giveCurse puts the curse record on the target.
@@ -130,14 +128,23 @@ func (e saveEffect) giveCurse(lobbyID, tid int, source string) []string {
 			flags[i] = fmt.Sprintf("%s@%d@%d", f, storyRoundsOf(lobbyID), lobbyID) // its day count starts now, on this campaign's clock
 		}
 	}
+	gmNote := ""
+	if e.Curse.Until != "" {
+		if cid := lastingCreatureID(lobbyID, e.SourceID); cid != "" {
+			flags = append(flags, curseUntilDies+"="+cid)
+		} else {
+			gmNote = fmt.Sprintf(" [GM: it also ends %s: the server can't follow that creature after this fight, so end the curse then (POST /api/gm/conditions).]", e.Curse.Until) // gm-one-shot: told once, with the curse
+		}
+	}
 	a := condAdd{Condition: condCursed + ":" + strings.Join(flags, "+"), Source: source, SourceID: e.SourceID, Magical: e.IsSpell, Rounds: e.Curse.Rounds}
 	if res := addCondition(lobbyID, tid, a); res.Err != nil {
 		return []string{riderNotApplied("cursed")}
 	}
 	words := "cursed"
-	if len(e.Curse.Flags) > 0 {
-		words += " (" + curseWords(e.Curse.Flags) + ")"
+	if shown := curseWords(flags); shown != "" {
+		words += " (" + shown + ")"
 	}
+	words += gmNote
 	return []string{words}
 }
 
@@ -155,6 +162,10 @@ func curseWords(flags []string) string {
 		case curseLycanthropy:
 			out = append(out, "dropping to 0 Hit Points turns it into the creature, under the GM's control")
 		default:
+			if strings.HasPrefix(f, curseUntilDies+"=") {
+				out = append(out, "it ends when its source dies")
+				continue
+			}
 			if strings.HasPrefix(f, curseHPMax+"=") {
 				out = append(out, "its Hit Point maximum falls every 24 hours and a Long Rest doesn't return it")
 			}
@@ -325,4 +336,62 @@ func cursedHPMaxTick(lobbyID int) []string {
 		}
 	}
 	return out
+}
+
+// lastingCreatureID: the identity a monster of the fight keeps across fights (its creature_id), "" for one the fight made by itself.
+func lastingCreatureID(lobbyID, id int) string {
+	if id >= 0 {
+		return ""
+	}
+	cid := dayCreatureID(lobbyID, id)
+	if cid == "" || strings.HasPrefix(cid, "fight:") {
+		return ""
+	}
+	return cid
+}
+
+// curseEndsAtDeathIn: when a monster dies (monsterDiedIn, in the damage's transaction), the curses that last until it dies are noted for the
+// death owner to end after the request (a pending_death_triggers row with no trait: endCursesAtDeath). Nothing is ended here.
+func curseEndsAtDeathIn(tx *sql.Tx, lobby, id int, name, creatureID string) error {
+	if creatureID == "" || strings.HasPrefix(creatureID, "fight:") {
+		return nil
+	}
+	flag := curseUntilDies + "=" + creatureID
+	var any bool
+	if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM condition_records WHERE condition = $1 AND ('+' || detail || '+') LIKE $2)`, condCursed, "%+"+flag+"+%").Scan(&any); err != nil || !any {
+		return err
+	}
+	return noteDeathWorkIn(tx, lobby, id, name, "", flag)
+}
+
+// endCursesAtDeath ends every curse whose flag names the creature that died (any campaign's character carries it: a character's curse follows
+// it), through the condition owner. It answers what it ended, for the GM.
+func endCursesAtDeath(lobby int, name, flag string) string {
+	rows, err := db.Query(`SELECT DISTINCT lobby_id, target_id FROM condition_records WHERE condition = $1 AND ('+' || detail || '+') LIKE $2`, condCursed, "%+"+flag+"+%")
+	if err != nil {
+		logDBProblem("curses that end at a death", err)
+		return ""
+	}
+	type who struct{ lobby, id int }
+	var all []who
+	for rows.Next() {
+		var w who
+		if rows.Scan(&w.lobby, &w.id) == nil {
+			all = append(all, w)
+		}
+	}
+	rows.Close()
+	var ended []string
+	for _, w := range all {
+		gone := removeConditionsWhere(w.lobby, w.id, func(r conditionRecord) bool {
+			return r.Condition == condCursed && slices.Contains(strings.Split(r.Detail, "+"), flag)
+		})
+		if len(gone) > 0 {
+			ended = append(ended, creatureName(lobby, w.id))
+		}
+	}
+	if len(ended) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s dies: the curse it put on %s ends.", name, strings.Join(ended, ", "))
 }

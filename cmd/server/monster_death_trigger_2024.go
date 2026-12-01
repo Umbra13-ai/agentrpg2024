@@ -79,9 +79,15 @@ func recordDeathTriggerIn(tx *sql.Tx, lobby, id int, name, key string) error {
 	if !ok {
 		return nil
 	}
+	return noteDeathWorkIn(tx, lobby, id, name, stripUsage(trait.Name), trait.Text)
+}
+
+// noteDeathWorkIn records one thing a death sets off, for the drain after the request: a trait (its name and words), or with no trait name
+// what the death ends (curseEndsAtDeathIn: the flag of the curses that last until it dies).
+func noteDeathWorkIn(tx *sql.Tx, lobby, id int, name, traitName, text string) error {
 	var rowID int
 	if err := tx.QueryRow(`INSERT INTO pending_death_triggers (lobby_id, monster_id, name, trait_name, trait_text) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-		lobby, id, name, stripUsage(trait.Name), trait.Text).Scan(&rowID); err != nil {
+		lobby, id, name, traitName, text).Scan(&rowID); err != nil {
 		return err
 	}
 	if wch := watchOf(); wch != nil {
@@ -188,13 +194,23 @@ func resolvePendingDeathTriggers() []deathTriggerResult {
 			wch.deaths = slices.DeleteFunc(wch.deaths, func(d int) bool { return d == claimed })
 			wch.mu.Unlock()
 		}
-		lines = append(lines, deathTriggerResult{lobby, resolveDeathTrigger(lobby, id, name, traitName, text)})
+		if line := resolveDeathTrigger(lobby, id, name, traitName, text); line != "" { // a curse that had already ended says nothing
+			lines = append(lines, deathTriggerResult{lobby, line})
+		}
 	}
 	return lines
 }
 
 // resolveDeathTrigger rolls the trait's saving throw for every creature in its Emanation and records what happened.
 func resolveDeathTrigger(lobby, id int, name, traitName, text string) string {
+	if traitName == "" && strings.HasPrefix(text, curseUntilDies+"=") { // the curses that last until it dies (curseEndsAtDeathIn)
+		line := endCursesAtDeath(lobby, name, text)
+		if line != "" {
+			recordGMAction(db, lobby, "curse_ends", name+" dies", line)
+			addGMNotice(lobby, line)
+		}
+		return line
+	}
 	e, readable := parseSaveEffect(text)
 	e.SourceID = id
 	e.FromUndead = monsterTypeOf(lobby, id) == "undead"

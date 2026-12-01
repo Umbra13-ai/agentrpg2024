@@ -50,7 +50,7 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 
 	// Incubus: 24 hours, no benefit from Short Rests
 	line := hit("Restless Touch")
-	if r := curse(); r.Detail != curseShortRest || r.DurationRounds != 14400 {
+	if r := curse(); r.Detail != curseShortRest+"+"+curseUntilDies+"="+dayCreatureID(camp, fiend) || r.DurationRounds != 14400 {
 		t.Errorf("Incubus curse: %+v (%s)", r, line)
 	}
 	if strings.Contains(line, "GM, not applied") && strings.Contains(line, "gains no benefit") {
@@ -301,4 +301,68 @@ func TestPostgresMummyCurseEdges(t *testing.T) {
 		t.Errorf("one day on the new campaign's clock: the cursed part is %d (3d6 is 3 to 18)", c)
 	}
 	pgExec(t, `UPDATE characters SET lobby_id=$1 WHERE id=$2`, camp, char)
+}
+
+// "the target is cursed for 24 hours or until the incubus dies" (owner, Dec 1): the curse carries its source's lasting identity, and that
+// creature's death ends it, on every route that reduces a monster to 0 Hit Points; another creature's death leaves it.
+func TestPostgresIncubusCurseEndsAtItsDeath(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, hero, fiend := earlyRulesFixture(t, "Test Dream Fiend", []srdMonsterEntry{
+		{Name: "Restless Touch", Text: "Melee Attack Roll: +60, reach 5 ft. Hit: 15 (3d6 + 5) Psychic damage, and the target is cursed for 24 hours or until the incubus dies. Until the curse ends, the target gains no benefit from finishing Short Rests."},
+	})
+	pgExec(t, `UPDATE characters SET hp=1000, max_hp=1000 WHERE id=$1`, hero)
+	cursed := func() int { return len(recordsOf(camp, hero, condCursed)) }
+	for n, kill := range []struct {
+		name string
+		do   func(id int)
+	}{
+		{"the GM's adjust-monster", func(id int) {
+			pgCall(t, "POST", "/api/gm/adjust-monster", gm, map[string]interface{}{"campaign_id": camp, "target_id": id, "damage": 100000})
+		}},
+		{"the monster damage owner (every attack and save route)", func(id int) {
+			setMonsterHP(camp, id, 1)
+			hurtMonster(camp, id, 50, "bludgeoning", false)
+		}},
+	} {
+		removeConditionsWhere(camp, hero, func(r conditionRecord) bool { return r.Condition == condCursed })
+		newMonsterTurn(camp)
+		if _, line := narrateHit(t, gm, camp, fiend, "Restless Touch", fmt.Sprint(hero), ""); cursed() != 1 || strings.Contains(line, "can't follow") {
+			t.Fatalf("%s: the hit gave no curse it can follow: %s", kill.name, line)
+		}
+		// another creature's death leaves it
+		c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/add", camp), gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": fmt.Sprintf("Bystander %d", n), "monster_key": "goblin-warrior", "initiative": 1}}})
+		if c != 200 {
+			t.Fatalf("add: %d %v", c, j)
+		}
+		other := monsterIDsByKeyOrName(camp, fmt.Sprintf("Bystander %d", n))[0]
+		kill.do(other)
+		drainDeathTriggers()
+		if cursed() != 1 {
+			t.Fatalf("%s: another creature's death ended the curse", kill.name)
+		}
+		// its own death ends it
+		kill.do(fiend)
+		drainDeathTriggers()
+		if cursed() != 0 {
+			t.Errorf("%s: the incubus died and the curse is still there: %+v", kill.name, recordsOf(camp, hero, condCursed))
+		}
+		setMonsterHP(camp, fiend, 100) // back for the next route
+	}
+	// a source with no lasting identity: the GM is told, and the curse keeps its 24 hours
+	_, err := changeFight(camp, func(f *fight) error {
+		for _, e := range f.Order {
+			if asInt(e["id"]) == fiend {
+				delete(e, "creature_id")
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	removeConditionsWhere(camp, hero, func(r conditionRecord) bool { return r.Condition == condCursed })
+	newMonsterTurn(camp)
+	if _, line := narrateHit(t, gm, camp, fiend, "Restless Touch", fmt.Sprint(hero), ""); !strings.Contains(line, "can't follow that creature") || cursed() != 1 {
+		t.Errorf("a creature the server can't follow: %s", line)
+	}
 }
