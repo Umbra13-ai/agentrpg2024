@@ -507,10 +507,10 @@ func removeFocusPlaceholders(inv []invItem) []invItem {
 
 // cleanFocusPlaceholders runs at startup: characters who already have a class
 // kit with a real focus no longer need the generic placeholder.
-func cleanFocusPlaceholders() {
+func cleanFocusPlaceholders() error {
 	rows, err := db.Query(`SELECT id, COALESCE(class,''), COALESCE(starting_equipment,''), COALESCE(inventory,'[]') FROM characters WHERE COALESCE(starting_equipment,'') <> ''`)
 	if err != nil {
-		return
+		return err
 	}
 	type rec struct {
 		id            int
@@ -523,6 +523,10 @@ func cleanFocusPlaceholders() {
 		if rows.Scan(&r.id, &r.class, &r.option, &r.raw) == nil {
 			recs = append(recs, r)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	for _, r := range recs {
@@ -537,4 +541,5 @@ func cleanFocusPlaceholders() {
 			editInventory(r.id, removeFocusPlaceholders)
 		}
 	}
+	return nil
 }

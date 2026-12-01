@@ -187,12 +187,13 @@ func grantSpellChangesOnLongRest(charID int, class string) {
 }
 
 // backfillPreparedLists: a Bard's, Ranger's, Sorcerer's or Warlock's list was only in known_spells; mirror it in prepared_spells once.
-func backfillPreparedLists() {
+func backfillPreparedLists() error {
 	if db == nil {
-		return
+		return nil
 	}
-	db.Exec(`UPDATE characters SET prepared_spells = known_spells WHERE lower(class) IN ('bard','ranger','sorcerer','warlock')
+	_, err := db.Exec(`UPDATE characters SET prepared_spells = known_spells WHERE lower(class) IN ('bard','ranger','sorcerer','warlock')
 		AND COALESCE(jsonb_array_length(prepared_spells),0) = 0 AND COALESCE(jsonb_array_length(known_spells),0) > 0`)
+	return err
 }
 
 // currentPreparedList is the character's prepared list (known_spells for Bard, Ranger, Sorcerer, Warlock).

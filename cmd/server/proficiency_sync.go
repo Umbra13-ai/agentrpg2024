@@ -39,11 +39,11 @@ func syncCharacterProficiencies(charID int) bool {
 }
 
 // backfillProficiencies fixes characters created before proficiencies were
-// granted automatically. Safe to run on every start.
-func backfillProficiencies() {
+// granted automatically: a startup repair, run once per database (startupRepairs).
+func backfillProficiencies() error {
 	rows, err := db.Query(`SELECT id FROM characters`)
 	if err != nil {
-		return
+		return err
 	}
 	var ids []int
 	for rows.Next() {
@@ -51,6 +51,10 @@ func backfillProficiencies() {
 		if rows.Scan(&id) == nil {
 			ids = append(ids, id)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	changed := 0
@@ -62,6 +66,7 @@ func backfillProficiencies() {
 	if changed > 0 {
 		log.Printf("Granted missing class proficiencies to %d characters", changed)
 	}
+	return nil
 }
 
 // withProficiencySync runs a handler, then re-syncs the proficiencies of the

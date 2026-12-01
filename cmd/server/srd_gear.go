@@ -182,10 +182,10 @@ func fillItemWeights(inv []map[string]interface{}) bool {
 }
 
 // backfillItemWeights fills in weights on existing characters' inventories.
-func backfillItemWeights() {
+func backfillItemWeights() error {
 	rows, err := db.Query(`SELECT id, COALESCE(inventory, '[]') FROM characters`)
 	if err != nil {
-		return
+		return err
 	}
 	type rec struct {
 		id  int
@@ -197,6 +197,10 @@ func backfillItemWeights() {
 		if rows.Scan(&r.id, &r.raw) == nil {
 			recs = append(recs, r)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	updated := 0
@@ -214,4 +218,5 @@ func backfillItemWeights() {
 	if updated > 0 {
 		log.Printf("Filled in item weights for %d characters", updated)
 	}
+	return nil
 }

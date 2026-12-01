@@ -541,8 +541,6 @@ var schemaSteps = []schemaStep{
 	{"world_history_2024.go", worldHistorySchema},
 	// consensus step 5 (Nov 30): standing plans outside a fight and their members
 	{"standing_plans_2024.go", standingPlansSchema},
-	// owner, Nov 30: a monster's Action of the turn, and the Multiattack parts it has made of it
-	{"monster_turn_action_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_used INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_allowed INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS multi_parts TEXT NOT NULL DEFAULT ''`},
 	// Gemini audit F-12 (Nov 30): the consensus tables' rows belong to their character or campaign: a foreign key each, NOT VALID (new
 	// writes are checked, the rows already there are not read), cascading with the row (a character is only soft-deleted, so rarely)
 	{"stand_in_spend_2024.go", `DO $$ BEGIN
@@ -571,6 +569,11 @@ var schemaSteps = []schemaStep{
 	// owner, Nov 30: rests move the story clock, once for a party resting together (restOnStoryClock, rests_2024.go)
 	{"rests_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS party_rest_kind TEXT CHECK (party_rest_kind IN ('short', 'long')),
 		ADD COLUMN IF NOT EXISTS party_rest_from BIGINT, ADD COLUMN IF NOT EXISTS party_rest_to BIGINT`},
+	// owner, Nov 30: a monster's Action of the turn, and the Multiattack parts it has made of it
+	{"monster_turn_action_2024.go", `ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_used INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS action_allowed INTEGER NOT NULL DEFAULT 0; ALTER TABLE combat_monster_state ADD COLUMN IF NOT EXISTS multi_parts TEXT NOT NULL DEFAULT ''`},
+	// owner, Dec 1: the passes that bring rows saved before a rule in line with it run once per database (startup_repairs_2024.go)
+	{"startup_repairs_2024.go", `CREATE TABLE IF NOT EXISTS startup_repairs_done (name TEXT NOT NULL, version INTEGER NOT NULL CHECK (version > 0),
+		done_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (name, version))`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -1711,9 +1714,6 @@ func loadSRDFromDB() error {
 	applyClassSkillChoices2024()
 	ensureAvatarOfDeath() // the Mysterious Deck's Avatar of Death stat block (legendary_items_2024.go)
 	log.Printf("%d SRD 5.2.1 weapons (the printed table, srd_items_2024.go)", len(srdWeapons))
-	backfillProficiencies()
-	backfillItemWeights()
-	cleanFocusPlaceholders()
 
 	// Load spells (for resolveAction)
 	// Added casting_time for bonus action spell restriction
