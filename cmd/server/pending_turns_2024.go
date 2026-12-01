@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -259,6 +260,14 @@ func ptHandsProblem(lobbyID, charID int, sp SRDSpell, slug string, s ptStep) str
 // rolling or spending anything. strict is false for a fallback at submission: it is meant for a changed situation, so its range is
 // only a warning then. Problems refuse the turn; warnings are told and the turn is kept.
 func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, strict bool) (problems, warnings []string) {
+	return validateTurnSteps(lobbyID, charID, steps, strict, true)
+}
+
+// validateTurnSteps is the one check of a turn's steps before anything is rolled or spent: a fight's queued turn (inFight) and a round
+// submission outside a fight (the round gate, round_effects_2024.go: I-THISTLE-17, a cast with no slot left was saved and refused only at
+// resolution). Outside a fight the rules of a fight's turn are left out (a Reaction, the Bonus Action count, the battle map, a creature
+// target named only in the description: an NPC the GM rules on), and a target id is a character of the campaign.
+func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings []string) {
 	if len(steps) == 0 {
 		return []string{"a turn needs at least one step (an action body, like {\"action\": \"attack\", \"target_id\": -1})"}, nil
 	}
@@ -316,7 +325,7 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 				}
 			}
 		}
-		if kind == "reaction" {
+		if kind == "reaction" && inFight {
 			problems = append(problems, at+": this is a Reaction, taken on another creature's turn, so it isn't part of your turn. Standing reaction orders (Shield, Opportunity Attack ...) are set with POST /api/characters/reaction-orders")
 			continue
 		}
@@ -410,14 +419,22 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 				continue
 			}
 			if len(targets) > 0 {
-				known := map[int]bool{}
+				known, where := map[int]bool{}, "in this fight (see situation in GET /api/my-turn)"
 				for _, e := range combatEntries(lobbyID) {
 					known[asInt(e["id"])] = true
+				}
+				if !inFight { // outside a fight a target id is a character of the campaign (campaign_creature_2024.go)
+					where = "in this campaign (outside a fight a target_id is a character; name anyone else in description)"
+					for _, id := range targets {
+						if c, ok := campaignCreature(lobbyID, strconv.Itoa(id)); ok && c.Kind == creatureCharacter {
+							known[id] = true
+						}
+					}
 				}
 				missing := false
 				for _, id := range targets {
 					if !known[id] {
-						problems = append(problems, fmt.Sprintf("%s: no creature with id %d in this fight (see situation in GET /api/my-turn)", at, id))
+						problems = append(problems, fmt.Sprintf("%s: no creature with id %d %s", at, id, where))
 						missing = true
 					}
 				}
@@ -439,10 +456,13 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 					}
 					rangeNote(spellRangeProblem(lobbyID, charID, sp, targets))
 				}
-			} else if needsCreatureTarget(sp) && !descNamesCombatant(lobbyID, s.Description) {
+			} else if inFight && needsCreatureTarget(sp) && !descNamesCombatant(lobbyID, s.Description) {
 				problems = append(problems, fmt.Sprintf("%s: %s needs a target: send target_id or target", at, sp.Name))
 			}
 		}
+	}
+	if !inFight {
+		return problems, warnings
 	}
 	if len(uses["bonus_action"]) > 1 {
 		problems = append(problems, fmt.Sprintf("a turn has one Bonus Action; this one has %d steps that take it (%s)", len(uses["bonus_action"]), strings.Join(uses["bonus_action"], ", ")))

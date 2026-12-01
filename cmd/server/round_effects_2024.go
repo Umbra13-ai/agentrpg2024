@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // What a request is under the turn schedule.
@@ -377,6 +379,9 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if err != nil || sub == nil {
 		return false, err
 	}
+	if e.Character == byActor && f.CompanionID == 0 && submissionRefused(w, lobby, charID, raw) {
+		return true, nil // refused as the turn would be at resolution (I-THISTLE-17): nothing saved
+	}
 	story := e.Character == byActor && f.CompanionID == 0 && actionUsesBeat(f.Action)
 	reply, status, err := saveSubmission(sub, r, raw, story)
 	if err != nil {
@@ -543,4 +548,26 @@ func submissionWhat(method, path string, raw []byte) string {
 		what += ": " + strings.TrimSpace(d)
 	}
 	return what
+}
+
+// submissionRefused checks a submitted action with the one check of a turn's steps (validateTurnSteps, pending_turns_2024.go: the spell,
+// its slot, the target, the fields) before it is saved, so what can't work is refused now, in the player's window, and not first at the GM's
+// resolution (I-THISTLE-17: a cast with no slot of its level left was saved, then refused and the turn lost). It writes the refusal.
+func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) bool {
+	var step map[string]interface{}
+	if json.Unmarshal(raw, &step) != nil || step == nil {
+		return false // the route answers the malformed body
+	}
+	for k := range step {
+		if kk := game.Key(k); kk == game.Key("character_id") || kk == game.Key("campaign_id") { // a step's own fields: the turn names its character
+			delete(step, k)
+		}
+	}
+	problems, _ := validateTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
+	if len(problems) == 0 {
+		return false
+	}
+	writeJSONStatus(w, http.StatusBadRequest, withActionOptions(charID, problems, map[string]interface{}{"error": "invalid_submission", "problems": problems,
+		"message": "This turn can't work as things stand: " + strings.Join(problems, "; ") + ". Nothing was saved: change it and send it again before your window closes."}))
+	return true
 }

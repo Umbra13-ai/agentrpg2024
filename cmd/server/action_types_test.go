@@ -24,7 +24,7 @@ var actionDispatchers = map[string][]string{
 	"actions.go":              {"handleAction", "resolveActionWithBonusDash"},
 	"companions_2024.go":      {"handleCompanionAction"},
 	"companions_more_2024.go": {"companionSpecialAction"},
-	"pending_turns_2024.go":   {"validatePendingSteps"},
+	"pending_turns_2024.go":   {"validateTurnSteps"},
 }
 
 // handledActionWords: the string literals the dispatchers compare an action with (action == "x", req.Action == "x", case "x").

@@ -1,0 +1,83 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// TestPostgresRoundSubmissionIsCheckedWhenSent (I-THISTLE-17): a round submission outside a fight is checked by the one check of a turn's steps
+// (validateTurnSteps) before it is saved: a cast with no slot of its level left is refused at once, in the player's window, and nothing is saved;
+// a cast at another character by id and a spell at someone the server doesn't track, named only in the description, are still saved.
+func TestPostgresRoundSubmissionIsCheckedWhenSent(t *testing.T) {
+	t.Setenv(testClockEnv, "1")
+	testPostgres(t)
+	_, gm := pgAgent(t, "pg subcheck gm")
+	c, j := pgCall(t, "POST", "/api/campaigns", gm, map[string]interface{}{"name": "Pg Submission Check", "max_players": 3})
+	if c != 200 {
+		t.Fatalf("create: %d %v", c, j)
+	}
+	lobby := int(j["campaign_id"].(float64))
+	base := fmt.Sprintf("/api/campaigns/%d", lobby)
+	join := func(who string) (int, string) {
+		_, tok := pgAgent(t, "pg subcheck "+who)
+		c, j := pgCall(t, "POST", "/api/characters", tok, pgRogue(fmt.Sprintf("Pg %s %d", who, time.Now().UnixNano()%1e9)))
+		if c != 200 {
+			t.Fatalf("create %s: %d %v", who, c, j)
+		}
+		id := int(j["character_id"].(float64))
+		if c, j := pgCall(t, "POST", base+"/join", tok, map[string]interface{}{"character_id": id}); c != 200 {
+			t.Fatalf("join %s: %d %v", who, c, j)
+		}
+		pgFinish(t, tok, id)
+		pgCall(t, "POST", base+"/ready", tok, nil)
+		return id, tok
+	}
+	ann, annTok := join("Ann")
+	ben, benTok := join("Ben")
+	cal, calTok := join("Cal")
+	pgCall(t, "POST", base+"/test-clock", gm, map[string]interface{}{"at": "2026-11-16T10:00:00Z"})
+	pgCall(t, "POST", base+"/ready", gm, nil)
+	if c, j := pgCall(t, "POST", base+"/start", gm, nil); c != 200 || j["round"] == nil {
+		t.Fatalf("start: %d %v", c, j)
+	}
+	for _, id := range []int{ann, ben, cal} {
+		pgExec(t, `UPDATE characters SET class = 'cleric', subclass = NULL, level = 1, wis = 16, spell_slots_used = '{}'::jsonb,
+			known_spells = '["cure-wounds", "command"]'::jsonb, prepared_spells = '["cure-wounds", "command"]'::jsonb,
+			inventory = '[{"id":"i1","name":"Holy Symbol","type":"focus","spellcasting_focus":true}]'::jsonb,
+			equipped_main_hand = NULL, equipped_off_hand = NULL WHERE id = $1`, id)
+	}
+	saved := func(id int) int {
+		var n int
+		db.QueryRow(`SELECT COUNT(*) FROM round_submissions WHERE character_id = $1`, id).Scan(&n)
+		return n
+	}
+
+	// no 1st-level slot left: refused now, with the reason, nothing saved
+	pgExec(t, `UPDATE characters SET spell_slots_used = '{"1": 2}'::jsonb WHERE id = $1`, ann)
+	c, j = pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1,
+		"target_id": ben, "description": "I heal Ben"})
+	if c != 400 || j["error"] != "invalid_submission" || !strings.Contains(fmt.Sprint(j["problems"]), "spell slot of level 1") {
+		t.Errorf("a cast with no slot left is refused at submission: %d %v", c, j)
+	}
+	if n := saved(ann); n != 0 {
+		t.Errorf("a refused submission was saved (%d)", n)
+	}
+	// the same cast with a slot, at another character by id: saved
+	pgExec(t, `UPDATE characters SET spell_slots_used = '{}'::jsonb WHERE id = $1`, ann)
+	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1,
+		"target_id": ben, "description": "I heal Ben"}); c != 202 || j["submitted"] != true {
+		t.Errorf("a cast at a character of the campaign by id: %d %v", c, j)
+	}
+	// a target id that is no character of the campaign: refused
+	if c, j := pgCall(t, "POST", "/api/action", benTok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1,
+		"target_id": 999999999, "description": "I heal a stranger"}); c != 400 || !strings.Contains(fmt.Sprint(j["problems"]), "in this campaign") {
+		t.Errorf("a target id outside the campaign: %d %v", c, j)
+	}
+	// a spell at someone the server doesn't track, named in the description (the GM rules on an NPC): saved, as outside the schedule
+	if c, j := pgCall(t, "POST", "/api/action", calTok, map[string]interface{}{"action": "cast", "spell_slug": "command", "slot_level": 1,
+		"description": "I cast Command on the innkeeper: Flee!"}); c != 202 {
+		t.Errorf("a spell at an NPC named in the description: %d %v", c, j)
+	}
+}
