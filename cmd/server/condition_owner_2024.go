@@ -394,6 +394,8 @@ func conditionImmunityRows() []conditionImmunity {
 				if c, ok := activeCompanionInCampaign(lobbyID, targetID); ok && catalogConditionImmune(c.Form, cond) {
 					return "its stat block"
 				}
+			} else if targetID > 0 && formConditionImmune(targetID, cond) { // a character's form (creature_form_2024.go)
+				return "its form's stat block"
 			}
 			return ""
 		},

@@ -241,6 +241,4 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"speedHalvedRe":            speedHalvedRe,            // speed_owner_2024.go
 	"speedMinusRe":             speedMinusRe,             // speed_owner_2024.go
 	"speedZeroRe":              speedZeroRe,              // speed_owner_2024.go
-	"multiattackCountRe":       multiattackCountRe,       // wild_shape_2024.go
-	"multiattackNamedRe":       multiattackNamedRe,       // wild_shape_2024.go
 }

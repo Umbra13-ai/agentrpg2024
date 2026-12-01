@@ -48,6 +48,9 @@ func sceneLighting(lobbyID int) string {
 func getCharacterVision(charID int) (darkvision, blindsight, truesight int) {
 	db.QueryRow(`SELECT COALESCE(darkvision_range, 0), COALESCE(blindsight_range, 0), COALESCE(truesight_range, 0) 
 		FROM characters WHERE id = $1`, charID).Scan(&darkvision, &blindsight, &truesight)
+	if d, b, t, ok := formVision(charID); ok { // a form's senses replace the character's (creature_form_2024.go)
+		darkvision, blindsight, truesight = d, b, t
+	}
 	if t := buffTruesight(charID); t > truesight {
 		truesight = t // True Seeing (buff_spells_2024.go)
 	}

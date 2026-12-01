@@ -277,15 +277,3 @@ func TestWildShapeLimits(t *testing.T) {
 		t.Error("crValue fractions")
 	}
 }
-
-func TestBeastAttackPlan(t *testing.T) {
-	attacks := []compAttack{{Name: "Bite", Dice: "1d8+4"}, {Name: "Claw", Dice: "2d6+4"}}
-	acts := []map[string]interface{}{{"name": "Multiattack", "desc": "The bear makes one Bite attack and one Claw attack."}}
-	plan := beastAttackPlan(attacks, acts, "")
-	if len(plan) != 2 || plan[0].Name != "Bite" || plan[1].Name != "Claw" {
-		t.Errorf("Brown Bear Multiattack: got %+v", plan)
-	}
-	if plan := beastAttackPlan(attacks, nil, "claw it"); len(plan) != 1 || plan[0].Name != "Claw" {
-		t.Errorf("a named attack without Multiattack: got %+v", plan)
-	}
-}

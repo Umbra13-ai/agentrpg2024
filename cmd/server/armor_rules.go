@@ -95,9 +95,8 @@ func speciesTableSpeed(species string) int {
 // characterBaseSpeed is the Speed before any effect of a fight changes it.
 func characterBaseSpeed(charID int, species string) int {
 	// in Wild Shape the beast's Speed replaces the druid's (its game statistics are the stat block's; wild_shape_2024.go)
-	var beastSpeed int
-	if db.QueryRow(`SELECT COALESCE(m.speed,0) FROM characters c JOIN monsters m ON m.slug = c.wild_shape_form WHERE c.id = $1`, charID).Scan(&beastSpeed) == nil && beastSpeed > 0 {
-		return beastSpeed
+	if _, s, ok := characterFormStats(charID); ok && s.Speed > 0 { // any form's stat block (creature_form_2024.go)
+		return s.Speed
 	}
 	speed := speciesBaseSpeed(charID, species)
 	if speciesEffectActive(charID, "large_form") {

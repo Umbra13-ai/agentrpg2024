@@ -2198,6 +2198,9 @@ func creatureTypeOf(lobbyID, id int) string {
 // characterCreatureType reads the campaign member's species. Wild Shape and
 // Polymorph retain creature type under SRD 5.2.1 (pp. 43, 153).
 func characterCreatureType(lobbyID, id int) string {
+	if t := formCreatureType(id); t != "" { // a curse's creature takes its type (creature_form_2024.go)
+		return t
+	}
 	var species string
 	if err := db.QueryRow(`SELECT COALESCE(species,'') FROM characters WHERE id = $1 AND lobby_id = $2`, id, lobbyID).Scan(&species); err != nil {
 		return ""

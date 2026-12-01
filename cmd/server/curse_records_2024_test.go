@@ -415,6 +415,9 @@ func TestPostgresLycanthropyAtZeroHitPoints(t *testing.T) {
 	}
 	var wolfAC, wolfStr int
 	monsterQueryRow(`SELECT ac, str FROM monsters WHERE slug = $1`, wolfKey).Scan(&wolfAC, &wolfStr)
+	if cf, _ := characterForm(hero); cf.Kind != formBecomes {
+		t.Errorf("the curse's form is the creature whole (formBecomes), got %+v", cf)
+	}
 	if f, ac, str := form(); f != wolfKey || ac != wolfAC || str != wolfStr {
 		t.Errorf("the turned character's form: %q AC %d Str %d (want %q AC %d Str %d)", f, ac, str, wolfKey, wolfAC, wolfStr)
 	}

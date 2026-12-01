@@ -108,7 +108,7 @@ func lycanthropyRescue(charID, _, _, _ int) (int, string, bool, string) {
 	if res := addCondition(lobby, charID, condAdd{Condition: gmControlledMarker + ":" + key, Source: source, Notes: notesEndsWith + condCursed}); res.Err != nil {
 		return 0, "", false, ""
 	}
-	takeForm(charID, key, "equipment: merge", 0) // the creature's stat block until the curse ends (wild_shape_2024.go)
+	takeForm(charID, key, "equipment: merge", 0, formBecomes) // the creature's stat block until the curse ends (wild_shape_2024.go)
 	handOverToGM(gmHandover{Lobby: lobby, Targets: []int{charID}, Kind: "gm", Entry: "curse of lycanthropy",
 		Title:   fmt.Sprintf("%s is %s under your control", name, label),
 		Detail:  fmt.Sprintf("%s dropped to 0 Hit Points and became %s with %d Hit Points (%s). It has that stat block's Strength, Dexterity, Constitution, AC and attacks; you play its turns: POST /api/campaigns/%d/combat/stand-in in a fight (an attack uses the form's attacks), POST /api/campaigns/%d/round/stand-in outside one, whenever its turn comes. Its player can't act until Remove Curse or Greater Restoration ends the curse, and the form ends with it.", name, label, hp, source, lobby, lobby),

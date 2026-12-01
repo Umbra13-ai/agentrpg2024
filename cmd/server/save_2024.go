@@ -168,6 +168,9 @@ func saveModifier(lobbyID, id int, ability string) (mod int, proficient bool, fe
 		return 0, false, ""
 	}
 	if id > 0 {
+		if f, ok := characterForm(id); ok && !f.ownProficiencies() { // Polymorph, a curse's creature: the stat block's save (creature_form_2024.go)
+			return monsterSaveBonus(f.Key, short, abilityScoreOf(id, short)), false, ""
+		}
 		var class string
 		var level int
 		db.QueryRow(`SELECT COALESCE(class,''), COALESCE(level,1) FROM characters WHERE id = $1`, id).Scan(&class, &level)

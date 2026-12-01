@@ -734,9 +734,7 @@ func canFlyNow(lobby, id int) bool {
 		return true // Winged Boots (F163)
 	}
 	if id > 0 {
-		var speed string
-		db.QueryRow(`SELECT COALESCE(m.speed_text,'') FROM characters c JOIN monsters m ON m.slug = c.wild_shape_form WHERE c.id = $1`, id).Scan(&speed)
-		return strings.Contains(strings.ToLower(speed), "fly")
+		return strings.Contains(strings.ToLower(characterFormSpeed(id)), "fly") // a form's stat block (creature_form_2024.go)
 	}
 	return false
 }
@@ -887,7 +885,7 @@ func polymorphCast(charID, lobby, target int, spell SRDSpell, saveDC int, dl str
 		return fmt.Sprintf("%s fails the DC %d Wisdom save and becomes a %s (CR %s) while you keep Concentration: its statistics are the beast's (AC %d, %d Hit Points as Temporary Hit Points; its own Hit Points are kept). It can't speak or cast spells; its gear melds into the form. When the beast's Hit Points are gone the spell ends and extra damage carries over.", tname, saveDC, beast, bcr, bac, bhp)
 	}
 	leaveWildShape(target, "Polymorph")
-	takeForm(target, slug, "equipment: merge", 600) // the character form owner (wild_shape_2024.go)
+	takeForm(target, slug, "equipment: merge", 600, formPolymorph) // the character form owner (wild_shape_2024.go)
 	got := grantTempHP(target, bhp)
 	addSpellEffect(lobby, target, charID, spell.Name, "polymorph", "c|"+slug, 600, "", 0)
 	return fmt.Sprintf("%s fails the DC %d Wisdom save and becomes a %s (CR %s) while you keep Concentration: the beast's statistics (attack with \"attack\" as in Wild Shape), %d Temporary Hit Points (the spell ends when they are gone; they vanish when it ends), no speech or spells, gear melded into the form.", tname, saveDC, beast, bcr, got)

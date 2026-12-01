@@ -93,6 +93,24 @@ func applyDamageResistance(charID int, damage int, damageType string) DamageModR
 		return result
 	}
 
+	// a form's stat block: its Immunities, Resistances and Vulnerabilities (creature_form_2024.go)
+	if immune, resist, vulnerable := formDamageDefense(charID, damageType); immune {
+		result.FinalDamage = 0
+		result.Immunities = append(result.Immunities, damageType+" (its form)")
+		result.Resistances = append(result.Resistances, "immune: its form")
+		result.WasHalved, result.WasNegated = true, true
+		return result
+	} else if resist && !vulnerable {
+		result.FinalDamage, result.WasHalved = damage/2, true
+		result.Resistances = append(result.Resistances, damageType+" (its form)")
+		return result
+	} else if vulnerable && !resist {
+		result.FinalDamage, result.WasHalved, result.WasDoubled = damage*2, true, true
+		result.Vulnerabilities = append(result.Vulnerabilities, damageType+" (its form)")
+		result.Resistances = append(result.Resistances, "vulnerable: its form")
+		return result
+	}
+
 	// Get character conditions (using proper JSON parsing)
 	condList := getCharConditions(charID)
 	for _, c := range condList {

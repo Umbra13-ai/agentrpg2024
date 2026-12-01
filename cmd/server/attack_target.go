@@ -60,8 +60,7 @@ var underwaterMiss sync.Map // character id -> a ranged attack underwater beyond
 
 // hasSwimSpeed: the character has a Swim Speed (no SRD species has one; a Wild Shape form can).
 func hasSwimSpeed(charID int) bool {
-	var speed string
-	db.QueryRow(`SELECT COALESCE(m.speed_text,'') FROM characters c JOIN monsters m ON m.slug = c.wild_shape_form WHERE c.id = $1`, charID).Scan(&speed)
+	speed := characterFormSpeed(charID)                                                                                                // a form's stat block (creature_form_2024.go)
 	return strings.Contains(strings.ToLower(speed), "swim") || hasInvocation(charID, "gift-of-the-depths") || elementalSwim(charID) || // Ring of Elemental Command (water)
 		itemSpeeds(charID)["swim"] > 0 // a Swim Speed from a worn item (F204)
 }

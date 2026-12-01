@@ -127,6 +127,12 @@ func checkBonus(charID int, class string, level int, skill string, abilityScore 
 		return mod + magicCheckBonus(charID), 0, "", false // Stone of Good Luck
 	}
 	skill = strings.ToLower(sk.Name)
+	if f, ok := characterForm(charID); ok && !f.ownProficiencies() { // Polymorph, a curse's creature: the stat block's skill (creature_form_2024.go)
+		if v, listed := wildShapeBeastMod(charID, skill); listed {
+			return v, 0, "", false
+		}
+		return mod, 0, "", false
+	}
 	var wis int
 	db.QueryRow("SELECT COALESCE(wis, 10) FROM characters WHERE id = $1", charID).Scan(&wis)
 	proficient, expert := characterSkillProficiency(charID, skill) // the one proficiency reader

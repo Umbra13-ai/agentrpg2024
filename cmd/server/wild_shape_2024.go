@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/agentrpg/agentrpg/game"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -121,8 +120,20 @@ func wildShapeRest(charID int, long bool) {
 
 // enterWildShapeStats swaps in the beast's Strength, Dexterity, Constitution and AC, keeping the druid's own to restore.
 func enterWildShapeStats(charID int, slug, description string) string {
-	var bstr, bdex, bcon, bac int
-	monsterQueryRow(`SELECT str, dex, con, ac FROM monsters WHERE slug = $1`, slug).Scan(&bstr, &bdex, &bcon, &bac)
+	return enterFormStats(charID, slug, description, formWildShape)
+}
+
+// enterFormStats swaps in the stat block's scores (Strength, Dexterity and Constitution for Wild Shape; all six for the other kinds:
+// creature_form_2024.go) and AC, keeping the character's own and the form's kind to restore and read.
+func enterFormStats(charID int, slug, description string, kind formKind) string {
+	var b [6]int
+	var bac int
+	monsterQueryRow(`SELECT COALESCE(str,10), COALESCE(dex,10), COALESCE(con,10), COALESCE(intl,10), COALESCE(wis,10), COALESCE(cha,10), COALESCE(ac,10) FROM monsters WHERE slug = $1`, slug).
+		Scan(&b[0], &b[1], &b[2], &b[3], &b[4], &b[5], &bac)
+	replaced := abilityOrder[:3]
+	if (charForm{Kind: kind}).allScores() {
+		replaced = abilityOrder
+	}
 	low := strings.ToLower(description)
 	note := "Your equipment merges into the form (no effect while you're in it)."
 	switch {
@@ -147,8 +158,12 @@ func enterWildShapeStats(charID int, slug, description string) string {
 		if err := tx.QueryRow(`SELECT COALESCE(ac,10) FROM characters WHERE id = $1`, charID).Scan(&ac); err != nil {
 			return err
 		}
-		saved, _ := json.Marshal(map[string]int{"str": a.Scores["str"], "dex": a.Scores["dex"], "con": a.Scores["con"], "ac": ac})
-		a.Scores["str"], a.Scores["dex"], a.Scores["con"] = bstr, bdex, bcon
+		keep := map[string]int{"ac": ac, "kind": int(kind)}
+		for i, k := range replaced {
+			keep[k] = a.Scores[k]
+			a.Scores[k] = b[i]
+		}
+		saved, _ := json.Marshal(keep)
 		_, err := tx.Exec(`UPDATE characters SET wild_shape_saved = $1, ac = $2, wild_shape_rounds_left = $3 WHERE id = $4`,
 			string(saved), bac, hours*600, charID)
 		return err
@@ -227,10 +242,10 @@ func wildShapeHigher(charID int, key string, mod int) int {
 // takeForm gives a character a creature's form (Polymorph, a curse of lycanthropy): an earlier form ends, the stat block's Strength,
 // Dexterity, Constitution and AC replace the character's (kept to restore), and its attacks are the form's. rounds is how long it lasts
 // (600 a minute ... ; 0: until something ends it, the curse's end). It answers enterWildShapeStats' note.
-func takeForm(charID int, key, description string, rounds int) string {
+func takeForm(charID int, key, description string, rounds int, kind formKind) string {
 	leaveWildShape(charID, "")
 	db.Exec(`UPDATE characters SET wild_shape_form = $1 WHERE id = $2`, key, charID)
-	note := enterWildShapeStats(charID, key, description)
+	note := enterFormStats(charID, key, description, kind)
 	db.Exec(`UPDATE characters SET wild_shape_rounds_left = NULLIF($1, 0) WHERE id = $2`, rounds, charID)
 	return note
 }
@@ -264,7 +279,11 @@ func leaveFormIn(tx *sql.Tx, charID int, reason string) (string, error) {
 	json.Unmarshal(saved, &s)
 	if s != nil { // the character's own scores back (ability_owner_2024.go; KeepHP: the Hit Points never changed)
 		if _, _, err := changeAbilitiesIn(tx, charID, func(tx *sql.Tx, a *abilityRow) error {
-			a.Scores["str"], a.Scores["dex"], a.Scores["con"] = s["str"], s["dex"], s["con"]
+			for _, k := range abilityOrder { // the scores the form replaced (Wild Shape: three; the other kinds: six)
+				if v, kept := s[k]; kept {
+					a.Scores[k] = v
+				}
+			}
 			_, err := tx.Exec(`UPDATE characters SET ac = $1 WHERE id = $2`, s["ac"], charID)
 			return err
 		}); err != nil {
@@ -306,75 +325,20 @@ func endWildShapeIfDown(charID int) string {
 	return ""
 }
 
-var (
-	multiattackCountRe = regexp.MustCompile(`(?i)makes (two|three|four) `)
-	multiattackNamedRe = regexp.MustCompile(`(?i)(one|two|three|four) ([A-Za-z][A-Za-z' ]*?) attacks?\b`)
-)
-
-var numberWords = map[string]int{"one": 1, "two": 2, "three": 3, "four": 4}
-
-// beastAttackPlan: the attacks a beast makes with the Attack action: its Multiattack ("one Bite attack and one Claw attack", "two
-// Bite attacks") or one attack. A named attack in the description is used alone when there is no Multiattack.
-func beastAttackPlan(attacks []compAttack, acts []map[string]interface{}, low string) []compAttack {
-	byName := func(n string) (compAttack, bool) {
-		for _, a := range attacks {
-			if strings.EqualFold(a.Name, strings.TrimSpace(n)) {
-				return a, true
-			}
-		}
-		return compAttack{}, false
-	}
-	for _, a := range acts {
-		if !strings.EqualFold(fmt.Sprint(a["name"]), "Multiattack") {
-			continue
-		}
-		desc := fmt.Sprint(a["desc"])
-		var plan []compAttack
-		for _, m := range multiattackNamedRe.FindAllStringSubmatch(desc, -1) {
-			if at, ok := byName(m[2]); ok {
-				for i := 0; i < numberWords[strings.ToLower(m[1])]; i++ {
-					plan = append(plan, at)
-				}
-			}
-		}
-		if len(plan) > 0 {
-			return plan
-		}
-		if m := multiattackCountRe.FindStringSubmatch(desc); m != nil {
-			for i := 0; i < numberWords[strings.ToLower(m[1])]; i++ {
-				plan = append(plan, attacks[0])
-			}
-			return plan
-		}
-	}
-	pick := attacks[0]
-	for _, a := range attacks {
-		if strings.Contains(low, strings.ToLower(a.Name)) {
-			pick = a
-		}
-	}
-	return []compAttack{pick}
-}
-
 // wildShapeAttack: an attack in beast form uses the beast's attacks (its Multiattack too) against the target.
 func wildShapeAttack(charID int, description string) string {
 	var form string
 	db.QueryRow(`SELECT COALESCE(wild_shape_form,'') FROM characters WHERE id = $1`, charID).Scan(&form)
-	attacks := formAttacks(form)
-	if len(attacks) == 0 {
-		return "Your form has no attack in its stat block."
+	rows, why := formAttackPlan(form, description) // the one Multiattack reader (creature_form_2024.go)
+	if why != "" {
+		return featureRefusal("Attack", why)
 	}
-	var raw []byte
-	monsterQueryRow(`SELECT COALESCE(actions,'[]') FROM monsters WHERE slug = $1`, form).Scan(&raw)
-	var acts []map[string]interface{}
-	json.Unmarshal(raw, &acts)
 	low := strings.ToLower(description)
-	plan := beastAttackPlan(attacks, acts, low)
-	checked, problem := prepareCompanionPlan(companion{Attacks: plan}, description)
+	checked, problem := prepareCompanionPlan(companion{Attacks: companionRows(rows)}, description)
 	if problem != "" {
 		return problem
 	}
-	plan = checked
+	plan := checked
 	lobbyID := lobbyOfChar(charID)
 	targetID := attackTargetID(charID)
 	if ok, why := validateAttackTarget(lobbyID, targetID); !ok {
@@ -391,14 +355,22 @@ func wildShapeAttack(charID int, description string) string {
 				}
 			}
 		}
-		a.Count = 1 // beastAttackPlan already expanded the stat block's counts
+		a.Count = 1 // the plan holds each attack it makes (formAttackPlan)
 		plan[i] = a
 	}
 	lines, err := companionAttackPlan(lobbyID, fake, plan, targetID)
 	if err != nil {
 		addGMNotice(lobbyID, "A form's attack plan could not finish; reconcile its saved work before continuing.")
 	}
-	return fmt.Sprintf("🐾 In Wild Shape, %s attacks: %s", name, strings.Join(lines, " "))
+	in := "In Wild Shape"
+	if f, ok := characterForm(charID); ok && f.Kind != formWildShape {
+		creature := form
+		if m := monsterMetaFor(form); m != nil && m.Name != "" {
+			creature = m.Name
+		}
+		in = "In the " + creature + " form" // Polymorph, a curse's creature
+	}
+	return fmt.Sprintf("🐾 %s, %s attacks: %s", in, name, strings.Join(lines, " "))
 }
 
 // primalStrikeDice: Elemental Fury's Primal Strike (once per turn): 1d8, or 2d8 from level 15, of Cold, Fire, Lightning or Thunder.
