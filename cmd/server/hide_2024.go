@@ -18,7 +18,7 @@ const hideDC = 15
 
 // attemptHide rolls the Hide action for a character and marks it hidden on a success. label is how the action is named in the reply
 // ("Hide", "Cunning Action (Hide)").
-func attemptHide(charID int, label string) string {
+func attemptHide(charID int, label string) actionOutcome {
 	var dex, level int
 	var class string
 	db.QueryRow(`SELECT dex, level, class FROM characters WHERE id = $1`, charID).Scan(&dex, &level, &class)
@@ -38,13 +38,13 @@ func attemptHide(charID int, label string) string {
 	removeCondition(charID, "hidden")
 	if total < hideDC {
 		db.Exec(`UPDATE characters SET hide_dc = 0 WHERE id = $1`, charID)
-		return fmt.Sprintf("🙈 %s: Dexterity (Stealth)%s %d (d20: %d%s%s). Not hidden: the check needs %d.", label, profNote, total, roll, rtNote, notes, hideDC)
+		return actionDone(fmt.Sprintf("🙈 %s: Dexterity (Stealth)%s %d (d20: %d%s%s). Not hidden: the check needs %d.", label, profNote, total, roll, rtNote, notes, hideDC))
 	}
 	addCharacterCondition(charID, "hidden") // the condition owner
 	db.Exec(`UPDATE characters SET hide_dc = $1 WHERE id = $2`, total, charID)
-	return fmt.Sprintf("🙈 %s: Dexterity (Stealth)%s %d (d20: %d%s%s). Hidden, if there is somewhere to hide: you must be Heavily Obscured or behind Three-Quarters or Total Cover and out of every enemy's line of sight, and the GM can rule that there isn't. "+
+	return actionDone(fmt.Sprintf("🙈 %s: Dexterity (Stealth)%s %d (d20: %d%s%s). Hidden, if there is somewhere to hide: you must be Heavily Obscured or behind Three-Quarters or Total Cover and out of every enemy's line of sight, and the GM can rule that there isn't. "+
 		"While hidden you have the Invisible condition; a Wisdom (Perception) check of %d finds you. You stop being hidden if you make a sound louder than a whisper, an enemy finds you, you make an attack roll or cast a spell with a Verbal component.",
-		label, profNote, total, roll, rtNote, notes, total)
+		label, profNote, total, roll, rtNote, notes, total))
 }
 
 // hideLightGateRe: a Hide that a stat block allows only in some light ("While in Dim Light or Darkness, the shadow takes the Hide

@@ -89,10 +89,10 @@ func parseSquare(description string) (mapSquare, bool) {
 }
 
 // naturesSanctuary is the Magic action (move=false) or the Bonus Action that moves the Cube (move=true).
-func naturesSanctuary(charID int, description string, move bool) string {
+func naturesSanctuary(charID int, description string, move bool) actionOutcome {
 	_, _, level := subclassOf(charID)
 	if why := actionRefusal(map[bool]string{false: "natures_sanctuary", true: "move_sanctuary"}[move], charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	lobby := lobbyOfChar(charID)
 	m, hasMap := activeEncounterMap(lobby)
@@ -102,30 +102,30 @@ func naturesSanctuary(charID int, description string, move bool) string {
 		center = self.Position
 	}
 	if hasMap && onMap && tokenDistanceFeet(self, mapToken{Position: center, Size: 1}) > 120 {
-		return "The Cube must be on ground within 120 feet of you."
+		return actionDone("The Cube must be on ground within 120 feet of you.")
 	}
 	if move {
 		z, ok := activeSanctuary(lobby)
 		if !ok || z.Druid != charID {
-			return featureRefusal("Nature's Sanctuary", "you have no Nature's Sanctuary to move.")
+			return refusedUse("Nature's Sanctuary", "you have no Nature's Sanctuary to move.")
 		}
 		if !given {
-			return "Say where to move the Cube: \"move sanctuary to 6,4\" (map squares; up to 60 feet)."
+			return actionDone("Say where to move the Cube: \"move sanctuary to 6,4\" (map squares; up to 60 feet).")
 		}
 		if dx, dy := abs(center.X-z.Center.X), abs(center.Y-z.Center.Y); maxInt(dx, dy)*5 > 60 {
-			return "You can move the Cube up to 60 feet."
+			return actionDone("You can move the Cube up to 60 feet.")
 		}
 		z.Center = center
 		sanctuaries.Store(lobby, z)
-		return fmt.Sprintf("🌳 You move the spectral trees and vines: the Cube now centres on square %d,%d.", center.X, center.Y)
+		return actionDone(fmt.Sprintf("🌳 You move the spectral trees and vines: the Cube now centres on square %d,%d.", center.X, center.Y))
 	}
 	max := game.ClassTableInt("druid", level, "Wild Shape")
 	left, err := spendUse(charID, "wild_shape", 1, max) // the guarded spend (resources_2024.go)
 	if err != nil {
 		if _, refused := refusedSpend(err); refused {
-			return fmt.Sprintf("Nature's Sanctuary expends a use of Wild Shape, and you have none left (%d/%d used).", max, max)
+			return actionDone(fmt.Sprintf("Nature's Sanctuary expends a use of Wild Shape, and you have none left (%d/%d used).", max, max))
 		}
-		return spendText(err, "Wild Shape")
+		return spendRefusal(err, "Wild Shape")
 	}
 	used := map[string]int{"wild_shape": max - left}
 	sanctuaries.Store(lobby, sanctuaryZone{Druid: charID, Center: center, EndRound: currentRound(lobby) + 10})
@@ -138,7 +138,7 @@ func naturesSanctuary(charID int, description string, move bool) string {
 	if ward != "" {
 		out += fmt.Sprintf(", and your allies have Resistance to %s damage there (Nature's Ward)", ward)
 	}
-	return out + ". Move it as a Bonus Action: \"move_sanctuary\" with \"to x,y\"."
+	return actionDone(out + ". Move it as a Bonus Action: \"move_sanctuary\" with \"to x,y\".")
 }
 
 func abs(n int) int {

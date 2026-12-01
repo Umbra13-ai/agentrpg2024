@@ -77,26 +77,26 @@ func init() {
 }
 
 // dancingSword: toss it (or move the hovering sword) and attack the target (target_id) with the wielder's attack roll.
-func dancingSword(charID int, it invItem, req itemCastReq) string {
+func dancingSword(charID int, it invItem, req itemCastReq) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "dancing sword"); !ok {
-		return "Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if req.TargetID >= 0 { // a monster's target_id is negative
-		return "Cannot send the " + name + ": name the creature it attacks with target_id. Nothing was spent."
+		return refusedText("Cannot send the " + name + ": name the creature it attacks with target_id. Nothing was spent.")
 	}
 	e, hovering := charBuff(charID, "dancing_sword")
 	if !hovering {
 		h := handsOf(charID)
 		if !strings.EqualFold(h.Main, name) && !strings.EqualFold(h.Off, name) {
-			return "Cannot toss the " + name + ": hold it first (equip-weapon). Nothing was spent."
+			return refusedText("Cannot toss the " + name + ": hold it first (equip-weapon). Nothing was spent.")
 		}
 	}
 	if m, ok := activeEncounterMap(lobby); ok {
 		me, ok1 := m.token(charID)
 		if t, ok2 := m.token(req.TargetID); ok1 && ok2 && tokenDistanceFeet(me, t) > 35 {
-			return fmt.Sprintf("Cannot send the %s: %s is %d ft away; the sword flies up to 30 feet within 30 feet of you and attacks a creature within 5 feet of itself. Nothing was spent.", name, t.Name, tokenDistanceFeet(me, t))
+			return refusedText(fmt.Sprintf("Cannot send the %s: %s is %d ft away; the sword flies up to 30 feet within 30 feet of you and attacks a creature within 5 feet of itself. Nothing was spent.", name, t.Name, tokenDistanceFeet(me, t)))
 		}
 	}
 	base := baseWeaponOf(name)
@@ -118,7 +118,7 @@ func dancingSword(charID int, it invItem, req itemCastReq) string {
 		}
 	}
 	if tname == "" {
-		return "Cannot send the " + name + ": that creature isn't in the fight. Nothing was spent."
+		return refusedText("Cannot send the " + name + ": that creature isn't in the fight. Nothing was spent.")
 	}
 	attacks := 0
 	if hovering {
@@ -147,10 +147,10 @@ func dancingSword(charID int, it invItem, req itemCastReq) string {
 	db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'dancing_sword'`, lobby, charID)
 	if attacks >= 4 {
 		changeHands(charID, `UPDATE characters SET equipped_main_hand = $1 WHERE id = $2 AND COALESCE(equipped_main_hand,'') = ''`, name, charID)
-		return text + " That was its fourth attack: it flies back to your hand (or falls in your space if no hand is free)."
+		return actionDone(text + " That was its fourth attack: it flies back to your hand (or falls in your space if no hand is free).")
 	}
 	addSpellEffect(lobby, charID, charID, "Dancing Sword", "dancing_sword", strconv.Itoa(attacks), 999999, "", 0)
-	return text + fmt.Sprintf(" It hovers (%d of 4 attacks); a Bonus Action moves it up to 30 feet and attacks again.", attacks)
+	return actionDone(text + fmt.Sprintf(" It hovers (%d of 4 attacks); a Bonus Action moves it up to 30 feet and attacks again.", attacks))
 }
 
 // attunementNotNeeded: an SRD magic item that doesn't require attunement (unknown or homebrew items are not refused).

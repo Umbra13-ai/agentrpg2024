@@ -789,15 +789,15 @@ func rodPower(lobbyID, charID, targetID int, name string, at monsterAt, it invIt
 
 var rodButtonRe = regexp.MustCompile(`(?i)button\s*([1-6])`)
 
-func rodOfLordlyMight(charID int, it invItem, req itemCastReq, description string) string {
+func rodOfLordlyMight(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if _, ok := itemActive(charID, "rod of lordly might", "held"); !ok {
-		return "Cannot use the Rod of Lordly Might: hold it (equip it as a weapon) and be attuned to it. Nothing was spent."
+		return refusedText("Cannot use the Rod of Lordly Might: hold it (equip it as a weapon) and be attuned to it. Nothing was spent.")
 	}
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)
 	if strings.Contains(d, "terrify") {
 		if dawnUsed(it, "terrify") {
-			return "Cannot use Terrify: it can't be used again until the next dawn. Nothing was spent."
+			return refusedText("Cannot use Terrify: it can't be used again until the next dawn. Nothing was spent.")
 		}
 		markDawnUsed(charID, it, "terrify")
 		targets := creaturesWithin(lobby, charID, 30, true, false)
@@ -822,13 +822,13 @@ func rodOfLordlyMight(charID int, it invItem, req itemCastReq, description strin
 			lines = append(lines, sv.LineAgainst(n)+" and is Frightened for 1 minute (it repeats the save at the end of its turns)")
 		}
 		if len(lines) == 0 {
-			return "Terrify (a Magic action): no creature you can see is within 30 feet (on the battle map, or name them with target_ids)."
+			return actionDone("Terrify (a Magic action): no creature you can see is within 30 feet (on the battle map, or name them with target_ids).")
 		}
-		return "Terrify (a Magic action): each creature within 30 feet makes a DC 17 Wisdom save: " + strings.Join(lines, "; ") + "."
+		return actionDone("Terrify (a Magic action): each creature within 30 feet makes a DC 17 Wisdom save: " + strings.Join(lines, "; ") + ".")
 	}
 	m := rodButtonRe.FindStringSubmatch(d)
 	if m == nil {
-		return "Cannot use the Rod of Lordly Might without saying how: \"button 1 longsword\" (or shortsword), \"button 2\" (Battleaxe), \"button 3\" (Spear), \"button 4\" (pole), \"button 5\" (ram), \"button 6\" (normal), or \"terrify\"; on a hit, add \"drain life\" or \"paralyze\" to the attack. Nothing was spent."
+		return refusedText("Cannot use the Rod of Lordly Might without saying how: \"button 1 longsword\" (or shortsword), \"button 2\" (Battleaxe), \"button 3\" (Spear), \"button 4\" (pole), \"button 5\" (ram), \"button 6\" (normal), or \"terrify\"; on a hit, add \"drain life\" or \"paralyze\" to the attack. Nothing was spent.")
 	}
 	form := map[string]string{"1": "flame_longsword", "2": "battleaxe", "3": "spear", "4": "pole", "5": "ram", "6": "mace"}[m[1]]
 	if m[1] == "1" && strings.Contains(d, "shortsword") {
@@ -838,7 +838,7 @@ func rodOfLordlyMight(charID int, it invItem, req itemCastReq, description strin
 		form = "mace"
 	}
 	updateInventoryItem(charID, it, func(x invItem) { x["rod_form"] = form })
-	return map[string]string{
+	return actionDone(map[string]string{
 		"flame_longsword":  "Button 1 (a Bonus Action): a fiery blade sprouts; the rod is a magic Longsword that deals an extra 2d6 Fire damage on a hit (Bright Light 40 feet, Dim Light 40 more).",
 		"flame_shortsword": "Button 1 (a Bonus Action): a fiery blade sprouts; the rod is a magic Shortsword that deals an extra 2d6 Fire damage on a hit (Bright Light 40 feet, Dim Light 40 more).",
 		"battleaxe":        "Button 2 (a Bonus Action): the rod is a +3 magic Battleaxe.",
@@ -846,7 +846,7 @@ func rodOfLordlyMight(charID int, it invItem, req itemCastReq, description strin
 		"pole":             "Button 4 (a Bonus Action): the rod is a climbing pole up to 50 feet long (a ladder bearing 4,000 pounds); it isn't a weapon now.",
 		"ram":              "Button 5 (a Bonus Action): the rod is a handheld battering ram: +10 to Strength (Athletics) checks to break through doors, barricades and other barriers; it isn't a weapon now.",
 		"mace":             "The rod is in its normal form: a +3 magic Mace (it points north and tells your depth or height).",
-	}[form]
+	}[form])
 }
 
 // ---------------------------------------------------------------- Staff of the Magi: Retributive Strike
@@ -890,28 +890,28 @@ func elementalBane(charID int, monsterKey string) bool {
 	return ok
 }
 
-func elementalRingUse(charID int, it invItem, req itemCastReq, description string) string {
+func elementalRingUse(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if _, ok := itemActive(charID, "ring of elemental command", "worn"); !ok {
-		return "Cannot use the Ring of Elemental Command: wear it and be attuned to it. Nothing was spent."
+		return refusedText("Cannot use the Ring of Elemental Command: wear it and be attuned to it. Nothing was spent.")
 	}
 	plane := ensureElementalPlane(charID, it)
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)
 	if strings.Contains(d, "compel") || strings.Contains(d, "compulsion") {
 		if req.TargetID >= 0 {
-			return "Cannot use Elemental Compulsion without a target: target_id an Elemental you see within 60 feet. Nothing was spent."
+			return refusedText("Cannot use Elemental Compulsion without a target: target_id an Elemental you see within 60 feet. Nothing was spent.")
 		}
 		e, _, ok := monsterCombatant(lobby, req.TargetID)
 		if !ok || monsterKind(fmt.Sprint(e["monster_key"])) != "elemental" {
-			return "Cannot use Elemental Compulsion: the target isn't an Elemental. Nothing was spent."
+			return refusedText("Cannot use Elemental Compulsion: the target isn't an Elemental. Nothing was spent.")
 		}
 		n := fmt.Sprint(e["name"])
 		sv := monsterSaveFor(lobby, req.TargetID, "wis", 18, saveStakes{Condition: true})
 		if sv.Success {
-			return "Elemental Compulsion (a Magic action): " + sv.LineAgainst(n) + "."
+			return actionDone("Elemental Compulsion (a Magic action): " + sv.LineAgainst(n) + ".")
 		}
 		applyCondition(lobby, req.TargetID, "charmed", "Ring of Elemental Command", 1, "", 0)
-		return fmt.Sprintf("Elemental Compulsion (a Magic action): %s: it is Charmed until the start of your next turn, and you decide what it does with its move and action on its next turn (the GM runs it so).", sv.LineAgainst(n))
+		return actionDone(fmt.Sprintf("Elemental Compulsion (a Magic action): %s: it is Charmed until the start of your next turn, and you decide what it does with its move and action on its next turn (the GM runs it so).", sv.LineAgainst(n)))
 	}
 	focus := map[string]string{
 		"air":   "You know Auran, have Resistance to Lightning damage, and have a Fly Speed equal to your Speed (you can hover).",
@@ -923,8 +923,8 @@ func elementalRingUse(charID int, it invItem, req itemCastReq, description strin
 	for _, s := range elementalSpells[plane] {
 		names = append(names, fmt.Sprintf("%s (%d)", s.Name, s.Cost))
 	}
-	return fmt.Sprintf("Ring of Elemental Command (%s). Elemental Bane: Advantage on your attacks against Elementals, and they have Disadvantage on attacks against you. Elemental Focus: %s Compel an Elemental with \"compel\" and target_id (DC 18 Wisdom). Its spells (save DC 18; charges): %s, cast with {\"action\": \"cast\", \"spell_slug\": ..., \"item\": \"%s\"}.",
-		plane, focus, strings.Join(names, ", "), itemStr(it, "name"))
+	return actionDone(fmt.Sprintf("Ring of Elemental Command (%s). Elemental Bane: Advantage on your attacks against Elementals, and they have Disadvantage on attacks against you. Elemental Focus: %s Compel an Elemental with \"compel\" and target_id (DC 18 Wisdom). Its spells (save DC 18; charges): %s, cast with {\"action\": \"cast\", \"spell_slug\": ..., \"item\": \"%s\"}.",
+		plane, focus, strings.Join(names, ", "), itemStr(it, "name")))
 }
 
 // elementalSwim: a Ring of Elemental Command (water) gives a Swim Speed of 60 feet.
@@ -1029,19 +1029,19 @@ func hammerThunderclap(lobbyID, charID, targetID int) string {
 
 // ---------------------------------------------------------------- Armor of Invulnerability, Plate Armor of Etherealness
 
-func armorOfInvulnerability(charID int, it invItem) string {
+func armorOfInvulnerability(charID int, it invItem) actionOutcome {
 	if !strings.HasPrefix(strings.ToLower(equippedArmorName(charID)), "armor of invulnerability") {
-		return "Cannot use Metal Shell: wear the Armor of Invulnerability (equip it as your armor). Nothing was spent."
+		return refusedText("Cannot use Metal Shell: wear the Armor of Invulnerability (equip it as your armor). Nothing was spent.")
 	}
 	if _, ok := attunedTo(charID, "armor of invulnerability"); !ok {
-		return "Cannot use Metal Shell: you must be attuned to the armor. Nothing was spent."
+		return refusedText("Cannot use Metal Shell: you must be attuned to the armor. Nothing was spent.")
 	}
 	if dawnUsed(it, "metal_shell") {
-		return "Cannot use Metal Shell: it can't be used again until the next dawn. Nothing was spent."
+		return refusedText("Cannot use Metal Shell: it can't be used again until the next dawn. Nothing was spent.")
 	}
 	markDawnUsed(charID, it, "metal_shell")
 	addSpellEffect(lobbyOfChar(charID), charID, charID, "Armor of Invulnerability", "metal_shell", "", 100, "", 0)
-	return "Metal Shell (a Magic action): you have Immunity to Bludgeoning, Piercing and Slashing damage for 10 minutes or until you take the armor off."
+	return actionDone("Metal Shell (a Magic action): you have Immunity to Bludgeoning, Piercing and Slashing damage for 10 minutes or until you take the armor off.")
 }
 
 // ethereal: the character is on the Ethereal Plane (Plate Armor of Etherealness).
@@ -1049,24 +1049,24 @@ func ethereal(lobbyID, charID int) bool {
 	return charID > 0 && hasSpellEffect(lobbyID, charID, "ethereal")
 }
 
-func plateOfEtherealness(charID int, it invItem) string {
+func plateOfEtherealness(charID int, it invItem) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	if !strings.HasPrefix(strings.ToLower(equippedArmorName(charID)), "plate armor of etherealness") {
-		return "Cannot use the armor's command word: wear the Plate Armor of Etherealness (equip it as your armor). Nothing was spent."
+		return refusedText("Cannot use the armor's command word: wear the Plate Armor of Etherealness (equip it as your armor). Nothing was spent.")
 	}
 	if _, ok := attunedTo(charID, "plate armor of etherealness"); !ok {
-		return "Cannot use the armor's command word: you must be attuned to it. Nothing was spent."
+		return refusedText("Cannot use the armor's command word: you must be attuned to it. Nothing was spent.")
 	}
 	if ethereal(lobby, charID) {
 		db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'ethereal'`, lobby, charID)
-		return "You speak the command word again (a Magic action): Etherealness ends and you return to the Material Plane."
+		return actionDone("You speak the command word again (a Magic action): Etherealness ends and you return to the Material Plane.")
 	}
 	if dawnUsed(it, "etherealness") {
-		return "Cannot use the armor's command word: it can't be used again until the next dawn. Nothing was spent."
+		return refusedText("Cannot use the armor's command word: it can't be used again until the next dawn. Nothing was spent.")
 	}
 	markDawnUsed(charID, it, "etherealness")
 	addSpellEffect(lobby, charID, charID, "Etherealness", "ethereal", "", 4800, "", 0)
-	return "You speak the command word (a Magic action): you gain the effect of the Etherealness spell. You step into the Border Ethereal: creatures on the Material Plane can't see, target or harm you, and you can't affect them, though you see and hear them (60 feet). Repeat the command word or take the armor off to return."
+	return actionDone("You speak the command word (a Magic action): you gain the effect of the Etherealness spell. You step into the Border Ethereal: creatures on the Material Plane can't see, target or harm you, and you can't affect them, though you see and hear them (60 feet). Repeat the command word or take the armor off to return.")
 }
 
 // etherealBlock: why a creature can't be targeted or affected (it is ethereal), or "".
@@ -1081,7 +1081,7 @@ func etherealBlock(lobbyID, charID int) string {
 
 var ouncesRe = regexp.MustCompile(`(?i)(\d+)\s*(?:ounces?|oz)\b`)
 
-func ouncesUse(charID int, it invItem, description, what string) string {
+func ouncesUse(charID int, it invItem, description, what string) actionOutcome {
 	name := itemStr(it, "name")
 	left, has := it["ounces"]
 	n := 0
@@ -1098,29 +1098,29 @@ func ouncesUse(charID int, it invItem, description, what string) string {
 		want = 1
 	}
 	if n <= 0 {
-		return "Cannot use the " + name + ": it is empty. Nothing was spent."
+		return refusedText("Cannot use the " + name + ": it is empty. Nothing was spent.")
 	}
 	if want > n {
-		return fmt.Sprintf("Cannot use %d ounces of the %s: %d left. Nothing was spent.", want, name, n)
+		return refusedText(fmt.Sprintf("Cannot use %d ounces of the %s: %d left. Nothing was spent.", want, name, n))
 	}
 	updateInventoryItem(charID, it, func(x invItem) { x["ounces"] = n - want })
-	return fmt.Sprintf("%s (a Utilize action): %d ounce(s), %d left. %s", name, want, n-want, what)
+	return actionDone(fmt.Sprintf("%s (a Utilize action): %d ounce(s), %d left. %s", name, want, n-want, what))
 }
 
-func wellOfManyWorlds(charID int, it invItem, description string) string {
+func wellOfManyWorlds(charID int, it invItem, description string) actionOutcome {
 	d := strings.ToLower(description)
 	if strings.Contains(d, "close") {
 		if !itemBool(it, "portal_open") {
-			return "Cannot close the Well of Many Worlds: no portal is open. Nothing was spent."
+			return refusedText("Cannot close the Well of Many Worlds: no portal is open. Nothing was spent.")
 		}
 		updateInventoryItem(charID, it, func(x invItem) { delete(x, "portal_open") })
-		return "You take hold of the cloth's edges and fold it up (a Magic action): the portal closes."
+		return actionDone("You take hold of the cloth's edges and fold it up (a Magic action): the portal closes.")
 	}
 	if itemBool(it, "portal_open") {
-		return "Cannot open another portal: the Well of Many Worlds is open now (\"close\" it first). Nothing was spent."
+		return refusedText("Cannot open another portal: the Well of Many Worlds is open now (\"close\" it first). Nothing was spent.")
 	}
 	if dawnUsed(it, "portal") {
-		return "Cannot open a portal yet: once the Well of Many Worlds has opened one, it can't again for 1d8 hours (the server counts the next dawn). Nothing was spent."
+		return refusedText("Cannot open a portal yet: once the Well of Many Worlds has opened one, it can't again for 1d8 hours (the server counts the next dawn). Nothing was spent.")
 	}
 	hours := game.RollDie(8)
 	updateInventoryItem(charID, it, func(x invItem) {
@@ -1128,41 +1128,41 @@ func wellOfManyWorlds(charID int, it invItem, description string) string {
 		x["dawn_used_portal"] = true
 		x["portal_hours"] = hours
 	})
-	return fmt.Sprintf("You unfold the Well of Many Worlds on a solid surface (a Magic action): a two-way, 6-foot circular portal opens to another world or plane, which the GM chooses. It stays open until a creature within 5 feet takes a Magic action to fold it up (\"close\"). It can't open again for %d hours.", hours)
+	return actionDone(fmt.Sprintf("You unfold the Well of Many Worlds on a solid surface (a Magic action): a two-way, 6-foot circular portal opens to another world or plane, which the GM chooses. It stays open until a creature within 5 feet takes a Magic action to fold it up (\"close\"). It can't open again for %d hours.", hours))
 }
 
-func luckBladeUse(charID int, it invItem, description string) string {
+func luckBladeUse(charID int, it invItem, description string) actionOutcome {
 	if _, ok := itemActive(charID, "luck blade", "carried"); !ok {
-		return "Cannot call on the Luck Blade: be attuned to it and carry it. Nothing was spent."
+		return refusedText("Cannot call on the Luck Blade: be attuned to it and carry it. Nothing was spent.")
 	}
 	if strings.Contains(strings.ToLower(description), "luck") {
 		if dawnUsed(it, "luck") {
-			return "Cannot call on the Luck Blade's Luck: it can't be used again until the next dawn. Nothing was spent."
+			return refusedText("Cannot call on the Luck Blade's Luck: it can't be used again until the next dawn. Nothing was spent.")
 		}
 		updateInventoryItem(charID, it, func(x invItem) { x["luck_armed"] = true })
-		return "The Luck Blade's Luck is ready (no action): the next D20 Test you fail (a saving throw the server rolls, an attack, or an ability check against a DC) is rerolled, and you use the second roll. Or write \"luck\" in an attack's description to reroll that attack if it misses."
+		return actionDone("The Luck Blade's Luck is ready (no action): the next D20 Test you fail (a saving throw the server rolls, an attack, or an ability check against a DC) is rerolled, and you use the second roll. Or write \"luck\" in an attack's description to reroll that attack if it misses.")
 	}
-	return "The Luck Blade: +1 to attack and damage rolls and to your saving throws. \"luck\" readies its Luck (once a dawn); cast Wish from it with {\"action\": \"cast\", \"spell_slug\": \"wish\", \"item\": \"Luck Blade\"} (a charge, once a dawn)."
+	return actionDone("The Luck Blade: +1 to attack and damage rolls and to your saving throws. \"luck\" readies its Luck (once a dawn); cast Wish from it with {\"action\": \"cast\", \"spell_slug\": \"wish\", \"item\": \"Luck Blade\"} (a charge, once a dawn).")
 }
 
 // ---------------------------------------------------------------- the use_item hook for these items
 
 // legendaryMoreUse resolves use_item for the items above; ok is false for others.
-func legendaryMoreUse(charID int, it invItem, req itemCastReq, description string) (string, bool) {
+func legendaryMoreUse(charID int, it invItem, req itemCastReq, description string) (actionOutcome, bool) {
 	name := strings.ToLower(itemStr(it, "name"))
 	switch {
 	case strings.HasPrefix(name, "rod of lordly might"):
 		return rodOfLordlyMight(charID, it, req, description), true
 	case strings.HasPrefix(name, "staff of the magi") && (strings.Contains(strings.ToLower(description), "retributive") || strings.Contains(strings.ToLower(description), "break")):
 		if _, ok := itemActive(charID, "staff of the magi", "held"); !ok {
-			return "Cannot break the Staff of the Magi: hold it and be attuned to it. Nothing was spent.", true
+			return refusedText("Cannot break the Staff of the Magi: hold it and be attuned to it. Nothing was spent."), true
 		}
 		cur, _, _ := itemCharges(it)
 		targets := append([]int{}, req.TargetIDs...)
 		if req.TargetID != 0 {
 			targets = append(targets, req.TargetID)
 		}
-		return "You break the staff over your knee (a Magic action). " + retributiveStrike(lobbyOfChar(charID), charID, it, cur, targets), true
+		return actionDone("You break the staff over your knee (a Magic action). " + retributiveStrike(lobbyOfChar(charID), charID, it, cur, targets)), true
 	case strings.HasPrefix(name, "ring of elemental command"):
 		return elementalRingUse(charID, it, req, description), true
 	case strings.HasPrefix(name, "armor of invulnerability"):
@@ -1180,7 +1180,7 @@ func legendaryMoreUse(charID int, it invItem, req itemCastReq, description strin
 	case strings.HasPrefix(name, "apparatus of the crab"):
 		return apparatusOfTheCrab(charID, it, req, description), true // apparatus_crab_2024.go (O-2)
 	}
-	return "", false
+	return actionOutcome{}, false
 }
 
 // legendaryMoreEconomy: the action a use_item of these items takes: "item_bonus" (a Rod button), "interact" (no action: the Luck Blade's

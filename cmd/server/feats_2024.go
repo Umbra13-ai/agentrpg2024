@@ -452,34 +452,34 @@ func takeSpellRecallNote(charID int) string {
 }
 
 // improveFate: Boon of Fate, once until Initiative is rolled or a Short or Long Rest.
-func improveFate(charID int) string {
+func improveFate(charID int) actionOutcome {
 	if why := actionRefusal("improve_fate", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	if err := useOnce(charID, "improve_fate", featureRefusal("Improve Fate", "you already used it; it returns when you roll Initiative or finish a Short or Long Rest.")); err != nil {
-		return spendText(err, "Improve Fate")
+		return spendRefusal(err, "Improve Fate")
 	}
 	a, b := game.RollDie(4), game.RollDie(4)
-	return fmt.Sprintf("🎲 Improve Fate: 2d4 = %d + %d = %d. Add it to, or subtract it from, the d20 roll of the creature within 60 feet (the GM applies it to the roll).", a, b, a+b)
+	return actionDone(fmt.Sprintf("🎲 Improve Fate: 2d4 = %d + %d = %d. Add it to, or subtract it from, the d20 roll of the creature within 60 feet (the GM applies it to the roll).", a, b, a+b))
 }
 
 // mergeWithShadows: Boon of the Night Spirit, a Bonus Action in Dim Light or Darkness.
-func mergeWithShadows(charID int) string {
+func mergeWithShadows(charID int) actionOutcome {
 	if why := actionRefusal("merge_with_shadows", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	var name string
 	db.QueryRow(`SELECT name FROM characters WHERE id = $1`, charID).Scan(&name)
 	addCharacterCondition(charID, "invisible")
-	return fmt.Sprintf("🌑 %s merges with the shadows and is Invisible until they take an action, a Bonus Action, or a Reaction. This works only in Dim Light or Darkness (the GM judges the light).", name)
+	return actionDone(fmt.Sprintf("🌑 %s merges with the shadows and is Invisible until they take an action, a Bonus Action, or a Reaction. This works only in Dim Light or Darkness (the GM judges the light).", name))
 }
 
 // blinkSteps: Boon of Dimensional Travel, right after the Attack or Magic action.
-func blinkSteps(charID int, description string) string {
+func blinkSteps(charID int, description string) actionOutcome {
 	if why := actionRefusal("blink_steps", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
-	return "✨ Blink Steps: you teleport up to 30 feet to an unoccupied space you can see. Say where in the description; the GM moves you."
+	return actionDone("✨ Blink Steps: you teleport up to 30 feet to an unoccupied space you can see. Say where in the description; the GM moves you.")
 }
 
 // featPrereqText turns a prerequisite code into words.

@@ -15,14 +15,14 @@ import (
 
 var rodLevelRe = regexp.MustCompile(`level (\d)`)
 
-func rodOfAbsorption(charID int, it invItem, description string) string {
+func rodOfAbsorption(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "rod of absorption"); !ok {
-		return "Cannot use the Rod of Absorption: you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the Rod of Absorption: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	if itemStr(it, "location") != "held" {
 		handHeld(charID, it)
 		if itemStr(it, "location") != "held" {
-			return "Cannot use the Rod of Absorption: hold it first (equipment/move to \"held\"). Nothing was spent."
+			return refusedText("Cannot use the Rod of Absorption: hold it first (equipment/move to \"held\"). Nothing was spent.")
 		}
 	}
 	low := strings.ToLower(description)
@@ -44,28 +44,28 @@ func rodOfAbsorption(charID int, it invItem, description string) string {
 	switch {
 	case strings.Contains(low, "convert"):
 		if n < 1 || n > 5 {
-			return "Say which slot level to create: \"convert level 3\" (1 to 5). Nothing was spent."
+			return actionDone("Say which slot level to create: \"convert level 3\" (1 to 5). Nothing was spent.")
 		}
 		if stored < n {
-			return fmt.Sprintf("The rod holds only %d levels of energy. Nothing was spent.", stored)
+			return actionDone(fmt.Sprintf("The rod holds only %d levels of energy. Nothing was spent.", stored))
 		}
 		if _, _, err := changeSpent(charID, func(s *spent) error { s.addSlot(n); return nil }); err != nil { // resources_2024.go
-			return spendText(err, "a spell slot") + " Nothing was spent."
+			return actionDone(spendText(err, "a spell slot") + " Nothing was spent.")
 		}
 		stored -= n
 		save()
-		return fmt.Sprintf("You draw %d levels of energy from the Rod of Absorption: you have a level %d spell slot to cast a spell you know or have prepared. %d levels stay stored.", n, n, stored)
+		return actionDone(fmt.Sprintf("You draw %d levels of energy from the Rod of Absorption: you have a level %d spell slot to cast a spell you know or have prepared. %d levels stay stored.", n, n, stored))
 	default:
 		if n < 1 {
-			return "Say the level of the spell you absorb: \"absorb level 3\" (a Reaction; only a spell that targets only you and has no area). Nothing was spent."
+			return actionDone("Say the level of the spell you absorb: \"absorb level 3\" (a Reaction; only a spell that targets only you and has no area). Nothing was spent.")
 		}
 		if total+n > 50 {
-			return fmt.Sprintf("The rod has absorbed %d levels in its existence and can't take %d more (50 at most): it has no effect on this spell.", total, n)
+			return actionDone(fmt.Sprintf("The rod has absorbed %d levels in its existence and can't take %d more (50 at most): it has no effect on this spell.", total, n))
 		}
 		db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
 		stored += n
 		total += n
 		save()
-		return fmt.Sprintf("The Rod of Absorption drinks the spell (a Reaction): its effect is canceled and its %d levels of energy are stored (%d stored now; %d of 50 absorbed in its existence).", n, stored, total)
+		return actionDone(fmt.Sprintf("The Rod of Absorption drinks the spell (a Reaction): its effect is canceled and its %d levels of energy are stored (%d stored now; %d of 50 absorbed in its existence).", n, stored, total))
 	}
 }

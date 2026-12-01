@@ -52,14 +52,14 @@ func primalStrike(charID int, class string, level int, descLower string, crit bo
 // wildResurgence (Druid level 5), no action. "wild_resurgence shape" (default): with no Wild Shape uses left, expend a spell slot
 // (the lowest one you have) to regain one use. "wild_resurgence slot": expend a Wild Shape use to gain a level 1 spell slot, once per
 // Long Rest.
-func wildResurgence(charID int, description string) string {
+func wildResurgence(charID int, description string) actionOutcome {
 	var class string
 	var level int
 	if db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("wild_resurgence", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	max := game.ClassTableInt(class, level, "Wild Shape")
 	slots := characterSpellSlots(charID, class, level)
@@ -97,7 +97,7 @@ func wildResurgence(charID int, description string) string {
 		return &notEnough{"You have no spell slot left to expend.", 0}
 	})
 	if err != nil {
-		return spendText(err, "Wild Resurgence")
+		return spendRefusal(err, "Wild Resurgence")
 	}
-	return reply
+	return actionDone(reply)
 }

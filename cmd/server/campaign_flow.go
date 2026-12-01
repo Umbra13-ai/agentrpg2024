@@ -89,7 +89,6 @@ func hasCharacterActedSinceLastNarration(charID, lobbyID int) (bool, string, str
 		WHERE lobby_id = $1
 		  AND character_id = $2
 		  AND action_type NOT IN (` + notPlaySQL("drop", "pick_up", "species_ability") + beatFreeTypesSQL() + `)
-		  AND COALESCE(result, '') NOT LIKE 'Cannot %' -- a refused action spent nothing: it doesn't use the exploration turn
 	`
 	args := []interface{}{lobbyID, charID}
 	if !narrationAt.IsZero() {
@@ -122,7 +121,6 @@ func actionReplaySinceLastNarration(charID, lobbyID int, actionType, description
 		  AND character_id = $2
 		  AND action_type = $3
 		  AND COALESCE(description, '') = $4
-		  AND COALESCE(result, '') NOT LIKE 'Cannot %' -- a refusal isn't a receipt to replay: the retry runs again
 	`
 	args := []interface{}{lobbyID, charID, actionType, description}
 	if !narrationAt.IsZero() {
@@ -135,10 +133,6 @@ func actionReplaySinceLastNarration(charID, lobbyID int, actionType, description
 	}
 	return true, result.String, createdAt.Time
 }
-
-// isRefusalResult: an action's result that is a refusal ("Cannot ..."): it spends nothing in a fight and uses no exploration beat
-// (hasCharacterActedSinceLastNarration's NOT LIKE 'Cannot %' is the same rule in SQL).
-func isRefusalResult(result string) bool { return strings.HasPrefix(result, "Cannot ") }
 
 // beatFreeTypesSQL: the action types that don't use up the exploration beat (speaking, one object ...), as more entries of a SQL
 // NOT IN list: they are the action table's own names, never a player's text.

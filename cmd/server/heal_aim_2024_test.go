@@ -89,7 +89,7 @@ func TestPostgresDivineSparkShowsItsRoll(t *testing.T) {
 	pgExec(t, `UPDATE characters SET hp = 58, max_hp = 60 WHERE id = $1`, ally)
 	aimedTargets.Store(cleric, ally)
 	defer aimedTargets.Delete(cleric)
-	if line := divineSpark(cleric, "heal"); !strings.Contains(line, "2d8 [") || !strings.Contains(line, "+3 = ") || !strings.Contains(line, "regains 2 Hit Points") || !strings.Contains(line, "up to its Hit Point maximum") {
+	if line := divineSpark(cleric, "heal").String(); !strings.Contains(line, "2d8 [") || !strings.Contains(line, "+3 = ") || !strings.Contains(line, "regains 2 Hit Points") || !strings.Contains(line, "up to its Hit Point maximum") {
 		t.Errorf("%s", line)
 	}
 }

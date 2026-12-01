@@ -343,8 +343,8 @@ type execer interface {
 // that doesn't exist (campaign_id, action): those rows were never written, and nothing said so. A failure is logged here and
 // returned.
 //
-// A character's refused request ("Cannot ...": nothing was spent) is answered to its sender only and never written: the log is the
-// story every player and the GM reads (playtest I-CALLA-17).
+// A character's refused action is answered to its sender only and never written (handleAction asks its actionOutcome: action_outcome_2024.go):
+// the log is the story every player and the GM reads (playtest I-CALLA-17).
 func writeAction(q execer, lobbyID, charID int, actionType, description, result string) error {
 	return writeActionShowing(q, lobbyID, charID, actionType, description, result, nil)
 }
@@ -352,9 +352,6 @@ func writeAction(q execer, lobbyID, charID int, actionType, description, result 
 // writeActionShowing is writeAction with the creatures the record shows (story_creatures_2024.go: a narration's appearing list, a monster's
 // own turn).
 func writeActionShowing(q execer, lobbyID, charID int, actionType, description, result string, shown []shownCreature) error {
-	if charID > 0 && isRefusalResult(result) {
-		return nil
-	}
 	// the shared log is where every reader looks: a GM's private note (splitGMNotes) is never stored in it, whoever the caller is.
 	// The callers that know their notes (the narrate route) split earlier and name the monster; this is the boundary for the rest.
 	result, held := splitGMNotes(result)

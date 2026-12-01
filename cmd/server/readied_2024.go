@@ -47,7 +47,7 @@ func readiedFiring(r *http.Request) bool {
 }
 
 // holdReadied saves the Ready the character just took and answers the reply's words.
-func holdReadied(charID int, description string) string {
+func holdReadied(charID int, description string) actionOutcome {
 	trigger, action, desc, _ := readiedAction(description)
 	hold := readiedHold{Trigger: trigger, Action: action, Description: desc, Request: map[string]interface{}{"action": action, "description": desc}}
 	if v, ok := readyRequests.Load(charID); ok {
@@ -75,7 +75,7 @@ func holdReadied(charID int, description string) string {
 	}
 	raw, _ := json.Marshal(hold)
 	db.Exec("UPDATE characters SET readied_action = $1 WHERE id = $2", raw, charID)
-	return fmt.Sprintf("Readied action: When '%s' → %s (%s). %s", trigger, action, desc, readiedHowItFires)
+	return actionDone(fmt.Sprintf("Readied action: When '%s' → %s (%s). %s", trigger, action, desc, readiedHowItFires))
 }
 
 // readiedHowItFires: how a readied action happens, said by the Ready reply and my-turn.

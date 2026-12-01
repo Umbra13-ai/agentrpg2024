@@ -173,9 +173,9 @@ func removeMonsterFromFight(lobbyID, id int) bool {
 // ---------------------------------------------------------------- the use_item hook
 
 // legendaryItemUse resolves use_item for the items above; ok is false for other items.
-func legendaryItemUse(charID int, it invItem, req itemCastReq, description string) (string, bool) {
+func legendaryItemUse(charID int, it invItem, req itemCastReq, description string) (actionOutcome, bool) {
 	name := strings.ToLower(itemStr(it, "name"))
-	var out string
+	var out actionOutcome
 	switch {
 	case strings.HasPrefix(name, "horn of valhalla"):
 		out = hornOfValhalla(charID, it)
@@ -188,10 +188,10 @@ func legendaryItemUse(charID int, it invItem, req itemCastReq, description strin
 	case strings.HasPrefix(name, "mysterious deck"):
 		out = mysteriousDeck(charID, it, description)
 	default:
-		return "", false
+		return actionOutcome{}, false
 	}
-	if lobby := lobbyOfChar(charID); lobby != 0 && !strings.HasPrefix(out, "Cannot") {
-		recordGMAction(db, lobby, "magic_item", fmt.Sprintf("✨ %s uses the %s.", getCharacterName(charID), itemStr(it, "name")), out)
+	if lobby := lobbyOfChar(charID); lobby != 0 && !out.Refused() {
+		recordGMAction(db, lobby, "magic_item", fmt.Sprintf("✨ %s uses the %s.", getCharacterName(charID), itemStr(it, "name")), out.String())
 	}
 	return out, true
 }
@@ -241,13 +241,13 @@ var hornTypes = []struct {
 	Need    string
 }{{"Silver", 2, ""}, {"Brass", 3, "proficiency with all Simple weapons"}, {"Bronze", 4, "training with all Medium armor"}, {"Iron", 5, "proficiency with all Martial weapons"}}
 
-func hornOfValhalla(charID int, it invItem) string {
+func hornOfValhalla(charID int, it invItem) actionOutcome {
 	if why := needAttunedHere(charID, it, "held"); why != "" {
-		return why
+		return refusedText(why)
 	}
 	name := itemStr(it, "name")
 	if n := itemCooldownLeft(it); n > 0 {
-		return fmt.Sprintf("Cannot blow the %s: once used, it can't be used again until 7 days have passed (%d more dawn(s)). Nothing was spent.", name, n)
+		return refusedText(fmt.Sprintf("Cannot blow the %s: once used, it can't be used again until 7 days have passed (%d more dawn(s)). Nothing was spent.", name, n))
 	}
 	kind := itemStr(it, "horn_type")
 	for _, h := range hornTypes {
@@ -293,7 +293,7 @@ func hornOfValhalla(charID int, it invItem) string {
 		} else {
 			out += " (No fight is running: the GM starts one and adds them, monster_key \"berserker\".)"
 		}
-		return out + " The horn can't be used again for 7 days."
+		return actionDone(out + " The horn can't be used again for 7 days.")
 	}
 	var made []string
 	for i := 1; i <= spirits; i++ {
@@ -303,52 +303,52 @@ func hornOfValhalla(charID int, it invItem) string {
 			made = append(made, fmt.Sprintf("id %d", id))
 		}
 	}
-	return out + fmt.Sprintf(" You meet its requirement: they are Friendly and follow your commands (companions %s; command each with POST /api/action {\"companion_id\": ..., \"action\": \"attack\", \"target_id\": ...}). The horn can't be used again for 7 days.", strings.Join(made, ", "))
+	return actionDone(out + fmt.Sprintf(" You meet its requirement: they are Friendly and follow your commands (companions %s; command each with POST /api/action {\"companion_id\": ..., \"action\": \"attack\", \"target_id\": ...}). The horn can't be used again for 7 days.", strings.Join(made, ", ")))
 }
 
 // ---------------------------------------------------------------- Ring of Djinni Summoning
 
-func djinniRing(charID int, it invItem) string {
+func djinniRing(charID int, it invItem) actionOutcome {
 	if why := needAttunedHere(charID, it, "worn"); why != "" {
-		return why
+		return refusedText(why)
 	}
 	name := itemStr(it, "name")
 	if id := asInt(it["djinni_id"]); id > 0 {
 		c, ok := loadCompanion(id)
 		switch {
 		case ok && c.Status != "gone":
-			return fmt.Sprintf("Cannot summon: your djinni is already here (companion %d). Nothing was spent.", id)
+			return refusedText(fmt.Sprintf("Cannot summon: your djinni is already here (companion %d). Nothing was spent.", id))
 		case ok && strings.Contains(c.EndReason, "0 Hit Points"):
 			updateInventoryItem(charID, it, func(x invItem) { x["nonmagical"] = true })
-			return "Cannot summon: the djinni died, and the " + name + " is nonmagical now."
+			return refusedText("Cannot summon: the djinni died, and the " + name + " is nonmagical now.")
 		default:
-			return "Cannot summon: after the djinni departs, it can't be summoned again for 24 hours (the next dawn). Nothing was spent."
+			return refusedText("Cannot summon: after the djinni departs, it can't be summoned again for 24 hours (the next dawn). Nothing was spent.")
 		}
 	}
 	id, _ := insertItemCompanion(charID, "summon", getCharacterName(charID)+"'s Djinni", "ring-of-djinni-summoning", "djinni", "",
 		"Summoned with the Ring of Djinni Summoning: Friendly to you and your allies, it obeys your commands; without commands it defends itself but takes no other actions. It stays while you keep Concentration (up to 1 hour) or until it drops to 0 Hit Points. If it dies, the ring becomes nonmagical.", "Ring of Djinni Summoning", 0)
 	if id == 0 {
-		return "Cannot summon: the Djinni stat block wasn't found. Nothing was spent."
+		return refusedText("Cannot summon: the Djinni stat block wasn't found. Nothing was spent.")
 	}
 	startConcentration(charID, "Ring of Djinni Summoning") // any other Concentration ends, once the djinni is there
 	updateInventoryItem(charID, it, func(x invItem) { x["djinni_id"] = id })
-	return fmt.Sprintf("You call on the %s: a Djinni from the Elemental Plane of Air appears within 120 feet (companion %d). It obeys your commands while you keep Concentration (up to 1 hour); command it with POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}. After it departs, it can't be summoned again for 24 hours.", name, id, id)
+	return actionDone(fmt.Sprintf("You call on the %s: a Djinni from the Elemental Plane of Air appears within 120 feet (companion %d). It obeys your commands while you keep Concentration (up to 1 hour); command it with POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}. After it departs, it can't be summoned again for 24 hours.", name, id, id))
 }
 
 // ---------------------------------------------------------------- Iron Flask
 
 var otherPlaneTypes = map[string]bool{"celestial": true, "elemental": true, "fey": true, "fiend": true}
 
-func ironFlask(charID int, it invItem, req itemCastReq, description string) string {
+func ironFlask(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if why := needAttunedHere(charID, it, "held"); why != "" {
-		return why
+		return refusedText(why)
 	}
 	name := itemStr(it, "name")
 	contains, _ := it["contains"].(map[string]interface{})
 	lobby := lobbyOfChar(charID)
 	if strings.Contains(strings.ToLower(description), "release") {
 		if contains == nil {
-			return "The " + name + " is empty: there is nothing to release. (Your Magic action is spent removing the stopper.)"
+			return actionDone("The " + name + " is empty: there is nothing to release. (Your Magic action is spent removing the stopper.)")
 		}
 		key := fmt.Sprint(contains["monster_key"])
 		cname := fmt.Sprint(contains["name"])
@@ -356,26 +356,26 @@ func ironFlask(charID int, it invItem, req itemCastReq, description string) stri
 			"Released from the Iron Flask: it obeys your commands for 1 hour, understanding them in any language. With no command, or a command likely to bring its death or imprisonment, it defends itself but otherwise takes no actions. Afterwards it acts by its normal disposition and alignment.", "", asInt(contains["hp"]))
 		updateInventoryItem(charID, it, func(x invItem) { delete(x, "contains") })
 		if id == 0 {
-			return fmt.Sprintf("You release %s from the %s; it obeys your commands for 1 hour (the GM runs it: its stat block wasn't found).", cname, name)
+			return actionDone(fmt.Sprintf("You release %s from the %s; it obeys your commands for 1 hour (the GM runs it: its stat block wasn't found).", cname, name))
 		}
-		return fmt.Sprintf("You remove the stopper: %s (%s) emerges and obeys your commands for 1 hour (companion %d; command it with POST /api/action {\"companion_id\": %d, ...}).", cname, mname, id, id)
+		return actionDone(fmt.Sprintf("You remove the stopper: %s (%s) emerges and obeys your commands for 1 hour (companion %d; command it with POST /api/action {\"companion_id\": %d, ...}).", cname, mname, id, id))
 	}
 	if contains != nil {
-		return fmt.Sprintf("Cannot trap anything: the %s already holds a creature (it holds one at a time; release it with \"release\"). Nothing was spent.", name)
+		return refusedText(fmt.Sprintf("Cannot trap anything: the %s already holds a creature (it holds one at a time; release it with \"release\"). Nothing was spent.", name))
 	}
 	target := req.TargetID
 	if target >= 0 {
-		return fmt.Sprintf("Cannot use the %s that way: name the creature with \"target_id\" (a monster of the fight within 60 feet, from GET /api/my-turn), or say \"release\". Nothing was spent.", name)
+		return refusedText(fmt.Sprintf("Cannot use the %s that way: name the creature with \"target_id\" (a monster of the fight within 60 feet, from GET /api/my-turn), or say \"release\". Nothing was spent.", name))
 	}
 	e, _, ok := monsterCombatant(lobby, target)
 	if !ok || asInt(e["hp"]) <= 0 {
-		return "Cannot use the " + name + " on that target: it isn't a creature standing in this fight. Nothing was spent."
+		return refusedText("Cannot use the " + name + " on that target: it isn't a creature standing in this fight. Nothing was spent.")
 	}
 	mname, key := fmt.Sprint(e["name"]), fmt.Sprint(e["monster_key"])
 	var mtype string
 	monsterQueryRow(`SELECT LOWER(COALESCE(type,'')) FROM monsters WHERE slug = $1`, key).Scan(&mtype)
 	if !otherPlaneTypes[mtype] {
-		return fmt.Sprintf("You aim the %s at %s, but it is native to this plane of existence (a %s): nothing happens.", name, mname, mtype)
+		return actionDone(fmt.Sprintf("You aim the %s at %s, but it is native to this plane of existence (a %s): nothing happens.", name, mname, mtype))
 	}
 	before := false
 	if list, ok := it["trapped_before"].([]interface{}); ok {
@@ -391,7 +391,7 @@ func ironFlask(charID int, it invItem, req itemCastReq, description string) stri
 	}
 	sv := sc.resist(saveStakes{Condition: true})
 	if sv.Success {
-		return fmt.Sprintf("You aim the %s at %s: %s. It resists.", name, mname, sv.LineAgainst(mname))
+		return actionDone(fmt.Sprintf("You aim the %s at %s: %s. It resists.", name, mname, sv.LineAgainst(mname)))
 	}
 	removeMonsterFromFight(lobby, target)
 	updateInventoryItem(charID, it, func(x invItem) {
@@ -399,7 +399,7 @@ func ironFlask(charID int, it invItem, req itemCastReq, description string) stri
 		list, _ := x["trapped_before"].([]interface{})
 		x["trapped_before"] = append(list, key)
 	})
-	return fmt.Sprintf("You aim the %s at %s: %s. %s is drawn into the flask and trapped (it leaves the fight; it doesn't age, breathe, eat or drink). Release it with {\"action\": \"use_item\", \"item\": \"%s\", \"description\": \"release\"}: it then obeys you for 1 hour.", name, mname, sv.LineAgainst(mname), mname, name)
+	return actionDone(fmt.Sprintf("You aim the %s at %s: %s. %s is drawn into the flask and trapped (it leaves the fight; it doesn't age, breathe, eat or drink). Release it with {\"action\": \"use_item\", \"item\": \"%s\", \"description\": \"release\"}: it then obeys you for 1 hour.", name, mname, sv.LineAgainst(mname), mname, name))
 }
 
 // ---------------------------------------------------------------- Sphere of Annihilation and the Talisman of the Sphere
@@ -414,7 +414,7 @@ func talismanOfTheSphere(charID int) bool {
 	return attuned && (loc == "held" || loc == "worn")
 }
 
-func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description string) string {
+func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	name := itemStr(it, "name")
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)
@@ -434,7 +434,7 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 			inControl = cur == charID && round == asInt(it["control_round"])+1 // the Talisman: you start your next turn in control
 		}
 		if !inControl {
-			return "Cannot move the " + name + ": you don't control it (use_item with \"control\" first: a Magic action and a DC 25 Intelligence (Arcana) check). Nothing was spent."
+			return refusedText("Cannot move the " + name + ": you don't control it (use_item with \"control\" first: a Magic action and a DC 25 Intelligence (Arcana) check). Nothing was spent.")
 		}
 		feet := 5 * intMod
 		if feet < 5 {
@@ -443,7 +443,7 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 		how := "a Bonus Action"
 		if strings.Contains(d, "talisman") {
 			if !talisman {
-				return "Cannot use the Talisman's movement: hold or wear an attuned Talisman of the Sphere. Nothing was spent."
+				return refusedText("Cannot use the Talisman's movement: hold or wear an attuned Talisman of the Sphere. Nothing was spent.")
 			}
 			feet, how = 10+10*intMod, "the Talisman of the Sphere's Magic action (not in a straight line)"
 		}
@@ -453,7 +453,7 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 			targets = append([]int{req.TargetID}, targets...)
 		}
 		if len(targets) == 0 {
-			return out + " No creature is in its path."
+			return actionDone(out + " No creature is in its path.")
 		}
 		for _, t := range targets {
 			e, _, ok := monsterCombatant(lobby, t)
@@ -492,10 +492,10 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 				out += "."
 			}
 		}
-		return out
+		return actionDone(out)
 	}
 	if !strings.Contains(d, "control") {
-		return fmt.Sprintf("Cannot use the %s without saying how: \"control\" (a Magic action within 60 feet: DC 25 Intelligence (Arcana)), then \"move\" with \"target_ids\" (a Bonus Action, or \"move talisman\"). Anything that touches it takes 8d10 Force damage. Nothing was spent.", name)
+		return refusedText(fmt.Sprintf("Cannot use the %s without saying how: \"control\" (a Magic action within 60 feet: DC 25 Intelligence (Arcana)), then \"move\" with \"target_ids\" (a Bonus Action, or \"move talisman\"). Anything that touches it takes 8d10 Force damage. Nothing was spent.", name))
 	}
 	mod, prof, _, reliable := checkBonus(charID, class, level, "arcana", intl)
 	adv := ""
@@ -505,12 +505,12 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 	cr := checkCtx{who: charID, ability: "int", skill: "arcana", advFrom: adv}.rollWith(checkAfter{Bonus: mod + prof, DC: 25, Reliable: reliable}) // check_2024.go
 	how, total := cr.afterNote(), cr.Total
 	if total < 25 {
-		return fmt.Sprintf("Intelligence (Arcana) check%s: %d against DC 25, a failure. The %s moves 10 feet toward you in a straight line.", how, total, name)
+		return actionDone(fmt.Sprintf("Intelligence (Arcana) check%s: %d against DC 25, a failure. The %s moves 10 feet toward you in a straight line.", how, total, name))
 	}
 	updateInventoryItem(charID, it, func(x invItem) {
 		x["controlled_by"], x["control_round"], x["control_marker"] = charID, round, marker
 	})
-	return fmt.Sprintf("Intelligence (Arcana) check%s: %d against DC 25, a success. You control the %s until the start of your next turn (anyone else loses control). Move it with {\"action\": \"use_item\", \"item\": \"%s\", \"description\": \"move\", \"target_ids\": [...]} (a Bonus Action: up to %d feet).", how, total, name, name, maxInt(5, 5*intMod))
+	return actionDone(fmt.Sprintf("Intelligence (Arcana) check%s: %d against DC 25, a success. You control the %s until the start of your next turn (anyone else loses control). Move it with {\"action\": \"use_item\", \"item\": \"%s\", \"description\": \"move\", \"target_ids\": [...]} (a Bonus Action: up to %d feet).", how, total, name, name, maxInt(5, 5*intMod)))
 }
 
 // ---------------------------------------------------------------- Mysterious Deck and the Avatar of Death
@@ -588,9 +588,9 @@ var makesNAttacksRe = regexp.MustCompile(`makes (one|two|three|four|five|six) at
 // autoHitRe: an attack that hits without a roll ("Melee Attack Roll: Automatic hit", the Avatar of Death's Reaping Scythe).
 var autoHitRe = regexp.MustCompile(`(?i)Attack Roll: Automatic hit`)
 
-func mysteriousDeck(charID int, it invItem, description string) string {
+func mysteriousDeck(charID int, it invItem, description string) actionOutcome {
 	if why := needAttunedHere(charID, it, "out"); why != "" {
-		return why
+		return refusedText(why)
 	}
 	name := itemStr(it, "name")
 	if out, ok := resolveDeckChoice(charID, it, description); ok { // "star: wisdom", "balance: +dex -str" ... (deck_choices_2024.go)
@@ -598,7 +598,7 @@ func mysteriousDeck(charID int, it invItem, description string) string {
 	}
 	d := strings.ToLower(description)
 	if !strings.Contains(d, "draw") {
-		return fmt.Sprintf("Cannot use the %s without declaring the draw: say \"draw N\" (how many cards; you must declare it before drawing). Nothing was drawn.", name)
+		return refusedText(fmt.Sprintf("Cannot use the %s without declaring the draw: say \"draw N\" (how many cards; you must declare it before drawing). Nothing was drawn.", name))
 	}
 	n := 1
 	if m := countWordRe.FindStringSubmatch(d); m != nil {
@@ -609,7 +609,7 @@ func mysteriousDeck(charID int, it invItem, description string) string {
 		}
 	}
 	if n < 1 || n > 22 {
-		return "Cannot draw that many: declare between 1 and 22 cards. Nothing was drawn."
+		return refusedText("Cannot draw that many: declare between 1 and 22 cards. Nothing was drawn.")
 	}
 	size := asInt(it["deck_cards"])
 	sizeNote := ""
@@ -729,7 +729,7 @@ func mysteriousDeck(charID int, it invItem, description string) string {
 		}
 		x["drawn"] = prev
 	})
-	return fmt.Sprintf("You declare %d draw(s) from the %s%s and draw: %s", n, name, sizeNote, strings.Join(lines, " "))
+	return actionDone(fmt.Sprintf("You declare %d draw(s) from the %s%s and draw: %s", n, name, sizeNote, strings.Join(lines, " ")))
 }
 
 func addDeckBoon(charID int, boon string) {

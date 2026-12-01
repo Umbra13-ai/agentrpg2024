@@ -105,7 +105,7 @@ func sweepCampaignSpellItems(lobbyID int) {
 }
 
 // useSpellItem: a creature uses (eats) a spell's item: its healing through the Hit Point owner.
-func useSpellItem(lobbyID, userID, targetID int, it invItem) string {
+func useSpellItem(lobbyID, userID, targetID int, it invItem) actionOutcome {
 	row, _ := spellItemOf(it)
 	if targetID == 0 {
 		targetID = userID
@@ -118,9 +118,9 @@ func useSpellItem(lobbyID, userID, targetID int, it invItem) string {
 	if row.Heal > 0 {
 		n, before, after := healCharacter(targetID, row.Heal)
 		if n == "" {
-			return label + ": only a character the server knows is healed this way."
+			return actionDone(label + ": only a character the server knows is healed this way.")
 		}
-		return fmt.Sprintf("%s (%d → %d).", label, before, after)
+		return actionDone(fmt.Sprintf("%s (%d → %d).", label, before, after))
 	}
-	return label + "."
+	return actionDone(label + ".")
 }

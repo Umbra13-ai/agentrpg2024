@@ -81,16 +81,16 @@ func burningTurnStart(lobbyID, id int, name string) string {
 }
 
 // extinguishSelf is the action that puts out the fire on yourself: you give yourself the Prone condition and roll on the ground.
-func extinguishSelf(charID int) string {
+func extinguishSelf(charID int) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	if why := actionRefusal("extinguish", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	if !stopBurning(lobby, charID) {
-		return actionRefusal("extinguish", charID).text()
+		return refusedText(actionRefusal("extinguish", charID).text())
 	}
 	applyCondition(lobby, charID, "prone", "", 0, "", 0)
-	return "🔥 You drop and roll on the ground: the fire goes out. You have the Prone condition."
+	return actionDone("🔥 You drop and roll on the ground: the fire goes out. You have the Prone condition.")
 }
 
 // consumeInventoryItem removes one of the first item whose name matches (not from a lost bag). It returns false if there is none.
@@ -128,12 +128,12 @@ func consumeInventoryItem(charID int, names ...string) bool {
 // thrownFlask replaces an attack with throwing a flask of Alchemist's Fire or a vial of Acid at the monster picked with target_id
 // (within 20 feet). The target makes a Dexterity save (DC 8 + the thrower's Dexterity modifier + Proficiency Bonus) or takes the damage;
 // Alchemist's Fire also sets it burning.
-func thrownFlask(charID int, description string) (string, bool) {
+func thrownFlask(charID int, description string) (actionOutcome, bool) {
 	d := strings.ToLower(strings.ReplaceAll(description, "’", "'"))
 	fire := strings.Contains(d, "alchemist's fire") || strings.Contains(d, "alchemists fire") || strings.Contains(d, "alchemist fire")
 	acid := !fire && (strings.Contains(d, "vial of acid") || strings.Contains(d, "throw acid") || strings.Contains(d, "acid vial") || strings.Contains(d, "throw the acid") || strings.Contains(d, "throw a vial"))
 	if !fire && !acid {
-		return "", false
+		return actionOutcome{}, false
 	}
 	item, dice, dtype := "Alchemist's Fire", "1d4", "fire"
 	if acid {
@@ -141,10 +141,10 @@ func thrownFlask(charID int, description string) (string, bool) {
 	}
 	lobby, target, ok := attackedMonster(charID)
 	if !ok {
-		return fmt.Sprintf("Throwing %s needs target_id (an enemy within 20 feet).", item), true
+		return actionDone(fmt.Sprintf("Throwing %s needs target_id (an enemy within 20 feet).", item)), true
 	}
 	if !consumeInventoryItem(charID, item, "flask of "+item, "vial of "+item) {
-		return fmt.Sprintf("You have no %s to throw.", item), true
+		return refusedText(fmt.Sprintf("Cannot throw the %s: you have none.", item)), true
 	}
 	var dex, level int
 	db.QueryRow(`SELECT dex, level FROM characters WHERE id = $1`, charID).Scan(&dex, &level)
@@ -152,7 +152,7 @@ func thrownFlask(charID int, description string) (string, bool) {
 	name := creatureName(lobby, target)
 	sv := creatureSave(lobby, target, "dex", dc)
 	if sv.Success {
-		return fmt.Sprintf("You throw the %s at %s, who dodges it: %s.", item, name, sv.LineAgainst(name)), true
+		return actionDone(fmt.Sprintf("You throw the %s at %s, who dodges it: %s.", item, name, sv.LineAgainst(name))), true
 	}
 	text, _ := damageMonster(lobby, target, game.RollDamage(dice, false), dtype)
 	out := fmt.Sprintf("You throw the %s at %s (%s): %s", item, name, sv.LineAgainst(name), text)
@@ -160,7 +160,7 @@ func thrownFlask(charID int, description string) (string, bool) {
 		startBurning(lobby, target, "Alchemist's Fire")
 		out += fmt.Sprintf(" %s is burning (1d4 Fire at the start of each of its turns until it puts the fire out).", name)
 	}
-	return out, true
+	return actionDone(out), true
 }
 
 // @Summary Set a creature burning, or put the fire out

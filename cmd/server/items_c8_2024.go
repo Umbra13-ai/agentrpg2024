@@ -36,21 +36,21 @@ func talismanSpellAttack(charID int) int {
 	return 0
 }
 
-func talismanRebuke(charID int, it invItem, req itemCastReq, good bool) string {
+func talismanRebuke(charID int, it invItem, req itemCastReq, good bool) actionOutcome {
 	name := itemStr(it, "name")
 	base := "talisman of ultimate evil"
 	if good {
 		base = "talisman of pure good"
 	}
 	if !talismanActive(charID, base) {
-		return "Cannot use the " + name + ": wear or hold it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the " + name + ": wear or hold it and attune to it first. Nothing was spent.")
 	}
 	if req.TargetID == 0 {
-		return "Name the creature on the ground within 120 feet with target_id. Nothing was spent."
+		return actionDone("Name the creature on the ground within 120 feet with target_id. Nothing was spent.")
 	}
 	note, refusal := chargedUse(charID, it, 1)
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	who := creatureName(lobby, req.TargetID)
@@ -103,29 +103,29 @@ func talismanRebuke(charID int, it invItem, req itemCastReq, good bool) string {
 			text += " That was the last charge: the talisman dissolves into foul-smelling slime."
 		}
 	}
-	return text
+	return actionDone(text)
 }
 
 // ---------------------------------------------------------------- Dragon Orb
 
-func dragonOrb(charID int, it invItem, description string) string {
+func dragonOrb(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "dragon orb"); !ok {
-		return "Cannot use the Dragon Orb: you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the Dragon Orb: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)
 	if strings.Contains(d, "call") {
 		if !itemBool(it, "orb_controlled") {
-			return "You don't control the Dragon Orb: peer into it first (a DC 15 Charisma save). Nothing was spent."
+			return actionDone("You don't control the Dragon Orb: peer into it first (a DC 15 Charisma save). Nothing was spent.")
 		}
 		if dawnUsed(it, "orb_call") {
-			return "The Dragon Orb's call can't be used again so soon (once an hour). Nothing was spent."
+			return actionDone("The Dragon Orb's call can't be used again so soon (once an hour). Nothing was spent.")
 		}
 		markDawnUsed(charID, it, "orb_call")
-		return "The orb issues a telepathic call 40 miles in every direction (a Magic action): chromatic dragons in range feel compelled to come to it by the most direct route, perhaps Hostile for being compelled. The GM runs them. (Again after an hour.)"
+		return actionDone("The orb issues a telepathic call 40 miles in every direction (a Magic action): chromatic dragons in range feel compelled to come to it by the most direct route, perhaps Hostile for being compelled. The GM runs them. (Again after an hour.)")
 	}
 	if itemBool(it, "orb_controlled") {
-		return "You already control the Dragon Orb: cast its spells with the cast action and \"item\": \"Dragon Orb\" (Cure Wounds level 9: 4 charges, Daylight 1, Death Ward 2, Detect Magic 0, Scrying 3), or \"call dragons\"."
+		return actionDone("You already control the Dragon Orb: cast its spells with the cast action and \"item\": \"Dragon Orb\" (Cure Wounds level 9: 4 charges, Daylight 1, Death Ward 2, Detect Magic 0, Scrying 3), or \"call dragons\".")
 	}
 	sv := creatureSave(lobbyOfChar(charID), charID, "cha", 15)
 	if sv.Success {
@@ -137,10 +137,10 @@ func dragonOrb(charID int, it invItem, description string) string {
 			}
 			return inv
 		})
-		return fmt.Sprintf("You peer into the orb's swirling mist (a Magic action): %s. You control the Dragon Orb while you stay attuned: its spells (cast with \"item\": \"Dragon Orb\") and its call are yours.", sv.ForSaver(""))
+		return actionDone(fmt.Sprintf("You peer into the orb's swirling mist (a Magic action): %s. You control the Dragon Orb while you stay attuned: its spells (cast with \"item\": \"Dragon Orb\") and its call are yours.", sv.ForSaver("")))
 	}
 	applyCondition(lobby, charID, "charmed", "Dragon Orb", 0, "", 0)
-	return fmt.Sprintf("You peer into the orb's swirling mist (a Magic action): %s. The orb Charms you for as long as you stay attuned to it: you can't end the attunement, and it casts Suggestion on you at will (DC 18), urging its own ends. The GM plays the dragon's will.", sv.ForSaver(""))
+	return actionDone(fmt.Sprintf("You peer into the orb's swirling mist (a Magic action): %s. The orb Charms you for as long as you stay attuned to it: you can't end the attunement, and it casts Suggestion on you at will (DC 18), urging its own ends. The GM plays the dragon's will.", sv.ForSaver("")))
 }
 
 // dragonOrbControl: an orb's spells only for the one who controls it.

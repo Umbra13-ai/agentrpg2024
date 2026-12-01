@@ -104,19 +104,19 @@ func unarmedDice(class string, level int) string {
 // flurryOnMonster is Flurry of Blows against a monster picked with target_id: the server rolls each Unarmed Strike against the
 // monster's Armor Class (two strikes, three from level 10 with Heightened Focus). The Warrior of the Open Hand adds one Open Hand
 // Technique effect to every hit: write "addle", "push" or "topple" in the description. From level 6 write "force" for Force damage.
-func flurryOnMonster(charID int, description string) (string, bool) {
+func flurryOnMonster(charID int, description string) (actionOutcome, bool) {
 	return monkStrikesOnMonster(charID, description, true)
 }
 
 // martialArtsOnMonster is the Martial Arts Bonus Action Unarmed Strike against the monster picked with target_id.
-func martialArtsOnMonster(charID int, description string) (string, bool) {
+func martialArtsOnMonster(charID int, description string) (actionOutcome, bool) {
 	return monkStrikesOnMonster(charID, description, false)
 }
 
 // monkStrikesOnMonster rolls a Monk's Unarmed Strikes: Flurry of Blows (1 Focus Point, two strikes, three from level 10) or the
 // single Martial Arts strike. With target_id the strikes are resolved against that monster; without one the rolls go to the GM,
 // as a weapon attack's do. Each roll is the one attack function's (attack_2024.go).
-func monkStrikesOnMonster(charID int, description string, flurry bool) (string, bool) {
+func monkStrikesOnMonster(charID int, description string, flurry bool) (actionOutcome, bool) {
 	lobbyID, monster, hasTarget := attackedMonster(charID)
 	var class, name string
 	var sub sql.NullString
@@ -124,19 +124,19 @@ func monkStrikesOnMonster(charID int, description string, flurry bool) (string, 
 	var actionUsed bool
 	if db.QueryRow(`SELECT class, name, subclass, level, str, dex, wis, COALESCE(action_used,false) FROM characters WHERE id = $1`, charID).
 		Scan(&class, &name, &sub, &level, &str, &dex, &wis, &actionUsed) != nil {
-		return "", false
+		return actionOutcome{}, false
 	}
 	feature := "martial_arts"
 	if flurry {
 		feature = "flurry_of_blows"
 	}
 	if why := actionRefusal(feature, charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why, true
+		return refusedText(why), true
 	}
 	_ = actionUsed // 2024: Flurry of Blows is a Bonus Action of its own; it doesn't need the Attack action first
 	if flurry {
 		if okRes, msg, _ := useClassResource(charID, "focus", 1); !okRes {
-			return "Cannot use Flurry of Blows: " + msg, true
+			return refusedText("Cannot use Flurry of Blows: " + msg), true
 		}
 	}
 	low := strings.ToLower(description)
@@ -201,7 +201,7 @@ func monkStrikesOnMonster(charID int, description string, flurry bool) (string, 
 		}
 		text, info, err := resolveAttackOnMonster(lobbyID, charID, monster, o)
 		if err != nil {
-			return "Flurry of Blows could not be resolved against that creature.", true
+			return actionDone("Flurry of Blows could not be resolved against that creature."), true
 		}
 		line := fmt.Sprintf("Strike %d: %s", i, text)
 		if hit, _ := info["hit"].(bool); hit && effect != "" {
@@ -214,9 +214,9 @@ func monkStrikesOnMonster(charID int, description string, flurry bool) (string, 
 		tip = "\nAdd target_id (an enemy id from situation.enemies in GET /api/my-turn) and the server decides hit or miss and applies the damage."
 	}
 	if !flurry {
-		return fmt.Sprintf("👊 Martial Arts: an Unarmed Strike as a Bonus Action.\n%s%s", strings.Join(lines, "\n"), tip), true
+		return actionDone(fmt.Sprintf("👊 Martial Arts: an Unarmed Strike as a Bonus Action.\n%s%s", strings.Join(lines, "\n"), tip)), true
 	}
-	return fmt.Sprintf("👊 Flurry of Blows (1 Focus Point spent).\n%s%s", strings.Join(lines, "\n"), tip), true
+	return actionDone(fmt.Sprintf("👊 Flurry of Blows (1 Focus Point spent).\n%s%s", strings.Join(lines, "\n"), tip)), true
 }
 
 // openHandEffect is the Open Hand Technique effect of a Flurry of Blows hit on a monster.

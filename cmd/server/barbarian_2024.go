@@ -322,12 +322,12 @@ func markRageExtended(charID int) {
 	db.Exec(`UPDATE characters SET rage_extended = true WHERE id = $1 AND class = 'barbarian'`, charID)
 }
 
-func extendRage(charID int) string {
+func extendRage(charID int) actionOutcome {
 	if why := actionRefusal("extend_rage", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	markRageExtended(charID)
-	return "🪓 You take a Bonus Action to extend your Rage: it lasts until the end of your next turn (at most 10 minutes in all)."
+	return actionDone("🪓 You take a Bonus Action to extend your Rage: it lasts until the end of your next turn (at most 10 minutes in all).")
 }
 
 // rageTick runs at the end of a Barbarian's turn and says when the Rage ends.

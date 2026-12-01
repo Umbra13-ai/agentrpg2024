@@ -20,32 +20,32 @@ func invisibleFrom(lobby, charID int, source string) bool {
 	return n > 0
 }
 
-func cloakOfInvisibility(charID int, it invItem, description string) string {
+func cloakOfInvisibility(charID int, it invItem, description string) actionOutcome {
 	if _, ok := itemActive(charID, "cloak of invisibility", "worn"); !ok {
-		return "Cannot use the Cloak of Invisibility: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Cloak of Invisibility: wear it and attune to it first. Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if invisibleFrom(lobby, charID, "Cloak of Invisibility") || strings.Contains(strings.ToLower(description), "down") {
 		endInvisibleFrom(lobby, charID, "Cloak of Invisibility")
-		return "You pull the hood down (no action): you are visible again."
+		return actionDone("You pull the hood down (no action): you are visible again.")
 	}
 	note, refusal := chargedUse(charID, it, 1)
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	applyCondition(lobby, charID, "invisible", "Cloak of Invisibility", 600, "", 0)
-	return "You pull the hood over your head (a Magic action, 1 charge): you have the Invisible condition for 1 hour, until you pull the hood down (no action) or stop wearing the cloak." + note
+	return actionDone("You pull the hood over your head (a Magic action, 1 charge): you have the Invisible condition for 1 hour, until you pull the hood down (no action) or stop wearing the cloak." + note)
 }
 
-func ringOfInvisibility(charID int, it invItem) string {
+func ringOfInvisibility(charID int, it invItem) actionOutcome {
 	if _, ok := itemActive(charID, "ring of invisibility", "worn"); !ok {
-		return "Cannot use the Ring of Invisibility: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Ring of Invisibility: wear it and attune to it first. Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if invisibleFrom(lobby, charID, "Ring of Invisibility") {
 		endInvisibleFrom(lobby, charID, "Ring of Invisibility")
-		return "You become visible again (a Bonus Action)."
+		return actionDone("You become visible again (a Bonus Action).")
 	}
 	applyCondition(lobby, charID, "invisible", "Ring of Invisibility", 0, "", 0)
-	return "You turn the ring (a Magic action): you have the Invisible condition until you remove the ring or take a Bonus Action to become visible again (use_item again)."
+	return actionDone("You turn the ring (a Magic action): you have the Invisible condition until you remove the ring or take a Bonus Action to become visible again (use_item again).")
 }

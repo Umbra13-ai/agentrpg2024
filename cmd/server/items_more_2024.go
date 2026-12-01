@@ -229,12 +229,12 @@ func itemTargets(req itemCastReq) []int {
 	return ids
 }
 
-func summonItem(charID int, it invItem, slug, label, notes string) string {
+func summonItem(charID int, it invItem, slug, label, notes string) actionOutcome {
 	id, _ := insertItemCompanion(charID, "summon", getCharacterName(charID)+"'s "+label, itemStr(it, "name"), slug, "", notes, "", 0)
 	if id == 0 {
-		return "Cannot summon: the " + label + " stat block wasn't found. Nothing was spent."
+		return refusedText("Cannot summon: the " + label + " stat block wasn't found. Nothing was spent.")
 	}
-	return fmt.Sprintf("%s (companion %d). Command it with POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}.", notes, id, id)
+	return actionDone(fmt.Sprintf("%s (companion %d). Command it with POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}.", notes, id, id))
 }
 
 var figurineCreature = map[string][2]string{"bronze griffon": {"griffon", "Griffon"}, "golden lions": {"lion", "Lion"}, "ivory goats": {"goat", "Goat"},
@@ -252,7 +252,7 @@ var elementalVessel = map[string][2]string{"bowl of commanding water elementals"
 	"stone of controlling earth elementals": {"earth-elemental", "Earth Elemental"}}
 
 // moreItemUse handles the use_item of the items above (F206).
-func moreItemUse(charID int, it invItem, req itemCastReq, description string) (string, bool) {
+func moreItemUse(charID int, it invItem, req itemCastReq, description string) (actionOutcome, bool) {
 	name := itemStr(it, "name")
 	n := strings.ToLower(name)
 	lobby := lobbyOfChar(charID)
@@ -264,29 +264,29 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 		case strings.Contains(d, "flare") || strings.Contains(d, "cone"):
 			note, refusal := chargedUse(charID, it, 5)
 			if refusal != "" {
-				return refusal + " Nothing was spent.", true
+				return refusedText(refusal + " Nothing was spent."), true
 			}
 			_, lines := saveOrDamage(lobby, targets, "con", 15, "", "", "blinded", "Gem of Brightness", 10, true)
-			return "The gem flares in a 30-foot Cone (a Magic action, 5 charges): each creature makes a DC 15 Constitution save or is Blinded for 1 minute (save again at the end of each of its turns). " + strings.Join(lines, " ") + note, true
+			return actionDone("The gem flares in a 30-foot Cone (a Magic action, 5 charges): each creature makes a DC 15 Constitution save or is Blinded for 1 minute (save again at the end of each of its turns). " + strings.Join(lines, " ") + note), true
 		case strings.Contains(d, "beam") || strings.Contains(d, "ray"):
 			if len(targets) == 0 {
-				return "Gem of Brightness: name the creature for the beam (target_id). Nothing was spent.", true
+				return actionDone("Gem of Brightness: name the creature for the beam (target_id). Nothing was spent."), true
 			}
 			note, refusal := chargedUse(charID, it, 1)
 			if refusal != "" {
-				return refusal + " Nothing was spent.", true
+				return refusedText(refusal + " Nothing was spent."), true
 			}
 			_, lines := saveOrDamage(lobby, targets[:1], "con", 15, "", "", "blinded", "Gem of Brightness", 10, true)
-			return "A brilliant beam of light (a Magic action, 1 charge): a DC 15 Constitution save or Blinded for 1 minute (save again at the end of each of its turns). " + strings.Join(lines, " ") + note, true
+			return actionDone("A brilliant beam of light (a Magic action, 1 charge): a DC 15 Constitution save or Blinded for 1 minute (save again at the end of each of its turns). " + strings.Join(lines, " ") + note), true
 		}
-		return "The gem sheds Bright Light in a 30-foot radius and Dim Light for 30 more feet (a Magic action, no charge). Say \"beam\" with a target_id (1 charge) or \"flare\" with target_ids (5 charges) for the other command words.", true
+		return actionDone("The gem sheds Bright Light in a 30-foot radius and Dim Light for 30 more feet (a Magic action, no charge). Say \"beam\" with a target_id (1 charge) or \"flare\" with target_ids (5 charges) for the other command words."), true
 	case strings.HasPrefix(n, "iron bands"):
 		if len(targets) == 0 {
-			return "Iron Bands: name the Huge or smaller creature within 60 feet (target_id). Nothing was spent.", true
+			return actionDone("Iron Bands: name the Huge or smaller creature within 60 feet (target_id). Nothing was spent."), true
 		}
 		t := targets[0]
 		if t < 0 && !sizeAtMost(monsterKeyOfCombatant(lobby, t), "huge") {
-			return "Iron Bands work on a Huge or smaller creature. Nothing was spent.", true
+			return actionDone("Iron Bands work on a Huge or smaller creature. Nothing was spent."), true
 		}
 		var dex, level int
 		db.QueryRow(`SELECT dex, level FROM characters WHERE id = $1`, charID).Scan(&dex, &level)
@@ -294,33 +294,33 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 		atk := attackCtx{lobby: lobby, attacker: charID, target: t, name: "You throw the Iron Bands at " + creatureName(lobby, t) + " (a Magic action)",
 			bonus: game.Modifier(dex) + game.ProficiencyBonus(level), weapon: true}
 		if lost, why := atk.blocked(); lost {
-			return atk.name + ": " + why, true
+			return actionDone(atk.name + ": " + why), true
 		}
 		ar, out, rollNote := atk.roll()
 		if !out.Hit {
-			return ar.LineForAttacker(atk.name, out) + rollNote + "; the bands contract into a sphere again.", true
+			return actionDone(ar.LineForAttacker(atk.name, out) + rollNote + "; the bands contract into a sphere again."), true
 		}
 		applyCondition(lobby, t, "restrained", "Iron Bands", 0, "", 0)
-		return ar.LineForAttacker(atk.name, out) + rollNote + ": the target is Restrained until you release it (a Bonus Action). A creature that can touch the bands can take an action for a DC 20 Strength (Athletics) check to break them (the item is destroyed)." + hitWithRiders(lobby, charID, t, out.Critical), true
+		return actionDone(ar.LineForAttacker(atk.name, out) + rollNote + ": the target is Restrained until you release it (a Bonus Action). A creature that can touch the bands can take an action for a DC 20 Strength (Athletics) check to break them (the item is destroyed)." + hitWithRiders(lobby, charID, t, out.Critical)), true
 	case strings.HasPrefix(n, "rope of entanglement"):
 		if len(targets) == 0 {
-			return "Rope of Entanglement: name the creature within 20 feet (target_id). Nothing was spent.", true
+			return actionDone("Rope of Entanglement: name the creature within 20 feet (target_id). Nothing was spent."), true
 		}
 		_, lines := saveOrDamage(lobby, targets[:1], "dex", 15, "", "", "restrained", "Rope of Entanglement", 0, false)
-		return "The rope darts out (a Magic action): a DC 15 Dexterity save or Restrained (escape: a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check as an action; the rope has AC 20 and 20 HP). " + strings.Join(lines, " "), true
+		return actionDone("The rope darts out (a Magic action): a DC 15 Dexterity save or Restrained (escape: a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check as an action; the rope has AC 20 and 20 HP). " + strings.Join(lines, " ")), true
 	case strings.HasPrefix(n, "rod of rulership"):
 		if dawnUsed(it, "rulership") {
-			return "The Rod of Rulership can't command obedience again until the next dawn. Nothing was spent.", true
+			return actionDone("The Rod of Rulership can't command obedience again until the next dawn. Nothing was spent."), true
 		}
 		if len(targets) == 0 {
-			return "Rod of Rulership: name the creatures within 120 feet (target_id / target_ids). Nothing was spent.", true
+			return actionDone("Rod of Rulership: name the creatures within 120 feet (target_id / target_ids). Nothing was spent."), true
 		}
 		updateInventoryItem(charID, it, func(x invItem) { x["dawn_used_rulership"] = true })
 		_, lines := saveOrDamage(lobby, targets, "wis", 15, "", "", "charmed", "Rod of Rulership", 4800, false)
-		return "You present the rod (a Magic action, once a dawn): each target makes a DC 15 Wisdom save or is Charmed for 8 hours, regarding you as its trusted leader (harm or a command against its nature ends it). " + strings.Join(lines, " "), true
+		return actionDone("You present the rod (a Magic action, once a dawn): each target makes a DC 15 Wisdom save or is Charmed for 8 hours, regarding you as its trusted leader (harm or a command against its nature ends it). " + strings.Join(lines, " ")), true
 	case strings.HasPrefix(n, "animated shield"):
 		addSpellEffect(lobby, charID, charID, "Animated Shield", "animated_shield", "", 10, "", 0)
-		return "The Shield animates (a Bonus Action): it hovers in your space and protects you as if you were wielding it, leaving your hands free, for 1 minute (a Bonus Action ends it; it falls if you die or are Incapacitated).", true
+		return actionDone("The Shield animates (a Bonus Action): it hovers in your space and protects you as if you were wielding it, leaving your hands free, for 1 minute (a Bonus Action ends it; it falls if you die or are Incapacitated)."), true
 	case strings.HasPrefix(n, "staff of the python"):
 		return summonItem(charID, it, "giant-constrictor-snake", "Giant Constrictor Snake", "You throw the staff (a Magic action) and it becomes a Giant Constrictor Snake within 10 feet, under your control (it acts right after you; a Bonus Action turns it back into the staff; at 0 Hit Points the staff is destroyed)"), true
 	case strings.HasPrefix(n, "figurine of wondrous power"):
@@ -329,7 +329,7 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 				return summonItem(charID, it, v[0], v[1], "You throw the figurine (a Magic action) and it becomes a "+v[1]+", Friendly to you, obeying your commands and acting right after you"), true
 			}
 		}
-		return "Name the figurine's kind in its name (for example Figurine of Wondrous Power (Bronze Griffon)). Nothing was spent.", true
+		return actionDone("Name the figurine's kind in its name (for example Figurine of Wondrous Power (Bronze Griffon)). Nothing was spent."), true
 	case strings.HasPrefix(n, "bag of tricks"):
 		color := "gray"
 		for c := range bagOfTricks {
@@ -338,7 +338,7 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 			}
 		}
 		if asInt(it["tricks_used"]) >= 3 {
-			return "Three fuzzy objects have been pulled from the bag: it can't be used again until the next dawn. Nothing was spent.", true
+			return actionDone("Three fuzzy objects have been pulled from the bag: it can't be used again until the next dawn. Nothing was spent."), true
 		}
 		slug := bagOfTricks[color][game.RollDie(8)-1]
 		updateInventoryItem(charID, it, func(x invItem) { x["tricks_used"] = asInt(x["tricks_used"]) + 1 })
@@ -347,11 +347,11 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 		roll := game.RollDie(10)
 		switch {
 		case roll == 1:
-			return "You open the bottle (a Magic action). The efreeti attacks you (d10: 1): the GM adds an Efreeti to the fight; after 5 rounds it disappears and the bottle loses its magic.", true
+			return actionDone("You open the bottle (a Magic action). The efreeti attacks you (d10: 1): the GM adds an Efreeti to the fight; after 5 rounds it disappears and the bottle loses its magic."), true
 		case roll <= 9:
 			return summonItem(charID, it, "efreeti", "Efreeti", fmt.Sprintf("You open the bottle (a Magic action). The efreeti obeys your commands for 1 hour (d10: %d), then returns to the bottle", roll)), true
 		}
-		return "You open the bottle (a Magic action). The efreeti can cast Wish three times for you (d10: 10); it disappears when the third wish is granted or after 1 hour, and the bottle loses its magic.", true
+		return actionDone("You open the bottle (a Magic action). The efreeti can cast Wish three times for you (d10: 10); it disappears when the third wish is granted or after 1 hour, and the bottle loses its magic."), true
 	case strings.HasPrefix(n, "pipes of the sewers"):
 		cnt := 1
 		if m := chargesWordRe.FindStringSubmatch(description); m != nil {
@@ -359,16 +359,16 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 		}
 		note, refusal := chargedUse(charID, it, cnt)
 		if refusal != "" {
-			return refusal + " Nothing was spent.", true
+			return refusedText(refusal + " Nothing was spent."), true
 		}
 		var out []string
 		for i := 0; i < cnt; i++ {
-			out = append(out, summonItem(charID, it, "swarm-of-rats", "Swarm of Rats", "A Swarm of Rats answers the music"))
+			out = append(out, summonItem(charID, it, "swarm-of-rats", "Swarm of Rats", "A Swarm of Rats answers the music").String())
 		}
-		return fmt.Sprintf("You play the pipes (a Magic action) and spend %d charge(s) (a Bonus Action): %s%s", cnt, strings.Join(out, " "), note), true
+		return actionDone(fmt.Sprintf("You play the pipes (a Magic action) and spend %d charge(s) (a Bonus Action): %s%s", cnt, strings.Join(out, " "), note)), true
 	case strings.HasPrefix(n, "broom of flying"):
 		addSpellEffect(lobby, charID, charID, "Broom of Flying", "fly", "50", 600, "", 0)
-		return "The broom hovers beneath you (a Magic action): Fly Speed 50 feet (30 feet carrying over 200 pounds) while you ride it.", true
+		return actionDone("The broom hovers beneath you (a Magic action): Fly Speed 50 feet (30 feet carrying over 200 pounds) while you ride it."), true
 	case strings.HasPrefix(n, "carpet of flying"):
 		speed := 80 // 3 ft. by 5 ft. (the SRD table: 4 by 6 60, 5 by 7 40, 6 by 9 30)
 		for k, v := range map[string]int{"(4 ft": 60, "(5 ft": 40, "(6 ft": 30} {
@@ -377,12 +377,12 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 			}
 		}
 		addSpellEffect(lobby, charID, charID, "Carpet of Flying", "fly", fmt.Sprint(speed), 600, "", 0)
-		return fmt.Sprintf("The carpet hovers and flies (a Magic action, its command word): Fly Speed %d feet (halved over its capacity) while you are within 30 feet of it.", speed), true
+		return actionDone(fmt.Sprintf("The carpet hovers and flies (a Magic action, its command word): Fly Speed %d feet (halved over its capacity) while you are within 30 feet of it.", speed)), true
 	case strings.HasPrefix(n, "lantern of revealing"):
-		return "The lantern is lit (6 hours a pint of oil): Bright Light 30 feet and Dim Light 30 more; Invisible creatures and objects in its Bright Light are visible. A Utilize action lowers the hood (Dim Light, 5 feet).", true
+		return actionDone("The lantern is lit (6 hours a pint of oil): Bright Light 30 feet and Dim Light 30 more; Invisible creatures and objects in its Bright Light are visible. A Utilize action lowers the hood (Dim Light, 5 feet)."), true
 	case strings.HasPrefix(n, "ring of x-ray vision"):
 		if !wornItem(charID, "ring of x-ray vision") {
-			return "Wear and attune to the Ring of X-ray Vision first. Nothing was spent.", true
+			return actionDone("Wear and attune to the Ring of X-ray Vision first. Nothing was spent."), true
 		}
 		out := "X-ray vision (a Magic action) for 1 minute: solid objects within 30 feet are transparent to you (through 1 foot of stone, 1 inch of metal, 3 feet of wood or dirt; lead blocks it)."
 		if itemBool(it, "used_since_rest") {
@@ -393,7 +393,7 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 			}
 		}
 		updateInventoryItem(charID, it, func(x invItem) { x["used_since_rest"] = true })
-		return out, true
+		return actionDone(out), true
 	case strings.HasPrefix(n, "cube of force"):
 		face, cost := 0, 0
 		for i, cst := range []int{1, 2, 3, 4, 5} {
@@ -402,32 +402,32 @@ func moreItemUse(charID int, it invItem, req itemCastReq, description string) (s
 			}
 		}
 		if face == 0 {
-			return "Cube of Force: name the face (\"face 1\": gases, wind and fog can't pass, 1 charge; 2: nonliving matter, 2; 3: living matter, 3; 4: spell effects, 4; 5: nothing passes, 5; 6 deactivates it). Nothing was spent.", true
+			return actionDone("Cube of Force: name the face (\"face 1\": gases, wind and fog can't pass, 1 charge; 2: nonliving matter, 2; 3: living matter, 3; 4: spell effects, 4; 5: nothing passes, 5; 6 deactivates it). Nothing was spent."), true
 		}
 		note, refusal := chargedUse(charID, it, cost)
 		if refusal != "" {
-			return refusal + " Nothing was spent.", true
+			return refusedText(refusal + " Nothing was spent."), true
 		}
-		return fmt.Sprintf("You press face %d (a Magic action, %d charge(s)): a 15-foot Cube of force around you blocks %s for 1 minute.%s", face, cost,
-			[]string{"gases, wind and fog", "nonliving matter (walls of other matter can't cross)", "living matter", "spell effects", "everything"}[face-1], note), true
+		return actionDone(fmt.Sprintf("You press face %d (a Magic action, %d charge(s)): a 15-foot Cube of force around you blocks %s for 1 minute.%s", face, cost,
+			[]string{"gases, wind and fog", "nonliving matter (walls of other matter can't cross)", "living matter", "spell effects", "everything"}[face-1], note)), true
 	case strings.HasPrefix(n, "immovable rod"):
 		fixed := !itemBool(it, "fixed")
 		updateInventoryItem(charID, it, func(x invItem) { x["fixed"] = fixed })
 		if fixed {
-			return "You press the button (a Utilize action): the rod is fixed in place and doesn't move, even against gravity (it holds up to 8,000 pounds; a DC 30 Strength (Athletics) check moves it 10 feet).", true
+			return actionDone("You press the button (a Utilize action): the rod is fixed in place and doesn't move, even against gravity (it holds up to 8,000 pounds; a DC 30 Strength (Athletics) check moves it 10 feet)."), true
 		}
-		return "You press the button again (a Utilize action): the rod can move.", true
+		return actionDone("You press the button again (a Utilize action): the rod can move."), true
 	}
 	for k, v := range elementalVessel {
 		if strings.HasPrefix(n, k) {
 			if dawnUsed(it, "elemental") {
-				return "The " + name + " can't be used this way again until the next dawn. Nothing was spent.", true
+				return actionDone("The " + name + " can't be used this way again until the next dawn. Nothing was spent."), true
 			}
 			updateInventoryItem(charID, it, func(x invItem) { x["dawn_used_elemental"] = true })
 			return summonItem(charID, it, v[0], v[1], "You summon a "+v[1]+" (a Magic action, once a dawn): it understands your languages, obeys your commands and acts right after you; it disappears after 1 hour, at 0 Hit Points or when dismissed (a Bonus Action)"), true
 		}
 	}
-	return "", false
+	return actionOutcome{}, false
 }
 
 // itemSRDText is the first part of an item's SRD description, for the items whose effect the GM applies in the world.

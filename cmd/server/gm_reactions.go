@@ -412,7 +412,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 	hit := false
 	if out, ok := takeAttackOutcome(req.CharacterID); ok && target != 0 {
 		if t, info, rerr := resolveAttackOnMonster(campaignID, req.CharacterID, target, out); rerr == nil {
-			text = t
+			text = actionDone(t)
 			hit, _ = info["hit"].(bool)
 		}
 	}
@@ -420,7 +420,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 	if target != 0 {
 		who = monsterName(campaignID, target)
 	}
-	result := fmt.Sprintf("💢 RETALIATION: %s strikes back at %s! %s", charName, who, text)
+	result := fmt.Sprintf("💢 RETALIATION: %s strikes back at %s! %s", charName, who, text.String())
 	if target == 0 {
 		result += " (That creature isn't in the turn order: the GM judges the hit and applies the damage.)"
 	}

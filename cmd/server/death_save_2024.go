@@ -12,12 +12,12 @@ const deathSaveTurnKey = "death_save_turn"
 // rollDeathSave is the one Death Saving Throw of a character's turn (SRD 5.2.1: "Whenever you start your turn with 0 Hit Points,
 // you must make a Death Saving Throw"; it takes no action, PHB 2024). It is rolled once a turn: the turn-start hook rolls it for a
 // dying character in a fight (turn_advance_2024.go); a second roll in the same turn is refused (already: true).
-func rollDeathSave(charID int) (text string, already bool) {
+func rollDeathSave(charID int) (text actionOutcome, already bool) {
 	if err := useOnce(charID, deathSaveTurnKey, "already rolled"); err != nil {
 		if _, refused := refusedSpend(err); refused {
-			return "Cannot roll another Death Saving Throw: this turn's was already made (once a turn, at its start).", true
+			return refusedText("Cannot roll another Death Saving Throw: this turn's was already made (once a turn, at its start)."), true
 		}
-		return fmt.Sprintf("Cannot roll the Death Saving Throw now (%s); try again.", notFoundOrDBError(err, "no such character")), false
+		return refusedText(fmt.Sprintf("Cannot roll the Death Saving Throw now (%s); try again.", notFoundOrDBError(err, "no such character"))), false
 	}
 	// a Death Saving Throw: the one saving throw function (save_2024.go) rolls it with everything that applies to a save
 	// (Foresight, Beacon of Hope, Defy Death, Bless, Aura of Protection, Exhaustion, Halfling Luck); the natural roll
@@ -35,20 +35,20 @@ func rollDeathSave(charID int) (text string, already bool) {
 	// moment still counts. F210: "The number of both is reset to zero when you ... become Stable" (SRD 5.2.1).
 	before, after, out, err := recordDeathSave(charID, ds.Natural, ds.Success)
 	if err != nil {
-		return fmt.Sprintf("%s. The result couldn't be recorded (%s); try again.", roll, notFoundOrDBError(err, "no such character")), false
+		return actionDone(fmt.Sprintf("%s. The result couldn't be recorded (%s); try again.", roll, notFoundOrDBError(err, "no such character"))), false
 	}
 	nat1 := map[bool]string{true: "Natural 1 (2 failures)!", false: "Failure!"}[ds.Natural == 1]
 	switch out {
 	case game.DeathSaveRegained:
-		return fmt.Sprintf("%s. Natural 20! You regain consciousness with 1 HP!", roll), false
+		return actionDone(fmt.Sprintf("%s. Natural 20! You regain consciousness with 1 HP!", roll)), false
 	case game.DeathSaveDied:
-		return fmt.Sprintf("%s. %s Total: %d failures. YOU HAVE DIED.", roll, nat1, after.Failures), false
+		return actionDone(fmt.Sprintf("%s. %s Total: %d failures. YOU HAVE DIED.", roll, nat1, after.Failures)), false
 	case game.DeathSaveFailure:
-		return fmt.Sprintf("%s. %s Total: %d successes, %d failures.", roll, nat1, after.Successes, after.Failures), false
+		return actionDone(fmt.Sprintf("%s. %s Total: %d successes, %d failures.", roll, nat1, after.Successes, after.Failures)), false
 	case game.DeathSaveStable:
-		return fmt.Sprintf("%s. Success! Total: %d successes. You are STABLE.", roll, before.Successes+1), false
+		return actionDone(fmt.Sprintf("%s. Success! Total: %d successes. You are STABLE.", roll, before.Successes+1)), false
 	case game.DeathSaveSuccess:
-		return fmt.Sprintf("%s. Success! Total: %d successes, %d failures.", roll, after.Successes, after.Failures), false
+		return actionDone(fmt.Sprintf("%s. Success! Total: %d successes, %d failures.", roll, after.Successes, after.Failures)), false
 	}
-	return fmt.Sprintf("%s. You aren't dying (at 0 Hit Points and alive), so nothing is recorded.", roll), false
+	return actionDone(fmt.Sprintf("%s. You aren't dying (at 0 Hit Points and alive), so nothing is recorded.", roll)), false
 }

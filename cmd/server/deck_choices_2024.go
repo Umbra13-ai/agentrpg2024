@@ -160,10 +160,10 @@ func deckEffects(charID int) []string {
 }
 
 // resolveDeckChoice settles a pending card from the use_item description. ok is false when the description isn't a choice.
-func resolveDeckChoice(charID int, it invItem, description string) (string, bool) {
+func resolveDeckChoice(charID int, it invItem, description string) (actionOutcome, bool) {
 	m := deckChoiceRe.FindStringSubmatch(description)
 	if m == nil {
-		return "", false
+		return actionOutcome{}, false
 	}
 	card := titleCase(strings.ToLower(m[1]))
 	arg := strings.ToLower(strings.TrimSpace(m[2]))
@@ -176,7 +176,7 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 		}
 	}
 	if idx < 0 {
-		return fmt.Sprintf("Cannot settle the %s card: you have no %s waiting from the Mysterious Deck. Nothing changed.", card, card), true
+		return refusedText(fmt.Sprintf("Cannot settle the %s card: you have no %s waiting from the Mysterious Deck. Nothing changed.", card, card)), true
 	}
 	var out string
 	switch card {
@@ -187,7 +187,7 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 		}
 		up, down := balanceAbilities(arg)
 		if up == "" || down == "" || up == down {
-			return "Cannot settle Balance: say which score goes up and which goes down, \"balance: +dex -str\" (or \"balance: none\"). Nothing changed.", true
+			return refusedText("Cannot settle Balance: say which score goes up and which goes down, \"balance: +dex -str\" (or \"balance: none\"). Nothing changed."), true
 		}
 		var cu, cd, nu int
 		refused := ""
@@ -202,13 +202,13 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 			return nil
 		})
 		if refused != "" {
-			return refused, true
+			return refusedText(refused), true
 		}
 		out = fmt.Sprintf("Balance: your %s is %d (from %d) and your %s %d (from %d).", abilityLabels[up], nu, cu, abilityLabels[down], cd-2, cd)
 	case "Star":
 		col := abilityFromText(arg)
 		if col == "" {
-			return "Cannot settle the Star: name the score, \"star: wisdom\". Nothing changed.", true
+			return refusedText("Cannot settle the Star: name the score, \"star: wisdom\". Nothing changed."), true
 		}
 		cur, n := addAbilityScore(charID, col, 2, 24)
 		out = fmt.Sprintf("Star: your %s is %d (from %d; 24 at most).", abilityLabels[col], n, cur)
@@ -220,7 +220,7 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 			}
 		}
 		if skill == "" {
-			return "Cannot settle the Throne: choose History, Insight, Intimidation or Persuasion, \"throne: persuasion\". Nothing changed.", true
+			return refusedText("Cannot settle the Throne: choose History, Insight, Intimidation or Persuasion, \"throne: persuasion\". Nothing changed."), true
 		}
 		var profs string
 		db.QueryRow(`SELECT COALESCE(skill_proficiencies,'') FROM characters WHERE id = $1`, charID).Scan(&profs)
@@ -231,7 +231,7 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 		n := atoiSafe(strings.TrimPrefix(pend[idx], "Puzzle:"))
 		col := abilityFromText(arg)
 		if col != "intl" && col != "wis" {
-			return "Cannot settle the Puzzle: choose Intelligence or Wisdom, \"puzzle: wisdom\". Nothing changed.", true
+			return refusedText("Cannot settle the Puzzle: choose Intelligence or Wisdom, \"puzzle: wisdom\". Nothing changed."), true
 		}
 		var cur, v int
 		changeAbilities(charID, abilityHow{}, func(_ *sql.Tx, a *abilityRow) error { // ability_owner_2024.go
@@ -249,12 +249,12 @@ func resolveDeckChoice(charID int, it invItem, description string) (string, bool
 		case strings.Contains(arg, "draw"):
 			out = "Jester: draw your two extra cards with use_item \"draw 2\"."
 		default:
-			return "Cannot settle the Jester: say \"jester: advantage\" or \"jester: draw\". Nothing changed.", true
+			return refusedText("Cannot settle the Jester: say \"jester: advantage\" or \"jester: draw\". Nothing changed."), true
 		}
 	}
 	pend = append(pend[:idx], pend[idx+1:]...)
 	updateInventoryItem(charID, it, func(x invItem) { x["pending_cards"] = pend })
-	return out, true
+	return actionDone(out), true
 }
 
 var balanceUpRe = regexp.MustCompile(`\+\s*([a-z]+)|([a-z]+)\s*(?:up|\+2)`)

@@ -214,12 +214,9 @@ func refusedSpend(err error) (*notEnough, bool) {
 }
 
 // spendText is the reply when a spend failed: the refusal's text in the refusal form (featureRefusal: "Cannot use <what>: you have no expended level 3
-// spell slot."), or a database problem. A refusal made elsewhere in that form is kept as it is.
+// spell slot."), or a database problem.
 func spendText(err error, what string) string {
 	if r, ok := refusedSpend(err); ok {
-		if isRefusalResult(r.Msg) {
-			return r.Msg
-		}
 		if r.Msg == "" {
 			return featureRefusal(what, "there is nothing left to spend.")
 		}
@@ -227,6 +224,15 @@ func spendText(err error, what string) string {
 	}
 	log.Printf("spending %s: %v", what, err)
 	return notFoundOrDBError(err, "no such character")
+}
+
+// spendRefusal is an action's outcome when its spend failed: a refusal (nothing was left to spend, nothing changed) in the refusal form, or the
+// database problem's words (action_outcome_2024.go).
+func spendRefusal(err error, what string) actionOutcome {
+	if _, ok := refusedSpend(err); ok {
+		return refusedText(spendText(err, what))
+	}
+	return actionDone(spendText(err, what))
 }
 
 // ---------------------------------------------------------------- class resources and counted uses

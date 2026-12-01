@@ -62,13 +62,13 @@ func powerfulBuildSize(species, size string) string {
 
 // javelinOfLightning: the Lightning Bolt. The target (target_id) and every other creature in the 5-foot Line between the thrower and
 // it make a DC 13 Dexterity save: 4d6 Lightning, half on a success. The javelin reappears in the hand. Once until the next dawn.
-func javelinOfLightning(charID int, it invItem, req itemCastReq, description string) string {
+func javelinOfLightning(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if dawnUsed(it, "lightning_bolt") {
-		return "Cannot throw the Javelin of Lightning as a bolt: it can't be used that way again until the next dawn (attack with it as a javelin instead). Nothing was spent."
+		return refusedText("Cannot throw the Javelin of Lightning as a bolt: it can't be used that way again until the next dawn (attack with it as a javelin instead). Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if req.TargetID >= 0 && len(req.TargetIDs) == 0 {
-		return "Cannot throw the Lightning Bolt: name the target with target_id (a monster within 120 feet; target_ids adds the others in the Line). Nothing was spent."
+		return refusedText("Cannot throw the Lightning Bolt: name the target with target_id (a monster within 120 feet; target_ids adds the others in the Line). Nothing was spent.")
 	}
 	targets := append([]int{}, req.TargetIDs...)
 	if req.TargetID < 0 {
@@ -77,7 +77,7 @@ func javelinOfLightning(charID int, it invItem, req itemCastReq, description str
 	if m, ok := activeEncounterMap(lobby); ok {
 		me, ok1 := m.token(charID)
 		if t, ok2 := m.token(targets[0]); ok1 && ok2 && tokenDistanceFeet(me, t) > 120 {
-			return fmt.Sprintf("Cannot throw the Lightning Bolt: %s is %d ft away; the bolt reaches a target no farther than 120 feet. Nothing was spent.", t.Name, tokenDistanceFeet(me, t))
+			return refusedText(fmt.Sprintf("Cannot throw the Lightning Bolt: %s is %d ft away; the bolt reaches a target no farther than 120 feet. Nothing was spent.", t.Name, tokenDistanceFeet(me, t)))
 		}
 	}
 	dmg := game.RollDamage("4d6", false)
@@ -100,13 +100,13 @@ func javelinOfLightning(charID int, it invItem, req itemCastReq, description str
 		parts = append(parts, sv.LineAgainst(name)+": "+strings.TrimSpace(res))
 	}
 	markDawnUsed(charID, it, "lightning_bolt")
-	return fmt.Sprintf("⚡ Javelin of Lightning: you throw it and it becomes a bolt of lightning in a 5-foot-wide Line (4d6 = %d Lightning). %s. The javelin reappears in your hand; the bolt can't be used again until the next dawn.", dmg, strings.Join(parts, "; "))
+	return actionDone(fmt.Sprintf("⚡ Javelin of Lightning: you throw it and it becomes a bolt of lightning in a 5-foot-wide Line (4d6 = %d Lightning). %s. The javelin reappears in your hand; the bolt can't be used again until the next dawn.", dmg, strings.Join(parts, "; ")))
 }
 
 // potionOfGrowth: the enlarge effect for 10 minutes (100 rounds); an item's effect needs no Concentration.
-func potionOfGrowth(lobby, targetID int, label string) string {
+func potionOfGrowth(lobby, targetID int, label string) actionOutcome {
 	db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'enlarge_reduce'`, lobby, targetID)
 	size := resizeToken(lobby, targetID, 1)
 	addSpellEffect(lobby, targetID, targetID, "Potion of Growth", "enlarge_reduce", fmt.Sprintf("enlarge|%d|%d", lobby, size), 100, "", 0)
-	return fmt.Sprintf("🧪 %s: the enlarge effect of Enlarge/Reduce for 10 minutes (no Concentration): one size larger, Advantage on Strength checks and saves, and weapon and Unarmed Strike hits deal 1d4 more.", label)
+	return actionDone(fmt.Sprintf("🧪 %s: the enlarge effect of Enlarge/Reduce for 10 minutes (no Concentration): one size larger, Advantage on Strength checks and saves, and weapon and Unarmed Strike hits deal 1d4 more.", label))
 }

@@ -760,7 +760,7 @@ func levelOf(charID int) int {
 }
 
 // finishItemCast spends the charges or uses up the scroll after the spell is cast (or after a failed scroll check).
-func finishItemCast(charID int, plan *itemCastPlan) string {
+func finishItemCast(charID int, plan *itemCastPlan) actionOutcome {
 	note := ""
 	editInventory(charID, func(inv []invItem) []invItem {
 		var it invItem
@@ -791,7 +791,7 @@ func finishItemCast(charID int, plan *itemCastPlan) string {
 		note += crystalBallNote(plan.ItemName, plan.Slug)
 		return inv
 	})
-	return note
+	return actionDone(note)
 }
 
 // takeOne removes one of a stack (the whole entry when it is the last one).
@@ -879,7 +879,7 @@ func potionRounds(text string) int {
 }
 
 // usePotion makes the target (the drinker, or another character the drinker gives it to) drink the potion it.
-func usePotion(lobbyID, drinkerID, targetID int, it invItem) string {
+func usePotion(lobbyID, drinkerID, targetID int, it invItem) actionOutcome {
 	if targetID == 0 {
 		targetID = drinkerID
 	}
@@ -910,13 +910,13 @@ func usePotion(lobbyID, drinkerID, targetID int, it invItem) string {
 		amount := game.RollDamage(dice, false)
 		n, before, after := healCharacter(targetID, amount)
 		if n == "" {
-			return label + ": the potion only works on a character the server knows."
+			return actionDone(label + ": the potion only works on a character the server knows.")
 		}
-		return fmt.Sprintf("🧪 %s: %s = %d Hit Points (%d → %d).", label, dice, amount, before, after)
+		return actionDone(fmt.Sprintf("🧪 %s: %s = %d Hit Points (%d → %d).", label, dice, amount, before, after))
 	case "potion of heroism":
 		grantTempHP(targetID, 10)
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Heroism", "bless", "", 600, "", 0)
-		return fmt.Sprintf("🧪 %s: 10 Temporary Hit Points for 1 hour, and the effect of Bless for 1 hour (no Concentration).", label)
+		return actionDone(fmt.Sprintf("🧪 %s: 10 Temporary Hit Points for 1 hour, and the effect of Bless for 1 hour (no Concentration).", label))
 	case "giant strength":
 		score := giantStrengthScores[variant]
 		var str int
@@ -928,10 +928,10 @@ func usePotion(lobbyID, drinkerID, targetID int, it invItem) string {
 			return nil
 		})
 		if str >= score {
-			return fmt.Sprintf("🧪 %s: no effect, Strength %d is already %d or more.", label, str, score)
+			return actionDone(fmt.Sprintf("🧪 %s: no effect, Strength %d is already %d or more.", label, str, score))
 		}
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Giant Strength", "giant_strength", fmt.Sprintf("orig=%d;set=%d", str, score), 600, "", 0)
-		return fmt.Sprintf("🧪 %s: Strength %d for 1 hour (it was %d).", label, score, str)
+		return actionDone(fmt.Sprintf("🧪 %s: Strength %d for 1 hour (it was %d).", label, score, str))
 	case "resistance":
 		dt := variant
 		roll := ""
@@ -940,36 +940,36 @@ func usePotion(lobbyID, drinkerID, targetID int, it invItem) string {
 			dt, roll = damageTypes[d-1], fmt.Sprintf(" (the GM chooses the type; rolled %d on 1d10)", d)
 		}
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Resistance", "damage_resistance", dt, 600, "", 0)
-		return fmt.Sprintf("🧪 %s: Resistance to %s damage for 1 hour%s.", label, titleWords(dt), roll)
+		return actionDone(fmt.Sprintf("🧪 %s: Resistance to %s damage for 1 hour%s.", label, titleWords(dt), roll))
 	case "potion of invulnerability":
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Invulnerability", "damage_resistance", "all", 10, "", 0)
-		return fmt.Sprintf("🧪 %s: Resistance to all damage for 1 minute.", label)
+		return actionDone(fmt.Sprintf("🧪 %s: Resistance to all damage for 1 minute.", label))
 	case "potion of speed":
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Speed", "hasted", "", 10, "", 0)
-		return fmt.Sprintf("🧪 %s: the effect of Haste for 1 minute (no Concentration, and no lethargy when it ends): +2 AC, Advantage on Dexterity saves, Speed doubled, one more action each turn.", label)
+		return actionDone(fmt.Sprintf("🧪 %s: the effect of Haste for 1 minute (no Concentration, and no lethargy when it ends): +2 AC, Advantage on Dexterity saves, Speed doubled, one more action each turn.", label))
 	case "potion of invisibility":
 		applyCondition(lobbyID, targetID, "invisible", "Potion of Invisibility", 600, "", 0)
-		return fmt.Sprintf("🧪 %s: Invisible for 1 hour; it ends early if %s makes an attack roll, deals damage or casts a spell.", label, who)
+		return actionDone(fmt.Sprintf("🧪 %s: Invisible for 1 hour; it ends early if %s makes an attack roll, deals damage or casts a spell.", label, who))
 	case "potion of poison":
 		dmg := game.RollDamage("4d6", false)
 		res := damageCharacter(targetID, dmg, "poison")
 		sv := creatureSave(lobbyOfChar(targetID), targetID, "con", 13)
 		out := fmt.Sprintf("🧪 %s: it was poison! %s", label, res)
 		if sv.Success {
-			return out + " " + sv.ForSaver("") + "."
+			return actionDone(out + " " + sv.ForSaver("") + ".")
 		}
 		applyCondition(lobbyID, targetID, "poisoned", "Potion of Poison", 600, "", 0)
-		return out + " " + sv.ForSaver("") + ": Poisoned for 1 hour."
+		return actionDone(out + " " + sv.ForSaver("") + ": Poisoned for 1 hour.")
 	case "potion of vitality":
 		setExhaustionLevel(targetID, 0)
 		removeCondition(targetID, "poisoned")
 		addSpellEffect(lobbyID, targetID, targetID, "Potion of Vitality", "potion", "", 14400, "", 0)
-		return fmt.Sprintf("🧪 %s: every Exhaustion level is gone and the Poisoned condition ends; for 24 hours each Hit Point Die spent heals the most it can.", label)
+		return actionDone(fmt.Sprintf("🧪 %s: every Exhaustion level is gone and the Poisoned condition ends; for 24 hours each Hit Point Die spent heals the most it can.", label))
 	case "elixir of health":
 		for _, c := range []string{"blinded", "deafened", "paralyzed", "poisoned"} {
 			removeCondition(targetID, c)
 		}
-		return fmt.Sprintf("🧪 %s: cured of magical contagions (the GM ends them), and Blinded, Deafened, Paralyzed and Poisoned end.", label)
+		return actionDone(fmt.Sprintf("🧪 %s: cured of magical contagions (the GM ends them), and Blinded, Deafened, Paralyzed and Poisoned end.", label))
 	}
 	// the other potions: the effect shows on the creature for its duration and the GM runs it
 	rounds := potionRounds(text)
@@ -981,7 +981,7 @@ func usePotion(lobbyID, drinkerID, targetID int, it invItem) string {
 	if i := strings.Index(desc, "\n"); i > 0 {
 		desc = desc[:i]
 	}
-	return fmt.Sprintf("🧪 %s. %s (The GM runs the effect.)", label, desc)
+	return actionDone(fmt.Sprintf("🧪 %s. %s (The GM runs the effect.)", label, desc))
 }
 
 // itemEffectSource: an effect from a potion or another magic item, which needs no Concentration.
@@ -1403,12 +1403,12 @@ func studyBookScore(name string) (col, ability string, ok bool) {
 	return "", "", false
 }
 
-func studyBook(charID int, it invItem, name, col, ability string) string {
+func studyBook(charID int, it invItem, name, col, ability string) actionOutcome {
 	if itemBool(it, "magic_lost") {
-		return "Cannot use the " + name + ": it has lost its magic (it regains it in a century). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": it has lost its magic (it regains it in a century). Nothing was spent.")
 	}
 	if _, inCombat, _ := isCharacterInCombat(charID); inCombat {
-		return "Cannot study the " + name + " in combat: it takes 48 hours over 6 days or fewer. Nothing was spent."
+		return refusedText("Cannot study the " + name + " in combat: it takes 48 hours over 6 days or fewer. Nothing was spent.")
 	}
 	var cur int
 	changeAbilities(charID, abilityHow{}, func(_ *sql.Tx, a *abilityRow) error { // ability_owner_2024.go (a new Constitution modifier: Hit Points)
@@ -1424,7 +1424,7 @@ func studyBook(charID int, it invItem, name, col, ability string) string {
 		return nil
 	})
 	if cur >= 30 {
-		return fmt.Sprintf("Cannot gain from the %s: your %s is already 30. Nothing was spent.", name, ability)
+		return refusedText(fmt.Sprintf("Cannot gain from the %s: your %s is already 30. Nothing was spent.", name, ability))
 	}
 	editInventory(charID, func(inv []invItem) []invItem {
 		for _, x := range inv {
@@ -1435,28 +1435,28 @@ func studyBook(charID int, it invItem, name, col, ability string) string {
 		}
 		return inv
 	})
-	return fmt.Sprintf("After 48 hours of study over 6 days or fewer, your %s rises from %d to %d (maximum 30). The %s loses its magic for a century.", ability, cur, min(30, cur+2), name)
+	return actionDone(fmt.Sprintf("After 48 hours of study over 6 days or fewer, your %s rises from %d to %d (maximum 30). The %s loses its magic for a century.", ability, cur, min(30, cur+2), name))
 }
 
-func useItemAction(charID int, description string) string {
+func useItemAction(charID int, description string) actionOutcome {
 	v, _ := castItems.Load(charID)
 	req, _ := v.(itemCastReq)
 	it, _ := itemInUse(charID, req.Item, description)
 	if it == nil {
 		if req.Item != "" {
-			return fmt.Sprintf("Cannot use %q: it isn't in your inventory (or it's in a lost bag). Nothing was spent.", req.Item)
+			return refusedText(fmt.Sprintf("Cannot use %q: it isn't in your inventory (or it's in a lost bag). Nothing was spent.", req.Item))
 		}
-		return fmt.Sprintf("Used item: %s (no game effect resolved)", description)
+		return actionDone(fmt.Sprintf("Used item: %s (no game effect resolved)", description))
 	}
 	name := itemStr(it, "name")
 	if itemBool(it, "destroyed") {
-		return "Cannot use the " + playerItemName(it) + ": it is destroyed. Nothing was spent."
+		return refusedText("Cannot use the " + playerItemName(it) + ": it is destroyed. Nothing was spent.")
 	}
 	if out, tasted := tastePotion(charID, it, description); tasted { // a taste tells what a potion does (item_identify_2024.go)
 		return out
 	}
 	if why := unknownItemUseRefusal(it); why != "" { // working it means knowing it; a potion is drunk all the same (item_identity_2024.go)
-		return why
+		return refusedText(why)
 	}
 	if out, ok := legendaryItemUse(charID, it, req, description); ok { // Horn of Valhalla, Ring of Djinni Summoning, Iron Flask, Sphere, Deck
 		return out
@@ -1465,21 +1465,21 @@ func useItemAction(charID int, description string) string {
 		return out
 	}
 	if s, ok := scrollOf(it); ok {
-		return fmt.Sprintf("Cannot use the %s this way: read it with the cast action, {\"action\": \"cast\", \"spell_slug\": \"%s\", \"item\": \"%s\"}. Nothing was spent.", name, s.Slug, name)
+		return refusedText(fmt.Sprintf("Cannot use the %s this way: read it with the cast action, {\"action\": \"cast\", \"spell_slug\": \"%s\", \"item\": \"%s\"}. Nothing was spent.", name, s.Slug, name))
 	}
 	if isPotion(it) {
 		lobby := lobbyOfChar(charID)
 		target := req.Target
 		if _, made := spellItemOf(it); made && !spellItemLive(it) { // the spell has ended: its items are gone
 			sweepSpellItems(charID)
-			return featureRefusal("the "+name, "the spell that made it has ended, and it disappeared with it")
+			return refusedUse("the "+name, "the spell that made it has ended, and it disappeared with it")
 		}
 		if target != 0 && target != charID {
 			if lobbyOfChar(target) != lobby || lobby == 0 {
-				return "Cannot use the " + playerItemName(it) + " on that creature: give a potion to a character of your campaign within 5 feet. Nothing was spent."
+				return refusedText("Cannot use the " + playerItemName(it) + " on that creature: give a potion to a character of your campaign within 5 feet. Nothing was spent.")
 			}
 			if why := deadTargetRefusal("give the "+name+" to", []int{target}); why != "" { // a dead body can't drink (living_target_2024.go)
-				return why
+				return refusedText(why)
 			}
 		}
 		used := false
@@ -1493,7 +1493,7 @@ func useItemAction(charID int, description string) string {
 			return inv
 		})
 		if !used {
-			return "Cannot use the " + playerItemName(it) + ": it is no longer in your inventory. Nothing was spent."
+			return refusedText("Cannot use the " + playerItemName(it) + ": it is no longer in your inventory. Nothing was spent.")
 		}
 		if _, made := spellItemOf(it); made {
 			return useSpellItem(lobby, charID, target, it) // spell_created_items_2024.go
@@ -1609,16 +1609,16 @@ func useItemAction(charID int, description string) string {
 			casts = fmt.Sprintf(" To cast %s from it, use the cast action with \"item\": \"%s\".", joinOr(names), name)
 		}
 		if casts != "" {
-			return fmt.Sprintf("Cannot use the %s with use_item: spend its charges with POST /api/characters/%d/equipment/use-charge {\"item\": \"%s\", \"charges\": 1}.%s Nothing was spent.", name, charID, name, casts)
+			return refusedText(fmt.Sprintf("Cannot use the %s with use_item: spend its charges with POST /api/characters/%d/equipment/use-charge {\"item\": \"%s\", \"charges\": 1}.%s Nothing was spent.", name, charID, name, casts))
 		}
 		note, refusal := chargedUse(charID, it, 1) // a charged item with no spell: a charge, and what it does (F206)
 		if refusal != "" {
-			return refusal + " Nothing was spent."
+			return refusedText(refusal + " Nothing was spent.")
 		}
-		return fmt.Sprintf("You use the %s (1 charge). What it does (SRD): %s The GM applies its effect in the world.%s", name, itemSRDText(name), note)
+		return actionDone(fmt.Sprintf("You use the %s (1 charge). What it does (SRD): %s The GM applies its effect in the world.%s", name, itemSRDText(name), note))
 	}
 	if t := itemSRDText(name); t != "" { // F206: the item's own text instead of "No game effect resolved"
-		return fmt.Sprintf("You use the %s. What it does (SRD): %s The GM applies its effect in the world.", name, t)
+		return actionDone(fmt.Sprintf("You use the %s. What it does (SRD): %s The GM applies its effect in the world.", name, t))
 	}
-	return fmt.Sprintf("Used %s. (No game effect resolved; the GM decides what happens.)", name)
+	return actionDone(fmt.Sprintf("Used %s. (No game effect resolved; the GM decides what happens.)", name))
 }

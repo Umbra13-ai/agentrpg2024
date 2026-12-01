@@ -231,9 +231,11 @@ func TestPostgresCheckSourcesOnTheOtherRoutes(t *testing.T) {
 		}
 		return fmt.Sprint(j["result"])
 	}
-	search := func() string { return resolveCheckAction("search", "look around", hero, class, level, intl, wis, cha) }
+	search := func() string {
+		return resolveCheckAction("search", "look around", hero, class, level, intl, wis, cha).String()
+	}
 	influence := func() string {
-		return resolveCheckAction("influence", "talk to the guard", hero, class, level, intl, wis, cha)
+		return resolveCheckAction("influence", "talk to the guard", hero, class, level, intl, wis, cha).String()
 	}
 	stabilize := func() string {
 		s, err := resolveStabilizeAction(hero, hero, "Hero")

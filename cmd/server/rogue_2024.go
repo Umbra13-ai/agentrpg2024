@@ -151,22 +151,22 @@ func sizeAtMost(monsterKey, limit string) bool {
 }
 
 // steadyAim is the Bonus Action of Steady Aim (Rogue level 3).
-func steadyAim(charID int) string {
+func steadyAim(charID int) actionOutcome {
 	var class string
 	var level, moveLeft, speed int
 	var species string
 	if db.QueryRow(`SELECT class, level, COALESCE(movement_remaining,0), COALESCE(species,'') FROM characters WHERE id = $1`, charID).Scan(&class, &level, &moveLeft, &species) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("steady_aim", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	speed = characterSpeed(charID, species)
 	if moveLeft < speed {
-		return featureRefusal("Steady Aim", "you can't use it if you have moved during this turn.")
+		return refusedUse("Steady Aim", "you can't use it if you have moved during this turn.")
 	}
 	db.Exec(`UPDATE characters SET steady_aim = true, movement_remaining = 0 WHERE id = $1`, charID)
-	return "🎯 Steady Aim: you have Advantage on your next attack roll this turn, and your Speed is 0 until the end of the turn."
+	return actionDone("🎯 Steady Aim: you have Advantage on your next attack roll this turn, and your Speed is 0 until the end of the turn.")
 }
 
 // takeSteadyAim uses up the Advantage of Steady Aim.

@@ -213,7 +213,7 @@ func titleSkill(s string) string {
 }
 
 // resolveCheckAction rolls the Search, Study or Influence action.
-func resolveCheckAction(action, description string, charID int, class string, level, intl, wis, cha int) string {
+func resolveCheckAction(action, description string, charID int, class string, level, intl, wis, cha int) actionOutcome {
 	scores := map[string]int{"int": intl, "wis": wis, "cha": cha}
 	named := ""
 	if v, ok := namedSkills.Load(charID); ok {
@@ -221,7 +221,7 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	}
 	c, how, refusal := checkSkillFor(action, description, named)
 	if refusal != "" {
-		return refusal
+		return refusedText(refusal)
 	}
 	description = strings.TrimSpace(description + fmt.Sprintf(" (Skill: %s; the GM may rule another skill fits.)", how))
 	ab := strings.ToUpper(c.ability)
@@ -231,8 +231,8 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	if action != "influence" {
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
 		icon := map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action]
-		return fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). %s",
-			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description)
+		return actionDone(fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). %s",
+			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))
 	}
 	// Influence: when the GM has recorded the creature's attitude (attitudes_2024.go), it decides Advantage or Disadvantage.
 	lobby := lobbyOfChar(charID)
@@ -242,8 +242,8 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	}
 	if att, who, ok := attitudeFor(lobby, tid, description); ok {
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
-		return fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s: %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
-			titleSkill(c.skill), ab, profNote, who, titleCase(att), res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description)
+		return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s: %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
+			titleSkill(c.skill), ab, profNote, who, titleCase(att), res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description))
 	}
 	// Attitude unknown to the server: the check is rolled for each attitude by the owner (check_2024.go) and the three totals reported;
 	// the GM uses the one that fits.
@@ -253,7 +253,7 @@ func resolveCheckAction(action, description string, charID int, class string, le
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
 		totals[i], dice[i] = res.Total, res.dice()
 	}
-	return fmt.Sprintf("🗣️ Influence (%s/%s)%s: %d if the creature is Indifferent, %d if Friendly (Advantage), %d if Hostile (Disadvantage) (d20s: %s; %s; %s%s, + %d %s + %d prof%s). "+
+	return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s: %d if the creature is Indifferent, %d if Friendly (Advantage), %d if Hostile (Disadvantage) (d20s: %s; %s; %s%s, + %d %s + %d prof%s). "+
 		"If the creature is hesitant, the GM compares the total with DC 15 or the creature's Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
-		titleSkill(c.skill), ab, profNote, totals[0], totals[1], totals[2], dice[0], dice[1], dice[2], guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description)
+		titleSkill(c.skill), ab, profNote, totals[0], totals[1], totals[2], dice[0], dice[1], dice[2], guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))
 }

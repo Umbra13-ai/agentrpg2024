@@ -149,28 +149,28 @@ func init() {
 }
 
 // helmOfBrilliance: "ignite" (a Magic action, a fire opal left) sets the held weapon ablaze; "extinguish" (a Bonus Action) ends it.
-func helmOfBrilliance(charID int, it invItem, description string) string {
+func helmOfBrilliance(charID int, it invItem, description string) actionOutcome {
 	if _, ok := itemActive(charID, "helm of brilliance", "worn"); !ok {
-		return "Cannot use the Helm of Brilliance: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Helm of Brilliance: wear it and attune to it first. Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if e, on := charBuff(charID, "helm_flames"); on || strings.Contains(strings.ToLower(description), "extinguish") {
 		if on {
 			db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
 		}
-		return "The flames on your weapon go out."
+		return actionDone("The flames on your weapon go out.")
 	}
 	g := helmGems(charID, it)
 	if g["fire opal"] <= 0 {
-		return "The Helm of Brilliance has no fire opal left: it can't set a weapon ablaze. Nothing was spent."
+		return actionDone("The Helm of Brilliance has no fire opal left: it can't set a weapon ablaze. Nothing was spent.")
 	}
 	h := handsOf(charID)
 	if h.Main == "" && h.Off == "" {
-		return "Hold a weapon first: the Helm of Brilliance sets a weapon you are holding ablaze. Nothing was spent."
+		return actionDone("Hold a weapon first: the Helm of Brilliance sets a weapon you are holding ablaze. Nothing was spent.")
 	}
 	addSpellEffect(lobby, charID, charID, "Helm of Brilliance", "helm_flames", "", 999999, "", 0)
-	return fmt.Sprintf("Your weapon bursts into flames (a Magic action; the Helm of Brilliance has %d fire opals): Bright Light 10 feet, Dim Light 10 more, and +1d6 Fire damage on a hit until you extinguish them (a Bonus Action) or drop or stow the weapon. Diamonds: %d, rubies: %d (Resistance to Fire), opals: %d.",
-		g["fire opal"], g["diamond"], g["ruby"], g["opal"])
+	return actionDone(fmt.Sprintf("Your weapon bursts into flames (a Magic action; the Helm of Brilliance has %d fire opals): Bright Light 10 feet, Dim Light 10 more, and +1d6 Fire damage on a hit until you extinguish them (a Bonus Action) or drop or stow the weapon. Diamonds: %d, rubies: %d (Resistance to Fire), opals: %d.",
+		g["fire opal"], g["diamond"], g["ruby"], g["opal"]))
 }
 
 // helmFlamesHit: +1d6 Fire on a hit with the blazing weapon.
@@ -249,30 +249,30 @@ func periaptOfHealthPoison(charID int) bool {
 	return att
 }
 
-func periaptOfHealth(charID int, it invItem) string {
+func periaptOfHealth(charID int, it invItem) actionOutcome {
 	if !periaptOfHealthPoison(charID) {
-		return "Cannot use the Periapt of Health: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Periapt of Health: wear it and attune to it first. Nothing was spent.")
 	}
 	if dawnUsed(it, "periapt") {
-		return "The Periapt of Health can't do that again until the next dawn. Nothing was spent."
+		return actionDone("The Periapt of Health can't do that again until the next dawn. Nothing was spent.")
 	}
 	heal := game.RollDamage("2d4+2", false)
 	_, before, after := healCharacter(charID, heal)
 	markDawnUsed(charID, it, "periapt")
-	return fmt.Sprintf("You draw on the Periapt of Health (a Magic action): you regain %d Hit Points (2d4 + 2): %d -> %d. Again after the next dawn.", after-before, before, after)
+	return actionDone(fmt.Sprintf("You draw on the Periapt of Health (a Magic action): you regain %d Hit Points (2d4 + 2): %d -> %d. Again after the next dawn.", after-before, before, after))
 }
 
-func wandOfParalysis(charID int, it invItem, req itemCastReq) string {
+func wandOfParalysis(charID int, it invItem, req itemCastReq) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "wand of paralysis"); !ok {
-		return "Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	handHeld(charID, it)
 	if itemStr(it, "location") != "held" {
-		return "Cannot use the " + name + ": hold it first (equipment/move to \"held\"). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": hold it first (equipment/move to \"held\"). Nothing was spent.")
 	}
 	if req.TargetID == 0 {
-		return "Name the creature the ray streaks toward with target_id (within 60 feet). Nothing was spent."
+		return actionDone("Name the creature the ray streaks toward with target_id (within 60 feet). Nothing was spent.")
 	}
 	var note, refusal string
 	editInventory(charID, func(inv []invItem) []invItem { // spendCharges changes the item in the inventory the edit saves
@@ -284,21 +284,21 @@ func wandOfParalysis(charID int, it invItem, req itemCastReq) string {
 		return inv
 	})
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	who := creatureName(lobby, req.TargetID)
 	sv := creatureSave(lobby, req.TargetID, "con", 15)
 	if sv.Success {
-		return fmt.Sprintf("A thin blue ray streaks from the wand (a Magic action, 1 charge) to %s: %s.%s", who, sv.LineAgainst(who), note)
+		return actionDone(fmt.Sprintf("A thin blue ray streaks from the wand (a Magic action, 1 charge) to %s: %s.%s", who, sv.LineAgainst(who), note))
 	}
 	applyCondition(lobby, req.TargetID, "paralyzed", "Wand of Paralysis", 10, "con", 15)
-	return fmt.Sprintf("A thin blue ray streaks from the wand (a Magic action, 1 charge): %s and has the Paralyzed condition for 1 minute (it repeats the save at the end of each of its turns).%s", sv.LineAgainst(who), note)
+	return actionDone(fmt.Sprintf("A thin blue ray streaks from the wand (a Magic action, 1 charge): %s and has the Paralyzed condition for 1 minute (it repeats the save at the end of each of its turns).%s", sv.LineAgainst(who), note))
 }
 
 var gemElementals = map[string]string{"blue sapphire": "air-elemental", "emerald": "water-elemental", "red corundum": "fire-elemental", "yellow diamond": "earth-elemental"}
 
-func elementalGem(charID int, it invItem) string {
+func elementalGem(charID int, it invItem) actionOutcome {
 	name := itemStr(it, "name")
 	low := strings.ToLower(name)
 	slug := ""
@@ -308,7 +308,7 @@ func elementalGem(charID int, it invItem) string {
 		}
 	}
 	if slug == "" {
-		return "The " + name + " doesn't say its gem (blue sapphire, emerald, red corundum or yellow diamond): the GM decides the elemental. Nothing was spent."
+		return actionDone("The " + name + " doesn't say its gem (blue sapphire, emerald, red corundum or yellow diamond): the GM decides the elemental. Nothing was spent.")
 	}
 	kind := titleCase(strings.ReplaceAll(slug, "-", " "))
 	id, _ := insertItemCompanion(charID, "summon", fmt.Sprintf("%s's %s", getCharacterName(charID), kind), "elemental-gem", slug, "",
@@ -321,12 +321,12 @@ func elementalGem(charID int, it invItem) string {
 		}
 		return inv
 	})
-	return fmt.Sprintf("You break the %s (a Utilize action): a %s appears beside it, obeys your commands for 1 hour and acts right after you (companion id %d: POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}). The gem is no longer magical.", name, kind, id, id)
+	return actionDone(fmt.Sprintf("You break the %s (a Utilize action): a %s appears beside it, obeys your commands for 1 hour and acts right after you (companion id %d: POST /api/action {\"companion_id\": %d, \"action\": \"attack\", \"target_id\": ...}). The gem is no longer magical.", name, kind, id, id))
 }
 
-func potionOfClimbing(lobbyID, targetID int, label string) string {
+func potionOfClimbing(lobbyID, targetID int, label string) actionOutcome {
 	addSpellEffect(lobbyID, targetID, targetID, "Potion of Climbing", "climb_speed", "", 600, "", 0)
-	return fmt.Sprintf("🧪 %s: a Climb Speed equal to the Speed for 1 hour, and Advantage on Strength (Athletics) checks to climb.", label)
+	return actionDone(fmt.Sprintf("🧪 %s: a Climb Speed equal to the Speed for 1 hour, and Advantage on Strength (Athletics) checks to climb.", label))
 }
 
 // useHelmGemInPlace: the cast's gem crumbles (inside the inventory edit that spends the cast).

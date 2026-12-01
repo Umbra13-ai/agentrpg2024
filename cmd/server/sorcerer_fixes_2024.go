@@ -18,7 +18,7 @@ import (
 var beadsRe = regexp.MustCompile(`(\d+) beads`)
 
 // necklaceOfFireballs: target_id / target_ids are the creatures in the 20-foot-radius Sphere; "N beads" in the description throws N.
-func necklaceOfFireballs(charID int, it invItem, req itemCastReq, description string) string {
+func necklaceOfFireballs(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	left := int(itemNum(it, "beads"))
 	if _, has := it["beads"]; !has {
@@ -35,7 +35,7 @@ func necklaceOfFireballs(charID int, it invItem, req itemCastReq, description st
 		n = left
 	}
 	if left <= 0 {
-		return "The Necklace of Fireballs has no beads left. Nothing was spent."
+		return actionDone("The Necklace of Fireballs has no beads left. Nothing was spent.")
 	}
 	dice := min(8+n-1, 12)
 	dmg := game.RollDamage(fmt.Sprintf("%dd6", dice), false)
@@ -65,8 +65,8 @@ func necklaceOfFireballs(charID int, it invItem, req itemCastReq, description st
 		}
 		return inv
 	})
-	return fmt.Sprintf("You detach %d bead%s and throw %s (a Magic action): a level 3 Fireball (DC 15 Dexterity save, half on a success), %dd6 = %d Fire damage. %s %d bead%s left.",
-		n, map[bool]string{true: "", false: "s"}[n == 1], map[bool]string{true: "it", false: "them"}[n == 1], dice, dmg, strings.Join(lines, " "), left, map[bool]string{true: "", false: "s"}[left == 1])
+	return actionDone(fmt.Sprintf("You detach %d bead%s and throw %s (a Magic action): a level 3 Fireball (DC 15 Dexterity save, half on a success), %dd6 = %d Fire damage. %s %d bead%s left.",
+		n, map[bool]string{true: "", false: "s"}[n == 1], map[bool]string{true: "it", false: "them"}[n == 1], dice, dmg, strings.Join(lines, " "), left, map[bool]string{true: "", false: "s"}[left == 1]))
 }
 
 // materialAlternative: a material given as a choice ("either a jeweled horn for hearing or a glass eye for seeing") is met by an item

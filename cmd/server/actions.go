@@ -1202,12 +1202,14 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	result := ""
+	var result actionOutcome // what the action did, or that the rules refused it (action_outcome_2024.go)
 	resourceAlreadySpent := false
 	var attackInfo map[string]interface{}
 	attackTip := ""
 	if req.Action == "stabilize" {
-		result, err = resolveStabilizeAction(charID, req.TargetCharacterID, stabilizeTargetName)
+		var text string
+		text, err = resolveStabilizeAction(charID, req.TargetCharacterID, stabilizeTargetName)
+		result = actionDone(text)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "stabilize_failed", "message": "First aid could not be recorded; no action was taken."})
@@ -1220,7 +1222,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			speed = characterSpeed(charID, species)
 		}
 		db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, speed, charID)
-		result = fmt.Sprintf("Haste action: Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed)
+		result = actionDone(fmt.Sprintf("Haste action: Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed))
 	} else if inCombat && req.Action == "dash" && resourceUsed == "bonus_action" { // Expeditious Retreat (spells_more_2024.go)
 		speed := 0
 		if canMove(charID) {
@@ -1230,7 +1232,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			battleMapError(w, http.StatusConflict, "resource_exhausted")
 			return
 		}
-		result = fmt.Sprintf("Expeditious Retreat: you Dash as a Bonus Action, %d additional feet of movement this turn.", speed)
+		result = actionDone(fmt.Sprintf("Expeditious Retreat: you Dash as a Bonus Action, %d additional feet of movement this turn.", speed))
 	} else if inCombat && req.Action == "dash" {
 		speed := 0
 		if canMove(charID) {
@@ -1244,7 +1246,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		result = fmt.Sprintf("Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed)
+		result = actionDone(fmt.Sprintf("Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed))
 	} else {
 		var bonusDash func(int) (int, error)
 		var dashUsed bool
@@ -1312,7 +1314,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 		wardsBefore := wardsHeld(lobbyID, charID) // only the wards held before this action end with it (a cast that makes one keeps it)
 		result = resolveActionWithBonusDash(resolveAs, withAllyContext(withActionContext(resolveDesc, req.CloseRange), req.AllyAdjacent), charID, bonusDash, req.SpellSlug)
-		if !actionIsImmediate(resolveAs) && !isRefusalResult(result) {
+		if !actionIsImmediate(resolveAs) && !result.Refused() {
 			closedChoices = closeRestWindows(charID) // the character acted: what its last rest or level opened is over (rest_choices_2024.go)
 		}
 		if dashErr != nil {
@@ -1330,13 +1332,13 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		// With a target, the server decides hit or miss and applies the damage; the player is told only that.
 		if attackAction && req.ObjectID != 0 && req.TargetID == 0 { // breaking objects (toolbox_more_2024.go)
 			if out, ok := takeAttackOutcome(charID); ok {
-				result = resolveAttackOnObject(lobbyID, req.ObjectID, out)
+				result = actionDone(resolveAttackOnObject(lobbyID, req.ObjectID, out))
 			}
 		} else if attackAction && req.TargetID != 0 {
 			if out, ok := takeAttackOutcome(charID); ok {
 				out.KnockOut = wantsKnockOut(req.Description) && isMeleeAttackAction(charID, req.Description)
 				if text, info, rerr := resolveAttackOnMonster(lobbyID, charID, req.TargetID, out, req.CleaveTargetID); rerr == nil {
-					result, attackInfo = text, info
+					result, attackInfo = actionDone(text), info
 				} else {
 					writeDBWriteError(w, rerr, "the monster hit")
 					return
@@ -1345,20 +1347,20 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		} else if attackAction && len(enemyTargets(lobbyID)) > 0 {
 			attackTip = "Add target_id (an enemy id from situation.enemies in GET /api/my-turn) and the server decides hit or miss and applies the damage. Without it the roll goes to the GM."
 		}
-		result += fleetNote                                   // Fleet Step, Nick: after the target's result, which replaces the line
+		result = result.with(fleetNote)                       // Fleet Step, Nick: after the target's result, which replaces the line
 		if v, ok := itemCastNotes.LoadAndDelete(charID); ok { // charges spent, or the scroll used up
-			result += v.(string)
+			result = result.with(v.(string))
 		}
 		if req.Action == "cast" {
-			result += familiarTouchSettle(charID, lobbyID, !strings.HasPrefix(result, "Cannot"))
+			result = result.with(familiarTouchSettle(charID, lobbyID, !result.Refused()))
 		}
-		if (attackAction || req.Action == "cast") && !strings.HasPrefix(result, "Cannot") {
-			result += endPotionInvisibility(charID)
-			result += endHeldWards(lobbyID, charID, wardsBefore) // Invisibility and Sanctuary end (buff_spells_2024.go)
+		if (attackAction || req.Action == "cast") && !result.Refused() {
+			result = result.with(endPotionInvisibility(charID))
+			result = result.with(endHeldWards(lobbyID, charID, wardsBefore)) // Invisibility and Sanctuary end (buff_spells_2024.go)
 		}
 		if req.Action == "cast" && len(req.TargetIDs) > 0 { // Remove Curse and Greater Restoration end curses (toolbox_more_2024.go)
 			if txt := endCursesBySpell(lobbyID, strings.ToLower(req.SpellSlug), req.TargetIDs); txt != "" {
-				result += " " + txt
+				result = result.with(" " + txt)
 			}
 		}
 		// The game has no map, so melee range is tracked per character: a melee attack
@@ -1375,11 +1377,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 
 	// Consume the resource (only in combat)
 	// a cast the rules refused (no slot left, a second slot this turn, a component missing ...) spends nothing
-	if reactiveSpell && !strings.HasPrefix(result, "Cannot cast ") {
+	if reactiveSpell && !result.Refused() {
 		takeOAWindow(lobbyID, charID, req.TargetID) // the Opportunity Attack chance is used
-		result = "War Caster (Reactive Spell, your Reaction): " + result
+		result = result.after("War Caster (Reactive Spell, your Reaction): ")
 	}
-	castRefused := isRefusalResult(result) // a refused action spends nothing (the same rule as the exploration beat)
+	castRefused := result.Refused() // a refused action spends nothing (the same rule as the exploration beat)
 	if inCombat && resourceUsed != "" && resourceUsed != "free" && req.Action != "dash" && !resourceAlreadySpent && !castRefused {
 		consumeActionResource(charID, resourceUsed, effectiveMovementCost, spentAs)
 	}
@@ -1387,23 +1389,25 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	// Handle prone condition removal when standing up
 	if isStanding {
 		removeCondition(charID, "prone")
-		result = "You stand up from prone."
+		result = actionDone("You stand up from prone.")
 	}
 
 	logType := req.Action
 	if readiedFiring(r) {
 		logType = readiedLogType(req.Action) // a readied action that fired (readied_2024.go)
 	}
-	writeAction(db, lobbyID, charID, logType, req.Description, result)
+	if !castRefused { // a refusal is answered to its sender only: the log is the story every player and the GM reads (I-CALLA-17)
+		writeAction(db, lobbyID, charID, logType, req.Description, result.String())
+	}
 
 	// Build response with resource info
 	response := map[string]interface{}{
 		"success": !castRefused, // F149: a refused cast (or Wild Shape, item use...) spent nothing and says so
 		"action":  req.Action,
-		"result":  playerText(result), // monsters' save totals stay with the GM
+		"result":  playerText(result.String()), // monsters' save totals stay with the GM
 	}
 	if castRefused { // the one refusal shape of every request: 409 with error and message (nothing was spent)
-		msg := playerText(result)
+		msg := playerText(result.String())
 		if !strings.Contains(msg, "Nothing was spent") { // a refusal that says it already isn't told twice
 			msg += " Nothing was spent."
 		}
@@ -1503,15 +1507,15 @@ func resolveStabilizeAction(actorID, targetID int, targetName string) (string, e
 
 // What gives an attack roll Advantage or Disadvantage is in attackSources (attack_2024.go), the one table every attack reads.
 
-func resolveAction(action, description string, charID int, castSpellSlug ...string) string {
+func resolveAction(action, description string, charID int, castSpellSlug ...string) actionOutcome {
 	result := resolveActionWithBonusDash(action, description, charID, nil, castSpellSlug...)
-	if !actionIsImmediate(action) && !isRefusalResult(result) {
+	if !actionIsImmediate(action) && !result.Refused() {
 		closeRestWindows(charID) // the character acted: what its last rest opened is over (prepared spells, rest choices: rest_choices_2024.go)
 	}
 	return result
 }
 
-func resolveActionWithBonusDash(action, description string, charID int, bonusDash func(int) (int, error), castSpellSlug ...string) string {
+func resolveActionWithBonusDash(action, description string, charID int, bonusDash func(int) (int, error), castSpellSlug ...string) actionOutcome {
 	// Get character stats for modifiers (including weapon proficiencies for attack checks)
 	var str, dex, intl, wis, cha, level int
 	var class string
@@ -1530,7 +1534,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 	// a heal or a restoring spell aimed at a dead character is refused before anything is spent (living_target_2024.go)
 	if why := livingTargetRefusal(action, description, charID, castSpellSlug...); why != "" {
-		return why
+		return refusedText(why)
 	}
 	if action == "opportunity_attack" { // one melee attack with the Reaction (character_oa_2024.go)
 		action = "attack"
@@ -1558,7 +1562,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 		if weaponKey != "" && !weaponEquippedForChar(charID, weaponKey) {
 			// only equipped weapons can attack; a weapon in a bag or on the belt must be equipped first
-			return notEquippedMessage(weaponKey)
+			return refusedText(notEquippedMessage(weaponKey))
 		}
 		if weaponKey == "" && equippedMainHand == "" && !unarmedWanted(description) { // a weapon held only in the other hand (F166)
 			if _, off := equippedWeapons(charID); off != "" {
@@ -1569,7 +1573,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			weaponKey = heldWeaponKey(charID, equippedMainHand) // "Longsword +2", or a named weapon's base weapon
 			if weaponKey == "" {
 				if msg := namedWeaponNeedsBase(equippedMainHand, description); msg != "" {
-					return msg
+					return refusedText(msg)
 				}
 			}
 		}
@@ -1593,7 +1597,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if strings.HasPrefix(hn, "hammer of thunderbolts") && (strings.Contains(ld, "hurl") || strings.Contains(ld, "throw")) {
 				ok, note := hammerHurl(charID)
 				if !ok && note != "" {
-					return note
+					return refusedText(note)
 				}
 				if ok {
 					attackExtraNote.Store(charID, " [hurled: thrown 20/60 feet]"+note)
@@ -1618,7 +1622,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			ammoType := game.AmmoTypeForWeapon(weaponKey)
 			hasAmmo, ammoErr := checkAndUseAmmo(charID, ammoType)
 			if !hasAmmo {
-				return ammoErr
+				return refusedText(ammoErr)
 			}
 		}
 
@@ -1691,7 +1695,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if targetName == "" {
 				targetName = "your charmer"
 			}
-			return fmt.Sprintf("Cannot attack %s — you are charmed by them!", targetName)
+			return refusedText(fmt.Sprintf("Cannot attack %s — you are charmed by them!", targetName))
 		}
 
 		atk.forgoAdvantage = brutalStrike
@@ -1699,7 +1703,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			atk.target = targetID
 		}
 		if lost, why := atk.blocked(); lost { // Sanctuary, the Ethereal Plane
-			return why
+			return refusedText(why)
 		}
 		rolled, out, luckNote := atk.roll()
 		attackRoll, totalAttack := out.Natural, out.Total
@@ -1743,7 +1747,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				fumbleDice = monkWeaponDice(charID, class, level, weapon)
 			}
 			recordAttackOutcome(charID, attackOutcome{Weapon: fumbleWeapon, Total: totalAttack, Natural: 1, Fumble: true, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, DamageType: attackDamageType(hasWeapon, weapon), RollInfo: archeryNote + rollExtra, Dice: fumbleDice, DiceMod: damageMod})
-			return rolled.HeadForAttacker("Attack with "+fumbleWeapon, out) + archeryNote + rollExtra + ". MISS (a natural 1)."
+			return actionDone(rolled.HeadForAttacker("Attack with "+fumbleWeapon, out) + archeryNote + rollExtra + ". MISS (a natural 1).")
 		}
 
 		// The damage of a hit, rolled once here whether the hit is ordinary or a Critical Hit (crit doubles the dice). Nov 14: this was
@@ -1853,15 +1857,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		head := rolled.HeadForAttacker("Attack with "+weaponName, out) + archeryNote + powerAttackNote + rollExtra
 		switch {
 		case autoCritReason != "":
-			return fmt.Sprintf("%s. CRITICAL HIT (the target is %s: a hit from within 5 feet is a Critical Hit). Damage: %d%s (doubled dice)", head, autoCritReason, dmg, extras)
+			return actionDone(fmt.Sprintf("%s. CRITICAL HIT (the target is %s: a hit from within 5 feet is a Critical Hit). Damage: %d%s (doubled dice)", head, autoCritReason, dmg, extras))
 		case crit:
 			critLabel := "CRITICAL HIT (a natural 20)"
 			if attackRoll < 20 {
 				critLabel = fmt.Sprintf("CRITICAL HIT (a natural %d: Improved Critical)", attackRoll)
 			}
-			return fmt.Sprintf("%s. %s. Damage: %d%s", head, critLabel, dmg, extras)
+			return actionDone(fmt.Sprintf("%s. %s. Damage: %d%s", head, critLabel, dmg, extras))
 		}
-		return fmt.Sprintf("%s. Damage: %d%s", head, dmg, extras)
+		return actionDone(fmt.Sprintf("%s. Damage: %d%s", head, dmg, extras))
 
 	case "grapple", "shove":
 		return playerUnarmedOption(charID, action, description) // F180 (items_c6_2024.go)
@@ -1869,12 +1873,12 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 	case "cast":
 		// Non-proficient armor blocks spellcasting entirely
 		if isWearingNonProficientArmor(charID) {
-			return "Cannot cast spells while wearing armor you are not proficient with"
+			return refusedText("Cannot cast spells while wearing armor you are not proficient with")
 		}
 
 		// Wild Shape blocks spellcasting unless Druid has Beast Spells (level 18+)
 		if isInWildShape(charID) && !hasBeastSpells(charID) {
-			return "Cannot cast spells while in Wild Shape form. Druids gain Beast Spells at level 18"
+			return refusedText("Cannot cast spells while in Wild Shape form. Druids gain Beast Spells at level 18")
 		}
 
 		// The HTTP action handler validates castSpellSlug before an action is
@@ -1899,13 +1903,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if hasSpell { // a spell whose damage is of a type the caster chooses: the type is named in the description (chosen_damage_type_2024.go)
 			var why string
 			if spell, why = withChosenType(spell, description); why != "" {
-				return why
+				return refusedText(why)
 			}
 			if why := lastingTargetRefusal(charID, spell, spellKey, description); why != "" { // before the slot or a material is spent (buff_spells_2024.go)
-				return why
+				return refusedText(why)
 			}
 			if cannotCastSpells(lobbyOfChar(charID), charID) { // Befuddlement (spell_cast_conditions_2024.go)
-				return "Cannot cast " + spell.Name + ": you can't cast spells or take the Magic action (Befuddlement). Greater Restoration, Heal or Wish ends it. Nothing was spent."
+				return refusedText("Cannot cast " + spell.Name + ": you can't cast spells or take the Magic action (Befuddlement). Greater Restoration, Heal or Wish ends it. Nothing was spent.")
 			}
 		}
 
@@ -1981,7 +1985,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			native, _ := spellAvailableNatively(charID, spellKey, description)
 			plan, refusal := planItemCast(charID, spellKey, spell, icr, requestedSlotLevel, description, !native)
 			if refusal != "" {
-				return refusal
+				return refusedText(refusal)
 			}
 			fromItem = plan
 		}
@@ -1995,7 +1999,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 			if fromItem.Failed { // a Spell Scroll above your level: the check failed and the spell is gone
 				note := finishItemCast(charID, fromItem)
-				return fmt.Sprintf("You read the %s, but the spell slips away%s.%s", fromItem.ItemName, fromItem.CheckNote, note)
+				return actionDone(fmt.Sprintf("You read the %s, but the spell slips away%s.%s", fromItem.ItemName, fromItem.CheckNote, note))
 			}
 		}
 
@@ -2030,13 +2034,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if fromItem == nil || fromItem.Scroll { // a spell cast from a charged item needs no components at all
 				if compErr := checkSpellComponents(comps, conditions, inventory, false, feats, usedMetamagic, focusClass, level); compErr != "" {
 					if !(strings.Contains(compErr, "material components") && carriesNamedMaterial(spell.Material, inventory)) {
-						return compErr
+						return refusedText(compErr)
 					}
 					// F244: the character carries the material the spell names (a Holy Symbol for Bless): no focus or pouch needed
 				}
 				// the hands for Somatic and Material components, unless the campaign's table rule spell_hands is "ignored" (hands_2024.go)
 				if why := castHandsProblem(lobbyOfChar(charID), charID, comps, spell.MaterialCost == 0 && !spell.MaterialConsumed, inventory, focusClass, feats, usedMetamagic); why != "" {
-					return why
+					return refusedText(why)
 				}
 			}
 
@@ -2048,7 +2052,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if spell.MaterialCost > 0 && !wildCompanion && fromItem == nil {
 				matErr, foundMaterial := checkCostlyMaterial(inventory, spell.Material, spell.MaterialCost)
 				if matErr != "" {
-					return matErr
+					return refusedText(matErr)
 				}
 				if spell.MaterialConsumed {
 					materialToConsume = foundMaterial
@@ -2063,20 +2067,20 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				var canRitual bool
 				db.QueryRow("SELECT COALESCE(is_ritual, false) FROM spells WHERE slug = $1", spellKey).Scan(&canRitual)
 				if !canRitual {
-					return fmt.Sprintf("Cannot cast %s as a ritual - spell does not have the ritual tag!", spell.Name)
+					return refusedText(fmt.Sprintf("Cannot cast %s as a ritual - spell does not have the ritual tag!", spell.Name))
 				}
 				// Ritual casting - no spell slot used, but takes 10 minutes longer
-				return fmt.Sprintf("Ritual casting %s (takes 10 extra minutes, no spell slot used). (DC %d) %s", spell.Name, saveDC, spell.Description)
+				return actionDone(fmt.Sprintf("Ritual casting %s (takes 10 extra minutes, no spell slot used). (DC %d) %s", spell.Name, saveDC, spell.Description))
 			}
 
 			// Determine slot level to use (base spell level or upcast level)
 			slotLevel := spell.Level
 			if requestedSlotLevel > 0 {
 				if requestedSlotLevel < spell.Level {
-					return fmt.Sprintf("Cannot cast %s at level %d - spell requires at least level %d!", spell.Name, requestedSlotLevel, spell.Level)
+					return refusedText(fmt.Sprintf("Cannot cast %s at level %d - spell requires at least level %d!", spell.Name, requestedSlotLevel, spell.Level))
 				}
 				if requestedSlotLevel > 9 {
-					return fmt.Sprintf("Cannot cast at level %d - maximum spell slot level is 9!", requestedSlotLevel)
+					return refusedText(fmt.Sprintf("Cannot cast at level %d - maximum spell slot level is 9!", requestedSlotLevel))
 				}
 				slotLevel = requestedSlotLevel
 			}
@@ -2095,7 +2099,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				}
 
 				if okMM, mmMsg := metamagicAllowed(usedMetamagic, level >= 7 && innateSorceryDC(charID, class) > 0); !okMM {
-					return mmMsg
+					return refusedText(mmMsg)
 				}
 
 				// Arcane Apotheosis (level 20): while Innate Sorcery is active, one Metamagic option each turn costs no Sorcery Points.
@@ -2111,7 +2115,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				if metamagicPointsCost > 0 {
 					extras.points, extras.max = metamagicPointsCost, classResourceMax(charID, class, level, "sorcery_points", game.Modifier(cha))
 					if left := getCurrentClassResources(charID)["sorcery_points"]; left < metamagicPointsCost {
-						return fmt.Sprintf("Cannot cast %s with %v - it costs %d Sorcery Points and you have %d", spell.Name, usedMetamagic, metamagicPointsCost, left)
+						return refusedText(fmt.Sprintf("Cannot cast %s with %v - it costs %d Sorcery Points and you have %d", spell.Name, usedMetamagic, metamagicPointsCost, left))
 					}
 				}
 
@@ -2168,7 +2172,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					oncePerRestInvocation = invSlug
 					if hasUsedInvocationSpell(charID, invSlug) {
 						invName := game.AvailableInvocations[invSlug].Name
-						return fmt.Sprintf("Cannot cast %s via %s - you've already used this invocation. Requires a long rest to use again.", spell.Name, invName)
+						return refusedText(fmt.Sprintf("Cannot cast %s via %s - you've already used this invocation. Requires a long rest to use again.", spell.Name, invName))
 					}
 					invName := game.AvailableInvocations[invSlug].Name
 					invocationUsedNote = fmt.Sprintf(" [%s: uses warlock slot, once per long rest]", invName)
@@ -2197,7 +2201,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// 2024: Hunter's Mark (Favored Enemy) and Find Steed (Faithful Steed) can be cast without a slot a few times per Long Rest
 			if slotLevel > 0 && fromItem == nil {
 				if freeNote, freeErr := tryFreeCast(charID, class, level, spellKey, description, spell.Level); freeErr != "" {
-					return freeErr
+					return refusedText(freeErr)
 				} else if freeNote != "" {
 					atWillInvocationNote += freeNote
 					slotLevel = 0
@@ -2214,14 +2218,14 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if useMysticArcanum && slotLevel >= 6 && slotLevel <= 9 {
 				// Check if Warlock with the appropriate arcanum
 				if strings.ToLower(class) != "warlock" {
-					return "Cannot cast with Mystic Arcanum: it is a Warlock feature"
+					return refusedText("Cannot cast with Mystic Arcanum: it is a Warlock feature")
 				}
 
 				warlockLevel := level
 
 				requiredLevel := getMysticArcanumLevelRequirement(slotLevel)
 				if warlockLevel < requiredLevel {
-					return fmt.Sprintf("Cannot cast with Mystic Arcanum: level %d spells need Warlock level %d (current: %d)", slotLevel, requiredLevel, warlockLevel)
+					return refusedText(fmt.Sprintf("Cannot cast with Mystic Arcanum: level %d spells need Warlock level %d (current: %d)", slotLevel, requiredLevel, warlockLevel))
 				}
 
 				// Check if this spell is chosen as arcanum at this level
@@ -2234,25 +2238,25 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 				chosenSpell := arcanum[strconv.Itoa(slotLevel)]
 				if chosenSpell == "" {
-					return fmt.Sprintf("Cannot cast with Mystic Arcanum: no level %d Mystic Arcanum chosen. Use POST /api/characters/mystic-arcanum to choose one.", slotLevel)
+					return refusedText(fmt.Sprintf("Cannot cast with Mystic Arcanum: no level %d Mystic Arcanum chosen. Use POST /api/characters/mystic-arcanum to choose one.", slotLevel))
 				}
 				if chosenSpell != spellKey {
-					return fmt.Sprintf("Cannot cast %s with Mystic Arcanum: your level %d Mystic Arcanum is %s", spell.Name, slotLevel, chosenSpell)
+					return refusedText(fmt.Sprintf("Cannot cast %s with Mystic Arcanum: your level %d Mystic Arcanum is %s", spell.Name, slotLevel, chosenSpell))
 				}
 
 				// Check if already used
 				for _, usedLvl := range usedLevels {
 					if usedLvl == slotLevel {
-						return fmt.Sprintf("Cannot cast %s with Mystic Arcanum: the level %d Mystic Arcanum is used until you finish a Long Rest.", spell.Name, slotLevel)
+						return refusedText(fmt.Sprintf("Cannot cast %s with Mystic Arcanum: the level %d Mystic Arcanum is used until you finish a Long Rest.", spell.Name, slotLevel))
 					}
 				}
 
 				// Mark as used: one guarded statement (database review D8: two casts at once both used it)
 				if res, err := db.Exec(`UPDATE characters SET mystic_arcanum_used = COALESCE(mystic_arcanum_used, '[]'::jsonb) || jsonb_build_array($2::int)
 					WHERE id = $1 AND NOT (COALESCE(mystic_arcanum_used, '[]'::jsonb) @> jsonb_build_array($2::int))`, charID, slotLevel); err != nil {
-					return spendText(err, "Mystic Arcanum")
+					return spendRefusal(err, "Mystic Arcanum")
 				} else if n, _ := res.RowsAffected(); n != 1 {
-					return fmt.Sprintf("Cannot cast %s with Mystic Arcanum: the level %d Mystic Arcanum is used until you finish a Long Rest.", spell.Name, slotLevel)
+					return refusedText(fmt.Sprintf("Cannot cast %s with Mystic Arcanum: the level %d Mystic Arcanum is used until you finish a Long Rest.", spell.Name, slotLevel))
 				}
 
 				mysticArcanumNote = fmt.Sprintf(" [Mystic Arcanum: %dth-level, no slot used]", slotLevel)
@@ -2261,7 +2265,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 			// A spell from an item: spend its charges or use up the scroll now (no spell slot)
 			if fromItem != nil {
-				itemCastNotes.Store(charID, fromItem.CheckNote+finishItemCast(charID, fromItem))
+				itemCastNotes.Store(charID, fromItem.CheckNote+finishItemCast(charID, fromItem).String())
 			}
 
 			// Check and use spell slot (non-ritual)
@@ -2280,7 +2284,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				}
 				totalSlots, hasSlot := slots[slotLevel]
 				if !hasSlot || totalSlots == 0 {
-					return fmt.Sprintf("Cannot cast %s - you don't have level %d spell slots!", spell.Name, slotLevel)
+					return refusedText(fmt.Sprintf("Cannot cast %s - you don't have level %d spell slots!", spell.Name, slotLevel))
 				}
 
 				// Get used slots
@@ -2292,11 +2296,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				usedKey := fmt.Sprintf("%d", slotLevel)
 				usedSlots := used[usedKey]
 				if usedSlots >= totalSlots {
-					return fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel)
+					return refusedText(fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel))
 				}
 
 				if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
-					return why
+					return refusedText(why)
 				}
 				// Use the slot (Boon of Spell Recall: a level 1-4 slot may stay unspent): the guarded spend (resources_2024.go)
 				if !spellRecall(charID, slotLevel) {
@@ -2306,7 +2310,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 						}
 						return extras.spendIn(sp)
 					}); err != nil {
-						return spendText(err, "a spell slot")
+						return spendRefusal(err, "a spell slot")
 					}
 					extras = castExtras{}
 				}
@@ -2314,7 +2318,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 			if extras.owed() { // a cantrip, a free or at-will cast, Spell Recall: the Metamagic's spend on its own, every refusal behind it
 				if _, _, err := changeSpent(charID, extras.spendIn); err != nil {
-					return spendText(err, "Sorcery Points")
+					return spendRefusal(err, "Sorcery Points")
 				}
 			}
 
@@ -2371,7 +2375,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 
 			if pw := resolvePowerWord(charID, spellKey, saveDC, description); pw != "" { // Power Word Kill, Stun, Heal; Words of Creation
-				return fmt.Sprintf("Cast %s%s!%s%s%s%s%s %s", spell.Name, upcastInfo, pw, metamagicNote, materialConsumedNote, mysticArcanumNote, atWillInvocationNote, spell.Description)
+				return actionDone(fmt.Sprintf("Cast %s%s!%s%s%s%s%s %s", spell.Name, upcastInfo, pw, metamagicNote, materialConsumedNote, mysticArcanumNote, atWillInvocationNote, spell.Description))
 			}
 			if spell.DamageDice != "" && !castDealsNoDamage(spellKey) && !strings.Contains(atWillInvocationNote, "Contact Patron") { // Hunter's Mark and Hex deal their damage on later hits; Wish's and Teleport's fall on the caster // Contact Patron: the save is an automatic success
 				// Check for upcast damage
@@ -2410,11 +2414,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 					isEvocationWizard := wizSubclass.Valid && wizSubclass.String == "evocation"
 
 					if wizardLevel < 14 || !isEvocationWizard {
-						return "Cannot cast with Overchannel: it needs an Evoker Wizard of level 14"
+						return refusedText("Cannot cast with Overchannel: it needs an Evoker Wizard of level 14")
 					}
 
 					if spell.Level < 1 || spell.Level > 5 {
-						return fmt.Sprintf("Cannot cast %s with Overchannel: it works on Wizard spells of levels 1 to 5, and %s is level %d.", spell.Name, spell.Name, spell.Level)
+						return refusedText(fmt.Sprintf("Cannot cast %s with Overchannel: it works on Wizard spells of levels 1 to 5, and %s is level %d.", spell.Name, spell.Name, spell.Level))
 					}
 
 					// Check if first use this long rest (free) or subsequent (necrotic penalty)
@@ -2509,7 +2513,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				heal, healMax, bonusInfo, blessedHealerInfo := hl.Heal, hl.Max, hl.Info, hl.Blessed
 
 				healText := applySpellHealing(charID, spellKey, heal, healMax, description)
-				return fmt.Sprintf("Cast %s%s! Heals %d HP%s.%s%s%s%s%s%s %s", spell.Name, upcastInfo, heal, bonusInfo, healText, metamagicNote, materialConsumedNote, invocationUsedNote, atWillInvocationNote, blessedHealerInfo, spell.Description)
+				return actionDone(fmt.Sprintf("Cast %s%s! Heals %d HP%s.%s%s%s%s%s%s %s", spell.Name, upcastInfo, heal, bonusInfo, healText, metamagicNote, materialConsumedNote, invocationUsedNote, atWillInvocationNote, blessedHealerInfo, spell.Description))
 			}
 			conditionText := companionFromSpell(charID, spellKey, slotLevel, description) // Find Familiar, Find Steed, summons (companions_2024.go)
 			if conditionText == "" {                                                      // Fog Cloud: the area on the target's square, else the caster's (obscured_areas_2024.go)
@@ -2537,9 +2541,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if spell.SavingThrow != "" {
 				dcNote = fmt.Sprintf(" (DC %d)", saveDC)
 			}
-			return fmt.Sprintf("Cast %s%s!%s%s%s%s%s%s%s %s", spell.Name, upcastInfo, dcNote, conditionText, metamagicNote, materialConsumedNote, invocationUsedNote, mysticArcanumNote, atWillInvocationNote, spell.Description)
+			return actionDone(fmt.Sprintf("Cast %s%s!%s%s%s%s%s%s%s %s", spell.Name, upcastInfo, dcNote, conditionText, metamagicNote, materialConsumedNote, invocationUsedNote, mysticArcanumNote, atWillInvocationNote, spell.Description))
 		}
-		return fmt.Sprintf("Cast spell: %s (Save DC: %d)", description, saveDC)
+		return actionDone(fmt.Sprintf("Cast spell: %s (Save DC: %d)", description, saveDC))
 
 	case "death_save":
 		text, _ := rollDeathSave(charID) // free, once a turn (SRD 5.2.1; the turn-start hook rolls it for a dying character)
@@ -2558,13 +2562,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		db.QueryRow("SELECT COALESCE(concentrating_on, '') FROM characters WHERE id = $1", charID).Scan(&concSpell)
 		roll := cs.ForSaver("Concentration (Constitution saving throw)")
 		if cs.Success {
-			return fmt.Sprintf("%s. Maintaining %s.", roll, concSpell)
+			return actionDone(fmt.Sprintf("%s. Maintaining %s.", roll, concSpell))
 		}
 		db.Exec("UPDATE characters SET concentrating_on = NULL WHERE id = $1", charID)
-		return fmt.Sprintf("%s. Lost concentration on %s.", roll, concSpell)
+		return actionDone(fmt.Sprintf("%s. Lost concentration on %s.", roll, concSpell))
 
 	case "move":
-		return fmt.Sprintf("Movement: %s", description)
+		return actionDone(fmt.Sprintf("Movement: %s", description))
 	case "help":
 		return helpAction(charID, description)
 	case "dodge":
@@ -2576,18 +2580,18 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Rage grants: advantage on STR checks/saves, +2 damage on STR melee attacks,
 		// resistance to bludgeoning/piercing/slashing damage
 		if why := actionRefusal("rage", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-			return why
+			return refusedText(why)
 		}
 
 		// 2024: you cannot enter a Rage while wearing Heavy armor
 		if wearingHeavyArmor(charID) {
-			return featureRefusal("Rage", "you can't enter a Rage while wearing Heavy armor.")
+			return refusedUse("Rage", "you can't enter a Rage while wearing Heavy armor.")
 		}
 
 		// a Rage spends one of its uses (2 at level 1, up to 6; one comes back on a Short Rest, all on a Long Rest). Nothing spent
 		// them before, so a Barbarian could rage without limit.
 		if okRage, msg, _ := useClassResource(charID, "rage", 1); !okRage {
-			return featureRefusal("Rage", "you have no Rage uses left: "+msg)
+			return refusedUse("Rage", "you have no Rage uses left: "+msg)
 		}
 		addCharacterCondition(charID, "raging")
 		startRageClock(charID)
@@ -2615,13 +2619,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			rageInfo += fmt.Sprintf(" Instinctive Pounce: %d feet of extra movement as part of entering the Rage.", pounce)
 		}
 
-		return rageInfo
+		return actionDone(rageInfo)
 
 	case "frenzy":
 		if why := actionRefusal("frenzy", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
-		return "Frenzy works differently in the 2024 rules: while raging, if you attack recklessly (include \"reckless\" in the attack description), the first target you hit with a Strength attack on your turn takes extra damage. There is no extra attack and no Exhaustion."
+		return actionDone("Frenzy works differently in the 2024 rules: while raging, if you attack recklessly (include \"reckless\" in the attack description), the first target you hit with a Strength attack on your turn takes extra damage. There is no extra attack and no Exhaustion.")
 
 	case "wild_shape":
 		// Druid Wild Shape - transform into a beast
@@ -2629,7 +2633,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// CR limits: 1/4 at level 2, 1/2 at level 4, 1 at level 8
 		// Movement restrictions: no flying until level 8, no swimming until level 4
 		if why := actionRefusal("wild_shape", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Check if already in Wild Shape
@@ -2650,7 +2654,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		maxUses := game.ClassTableInt(class, level, "Wild Shape") // 2024: the Features table (no unlimited uses)
 
 		if currentUsed >= maxUses {
-			return fmt.Sprintf("Cannot use Wild Shape: no uses left (%d/%d used). You regain one on a Short Rest and all on a Long Rest.", currentUsed, maxUses)
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: no uses left (%d/%d used). You regain one on a Short Rest and all on a Long Rest.", currentUsed, maxUses))
 		}
 
 		// Parse beast from description
@@ -2695,7 +2699,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		known := knownWildShapes(charID)
 		if len(known) == 0 {
 			kn, _, _ := wildShapeLimits(level)
-			return fmt.Sprintf("Cannot use Wild Shape: choose your known forms first (%d Beasts at your level): POST /api/characters/%d/class-options {\"wild_shape_forms\": [\"wolf\", ...]}.", kn, charID)
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: choose your known forms first (%d Beasts at your level): POST /api/characters/%d/class-options {\"wild_shape_forms\": [\"wolf\", ...]}.", kn, charID))
 		}
 		isKnown := false
 		for _, k := range known {
@@ -2704,7 +2708,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 		}
 		if !isKnown {
-			return fmt.Sprintf("Cannot use Wild Shape: %s isn't one of your known forms (%s). After a Long Rest you can replace one.", beastSlug, strings.Join(known, ", "))
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: %s isn't one of your known forms (%s). After a Long Rest you can replace one.", beastSlug, strings.Join(known, ", ")))
 		}
 
 		// Look up beast in monsters table
@@ -2717,12 +2721,12 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		`, beastSlug).Scan(&beastName, &beastSize, &beastType, &beastAC, &beastHP, &beastSpeed, &beastStr, &beastDex, &beastCon, &beastCR, &actionsJSON)
 
 		if err != nil {
-			return fmt.Sprintf("Cannot use Wild Shape: no Beast named %q (your known forms: %s).", beastSlug, strings.Join(knownWildShapes(charID), ", "))
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: no Beast named %q (your known forms: %s).", beastSlug, strings.Join(knownWildShapes(charID), ", ")))
 		}
 
 		// Verify it's a beast
 		if strings.ToLower(beastType) != "beast" {
-			return fmt.Sprintf("Cannot use Wild Shape: %s is a %s, not a Beast.", beastName, beastType)
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: %s is a %s, not a Beast.", beastName, beastType))
 		}
 
 		// Parse CR and check limits
@@ -2745,22 +2749,22 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 
 		if crFloat > maxCR {
-			return fmt.Sprintf("Cannot use Wild Shape: %s (CR %s) is above your maximum CR of %.2g at Druid level %d.", beastName, beastCR, maxCR, level)
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: %s (CR %s) is above your maximum CR of %.2g at Druid level %d.", beastName, beastCR, maxCR, level))
 		}
 
 		// 2024 Beast Shapes: a form with a Fly Speed needs Druid level 8
 		var speedText string
 		monsterQueryRow(`SELECT COALESCE(speed_text,'') FROM monsters WHERE slug = $1`, beastSlug).Scan(&speedText)
 		if level < 8 && strings.Contains(strings.ToLower(speedText), "fly") {
-			return fmt.Sprintf("Cannot use Wild Shape: %s has a Fly Speed; such forms are allowed from Druid level 8.", beastName)
+			return refusedText(fmt.Sprintf("Cannot use Wild Shape: %s has a Fly Speed; such forms are allowed from Druid level 8.", beastName))
 		}
 
 		// Expend Wild Shape use: the guarded spend (resources_2024.go)
 		if _, err := spendUse(charID, "wild_shape", 1, maxUses); err != nil {
 			if _, refused := refusedSpend(err); refused {
-				return fmt.Sprintf("Cannot use Wild Shape: no uses left (%d/%d used). You regain one on a Short Rest and all on a Long Rest.", maxUses, maxUses)
+				return refusedText(fmt.Sprintf("Cannot use Wild Shape: no uses left (%d/%d used). You regain one on a Short Rest and all on a Long Rest.", maxUses, maxUses))
 			}
-			return spendText(err, "Wild Shape")
+			return spendRefusal(err, "Wild Shape")
 		}
 		if previousForm != "" {
 			leaveWildShape(charID, "")
@@ -2788,7 +2792,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		usesRemaining := maxUses - currentUsed - 1
 		usesInfo := fmt.Sprintf("%d/%d uses remaining; you stay in the form for %d hours", usesRemaining, maxUses, level/2)
 
-		return fmt.Sprintf("🐺 WILD SHAPE! You transform into a %s!\n"+
+		return actionDone(fmt.Sprintf("🐺 WILD SHAPE! You transform into a %s!\n"+
 			"Beast Stats: AC %d, Speed %dft. You keep your own Hit Points and gain %d Temporary Hit Points.\n"+
 			"Physical: STR %d (%+d), DEX %d (%+d), CON %d (%+d)\n"+
 			"Actions: %s\n"+
@@ -2796,7 +2800,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			"Note: You keep your INT, WIS, CHA, proficiencies, and class features. Attacks use your form's attacks. You can't cast spells (except with Beast Spells at level 18). Damage takes your Temporary Hit Points first, then your own Hit Points; the form ends if you have the Incapacitated condition (0 Hit Points makes you Unconscious) or die. Wild Shape is a Bonus Action; leave the form early with revert_wild_shape (also a Bonus Action). %s",
 			beastName, beastAC, beastSpeed, level,
 			beastStr, game.Modifier(beastStr), beastDex, game.Modifier(beastDex), beastCon, game.Modifier(beastCon),
-			actionsStr, usesInfo, equipNote)
+			actionsStr, usesInfo, equipNote))
 
 	case "revert_wild_shape":
 		// Revert from Wild Shape to normal form
@@ -2804,7 +2808,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		var currentForm sql.NullString
 		db.QueryRow("SELECT wild_shape_form FROM characters WHERE id = $1", charID).Scan(&currentForm)
 		if why := actionRefusal("revert_wild_shape", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Get beast name for message
@@ -2817,7 +2821,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Clear Wild Shape form: the druid's own Strength, Dexterity, Constitution and AC come back (wild_shape_2024.go)
 		leaveWildShape(charID, "")
 
-		return fmt.Sprintf("🧑 You revert from %s form back to your normal shape; your own Strength, Dexterity, Constitution and AC return (your Hit Points stay as they are). You can use Wild Shape again if you have uses remaining.", beastName)
+		return actionDone(fmt.Sprintf("🧑 You revert from %s form back to your normal shape; your own Strength, Dexterity, Constitution and AC return (your Hit Points stay as they are). You can use Wild Shape again if you have uses remaining.", beastName))
 
 	case "use_item":
 		// Potions (a Bonus Action), Spell Scrolls (read with the cast action) and charged items (magic_item_use_2024.go)
@@ -2830,7 +2834,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 		// Check that the player already used their action this turn (must have attacked first)
 		if use, _ := turnSpent(db, charID); !use.actionTaken() { // F197: once the Attack action has begun (a Fighter needn't make all four attacks first)
-			return "The Light property's extra attack comes after you take the Attack action with a Light weapon: use 'attack' with a Light weapon, then 'offhand_attack' as a Bonus Action."
+			return actionDone("The Light property's extra attack comes after you take the Attack action with a Light weapon: use 'attack' with a Light weapon, then 'offhand_attack' as a Bonus Action.")
 		}
 
 		// Parse weapon from description
@@ -2844,23 +2848,23 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 		}
 		if weaponKey != "" && !weaponEquippedInOffHand(charID, weaponKey) {
-			return notEquippedMessage(weaponKey) + " An offhand attack uses the weapon equipped in your off hand."
+			return refusedText(notEquippedMessage(weaponKey) + " An offhand attack uses the weapon equipped in your off hand.")
 		}
 		_, weapon, hasWeapon := findWeapon(weaponKey)
 
 		if !hasWeapon {
-			return "Offhand attack requires specifying a weapon (e.g., 'offhand_attack with dagger'). Light weapons: dagger, handaxe, shortsword, scimitar, sickle, light hammer."
+			return actionDone("Offhand attack requires specifying a weapon (e.g., 'offhand_attack with dagger'). Light weapons: dagger, handaxe, shortsword, scimitar, sickle, light hammer.")
 		}
 
 		// Validate weapon is light
 		isLight := hasProperty(weapon.Properties, "light")
 		if !isLight {
-			return fmt.Sprintf("Two-Weapon Fighting requires a light weapon! %s is not light. Light weapons: dagger, handaxe, shortsword, scimitar, sickle, light hammer.", weapon.Name)
+			return actionDone(fmt.Sprintf("Two-Weapon Fighting requires a light weapon! %s is not light. Light weapons: dagger, handaxe, shortsword, scimitar, sickle, light hammer.", weapon.Name))
 		}
 
 		// Validate weapon is melee (not ranged)
 		if weapon.Type != "melee" {
-			return fmt.Sprintf("Two-Weapon Fighting requires melee weapons! %s is a ranged weapon.", weapon.Name)
+			return actionDone(fmt.Sprintf("Two-Weapon Fighting requires melee weapons! %s is a ranged weapon.", weapon.Name))
 		}
 
 		// the lasting bonuses (weapon_attack_2024.go, the one rule): the ability, proficiency, a magic weapon in the off hand
@@ -2892,7 +2896,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		atk := characterWeaponAttack(charID, attackMod, weapon, true, weaponKey, description)
 		atk.strength = mods.UsesStrength
 		if lost, why := atk.blocked(); lost {
-			return why
+			return refusedText(why)
 		}
 		rolled, out, luckNote := atk.roll()
 		attackRoll, totalAttack := out.Natural, out.Total
@@ -2900,7 +2904,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if attackRoll == 1 { // a natural 1 misses
 			recordAttackOutcome(charID, attackOutcome{Weapon: weapon.Name, Total: totalAttack, Natural: 1, Fumble: true, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, DamageType: attackDamageType(true, weapon), RollInfo: luckNote,
 				Dice: weapon.Damage, DiceMod: damageMod})
-			return head + ". MISS (a natural 1)."
+			return actionDone(head + ". MISS (a natural 1).")
 		}
 		crit := out.Critical
 		if atk.target == 0 {
@@ -2910,9 +2914,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		recordAttackOutcome(charID, attackOutcome{Weapon: weapon.Name, Total: totalAttack, Natural: attackRoll, Crit: crit, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, Hit: out.Hit, Damage: dmg,
 			DamageType: attackDamageType(true, weapon), RollInfo: luckNote + twfNote, Dice: weapon.Damage, DiceMod: damageMod})
 		if crit {
-			return fmt.Sprintf("%s. CRITICAL HIT (a natural %d). Damage: %d%s", head, attackRoll, dmg, twfNote)
+			return actionDone(fmt.Sprintf("%s. CRITICAL HIT (a natural %d). Damage: %d%s", head, attackRoll, dmg, twfNote))
 		}
-		return fmt.Sprintf("%s. Damage: %d%s", head, dmg, twfNote)
+		return actionDone(fmt.Sprintf("%s. Damage: %d%s", head, dmg, twfNote))
 	case "horde_breaker":
 		// Hunter Ranger's Horde Breaker
 		// Once per turn, when you make a weapon attack, you can make another attack
@@ -2920,20 +2924,20 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 		// a Hunter Ranger with Horde Breaker chosen for Hunter's Prey
 		if why := actionRefusal("horde_breaker", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Check if already used this turn
 		var hbUsed bool
 		db.QueryRow("SELECT COALESCE(horde_breaker_used, false) FROM characters WHERE id = $1", charID).Scan(&hbUsed)
 		if hbUsed {
-			return "Horde Breaker already used this turn! It can only be used once per turn."
+			return actionDone("Horde Breaker already used this turn! It can only be used once per turn.")
 		}
 
 		// a weapon attack made this turn: the Attack action used, or begun (Extra Attack: attacks_remaining set by its first attack;
 		// PHB 2024 "when you make an attack with a weapon": after any of its attacks, not only the last)
 		if use, _ := turnSpent(db, charID); !use.actionTaken() {
-			return "Cannot use Horde Breaker yet: it follows a weapon attack you make this turn. Attack first, then send horde_breaker against a different creature within 5 feet of that target."
+			return refusedText("Cannot use Horde Breaker yet: it follows a weapon attack you make this turn. Attack first, then send horde_breaker against a different creature within 5 feet of that target.")
 		}
 
 		// Mark horde_breaker as used
@@ -2941,7 +2945,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// "You can make another attack with the same weapon against a different creature": a weapon attack like any other, so it is
 		// made by the main attack's code and the one attack function (Nov 14: this had its own roll, read the attacker's own
 		// conditions as the target's, added no Proficiency for an Unarmed Strike, and was never compared with an Armor Class).
-		return "🏹 Horde Breaker (another attack with the same weapon, at a different creature within 5 feet of the first). " + resolveAction("attack", description, charID)
+		return resolveAction("attack", description, charID).after("🏹 Horde Breaker (another attack with the same weapon, at a different creature within 5 feet of the first). ")
 	case "martial_arts":
 		// Martial Arts (Monk level 1): an Unarmed Strike as a Bonus Action (monk_2024.go)
 		text, _ := martialArtsOnMonster(charID, description)
@@ -2961,7 +2965,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Spend 1 Focus Point to take Dash or Disengage as bonus action, and jump distance is doubled
 
 		if why := actionRefusal("step_of_the_wind", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 		classKey := game.Key(class)
 
@@ -2976,42 +2980,42 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if stepAction == "dash" && !withFocus && bonusDash != nil {
 			speed, err := bonusDash(0) // 2024: the Dash is free
 			if err != nil {
-				return ""
+				return actionOutcome{}
 			}
-			return fmt.Sprintf("Step of the Wind: you take the Dash action as a Bonus Action and gain %d additional feet of movement. (Say \"focus\" to spend 1 Focus Point for Disengage and Dash and doubled jump distance.)", speed)
+			return actionDone(fmt.Sprintf("Step of the Wind: you take the Dash action as a Bonus Action and gain %d additional feet of movement. (Say \"focus\" to spend 1 Focus Point for Disengage and Dash and doubled jump distance.)", speed))
 		}
 		if stepAction == "dash" && withFocus && bonusDash != nil {
 			limit := classResourceMax(charID, classKey, level, "focus", game.Modifier(cha))
 			speed, err := bonusDash(limit)
 			if err != nil {
-				return ""
+				return actionOutcome{}
 			}
-			return fmt.Sprintf("Step of the Wind: 1 Focus Point spent; Disengage and Dash as a Bonus Action, %d additional feet of movement, and your jump distance is doubled this turn.", speed)
+			return actionDone(fmt.Sprintf("Step of the Wind: 1 Focus Point spent; Disengage and Dash as a Bonus Action, %d additional feet of movement, and your jump distance is doubled this turn.", speed))
 		}
 
 		// Spend 1 Focus Point
 		swSuccess, swErr, swRemaining := useClassResource(charID, "focus", 1)
 		if !swSuccess {
-			return fmt.Sprintf("Cannot use Step of the Wind: %s", swErr)
+			return refusedText(fmt.Sprintf("Cannot use Step of the Wind: %s", swErr))
 		}
 
 		if stepAction == "disengage" {
-			return fmt.Sprintf("💨 Step of the Wind (Disengage)! (1 Focus Point spent, %d remaining) You can move without provoking opportunity attacks, and your jump distance is doubled this turn.", swRemaining)
+			return actionDone(fmt.Sprintf("💨 Step of the Wind (Disengage)! (1 Focus Point spent, %d remaining) You can move without provoking opportunity attacks, and your jump distance is doubled this turn.", swRemaining))
 		}
-		return fmt.Sprintf("💨 Step of the Wind (Dash)! (1 Focus Point spent, %d remaining) Your speed is doubled for this turn, and your jump distance is doubled.", swRemaining)
+		return actionDone(fmt.Sprintf("💨 Step of the Wind (Dash)! (1 Focus Point spent, %d remaining) Your speed is doubled for this turn, and your jump distance is doubled.", swRemaining))
 
 	case "stunning_strike":
 		// Monk's Stunning Strike
 		// When you hit with a melee weapon attack, spend 1 Focus Point to force CON save or stunned
 
 		if why := actionRefusal("stunning_strike", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Spend 1 Focus Point
 		ssSuccess, ssErr, ssRemaining := useClassResource(charID, "focus", 1)
 		if !ssSuccess {
-			return fmt.Sprintf("Cannot use Stunning Strike: %s", ssErr)
+			return refusedText(fmt.Sprintf("Cannot use Stunning Strike: %s", ssErr))
 		}
 
 		// Calculate Focus save DC: 8 + proficiency + WIS modifier
@@ -3019,7 +3023,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		db.QueryRow("SELECT wis FROM characters WHERE id = $1", charID).Scan(&wis)
 		kiSaveDC := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
 
-		return fmt.Sprintf("⚡ Stunning Strike! (1 Focus Point spent, %d remaining) Target must make CON save DC %d or be STUNNED until the end of your next turn.", ssRemaining, kiSaveDC)
+		return actionDone(fmt.Sprintf("⚡ Stunning Strike! (1 Focus Point spent, %d remaining) Target must make CON save DC %d or be STUNNED until the end of your next turn.", ssRemaining, kiSaveDC))
 
 	case "cunning_action":
 		// Rogue's Cunning Action (level 2+)
@@ -3027,7 +3031,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Thief subclass (level 3+) via Fast Hands: also Sleight of Hand, Thieves' Tools, or Use Object
 
 		if why := actionRefusal("cunning_action", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Parse which action from description
@@ -3068,11 +3072,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				if res.Penalty > 0 {
 					exh = fmt.Sprintf(" - %d Exhaustion", res.Penalty)
 				}
-				return fmt.Sprintf("🤏 Fast Hands (Sleight of Hand/DEX)%s to %s: %d (%s%s + %d DEX + %d prof). The GM compares it with the DC.", profNote, what, res.Total, res.dice(), exh, mod, prof)
+				return actionDone(fmt.Sprintf("🤏 Fast Hands (Sleight of Hand/DEX)%s to %s: %d (%s%s + %d DEX + %d prof). The GM compares it with the DC.", profNote, what, res.Total, res.dice(), exh, mod, prof))
 			}
 
 			if strings.Contains(descLower, "use") && (strings.Contains(descLower, "object") || strings.Contains(descLower, "item") || strings.Contains(descLower, "potion")) {
-				return "🎒 Fast Hands (Use an Object): you take the Utilize action, or the Magic action to use a magic item that needs it, as a Bonus Action. Say what you use."
+				return actionDone("🎒 Fast Hands (Use an Object): you take the Utilize action, or the Magic action to use a magic item that needs it, as a Bonus Action. Say what you use.")
 			}
 		}
 
@@ -3081,15 +3085,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if bonusDash != nil {
 				speed, err := bonusDash(0)
 				if err != nil {
-					return ""
+					return actionOutcome{}
 				}
-				return fmt.Sprintf("Cunning Action (Dash) grants %d additional feet of movement this turn.", speed)
+				return actionDone(fmt.Sprintf("Cunning Action (Dash) grants %d additional feet of movement this turn.", speed))
 			}
-			return "💨 Cunning Action (Dash)! Your speed is doubled for this turn. You can move up to twice your normal speed."
+			return actionDone("💨 Cunning Action (Dash)! Your speed is doubled for this turn. You can move up to twice your normal speed.")
 		}
 
 		if strings.Contains(descLower, "disengage") {
-			return "🏃 Cunning Action (Disengage)! Your movement doesn't provoke opportunity attacks for the rest of this turn."
+			return actionDone("🏃 Cunning Action (Disengage)! Your movement doesn't provoke opportunity attacks for the rest of this turn.")
 		}
 
 		if strings.Contains(descLower, "hide") {
@@ -3102,7 +3106,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if isThief {
 			options = "Specify: dash, disengage, hide, sleight of hand, thieves' tools, or use object"
 		}
-		return fmt.Sprintf("🗡️ Cunning Action! %s", options)
+		return actionDone(fmt.Sprintf("🗡️ Cunning Action! %s", options))
 
 	case "steady_aim":
 		return steadyAim(charID)
@@ -3184,7 +3188,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Bonus action to regain 1d10 + fighter level HP. Once per short rest.
 
 		if why := actionRefusal("second_wind", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Check if resource is available
@@ -3197,15 +3201,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		currentUsed := resourcesUsed["second_wind"]
 
 		if currentUsed >= maxUses {
-			return featureRefusal("Second Wind", "you've already used it. Take a short or long rest to regain it.")
+			return refusedUse("Second Wind", "you've already used it. Take a short or long rest to regain it.")
 		}
 
 		// Consume the resource first: the guarded spend (resources_2024.go)
 		if _, err := spendUse(charID, "second_wind", 1, maxUses); err != nil {
 			if _, refused := refusedSpend(err); refused {
-				return featureRefusal("Second Wind", "you've already used it. Take a short or long rest to regain it.")
+				return refusedUse("Second Wind", "you've already used it. Take a short or long rest to regain it.")
 			}
-			return spendText(err, "Second Wind")
+			return spendRefusal(err, "Second Wind")
 		}
 
 		// Roll 1d10 + fighter level
@@ -3216,25 +3220,25 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		h, err := healHP(charID, totalHeal)
 		if err != nil {
 			regainUse(charID, "second_wind", 1)
-			return "Second Wind couldn't be applied: " + notFoundOrDBError(err, "no such character") + ". Nothing was spent."
+			return actionDone("Second Wind couldn't be applied: " + notFoundOrDBError(err, "no such character") + ". Nothing was spent.")
 		}
 		currentHP, newHP, actualHeal := h.Before.HP, h.After.HP, h.Healed
 
 		if actualHeal == 0 {
-			return fmt.Sprintf("💪 Second Wind! Rolled 1d10 (%d) + %d (level) = %d healing. You're already at full HP!", healRoll, level, totalHeal)
+			return actionDone(fmt.Sprintf("💪 Second Wind! Rolled 1d10 (%d) + %d (level) = %d healing. You're already at full HP!", healRoll, level, totalHeal))
 		}
 		shift := ""
 		if level >= 5 {
 			shift = " Tactical Shift: you can move up to half your Speed without provoking Opportunity Attacks."
 		}
-		return fmt.Sprintf("💪 Second Wind! Rolled 1d10 (%d) + %d (level) = %d healing. HP: %d → %d (%d use(s) left).%s", healRoll, level, totalHeal, currentHP, newHP, maxUses-currentUsed-1, shift)
+		return actionDone(fmt.Sprintf("💪 Second Wind! Rolled 1d10 (%d) + %d (level) = %d healing. HP: %d → %d (%d use(s) left).%s", healRoll, level, totalHeal, currentHP, newHP, maxUses-currentUsed-1, shift))
 
 	case "action_surge":
 		// Fighter's Action Surge (level 2+)
 		// Bonus action to gain an additional action this turn. Once per short rest (twice at level 17+).
 
 		if why := actionRefusal("action_surge", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Check if resource is available
@@ -3251,21 +3255,21 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if maxUses > 1 {
 				usesWord = "uses"
 			}
-			return featureRefusal("Action Surge", fmt.Sprintf("you've already used it %d time(s). Take a short or long rest to regain it (%d %s per rest).", currentUsed, maxUses, usesWord))
+			return refusedUse("Action Surge", fmt.Sprintf("you've already used it %d time(s). Take a short or long rest to regain it (%d %s per rest).", currentUsed, maxUses, usesWord))
 		}
 
 		// 2024: Action Surge can be used only once on a turn
 		var surgedThisTurn bool
 		db.QueryRow("SELECT COALESCE(action_surge_this_turn, false) FROM characters WHERE id = $1", charID).Scan(&surgedThisTurn)
 		if surgedThisTurn {
-			return featureRefusal("Action Surge", "you can use it only once on a turn.")
+			return refusedUse("Action Surge", "you can use it only once on a turn.")
 		}
 		// Consume the resource: the guarded spend (resources_2024.go)
 		if _, err := spendUse(charID, "action_surge", 1, maxUses); err != nil {
 			if _, refused := refusedSpend(err); refused {
-				return featureRefusal("Action Surge", "you've already used it. Take a short or long rest to regain it.")
+				return refusedUse("Action Surge", "you've already used it. Take a short or long rest to regain it.")
 			}
-			return spendText(err, "Action Surge")
+			return spendRefusal(err, "Action Surge")
 		}
 		db.Exec("UPDATE characters SET action_surge_this_turn = true WHERE id = $1", charID)
 
@@ -3279,7 +3283,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			usesNote = fmt.Sprintf(" (%d use(s) remaining until rest)", remainingUses)
 		}
 
-		return fmt.Sprintf("⚡ Action Surge! You push beyond your limits and gain one additional ACTION this turn (not the Magic action).%s", usesNote)
+		return actionDone(fmt.Sprintf("⚡ Action Surge! You push beyond your limits and gain one additional ACTION this turn (not the Magic action).%s", usesNote))
 
 	case "lay_on_hands":
 		// Paladin's Lay on Hands (level 1+)
@@ -3287,7 +3291,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Can also cure disease or poison (costs 5 HP from pool per ailment).
 
 		if why := actionRefusal("lay_on_hands", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 
 		// Check remaining pool
@@ -3301,7 +3305,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		remainingPool := maxPool - currentUsed
 
 		if remainingPool <= 0 {
-			return "Your Lay on Hands pool is empty! Take a long rest to restore it."
+			return actionDone("Your Lay on Hands pool is empty! Take a long rest to restore it.")
 		}
 
 		// Parse amount and target from description
@@ -3311,7 +3315,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Check for cure disease/poison
 		if strings.Contains(descLower, "cure") {
 			if remainingPool < 5 {
-				return fmt.Sprintf("Curing disease or poison costs 5 HP from your pool. You only have %d HP remaining.", remainingPool)
+				return actionDone(fmt.Sprintf("Curing disease or poison costs 5 HP from your pool. You only have %d HP remaining.", remainingPool))
 			}
 
 			// Determine target (self or another character)
@@ -3326,9 +3330,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// 5 HP from the pool first (the guarded spend, resources_2024.go), given back if there is nothing to cure
 			if _, err := spendUse(charID, "lay_on_hands", 5, maxPool); err != nil {
 				if r, refused := refusedSpend(err); refused {
-					return fmt.Sprintf("Curing disease or poison costs 5 HP from your pool. You only have %d HP remaining.", r.Left)
+					return actionDone(fmt.Sprintf("Curing disease or poison costs 5 HP from your pool. You only have %d HP remaining.", r.Left))
 				}
-				return spendText(err, "Lay on Hands")
+				return spendRefusal(err, "Lay on Hands")
 			}
 			// the poison or condition to cure: each record of it ends (the condition owner)
 			targetName := getCharacterName(targetID)
@@ -3350,14 +3354,14 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				} else if strings.Contains(descLower, "poison") {
 					ailmentType = "poison"
 				}
-				return fmt.Sprintf("%s has no %s to cure!", targetName, ailmentType)
+				return actionDone(fmt.Sprintf("%s has no %s to cure!", targetName, ailmentType))
 			}
 
 			targetNote := ""
 			if targetID != charID {
 				targetNote = fmt.Sprintf(" on %s", targetName)
 			}
-			return fmt.Sprintf("🙌 Lay on Hands! Cured %s%s. Pool: %d → %d HP remaining.", curedAilment, targetNote, remainingPool, remainingPool-5)
+			return actionDone(fmt.Sprintf("🙌 Lay on Hands! Cured %s%s. Pool: %d → %d HP remaining.", curedAilment, targetNote, remainingPool, remainingPool-5))
 		}
 
 		// Healing mode - parse amount
@@ -3372,7 +3376,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 
 		if healAmount == 0 {
-			return fmt.Sprintf("🙌 Lay on Hands pool: %d HP remaining. Specify amount to heal (e.g., 'lay_on_hands 10' or 'lay_on_hands 10 on Thorn'). To cure disease/poison: 'lay_on_hands cure disease on [target]'.", remainingPool)
+			return actionDone(fmt.Sprintf("🙌 Lay on Hands pool: %d HP remaining. Specify amount to heal (e.g., 'lay_on_hands 10' or 'lay_on_hands 10 on Thorn'). To cure disease/poison: 'lay_on_hands cure disease on [target]'.", remainingPool))
 		}
 
 		if healAmount > remainingPool {
@@ -3391,9 +3395,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Take the amount from the pool first (the guarded spend, resources_2024.go); what isn't healed goes back to it
 		if left, err := spendUse(charID, "lay_on_hands", healAmount, maxPool); err != nil {
 			if r, refused := refusedSpend(err); refused {
-				return fmt.Sprintf("🙌 Lay on Hands pool: %d HP remaining. Nothing was spent.", r.Left)
+				return actionDone(fmt.Sprintf("🙌 Lay on Hands pool: %d HP remaining. Nothing was spent.", r.Left))
 			}
-			return spendText(err, "Lay on Hands")
+			return spendRefusal(err, "Lay on Hands")
 		} else {
 			remainingPool = left + healAmount
 		}
@@ -3401,7 +3405,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		h, err := healHP(targetID, healAmount)
 		if err != nil {
 			regainUse(charID, "lay_on_hands", healAmount)
-			return "🙌 Lay on Hands couldn't be applied: " + notFoundOrDBError(err, "no such character") + ". Nothing was spent."
+			return actionDone("🙌 Lay on Hands couldn't be applied: " + notFoundOrDBError(err, "no such character") + ". Nothing was spent.")
 		}
 		targetName, targetHP, newHP, actualHeal := h.Name, h.Before.HP, h.After.HP, h.Healed
 		if actualHeal < healAmount {
@@ -3411,20 +3415,20 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if actualHeal == 0 {
 			switch {
 			case h.After.Dead:
-				return fmt.Sprintf("🙌 Lay on Hands! %s is dead: Hit Points can't be restored. Pool: %d HP remaining.", targetName, remainingPool)
+				return actionDone(fmt.Sprintf("🙌 Lay on Hands! %s is dead: Hit Points can't be restored. Pool: %d HP remaining.", targetName, remainingPool))
 			case newHP < h.After.Max:
-				return fmt.Sprintf("🙌 Lay on Hands! %s can't regain Hit Points right now. Pool: %d HP remaining.", targetName, remainingPool)
+				return actionDone(fmt.Sprintf("🙌 Lay on Hands! %s can't regain Hit Points right now. Pool: %d HP remaining.", targetName, remainingPool))
 			case targetID == charID:
-				return fmt.Sprintf("🙌 Lay on Hands! You're already at full HP. Pool: %d HP remaining.", remainingPool)
+				return actionDone(fmt.Sprintf("🙌 Lay on Hands! You're already at full HP. Pool: %d HP remaining.", remainingPool))
 			}
-			return fmt.Sprintf("🙌 Lay on Hands! %s is already at full HP. Pool: %d HP remaining.", targetName, remainingPool)
+			return actionDone(fmt.Sprintf("🙌 Lay on Hands! %s is already at full HP. Pool: %d HP remaining.", targetName, remainingPool))
 		}
 
 		targetNote := ""
 		if targetID != charID {
 			targetNote = fmt.Sprintf(" %s:", targetName)
 		}
-		return fmt.Sprintf("🙌 Lay on Hands!%s HP %d → %d (+%d). Pool: %d → %d HP remaining.", targetNote, targetHP, newHP, actualHeal, remainingPool, remainingPool-actualHeal)
+		return actionDone(fmt.Sprintf("🙌 Lay on Hands!%s HP %d → %d (+%d). Pool: %d → %d HP remaining.", targetNote, targetHP, newHP, actualHeal, remainingPool, remainingPool-actualHeal))
 
 	case "ready":
 		// Ready: hold one action (an action type, action_types_2024.go) for a trigger; handleAction refused a Ready that names none
@@ -3453,7 +3457,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		return resolveCheckAction(action, description, charID, class, level, intl, wis, cha)
 
 	default:
-		return fmt.Sprintf("Action: %s", description)
+		return actionDone(fmt.Sprintf("Action: %s", description))
 	}
 }
 

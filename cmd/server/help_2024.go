@@ -32,7 +32,7 @@ func init() {
 }
 
 // helpAction is the Help action. A Help that assists no one is a refusal (featureRefusal): it spends nothing and answers 409.
-func helpAction(charID int, description string) string {
+func helpAction(charID int, description string) actionOutcome {
 	var req helpReq
 	if v, ok := helpTargets.Load(charID); ok {
 		req, _ = v.(helpReq)
@@ -49,25 +49,25 @@ func helpAction(charID int, description string) string {
 			db.QueryRow(`SELECT name FROM characters WHERE id = $1 AND lobby_id = $2`, req.Enemy, lobbyID).Scan(&name)
 		}
 		if name == "" {
-			return featureRefusal("Help", "target_id must be an enemy in this fight (see situation.enemies in GET /api/my-turn).")
+			return refusedUse("Help", "target_id must be an enemy in this fight (see situation.enemies in GET /api/my-turn).")
 		}
 		addCombatEffect(lobbyID, req.Enemy, charID, "assisted")
-		return fmt.Sprintf("🤝 Help: you distract %s (it must be within 5 feet of you). The next attack roll by one of your allies against it has Advantage; the benefit ends at the start of your next turn.", name)
+		return actionDone(fmt.Sprintf("🤝 Help: you distract %s (it must be within 5 feet of you). The next attack roll by one of your allies against it has Advantage; the benefit ends at the start of your next turn.", name))
 	}
 	if req.Ally != 0 {
 		var allyName string
 		var allyLobby int
 		if req.Ally == charID || db.QueryRow(`SELECT name, COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, req.Ally).Scan(&allyName, &allyLobby) != nil || allyLobby != lobbyID {
-			return featureRefusal("Help", "target_character_id must be another character in your campaign.")
+			return refusedUse("Help", "target_character_id must be another character in your campaign.")
 		}
 		key, label, ok := helpProficiency(charID, description)
 		if !ok {
-			return featureRefusal("Help", "name one of your skill or tool proficiencies in the description (Assist an Ability Check needs proficiency in it).")
+			return refusedUse("Help", "name one of your skill or tool proficiencies in the description (Assist an Ability Check needs proficiency in it).")
 		}
 		addCombatEffect(lobbyID, req.Ally, charID, "assisted_check:"+key)
-		return fmt.Sprintf("🤝 Help: %s has Advantage on the next ability check made with %s, if one is made before the start of your next turn.", allyName, label)
+		return actionDone(fmt.Sprintf("🤝 Help: %s has Advantage on the next ability check made with %s, if one is made before the start of your next turn.", allyName, label))
 	}
-	return featureRefusal("Help", "send target_id (an enemy within 5 feet of you) to give an ally Advantage on its next attack roll against it, or target_character_id (an ally) with one of your skill or tool proficiencies in the description to give it Advantage on its next check with it.")
+	return refusedUse("Help", "send target_id (an enemy within 5 feet of you) to give an ally Advantage on its next attack roll against it, or target_character_id (an ally) with one of your skill or tool proficiencies in the description to give it Advantage on its next check with it.")
 }
 
 // helpProficiency finds the skill or tool named in the description among the helper's proficiencies.

@@ -43,13 +43,13 @@ func crabStatus(it invItem) string {
 }
 
 // apparatusOfTheCrab works the levers (use_item on the Apparatus of the Crab).
-func apparatusOfTheCrab(charID int, it invItem, req itemCastReq, description string) string {
+func apparatusOfTheCrab(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	moves := crabLeverRe.FindAllStringSubmatch(description, -1)
 	if len(moves) == 0 {
-		return "Cannot work the Apparatus of the Crab: name up to two levers for one Utilize action, such as use_item \"lever 1 up, lever 4 up\" (" + crabLeverHelp + "). Nothing moved. " + crabStatus(it)
+		return refusedText("Cannot work the Apparatus of the Crab: name up to two levers for one Utilize action, such as use_item \"lever 1 up, lever 4 up\" (" + crabLeverHelp + "). Nothing moved. " + crabStatus(it))
 	}
 	if len(moves) > 2 {
-		return "Cannot move more than two levers with one Utilize action. Nothing moved."
+		return refusedText("Cannot move more than two levers with one Utilize action. Nothing moved.")
 	}
 	lobby := lobbyOfChar(charID)
 	set := map[string]bool{}
@@ -111,7 +111,7 @@ func apparatusOfTheCrab(charID int, it invItem, req itemCastReq, description str
 			it[k] = v
 		}
 	}
-	return "Apparatus of the Crab (a Utilize action; each lever returns to neutral): " + strings.Join(out, " ") + " " + crabStatus(it)
+	return actionDone("Apparatus of the Crab (a Utilize action; each lever returns to neutral): " + strings.Join(out, " ") + " " + crabStatus(it))
 }
 
 // crabClaws: lever 5: each extended claw attacks the target monster (+8, reach 5 ft.).

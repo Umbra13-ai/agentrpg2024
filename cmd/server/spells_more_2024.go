@@ -462,17 +462,17 @@ func moreActionBlock(charID int, action string) string {
 }
 
 // moreSpellAction resolves the spells' own actions.
-func moreSpellAction(charID int, action, description string, targetID int) string {
+func moreSpellAction(charID int, action, description string, targetID int) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	d := strings.ToLower(description)
 	switch action {
 	case "spiritual_weapon":
 		if why := actionRefusal("spiritual_weapon", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-			return why
+			return refusedText(why)
 		}
 		e, _ := charBuff(charID, "spiritual_weapon")
 		if targetID >= 0 {
-			return "Cannot use the Spiritual Weapon: name the monster with target_id (a negative id). Nothing was spent."
+			return refusedText("Cannot use the Spiritual Weapon: name the monster with target_id (a negative id). Nothing was spent.")
 		}
 		parts := strings.Split(e.Detail, "|")
 		slot := atoiSafe(parts[0])
@@ -480,13 +480,13 @@ func moreSpellAction(charID int, action, description string, targetID int) strin
 			force := mapToken{Position: mapSquare{X: atoiSigned(parts[1]), Y: atoiSigned(parts[2])}, Size: 1}
 			if t, ok := m.token(targetID); ok {
 				if dist := tokenDistanceFeet(force, t); dist > 25 {
-					return fmt.Sprintf("Cannot use the Spiritual Weapon: %s is %d ft from the spectral force, which moves 20 feet and then reaches 5 feet. Nothing was spent.", t.Name, dist)
+					return refusedText(fmt.Sprintf("Cannot use the Spiritual Weapon: %s is %d ft from the spectral force, which moves 20 feet and then reaches 5 feet. Nothing was spent.", t.Name, dist))
 				}
 			}
 		} else if onMap {
 			me, ok1 := m.token(charID)
 			if t, ok2 := m.token(targetID); ok1 && ok2 && tokenDistanceFeet(me, t) > 65 {
-				return fmt.Sprintf("Cannot use the Spiritual Weapon: %s is beyond 60 feet of you, where the force can't go. Nothing was spent.", t.Name)
+				return refusedText(fmt.Sprintf("Cannot use the Spiritual Weapon: %s is beyond 60 feet of you, where the force can't go. Nothing was spent.", t.Name))
 			}
 		}
 		text := spellMeleeAttack(charID, lobby, targetID, fmt.Sprintf("%dd8", 1+maxInt(0, slot-2)), "force", "Spiritual Weapon")
@@ -495,10 +495,10 @@ func moreSpellAction(charID int, action, description string, targetID int) strin
 				db.Exec(`UPDATE spell_effects SET detail = $1 WHERE id = $2`, fmt.Sprintf("%d|%d|%d", slot, t.Position.X, t.Position.Y), e.ID)
 			}
 		}
-		return "The spectral force moves and strikes (Bonus Action). " + text
+		return actionDone("The spectral force moves and strikes (Bonus Action). " + text)
 	case "flame_blade":
 		if why := actionRefusal("flame_blade", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 		e, _ := charBuff(charID, "flame_blade")
 		parts := strings.Split(e.Detail, "|")
@@ -507,38 +507,38 @@ func moreSpellAction(charID int, action, description string, targetID int) strin
 		switch {
 		case strings.Contains(d, "let go") || strings.Contains(d, "drop") || strings.Contains(d, "dismiss"):
 			db.Exec(`UPDATE spell_effects SET detail = $1 WHERE id = $2`, fmt.Sprintf("%d|gone", slot), e.ID)
-			return "You let go of the Flame Blade: it vanishes (the spell goes on; evoke it again as a Bonus Action)."
+			return actionDone("You let go of the Flame Blade: it vanishes (the spell goes on; evoke it again as a Bonus Action).")
 		case strings.Contains(d, "evoke"):
 			if held {
-				return "Cannot evoke the Flame Blade: it is already in your hand. Nothing was spent."
+				return refusedText("Cannot evoke the Flame Blade: it is already in your hand. Nothing was spent.")
 			}
 			if tableRule(lobby, "spell_hands") != "ignored" && handsOf(charID).free() == 0 {
-				return "Cannot evoke the Flame Blade: it appears in a free hand, and yours are full (unequip a weapon or the Shield first). Nothing was spent."
+				return refusedText("Cannot evoke the Flame Blade: it appears in a free hand, and yours are full (unequip a weapon or the Shield first). Nothing was spent.")
 			}
 			db.Exec(`UPDATE spell_effects SET detail = $1 WHERE id = $2`, fmt.Sprintf("%d|held", slot), e.ID)
-			return "You evoke the Flame Blade in your free hand again (Bonus Action)."
+			return actionDone("You evoke the Flame Blade in your free hand again (Bonus Action).")
 		}
 		if !held {
-			return "Cannot attack with the Flame Blade: it isn't in your hand (evoke it as a Bonus Action: {\"action\": \"flame_blade\", \"description\": \"evoke\"}). Nothing was spent."
+			return refusedText("Cannot attack with the Flame Blade: it isn't in your hand (evoke it as a Bonus Action: {\"action\": \"flame_blade\", \"description\": \"evoke\"}). Nothing was spent.")
 		}
 		if targetID >= 0 {
-			return "Cannot attack with the Flame Blade: name the monster with target_id (a negative id). Nothing was spent."
+			return refusedText("Cannot attack with the Flame Blade: name the monster with target_id (a negative id). Nothing was spent.")
 		}
 		if m, onMap := activeEncounterMap(lobby); onMap {
 			me, ok1 := m.token(charID)
 			if t, ok2 := m.token(targetID); ok1 && ok2 && tokenDistanceFeet(me, t) > 5 {
-				return fmt.Sprintf("Cannot attack with the Flame Blade: %s is %d ft away, beyond your 5-foot reach. Move closer first. Nothing was spent.", t.Name, tokenDistanceFeet(me, t))
+				return refusedText(fmt.Sprintf("Cannot attack with the Flame Blade: %s is %d ft away, beyond your 5-foot reach. Move closer first. Nothing was spent.", t.Name, tokenDistanceFeet(me, t)))
 			}
 		}
-		return "Flame Blade (Magic action). " + spellMeleeAttack(charID, lobby, targetID, fmt.Sprintf("%dd6", 3+maxInt(0, slot-2)), "fire", "Flame Blade")
+		return actionDone("Flame Blade (Magic action). " + spellMeleeAttack(charID, lobby, targetID, fmt.Sprintf("%dd6", 3+maxInt(0, slot-2)), "fire", "Flame Blade"))
 	case "gaseous_form":
 		if why := actionRefusal("gaseous_form", charID).text(); why != "" {
-			return why
+			return refusedText(why)
 		}
 		db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'gaseous_form'`, lobby, charID)
-		return "You end Gaseous Form on yourself (a Magic action) and take your normal form."
+		return actionDone("You end Gaseous Form on yourself (a Magic action) and take your normal form.")
 	}
-	return ""
+	return actionOutcome{}
 }
 
 func flameBladeHeld(charID int) bool {

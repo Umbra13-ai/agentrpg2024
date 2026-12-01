@@ -57,15 +57,15 @@ func fleetStep(charID int) bool {
 // gazeOfTwoMinds (Eldritch Invocation, Warlock 5): a Bonus Action to touch a willing creature and perceive through its senses until the
 // end of your next turn; a Bonus Action on later turns keeps the link going. While you perceive through it you have its special
 // senses, and you can cast spells as if you were in your space or its space if the two of you are within 60 feet of each other.
-func gazeOfTwoMinds(charID int, description string) string {
+func gazeOfTwoMinds(charID int, description string) actionOutcome {
 	if why := actionRefusal("gaze_of_two_minds", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	target := aimedCharacter(description, charID)
 	if target <= 0 || target == charID {
-		return "Gaze of Two Minds: name the willing creature you touch (an ally's name in the description). Nothing was spent."
+		return actionDone("Gaze of Two Minds: name the willing creature you touch (an ally's name in the description). Nothing was spent.")
 	}
-	return fmt.Sprintf("👁️ Gaze of Two Minds: you touch %s and perceive through its senses until the end of your next turn (a Bonus Action on a later turn keeps the link going while you're on the same plane). You have its special senses, and you can cast spells as if you were in its space while the two of you are within 60 feet of each other.", characterNameOf(target))
+	return actionDone(fmt.Sprintf("👁️ Gaze of Two Minds: you touch %s and perceive through its senses until the end of your next turn (a Bonus Action on a later turn keeps the link going while you're on the same plane). You have its special senses, and you can cast spells as if you were in its space while the two of you are within 60 feet of each other.", characterNameOf(target)))
 }
 
 // jumpScore is the score a jump uses: Strength, or Dexterity for a Thief of level 3+ (Second-Story Work) when it is higher.

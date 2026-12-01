@@ -171,7 +171,7 @@ func handleGMObject(w http.ResponseWriter, r *http.Request) {
 // jumpAction: a Long Jump covers up to the Strength score in feet with a 10-foot run-up (half standing); a High Jump 3 + Strength
 // modifier feet (minimum 0; half standing). Each foot costs a foot of movement. Landing in Difficult Terrain: DC 10 Dexterity
 // (Acrobatics) or Prone.
-func jumpAction(charID int, description string) string {
+func jumpAction(charID int, description string) actionOutcome {
 	d := strings.ToLower(description)
 	var str, dex, level int
 	var moveLeft int
@@ -187,7 +187,7 @@ func jumpAction(charID int, description string) string {
 			db.Exec(`UPDATE characters SET movement_remaining = GREATEST(0, COALESCE(movement_remaining,30) - $1) WHERE id = $2`, cost, charID)
 			out += fmt.Sprintf(" (%d feet of movement left; the GM places your token.)", moveLeft-cost)
 		}
-		return out
+		return actionDone(out)
 	} else if note != "" {
 		d += note // the spell's jump was used this turn: an ordinary jump
 	}
@@ -240,7 +240,7 @@ func jumpAction(charID int, description string) string {
 			out += fmt.Sprintf(" Landing in Difficult Terrain: Dexterity (Acrobatics) %d vs DC 10%s, you fall Prone.", total, cr.afterNote())
 		}
 	}
-	return out
+	return actionDone(out)
 }
 
 // ---- marching order

@@ -23,7 +23,10 @@ func dodgeActive(charID int) bool {
 
 // dodgeResult: what a Dodge answers: the whole rule (both halves: attacks and Dexterity saving throws), the words of the Dodge row
 // of the action table (action_types_2024.go).
-func dodgeResult() string { t, _ := lookupActionType("dodge"); return "Dodging. " + t.What }
+func dodgeResult() actionOutcome {
+	t, _ := lookupActionType("dodge")
+	return actionDone("Dodging. " + t.What)
+}
 
 // dashMoveNote: a Dash adds movement; moving is its own request.
 const dashMoveNote = "Move with POST /api/action {\"action\": \"move\", \"movement_cost\": <feet>} to use it."

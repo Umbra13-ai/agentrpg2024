@@ -91,12 +91,12 @@ func maceOfDisruptionHit(lobbyID, charID, targetID int, at monsterAt, name strin
 
 // pearlOfPower: a Magic action regains one expended spell slot of level 3 or lower (the level named in the description, else the
 // highest expended), once until the next dawn.
-func pearlOfPower(charID int, it invItem, description string) string {
+func pearlOfPower(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "pearl of power"); !ok {
-		return "Cannot use the Pearl of Power: you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the Pearl of Power: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	if dawnUsed(it, "pearl") {
-		return "Cannot use the Pearl of Power: it can't be used again until the next dawn. Nothing was spent."
+		return refusedText("Cannot use the Pearl of Power: it can't be used again until the next dawn. Nothing was spent.")
 	}
 	want := 0
 	for _, f := range strings.Fields(strings.ToLower(description)) {
@@ -115,14 +115,14 @@ func pearlOfPower(charID int, it invItem, description string) string {
 			}
 		}
 		if want == 0 || !regainSlotIn(s.Slots, want) {
-			return &notEnough{"Cannot use the Pearl of Power: you have no expended spell slot of level 3 or lower to regain. Nothing was spent.", 0}
+			return &notEnough{"You have no expended spell slot of level 3 or lower to regain.", 0}
 		}
 		return nil
 	}); err != nil {
-		return spendText(err, "a spell slot")
+		return spendRefusal(err, "the Pearl of Power")
 	}
 	markDawnUsed(charID, it, "pearl")
-	return fmt.Sprintf("Pearl of Power (a Magic action): you regain one expended level %d spell slot. The pearl can't be used again until the next dawn.", want)
+	return actionDone(fmt.Sprintf("Pearl of Power (a Magic action): you regain one expended level %d spell slot. The pearl can't be used again until the next dawn.", want))
 }
 
 // ---------------------------------------------------------------- Aura of Life

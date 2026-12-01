@@ -78,28 +78,28 @@ func saveOrDamage(lobby int, ids []int, ability string, dc int, dice, dtype, con
 	return dmg, lines
 }
 
-func pipesOfHaunting(charID int, it invItem, req itemCastReq) string {
+func pipesOfHaunting(charID int, it invItem, req itemCastReq) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	ids := areaTargets(lobby, charID, 30, req, false)
 	if len(ids) == 0 {
-		return "Name the creatures of your choice within 30 feet with target_ids. Nothing was spent."
+		return actionDone("Name the creatures of your choice within 30 feet with target_ids. Nothing was spent.")
 	}
 	note, refusal := chargedUse(charID, it, 1)
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	_, lines := saveOrDamage(lobby, ids, "wis", 15, "", "", "frightened", "Pipes of Haunting", 10, true)
-	return "You play the Pipes of Haunting (a Magic action, 1 charge): an eerie, spellbinding tune. DC 15 Wisdom save or Frightened for 1 minute (a save at the end of each of its turns ends it): " +
-		strings.Join(lines, " ") + note
+	return actionDone("You play the Pipes of Haunting (a Magic action, 1 charge): an eerie, spellbinding tune. DC 15 Wisdom save or Frightened for 1 minute (a save at the end of each of its turns ends it): " +
+		strings.Join(lines, " ") + note)
 }
 
-func robeOfScintillatingColors(charID int, it invItem, req itemCastReq) string {
+func robeOfScintillatingColors(charID int, it invItem, req itemCastReq) actionOutcome {
 	if _, ok := itemActive(charID, "robe of scintillating colors", "worn"); !ok {
-		return "Cannot use the Robe of Scintillating Colors: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Robe of Scintillating Colors: wear it and attune to it first. Nothing was spent.")
 	}
 	note, refusal := chargedUse(charID, it, 1)
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	addSpellEffect(lobby, charID, charID, "Robe of Scintillating Colors", "scintillating", "", 2, "", 0)
@@ -109,7 +109,7 @@ func robeOfScintillatingColors(charID int, it invItem, req itemCastReq) string {
 	if len(lines) > 0 {
 		text += " Creatures in the Bright Light that see it activate (DC 15 Wisdom save or Stunned until it ends): " + strings.Join(lines, " ")
 	}
-	return text + note
+	return actionDone(text + note)
 }
 
 // robeDazzle: attacks against a creature whose robe shines have Disadvantage.
@@ -131,12 +131,12 @@ func energyBowShot(charID int, weaponKey string) bool {
 	return ok
 }
 
-func ringOfTheRam(charID int, it invItem, req itemCastReq, description string) string {
+func ringOfTheRam(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if _, ok := itemActive(charID, "ring of the ram", "worn"); !ok {
-		return "Cannot use the Ring of the Ram: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Ring of the Ram: wear it and attune to it first. Nothing was spent.")
 	}
 	if req.TargetID == 0 {
-		return "Name the creature within 60 feet with target_id (and \"N charges\", 1 to 3). Nothing was spent."
+		return actionDone("Name the creature within 60 feet with target_id (and \"N charges\", 1 to 3). Nothing was spent.")
 	}
 	n := 1
 	if m := beadsRe.FindStringSubmatch(strings.ReplaceAll(strings.ToLower(description), "charges", "beads")); m != nil {
@@ -147,7 +147,7 @@ func ringOfTheRam(charID int, it invItem, req itemCastReq, description string) s
 	}
 	note, refusal := chargedUse(charID, it, n)
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	who := creatureName(lobby, req.TargetID)
@@ -155,11 +155,11 @@ func ringOfTheRam(charID int, it invItem, req itemCastReq, description string) s
 	atk := attackCtx{lobby: lobby, attacker: charID, target: req.TargetID, bonus: 7,
 		name: fmt.Sprintf("A spectral ram's head charges from the ring at %s (a Magic action, %d charge%s)", who, n, map[bool]string{true: "", false: "s"}[n == 1])}
 	if lost, why := atk.blocked(); lost {
-		return atk.name + ": " + why + note
+		return actionDone(atk.name + ": " + why + note)
 	}
 	ar, out, rollNote := atk.roll()
 	if !out.Hit {
-		return ar.LineForAttacker(atk.name, out) + rollNote + "." + note
+		return actionDone(ar.LineForAttacker(atk.name, out) + rollNote + "." + note)
 	}
 	dmg := game.RollDamage(fmt.Sprintf("%dd10", 2*n), out.Critical)
 	var res string
@@ -175,12 +175,12 @@ func ringOfTheRam(charID int, it invItem, req itemCastReq, description string) s
 	if onMap {
 		push = fmt.Sprintf(" It is pushed %d feet away.", moved)
 	}
-	return fmt.Sprintf("%s%s, %dd10 = %d Force. %s.%s%s", ar.LineForAttacker(atk.name, out), rollNote, 2*n, dmg, strings.TrimSpace(res), push, note)
+	return actionDone(fmt.Sprintf("%s%s, %dd10 = %d Force. %s.%s%s", ar.LineForAttacker(atk.name, out), rollNote, 2*n, dmg, strings.TrimSpace(res), push, note))
 }
 
-func ringOfShootingStars(charID int, it invItem, req itemCastReq, description string) string {
+func ringOfShootingStars(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if _, ok := itemActive(charID, "ring of shooting stars", "worn"); !ok {
-		return "Cannot use the Ring of Shooting Stars: wear it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Ring of Shooting Stars: wear it and attune to it first. Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	d := strings.ToLower(description)
@@ -192,7 +192,7 @@ func ringOfShootingStars(charID int, it invItem, req itemCastReq, description st
 	case strings.Contains(d, "lightning") || strings.Contains(d, "sphere"):
 		note, refusal := chargedUse(charID, it, 2)
 		if refusal != "" {
-			return refusal + " Nothing was spent."
+			return refusedText(refusal + " Nothing was spent.")
 		}
 		spheres := 4
 		for k, v := range map[string]int{"1 sphere": 1, "one sphere": 1, "2 spheres": 2, "two spheres": 2, "3 spheres": 3, "three spheres": 3} {
@@ -207,7 +207,7 @@ func ringOfShootingStars(charID int, it invItem, req itemCastReq, description st
 			_, lines := saveOrDamage(lobby, ids, "dex", 15, dice, "lightning", "", "", 0, false)
 			text += " Discharges now: " + strings.Join(lines, " ")
 		}
-		return text + note
+		return actionDone(text + note)
 	default:
 		n := 1
 		for k, v := range map[string]int{"2 charges": 2, "two charges": 2, "3 charges": 3, "three charges": 3, "2 motes": 2, "3 motes": 3} {
@@ -217,18 +217,18 @@ func ringOfShootingStars(charID int, it invItem, req itemCastReq, description st
 		}
 		note, refusal := chargedUse(charID, it, n)
 		if refusal != "" {
-			return refusal + " Nothing was spent."
+			return refusedText(refusal + " Nothing was spent.")
 		}
 		text := fmt.Sprintf("You launch %d glowing mote%s of light from the ring (a Magic action, %d charge%s): each showers a 15-foot Cube in sparks (DC 15 Dexterity save, 5d4 Radiant, half on a success).",
 			n, map[bool]string{true: "", false: "s"}[n == 1], n, map[bool]string{true: "", false: "s"}[n == 1])
 		if len(ids) == 0 {
-			return text + " (Name the creatures in the Cubes with target_ids.)" + note
+			return actionDone(text + " (Name the creatures in the Cubes with target_ids.)" + note)
 		}
 		for i := 0; i < n; i++ {
 			_, lines := saveOrDamage(lobby, ids, "dex", 15, "5d4", "radiant", "", "", 0, false)
 			text += fmt.Sprintf(" Mote %d: %s", i+1, strings.Join(lines, " "))
 		}
-		return text + note
+		return actionDone(text + note)
 	}
 }
 
@@ -236,15 +236,15 @@ func ringOfShootingStars(charID int, it invItem, req itemCastReq, description st
 
 // resolveUnarmedOption: Grapple or Shove (SRD 5.2.1 Unarmed Strike options): the target (no more than one size larger, within 5 feet)
 // makes a Strength or Dexterity save (the better) against 8 + Strength modifier + Proficiency Bonus.
-func resolveUnarmedOption(lobby, attackerID, targetID int, kind, effect string) (string, bool, map[string]interface{}) {
+func resolveUnarmedOption(lobby, attackerID, targetID int, kind, effect string) (actionOutcome, bool, map[string]interface{}) {
 	aName, tName := creatureName(lobby, attackerID), creatureName(lobby, targetID)
 	aStr, _, aPB, aSize, _ := creatureStats(lobby, attackerID)
 	_, _, _, tSize, _ := creatureStats(lobby, targetID)
 	if tooBigToGrab(aSize, tSize) {
-		return fmt.Sprintf("%s (%s) is more than one size larger than %s (%s): it can't be %sd.", tName, tSize, aName, aSize, kind), false, nil
+		return actionDone(fmt.Sprintf("%s (%s) is more than one size larger than %s (%s): it can't be %sd.", tName, tSize, aName, aSize, kind)), false, nil
 	}
 	if d, known := creatureDistance(lobby, attackerID, targetID); known && d > 5 {
-		return fmt.Sprintf("%s is %d feet away; an Unarmed Strike reaches 5 feet.", tName, d), false, nil
+		return actionDone(fmt.Sprintf("%s is %d feet away; an Unarmed Strike reaches 5 feet.", tName, d)), false, nil
 	}
 	dc := 8 + game.Modifier(aStr) + aPB
 	sv := unarmedOptionSave(lobby, targetID, dc)
@@ -281,14 +281,14 @@ func resolveUnarmedOption(lobby, attackerID, targetID int, kind, effect string) 
 		}
 	}
 	out["success"], out["result"] = !saved, result
-	return result, !saved, out
+	return actionDone(result), !saved, out
 }
 
 // playerUnarmedOption: the player's "grapple" or "shove" action against target_id (one attack of the Attack action).
-func playerUnarmedOption(charID int, kind, description string) string {
+func playerUnarmedOption(charID int, kind, description string) actionOutcome {
 	lobby, target, ok := attackedMonster(charID)
 	if !ok {
-		return fmt.Sprintf("Name the creature to %s with target_id. Nothing was spent.", kind)
+		return actionDone(fmt.Sprintf("Name the creature to %s with target_id. Nothing was spent.", kind))
 	}
 	effect := "push"
 	if strings.Contains(strings.ToLower(description), "prone") {
@@ -324,20 +324,20 @@ func energyBowHeld(charID int) bool {
 
 // glovesOfMissileSnaring (F183): a Reaction when a ranged or thrown weapon attack hits you, with a free hand: the damage is reduced by
 // 1d10 + Dexterity modifier (the latest such hit this turn); reduced to 0, you can catch the missile.
-func glovesOfMissileSnaring(charID int) string {
+func glovesOfMissileSnaring(charID int) actionOutcome {
 	if _, ok := itemActive(charID, "gloves of missile snaring", "worn"); !ok {
-		return "Cannot use the Gloves of Missile Snaring: wear them and attune to them first. Nothing was spent."
+		return refusedText("Cannot use the Gloves of Missile Snaring: wear them and attune to them first. Nothing was spent.")
 	}
 	if handsOf(charID).free() == 0 {
-		return "The Gloves of Missile Snaring need a free hand. Nothing was spent."
+		return actionDone("The Gloves of Missile Snaring need a free hand. Nothing was spent.")
 	}
 	v, ok := monsterHitsOn.Load(charID)
 	if !ok {
-		return "No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent."
+		return actionDone("No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent.")
 	}
 	th := v.(turnHits)
 	if th.Marker == "" || th.Marker != combatTurnMarker(th.Lobby) {
-		return "No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent."
+		return actionDone("No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent.")
 	}
 	idx := -1
 	for i := len(th.Hits) - 1; i >= 0; i-- {
@@ -347,7 +347,7 @@ func glovesOfMissileSnaring(charID int) string {
 		}
 	}
 	if idx < 0 {
-		return "No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent."
+		return actionDone("No ranged or thrown attack has hit you this turn: nothing to snare. Nothing was spent.")
 	}
 	h := th.Hits[idx]
 	var dex int
@@ -373,5 +373,5 @@ func glovesOfMissileSnaring(charID int) string {
 	if reduce >= lost {
 		text += " That brings it to 0: you catch the ammunition or weapon if it fits in your hand."
 	}
-	return text
+	return actionDone(text)
 }

@@ -766,11 +766,11 @@ walk:
 			// the turn-start hook rolled it when the turn began (rollDeathSave, once a turn); it is rolled here only if it hasn't been
 			text, already := rollDeathSave(e.ID)
 			if already {
-				text = "rolled at the start of the turn (the log has the roll)"
+				text = actionDone("rolled at the start of the turn (the log has the roll)")
 			}
-			ok, why := !strings.HasPrefix(text, "Cannot roll the Death Saving Throw now"), text
+			ok, why := !text.Refused(), text.String()
 			if ok {
-				res := []map[string]interface{}{{"step": 1, "action": "death_save", "result": text}}
+				res := []map[string]interface{}{{"step": 1, "action": "death_save", "result": text.String()}}
 				raw, _ := json.Marshal(map[string]interface{}{"used": "death saving throw", "steps": res})
 				if _, err := db.Exec(`UPDATE pending_turns SET status = 'closed', note = 'At 0 Hit Points when the slot came: the server rolled the Death Saving Throw instead.', result = $4, resolved_at = NOW()
 					WHERE lobby_id = $1 AND character_id = $2 AND round = $3 AND status IN ('pending', 'needs_gm')`, lobbyID, e.ID, c.Round, raw); err != nil {

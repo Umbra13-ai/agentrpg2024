@@ -15,14 +15,14 @@ import (
 )
 
 // innateSorcery is the Bonus Action that turns Innate Sorcery on.
-func innateSorcery(charID int) string {
+func innateSorcery(charID int) actionOutcome {
 	var class string
 	var level int
 	if db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("innate_sorcery", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	extra := ""
 	pointsMax := classResourceMax(charID, class, level, "sorcery_points", 0)
@@ -42,14 +42,14 @@ func innateSorcery(charID int) string {
 		return nil
 	})
 	if err != nil {
-		return spendText(err, "Innate Sorcery")
+		return spendRefusal(err, "Innate Sorcery")
 	}
 	db.Exec(`UPDATE characters SET innate_sorcery_rounds = 10 WHERE id = $1`, charID)
 	left := 2 - used.Uses["innate_sorcery"]
 	if left < 0 {
 		left = 0
 	}
-	return fmt.Sprintf("🔥 Innate Sorcery%s: for 1 minute your Sorcerer spells have +1 to their save DC and your Sorcerer spell attack rolls have Advantage (%d use(s) left).", extra, left)
+	return actionDone(fmt.Sprintf("🔥 Innate Sorcery%s: for 1 minute your Sorcerer spells have +1 to their save DC and your Sorcerer spell attack rolls have Advantage (%d use(s) left).", extra, left))
 }
 
 // innateSorceryDC is +1 to the spell save DC while Innate Sorcery is active.
@@ -71,17 +71,17 @@ func innateSorceryTick(charID int) {
 }
 
 // magicalCunning regains Pact Magic slots.
-func magicalCunning(charID int) string {
+func magicalCunning(charID int) actionOutcome {
 	var class string
 	var level int
 	if db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("magical_cunning", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	if inActiveCombat(lobbyOfChar(charID)) { // PHB 2024: "you can perform an esoteric rite for 1 minute": not within a fight's rounds
-		return "Cannot use Magical Cunning: it is a 1-minute rite, too long to perform during a fight. Nothing was spent."
+		return refusedText("Cannot use Magical Cunning: it is a 1-minute rite, too long to perform during a fight. Nothing was spent.")
 	}
 	total := 0
 	for _, n := range game.SpellSlots("warlock", level) {
@@ -91,15 +91,15 @@ func magicalCunning(charID int) string {
 	// the once-per-Long-Rest mark and the slots in one transaction, the row locked (resources_2024.go)
 	tx, err := db.Begin()
 	if err != nil {
-		return dbReadMessage("the character")
+		return actionDone(dbReadMessage("the character"))
 	}
 	defer tx.Rollback()
 	res, err := tx.Exec(`UPDATE characters SET magical_cunning_used = true WHERE id = $1 AND NOT COALESCE(magical_cunning_used,false)`, charID)
 	if err != nil {
-		return dbReadMessage("the character")
+		return actionDone(dbReadMessage("the character"))
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return featureRefusal("Magical Cunning", "you already used it; finish a Long Rest.")
+		return refusedUse("Magical Cunning", "you already used it; finish a Long Rest.")
 	}
 	if _, _, err := changeSpentTx(tx, charID, func(sp *spent) error {
 		spent := sp.Slots // a Warlock's Pact Magic slots are its spell_slots_used (F132)
@@ -123,12 +123,12 @@ func magicalCunning(charID int) string {
 		}
 		return nil
 	}); err != nil {
-		return spendText(err, "Magical Cunning")
+		return spendRefusal(err, "Magical Cunning")
 	}
 	if tx.Commit() != nil {
-		return dbReadMessage("the character")
+		return actionDone(dbReadMessage("the character"))
 	}
-	return fmt.Sprintf("✨ Magical Cunning: after a minute-long rite you regain %d Pact Magic slot(s).", regain)
+	return actionDone(fmt.Sprintf("✨ Magical Cunning: after a minute-long rite you regain %d Pact Magic slot(s).", regain))
 }
 
 // naturalACBaseFor is the unarmored Armor Class base. A Draconic Sorcerer's Draconic Resilience (2024) is 10 plus the
@@ -159,14 +159,14 @@ func naturalACBaseFor(charID int, subclass string, level int) int {
 
 // dragonWings is the Bonus Action of Draconic Sorcery (level 14): a Fly Speed of 60 feet for 1 hour. One use per Long Rest, or spend
 // 3 Sorcery Points to use it again.
-func dragonWings(charID int) string {
+func dragonWings(charID int) actionOutcome {
 	var class, sub string
 	var level int
 	if db.QueryRow(`SELECT class, COALESCE(subclass,''), level FROM characters WHERE id = $1`, charID).Scan(&class, &sub, &level) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("dragon_wings", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	pointsMax := classResourceMax(charID, class, level, "sorcery_points", 0)
 	again := false
@@ -182,12 +182,12 @@ func dragonWings(charID int) string {
 		}
 		return nil
 	}); err != nil {
-		return spendText(err, "Dragon Wings")
+		return spendRefusal(err, "Dragon Wings")
 	}
 	if again {
-		return "🐉 Dragon Wings: you spend 3 Sorcery Points to use it again; draconic wings appear and give you a Fly Speed of 60 feet for 1 hour."
+		return actionDone("🐉 Dragon Wings: you spend 3 Sorcery Points to use it again; draconic wings appear and give you a Fly Speed of 60 feet for 1 hour.")
 	}
-	return "🐉 Dragon Wings: draconic wings appear on your back for 1 hour, giving you a Fly Speed of 60 feet (dismiss them with no action)."
+	return actionDone("🐉 Dragon Wings: draconic wings appear on your back for 1 hour, giving you a Fly Speed of 60 feet (dismiss them with no action).")
 }
 
 // pactBladeWeapon: a Warlock with the Pact of the Blade invocation attacking with a melee weapon (the conjured or bonded pact weapon)

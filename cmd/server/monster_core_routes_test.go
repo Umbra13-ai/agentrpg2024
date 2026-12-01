@@ -159,7 +159,7 @@ func TestPostgresMonsterCoreRoutes(t *testing.T) {
 	pgExec(t, `UPDATE characters SET wild_shape_form='wolf',class='druid',level=2 WHERE id=$1`, char)
 	attackTargets.Store(char, enemy)
 	defer attackTargets.Delete(char)
-	text := wildShapeAttack(char, "Bite")
+	text := wildShapeAttack(char, "Bite").String()
 	if strings.Contains(text, "unsupported") || !strings.Contains(text, "Wild Shape") {
 		t.Fatalf("wild shape resolution: %s", text)
 	}

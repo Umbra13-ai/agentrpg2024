@@ -112,18 +112,18 @@ func handleGMDeflectAttacks(w http.ResponseWriter, r *http.Request) {
 }
 
 // patientDefense: Disengage as a Bonus Action; with 1 Focus Point (write "focus" or "dodge") Disengage and Dodge.
-func patientDefense(charID int, description string) string {
+func patientDefense(charID int, description string) actionOutcome {
 	_, _, level := subclassOf(charID)
 	if why := actionRefusal("patient_defense", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	low := strings.ToLower(description)
 	if !strings.Contains(low, "focus") && !strings.Contains(low, "dodge") {
-		return "🛡️ Patient Defense: you take the Disengage action as a Bonus Action. (Say \"focus\" to spend 1 Focus Point and take Disengage and Dodge.)"
+		return actionDone("🛡️ Patient Defense: you take the Disengage action as a Bonus Action. (Say \"focus\" to spend 1 Focus Point and take Disengage and Dodge.)")
 	}
 	okFP, msg, left := useClassResource(charID, "focus", 1)
 	if !okFP {
-		return "Cannot use Patient Defense: " + msg
+		return refusedText("Cannot use Patient Defense: " + msg)
 	}
 	if !hasCondition(charID, "dodging") {
 		addCharacterCondition(charID, "dodging")
@@ -134,57 +134,57 @@ func patientDefense(charID int, description string) string {
 		grantTempHP(charID, t)
 		text += fmt.Sprintf(" Heightened Focus: you gain %d Temporary Hit Points.", t)
 	}
-	return text
+	return actionDone(text)
 }
 
 // selfRestoration (level 10): remove Charmed, Frightened or Poisoned.
-func selfRestoration(charID int, description string) string {
+func selfRestoration(charID int, description string) actionOutcome {
 	if why := actionRefusal("self_restoration", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	low := strings.ToLower(description)
 	for _, c := range []string{"charmed", "frightened", "poisoned"} {
 		if strings.Contains(low, c) && hasCondition(charID, c) {
 			removeCondition(charID, c)
-			return "🧘 Self-Restoration: you remove the " + c + " condition from yourself."
+			return actionDone("🧘 Self-Restoration: you remove the " + c + " condition from yourself.")
 		}
 	}
 	for _, c := range []string{"charmed", "frightened", "poisoned"} {
 		if hasCondition(charID, c) {
 			removeCondition(charID, c)
-			return "🧘 Self-Restoration: you remove the " + c + " condition from yourself."
+			return actionDone("🧘 Self-Restoration: you remove the " + c + " condition from yourself.")
 		}
 	}
-	return "You have none of Charmed, Frightened or Poisoned."
+	return actionDone("You have none of Charmed, Frightened or Poisoned.")
 }
 
 // disciplinedSurvivor (level 14): after a failed saving throw, 1 Focus Point to roll it again ("bonus 5 dc 15").
-func disciplinedSurvivor(charID int, description string) string {
+func disciplinedSurvivor(charID int, description string) actionOutcome {
 	if why := actionRefusal("disciplined_survivor", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	okFP, msg, left := useClassResource(charID, "focus", 1)
 	if !okFP {
-		return "Cannot reroll: " + msg
+		return refusedText("Cannot reroll: " + msg)
 	}
-	return fmt.Sprintf("🧘 Disciplined Survivor: 1 Focus Point spent (%d left); the save is rolled again and you must use the new roll: %s", left, rerollReportedSave(description, nil))
+	return actionDone(fmt.Sprintf("🧘 Disciplined Survivor: 1 Focus Point spent (%d left); the save is rolled again and you must use the new roll: %s", left, rerollReportedSave(description, nil)))
 }
 
 // superiorDefense (level 18): 3 Focus Points, Resistance to all damage except Force for 1 minute.
-func superiorDefense(charID int) string {
+func superiorDefense(charID int) actionOutcome {
 	if why := actionRefusal("superior_defense", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	if hasCondition(charID, "superior_defense") {
-		return featureRefusal("Superior Defense", "it is already active.")
+		return refusedUse("Superior Defense", "it is already active.")
 	}
 	okFP, msg, left := useClassResource(charID, "focus", 3)
 	if !okFP {
-		return "Cannot use Superior Defense: " + msg
+		return refusedText("Cannot use Superior Defense: " + msg)
 	}
 	addCharacterCondition(charID, "superior_defense")
 	setUse(charID, "superior_defense_rounds", 10) // 1 minute
-	return fmt.Sprintf("🛡️ Superior Defense: 3 Focus Points spent (%d left); for 1 minute or until you are Incapacitated you have Resistance to all damage except Force damage.", left)
+	return actionDone(fmt.Sprintf("🛡️ Superior Defense: 3 Focus Points spent (%d left); for 1 minute or until you are Incapacitated you have Resistance to all damage except Force damage.", left))
 }
 
 // superiorDefenseTick counts a round at the end of the Monk's turn; the effect ends after 1 minute or when the Monk is Incapacitated.
@@ -207,10 +207,10 @@ func superiorDefenseTick(charID int) {
 
 // quiveringPalm: "quivering_palm start" (4 Focus Points, after an Unarmed Strike hit) with target_id; "quivering_palm end" with target_id
 // (or "end harmlessly").
-func quiveringPalm(charID int, description string) string {
+func quiveringPalm(charID int, description string) actionOutcome {
 	class, _, level := subclassOf(charID)
 	if why := actionRefusal("quivering_palm", charID).text(); why != "" { // Warrior of the Open Hand 17
-		return why
+		return refusedText(why)
 	}
 	lobby, mid, isMonster := attackedMonster(charID)
 	low := strings.ToLower(description)
@@ -225,10 +225,10 @@ func quiveringPalm(charID int, description string) string {
 			delete(s.Uses, "quivering_palm")
 			return nil
 		}); err != nil {
-			return spendText(err, "Quivering Palm")
+			return spendRefusal(err, "Quivering Palm")
 		}
 		if strings.Contains(low, "harmless") {
-			return "🌀 You end the vibrations harmlessly."
+			return actionDone("🌀 You end the vibrations harmlessly.")
 		}
 		var wis int
 		db.QueryRow(`SELECT wis FROM characters WHERE id = $1`, charID).Scan(&wis)
@@ -241,10 +241,10 @@ func quiveringPalm(charID int, description string) string {
 		sv := creatureSave(lobby, target, "con", dc)
 		dmg, _ := saveDamageFor(lobby, target, "con", game.RollDamage("10d12", false), sv.Success, true)
 		text, _ := damageMonster(lobby, target, dmg, "force")
-		return "🌀 Quivering Palm ends: " + sv.LineAgainst("the target") + ". " + text
+		return actionDone("🌀 Quivering Palm ends: " + sv.LineAgainst("the target") + ". " + text)
 	case strings.Contains(low, "start"):
 		if !isMonster {
-			return "Choose the creature you hit with an Unarmed Strike with target_id."
+			return actionDone("Choose the creature you hit with an Unarmed Strike with target_id.")
 		}
 		focusMax := classResourceMax(charID, class, level, "focus", 0)
 		_, after, err := changeSpent(charID, func(s *spent) error { // the 4 Focus Points and the target in one step (resources_2024.go)
@@ -252,17 +252,17 @@ func quiveringPalm(charID int, description string) string {
 				return &notEnough{"Only one creature can be under your Quivering Palm.", 0}
 			}
 			if err := s.spend("focus", 4, focusMax); err != nil {
-				return &notEnough{"Cannot start Quivering Palm: " + err.Error(), 0}
+				return &notEnough{err.Error(), 0}
 			}
 			s.Uses["quivering_palm"] = -mid
 			return nil
 		})
 		if err != nil {
-			return spendText(err, "Quivering Palm")
+			return spendRefusal(err, "Quivering Palm")
 		}
-		return fmt.Sprintf("🌀 Quivering Palm: 4 Focus Points spent (%d left); imperceptible vibrations last %d days or until you end them.", focusMax-after.Uses["focus"], level)
+		return actionDone(fmt.Sprintf("🌀 Quivering Palm: 4 Focus Points spent (%d left); imperceptible vibrations last %d days or until you end them.", focusMax-after.Uses["focus"], level))
 	}
-	return "Say \"quivering_palm start\" with a target_id after an Unarmed Strike hit, or \"quivering_palm end\"."
+	return actionDone("Say \"quivering_palm start\" with a target_id after an Unarmed Strike hit, or \"quivering_palm end\".")
 }
 
 // ---- class choices (Land type, Elemental Affinity, Blessed Strikes, Elemental Fury)

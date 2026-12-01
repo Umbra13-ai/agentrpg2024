@@ -183,8 +183,8 @@ func init() {
 			if characterTurn(t.NextID) && needsDeathSave(t.NextID) {
 				text, already := rollDeathSave(t.NextID) // death_save_2024.go
 				if !already {
-					t.Log = append(t.Log, fmt.Sprintf("%s: %s", t.NextName, text))
-					recordGMAction(db, t.Lobby, "death_save", fmt.Sprintf("%s starts the turn at 0 Hit Points: the Death Saving Throw is rolled", t.NextName), text)
+					t.Log = append(t.Log, fmt.Sprintf("%s: %s", t.NextName, text.String()))
+					recordGMAction(db, t.Lobby, "death_save", fmt.Sprintf("%s starts the turn at 0 Hit Points: the Death Saving Throw is rolled", t.NextName), text.String())
 				}
 			}
 		}},

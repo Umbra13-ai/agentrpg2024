@@ -28,16 +28,16 @@ var (
 )
 
 // countercharm: a Reaction. The creature rolls its saving throw again with Advantage: "countercharm bonus 3 dc 14".
-func countercharm(charID int, description string) string {
+func countercharm(charID int, description string) actionOutcome {
 	var class, name string
 	var level int
 	if db.QueryRow(`SELECT class, name, level FROM characters WHERE id = $1`, charID).Scan(&class, &name, &level) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("countercharm", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
-	return fmt.Sprintf("🎵 Countercharm: %s uses a Reaction; the saving throw against the Charmed or Frightened effect is rolled again with Advantage: %s", name, rerollReportedSave(description, []string{"Countercharm"}))
+	return actionDone(fmt.Sprintf("🎵 Countercharm: %s uses a Reaction; the saving throw against the Charmed or Frightened effect is rolled again with Advantage: %s", name, rerollReportedSave(description, []string{"Countercharm"})))
 }
 
 // rerollReportedSave rolls again a saving throw the player reports in the description ("bonus 3 dc 14": the saver's bonus and
@@ -84,10 +84,10 @@ func landTypeOf(charID int) string {
 }
 
 // landsAid: Magic action, a use of Wild Shape. "lands_aid" with target_id (a monster) and/or "heal <name>".
-func landsAid(charID int, description string) string {
+func landsAid(charID int, description string) actionOutcome {
 	_, _, level := subclassOf(charID)
 	if why := actionRefusal("lands_aid", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	var wis, lobby int
 	db.QueryRow(`SELECT wis, COALESCE(lobby_id,0) FROM characters WHERE id = $1`, charID).Scan(&wis, &lobby)
@@ -100,10 +100,10 @@ func landsAid(charID int, description string) string {
 		}
 	}
 	if !isMonster && healTarget == 0 {
-		return "Name a creature to hurt with target_id, or say \"heal <name>\" to restore Hit Points."
+		return actionDone("Name a creature to hurt with target_id, or say \"heal <name>\" to restore Hit Points.")
 	}
 	if okRes, msg, _ := useClassResource(charID, "wild_shape", 1); !okRes {
-		return msg
+		return refusedText(msg)
 	}
 	dice := 2
 	if level >= 14 {
@@ -132,15 +132,15 @@ func landsAid(charID int, description string) string {
 			parts = append(parts, fmt.Sprintf("%s regains %d Hit Points (%d → %d)", tname, nh-hp, hp, nh))
 		}
 	}
-	return "🌿 Land's Aid: " + strings.Join(parts, "; ") + "."
+	return actionDone("🌿 Land's Aid: " + strings.Join(parts, "; ") + ".")
 }
 
 var reNumbers = regexp.MustCompile(`\d+`)
 
 // naturalRecovery: the action route of Natural Recovery: the slot levels in the description, recovered by the one owner (slot_recovery_2024.go).
-func naturalRecovery(charID int, description string) string {
+func naturalRecovery(charID int, description string) actionOutcome {
 	if why := actionRefusal("natural_recovery", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	_, budget := slotRecoveryOf(charID)
 	var levels []int
@@ -150,16 +150,16 @@ func naturalRecovery(charID int, description string) string {
 	}
 	got, err := recoverSpellSlots(charID, "natural_recovery", budget, levels)
 	if err != nil {
-		return spendText(err, "Natural Recovery")
+		return spendRefusal(err, "Natural Recovery")
 	}
-	return "🌿 Natural Recovery: you recover spell slots (" + strings.Join(got, ", ") + ")."
+	return actionDone("🌿 Natural Recovery: you recover spell slots (" + strings.Join(got, ", ") + ").")
 }
 
 // natureMagician (Archdruid): turn unexpended Wild Shape uses into one spell slot, 2 spell levels for each use. Once per Long Rest.
-func natureMagician(charID int, description string) string {
+func natureMagician(charID int, description string) actionOutcome {
 	_, _, level := subclassOf(charID)
 	if why := actionRefusal("nature_magician", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	n := 1
 	if m := reNumbers.FindString(description); m != "" {
@@ -185,9 +185,9 @@ func natureMagician(charID int, description string) string {
 		sp.Uses["nature_magician"] = 1
 		return nil
 	}); err != nil {
-		return spendText(err, "Nature Magician")
+		return spendRefusal(err, "Nature Magician")
 	}
-	return fmt.Sprintf("🌿 Nature Magician: %d use(s) of Wild Shape become a level %d spell slot.", n, slotLevel)
+	return actionDone(fmt.Sprintf("🌿 Nature Magician: %d use(s) of Wild Shape become a level %d spell slot.", n, slotLevel))
 }
 
 // evergreenWildShape: on rolling Initiative with no Wild Shape uses left, an Archdruid regains one.

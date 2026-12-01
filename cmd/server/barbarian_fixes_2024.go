@@ -72,21 +72,21 @@ func init() {
 }
 
 // flameTongueToggle: the command word (a Bonus Action) sets the held Flame Tongue ablaze, or puts the flames out.
-func flameTongueToggle(charID int, it invItem) string {
+func flameTongueToggle(charID int, it invItem) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "flame tongue"); !ok {
-		return "Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	if !strings.EqualFold(strings.TrimSpace(handsOf(charID).Main), name) && !strings.EqualFold(strings.TrimSpace(handsOf(charID).Off), name) {
-		return "Cannot use the " + name + ": hold it first (equip-weapon). Nothing was spent."
+		return refusedText("Cannot use the " + name + ": hold it first (equip-weapon). Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if _, on := charBuff(charID, "flame_tongue"); on {
 		db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'flame_tongue'`, lobby, charID)
-		return "You speak the command word again (a Bonus Action): the flames on the " + name + " go out."
+		return actionDone("You speak the command word again (a Bonus Action): the flames on the " + name + " go out.")
 	}
 	addSpellEffect(lobby, charID, charID, "Flame Tongue", "flame_tongue", name, 999999, "", 0)
-	return "You speak the command word (a Bonus Action): flames engulf the " + name + " (Bright Light 40 feet, Dim Light 40 feet more). While it's ablaze its hits deal 2d6 Fire damage more, until you speak the command again or drop, stow or sheathe it."
+	return actionDone("You speak the command word (a Bonus Action): flames engulf the " + name + " (Bright Light 40 feet, Dim Light 40 feet more). While it's ablaze its hits deal 2d6 Fire damage more, until you speak the command again or drop, stow or sheathe it.")
 }
 
 // flameTongueHit: +2d6 Fire on a hit with the ablaze Flame Tongue in hand.

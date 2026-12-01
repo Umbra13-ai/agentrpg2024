@@ -40,39 +40,39 @@ func choseBlessedStrikesDivine(charID int) bool {
 }
 
 // divineSpark is the Channel Divinity effect: description "divine spark on <name>" (heal) or with target_id (monster, damage).
-func divineSpark(charID int, description string) string {
+func divineSpark(charID int, description string) actionOutcome {
 	var class, name string
 	var level, wis, lobby int
 	if db.QueryRow(`SELECT class, name, level, wis, COALESCE(lobby_id,0) FROM characters WHERE id = $1`, charID).Scan(&class, &name, &level, &wis, &lobby) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal("divine_spark", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	low := strings.ToLower(description)
 	_, monster, isMonster := attackedMonster(charID)
 	ally := aimedCharacter(description, charID) // the character the request names (target_character_id or target_id), or one named
 	healing := (ally > 0 && !isMonster) || strings.Contains(low, "heal") || strings.Contains(low, "restore")
 	if !healing && !isMonster {
-		return "Cannot use Divine Spark: name a creature to hurt with target_id, or an ally to heal with target_character_id."
+		return refusedText("Cannot use Divine Spark: name a creature to hurt with target_id, or an ally to heal with target_character_id.")
 	}
 	// SRD 5.2.1: the Cleric points the Holy Symbol at another creature. A heal needs that ally, and one that has Hit Points to regain,
 	// before Channel Divinity is spent (feedback log 44: it healed the caster, at full Hit Points, and spent the use)
 	var allyName string
 	if healing {
 		if ally <= 0 || ally == charID {
-			return "Cannot use Divine Spark: it heals another creature, so name the ally with target_character_id (or target_id, the ally's character id)."
+			return refusedText("Cannot use Divine Spark: it heals another creature, so name the ally with target_character_id (or target_id, the ally's character id).")
 		}
 		var hp, maxHP int
 		if err := db.QueryRow(`SELECT name, COALESCE(hp,0), COALESCE(max_hp,0) FROM characters WHERE id = $1`, ally).Scan(&allyName, &hp, &maxHP); err != nil {
-			return "Cannot use Divine Spark: that ally couldn't be found."
+			return refusedText("Cannot use Divine Spark: that ally couldn't be found.")
 		}
 		if hp >= maxHP {
-			return fmt.Sprintf("Cannot use Divine Spark: %s is at full Hit Points (%d/%d), so it would heal nothing.", allyName, hp, maxHP)
+			return refusedText(fmt.Sprintf("Cannot use Divine Spark: %s is at full Hit Points (%d/%d), so it would heal nothing.", allyName, hp, maxHP))
 		}
 	}
 	if okRes, msg, _ := useClassResource(charID, "channel_divinity", 1); !okRes {
-		return msg
+		return refusedText(msg)
 	}
 	total := game.Modifier(wis)
 	_, sub, _ := subclassOf(charID)
@@ -98,7 +98,7 @@ func divineSpark(charID int, description string) string {
 		if nh-hp < total {
 			capped = ", up to its Hit Point maximum"
 		}
-		return fmt.Sprintf("✨ Divine Spark (%s): %s regains %d Hit Points (%d → %d%s).", rolled, tname, nh-hp, hp, nh, capped)
+		return actionDone(fmt.Sprintf("✨ Divine Spark (%s): %s regains %d Hit Points (%d → %d%s).", rolled, tname, nh-hp, hp, nh, capped))
 	}
 	dtype := "radiant"
 	if strings.Contains(low, "necrotic") {
@@ -109,9 +109,9 @@ func divineSpark(charID int, description string) string {
 	dmg, _ := saveDamageFor(lobby, monster, "con", total, sv.Success, true)
 	text, ok := damageMonster(lobby, monster, dmg, dtype)
 	if !ok {
-		return "Divine Spark could not reach that creature."
+		return actionDone("Divine Spark could not reach that creature.")
 	}
-	return fmt.Sprintf("✨ Divine Spark: %s. %s.", sv.Line("the target"), text)
+	return actionDone(fmt.Sprintf("✨ Divine Spark: %s. %s.", sv.Line("the target"), text))
 }
 
 // handleGMTurnUndead: POST /api/gm/turn-undead {"caster_id": N, "target_ids": [monster ids]} (Channel Divinity, level 2).

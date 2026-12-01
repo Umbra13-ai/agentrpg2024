@@ -114,10 +114,10 @@ func unarmedOption(w http.ResponseWriter, r *http.Request, kind string) {
 	}
 	result, _, out := resolveUnarmedOption(lobby, req.AttackerID, req.TargetID, kind, effect) // shared with the player actions (F180, items_c6_2024.go)
 	if out == nil {
-		writeJSONStatus(w, 200, map[string]interface{}{"success": false, "result": result})
+		writeJSONStatus(w, 200, map[string]interface{}{"success": false, "result": result.String()})
 		return
 	}
-	recordGMAction(db, lobby, kind, result, result)
+	recordGMAction(db, lobby, kind, result.String(), result.String())
 	writeJSONStatus(w, 200, out)
 }
 

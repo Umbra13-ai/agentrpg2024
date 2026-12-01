@@ -72,9 +72,9 @@ func protectorsPage(warlockID int) []int {
 }
 
 // giftOfTheProtectorsAction handles "gift_of_the_protectors add <name>" and "... erase <name>".
-func giftOfTheProtectorsAction(charID int, description string) string {
+func giftOfTheProtectorsAction(charID int, description string) actionOutcome {
 	if why := actionRefusal("gift_of_the_protectors", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
-		return why
+		return refusedText(why)
 	}
 	var cha, lobby int
 	db.QueryRow(`SELECT cha, COALESCE(lobby_id,0) FROM characters WHERE id = $1`, charID).Scan(&cha, &lobby)
@@ -88,7 +88,7 @@ func giftOfTheProtectorsAction(charID int, description string) string {
 		target = charID
 	}
 	if !strings.Contains(d, "erase") && target != charID && inActiveCombat(lobby) {
-		return "Cannot use Gift of the Protectors that way in a fight: writing a name takes the writer's own action (PHB 2024), so in a fight you write only your own; " + creatureName(lobby, target) + " can write theirs outside the fight. Nothing was spent."
+		return refusedText("Cannot use Gift of the Protectors that way in a fight: writing a name takes the writer's own action (PHB 2024), so in a fight you write only your own; " + creatureName(lobby, target) + " can write theirs outside the fight. Nothing was spent.")
 	}
 	page := protectorsPage(charID)
 	has := false
@@ -106,13 +106,13 @@ func giftOfTheProtectorsAction(charID int, description string) string {
 	switch {
 	case strings.Contains(d, "erase"):
 		if !has {
-			return name + " is not written on the page."
+			return refusedText(name + " is not written on the page.")
 		}
 		page = kept
 	case has:
-		return name + " is already written on the page."
+		return refusedText(name + " is already written on the page.")
 	case len(page) >= limit:
-		return fmt.Sprintf("The page holds %d names (your Charisma modifier); erase one first.", limit)
+		return actionDone(fmt.Sprintf("The page holds %d names (your Charisma modifier); erase one first.", limit))
 	default:
 		page = append(page, target)
 	}
@@ -122,7 +122,7 @@ func giftOfTheProtectorsAction(charID int, description string) string {
 	for _, id := range page {
 		names = append(names, creatureName(lobby, id))
 	}
-	return "Gift of the Protectors: the page now holds " + strings.Join(names, ", ") + "."
+	return actionDone("Gift of the Protectors: the page now holds " + strings.Join(names, ", ") + ".")
 }
 
 // giftOfTheProtectors: a character reduced to 0 Hit Points but not killed outright drops to 1 instead, if a Warlock in its campaign wrote

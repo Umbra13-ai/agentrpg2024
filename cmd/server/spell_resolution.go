@@ -382,7 +382,7 @@ func castingTimeKind(castingTime string) string {
 }
 
 // withSpellResolution appends the result against a targeted monster to the cast text.
-func withSpellResolution(charID int, spellKey string, spell SRDSpell, damageDice string, rolled, slotLevel, charLevel, spellMod, saveDC int, castText string) string {
+func withSpellResolution(charID int, spellKey string, spell SRDSpell, damageDice string, rolled, slotLevel, charLevel, spellMod, saveDC int, castText string) actionOutcome {
 	res := resolveSpellOnMonster(charID, spellKey, spell, damageDice, rolled, slotLevel, charLevel, spellMod, saveDC) +
 		resolveSpellOnCharacters(charID, spellKey, spell, slotLevel, damageDice, rolled, charLevel, spellMod, saveDC)
 	if spellKey == "spirit-guardians" { // the Emanation keeps working at the end of enemies' turns (spirit_guardians_2024.go)
@@ -393,7 +393,7 @@ func withSpellResolution(charID int, spellKey string, spell SRDSpell, damageDice
 		// the server resolved the spell against its targets: the damage is told per target (hit, miss, save), not up front
 		castText = castDamageHeader.ReplaceAllString(castText, "!")
 	}
-	return castText + res
+	return actionDone(castText + res)
 }
 
 // castDamageHeader is the "! 26 fire damage (DC 19 Dexterity save, ...)." at the start of a damaging cast's text.

@@ -159,16 +159,16 @@ func identifyLineFor(holder int, it invItem) string {
 var tasteRe = regexp.MustCompile(`(?i)\b(?:tastes?|tasting|sips?|sipping)\b`)
 
 // tastePotion: a taste of an unidentified potion tells what it does; the potion is not drunk. ok is false when the use is no taste of one.
-func tastePotion(charID int, it invItem, description string) (string, bool) {
+func tastePotion(charID int, it invItem, description string) (actionOutcome, bool) {
 	if !itemUnidentified(it) || !isPotion(it) || !tasteRe.MatchString(description) {
-		return "", false
+		return actionOutcome{}, false
 	}
 	look := playerItemName(it)
 	known, refusal := identifyItem(charID, itemStr(it, "id"))
 	if refusal != "" {
-		return featureRefusal("the "+look, refusal), true
+		return refusedUse("the "+look, refusal), true
 	}
-	return "A little taste tells you what it does (it is not drunk). " + identifiedLine(look, known), true
+	return actionDone("A little taste tells you what it does (it is not drunk). " + identifiedLine(look, known)), true
 }
 
 // handleGMIdentifyItem godoc

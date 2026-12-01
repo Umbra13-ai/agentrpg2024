@@ -326,23 +326,23 @@ func endWildShapeIfDown(charID int) string {
 }
 
 // wildShapeAttack: an attack in beast form uses the beast's attacks (its Multiattack too) against the target.
-func wildShapeAttack(charID int, description string) string {
+func wildShapeAttack(charID int, description string) actionOutcome {
 	var form string
 	db.QueryRow(`SELECT COALESCE(wild_shape_form,'') FROM characters WHERE id = $1`, charID).Scan(&form)
 	rows, why := formAttackPlan(form, description) // the one Multiattack reader (creature_form_2024.go)
 	if why != "" {
-		return featureRefusal("Attack", why)
+		return refusedUse("Attack", why)
 	}
 	low := strings.ToLower(description)
 	checked, problem := prepareCompanionPlan(companion{Attacks: companionRows(rows)}, description)
 	if problem != "" {
-		return problem
+		return refusedText(problem)
 	}
 	plan := checked
 	lobbyID := lobbyOfChar(charID)
 	targetID := attackTargetID(charID)
 	if ok, why := validateAttackTarget(lobbyID, targetID); !ok {
-		return "Cannot attack: " + why
+		return refusedText("Cannot attack: " + why)
 	}
 	var name string
 	db.QueryRow(`SELECT name FROM characters WHERE id = $1`, charID).Scan(&name)
@@ -370,7 +370,7 @@ func wildShapeAttack(charID int, description string) string {
 		}
 		in = "In the " + creature + " form" // Polymorph, a curse's creature
 	}
-	return fmt.Sprintf("🐾 %s, %s attacks: %s", in, name, strings.Join(lines, " "))
+	return actionDone(fmt.Sprintf("🐾 %s, %s attacks: %s", in, name, strings.Join(lines, " ")))
 }
 
 // primalStrikeDice: Elemental Fury's Primal Strike (once per turn): 1d8, or 2d8 from level 15, of Cold, Fire, Lightning or Thunder.

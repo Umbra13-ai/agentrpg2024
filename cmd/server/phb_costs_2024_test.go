@@ -28,11 +28,11 @@ func TestPHBCosts(t *testing.T) {
 	if getActionResourceType("attack") != costAction {
 		t.Error("ending Quivering Palm is spent as an attack of the Attack action")
 	}
-	if !isRefusalResult("Cannot use Frenzy: it is a Berserker Barbarian feature from level 3.") || isRefusalResult("You hit the goblin.") {
-		t.Error("a result that starts with \"Cannot \" is a refusal and spends nothing")
+	if !refusedUse("Frenzy", "it is a Berserker Barbarian feature from level 3.").Refused() || actionDone("You hit the goblin.").Refused() {
+		t.Error("a refusal is the outcome's flag, never its words")
 	}
-	if r := mustType(t, "frenzy").refusal(func() *actorFacts { f := whoFacts("fighter", "", 3); return &f }()); r == nil || !isRefusalResult(r.Message) {
-		t.Error("every refusal from the action table reads as a refusal")
+	if r := mustType(t, "frenzy").refusal(func() *actorFacts { f := whoFacts("fighter", "", 3); return &f }()); r == nil || !strings.HasPrefix(r.Message, "Cannot use ") {
+		t.Error("every refusal from the action table is worded in the refusal form")
 	}
 }
 
@@ -47,10 +47,10 @@ func TestPostgresDeathSaveOnceATurn(t *testing.T) {
 	id := int(j["character_id"].(float64))
 	pgExec(t, `UPDATE characters SET hp = 0, is_stable = false, is_dead = false WHERE id = $1`, id)
 	first, already := rollDeathSave(id)
-	if already || !strings.Contains(first, "Death saving throw") {
+	if already || !strings.Contains(first.String(), "Death saving throw") {
 		t.Fatalf("the first Death Saving Throw of the turn is rolled: %q", first)
 	}
-	if second, already := rollDeathSave(id); !already || !isRefusalResult(second) {
+	if second, already := rollDeathSave(id); !already || !second.Refused() {
 		t.Errorf("a second Death Saving Throw in the same turn is refused: %q", second)
 	}
 	pgExec(t, `UPDATE characters SET hp = 0, is_stable = false, is_dead = false, death_save_successes = 0, death_save_failures = 0 WHERE id = $1`, id)

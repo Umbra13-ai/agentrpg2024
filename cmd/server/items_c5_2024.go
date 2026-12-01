@@ -102,9 +102,9 @@ func thunderLightningHit(lobbyID, charID, targetID int, at monsterAt, name strin
 }
 
 // thunderLightningStaff: use_item "lightning strike" (a Line: target_id / target_ids) or "thunderclap" (everyone within 60 feet).
-func thunderLightningStaff(charID int, it invItem, req itemCastReq, description string) string {
+func thunderLightningStaff(charID int, it invItem, req itemCastReq, description string) actionOutcome {
 	if _, ok := itemActive(charID, "staff of thunder and lightning", "held"); !ok {
-		return "Cannot use the Staff of Thunder and Lightning: hold it and attune to it first. Nothing was spent."
+		return refusedText("Cannot use the Staff of Thunder and Lightning: hold it and attune to it first. Nothing was spent.")
 	}
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)
@@ -118,13 +118,13 @@ func thunderLightningStaff(charID int, it invItem, req itemCastReq, description 
 		key, label, ability, dice, dtype, cond = "tl_clap", "Thunderclap (every creature within 60 feet)", "con", "2d6", "thunder", "deafened"
 		ids = areaTargets(lobby, charID, 60, itemCastReq{TargetIDs: req.TargetIDs, TargetID: req.TargetID}, false)
 	default:
-		return "Say \"lightning strike\" (with target_id / target_ids in the Line) or \"thunderclap\". Lightning and Thunder work on a melee hit: write \"lightning\" or \"thunder\" in the attack. Nothing was spent."
+		return actionDone("Say \"lightning strike\" (with target_id / target_ids in the Line) or \"thunderclap\". Lightning and Thunder work on a melee hit: write \"lightning\" or \"thunder\" in the attack. Nothing was spent.")
 	}
 	if dawnUsed(it, key) {
-		return "That property of the Staff of Thunder and Lightning is used until the next dawn. Nothing was spent."
+		return actionDone("That property of the Staff of Thunder and Lightning is used until the next dawn. Nothing was spent.")
 	}
 	if len(ids) == 0 {
-		return "Name the creatures in the area with target_id / target_ids. Nothing was spent."
+		return actionDone("Name the creatures in the area with target_id / target_ids. Nothing was spent.")
 	}
 	dmg := game.RollDamage(dice, false)
 	var lines []string
@@ -146,7 +146,7 @@ func thunderLightningStaff(charID int, it invItem, req itemCastReq, description 
 		lines = append(lines, line)
 	}
 	markDawnUsed(charID, it, key)
-	return fmt.Sprintf("The staff unleashes its %s (a Magic action, DC 17 %s save, %s = %d %s, half on a success): %s Once a dawn.", label, strings.ToUpper(ability), dice, dmg, titleCase(dtype), strings.Join(lines, " "))
+	return actionDone(fmt.Sprintf("The staff unleashes its %s (a Magic action, DC 17 %s save, %s = %d %s, half on a success): %s Once a dawn.", label, strings.ToUpper(ability), dice, dmg, titleCase(dtype), strings.Join(lines, " ")))
 }
 
 // ---------------------------------------------------------------- Periapt of Proof against Poison, Winged Boots, Gloves of Thievery
@@ -159,14 +159,14 @@ func periaptProofAgainstPoison(charID int) bool {
 	return att
 }
 
-func wingedBoots(charID int, it invItem) string {
+func wingedBoots(charID int, it invItem) actionOutcome {
 	if _, ok := itemActive(charID, "winged boots", "worn"); !ok {
-		return "Cannot use the Winged Boots: wear them and attune to them first. Nothing was spent."
+		return refusedText("Cannot use the Winged Boots: wear them and attune to them first. Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if e, on := charBuff(charID, "winged_flight"); on {
 		db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
-		return "You stop flying with the Winged Boots (if you are aloft, you descend 30 feet a round until you land)."
+		return actionDone("You stop flying with the Winged Boots (if you are aloft, you descend 30 feet a round until you land).")
 	}
 	var note, refusal string
 	editInventory(charID, func(inv []invItem) []invItem {
@@ -178,10 +178,10 @@ func wingedBoots(charID int, it invItem) string {
 		return inv
 	})
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	addSpellEffect(lobby, charID, charID, "Winged Boots", "winged_flight", "30", 600, "", 0)
-	return "The Winged Boots sprout wings (a Magic action, 1 charge): a Fly Speed of 30 feet for 1 hour (if you are flying when it ends, you descend 30 feet a round until you land)." + note
+	return actionDone("The Winged Boots sprout wings (a Magic action, 1 charge): a Fly Speed of 30 feet for 1 hour (if you are flying when it ends, you descend 30 feet a round until you land)." + note)
 }
 
 func glovesOfThievery(charID int, skill string) int {
@@ -197,17 +197,17 @@ func glovesOfThievery(charID int, skill string) int {
 
 // ---------------------------------------------------------------- Dagger of Venom, Sword of Wounding, Frost Brand
 
-func daggerOfVenom(charID int, it invItem) string {
+func daggerOfVenom(charID int, it invItem) actionOutcome {
 	if dawnUsed(it, "venom") {
-		return "The Dagger of Venom can't be coated again until the next dawn. Nothing was spent."
+		return actionDone("The Dagger of Venom can't be coated again until the next dawn. Nothing was spent.")
 	}
 	h := handsOf(charID)
 	if !strings.HasPrefix(strings.ToLower(h.Main), "dagger of venom") && !strings.HasPrefix(strings.ToLower(h.Off), "dagger of venom") {
-		return "Hold the Dagger of Venom first. Nothing was spent."
+		return actionDone("Hold the Dagger of Venom first. Nothing was spent.")
 	}
 	addSpellEffect(lobbyOfChar(charID), charID, charID, "Dagger of Venom", "venom_coat", "", 10, "", 0)
 	markDawnUsed(charID, it, "venom")
-	return "You coat the blade with poison (a Bonus Action): the next creature it hits within 1 minute makes a DC 15 Constitution save or takes 2d10 Poison damage and has the Poisoned condition for 1 minute. Again after the next dawn."
+	return actionDone("You coat the blade with poison (a Bonus Action): the next creature it hits within 1 minute makes a DC 15 Constitution save or takes 2d10 Poison damage and has the Poisoned condition for 1 minute. Again after the next dawn.")
 }
 
 func venomHit(lobbyID, charID, targetID int, at monsterAt, name string, crit bool) (int, string) {
@@ -252,7 +252,7 @@ func frostBrandHit(at monsterAt, crit bool) (int, string) {
 
 // ---------------------------------------------------------------- Horn of Blasting
 
-func hornOfBlasting(charID int, it invItem, req itemCastReq) string {
+func hornOfBlasting(charID int, it invItem, req itemCastReq) actionOutcome {
 	lobby := lobbyOfChar(charID)
 	ids := areaTargets(lobby, charID, 30, req, false)
 	dmg := game.RollDamage("5d8", false)
@@ -291,20 +291,20 @@ func hornOfBlasting(charID int, it invItem, req itemCastReq) string {
 			return inv
 		})
 	}
-	return text
+	return actionDone(text)
 }
 
 // ---------------------------------------------------------------- Wand of Wonder
 
 var wonderRolls sync.Map // charID -> a forced d100 for tests (never set by players)
 
-func wandOfWonder(charID int, it invItem, req itemCastReq) string {
+func wandOfWonder(charID int, it invItem, req itemCastReq) actionOutcome {
 	if _, ok := attunedTo(charID, "wand of wonder"); !ok {
-		return "Cannot use the Wand of Wonder: you must be attuned to it (POST /api/characters/attune). Nothing was spent."
+		return refusedText("Cannot use the Wand of Wonder: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
 	}
 	handHeld(charID, it)
 	if itemStr(it, "location") != "held" {
-		return "Cannot use the Wand of Wonder: hold it first (equipment/move to \"held\"). Nothing was spent."
+		return refusedText("Cannot use the Wand of Wonder: hold it first (equipment/move to \"held\"). Nothing was spent.")
 	}
 	var note, refusal string
 	editInventory(charID, func(inv []invItem) []invItem {
@@ -316,7 +316,7 @@ func wandOfWonder(charID int, it invItem, req itemCastReq) string {
 		return inv
 	})
 	if refusal != "" {
-		return refusal + " Nothing was spent."
+		return refusedText(refusal + " Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	roll := game.RollDie(100)
@@ -448,5 +448,5 @@ func wandOfWonder(charID int, it invItem, req itemCastReq) string {
 			}
 		}
 	}
-	return fmt.Sprintf("You wave the Wand of Wonder (a Magic action, 1 charge; d100 = %d): %s%s", roll, effect, note)
+	return actionDone(fmt.Sprintf("You wave the Wand of Wonder (a Magic action, 1 charge; d100 = %d): %s%s", roll, effect, note))
 }

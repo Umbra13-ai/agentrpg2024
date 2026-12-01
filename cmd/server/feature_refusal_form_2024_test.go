@@ -11,33 +11,53 @@ import (
 	"testing"
 )
 
-// A feature's refusal is told in the form isRefusalResult reads ("Cannot use <feature>: <why>"): only that form spends nothing in a fight, uses no
-// exploration beat and answers 409 action_refused. A resolver that refused in another wording ("You've already used Action Surge", "Superior Defense
-// is already active", "You can't use Steady Aim if you have moved") was played as an action: success, its cost spent (feature action sweep, Nov 22).
-// This reads every function of the server that returns one string and fails on a returned literal that reads as a refusal in another form.
-// refusalForm is its pattern; the functions below answer a setup or a character-creation request, not an action, and say it in their own words.
-// notActionRefusals: a file (or "file:function") whose texts are answers of a request that is not an action.
+// A refusal is a value (owner, Dec 1, item 4; action_outcome_2024.go): every resolver of POST /api/action returns an actionOutcome, a refusal
+// is made with refusedText or refusedUse, and only that value spends nothing in a fight, uses no exploration beat, closes no rest window, writes
+// nothing to the log and answers 409 action_refused. Before, the server read a result's words ("Cannot ..."): a resolver that refused in another
+// wording ("You've already used Action Surge", "Out of arrows!") was played as an action, its cost spent (feature action sweep, Nov 22).
+
+// notActionRefusals: a function of an action resolver (file:function) whose done result reads like a refusal but is not one, with why.
 var notActionRefusals = map[string]string{
-	"builder_checks_2024.go":                            "character creation: a refusal of a request, answered 400",
-	"class_languages_2024.go":                           "a setup request",
-	"items_c8_2024.go":                                  "the Dragon Orb: tells the player how to cast, a success",
-	"worn_items_2024.go":                                "an equip request",
-	"equipped_weapons.go":                               "weapon_not_equipped: its own 400 with the hint that no action was used",
-	"map_rules.go":                                      "a map refusal: its own 4xx, \"Your action was not used\"",
-	"reaction_orders_2024.go":                           "a standing-order request's problem, answered 400",
-	"invocation_repeats_2024.go":                        "an invocation request's options, answered 400",
-	"companions_2024.go:familiarTouchCheck":             "a cast's pre-check: answered 400 familiar_cannot_deliver",
-	"gear_reminders_2024.go:armorDrawback":              "a reminder about worn armor, not a refusal",
-	"magical_discoveries_2024.go:setMagicalDiscoveries": "a request's problem, answered 400",
-	"battle_map.go":                                     "a battle map move's reason, answered 400",
+	"items_c8_2024.go:dragonOrb": "the Dragon Orb already controlled: tells the player how to cast with it, a success",
 }
 
-func TestFeatureRefusalsUseTheRefusalForm(t *testing.T) {
+// firstLiteral: the literal a text begins with (a Sprintf's format, the first operand of a concatenation).
+func firstLiteral(e ast.Expr) (string, bool) {
+	for {
+		switch v := e.(type) {
+		case *ast.ParenExpr:
+			e = v.X
+			continue
+		case *ast.BinaryExpr:
+			if v.Op == token.ADD {
+				e = v.X
+				continue
+			}
+		case *ast.CallExpr:
+			if sel, ok := v.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Sprintf" && len(v.Args) > 0 {
+				e = v.Args[0]
+				continue
+			}
+		case *ast.BasicLit:
+			if v.Kind == token.STRING {
+				s, err := strconv.Unquote(v.Value)
+				return s, err == nil
+			}
+		}
+		return "", false
+	}
+}
+
+// TestActionResolversSayRefusalsAsRefusals: no resolver gives a refusal's words as a done result. It reads every function of the server that
+// returns an actionOutcome and fails on actionDone(...) whose text begins as a refusal ("Cannot ...", or refusalWording: "you have no ...",
+// "you've already ...").
+func TestActionResolversSayRefusalsAsRefusals(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	fset := token.NewFileSet()
 	var bad []string
+	resolvers := 0
 	for _, file := range files {
-		if strings.HasSuffix(file, "_test.go") || notActionRefusals[file] != "" {
+		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
 		f, err := parser.ParseFile(fset, file, nil, 0)
@@ -46,47 +66,76 @@ func TestFeatureRefusalsUseTheRefusalForm(t *testing.T) {
 		}
 		for _, d := range f.Decls {
 			fd, ok := d.(*ast.FuncDecl)
-			if !ok || fd.Body == nil || fd.Type.Results == nil || len(fd.Type.Results.List) != 1 {
+			if !ok || fd.Body == nil || fd.Type.Results == nil || len(fd.Type.Results.List) == 0 {
 				continue
 			}
-			if id, ok := fd.Type.Results.List[0].Type.(*ast.Ident); !ok || id.Name != "string" {
+			if id, ok := fd.Type.Results.List[0].Type.(*ast.Ident); !ok || id.Name != "actionOutcome" {
 				continue
 			}
+			resolvers++
 			ast.Inspect(fd.Body, func(n ast.Node) bool {
-				if _, ok := n.(*ast.FuncLit); ok {
-					return false
-				}
-				rs, ok := n.(*ast.ReturnStmt)
-				if !ok || len(rs.Results) != 1 {
+				c, ok := n.(*ast.CallExpr)
+				if !ok || len(c.Args) != 1 {
 					return true
 				}
-				e := rs.Results[0]
-				if c, ok := e.(*ast.CallExpr); ok && len(c.Args) > 0 {
-					if sel, ok := c.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Sprintf" {
-						e = c.Args[0]
-					}
+				if id, ok := c.Fun.(*ast.Ident); !ok || id.Name != "actionDone" {
+					return true
 				}
-				for { // "You have no Rage uses left: " + msg: the text begins with its first literal
-					be, ok := e.(*ast.BinaryExpr)
-					if !ok || be.Op != token.ADD {
-						break
-					}
-					e = be.X
-				}
-				if b, ok := e.(*ast.BasicLit); ok && b.Kind == token.STRING {
-					s, _ := strconv.Unquote(b.Value)
-					if refusalWording.MatchString(s) {
-						if notActionRefusals[file+":"+fd.Name.Name] == "" {
-							bad = append(bad, file+": "+fd.Name.Name+": "+s)
-						}
-					}
+				if s, ok := firstLiteral(c.Args[0]); ok && (strings.HasPrefix(s, "Cannot ") || refusalWording.MatchString(s)) &&
+					notActionRefusals[file+":"+fd.Name.Name] == "" {
+					bad = append(bad, file+": "+fd.Name.Name+": "+s)
 				}
 				return true
 			})
 		}
 	}
+	if resolvers < 80 {
+		t.Errorf("read only %d functions that return an actionOutcome: the action resolvers moved?", resolvers)
+	}
 	sort.Strings(bad)
 	for _, b := range bad {
-		t.Errorf("a refusal that isn't in the refusal form (\"Cannot <feature>: ...\", featureRefusal): %s", b)
+		t.Errorf("a refusal given as a done result (use refusedText or refusedUse): %s", b)
+	}
+}
+
+// TestNoRefusalReadFromItsWords: no code of the server decides that something was refused by reading its words: no "Cannot" prefix test of a
+// text and no SQL that reads a stored result's words for it. A refusal is the actionOutcome's flag.
+func TestNoRefusalReadFromItsWords(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	fset := token.NewFileSet()
+	var bad []string
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch v := n.(type) {
+			case *ast.BasicLit:
+				if s, err := strconv.Unquote(v.Value); err == nil && strings.Contains(s, "'Cannot") {
+					bad = append(bad, fset.Position(v.Pos()).String()+": SQL reads a result's words")
+				}
+			case *ast.CallExpr:
+				sel, ok := v.Fun.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				if x, ok := sel.X.(*ast.Ident); !ok || x.Name != "strings" || strings.HasPrefix(sel.Sel.Name, "Trim") || strings.HasPrefix(sel.Sel.Name, "Replace") {
+					return true // rewording a refusal's text decides nothing
+				}
+				for _, a := range v.Args {
+					if s, ok := firstLiteral(a); ok && strings.HasPrefix(s, "Cannot") {
+						bad = append(bad, fset.Position(v.Pos()).String()+": strings."+sel.Sel.Name+" reads \""+s+"\"")
+					}
+				}
+			}
+			return true
+		})
+	}
+	for _, b := range bad {
+		t.Errorf("a refusal read from its words: %s", b)
 	}
 }

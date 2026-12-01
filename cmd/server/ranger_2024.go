@@ -150,7 +150,7 @@ func relentlessHunter(charID int, concentratingOn string) bool {
 }
 
 // tireless is the Magic action of Tireless (level 10): Temporary Hit Points 1d8 + Wisdom modifier, Wisdom-modifier uses per Long Rest.
-func tireless(charID int) string {
+func tireless(charID int) actionOutcome {
 	return useWisdomFeature(charID, "tireless", func(wis, level int) string {
 		hp := game.RollDie(8) + game.Modifier(wis)
 		if hp < 1 {
@@ -162,20 +162,20 @@ func tireless(charID int) string {
 }
 
 // naturesVeil is the Bonus Action of Nature's Veil (level 14): Invisible until the end of your next turn.
-func naturesVeil(charID int) string {
+func naturesVeil(charID int) actionOutcome {
 	return useWisdomFeature(charID, "natures_veil", func(wis, level int) string {
 		addCharacterCondition(charID, "invisible")
 		return "🌿 Nature's Veil: you have the Invisible condition until the end of your next turn."
 	})
 }
 
-func useWisdomFeature(charID int, key string, run func(wis, level int) string) string {
+func useWisdomFeature(charID int, key string, run func(wis, level int) string) actionOutcome {
 	var level, wis int
 	if db.QueryRow(`SELECT level, wis FROM characters WHERE id = $1`, charID).Scan(&level, &wis) != nil {
-		return "Character not found."
+		return actionDone("Character not found.")
 	}
 	if why := actionRefusal(key, charID).text(); why != "" { // the action table's Who (action_types_2024.go); key is the action type
-		return why
+		return refusedText(why)
 	}
 	max := game.Modifier(wis)
 	if max < 1 {
@@ -184,11 +184,11 @@ func useWisdomFeature(charID int, key string, run func(wis, level int) string) s
 	left, err := spendUse(charID, key, 1, max) // the guarded spend (resources_2024.go)
 	if err != nil {
 		if _, refused := refusedSpend(err); refused {
-			return "You have used all your uses; finish a Long Rest."
+			return actionDone("You have used all your uses; finish a Long Rest.")
 		}
-		return spendText(err, key)
+		return spendRefusal(err, key)
 	}
-	return run(wis, level) + fmt.Sprintf(" (%d of %d uses left)", left, max)
+	return actionDone(run(wis, level) + fmt.Sprintf(" (%d of %d uses left)", left, max))
 }
 
 // classSpeedBonus is the Speed a class feature adds: Barbarian Fast Movement (level 5) and Ranger Roving (level 6) when not wearing
@@ -249,18 +249,18 @@ func potentSpellcastingBonus(charID int, class string, level, spellLevel int) in
 }
 
 // divineSense is the Channel Divinity Bonus Action of a Paladin: for 10 minutes you know where Celestials, Fiends and Undead are within 60 feet.
-func divineSense(charID int) string {
+func divineSense(charID int) actionOutcome {
 	var class string
 	var level int
 	// no row: no class, refused by the gate (feature_gates_2024.go)
 	db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level)
 	if why := actionRefusal("divine_sense", charID).text(); why != "" {
-		return why
+		return refusedText(why)
 	}
 	if okRes, msg, _ := useClassResource(charID, "channel_divinity", 1); !okRes {
-		return msg
+		return refusedText(msg)
 	}
-	return "🙏 Divine Sense: for 10 minutes (or until you are Incapacitated) you know the location and creature type of every Celestial, Fiend and Undead within 60 feet, and any consecrated or desecrated place or object there."
+	return actionDone("🙏 Divine Sense: for 10 minutes (or until you are Incapacitated) you know the location and creature type of every Celestial, Fiend and Undead within 60 feet, and any consecrated or desecrated place or object there.")
 }
 
 // hunterLore (Hunter, level 3): while a creature is marked by your Hunter's Mark you know its Immunities, Resistances and Vulnerabilities.

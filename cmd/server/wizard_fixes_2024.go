@@ -71,7 +71,7 @@ func signatureFree(charID int, spellKey string) bool {
 }
 
 // eversmokingBottle: a Magic action opens or closes it (F121).
-func eversmokingBottle(charID int, it invItem) string {
+func eversmokingBottle(charID int, it invItem) actionOutcome {
 	open := false
 	editInventory(charID, func(inv []invItem) []invItem {
 		for _, x := range inv {
@@ -83,9 +83,9 @@ func eversmokingBottle(charID int, it invItem) string {
 		return inv
 	})
 	if open {
-		return "You open the Eversmoking Bottle (a Magic action): thick smoke fills a 60-foot Emanation from the bottle, Heavily Obscured, growing 10 feet each minute it stays open, to 120 feet. Mark the smoke on the battle map (GM). Use it again to close it."
+		return actionDone("You open the Eversmoking Bottle (a Magic action): thick smoke fills a 60-foot Emanation from the bottle, Heavily Obscured, growing 10 feet each minute it stays open, to 120 feet. Mark the smoke on the battle map (GM). Use it again to close it.")
 	}
-	return "You close the Eversmoking Bottle (a Magic action): the cloud stays where it is and disperses after 10 minutes (1 minute in a strong wind such as Gust of Wind)."
+	return actionDone("You close the Eversmoking Bottle (a Magic action): the cloud stays where it is and disperses after 10 minutes (1 minute in a strong wind such as Gust of Wind).")
 }
 
 // signatureUsed: the Signature Spell's free cast is spent (the one ledger, class_resources_used "signature_<slug>", spent by POST /api/action's
