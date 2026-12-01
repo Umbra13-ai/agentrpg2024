@@ -887,9 +887,7 @@ func polymorphCast(charID, lobby, target int, spell SRDSpell, saveDC int, dl str
 		return fmt.Sprintf("%s fails the DC %d Wisdom save and becomes a %s (CR %s) while you keep Concentration: its statistics are the beast's (AC %d, %d Hit Points as Temporary Hit Points; its own Hit Points are kept). It can't speak or cast spells; its gear melds into the form. When the beast's Hit Points are gone the spell ends and extra damage carries over.", tname, saveDC, beast, bcr, bac, bhp)
 	}
 	leaveWildShape(target, "Polymorph")
-	db.Exec(`UPDATE characters SET wild_shape_form = $1 WHERE id = $2`, slug, target)
-	enterWildShapeStats(target, slug, "equipment: merge")
-	db.Exec(`UPDATE characters SET wild_shape_rounds_left = 600 WHERE id = $1`, target)
+	takeForm(target, slug, "equipment: merge", 600) // the character form owner (wild_shape_2024.go)
 	got := grantTempHP(target, bhp)
 	addSpellEffect(lobby, target, charID, spell.Name, "polymorph", "c|"+slug, 600, "", 0)
 	return fmt.Sprintf("%s fails the DC %d Wisdom save and becomes a %s (CR %s) while you keep Concentration: the beast's statistics (attack with \"attack\" as in Wild Shape), %d Temporary Hit Points (the spell ends when they are gone; they vanish when it ends), no speech or spells, gear melded into the form.", tname, saveDC, beast, bcr, got)

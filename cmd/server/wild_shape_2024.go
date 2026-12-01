@@ -122,7 +122,7 @@ func wildShapeRest(charID int, long bool) {
 // enterWildShapeStats swaps in the beast's Strength, Dexterity, Constitution and AC, keeping the druid's own to restore.
 func enterWildShapeStats(charID int, slug, description string) string {
 	var bstr, bdex, bcon, bac int
-	db.QueryRow(`SELECT str, dex, con, ac FROM monsters WHERE slug = $1`, slug).Scan(&bstr, &bdex, &bcon, &bac)
+	monsterQueryRow(`SELECT str, dex, con, ac FROM monsters WHERE slug = $1`, slug).Scan(&bstr, &bdex, &bcon, &bac)
 	low := strings.ToLower(description)
 	note := "Your equipment merges into the form (no effect while you're in it)."
 	switch {
@@ -195,14 +195,14 @@ func wildShapeBeastMod(charID int, key string) (int, bool) {
 	}
 	if ability, ok := strings.CutPrefix(key, "save:"); ok {
 		var raw []byte
-		db.QueryRow(`SELECT COALESCE(saves,'{}') FROM monsters WHERE slug = $1`, form).Scan(&raw)
+		monsterQueryRow(`SELECT COALESCE(saves,'{}') FROM monsters WHERE slug = $1`, form).Scan(&raw)
 		saves := map[string]int{}
 		json.Unmarshal(raw, &saves)
 		v, found := saves[ability]
 		return v, found
 	}
 	var skills string
-	db.QueryRow(`SELECT COALESCE(skills,'') FROM monsters WHERE slug = $1`, form).Scan(&skills)
+	monsterQueryRow(`SELECT COALESCE(skills,'') FROM monsters WHERE slug = $1`, form).Scan(&skills)
 	want := strings.ReplaceAll(strings.ToLower(key), "_", " ")
 	for _, part := range strings.Split(skills, ",") { // "Perception +3, Stealth +4"
 		part = strings.TrimSpace(part)
@@ -224,32 +224,67 @@ func wildShapeHigher(charID int, key string, mod int) int {
 	return mod
 }
 
+// takeForm gives a character a creature's form (Polymorph, a curse of lycanthropy): an earlier form ends, the stat block's Strength,
+// Dexterity, Constitution and AC replace the character's (kept to restore), and its attacks are the form's. rounds is how long it lasts
+// (600 a minute ... ; 0: until something ends it, the curse's end). It answers enterWildShapeStats' note.
+func takeForm(charID int, key, description string, rounds int) string {
+	leaveWildShape(charID, "")
+	db.Exec(`UPDATE characters SET wild_shape_form = $1 WHERE id = $2`, key, charID)
+	note := enterWildShapeStats(charID, key, description)
+	db.Exec(`UPDATE characters SET wild_shape_rounds_left = NULLIF($1, 0) WHERE id = $2`, rounds, charID)
+	return note
+}
+
 // leaveWildShape ends the form: the druid's own scores and AC come back. reason "" means the druid chose to.
 func leaveWildShape(charID int, reason string) string {
+	var text string
+	if err := inTx(func(tx *sql.Tx) error {
+		var e error
+		text, e = leaveFormIn(tx, charID, reason)
+		return e
+	}); err != nil {
+		logDBProblem("leaving a form", err)
+		return ""
+	}
+	return text
+}
+
+// leaveFormIn ends a character's form (Wild Shape, Polymorph, a curse of lycanthropy) inside a caller's transaction: its own scores and AC
+// come back through the ability score owner (its Hit Points never changed with the form). A reason is written to the log. "" when it has
+// no form.
+func leaveFormIn(tx *sql.Tx, charID int, reason string) (string, error) {
 	var form, name string
 	var saved []byte
-	db.QueryRow(`SELECT COALESCE(wild_shape_form,''), COALESCE(wild_shape_saved,'null'), name FROM characters WHERE id = $1`, charID).Scan(&form, &saved, &name)
-	if form == "" {
-		return ""
+	var lobby sql.NullInt64
+	if err := tx.QueryRow(`SELECT COALESCE(wild_shape_form,''), COALESCE(wild_shape_saved,'null'), name, lobby_id FROM characters WHERE id = $1 FOR NO KEY UPDATE`, charID).
+		Scan(&form, &saved, &name, &lobby); err != nil || form == "" {
+		return "", notFoundIsNothing(err)
 	}
 	var s map[string]int
 	json.Unmarshal(saved, &s)
-	if s != nil { // the druid's own scores back (ability_owner_2024.go; its Hit Points were never changed)
-		changeAbilities(charID, abilityHow{KeepHP: true}, func(tx *sql.Tx, a *abilityRow) error {
+	if s != nil { // the character's own scores back (ability_owner_2024.go; KeepHP: the Hit Points never changed)
+		if _, _, err := changeAbilitiesIn(tx, charID, func(tx *sql.Tx, a *abilityRow) error {
 			a.Scores["str"], a.Scores["dex"], a.Scores["con"] = s["str"], s["dex"], s["con"]
 			_, err := tx.Exec(`UPDATE characters SET ac = $1 WHERE id = $2`, s["ac"], charID)
 			return err
-		})
+		}); err != nil {
+			return "", err
+		}
 	}
-	db.Exec(`UPDATE characters SET wild_shape_form = NULL, wild_shape_saved = NULL, wild_shape_rounds_left = NULL WHERE id = $1`, charID)
+	if _, err := tx.Exec(`UPDATE characters SET wild_shape_form = NULL, wild_shape_saved = NULL, wild_shape_rounds_left = NULL WHERE id = $1`, charID); err != nil {
+		return "", err
+	}
 	var beast string
-	db.QueryRow(`SELECT name FROM monsters WHERE slug = $1`, form).Scan(&beast)
+	q := `SELECT name FROM monsters WHERE slug = $1`
+	tx.QueryRow(monsterSQL(q, []interface{}{form}), form).Scan(&beast) // an SRD or a compendium stat block (custom_monsters.go)
 	text := fmt.Sprintf("%s leaves the %s form", name, beast)
 	if reason != "" {
 		text += " (" + reason + ")"
-		writeAction(db, lobbyOfChar(charID), charID, "wild_shape", text+".", "")
+		if err := writeAction(tx, int(lobby.Int64), charID, "wild_shape", text+".", ""); err != nil {
+			return "", err
+		}
 	}
-	return text + "."
+	return text + ".", nil
 }
 
 // endWildShapeIfDown: the form ends when the druid dies or has the Incapacitated condition (0 Hit Points: Unconscious).
@@ -330,7 +365,7 @@ func wildShapeAttack(charID int, description string) string {
 		return "Your form has no attack in its stat block."
 	}
 	var raw []byte
-	db.QueryRow(`SELECT COALESCE(actions,'[]') FROM monsters WHERE slug = $1`, form).Scan(&raw)
+	monsterQueryRow(`SELECT COALESCE(actions,'[]') FROM monsters WHERE slug = $1`, form).Scan(&raw)
 	var acts []map[string]interface{}
 	json.Unmarshal(raw, &acts)
 	low := strings.ToLower(description)

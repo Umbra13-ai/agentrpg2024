@@ -861,6 +861,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	if blockingCondition == "" && isIncapacitated(charID) {
 		blockingCondition = "incapacitated"
 	}
+	if strings.HasPrefix(blockingCondition, gmControlWords) && standingInFor(charID) {
+		blockingCondition = "" // the GM plays the character it controls, as stand-in (lycanthropy_2024.go)
+	}
 	if req.Action != "death_save" && blockingCondition != "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{

@@ -176,7 +176,7 @@ func isIncapacitated(charID int) bool {
 func cantActBecause(charID int) string {
 	conds := getCharConditions(charID)
 	if key := gmControlledAs(conds); key != "" { // a curse of lycanthropy turned it (lycanthropy_2024.go): the GM runs it
-		return "under the GM's control as " + creatureLabel(key)
+		return gmControlWords + creatureLabel(key)
 	}
 	for _, c := range conds {
 		if game.IsIncapacitatingCondition(c) {
@@ -188,12 +188,19 @@ func cantActBecause(charID int) string {
 
 // cantActNote: what a character that can't act is told (the action refusal, my-turn's cant_act).
 func cantActNote(cond string) string {
+	if strings.HasPrefix(cond, gmControlWords) { // the GM plays it (lycanthropy_2024.go)
+		return fmt.Sprintf("Your character is %s: the GM plays its turns with that stat block until the curse ends (Remove Curse or Greater "+
+			"Restoration). Nothing to send until then.", cond)
+	}
 	return fmt.Sprintf("You are %s: you can't take actions, Bonus Actions or Reactions. Nothing to send: your turn passes on its own at your "+
 		"place in the order (the GM's next check-in or combat/next moves past it). It stays that way until the condition ends or is removed.", cond)
 }
 
 // cantActShort: the same in a status line (checkInAt's automatic turn): "Paralyzed: no action to choose this round."
 func cantActShort(cond string) string {
+	if strings.HasPrefix(cond, gmControlWords) {
+		return "Under the GM's control: the GM plays this turn."
+	}
 	return titleCase(cond) + ": no action to choose this round; the turn passes on its own."
 }
 

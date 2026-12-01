@@ -4,10 +4,13 @@ package main
 // cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM's control and has 10 Hit Points."). The curse records the
 // creature it turns its target into: the cursing monster's stat block and the Hit Points the sentence gives (lycanthropy=<monster key>@<hp>,
 // written by giveCurse from the source in the fight). When the cursed creature drops to 0 Hit Points:
-//   - a character is kept at those Hit Points by the Hit Point owner's rescue (a row of dropRescues) and is under the GM's control: a
-//     gm_controlled record (gmControlledMarker), tied to the curse, so Remove Curse or Greater Restoration ends both; while it lasts the
-//     character's player can't act (cantActBecause: its turn passes on its own) and the GM has an open item to run it with the creature's
-//     stat block;
+//   - a character is kept at those Hit Points by the Hit Point owner's rescue (a row of dropRescues), takes the creature's form through the
+//     character form owner (takeForm, wild_shape_2024.go: the stat block's Strength, Dexterity, Constitution, AC and attacks, no time limit)
+//     and is under the GM's control: a gm_controlled record (gmControlledMarker), tied to the curse, so Remove Curse or Greater Restoration
+//     ends both, and the form with them (the condition owner's remove, leaveFormIn). While it lasts its player can't act (cantActBecause) and
+//     its turn is the GM's to play (turnNeedOf's needGM): the walk stops for it and the GM plays it through the stand-in routes whenever it
+//     comes (owner, Dec 1: "the GM needs a way to play the character"). The rescue holds once: a creature the curse already turned that drops
+//     to 0 again drops (its form ends at 0 Hit Points, as every form does);
 //   - a monster takes the creature's stat block with those Hit Points (monsterDropRescue on every route that holds its entry, and
 //     exactDamageFortitude for the GM's exact damage).
 // A curse whose source wasn't in the fight (a GM's text) keeps the bare flag: the server can't name the creature, and the GM is told at the drop.
@@ -20,6 +23,9 @@ import (
 
 // gmControlledMarker: the record of a character the GM runs (its Detail: the stat block it runs it with).
 const gmControlledMarker = "gm_controlled"
+
+// gmControlWords opens cantActBecause's answer for a character the GM plays; turnNeedOf reads it as the GM's turn.
+const gmControlWords = "under the GM's control as "
 
 // lycanthropyFlag: the curse's flag, the creature and its Hit Points ("lycanthropy=werewolf@10"), or the bare flag when either is unknown.
 func lycanthropyFlag(lobbyID, sourceID, hp int) string {
@@ -89,7 +95,7 @@ func articleFor(word string) string {
 func lycanthropyRescue(charID, _, _, _ int) (int, string, bool, string) {
 	lobby := lobbyOfChar(charID)
 	key, hp, source, known := lycanthropyOf(lobby, charID)
-	if !known {
+	if !known || gmControlledAs(getCharConditions(charID)) != "" { // the curse turns it once; a turned creature that drops, drops
 		return 0, "", false, ""
 	}
 	var name string
@@ -102,9 +108,10 @@ func lycanthropyRescue(charID, _, _, _ int) (int, string, bool, string) {
 	if res := addCondition(lobby, charID, condAdd{Condition: gmControlledMarker + ":" + key, Source: source, Notes: notesEndsWith + condCursed}); res.Err != nil {
 		return 0, "", false, ""
 	}
+	takeForm(charID, key, "equipment: merge", 0) // the creature's stat block until the curse ends (wild_shape_2024.go)
 	handOverToGM(gmHandover{Lobby: lobby, Targets: []int{charID}, Kind: "gm", Entry: "curse of lycanthropy",
 		Title:   fmt.Sprintf("%s is %s under your control", name, label),
-		Detail:  fmt.Sprintf("%s dropped to 0 Hit Points and became %s with %d Hit Points (%s). Run it with that stat block; its player can't act until Remove Curse or Greater Restoration ends the curse.", name, label, hp, source),
+		Detail:  fmt.Sprintf("%s dropped to 0 Hit Points and became %s with %d Hit Points (%s). It has that stat block's Strength, Dexterity, Constitution, AC and attacks; you play its turns: POST /api/campaigns/%d/combat/stand-in in a fight (an attack uses the form's attacks), POST /api/campaigns/%d/round/stand-in outside one, whenever its turn comes. Its player can't act until Remove Curse or Greater Restoration ends the curse, and the form ends with it.", name, label, hp, source, lobby, lobby),
 		EndKind: endNever})
 	return hp, fmt.Sprintf("The curse takes hold: instead of dropping to 0 Hit Points, %s becomes %s under the GM's control and has %d Hit Points.", name, label, hp), true, ""
 }

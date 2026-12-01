@@ -563,6 +563,11 @@ func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) boo
 			delete(step, k)
 		}
 	}
+	if why := cantActBecause(charID); why != "" && fmt.Sprint(step["action"]) != "death_save" { // the action gate's answer (actions.go), now
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "incapacitated", "blocking_condition": why,
+			"message": fmt.Sprintf("You cannot take actions while %s. Nothing was saved.", why), "hint": cantActNote(why)})
+		return true
+	}
 	problems, _ := validateTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
 	if len(problems) == 0 {
 		return false

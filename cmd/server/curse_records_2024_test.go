@@ -406,9 +406,43 @@ func TestPostgresLycanthropyAtZeroHitPoints(t *testing.T) {
 	if !found {
 		t.Error("the GM has no open item for the creature it now runs")
 	}
+	// the character has the creature's stat block (owner, Dec 1: "transform and use the stat block of that monster until they turn back")
+	form := func() (string, int, int) {
+		var f string
+		var ac, str int
+		db.QueryRow(`SELECT COALESCE(wild_shape_form,''), COALESCE(ac,0), COALESCE(str,0) FROM characters WHERE id = $1`, hero).Scan(&f, &ac, &str)
+		return f, ac, str
+	}
+	var wolfAC, wolfStr int
+	monsterQueryRow(`SELECT ac, str FROM monsters WHERE slug = $1`, wolfKey).Scan(&wolfAC, &wolfStr)
+	if f, ac, str := form(); f != wolfKey || ac != wolfAC || str != wolfStr {
+		t.Errorf("the turned character's form: %q AC %d Str %d (want %q AC %d Str %d)", f, ac, str, wolfKey, wolfAC, wolfStr)
+	}
+	// its turn is the GM's to play: the walk stops for it, and the GM's stand-in attacks with the form's attack
+	if n, _ := turnNeeds(hero); n.Kind != needGM {
+		t.Errorf("the turn of a character the GM controls: %+v", n)
+	}
+	pgTurnTo(t, camp, hero)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/stand-in", camp), gm, map[string]interface{}{"steps": []map[string]interface{}{
+		{"action": "attack", "target_id": wolf, "description": "the werewolf bites"}}}); c != 200 || !strings.Contains(fmt.Sprint(j["steps"]), "Bite") {
+		t.Errorf("the GM plays the turned character's turn with the form's attack: %d %v", c, j)
+	}
+	// a turned creature that drops to 0 drops: the curse turns it once, and the form ends at 0 Hit Points
+	if d, _ := damageHP(hero, hpHit{Parts: []hpPart{{Amount: 1000, Type: "slashing"}}}); d.After.HP != 0 {
+		t.Errorf("the turned character dropped again and was rescued again: %+v", d.After)
+	}
+	if f, _, _ := form(); f != "" {
+		t.Errorf("the form outlasted 0 Hit Points: %q", f)
+	}
+	pgExec(t, `UPDATE characters SET hp = 10 WHERE id = $1`, hero)
+	pgExec(t, `UPDATE characters SET wild_shape_form = $1 WHERE id = $2`, wolfKey, hero)
+	enterWildShapeStats(hero, wolfKey, "equipment: merge")
 	endCursesBySpell(camp, "remove-curse", []int{hero})
 	if len(recordsOf(camp, hero, gmControlledMarker)) != 0 || cantActBecause(hero) != "" {
 		t.Errorf("Remove Curse ends the GM's control with the curse: %+v", recordsOf(camp, hero, gmControlledMarker))
+	}
+	if f, ac, _ := form(); f != "" || ac == wolfAC && wolfAC != 1 {
+		t.Errorf("the form ends with the curse: %q AC %d", f, ac)
 	}
 
 	// a Humanoid monster: the creature's stat block with 10 Hit Points, on both damage routes

@@ -374,7 +374,7 @@ func replayAsPlayer(agentID int, method, path string, body []byte) (int, []byte)
 
 // handleRoundStandIn godoc
 // @Summary Take a turn as stand-in in a round outside a fight (GM only)
-// @Description Once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. When every turn has resolved the round closes and the next opens.
+// @Description A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. When every turn has resolved the round closes and the next opens.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -436,7 +436,8 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	if answerDBFailure(w, err, "the character") {
 		return
 	}
-	if need.Kind != needChoose {
+	gmPlays := need.Kind == needGM // the GM plays it whenever it comes (lycanthropy_2024.go)
+	if need.Kind != needChoose && !gmPlays {
 		refuse("automatic_turn", fmt.Sprintf("%s has no action to choose this round (%s): no stand-in is taken.", name, need.Why))
 		return
 	}
@@ -452,7 +453,7 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	if answerDBFailure(w, err, "the campaign's clock") {
 		return
 	}
-	if sc := standInAllowed(state, round, now, false); !sc.Allowed {
+	if sc := standInAllowed(state, round, now, gmPlays); !sc.Allowed {
 		writeJSONStatus(w, http.StatusConflict, sc.refusal(name))
 		return
 	}
@@ -568,7 +569,7 @@ func closeRoundIfDone(lobby int, round *roundRecord) (*roundRecord, error) {
 		if err != nil {
 			return nil, err
 		}
-		if need.Kind == needChoose {
+		if need.Kind == needChoose || need.Kind == needGM { // a turn still to take (the GM's, for a character it plays)
 			return nil, nil
 		}
 	}

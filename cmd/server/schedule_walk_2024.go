@@ -394,7 +394,7 @@ func gmEndsTurn(lobby int, named *turnRef) (check turnEndCheck, scheduled bool, 
 		return check, true, err
 	}
 	switch {
-	case acted || need.Kind == needNothing || (has && row.Status == "needs_gm"):
+	case acted || need.Kind == needNothing || need.Kind == needGM || (has && row.Status == "needs_gm"):
 		return check, true, nil
 	case need.Kind == needDeathSave:
 		refuse("automatic_turn", fmt.Sprintf("%s is dying: the turn is the automatic Death Saving Throw. POST /api/campaigns/%d/combat/resolve rolls it and moves on.", name, lobby))

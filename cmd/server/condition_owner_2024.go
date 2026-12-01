@@ -274,6 +274,11 @@ func (c *conditionChange) remove(match func(conditionRecord) bool) ([]conditionR
 		kept = still
 	}
 	for _, g := range gone {
+		if g.Condition == gmControlledMarker && !noCharacterRow(c.target) { // the curse's form ends with the GM's control (lycanthropy_2024.go)
+			if _, err := leaveFormIn(c.tx, c.target, "the curse that turned it has ended"); err != nil {
+				return nil, err
+			}
+		}
 		if g.Condition == condCursed && !noCharacterRow(c.target) && curseTakesHPMax(g.Detail) { // the Hit Point maximum it took returns with the next Long Rest
 			if err := releaseCursedMaxHP(c.tx, c.target); err != nil {
 				return nil, err

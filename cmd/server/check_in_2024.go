@@ -278,6 +278,7 @@ const (
 	needChoose    = "choose"     // a chosen action: a submission (or a stand-in at the final check-in)
 	needDeathSave = "death_save" // dying: the Death Saving Throw, rolled automatically at the character's turn
 	needNothing   = "none"       // stable, dead or unable to act (an Incapacitating condition): the turn passes with no action
+	needGM        = "gm"         // under the GM's control (a curse of lycanthropy): the GM plays the turn, as stand-in, whenever it comes
 )
 
 // turnNeed: what a character's turn needs, and why ("dying", "stable", "unconscious", "dead"; "" for a chosen action).
@@ -298,6 +299,8 @@ func turnNeedOf(v game.Vitals, cantAct string) turnNeed {
 		return turnNeed{needDeathSave, "dying"}
 	case v.Dying():
 		return turnNeed{needNothing, "stable"}
+	case strings.HasPrefix(cantAct, gmControlWords):
+		return turnNeed{needGM, cantAct}
 	case cantAct != "":
 		return turnNeed{needNothing, cantAct}
 	}
@@ -708,6 +711,8 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 		switch {
 		case !cur.Player:
 			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{Name: cur.Name}}, Message: fmt.Sprintf("%s's turn: the GM chooses its action at a check-in.", cur.Name), Next: dueNext}
+		case t.Needs.Kind == needGM:
+			out.Due = &dueView{Kind: "gm", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s is %s: the GM plays the turn (POST .../combat/stand-in).", cur.Name, t.Needs.Why), Next: dueNext}
 		case t.Needs.Kind != needChoose:
 			out.Due = &dueView{Kind: "automatic", Characters: []nameRef{{cur.ID, cur.Name}}, Message: fmt.Sprintf("%s's turn passes automatically (%s) at the GM's check-in.", cur.Name, t.Needs.Why), Next: dueResolve}
 		case t.Submitted:
