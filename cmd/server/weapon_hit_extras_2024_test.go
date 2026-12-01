@@ -89,6 +89,7 @@ func TestPostgresWeaponHitExtrasAfterTheHit(t *testing.T) {
 	pgExec(t, `UPDATE characters SET class = 'warlock', level = 9, hp = 5, hit_dice_spent = 0, eldritch_invocations = '["pact-of-the-blade","lifedrinker"]'::jsonb WHERE id = $1`, char)
 	for try := 0; try < 3; try++ {
 		newTurn()
+		pgExec(t, `UPDATE characters SET hit_dice_spent = 0 WHERE id = $1`, char) // a natural 20 before spends one, rightly
 		if res := attack(map[string]interface{}{"action": "attack", "target_id": wall, "description": "lifedrinker, spend a hit die"}); strings.Contains(res, "HIT") {
 			continue // a natural 20
 		}
