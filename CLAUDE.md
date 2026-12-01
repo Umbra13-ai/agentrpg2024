@@ -109,6 +109,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   its creature can't use while it has a condition ("unless the jabberwock has the Blinded condition") is `entryConditionGate` in
   `monsterEntryRefusal` (I-ALDENQA-27). Go: `TestDayLimitAfterAClause`, `TestLegendaryActionCost`, `TestPostgresEntryUnlessCondition`.
 - **Legendary Resistance counts:** `monster_resistance_2024.go` owns locked counts for automatic saves, GM commands, item effects and Concentration decisions. General monster-state snapshots never overwrite those counts.
+- **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
+  request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
+  GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).
+  Go: `TestPostgresChoicesWaitForThePause`.
 - **Tracked monster Concentration:** `monster_concentration_2024.go` owns cast identity, damage-time `game.SaveResult` queues, decision identity and transactional decisions/cleanup. `resolveMonsterSpell` starts the cast before effects. Cleanup calls `changeConditionsIn` in the same transaction; never write condition rows directly or reroll stored outcomes. The pending-dependent progression boundary is still incomplete; see `docs/MONSTER_REPAIR_LOG.md`.
 - **A monster's saving-throw effect on its targets:** parseSaveEffect and applySaveEffect in
   cmd/server/monster_effects_2024.go; a monster as the target goes through
@@ -583,11 +587,16 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (`TestSpellChangeSummaryInGuides`). **The Long Rest's window to change prepared spells** (owner, Nov 29): `spellChangeWindowNote` is what the
   rest's reply (`spell_change`) and my-turn (`spell_change_open`) say: send the whole new list in one request; `closeRestWindows` ends it at
   the character's next game action (`resolveAction`, `handleAction`; never a refusal or talk). Go: `TestPostgresSpellChangeWindowIsToldAndCloses`.
-  **A choice a feature makes when its character finishes a rest** (owner, Dec 1: SRD 5.2.1 Fiendish Resilience, "whenever you finish a Short or Long
-  Rest"; `rest_choices_2024.go`): the feature's `rest_choice` mechanic in the class data (`restChoicesOf`); a rest that gives its benefits opens them
-  (`openRestChoices`, `characters.rest_choices_open`, the rest's `rest_choices` reply), the choice is one guarded write that closes it (`claimRestChoice`;
-  409 `not_after_rest` outside it), the next game action closes what is left (`closeRestWindows`). Fiendish Resilience's views are one
-  (`fiendishResilienceView`). Go: `TestPostgresFiendishResilienceAfterARest`, `TestRestChoicesHaveTheirWords`.
+  **When a choice a character has made can change** (owner, Dec 1, G2; `rest_choices_2024.go`): each feature whose choice can change names it in the class data
+  (`change_choice`) and says when in its own SRD 5.2.1 sentence, read once by `changeTimingOf` (after a Long Rest, a Short Rest, either, or on gaining a level in its
+  class: `changeRulesOf`). A rest that gives its benefits (`openRestChoices`) and every level gain (`applyLevelGain`) open those windows (`openChangeWindows`,
+  `characters.rest_choices_open`); every route that replaces a pick asks `changeAllowed` before anything changes and closes the window as it changes
+  (`takeChangeWindow`, `takeChangeWindowIn`, `claimRestChoice`; 409 `swap_not_yet` and the route's own code otherwise); the next game action closes what is left
+  (`closeRestWindows`); before the campaign starts every choice is corrected freely (`inCharacterSetup`). On it: Fighting Style, Eldritch Invocations, Metamagic (its
+  `replace`), Mystic Arcanum, Weapon Masteries, Spell Mastery, Memorize Spell, Wild Shape forms, the feature picks (Hunter's Prey, Defensive Tactics, the land type: their
+  `again` words agree with the class data) and Fiendish Resilience (`fiendishResilienceView`); `changeRequests` is what the rest's and the level-up's reply tell. The old
+  flags (`fighting_style_level`, `invocation_swap_level`, `mastery_swap_used`, `mastery_swap_ready`, `memorize_ready`, `wild_shape_swap_ready`, `hunter_swaps`) are
+  no longer read or written. Go: `TestChangeRulesFromTheClassData`, `TestPostgresEveryChoiceChangesOnlyWhenItsRuleSays`, `TestPostgresFiendishResilienceAfterARest`.
 - **A progression step is claimed once** (level-up, XP award, feat, Ability Score Improvement, subclass): its write is one guarded
   statement (the level, the points, the feats list or the empty subclass as the request read them), and Hit Points, points and
   XP are added to what they are then, never overwritten. Two requests at once take the step once; the other gets 409
