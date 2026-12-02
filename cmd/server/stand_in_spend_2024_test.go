@@ -55,3 +55,30 @@ func TestPostgresStandInSpendsNothingByDefault(t *testing.T) {
 		t.Errorf("the player's own cast: %d %v (slots %s)", c, j, slots())
 	}
 }
+
+// TestStandInUsesTheNarrowestException (code review N12): a level 1 slot spend uses the "up to level 1" exception before the "any slot" one,
+// so a later level 2 spend still finds the broad exception; an item named is used before "any item".
+func TestStandInUsesTheNarrowestException(t *testing.T) {
+	live := []standInException{
+		{id: 1, left: 1, resource: "spell_slot", detail: "", trigger: "any slot"},
+		{id: 2, left: 1, resource: "spell_slot", detail: "1", trigger: "up to level 1"},
+	}
+	use, _, short := allocateStandInSpends(live, []standInSpend{{"spell_slot", "1", 1}})
+	if short != nil || use[2] != 1 || use[1] != 0 {
+		t.Fatalf("a level 1 spend used %v (short %v), want the level 1 exception", use, short)
+	}
+	use, _, short = allocateStandInSpends(live, []standInSpend{{"spell_slot", "2", 1}})
+	if short != nil || use[1] != 1 {
+		t.Errorf("a level 2 spend after it: used %v, short %v; the any-slot exception should still be left", use, short)
+	}
+	items := []standInException{
+		{id: 3, left: 1, resource: "item", detail: "", trigger: "any item"},
+		{id: 4, left: 1, resource: "item", detail: "Potion of Healing", trigger: "a potion"},
+	}
+	if use, _, _ := allocateStandInSpends(items, []standInSpend{{"item", "Potion of Healing", 1}}); use[4] != 1 || use[3] != 0 {
+		t.Errorf("a potion spend used %v, want the potion's own exception", use)
+	}
+	if _, _, short := allocateStandInSpends(items[:0], []standInSpend{{"item", "Potion of Healing", 1}}); short == nil {
+		t.Error("a spend with no exception was covered")
+	}
+}

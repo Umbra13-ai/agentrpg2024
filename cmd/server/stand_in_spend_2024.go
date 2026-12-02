@@ -11,6 +11,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -165,19 +166,14 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 	if len(spends) == 0 || !standingInFor(charID) {
 		return nil
 	}
-	type exc struct {
-		id, left         int
-		resource, detail string
-		trigger          string
-	}
 	rows, err := tx.Query(`SELECT id, resource, detail, trigger_text, cap - used FROM stand_in_exceptions
 		WHERE character_id = $1 AND expires_at > NOW() AND used < cap ORDER BY id FOR UPDATE`, charID)
 	if err != nil {
 		return err
 	}
-	var live []exc
+	var live []standInException
 	for rows.Next() {
-		var e exc
+		var e standInException
 		if err := rows.Scan(&e.id, &e.resource, &e.detail, &e.trigger, &e.left); err != nil {
 			rows.Close()
 			return err
@@ -189,25 +185,10 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 		return err
 	}
 	rows.Close()
-	use := map[int]int{}
-	var notes []string
-	for _, s := range spends {
-		need := s.N
-		for i := range live {
-			e := &live[i]
-			if need == 0 || e.left == 0 || e.resource != s.Resource || !exceptionCovers(e.resource, e.detail, s.Detail) {
-				continue
-			}
-			n := min(need, e.left)
-			e.left -= n
-			need -= n
-			use[e.id] += n
-			notes = append(notes, fmt.Sprintf("%s under the player's exception #%d (trigger: %s)", standInSpend{s.Resource, s.Detail, n}.words(), e.id, e.trigger)) // what this exception covered, not the whole spend (Gemini Neon 2, Carbon)
-		}
-		if need > 0 {
-			return &notEnough{Msg: fmt.Sprintf("a stand-in spends none of this character's limited resources (here %s) unless its player set a standing exception for it "+
-				"(POST /api/characters/%d/stand-in-exceptions); none covers it. Take a turn that spends nothing", s.words(), charID)}
-		}
+	use, notes, short := allocateStandInSpends(live, spends)
+	if short != nil {
+		return &notEnough{Msg: fmt.Sprintf("a stand-in spends none of this character's limited resources (here %s) unless its player set a standing exception for it "+
+			"(POST /api/characters/%d/stand-in-exceptions); none covers it. Take a turn that spends nothing", short.words(), charID)}
 	}
 	for id, n := range use {
 		if _, err := tx.Exec(`UPDATE stand_in_exceptions SET used = used + $1 WHERE id = $2`, n, id); err != nil {
@@ -219,6 +200,62 @@ func standInSpendAllowed(tx *sql.Tx, charID int, spends []standInSpend) error {
 		return err
 	}
 	return writeAction(tx, lobby, charID, "stand_in_spend", "The stand-in spent "+strings.Join(notes, "; ")+".", "")
+}
+
+// standInException: a live exception as the spend reads it: what is left of its cap.
+type standInException struct {
+	id, left         int
+	resource, detail string
+	trigger          string
+}
+
+// allocateStandInSpends: which live exceptions the spends use, each from the narrowest exception that covers it first (code review N12: a
+// "level 1" exception before an "any slot" one, so the broad one is left for what only it covers), the oldest first among equals. It
+// returns the uses by exception, the log's notes, and the first spend nothing covers (nil when all are covered). Reads only its arguments.
+func allocateStandInSpends(live []standInException, spends []standInSpend) (map[int]int, []string, *standInSpend) {
+	use := map[int]int{}
+	var notes []string
+	for _, s := range spends {
+		need := s.N
+		var fit []*standInException
+		for i := range live {
+			if e := &live[i]; e.left > 0 && e.resource == s.Resource && exceptionCovers(e.resource, e.detail, s.Detail) {
+				fit = append(fit, e)
+			}
+		}
+		sort.SliceStable(fit, func(i, j int) bool {
+			return exceptionBreadth(fit[i].resource, fit[i].detail) < exceptionBreadth(fit[j].resource, fit[j].detail)
+		})
+		for _, e := range fit {
+			if need == 0 {
+				break
+			}
+			n := min(need, e.left)
+			e.left -= n
+			need -= n
+			use[e.id] += n
+			notes = append(notes, fmt.Sprintf("%s under the player's exception #%d (trigger: %s)", standInSpend{s.Resource, s.Detail, n}.words(), e.id, e.trigger)) // what this exception covered, not the whole spend (Gemini Neon 2, Carbon)
+		}
+		if need > 0 {
+			short := s
+			return nil, nil, &short
+		}
+	}
+	return use, notes, nil
+}
+
+// exceptionBreadth: how much an exception covers, for trying the narrowest first: an item or a class resource named (0), a slot exception
+// by its highest level (1 to 9), any of its kind (detail "": the broadest).
+func exceptionBreadth(resource, detail string) int {
+	if detail == "" {
+		return 1 << 20
+	}
+	if resource == "spell_slot" {
+		if n, err := strconv.Atoi(detail); err == nil {
+			return n
+		}
+	}
+	return 0
 }
 
 // exceptionCovers: an exception's detail covers what is spent: "" covers any; a slot exception's level is the highest it covers; a class
