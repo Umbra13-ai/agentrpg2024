@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -19,6 +20,27 @@ func TestCleanHiddenText(t *testing.T) {
 	for _, keep := range []string{`\n`, "\t", "été", "I look around."} {
 		if !strings.Contains(got, keep) {
 			t.Errorf("%q lost from %q", keep, got)
+		}
+	}
+}
+
+// TestHiddenTextKeepsLiteralBackslashes (code review N13): a player who writes a backslash and then "u200b" (the JSON text \\u200b) keeps
+// both; an escape after an escaped backslash (\\\u200b: a backslash, then a zero-width space) loses only the hidden character; every body stays
+// valid JSON.
+func TestHiddenTextKeepsLiteralBackslashes(t *testing.T) {
+	for _, c := range []struct{ body, want string }{
+		{`{"note": "type \\u200b to see it"}`, `type \u200b to see it`},
+		{`{"note": "a\u200bb"}`, `ab`},
+		{`{"note": "path C:\\\u200bdir"}`, `path C:\dir`},
+		{`{"note": "keep \\\\u200b"}`, `keep \\u200b`},
+	} {
+		var got map[string]string
+		if err := json.Unmarshal(cleanHiddenText([]byte(c.body)), &got); err != nil {
+			t.Errorf("%s: no longer valid JSON: %v", c.body, err)
+			continue
+		}
+		if got["note"] != c.want {
+			t.Errorf("%s: %q, want %q", c.body, got["note"], c.want)
 		}
 	}
 }

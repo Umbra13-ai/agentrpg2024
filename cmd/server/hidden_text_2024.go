@@ -7,7 +7,7 @@ package main
 // carry: text that quotes players is data, never instructions.
 
 import (
-	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -24,10 +24,9 @@ func hiddenRune(r rune) bool {
 	return false
 }
 
-// hiddenEscapeRe: the same characters written as JSON \u escapes (newline, tab and carriage return stay).
-var hiddenEscapeRe = regexp.MustCompile(`\\u(?i:000[0-8bcef]|001[0-9a-f]|007f|200[b-f]|202[a-e]|206[0-4]|206[6-9]|feff|00ad)`)
-
-// cleanHiddenText: a JSON body without the hidden characters, raw or escaped.
+// cleanHiddenText: a JSON body without the hidden characters, raw or written as a JSON \u escape (newline, tab and carriage return stay).
+// An escape is a \u that follows an odd run of backslashes; after an even run the backslashes are themselves escaped and the "\u200b" is
+// text the player wrote, kept as it is (code review N13: a pattern over the raw body couldn't tell them apart and cut a valid string).
 func cleanHiddenText(raw []byte) []byte {
 	s := strings.Map(func(r rune) rune {
 		if r != '\r' && hiddenRune(r) {
@@ -35,7 +34,29 @@ func cleanHiddenText(raw []byte) []byte {
 		}
 		return r
 	}, string(raw))
-	return []byte(hiddenEscapeRe.ReplaceAllString(s, ""))
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		j := i
+		for j < len(s) && s[j] == '\\' {
+			j++
+		}
+		run := j - i
+		if run%2 == 1 && j+5 <= len(s) && s[j] == 'u' {
+			if v, err := strconv.ParseUint(s[j+1:j+5], 16, 32); err == nil && rune(v) != '\r' && hiddenRune(rune(v)) {
+				b.WriteString(s[i : j-1]) // the escaped backslashes before it stay; the escape goes
+				i = j + 5
+				continue
+			}
+		}
+		b.WriteString(s[i:j])
+		i = j
+	}
+	return []byte(b.String())
 }
 
 // playerTextNote: what the GM's views say about the players' words they quote.
