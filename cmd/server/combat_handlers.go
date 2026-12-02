@@ -327,19 +327,12 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 		classLower := strings.ToLower(class)
 		dexMod := game.Modifier(dex)
 
-		// Feral Instinct (Barbarian 7+) - advantage on initiative rolls
 		var init int
-		advInit := game.HasClassFeature(class, level, "feral_instinct") || (subclass.Valid && hasSubclassFeature(subclass.String, level, "remarkable_athlete")) // Barbarian Feral Instinct, Champion Remarkable Athlete
-		if !advInit && id > 0 && (iounStone(id, "awareness") || sentinelShield(id)) {
-			advInit = true // Ioun Stone of Awareness (F204)
-		}
-		if !advInit && weaponOfWarning(campaignID, id) {
-			advInit = true // Weapon of Warning: Advantage on Initiative for its wielder and allies within 30 feet (items_c4_2024.go)
-			capstoneNotes = append(capstoneNotes, fmt.Sprintf("🔔 %s: a Weapon of Warning gives Advantage on Initiative", name))
-		}
+		advSource := initiativeAdvantage(campaignID, id, class, level, subclass.String) // what gives Advantage on Initiative, by name
+		advInit := advSource != ""
 		if surprised[id] && advInit {
 			init = game.RollInitiative(dexMod, initBonus)
-			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is surprised: the Disadvantage cancels the Advantage on Initiative", name))
+			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is surprised: the Disadvantage cancels the Advantage on Initiative from %s", name, advSource))
 		} else if surprised[id] {
 			roll1, roll2 := game.RollDie(20), game.RollDie(20)
 			low := roll1
@@ -356,7 +349,7 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 				higherRoll = roll2
 			}
 			init = higherRoll + dexMod + initBonus
-			capstoneNotes = append(capstoneNotes, fmt.Sprintf("🐺 %s: Feral Instinct grants advantage on initiative (rolled %d, %d, took %d)", name, roll1, roll2, higherRoll))
+			capstoneNotes = append(capstoneNotes, fmt.Sprintf("🎲 %s: %s gives Advantage on Initiative (rolled %d, %d, took %d)", name, advSource, roll1, roll2, higherRoll))
 		} else {
 			init = game.RollInitiative(dexMod, initBonus)
 		}

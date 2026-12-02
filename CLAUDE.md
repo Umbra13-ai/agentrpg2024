@@ -645,6 +645,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **A character's Initiative bonus** (besides its Dexterity modifier: the stored bonus, Alert, Exhaustion; no Jack of All Trades, step 46): `initiativeBonus`
   (`combat_handlers.go`), read by the roll at a fight's start and the preview's sheet; the full sheet's `initiative` is `characterInitiative` and the quick
   sheet's the same rule over the party's row (`initiativeBonusFrom`; fix plan phase 6, step 56, G1: the full sheet showed Dexterity alone). Go: `TestPostgresSheetsShowOneInitiative`.
+- **Advantage on Initiative, by its source** (`cmd/server/initiative_advantage_2024.go`): `initiativeAdvantage` names what gives it (Feral
+  Instinct, Remarkable Athlete, an Ioun Stone of Awareness, a Sentinel Shield, a Weapon of Warning) or ""; combat start rolls with it and its
+  note names the source (I-ROOKDM-1, Dec 2: every source was called Feral Instinct). Go: `TestInitiativeAdvantageNamesItsSource`.
 - **The attacks an Attack action holds:** `attacksPerAction` (`actions.go`: Extra Attack, or a Pact of the Blade invocation's when
   higher): the Attack action's spending, the action economy views and a pending turn's action budget (`actionBudgetWarning`, with a
   queued Action Surge that has a use left; S-ALDEN-11) read it.
