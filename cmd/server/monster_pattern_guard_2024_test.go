@@ -22,6 +22,7 @@ var notMonsterText = map[string]string{
 	"monsterSlugRe":           "folds a stat block's name into its slug (the characters that are not letters or digits), never its text",
 	"attachOwnedFromRowRe":    "reads the attach owner's own stored row (\"owns: ... @ ...\")",
 	"spellAreaWordRe":         "reads a spell's description (an area its effect fills), never a stat block",
+	"spellDurationRe":         "reads a spell's duration line (\"1 minute\", \"Concentration, up to 1 minute\") for its rounds, never a stat block",
 	"speedZeroWordsRe":        "reads a mechanic's covers in the GM's request (a Speed of 0 the flag must apply), never a stat block",
 	"suffocationRowRe":        "reads the suffocation owner's stored row (\"| gained: N\")",
 	"swallowArmedRe":          "reads the swallow owner's stored row (\"| armed\")",
