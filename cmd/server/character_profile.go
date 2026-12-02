@@ -530,7 +530,7 @@ function render(d, p) {
   var features = S.features || [];
 
   // ===== the hero panel
-  var hero = css(el('div', 'rpg-panel panel-pad'), 'margin-bottom:1rem;');
+  var hero = css(el('div', 'rpg-panel panel-pad char-hero-panel'), 'margin-bottom:1rem;'); // char-hero-panel: beside the tabs on a desktop
   var top = el('div', 'char-hero');
   var pc = el('div', 'char-portrait-col'), frame = el('div', 'char-portrait-frame');
   function ph() { frame.textContent = ''; frame.appendChild(css(el('span', null, (d.name || '?').charAt(0).toUpperCase()), 'font-size:2.5rem; color:var(--accent-gold);')); }
@@ -615,7 +615,7 @@ function render(d, p) {
 
   // ===== the tabs
   var tabs = el('div', 'char-tabs'); tabs.id = 'char-subtabs';
-  var body = el('div');
+  var body = el('div', 'char-tab-body'); // under the tabs, beside the hero panel on a desktop
   [['actions', 'Actions & Spells'], ['skills', 'Skills & Traits'], ['equipment', 'Equipment & Coin'], ['story', 'Story & RP']].forEach(function (t) {
     var b = el('button', 'pill-btn' + (t[0] === tab ? ' active' : ''), t[1]); b.setAttribute('data-char-tab', t[0]);
     b.addEventListener('click', function () { tab = t[0]; try { sessionStorage.setItem(tabKey, tab); } catch (e) {} tabs.querySelectorAll('.pill-btn').forEach(function (x) { x.classList.toggle('active', x === b); }); show(); });

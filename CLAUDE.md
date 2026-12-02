@@ -1465,6 +1465,11 @@ named `archive/<old branch>`.
 - Do what was asked at the size it was asked: an exact small change is made and reported, without extra checks or pauses.
 - Report in plain words, the result first; say what is live, what is only pushed, and what is still open.
 - The owner's file (`data/preview_table_2024.html`) changes only by marked hooks; a change to its look is the owner's.
+- **Phone and desktop layouts** (owner, Dec 2: "keep the phone GUI, I just want the PC GUI to work too"): under 1024 px every page is
+  the phone layout, unchanged. From 1024 px the column widens to 92rem and the bottom tab bar is a side bar on the left, in both shells
+  (`siteCSS` in `site_layout_2024.go`; the owner's file's Dec 2 hooks: `desk-cols`, `desk-cols-even`, `desk-grid`, `hero-dock`, `desk-narrow`);
+  the character sheet puts its hero panel beside its tabs (`char-hero-panel`, `char-tab-body`). A desktop rule goes inside the
+  `min-width: 1024px` block, so a phone never sees it; check a layout change at 1920, 1366 and under 1024 px.
 - Every picture the site stores or serves is WebP (lossless for tokens and dice, lossy for backgrounds); drawn marks such as
   the model badges stay SVG.
 - With every step you propose, the model and effort you recommend (the standing rule at the top of this file).

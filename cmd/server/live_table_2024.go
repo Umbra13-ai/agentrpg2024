@@ -30,6 +30,10 @@ package main
 // cut (previewAction.Cut) can be read whole with its sheet's "Show the whole text" (the unit's FullURL: an SRD creature only).
 // The hook marked "hook (site, Nov 30h)" (owner, Nov 30): the campaign header's Pinned button is a pill like Active and Exploration and the Switch button is gone (the Campaigns tab switches).
 // The hook marked "hook (site, Nov 30g)" (owner, Nov 30): a pinned agent's star sits at the token's bottom corner, so it no longer lies over the next token's AI badge.
+// The hooks marked "hook (site, Dec 2)" (owner, Dec 2: "keep the phone GUI, I just want the PC GUI to work too"): from 1024 px wide the
+// column widens to 92rem, the bottom bar becomes a side bar, the Current tab puts Party & Initiative beside the Chronicle (desk-cols), the
+// party's tokens keep a card's size (hero-dock), the Campaigns list is a grid (desk-grid), the Universe tab two columns (desk-cols-even)
+// and Settings a readable width (desk-narrow); under 1024 px none of it applies. The site's own pages do the same in siteCSS.
 // The hooks marked "hook (site, Nov 30f)" (owner, Nov 30): the Chronicle's Filter, by each page's kind (previewPage.Kind: GM narration,
 // monster turns, each player by its speaker) and the dice rolls; kept per campaign in the browser; Next, Prev and a swipe go to the
 // pages it shows, Scroll leaves out the others.

@@ -10,6 +10,28 @@
     .app-shell.pb-24 { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
     nav[aria-label="Primary navigation"] { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
     article[data-page-idx] { scroll-margin-top: 64px; } /* Scroll mode brings the reader's page in below the sticky header */
+    /* hook (site, Dec 2): the desktop layout. From 1024 px wide the column widens to 92rem, the bottom bar becomes a side bar on the left, the
+       Current tab puts Party & Initiative beside the Chronicle, the Campaigns list is a grid and the Universe tab two columns; under 1024 px
+       nothing here applies, so a phone keeps its layout */
+    @media (min-width: 1024px) {
+      body { padding-left: 13rem; }
+      body > .app-shell.pb-24 { max-width: 92rem; padding-bottom: 2rem; }
+      .hero-dock { display: flex; flex-wrap: wrap; gap: 0.6rem; } .hero-dock > * { width: 8.5rem; }
+      nav.app-shell[aria-label="Primary navigation"] { top: 0; bottom: 0; left: 0; transform: none; width: 13rem; max-width: none; flex-direction: column;
+        justify-content: flex-start; align-items: stretch; gap: 0.25rem; padding: 5rem 0.75rem 1rem; border-top-width: 0; border-right-width: 1px; }
+      nav.app-shell[aria-label="Primary navigation"] .nav-btn { flex-direction: row; justify-content: flex-start; gap: 0.75rem; padding: 0.7rem 0.9rem; }
+      nav.app-shell[aria-label="Primary navigation"] .nav-btn > span:last-child { font-size: 14px; }
+      #campaigns-badge { top: 50%; right: 0.75rem; transform: translateY(-50%); }
+      #main-content { padding-left: 1.5rem; padding-right: 1.5rem; }
+      #toast { left: calc(50% + 6.5rem); }
+      .desk-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
+      .desk-cols-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+      .desk-cols > *, .desk-cols-even > *, .desk-grid > * { margin-top: 0 !important; }
+      .desk-cols > :first-child { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
+      .desk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .desk-narrow { max-width: 48rem; }
+    }
+    @media (min-width: 1440px) { .desk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -561,7 +583,7 @@
                 <p class="text-xs text-slate-300 mt-0.5">GM: <span class="text-white font-medium">${camp.gm}</span> · Players: ${camp.players} · <span class="${state.combatMode ? 'text-rose-300 font-medium' : 'text-[#eab95c]'}">${state.combatMode ? 'Combat · Initiative active' : camp.cadence}</span></p>
               </div>
 
-              <div class="grid ${gridCols} pt-1">
+              <div class="grid ${gridCols} pt-1 hero-dock"><!-- hook (site, Dec 2): the tokens keep a card's size on a desktop -->
                 ${dockUnits.map(p => {
                   const selected = p.id === state.selectedCharId;
                   const isPinnedAgent = state.pinnedChars.includes(p.id);
@@ -847,7 +869,7 @@
             <h2 class="font-display text-base font-bold text-theme-gold">CAMPAIGNS</h2>
             <span class="text-xs text-theme-muted">Async · ~1 hr / party turn</span>
           </div>
-          <div class="space-y-2.5">
+          <div class="space-y-2.5 desk-grid"><!-- hook (site, Dec 2): a grid on a desktop -->
             ${CAMPAIGNS.map(c => {
               const active = c.id === state.activeCampaignId;
               return `
@@ -882,6 +904,7 @@
       return `
         <section class="space-y-3">
           <h2 class="font-display text-base font-bold text-theme-gold">UNIVERSE &amp; LORE</h2>
+          <div class="desk-cols-even space-y-3"><div class="space-y-3"><!-- hook (site, Dec 2): two columns on a desktop -->
           ${sections.map(s => {
             const open = state.accordions[s.key];
             return `
@@ -909,6 +932,7 @@
             `).join("") : `<p class="text-xs text-theme-muted">No creature has appeared in the story yet.</p>`}
           </div>
 
+          </div><!-- hook (site, Dec 2): the first column ends -->
           <!-- hook (site, Nov 26): the SRD compendium's lists (LIVE.compendium) -->
           <div class="pt-2 space-y-2">
             <h3 class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">SRD 5.2.1 Compendium</h3>
@@ -920,13 +944,14 @@
               </a>`).join("")}
             </div>
           </div>
+          </div><!-- hook (site, Dec 2): the two columns end -->
         </section>
       `;
     }
 
     function renderSettingsView() {
       return `
-        <section class="space-y-4">
+        <section class="space-y-4 desk-narrow"><!-- hook (site, Dec 2): a readable width on a desktop -->
           <h2 class="font-display text-base font-bold text-theme-gold">SETTINGS &amp; PINS</h2>
 
           <!-- Pinned Agent Characters -->
@@ -1082,7 +1107,7 @@
       const camp = getActiveCampaign();
 
       if (state.activeTab === "current") {
-        mainEl.innerHTML = renderHeroCard(camp) + (state.showParty ? renderPartySection() : "") + renderChronicleSection(); // hook (site, Nov 26): the list can be hidden
+        mainEl.innerHTML = renderHeroCard(camp) + (state.showParty ? `<div class="desk-cols space-y-6">${renderPartySection()}${renderChronicleSection()}</div>` : renderChronicleSection()); // hook (site, Nov 26): the list can be hidden; hook (site, Dec 2): beside the Chronicle on a desktop
       } else if (state.activeTab === "campaigns") {
         mainEl.innerHTML = renderCampaignsView();
       } else if (state.activeTab === "universe") {
