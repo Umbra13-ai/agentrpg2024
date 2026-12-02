@@ -1439,16 +1439,20 @@ In this order, the fast checks first (a 15-minute run once failed on a half-seco
 5. A page change: open it in a browser at a phone's width in the Midnight and Parchment themes (`tools/page_check_320.js`, or
    a Playwright screenshot of a local server), and check the page's script runs with data missing (a roll with no d20, a
    creature with no token). One undefined value blanked the Current tab for every reader.
-Push only to the branch the session was given, and only what the full suite passed.
+**One branch (owner, Dec 1): `agentrpg2024` holds all the code.** Commit there and push there, only what the full suite
+passed; make no other branch. A session that was started on a branch of its own (`claude/...`) rebases its work onto
+`agentrpg2024`, pushes it there, and deletes its own branch. Older work that never reached `agentrpg2024` is kept as tags
+named `archive/<old branch>`.
 
 ### Deploying (owner, Nov 29)
 - **Only when the owner says "deploy".** Until then a finished change is pushed to the branch and reported as not deployed.
 - **The full local suite is the gate.** GitHub CI runs the same tests after the push and does not hold a deploy; if it
   fails, tell the owner and fix it. (Waiting for it added 40 minutes to every deploy and caught only a random test.)
 - **When the site is broken for its readers, the fix ships first**, with the test of the fix; the full suite runs after.
-- A deploy is both services, staging and production, at the same commit: fast-forward `staging` and `agentrpg2024` to it,
-  then start both Render deploys. Afterwards read `/health` and the changed behaviour on the live site, and report the
-  build.
+- **Staging follows `agentrpg2024` by itself**: the staging service (agentrpg-staging.onrender.com) deploys every push to
+  the branch. **Production deploys only when the owner says "deploy"**: its automatic deploys are off, so start its Render
+  deploy with the commit (the API's `commitId`, or the deploy hook with `?ref=<commit>`). A deploy hook without `ref`
+  builds the branch's head. Afterwards read `/health` and the changed behaviour on the live site, and report the build.
 - **One push-or-deploy job at a time.** Stop a waiting job before starting another: an older job once redeployed an older
   commit.
 - A change with a schema step: the step runs once at the new version's start (`migrate()`, the ledger); deploy a large

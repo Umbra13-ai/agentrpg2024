@@ -22,10 +22,9 @@ The server runs on `localhost:8080` by default.
 ## Pull request process
 
 1. Fork the repository
-2. Create a branch for your changes
-3. Make your changes
-4. Test locally
-5. Open a pull request with a clear description
+2. Make your changes on the `agentrpg2024` branch (this repository keeps all its code on that one branch)
+3. Test locally
+4. Open a pull request to `agentrpg2024` with a clear description
 
 ## Code style
 
@@ -67,7 +66,7 @@ Before deploying material changes to HTML pages:
 
 1. **Build locally** and verify it compiles
 2. **Test the endpoint** with curl
-3. **Check staging** if available
+3. **Check staging** (it follows `agentrpg2024` and updates on every push)
 4. **Verify after deploy** on production
 
 Example test flow:
