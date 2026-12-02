@@ -579,6 +579,9 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 1: the choices a rest opens until the character's next game action (rest_choices_2024.go: Fiendish Resilience)
 	{"rest_choices_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS rest_choices_open JSONB NOT NULL DEFAULT '[]'::jsonb`},
 	{"combat_pause_2024.go", `ALTER TABLE monster_concentration ADD COLUMN IF NOT EXISTS pending_since TIMESTAMPTZ`}, // when the GM's decision began to wait (G1, Dec 1)
+	// code review N10 (Dec 2): how far a party rest's effects have been aged (restOnStoryClock); a rest the clock already passed is aged
+	{"rests_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS party_rest_aged BIGINT CHECK (party_rest_aged IS NULL OR party_rest_aged >= 0);
+		UPDATE lobbies SET party_rest_aged = party_rest_to WHERE party_rest_to IS NOT NULL AND party_rest_aged IS NULL AND story_rounds >= party_rest_to`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

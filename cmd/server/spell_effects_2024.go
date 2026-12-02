@@ -918,6 +918,17 @@ func passSpellTimeOn(lobbyID, rounds, onlyTarget int) []string {
 	if onlyTarget == 0 { // the campaign's story clock (a character's own rest moves only its effects, F72)
 		db.Exec(`UPDATE lobbies SET story_rounds = story_rounds + $2 WHERE id = $1`, lobbyID, rounds)
 	}
+	return ageCampaignEffects(lobbyID, rounds, onlyTarget)
+}
+
+// ageCampaignEffects moves every effect of the campaign rounds forward (onlyTarget > 0: only that character's): a Stable creature's
+// recovery, a curse's daily tick, repeated saves, a Wild Shape running out, spell effects and conditions with a duration, and the spells
+// that end. The one aging of effects over time: the caller holds the campaign clock's claim (claimCampaignClock) and has moved the
+// story clock itself (passSpellTimeOn, or a party rest in the same transaction as its marker: restOnStoryClock).
+func ageCampaignEffects(lobbyID, rounds, onlyTarget int) []string {
+	if db == nil || lobbyID == 0 || rounds <= 0 {
+		return nil
+	}
 	recovered := stableRecovery(lobbyID, rounds)
 	if onlyTarget == 0 {
 		recovered = append(recovered, cursedHPMaxTick(lobbyID)...) // a curse's Hit Point maximum falls every 24 story hours (curse_records_2024.go)

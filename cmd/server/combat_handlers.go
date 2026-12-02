@@ -1483,8 +1483,13 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 	}
 	if lobbyID.Valid {
-		if _, err := restOnStoryClock(int(lobbyID.Int64), "short", 600); err != nil { // a Short Rest is 1 hour on the story clock, once for the party (rests_2024.go)
-			logDBProblem("the story clock", err)
+		_, err := restOnStoryClock(int(lobbyID.Int64), "short", 600) // a Short Rest is 1 hour on the story clock, once for the party (rests_2024.go)
+		if errors.Is(err, errClockPaused) {
+			writeJSONStatus(w, http.StatusConflict, clockPausedReply)
+			return
+		}
+		if answerDBFailure(w, err, "the campaign's story clock") {
+			return
 		}
 	}
 	stopCharacterBurning(charID) // F69
@@ -1752,12 +1757,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	// a Long Rest is 8 hours; an Elf's Trance finishes it in 4 (SRD 5.2.1 Elf: Trance)
-	trance := isElf(charID)
-	restRounds := 4800
-	if trance {
-		restRounds = 2400
-	}
+	// a Long Rest is 8 hours; an Elf's Trance finishes it in 4 (SRD 5.2.1 Elf: Trance; longRestRounds, rests_2024.go)
+	restRounds := longRestRounds(charID)
+	trance := restRounds < 4800
 	// SRD 5.2.1: no more than one Long Rest in 24 hours, counted on the campaign's story clock (the GM passes time), never the wall
 	// clock; a rest the GM applies is the GM's ruling and isn't checked (playtest I-CALLA-25)
 	if why := longRestTooSoon(charID); why != nil && !gmOwnRequest(r, charID) {
@@ -1765,6 +1767,10 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 	restStart, err := restOnStoryClock(lobbyOfChar(charID), "long", restRounds) // the rest moves the campaign's story clock, once for the party (rests_2024.go)
+	if errors.Is(err, errClockPaused) {
+		writeJSONStatus(w, http.StatusConflict, clockPausedReply)
+		return
+	}
 	if answerDBFailure(w, err, "the campaign's story clock") {
 		return
 	}

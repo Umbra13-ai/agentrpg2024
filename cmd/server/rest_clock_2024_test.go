@@ -6,7 +6,7 @@ import (
 )
 
 // TestPostgresRestsMoveTheStoryClock (owner, Nov 30): a Long Rest moves the campaign's story clock 8 hours and a Short Rest 1, once for
-// party members resting together; each records the party rest's start; a second Long Rest within 24 story hours of the last one's start is
+// party members resting together; each records the party rest's start; a second Long Rest within 16 story hours of the last one's end is
 // refused until the time has passed.
 func TestPostgresRestsMoveTheStoryClock(t *testing.T) {
 	testPostgres(t)

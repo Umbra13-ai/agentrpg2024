@@ -224,41 +224,73 @@ func logRest(charID int, kind, summary string) {
 	writeAction(db, lobby, charID, kind+"_rest", getCharacterName(charID)+" "+what, summary)
 }
 
+// errClockPaused: the campaign's clock can't move now (a combat decision waits on the GM): a rest that needs it is refused, nothing changed.
+var errClockPaused = errors.New("campaign_clock_paused")
+
+// clockPausedReply: the refusal of a rest while the campaign's clock is paused.
+var clockPausedReply = map[string]interface{}{"success": false, "error": "campaign_clock_paused",
+	"message": "The campaign's clock can't move while a combat decision waits on the GM, so a rest can't pass its hours now. Ask the GM to settle it, then rest. Nothing was changed."}
+
+// longRestRounds: how long the character's Long Rest is on the story clock (SRD 5.2.1: 8 hours; an Elf's Trance finishes it in 4). The
+// rest route and the next rest's wait read it.
+func longRestRounds(charID int) int {
+	if isElf(charID) {
+		return 2400
+	}
+	return 4800
+}
+
 // restOnStoryClock: a rest's time on the campaign's story clock (owner, Nov 30: rests move the clock; a Long Rest 8 hours, a Trance 4, a
-// Short Rest 1). The first rest of its kind moves the clock and every effect's time forward by its length (passSpellTime); a rest of the
-// same kind taken while the clock still stands where that one left it (or where it began) is the same party rest, and moves nothing: a
-// party of four resting one after another passes 8 hours, not 32 (F72). It returns the story round the rest began (the party rest's
-// start). A character in no campaign has no clock: 0.
+// Short Rest 1), once for a party resting together (F72: four resting one after another pass 8 hours, not 32). Under the campaign clock's
+// claim (a paused clock refuses the rest: errClockPaused), one transaction moves the story clock and writes the party rest's marker (its
+// kind, start and end), so neither can be written without the other (code review N10). A rest of the same kind taken while the clock
+// stands where the party rest began or ended belongs to it, and a longer one extends it to its own end (N8: a human's 8 hours after an
+// elf's 4-hour Trance). The effects then age by what the marker says is not yet aged (party_rest_aged), recorded when done, so a rest
+// retried after a failure catches up instead of skipping them. It returns the story round the party rest began. No campaign: 0.
 func restOnStoryClock(lobby int, kind string, rounds int) (int64, error) {
 	if lobby == 0 {
 		return 0, nil
 	}
-	var start int64
-	moved := false
+	release, ok := claimCampaignClock(lobby)
+	if !ok {
+		return 0, errClockPaused
+	}
+	defer release()
+	var start, agedFrom, end int64
 	err := inTx(func(tx *sql.Tx) error {
 		var now int64
 		var lastKind sql.NullString
-		var from, to sql.NullInt64
-		if err := tx.QueryRow(`SELECT story_rounds, party_rest_kind, party_rest_from, party_rest_to FROM lobbies WHERE id = $1 FOR UPDATE`, lobby).
-			Scan(&now, &lastKind, &from, &to); err != nil {
+		var from, to, aged sql.NullInt64
+		if err := tx.QueryRow(`SELECT story_rounds, party_rest_kind, party_rest_from, party_rest_to, party_rest_aged FROM lobbies WHERE id = $1 FOR UPDATE`, lobby).
+			Scan(&now, &lastKind, &from, &to, &aged); err != nil {
 			return err
 		}
-		if lastKind.String == kind && from.Valid && to.Valid && (now == to.Int64 || now == from.Int64) {
-			start = from.Int64 // the party's rest already under way: nothing more passes
-			return nil
+		start, end, agedFrom = now, now+int64(rounds), now
+		if lastKind.String == kind && from.Valid && to.Valid && (now == to.Int64 || now == from.Int64) { // the party's rest under way
+			start, end, agedFrom = from.Int64, max(to.Int64, from.Int64+int64(rounds)), from.Int64
+			if aged.Valid {
+				agedFrom = aged.Int64
+			}
 		}
-		start, moved = now, true
-		_, err := tx.Exec(`UPDATE lobbies SET party_rest_kind = $2, party_rest_from = $3, party_rest_to = $4 WHERE id = $1`, lobby, kind, now, now+int64(rounds))
+		_, err := tx.Exec(`UPDATE lobbies SET story_rounds = GREATEST(story_rounds, $5), party_rest_kind = $2, party_rest_from = $3, party_rest_to = $5,
+			party_rest_aged = $4 WHERE id = $1`, lobby, kind, start, agedFrom, end)
 		return err
 	})
-	if err == nil && moved {
-		passSpellTime(lobby, rounds) // the clock and every effect in the campaign (spell_effects_2024.go)
+	if err != nil {
+		return 0, err
 	}
-	return start, err
+	if end > agedFrom {
+		ageCampaignEffects(lobby, int(end-agedFrom), 0) // every effect of the campaign (spell_effects_2024.go)
+		if _, err := db.Exec(`UPDATE lobbies SET party_rest_aged = $2 WHERE id = $1 AND party_rest_from = $3 AND party_rest_to = $2`, lobby, end, start); err != nil {
+			return start, err
+		}
+	}
+	return start, nil
 }
 
-// longRestTooSoon: the refusal of a Long Rest started less than 24 hours of story time after the character's last one began (SRD
-// 5.2.1), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/gm/pass-time, travel and the
+// longRestTooSoon: the refusal of a Long Rest started less than 16 hours of story time after the character's last one finished (SRD 5.2.1:
+// "After you finish a Long Rest, you must wait at least 16 hours before starting another one"; code review N9: it counted 24 hours from the
+// start, so an Elf's 4-hour Trance waited 4 hours too long), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/gm/pass-time, travel and the
 // rests themselves move it: restOnStoryClock), counted from one rest's start to the next. A character in no campaign, or with no Long
 // Rest on the story clock yet, may rest.
 func longRestTooSoon(charID int) map[string]interface{} {
@@ -269,15 +301,18 @@ func longRestTooSoon(charID int) map[string]interface{} {
 		WHERE c.id = $1`, charID).Scan(&last, &lobby, &now) != nil || !lobby.Valid || !last.Valid {
 		return nil
 	}
-	need := int64(storyDayRounds) // 24 hours from the last Long Rest's start
+	need := int64(longRestRounds(charID) + longRestWaitRounds) // the rest's own length from its start, then 16 hours
 	if gone := now - last.Int64; gone < need {
 		left := (need - gone + 599) / 600
 		return map[string]interface{}{"success": false, "error": "long_rest_too_soon", "story_hours_left": left,
-			"message": fmt.Sprintf("A creature can't benefit from more than one Long Rest in 24 hours, and the story clock shows %d more hours to go since this character's last one. "+
+			"message": fmt.Sprintf("After finishing a Long Rest, a creature must wait at least 16 hours before starting another one, and the story clock shows %d more hours to go for this character. "+
 				"If the story has moved on, the GM passes the time (POST /api/gm/pass-time {\"minutes\": %d}) or sends the rest itself (the GM's own request is its ruling; a submission it resolves is checked like the player's). Nothing was changed.", left, left*60)}
 	}
 	return nil
 }
+
+// longRestWaitRounds: the 16 hours a creature waits after finishing a Long Rest before starting another (SRD 5.2.1).
+const longRestWaitRounds = 16 * 600
 
 // longRestRestores is what a Long Rest gives back, in the SRD 5.2.1's words, as the Long Rest applies it (handleRest): the rest guide and the
 // scene menu say it (fix plan phase 5, step 50, code review R36: they said half the Hit Point Dice, and reduced scores weren't restored).
