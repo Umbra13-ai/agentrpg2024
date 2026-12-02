@@ -651,6 +651,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **The attacks an Attack action holds:** `attacksPerAction` (`actions.go`: Extra Attack, or a Pact of the Blade invocation's when
   higher): the Attack action's spending, the action economy views and a pending turn's action budget (`actionBudgetWarning`, with a
   queued Action Surge that has a use left; S-ALDEN-11) read it.
+- **A spell cast as a Ritual** (`ritualCastSaid`, `cmd/server/spell_parts.go`): the word "ritual" in the description or the feature word
+  "ritual". The cast reads it, and so does a turn step's slot check when the turn is sent (`ptSlotProblem`): a Ritual spell cast as a Ritual
+  needs no slot (I-THISTLE-18, Dec 2: such a step was refused for a slot). Go: `TestPostgresRitualStepNeedsNoSlot`.
 - **A fight's state (combat_state):** `cmd/server/combat_state_2024.go`. `changeFight` is the one writer of the turn order, the
   current turn, the round and the monster id counter: the row locked (`lockFight`), entries changed as maps (unknown fields kept),
   written back in the same transaction. On it: `place` / `insertAt` / `remove` / `setInitiative` (whose turn it is is kept),

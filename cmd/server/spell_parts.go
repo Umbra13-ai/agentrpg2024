@@ -137,6 +137,20 @@ func extraPartsText(charID int, parts []damagePart, slotLevel, dc int) string {
 // ritualWord matches the word "ritual" in a description (not "spiritual").
 var ritualWord = regexp.MustCompile(`\britual\b`)
 
+// ritualCastSaid: the request casts its spell as a Ritual, by the word "ritual" in its description or the feature word "ritual". The one
+// reading of it: the cast (actions.go) and a turn's step when it is sent (ptSlotProblem: I-THISTLE-18, a Ritual step was refused for a slot).
+func ritualCastSaid(description string, features []string) bool {
+	if ritualWord.MatchString(strings.ToLower(description)) {
+		return true
+	}
+	for _, f := range features {
+		if strings.EqualFold(strings.TrimSpace(f), "ritual") {
+			return true
+		}
+	}
+	return false
+}
+
 // monsterSpellSave is a monster's saving throw against a spell: Magic Resistance (a trait in its stat block) gives Advantage
 // (a row of saveSources, save_2024.go).
 func monsterSpellSave(lobbyID, id int, ability string, dc int) game.SaveResult {

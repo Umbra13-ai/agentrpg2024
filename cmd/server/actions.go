@@ -1934,7 +1934,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 		// Check for ritual casting keyword
 		descLower := strings.ToLower(description)
-		isRitualCast := ritualWord.MatchString(descLower) // the word "ritual" ("spiritual weapon" isn't one)
+		isRitualCast := ritualCastSaid(description, nil) // the word "ritual" ("spiritual weapon" isn't one); the feature word is in the description by now
 
 		// Parse metamagic from description
 		// Supports: "quickened fireball", "twinned haste", "subtle charm person", etc.

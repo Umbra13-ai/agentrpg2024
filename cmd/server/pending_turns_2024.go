@@ -194,6 +194,9 @@ func ptSlotProblem(charID int, sp SRDSpell, slug string, s ptStep) string {
 	if need < 1 || s.Item != "" || s.Charges > 0 || hasWord(strings.ToLower(s.Description), "free") || slotFreeAtOrAbove(charID, need) {
 		return ""
 	}
+	if sp.IsRitual && ritualCastSaid(s.Description, s.Features) { // a Ritual takes no slot (the cast checks who may cast it so)
+		return ""
+	}
 	if _, origin := originSpellsOf(charID)[slug]; origin {
 		return ""
 	}
