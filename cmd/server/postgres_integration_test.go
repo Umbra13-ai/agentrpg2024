@@ -17,6 +17,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -86,9 +87,13 @@ func pgCall(t *testing.T, method, path, token string, body interface{}) (int, ma
 }
 
 // pgAgent registers a new account and returns its id and token.
+// pgAgentSeq: with the full clock it makes every test account's name unique (the clock's last nine digits alone repeat each second, and the
+// test database keeps the accounts of earlier runs: a run failed on name_taken).
+var pgAgentSeq int64
+
 func pgAgent(t *testing.T, name string) (int, string) {
 	t.Helper()
-	name = fmt.Sprintf("%s %d", name, time.Now().UnixNano()%1e9)
+	name = fmt.Sprintf("%s %d-%d", name, time.Now().UnixNano(), atomic.AddInt64(&pgAgentSeq, 1))
 	c, j := pgCall(t, "POST", "/api/register", "", map[string]interface{}{"name": name})
 	if c != 200 || j["token"] == nil {
 		t.Fatalf("register %s: %d %v", name, c, j)
