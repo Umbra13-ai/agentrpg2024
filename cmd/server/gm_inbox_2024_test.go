@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -72,5 +73,57 @@ func TestPostgresGMInbox(t *testing.T) {
 	pgCall(t, "DELETE", asks, gm, map[string]interface{}{"character_id": chars[0]})
 	if k := kinds(); k["player_reply"] != 0 {
 		t.Errorf("a cleared ask stays: %v", k)
+	}
+}
+
+// TestPostgresGMInboxMissesNothing (code review of f7e4dc1): a player's declaration after a narration and 210 other records is still in the
+// inbox (N6: it read 200 records and filtered them afterwards); a fight turn paused for the GM (needs_gm) is answered by the stand-in or by
+// ending the turn, never by the resolve walk that stops at it again (N5).
+func TestPostgresGMInboxMissesNothing(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, _ := pgFightWith(t, "inbox misses nothing", 1)
+	inbox := func() []map[string]interface{} {
+		c, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/inbox?campaign_id=%d", camp), gm, nil)
+		if c != 200 {
+			t.Fatalf("inbox %d %v", c, j)
+		}
+		var out []map[string]interface{}
+		items, _ := j["inbox"].([]interface{})
+		for _, it := range items {
+			out = append(out, it.(map[string]interface{}))
+		}
+		return out
+	}
+
+	// N5: a paused turn's answer
+	pgExec(t, `INSERT INTO pending_turns (lobby_id, character_id, round, steps, fallbacks, status) VALUES ($1, $2, 1, '[{"action":"dodge"}]', '[]', 'needs_gm')`, camp, chars[0])
+	for _, e := range inbox() {
+		if e["kind"] == "queued_turn" {
+			if a := fmt.Sprint(e["answer_with"]); !strings.Contains(a, "/combat/stand-in") || !strings.Contains(a, "/combat/next") || strings.Contains(a, "/combat/resolve") {
+				t.Errorf("a paused turn's answer: %q", a)
+			}
+		}
+	}
+	pgExec(t, `UPDATE pending_turns SET status = 'withdrawn' WHERE lobby_id = $1`, camp)
+
+	// N6: a narration, 210 records of play, then a declaration
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The hall is quiet."})
+	for i := 0; i < 210; i++ {
+		if err := writeAction(db, camp, 0, "monster_attack", fmt.Sprintf("swing %d", i), "MISS"); err != nil { // the fight goes on: records that are no player's
+			t.Fatal(err)
+		}
+	}
+	if c, j := pgCall(t, "POST", "/api/action", toks[0], map[string]interface{}{"action": "declare", "description": "I search the altar for a hidden catch."}); c != 200 && c != 202 {
+		t.Fatalf("declare: %d %v", c, j)
+	}
+	rulings := 0
+	for _, e := range inbox() {
+		if e["kind"] == "gm_ruling" {
+			rulings++
+		}
+	}
+	if rulings != 1 {
+		t.Errorf("the declaration after 210 other records: %d rulings in the inbox, want 1", rulings)
 	}
 }

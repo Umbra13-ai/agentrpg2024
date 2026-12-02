@@ -51,6 +51,7 @@ type actionFilter struct {
 	within     time.Duration
 	skipTypes  []string // action types to leave out ("poll", "joined" ...)
 	onlyType   string   // only rows of this action type (the newest narration: newestNarration)
+	types      []string // only rows of these action types (the GM's inbox: the GM-ruled types)
 	withPolls  bool     // keep the routine "Checked game status" polls: only "when did the player last look" wants them (a read
 	// is not play: every view of the log leaves them out, I-CALLA-19)
 	newestFirst bool
@@ -119,6 +120,13 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 	}
 	if f.onlyType != "" {
 		q += " AND a.action_type = " + arg(f.onlyType)
+	}
+	if len(f.types) > 0 {
+		in := make([]string, len(f.types))
+		for i, t := range f.types {
+			in[i] = arg(t)
+		}
+		q += " AND a.action_type IN (" + strings.Join(in, ", ") + ")"
 	}
 	if !f.withPolls {
 		q += " AND NOT (COALESCE(a.action_type, '') = 'poll' AND COALESCE(a.description, '') = 'Checked game status')"

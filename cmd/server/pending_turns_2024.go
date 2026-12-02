@@ -879,7 +879,7 @@ walk:
 					break walk
 				}
 				slot["reason"], slot["partly_resolved"] = "needs_gm", results
-				slot["message"] = fmt.Sprintf("%s's pending turn is paused for you: %s Finish the turn as stand-in (POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]}) or end it (POST /api/campaigns/%d/combat/next).", e.Name, note, lobbyID, lobbyID)
+				slot["message"] = fmt.Sprintf("%s's pending turn is paused for you: %s Resolve it with %s.", e.Name, note, pausedTurnAnswer(lobbyID))
 				stop = slot
 				done = true
 				break

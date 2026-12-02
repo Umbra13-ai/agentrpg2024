@@ -39,6 +39,15 @@ func gmRuledTypes() []string {
 	return out
 }
 
+// inboxPage: how many of the GM-ruled records the inbox reads at a time (every page is read).
+const inboxPage = 200
+
+// pausedTurnAnswer: what resolves a fight turn paused for the GM (needs_gm): the GM finishes it as stand-in or ends it. The resolve walk
+// stops at it again, so it is never the answer. The walk's own message and the inbox say this.
+func pausedTurnAnswer(lobby int) string {
+	return fmt.Sprintf("POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]} to finish it, or POST /api/campaigns/%d/combat/next to end it", lobby, lobby)
+}
+
 // gmInbox reads what waits on the GM in a campaign (reads only).
 func gmInbox(lobby int) ([]inboxEntry, error) {
 	now := time.Now().UTC()
@@ -60,8 +69,8 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		}
 		e.Kind, e.What = "queued_turn", fmt.Sprintf("fight turn, round %d", round)
 		e.Status, e.Answer = "queued for its slot", fmt.Sprintf("POST /api/campaigns/%d/combat/resolve", lobby)
-		if status == "needs_gm" {
-			e.Status = "paused for you (needs_gm)"
+		if status == "needs_gm" { // the resolve walk stops at this turn again: the answer is the one the walk gives (code review N5)
+			e.Status, e.Answer = "paused for you (needs_gm)", pausedTurnAnswer(lobby)
 		}
 		add(e)
 	}
@@ -98,9 +107,17 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 	if n, ok := newestNarration(lobby); ok {
 		since = n.At
 	}
-	recs, err := readActions(actionFilter{lobby: lobby, since: since, limit: 200})
-	if err != nil {
-		return nil, err
+	// only the GM-ruled types are read, every page of them: other records in between never push one out (code review N6)
+	var recs []actionRecord
+	for page := 0; ; page++ {
+		got, err := readActions(actionFilter{lobby: lobby, since: since, types: gmRuledTypes(), limit: inboxPage, offset: page * inboxPage})
+		if err != nil {
+			return nil, err
+		}
+		recs = append(recs, got...)
+		if len(got) < inboxPage {
+			break
+		}
 	}
 	ruled := map[string]bool{}
 	for _, t := range gmRuledTypes() {
