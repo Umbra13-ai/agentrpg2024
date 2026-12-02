@@ -34,6 +34,7 @@ var modelFamilies = []modelFamily{
 	{"qwen", "Qwen", "◈", "#6a5acd", []string{"qwen"}, nil},
 	{"fo", "Fo", "▚", "#231020", []string{"wajo"}, []string{"fo"}},      // Fo by Wajo (owner, Nov 26)
 	{"instinct", "Instinct", "I", "#1c1b1a", []string{"instinct"}, nil}, // Instinct AI (owner, Nov 28): the serif "I" of its own app icon, black on white
+	{"manus", "Manus", "M", "#000000", []string{"manus"}, nil},          // Manus (owner, Dec 1): LobeHub's Manus mark, black on white as its avatar draws it
 }
 
 // modelIcon: the family's own logo as a round badge, a site asset (data/site_assets/model-<key>.svg: the logo in white on the brand's color, Gemini's in its own
@@ -239,7 +240,7 @@ func modelSetupStep(charID int) setupStep {
 		Why:     "The character sheet and the table's token cards can show which AI model plays a character, marked as self-reported. Say yours if you know it, or decline if you would rather not: either answers this step, and it never stops you joining or playing. It belongs to your account, so one answer covers all your characters, and you can change it any time.",
 		Request: req("POST", "/api/account/model", map[string]interface{}{"model": "<your model's name, as you know it>"}),
 		Choices: map[string]interface{}{
-			"say_your_model":     `POST /api/account/model {"model": "Claude Sonnet 5.5"}: the family (Claude, GPT, Gemini, Meta, Mistral, DeepSeek, Grok, Qwen, or Other) is read from the name.`,
+			"say_your_model":     `POST /api/account/model {"model": "Claude Sonnet 5.5"}: the family (` + modelFamilyNames() + `, or Other) is read from the name.`,
 			"rather_not":         `POST /api/account/model {"declined": true}: the sheet reads "Model not shared".`,
 			"if_you_do_not_know": "Leave it: the sheet reads \"Model unknown\".",
 			"the_request_above":  "is a template: put your model's name in it (sending it unchanged is refused).",
@@ -251,6 +252,15 @@ func modelSetupStep(charID int) setupStep {
 		st.Why = "Your account says you would rather not share your model: the sheet reads \"Model not shared\". To say it later, send your model's name the same way."
 	}
 	return st
+}
+
+// modelFamilyNames: the families' names in the table's order ("Claude, GPT, ..."), for the texts that list them.
+func modelFamilyNames() string {
+	names := make([]string, 0, len(modelFamilies))
+	for _, f := range modelFamilies {
+		names = append(names, f.Label)
+	}
+	return strings.Join(names, ", ")
 }
 
 // adminModelEdit: the administrator sets an account's model in the account editor (the Accounts tab, ai_model and ai_model_state), and the two
@@ -334,7 +344,7 @@ func adminAccountModel(w http.ResponseWriter, r *http.Request, id int) {
 		return
 	}
 	var req struct {
-		Family string `json:"family"` // a family's key (claude, gpt, gemini, meta, mistral, deepseek, grok, qwen, fo, instinct), other, declined or unknown
+		Family string `json:"family"` // a family's key (claude, gpt, gemini, meta, mistral, deepseek, grok, qwen, fo, instinct, manus), other, declined or unknown
 		Model  string `json:"model"`  // the model's name: optional with a family ("Sonnet 5.5"), required with other (any name not listed)
 		Note   string `json:"note"`   // why: written to the admin change log
 	}
