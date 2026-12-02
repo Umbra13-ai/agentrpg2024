@@ -165,8 +165,12 @@ func combatEffectViews(lobbyID, targetID int) []map[string]interface{} {
 	return out
 }
 
-// monsterIDsByKeyOrName finds the combat ids of monsters that match a name or key given by the GM.
+// monsterIDsByKeyOrName finds the combat ids of monsters that match a name or key given by the GM. A blank name matches none (it began every
+// name, so a request that named no monster acted as one: I-ALDENQA-INV-1).
 func monsterIDsByKeyOrName(lobbyID int, monster string) []int {
+	if strings.TrimSpace(monster) == "" {
+		return nil
+	}
 	if n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(monster), "#")); err == nil && strings.HasPrefix(strings.TrimSpace(monster), "#") {
 		for _, c := range combatEntries(lobbyID) { // "#-3": one particular monster of the fight, by its combat id (every caller reads it)
 			if m, _ := c["is_monster"].(bool); m && asInt(c["id"]) == n {

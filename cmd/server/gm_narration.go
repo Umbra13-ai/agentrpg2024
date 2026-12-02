@@ -1607,6 +1607,14 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSONStatus(w, status, reply)
 		}
+		if strings.TrimSpace(req.MonsterAction.Monster) == "" { // I-ALDENQA-INV-1: nothing acts for a monster no one named
+			refused(http.StatusBadRequest, "monster_required", "Name the monster that acts: monster_action.monster (its name, its key, or #<combat id> as GET /api/campaigns/{id}/combat lists it).", nil)
+			return
+		}
+		attackTarget := req.MonsterAction.Target // an attack's one target: target, or the only id of target_ids (I-ALDENQA-INV-1: it was rolled against no one)
+		if strings.TrimSpace(attackTarget) == "" && len(req.MonsterAction.TargetIDs) == 1 {
+			attackTarget = fmt.Sprint(req.MonsterAction.TargetIDs[0])
+		}
 		if _, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); !legendary && !isNarrativeOnlyMonsterAction(req.MonsterAction.Action) {
 			held, why := takeMonsterTurnUse(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, damageApplies(req.MonsterAction.ApplyDamage))
 			if why != "" {
@@ -1639,7 +1647,10 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		} else if handled {
 			result = text // a saving throw effect, a spell or another action of the stat block (monster_effects_2024.go)
 			response["monster_effect"] = true
-		} else if text, info, ok := resolveMonsterAttack(withMonsterUse(withAllySaid(r, req.MonsterAction.AllyAdjacent), req.MonsterAction.Use), campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, req.MonsterAction.Target, damageApplies(req.MonsterAction.ApplyDamage)); ok {
+		} else if strings.TrimSpace(attackTarget) == "" && len(req.MonsterAction.TargetIDs) > 1 {
+			refused(http.StatusBadRequest, "one_attack_target", fmt.Sprintf("%s is not a saving throw effect: an attack names one target. Send monster_action.target (or one id in target_ids); several target_ids are the creatures of a saving throw effect.", req.MonsterAction.Action), nil)
+			return
+		} else if text, info, ok := resolveMonsterAttack(withMonsterUse(withAllySaid(r, req.MonsterAction.AllyAdjacent), req.MonsterAction.Use), campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, attackTarget, damageApplies(req.MonsterAction.ApplyDamage)); ok {
 			if rec.targetBlocked { // stopped before anything was rolled (R5): a refusal, nothing posted, the Bonus Action back, the Recharge kept
 				refused(http.StatusConflict, "monster_action_refused", text, map[string]interface{}{"monster_attack": info})
 				return

@@ -1205,7 +1205,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   an option's name leaves out "if available" however it is written (`withoutIfAvailable`, also for `use`). Go:
   `TestMultiattackPlanReadsTheReplacementApart`, `TestPostgresMultiattackReplacementNeverAddsAnAttack` (GM doc A2, I-ALDEN-PARTY-01).
   **A monster named in a GM request** ("Bandit", "Bandit 2", its key, or "#-3" by its combat id) is `monsterIDsByKeyOrName`, for every
-  caller. The adjudication fallback of `resolveMonsterDirectDamage` lists a lasting effect as an open item (`monsterHandoverEntry`; GM doc B2).
+  caller; a blank name matches none, and narrate refuses a monster_action without a monster (400 `monster_required`) before anything is
+  rolled. An attack's one target is `target`, or the only id of `target_ids`; several `target_ids` on an attack are refused (400
+  `one_attack_target`): I-ALDENQA-INV-1, Dec 2, `TestPostgresMonsterActionNamesItsMonsterAndTarget`. The adjudication fallback of `resolveMonsterDirectDamage` lists a lasting effect as an open item (`monsterHandoverEntry`; GM doc B2).
   **An entry that can replace part of itself** ("It can replace one attack with a use of Sleep Breath", the Pit Fiend's Hold Monster
   in place of one Fireball): `replaceRuleOf` (`cmd/server/monster_replace_2024.go`) reads the sentence; monster_action's `use` picks
   an option, `replaceRefusal` refuses any other word before anything is rolled, `resolveMultiattackReplacement` / `withoutReplaced`
