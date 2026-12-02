@@ -201,7 +201,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `handOverToGM` is the one writer of a new item (idempotent on creature, entry and targets), `resolveGMItems`, `resolveGMItemsEnding` (the end
   hooks: `endMonsterConcentration`, `removeFromFight`, `clearCombatInitiative`) and `snoozeGMItem` the others; `gmOpenItems` is the one reader, a pure
   read that asks the owners the game asks (`gmItemLive`: Concentration, the creature in the fight, the round), so GET /api/gm/status changes no
-  row. A lasting spell is a row of `gmLastingSpells` (`monsterHandoverSpell`), a stat-block remainder is read by `entryLastingRe`
+  row. A lasting spell is a row of `gmLastingSpells` (`monsterHandoverSpell`), asked both by a cast the server doesn't run and by a save cast
+  after its first saves: a lasting area that harms a creature entering it or ending its turn there (Cloudkill, Stinking Cloud, Moonbeam,
+  Wall of Fire ...; Spirit Guardians is `spiritGuardiansTurnEnd`'s) is the GM's item, not silent (I-ALDENQA-39, Dec 2;
+  `TestPostgresLastingAreaIsTheGMsOpenItem`, and `TestEveryLastingAreaSpellHasAnOwner` reads the SRD spells for any not listed). A stat-block remainder is read by `entryLastingRe`
   (`monsterHandoverEntry`, `saveEffect.handOverOnFailure`); a site that says "the GM resolves it" either calls them or carries `// gm-one-shot: why`
   (`TestEveryGMHandoverIsKindedOrOneShot`). A fight's end moves the items that outlast it to source 0 in one transaction, the same item from two
   monsters kept once (`remapGMItemsAfterFight`, code review R6: the collision answered combat/end 500): `TestPostgresFightEndKeepsOneOfTheSameOpenItem`. Snooze hides an item until the next round or N check-ins; routes GET, POST and DELETE

@@ -23,6 +23,16 @@ var gmLastingSpells = map[string]struct {
 	"calm-emotions": {End: endConcentration}, "dispel-evil-and-good": {End: endConcentration}, "darkness": {End: endConcentration},
 	"mirror-image": {End: endRounds, Rounds: 10}, "mage-armor": {End: endFight}, "longstrider": {End: endFight},
 	"etherealness": {End: endFight}, "geas": {End: endNever}, "raise-dead": {End: endNever},
+	// a lasting area that harms a creature again when it enters or ends its turn there: the cast rolls the first saves, the GM runs the area after
+	// (I-ALDENQA-39: a monster's Cloudkill rolled once and then was silent); Spirit Guardians has its own owner (spiritGuardiansTurnEnd)
+	"cloudkill": {End: endConcentration}, "stinking-cloud": {End: endConcentration}, "incendiary-cloud": {End: endConcentration},
+	"insect-plague": {End: endConcentration}, "sleet-storm": {End: endConcentration}, "moonbeam": {End: endConcentration},
+	"wall-of-fire": {End: endConcentration}, "black-tentacles": {End: endConcentration}, "web": {End: endConcentration},
+	"flaming-sphere": {End: endConcentration}, "conjure-woodland-beings": {End: endConcentration}, "grease": {End: endRounds, Rounds: 10},
+	"zone-of-truth": {End: endRounds, Rounds: 100}, "prismatic-wall": {End: endRounds, Rounds: 100}, "guardian-of-faith": {End: endFight},
+	"blade-barrier": {End: endConcentration}, "wall-of-thorns": {End: endConcentration}, "gust-of-wind": {End: endConcentration},
+	"control-water": {End: endConcentration}, "delayed-blast-fireball": {End: endConcentration}, "conjure-animals": {End: endConcentration},
+	"conjure-celestial": {End: endConcentration}, "conjure-elemental": {End: endConcentration}, "antipathy-sympathy": {End: endNever},
 }
 
 // monsterHandoverSpell lists a lasting spell the server didn't run; false when it is a one-shot (nothing is listed).

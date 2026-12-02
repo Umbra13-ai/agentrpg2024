@@ -1803,6 +1803,9 @@ func resolveMonsterSpellRules(r *http.Request, lobbyID, monsterID int, monsterNa
 		if apply && len(targets) > 0 {
 			markExecuted(r) // the saves were rolled (a success, or an immune target, still uses it)
 		}
+		if apply && monsterHandoverSpell(lobbyID, monsterID, slug, targets) { // a lasting area the GM runs after the first saves (I-ALDENQA-39)
+			l = append(l, sp.Name+" lasts: the GM runs its area for each creature that enters it or ends its turn there (listed in GET /api/gm/open-items).")
+		}
 		return append(lines, l...)
 	}
 	if apply {
