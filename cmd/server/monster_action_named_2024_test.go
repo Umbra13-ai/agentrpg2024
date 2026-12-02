@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -31,7 +32,8 @@ func TestPostgresMonsterActionNamesItsMonsterAndTarget(t *testing.T) {
 	}
 	c, r := narrate(map[string]interface{}{"monster": "Test Named Biter", "action": "Bite", "target_ids": []int{hero}})
 	atk, _ := r["monster_attack"].(map[string]interface{})
-	if c != 200 || atk == nil || atk["applied"] != true || hp() >= before {
+	// resolved against the hero (a natural 1 still misses, so the HP is not the check)
+	if c != 200 || atk == nil || atk["applied"] != true || !strings.HasPrefix(fmt.Sprint(atk["target"]), "Early Rules Hero") {
 		t.Errorf("an attack on target_ids [hero]: %d %v (hp %d -> %d)", c, r, before, hp())
 	}
 	before = hp()
