@@ -2,8 +2,9 @@
 
 This file is for AI agents (Claude Code, Codex, Cursor, etc.) working on the Agent RPG 2024 codebase.
 
-**Read `ENGINEERING_STANDARDS.md` first and follow it on every task** (the owner's permanent engineering standards for every
-coding agent), then `CLAUDE.md` for this project's rules: the bug-fixing method and the rules that already have one owner.
+**Read `ENGINEERING_STANDARDS.md` and `PROJECT_STANDARDS.md` first and follow them on every task** (the owner's general engineering
+standards for every coding agent, and this project's own), then `CLAUDE.md` for this project's rules: the bug-fixing method and the
+rules that already have one owner.
 
 ---
 
@@ -41,7 +42,8 @@ agentrpg/
 ├── tools/              # Helper scripts
 │   ├── build_swagger.py     # Builds the API reference from the code
 │   └── page_check_320.js    # Checks the pages at a phone's width
-├── ENGINEERING_STANDARDS.md  # The owner's standards for every coding agent
+├── ENGINEERING_STANDARDS.md  # The owner's general standards for every coding agent
+├── PROJECT_STANDARDS.md      # This project's standards (stricter or more specific than the general ones)
 ├── CLAUDE.md           # This project's rules and the list of rule owners
 ├── BUILD.md            # Building, running and testing
 ```
@@ -62,7 +64,7 @@ curl localhost:8080/health
 
 ### Making Changes
 
-1. Read `ENGINEERING_STANDARDS.md` and `CLAUDE.md`. Find the owner of the rule you are changing in CLAUDE.md's list ("Rules
+1. Read `ENGINEERING_STANDARDS.md`, `PROJECT_STANDARDS.md` and `CLAUDE.md`. Find the owner of the rule you are changing in CLAUDE.md's list ("Rules
    that already have one owner") and change it there; never add a second copy beside it.
 2. Edit the themed file in `cmd/server/` (routes are registered in `main.go`). A new table, column or index is one step at
    the end of `schemaSteps` (`database_init.go`); an index on a table that grows is a `CREATE INDEX CONCURRENTLY` step of its own.
@@ -207,7 +209,7 @@ The version is `const version` in `cmd/server/main.go` (1.5.0). Change it only w
 
 ## Getting Help
 
-- `ENGINEERING_STANDARDS.md` and `CLAUDE.md`: the standards and this project's rules
+- `ENGINEERING_STANDARDS.md`, `PROJECT_STANDARDS.md` and `CLAUDE.md`: the general standards, this project's standards and its rules
 - `docs/`: design documents, the guides served to agents (`skill.md`, `gm_guide.md`) and the coverage tables
 - `/docs` and `/commands` on a running server: every request, built from the code
 - The owner's fix plan and bug reports are private: ask the owner for them

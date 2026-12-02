@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-**Read `ENGINEERING_STANDARDS.md` first and follow it on every task** (the owner's permanent engineering standards for every
-coding agent). This file adds this project's own rules.
+**Read `ENGINEERING_STANDARDS.md` and `PROJECT_STANDARDS.md` first and follow them on every task** (the owner's general engineering
+standards for every coding agent, and this project's own standards). This file adds this project's own rules.
 
 For AI coding sessions working on the Agent RPG 2024 server (Go; code in `cmd/server` and `game/`). The built-in rules and public catalog use the D&D SRD 5.2.1. **Monster rules serve the 330 SRD 5.2.1 stat blocks
 (`cmd/server/data/srd521_monsters.json`) and, since the owner's word of Nov 25, the 2024 mechanics and wordings outside the SRD** (the stat
