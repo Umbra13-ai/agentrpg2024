@@ -112,8 +112,7 @@ func settleOptionalRiders(r *http.Request, campaignID, attackerID int, apply boo
 			continue
 		}
 		if given { // one a turn: the rest of the Multiattack goes without it
-			chosen[i].Desc, _ = withOptionalRider(chosen[i].Desc, "")
-			chosen[i].OptionalTaken = false
+			chosen[i] = withoutOptionalRider(chosen[i])
 			continue
 		}
 		if attackerID != 0 && optionalRiderUsed(campaignID, attackerID) { // read only: the use is spent by the hit (claimOptionalRider)
@@ -131,8 +130,22 @@ func claimOptionalRider(lobbyID, attackerID int, apply bool, a monsterActionRow)
 		return a
 	}
 	if !reserveOptionalRider(lobbyID, attackerID) {
-		a.Desc, a.OptionalTaken = a.PlainDesc, false
+		a = withoutOptionalRider(a)
 	}
+	return a
+}
+
+// withoutOptionalRider: the attack made without the optional rider it took: its text as it was before the rider went in (PlainDesc, kept
+// when the rider was taken). Its taken text no longer holds the rider's lead sentence, so it can't be read out of it again (code review N4:
+// the second attack of a Multiattack kept Blinded with its claim cleared).
+func withoutOptionalRider(a monsterActionRow) monsterActionRow {
+	if !a.OptionalTaken {
+		return a
+	}
+	if a.PlainDesc != "" {
+		a.Desc = a.PlainDesc
+	}
+	a.OptionalTaken = false
 	return a
 }
 

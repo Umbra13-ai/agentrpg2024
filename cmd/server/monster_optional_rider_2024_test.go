@@ -133,3 +133,26 @@ func TestOptionalEffectsAreListedForTheGM(t *testing.T) {
 		t.Errorf("a creature with no stat block lists none")
 	}
 }
+
+// TestMultiattackGivesTheOptionalRiderOnce (code review N4): two attacks of a Multiattack that both took the optional rider: the first keeps
+// it, the second is made without it, its text holding no part of it (the rider was written into its text, so it can't be read out again).
+func TestMultiattackGivesTheOptionalRiderOnce(t *testing.T) {
+	taken, ok := withOptionalRider(optionalKnightHit, "gleam")
+	plain, _ := withOptionalRider(optionalKnightHit, "")
+	if !ok {
+		t.Fatal("the rider was not taken")
+	}
+	chosen := []monsterActionRow{
+		{Name: "Longsword", Desc: taken, PlainDesc: plain, OptionalTaken: true},
+		{Name: "Longsword", Desc: taken, PlainDesc: plain, OptionalTaken: true},
+	}
+	if why, ok := settleOptionalRiders(nil, 0, 0, false, chosen, "gleam"); !ok {
+		t.Fatalf("settled: %s", why)
+	}
+	if !chosen[0].OptionalTaken || !strings.Contains(chosen[0].Desc, "Blinded") {
+		t.Errorf("the first attack lost the rider: %+v", chosen[0])
+	}
+	if chosen[1].OptionalTaken || strings.Contains(chosen[1].Desc, "Blinded") {
+		t.Errorf("the second attack keeps the rider: taken %v, text %q", chosen[1].OptionalTaken, chosen[1].Desc)
+	}
+}
