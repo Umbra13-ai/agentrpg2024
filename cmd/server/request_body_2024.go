@@ -379,7 +379,7 @@ func parseRequest(raw []byte, v interface{}, spec bodySpec) *bodyProblem {
 		}
 		var te *json.UnmarshalTypeError
 		if errors.As(err, &te) {
-			field := te.Field
+			field := fieldPath(te.Field)
 			if field == "" {
 				field = "the body"
 			}
@@ -424,7 +424,8 @@ func decodeObjectKeys(dec *json.Decoder, m map[string]json.RawMessage, order *[]
 // jsonErrorText: the decoder's error without its "json: " prefix ("unexpected EOF" for a cut-off body).
 func jsonErrorText(err error) string {
 	msg := strings.TrimPrefix(err.Error(), "json: ")
-	if errors.Is(err, io.ErrUnexpectedEOF) || msg == "EOF" {
+	// Go 1.27 reports a cut-off body as a syntax error ("unexpected end of JSON input"), older Go as io.ErrUnexpectedEOF: one wording for both
+	if errors.Is(err, io.ErrUnexpectedEOF) || msg == "EOF" || strings.HasPrefix(msg, "unexpected end of JSON input") {
 		return "it ends too soon"
 	}
 	var se *json.SyntaxError
@@ -432,6 +433,18 @@ func jsonErrorText(err error) string {
 		return fmt.Sprintf("%s, at character %d", msg, se.Offset)
 	}
 	return msg
+}
+
+// fieldPath: the decoder's path to a field without list positions ("buy.0.quantity" from Go 1.27 reads "buy.quantity", as older Go wrote it).
+func fieldPath(f string) string {
+	parts := strings.Split(f, ".")
+	kept := parts[:0]
+	for _, p := range parts {
+		if _, err := strconv.Atoi(p); err != nil {
+			kept = append(kept, p)
+		}
+	}
+	return strings.Join(kept, ".")
 }
 
 // wrongTypeAdvice: what to send instead of a value of the wrong type.

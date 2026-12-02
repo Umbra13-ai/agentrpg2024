@@ -287,6 +287,8 @@ func TestPostgresMonsterDayUses(t *testing.T) {
 			switch {
 			case res.status == 409 && res.body["error"] == "combat_operation_in_progress":
 			case narrateAnswered(res.status, res.body) && refused(fmt.Sprint(res.body["monster_action_result"])): // a refusal is 409 monster_action_refused (narrate runs the action first)
+			case narrateAnswered(res.status, res.body) && strings.Contains(fmt.Sprint(res.body["monster_action_result"]), "has already taken its Action this turn"):
+				// the turns all began before any ran: a later request finds the Action spent (one Action a turn, Dec 1) and counts no use
 			case res.status == 200 && strings.Contains(fmt.Sprint(res.body["monster_action_result"]), "Day use counted"):
 				ran++
 			case res.status == 200 && action == "Spit (1/Day)":

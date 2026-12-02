@@ -1086,11 +1086,12 @@ func (p *apiPkg) typeSchema(t types.Type, seen map[types.Type]bool) schema {
 	if t == nil {
 		return schema{}
 	}
+	t = types.Unalias(t) // an alias (Go 1.27's json.RawMessage = jsontext.Value) is read as the type it names
 	if n, ok := t.(*types.Named); ok {
 		switch n.String() {
 		case "time.Time":
 			return schema{"type": "string", "format": "date-time"}
-		case "encoding/json.RawMessage":
+		case "encoding/json.RawMessage", "encoding/json/jsontext.Value": // Go 1.27: RawMessage is an alias of jsontext.Value
 			return schema{}
 		case "database/sql.NullString":
 			return schema{"type": "string", "nullable": true}
