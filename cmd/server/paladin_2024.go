@@ -41,11 +41,6 @@ func freeSmiteAvailable(charID int) (bool, string) {
 	return true, ""
 }
 
-// useFreeSmite spends Paladin's Smite (once per Long Rest), guarded (resources_2024.go); false when it was already spent.
-func useFreeSmite(charID int) bool {
-	return spendUseOK(charID, "paladins_smite", 1, 1)
-}
-
 // radiantStrikes is the extra 1d8 of a Paladin of level 11+ on a melee hit (dice doubled on a critical hit).
 func radiantStrikes(charID int, class string, level int, melee, crit bool) (int, string) {
 	if strings.ToLower(class) != "paladin" || level < 11 || !melee {

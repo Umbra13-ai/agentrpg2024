@@ -1551,6 +1551,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			return text
 		}
 		clearPendingSpends(charID) // what an earlier attack spent "on a hit" stays spent
+		dropPlannedSmite(charID)   // an earlier attack's smite that was never cast
 		// Attacking ends Sanctuary protection on the attacker
 		removeSanctuaryOnOffensiveAction(charID)
 
@@ -1825,8 +1826,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 		}
 
-		// A smite (Divine Smite, Searing Smite, Shining Smite) cast right after the hit, named in the attack's words (smite_2024.go)
-		divineSmiteNote := smiteOnHit(lobbyID, charID, description, atk.melee, crit, &dmg)
+		// A smite (Divine Smite, Searing Smite, Shining Smite) named in the attack's words: planned and checked now, cast on the settled hit
+		// (smite_2024.go: castPlannedSmite, with the hit riders below for a character, in resolveAttackOnMonster for a monster)
+		divineSmiteNote := planSmite(charID, description, atk.melee)
 
 		// Lifedrinker (Warlock Invocation)
 		// When you hit with your pact weapon, add CHA modifier as necrotic damage
@@ -1838,16 +1840,33 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// resolved by resolveAttackOnMonster, which adds them; at a character the GM applies the damage the reply says.
 		markNote := ""
 		if _, _, onMonster := attackedMonster(charID); !onMonster {
+			smiteNote := ""
 			if atk.target > 0 && out.Hit {
 				rs := hitRiders(charID, atk.target, crit)
+				if r, n := castPlannedSmite(lobbyID, charID, atk.target, crit); r != nil || n != "" {
+					if r != nil {
+						rs = append(rs, *r)
+					}
+					smiteNote = n
+				}
 				dmg += riderTotal(rs)
-				markNote = riderNote(rs)
+				markNote = riderNote(rs) + smiteNote
 				// what a weapon hit adds once the hit is settled, at the character hit (weapon_hit_extras_2024.go, R8)
 				wd, wn := weaponHitExtras(lobbyID, charID, atk.target, monsterAt{}, weaponName, woundedTarget(charID, atk.target), crit, descLower, attackDamageType(hasWeapon, weapon))
 				dmg += wd
 				markNote += wn + spendLifedrinkerDie(charID)
+			} else if atk.target == 0 { // no target the server knows: the GM judges the hit; the smite the player named is cast with it
+				lifedrinkerDie.Delete(charID) // no Hit Point Die is spent on a hit the server can't see
+				if r, n := castPlannedSmite(lobbyID, charID, 0, crit); r != nil || n != "" {
+					if r != nil {
+						dmg += r.Damage
+						smiteNote = riderNote([]hitRider{*r})
+					}
+					markNote = smiteNote + n
+				}
 			} else {
-				lifedrinkerDie.Delete(charID) // no hit the server knows: the GM judges it, and no Hit Point Die is spent
+				lifedrinkerDie.Delete(charID) // a miss at a character: no Hit Point Die is spent
+				dropPlannedSmite(charID)      // and no smite is cast
 			}
 		}
 

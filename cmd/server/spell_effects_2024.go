@@ -160,9 +160,7 @@ func concentrationHolds(casterID int, spell string) bool {
 	if sp, ok := srdSpellsMemory[normalizeSpellSlug(spell)]; ok && !sp.Concentration { // a spell without Concentration never ends with it (Goodberry, Darkvision ...)
 		return true
 	}
-	var conc string
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, casterID).Scan(&conc)
-	return concentratesOn(conc, spell)
+	return concentratesOn(characterConcentration(casterID), spell)
 }
 
 // concentrationBound: the effect lasts only while its caster concentrates on it (potions, the GM's grants, an item's effect and the spells

@@ -64,6 +64,29 @@ func endEarlierConcentration(charID int) {
 // back with it. concentrationSave is the one Constitution save after damage (SRD 5.2.1: DC 10 or half the damage taken, at most 30).
 // TestNoOtherConcentrationWriter fails on a write of the column anywhere else.
 
+// characterConcentration: what the character concentrates on ("Hex:12", a spell's name, an item's; "" for nothing): the one read of the
+// column for the rest of the server (its writes are startConcentration's and breakConcentration's).
+func characterConcentration(charID int) string {
+	if db == nil || charID <= 0 {
+		return ""
+	}
+	var conc string
+	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&conc)
+	return conc
+}
+
+// concentrationOf: what a creature of the fight concentrates on: a monster (its negative combat id: monster_concentration_2024.go) or a
+// character (its id). The GM's open items ask it for an effect that ends with its caster's Concentration, whoever cast it.
+func concentrationOf(lobby, id int) string {
+	switch {
+	case id < 0:
+		return monsterConcentrationOn(lobby, id)
+	case id > 0:
+		return characterConcentration(id)
+	}
+	return ""
+}
+
 // concentratesOn: a character's Concentration (its column: "Hex:12", a spell's name, an item's) is on spell (its name or slug).
 func concentratesOn(conc, spell string) bool {
 	if conc == "" || spell == "" {
@@ -92,8 +115,7 @@ func breakConcentrationOn(charID int, spell string) bool {
 	if db == nil || charID <= 0 {
 		return false
 	}
-	var conc string
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&conc)
+	conc := characterConcentration(charID)
 	if !concentratesOn(conc, spell) {
 		return false
 	}
@@ -126,7 +148,7 @@ func restoreConcentration(charID int, spell string) bool {
 // taken, through the save owner (Eldritch Mind, War Caster, Extended Spell). A failure ends the Concentration. spell is what it was on ("" when the
 // character concentrates on nothing: no save is rolled, ok is false).
 func concentrationSave(charID, taken int) (sv game.SaveResult, spell string, dc int, ok bool) {
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&spell)
+	spell = characterConcentration(charID)
 	if spell == "" {
 		return sv, "", 0, false
 	}

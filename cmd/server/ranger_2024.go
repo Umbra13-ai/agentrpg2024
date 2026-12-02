@@ -104,8 +104,8 @@ func tryFreeCast(charID int, class string, level int, spellKey, description stri
 
 // markedTargetID is the combat id of the creature a character's Hunter's Mark or Hex is on (0 when there is none).
 func markedTargetID(charID int) int {
-	var conc string
-	if db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&conc) != nil || conc == "" {
+	conc := characterConcentration(charID)
+	if conc == "" {
 		return 0
 	}
 	_, id := parseMarkSpell(conc)
@@ -119,8 +119,7 @@ func preciseHunter(charID int) bool {
 	if db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level) != nil || strings.ToLower(class) != "ranger" || level < 17 {
 		return false
 	}
-	conc := ""
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&conc)
+	conc := characterConcentration(charID)
 	if slug, _ := parseMarkSpell(conc); slug != "hunters-mark" {
 		return false
 	}

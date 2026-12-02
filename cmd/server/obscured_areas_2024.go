@@ -76,6 +76,18 @@ func durationRounds(n int, unit string) int {
 	return n
 }
 
+// spellDurationRounds: a spell's duration in rounds ("1 minute" and "Concentration, up to 1 minute": 10); 10 when its words give no time.
+func spellDurationRounds(duration string) int {
+	if m := spellDurationRe.FindStringSubmatch(strings.ToLower(duration)); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			return durationRounds(n, m[2])
+		}
+	}
+	return 10
+}
+
+var spellDurationRe = regexp.MustCompile(`(\d+) (round|minute|hour)s?\b`)
+
 // obscuredAreas reads the campaign's live obscured areas, sweeping the ones that ended on their own: their time passed, or their
 // source's Concentration ended (a character's concentrating_on; a monster's ending deletes its rows itself, or its death).
 func obscuredAreas(lobbyID int) []obscuredArea {

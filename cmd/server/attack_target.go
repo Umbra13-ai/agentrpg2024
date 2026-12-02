@@ -305,7 +305,8 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		o.RollInfo = withdrawHitEffects(charID, o.RollInfo) // Frenzy and Brutal Strike need a hit
 		riderDamage.Delete(charID)
 		pendingGiantBoon.Delete(charID)
-		refundMissedSpends(charID) // Divine Smite, Paladin's Smite, Eldritch Smite are cast on a hit
+		refundMissedSpends(charID) // Eldritch Smite is spent before the hit is settled: given back
+		dropPlannedSmite(charID)   // a smite is cast only on the settled hit: nothing was spent
 	} else {
 		frenzyPending.Delete(charID)
 		keepOnceAttack(charID)                    // the hit keeps Lifedrinker's and Primal Strike's once-a-turn use (F147)
@@ -408,6 +409,10 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	damageAmounts[o.DamageType] += dmg
 	// Hex, Hunter's Mark ...: the hit's riders, rolled now that it hit (hit_riders_2024.go), each with its own damage type
 	hitRs := hitRiders(charID, targetID, o.Crit)
+	smiteRider, smiteNote := castPlannedSmite(lobbyID, charID, targetID, o.Crit) // the smite the attack named, cast now that it hit (smite_2024.go)
+	if smiteRider != nil {
+		hitRs = append(hitRs, *smiteRider)
+	}
 	hitRiderDmg, hitRiderText, hitRiderAmounts := ridersOnMonster(lobbyID, targetID, fmt.Sprint(t["monster_key"]), hitRs)
 	extraDmg += hitRiderDmg
 	for kind, amount := range hitRiderAmounts {
@@ -529,7 +534,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	case "vulnerable":
 		text += " (it is vulnerable)"
 	}
-	text += hitRiderText
+	text += hitRiderText + smiteNote
 	text += riderText + vorpalNote + hunterLore(charID, targetID, fmt.Sprint(t["monster_key"])) + wakeNote
 	knockedOut := false
 	if hp == 0 && o.KnockOut {

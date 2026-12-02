@@ -334,6 +334,13 @@ func regainSlotIn(counts map[string]int, level int) bool {
 // spendSlot uses one spell slot of the level (a Warlock's Pact Magic slots count when they are at least that level; they
 // are used at their own level), and says whether there was one.
 func spendSlot(charID int, class string, level, slot int) bool {
+	_, _, err := changeSpent(charID, slotSpendChange(charID, class, level, slot, "no slot left"))
+	return err == nil
+}
+
+// slotSpendChange: the change that uses one slot of the level on the locked counts (spendSlot's, and a spend that goes with others: a smite
+// and its Bonus Action); a refusal with msg when none is left.
+func slotSpendChange(charID int, class string, level, slot int, msg string) func(*spent) error {
 	total := characterSpellSlots(charID, class, level)[slot]
 	pact := false
 	if strings.EqualFold(class, "warlock") {
@@ -341,14 +348,13 @@ func spendSlot(charID int, class string, level, slot int) bool {
 			total, slot, pact = getWarlockPactSlots(level), pl, true
 		}
 	}
-	_, _, err := changeSpent(charID, func(s *spent) error {
+	return func(s *spent) error {
 		counts := s.Slots
 		if pact {
 			counts = s.Pact
 		}
-		return spendSlotIn(counts, slot, total, "no slot left")
-	})
-	return err == nil
+		return spendSlotIn(counts, slot, total, msg)
+	}
 }
 
 // addSlot gives the character one more slot of the level: an expended one comes back, or an extra one that vanishes on a

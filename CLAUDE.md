@@ -119,7 +119,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `concentratesOn` is the one match, read by `concentrationHolds` too) and `restoreConcentration` (a reaction that undoes the hits that broke it).
   `concentrationSave` is the one save after damage (DC `game.ConcentrationDC`, through the save owner): the damage owner and the `concentration_check`
   action. What the spell holds lasts while `concentrationHolds` says so (spell effects, condition records `concentrationEnded`, obscured areas), so it
-  ends and comes back with the column. `TestNoOtherConcentrationWriter`; Go: `TestPostgresConcentrationEndsThroughItsOwner`.
+  ends and comes back with the column. It is read through `characterConcentration` (and `concentrationOf` for any creature of a fight, a monster's
+  through `monsterConcentrationOn`: the GM's open items that end with their caster's Concentration ask it, whoever cast them). `TestNoOtherConcentrationWriter`,
+  `TestNoOtherConcentrationReader`; Go: `TestPostgresConcentrationEndsThroughItsOwner`.
 - **Tracked monster Concentration:** `monster_concentration_2024.go` owns cast identity, damage-time `game.SaveResult` queues, decision identity and transactional decisions/cleanup. `resolveMonsterSpell` starts the cast before effects. Cleanup calls `changeConditionsIn` in the same transaction; never write condition rows directly or reroll stored outcomes. The pending-dependent progression boundary is still incomplete; see `docs/MONSTER_REPAIR_LOG.md`.
 - **A monster's saving-throw effect on its targets:** parseSaveEffect and applySaveEffect in
   cmd/server/monster_effects_2024.go; a monster as the target goes through
@@ -1012,9 +1014,15 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   Shining Smite, Conjure Minor Elementals; Hex and Hunter's Mark) is read from its own text, `laterHitDamageRe` / `castDamageOnLaterHits`
   (`class_helpers.go`), so the cast deals none and, where no owner adds the extra damage (`hitRiderRules`, a buff's effect row), says the server
   doesn't (`laterHitDamageNote`). **A smite** (Divine, Searing, Shining: cast "immediately after hitting ... with a Melee weapon or an Unarmed
-  Strike", `smiteCastRe`) is cast on the hit its attack's words name (`smite_2024.go`: `smiteAsked`, `smiteRefusal` before anything is spent, `spendSmite`,
-  `smiteRoll` from the spell data at the slot with the type die from its text, `smiteLasting` an open item for what goes on); a cast of its own is refused
-  (`livingTargetRefusal`). Go: `TestPostgresEverySmiteOnTheHit`. **A spell whose Emanation adds damage to its caster's hits** (Conjure Minor Elementals,
+  Strike", `smiteCastRe`) is cast on the settled hit its attack's words name (`smite_2024.go`, Dec 2, code review N1-N3, N7, N11, N14): the attack only
+  plans it (`planSmite`: `smiteAsked`, which reads a declined smite as none, `smiteDeclinedRe`; `smiteProblem`, which tries the spend in a rolled-back
+  transaction; Paladin's Smite always at the spell's own level), and the hit casts it once it is settled (`castPlannedSmite`, from `resolveAttackOnMonster`
+  for a monster and the character-target branch of the attack for a character; with no target the GM judges the hit and it is cast with the attack): the
+  slot or Paladin's Smite and the Bonus Action (`featureTurnCost` "bonus_cast") in one guarded step (`spendWithTurn`, `smiteSpendChange`,
+  `slotSpendChange`), `smiteRoll` from the spell data at the slot with the type die from its text, Concentration through `startConcentration`, and
+  `smiteLasting` an open item from the caster for what goes on (none for an instantaneous smite). A miss casts nothing (`dropPlannedSmite`), so nothing
+  is given back; `refundMissedSpends` keeps only Eldritch Smite. A cast of its own is refused (`livingTargetRefusal`). Go: `TestPostgresEverySmiteOnTheHit`,
+  `TestPostgresSmiteOnTheSettledHit`. **A spell whose Emanation adds damage to its caster's hits** (Conjure Minor Elementals,
   `emanationRiderRe`) is a `hitRiderRules` row (`emanation_rider_2024.go`: the cast records the slot's dice and the type it named as a spell effect on the caster,
   ended with its Concentration; a hit within the Emanation on the battle map adds it, of the type the attack's words name, `attackWords`, else the cast's). Go:
   `TestPostgresEmanationRiderOnHits`. Go: `TestPostgresMagicMissileAtCharacters`, `TestLaterHitDamageSpellsAreReadFromTheirText`.

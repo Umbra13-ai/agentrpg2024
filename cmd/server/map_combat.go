@@ -339,8 +339,6 @@ func superiorHuntersPrey(lobbyID, charID, targetID int) string {
 
 // parseMarkSpellTarget is the creature the character's Hunter's Mark is on (the stored name may use a curly apostrophe).
 func parseMarkSpellTarget(charID int) (int, bool) {
-	var conc string
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&conc)
-	slug, id := parseMarkSpell(conc)
+	slug, id := parseMarkSpell(characterConcentration(charID))
 	return id, slug == "hunters-mark" && id != 0
 }

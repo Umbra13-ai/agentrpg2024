@@ -154,7 +154,7 @@ func gmItemLive(lobby int, it gmItem, round int) bool {
 	}
 	switch it.EndKind {
 	case endConcentration:
-		return it.Source != 0 && normalizeSpellSlug(monsterConcentrationOn(lobby, it.Source)) == normalizeSpellSlug(it.EndKey)
+		return it.Source != 0 && concentratesOn(concentrationOf(lobby, it.Source), it.EndKey) // a monster's or a character's (code review N7)
 	case endCreature:
 		return monsterAlive(lobby, it.Source)
 	case endFight:

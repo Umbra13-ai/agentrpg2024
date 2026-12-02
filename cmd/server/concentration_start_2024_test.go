@@ -134,6 +134,34 @@ func TestNoOtherConcentrationWriter(t *testing.T) {
 	}
 }
 
+// TestNoOtherConcentrationReader: what a character concentrates on is read through characterConcentration (or concentrationOf, for any
+// creature of a fight), never by a query of its own for that column alone: a query that selects only concentrating_on from characters,
+// outside the owner's file, fails. A query that reads it with other columns in a transaction of its own (the Hit Point owner) is not one.
+func TestNoOtherConcentrationReader(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	fset := token.NewFileSet()
+	only := regexp.MustCompile(`(?is)^\s*SELECT\s+(?:COALESCE\(\s*)?concentrating_on(?:\s*,\s*''\s*\))?\s+FROM\s+characters\b`)
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") || file == "concentration_start_2024.go" {
+			continue
+		}
+		f, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			b, ok := n.(*ast.BasicLit)
+			if !ok || b.Kind != token.STRING {
+				return true
+			}
+			if text, err := strconv.Unquote(b.Value); err == nil && only.MatchString(text) {
+				t.Errorf("%s reads a character's Concentration itself: use characterConcentration (concentration_start_2024.go)", fset.Position(b.Pos()))
+			}
+			return true
+		})
+	}
+}
+
 // TestPostgresConcentrationEndsThroughItsOwner (owner, Dec 1: one Concentration owner for players): every way a character's Concentration ends
 // goes through the owner and takes what the spell holds with it: a failed save after damage, a drop to 0 Hit Points, an Incapacitating
 // condition, a Long Rest; a spell's end by name ends it only when it is that spell; a hit undone gives it back, with what it held.

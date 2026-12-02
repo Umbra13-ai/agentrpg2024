@@ -59,8 +59,7 @@ func extendedConcentration(charID int) bool {
 	if !ok {
 		return false
 	}
-	var on string
-	db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, charID).Scan(&on)
+	on := characterConcentration(charID)
 	return on != "" && strings.EqualFold(strings.TrimSpace(on), strings.TrimSpace(v.(string)))
 }
 

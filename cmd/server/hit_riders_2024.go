@@ -59,8 +59,8 @@ var hitRiderRules = []hitRiderRule{
 
 // markOn: the mark spell ("hex", "hunters-mark") the attacker concentrates on with targetID as its target ("" for none).
 func markOn(attackerID, targetID int) string {
-	var conc string
-	if db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, attackerID).Scan(&conc) != nil || conc == "" {
+	conc := characterConcentration(attackerID)
+	if conc == "" {
 		return ""
 	}
 	slug, id := parseMarkSpell(conc)
