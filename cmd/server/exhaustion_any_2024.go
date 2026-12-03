@@ -72,7 +72,7 @@ func addExhaustionAny(lobbyID, id int, n int, source string) string {
 	logConditionFailure("add exhaustion", id, err)
 	if level >= 6 && cur < 6 {
 		if id < 0 {
-			setMonsterHP(lobbyID, id, 0) // the Hit Point owner (Power Word Kill kills the same way)
+			slayMonster(lobbyID, id) // the Hit Point owner (Power Word Kill kills the same way)
 		} else {
 			endCompanion(id-companionIDBase, "Exhaustion level 6")
 		}

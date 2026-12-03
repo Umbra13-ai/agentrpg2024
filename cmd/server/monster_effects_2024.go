@@ -1217,7 +1217,7 @@ func (e saveEffect) killOnFailure(lobby, tid int) string {
 			return fmt.Sprintf("%s is protected by Death Ward: the death is negated, and the spell ends.", name)
 		}
 	default:
-		err = setMonsterHP(lobby, tid, 0)
+		err = slayMonster(lobby, tid)
 	}
 	if err != nil {
 		return fmt.Sprintf("[%s dies by this effect: not recorded (%s); the GM applies it]", name, notFoundOrDBError(err, "no such creature"))
@@ -1255,7 +1255,7 @@ func (e saveEffect) dropToZero(lobby, tid int, apply bool) string {
 	case tid > 0:
 		_, err = setHP(tid, 0)
 	default:
-		err = setMonsterHP(lobby, tid, 0)
+		err = slayMonster(lobby, tid)
 	}
 	if err != nil {
 		return fmt.Sprintf("[%s should drop to 0 Hit Points (it has %d or fewer): not recorded (%s); the GM applies it]", name, e.DropAtOrBelow, notFoundOrDBError(err, "no such creature"))

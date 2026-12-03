@@ -187,6 +187,15 @@ func setMonsterHP(lobby, id, hp int) error {
 	return err
 }
 
+// slayMonster is the one death of a monster without damage (Power Word Kill, Exhaustion 6, a Sphere of Annihilation, a Vorpal
+// Sword's beheading, a monster's instant kill ...; guard TestNoOtherMonsterSlay). A polymorphed creature that dies takes its true
+// form, dead: the Polymorph ends first (its end step restores the true form), then the creature drops to 0 Hit Points. Before Dec 2
+// each route set the beast form to 0, and the Polymorph's drop at 0 brought the true form back with its Hit Points.
+func slayMonster(lobby, id int) error {
+	endSpellEffects(lobby, 0, `lobby_id = $1 AND target_id = $2 AND kind = 'polymorph' AND detail LIKE 'm|%'`, lobby, id)
+	return setMonsterHP(lobby, id, 0)
+}
+
 // healMonster gives a monster up to amount Hit Points (never above its maximum; from 0 too: Regeneration, a hit undone).
 // A form that forbids regaining Hit Points is left unchanged, and so is a monster under an effect that does (cantRegainHP: Chill Touch,
 // a poison's lasting effect); an unreadable catalog is an error, not a heal.

@@ -152,6 +152,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   took a hit's extra damage in full. A knocked-out creature is left at 1 Hit Point before the hit is saved, so a death trigger (the
   Magma Mephit's Death Burst) never fires. Go: `TestNoOtherMonsterDefenseRule`, `TestPostgresPetrifiedResistsEveryDamageRoute`,
   `TestPostgresKnockedOutMephitDoesNotExplode`.
+- **A monster killed without damage** (Power Word Kill, Exhaustion 6, a Sphere, a Vorpal Sword, a monster's instant kill):
+  `slayMonster` in `monster_hp_2024.go`. A polymorphed creature's Polymorph ends first (`endSpellEffects`), so it dies in its true form.
+  Dec 2: seven routes set the beast form to 0, and the Polymorph's drop brought the true form back alive. Go: `TestNoOtherMonsterSlay`,
+  `TestPostgresPowerWordKillEndsAPolymorph`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

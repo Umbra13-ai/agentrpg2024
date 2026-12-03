@@ -81,7 +81,7 @@ func talismanRebuke(charID int, it invItem, req itemCastReq, good bool) actionOu
 		}
 		text += fmt.Sprintf("it saves and isn't cast in, but takes %d Psychic damage from the ordeal (4d6): %s.", dmg, strings.TrimSpace(res))
 	case req.TargetID < 0:
-		setMonsterHP(lobby, req.TargetID, 0)
+		slayMonster(lobby, req.TargetID)
 		text += "it fails and falls into the fissure: it is destroyed, leaving no remains."
 	default:
 		killCharacter(req.TargetID) // the Hit Point owner (hit_points_2024.go)

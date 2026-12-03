@@ -131,7 +131,7 @@ func powerWordOn(lobby int, spellKey string, id, saveDC int) string {
 	case "power-word-kill":
 		if hp <= 100 {
 			if id < 0 {
-				setMonsterHP(lobby, id, 0)
+				slayMonster(lobby, id)
 			} else if _, warded, _ := killInstantly(id); warded { // the Hit Point owner: dead at 0 Hit Points, and what that ends; Death Ward negates it
 				return name + " is protected by Death Ward: the instant death is negated, and the spell ends."
 			}

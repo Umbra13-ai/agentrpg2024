@@ -184,7 +184,7 @@ func abilityDecreaseOnHit(lobby, target int, desc, source string) string {
 				changeCompanionHP(c.ID, func(v game.Vitals) game.Vitals { return v.SetHP(0) }, nil)
 			}
 		default:
-			setMonsterHP(lobby, target, 0) // monster_hp_2024.go
+			slayMonster(lobby, target) // monster_hp_2024.go
 		}
 		text += fmt.Sprintf("; %s dies: its %s is 0", name, m[1])
 	}

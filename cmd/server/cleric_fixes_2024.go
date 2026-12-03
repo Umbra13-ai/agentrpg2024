@@ -200,7 +200,7 @@ func divineWord(charID, lobby int, saveDC int, targets []int) string {
 					effect = "is protected by Death Ward: the instant death is negated, and the spell ends"
 				}
 			} else {
-				setMonsterHP(lobby, id, 0) // the monster Hit Point owner (monster_hp_2024.go)
+				slayMonster(lobby, id) // the monster Hit Point owner (monster_hp_2024.go)
 			}
 		case hp <= 30:
 			for _, c := range []string{"blinded", "deafened", "stunned"} {
