@@ -126,15 +126,31 @@ func seedSpells2024() {
 			log.Printf("Removed %d spells that are not in the SRD 5.2.1", gone)
 		}
 	}
-	// class spell lists
-	db.Exec(`DELETE FROM class_spells`)
+	// class spell lists: rewritten in one transaction, so a reader (a request on a server still running during a deploy) never sees a
+	// list half deleted or half written (Dec 3: a level-up refused Mage Hand as "not on the wizard spell list" while one was)
 	lists := 0
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("spells 2024: class spell lists not rewritten: %v", err)
+		return
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM class_spells`); err != nil {
+		log.Printf("spells 2024: class spell lists not rewritten: %v", err)
+		return
+	}
 	for _, s := range spells {
 		for _, c := range s.Classes {
-			if _, err := db.Exec(`INSERT INTO class_spells (class_slug, spell_slug) VALUES ($1, $2) ON CONFLICT DO NOTHING`, strings.ToLower(c), s.Slug); err == nil {
-				lists++
+			if _, err := tx.Exec(`INSERT INTO class_spells (class_slug, spell_slug) VALUES ($1, $2) ON CONFLICT DO NOTHING`, strings.ToLower(c), s.Slug); err != nil {
+				log.Printf("spells 2024: class spell lists not rewritten: %v", err)
+				return
 			}
+			lists++
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		log.Printf("spells 2024: class spell lists not rewritten: %v", err)
+		return
 	}
 	log.Printf("Spells: %d (SRD 5.2.1), %d class spell list entries", n, lists)
 }

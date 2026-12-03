@@ -401,6 +401,9 @@ func getClassSpellList(class string) []string {
 			spells = append(spells, slug)
 		}
 	}
+	if rows.Err() != nil {
+		return nil // a read cut short is no list (callers treat nil as "not known"), never a partial one
+	}
 	return spells // Returns nil if no rows found
 }
 
