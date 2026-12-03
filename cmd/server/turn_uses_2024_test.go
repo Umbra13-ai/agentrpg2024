@@ -92,3 +92,21 @@ func TestNoOtherTurnUseStore(t *testing.T) {
 		}
 	}
 }
+
+// TestPostgresResistanceOncePerTurnPerCreature: "A creature can benefit from this spell only once per turn" (PHB 2024, Resistance):
+// two Resistance spells on one creature (Fire, Cold) reduce damage once a turn, not once each.
+func TestPostgresResistanceOncePerTurnPerCreature(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, _ := pgFightWith(t, "resistance once", 2)
+	a, b := chars[0], chars[1]
+	pgExec(t, `UPDATE characters SET concentrating_on = 'Resistance' WHERE id IN ($1, $2)`, a, b)
+	addSpellEffect(camp, a, a, "Resistance", "resistance", "fire", 10, "", 0)
+	addSpellEffect(camp, a, b, "Resistance", "resistance", "cold", 10, "", 0)
+	pgNewTurnFor(t, camp, b)
+	if d, _ := resistanceSpellReduction(a, "fire"); d == 0 {
+		t.Fatal("control: Resistance reduced nothing")
+	}
+	if d, _ := resistanceSpellReduction(a, "cold"); d != 0 {
+		t.Error("a second Resistance (Cold) reduced damage again in the turn the first (Fire) did")
+	}
+}

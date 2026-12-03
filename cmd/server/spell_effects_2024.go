@@ -797,7 +797,7 @@ func resistanceSpellReduction(charID int, dtype string) (int, string) {
 		if e.Kind != "resistance" || !strings.EqualFold(e.Detail, dtype) {
 			continue
 		}
-		if !takeTurnUse(charID, useResistancePrefx+fmt.Sprint(e.ID)) { // once per turn (turn_uses_2024.go)
+		if !takeTurnUse(charID, useResistance) { // "a creature can benefit from this spell only once per turn" (turn_uses_2024.go)
 			return 0, ""
 		}
 		d := game.RollDie(4)

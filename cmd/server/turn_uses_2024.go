@@ -18,25 +18,25 @@ package main
 
 // turn-use keys
 const (
-	useSneakAttack     = "sneak_attack"
-	useSavageAttacker  = "savage_attacker"
-	useStunningStrike  = "stunning_strike"
-	useCleave          = "cleave"
-	useNick            = "nick"
-	useHordeBreaker    = "horde_breaker"
-	usePrimalStrike    = "primal_strike"
-	useFrenzy          = "frenzy"
-	useDivineStrike    = "divine_strike"
-	useColossusSlayer  = "colossus_slayer"
-	useHuntersPrey     = "superior_hunters_prey"
-	useLifedrinker     = "lifedrinker"
-	useDefenderFirst   = "defender_first_attack"
-	useHasteAction     = "haste_action"
-	useJumpSpell       = "jump_spell"
-	useStepOfTheWind   = "step_of_the_wind_bonus"
-	useFleetStep       = "fleet_step"
-	useDisengaged      = "disengaged"
-	useResistancePrefx = "resistance:" // + the spell effect's id: each Resistance reduces damage once per turn
+	useSneakAttack    = "sneak_attack"
+	useSavageAttacker = "savage_attacker"
+	useStunningStrike = "stunning_strike"
+	useCleave         = "cleave"
+	useNick           = "nick"
+	useHordeBreaker   = "horde_breaker"
+	usePrimalStrike   = "primal_strike"
+	useFrenzy         = "frenzy"
+	useDivineStrike   = "divine_strike"
+	useColossusSlayer = "colossus_slayer"
+	useHuntersPrey    = "superior_hunters_prey"
+	useLifedrinker    = "lifedrinker"
+	useDefenderFirst  = "defender_first_attack"
+	useHasteAction    = "haste_action"
+	useJumpSpell      = "jump_spell"
+	useStepOfTheWind  = "step_of_the_wind_bonus"
+	useFleetStep      = "fleet_step"
+	useDisengaged     = "disengaged"
+	useResistance     = "resistance" // the creature benefits from Resistance once per turn, however many it has
 )
 
 // turnUseMarker is the turn of the character's fight now ("" out of a fight) and whether it is the character's own turn.
