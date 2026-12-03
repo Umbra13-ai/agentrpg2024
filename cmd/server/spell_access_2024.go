@@ -111,11 +111,9 @@ func spellAvailableNatively(charID int, spellKey, description string) (bool, str
 		}
 	}
 	switch {
-	case c == "ranger" && spellKey == "hunters-mark",
-		c == "paladin" && spellKey == "find-steed" && level >= 5,
-		c == "warlock" && spellKey == "contact-other-plane" && level >= 9,
-		c == "sorcerer" && spellKey == "summon-dragon" && level >= 18,
-		c == "druid" && spellKey == "find-familiar" && level >= 2 && strings.Contains(low, "wild companion"):
+	// the class grants are featureAlwaysPrepared and the subclass spells getDomainSpells, above (before Dec 2 this repeated three of them
+	// and let any level 18 Sorcerer cast Summon Dragon, a Draconic Sorcery spell); Wild Companion casts Find Familiar with Wild Shape
+	case c == "druid" && spellKey == "find-familiar" && level >= 2 && strings.Contains(low, "wild companion"):
 		return true, ""
 	case c == "cleric" && level >= 10 && strings.Contains(low, "divine intervention") && sp.Level <= 5 && containsStr(getClassSpellList("cleric"), spellKey),
 		c == "cleric" && level >= 20 && strings.Contains(low, "divine intervention") && spellKey == "wish": // Greater Divine Intervention

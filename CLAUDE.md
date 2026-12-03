@@ -221,6 +221,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **Distance between tokens / within 5 feet**: `tokenDistanceFeet` (`map_rules.go`; a flier's height counts); `tokensAdjacent` and
   `creatureDistance` read it. Dec 2: `tokensAdjacent` compared squares only, so an ally flying 30 ft above the target still enabled
   Sneak Attack. Go: `TestNoOtherSquareMeasure`, `TestFlyingAllyIsNotAdjacent`.
+- **Spells a class feature always gives**: `classSpellGrants` / `featureAlwaysPrepared` (`prepared_spells_2024.go`); subclass spells
+  `getDomainSpells`. The cast check (`spellAvailableNatively`) asks them and names none by hand. Dec 2: it repeated three grants and let
+  any level 18 Sorcerer cast Summon Dragon (a Draconic Sorcery spell). Go: `TestNoOtherSpellGrantList`, `TestPostgresSummonDragonIsDraconicOnly`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).
