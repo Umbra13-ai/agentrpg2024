@@ -108,7 +108,7 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `monster_action` takes a Legendary Action through it too, `narratedLegendaryAction`); an entry
   its creature can't use while it has a condition ("unless the jabberwock has the Blinded condition") is `entryConditionGate` in
   `monsterEntryRefusal` (I-ALDENQA-27). Go: `TestDayLimitAfterAClause`, `TestLegendaryActionCost`, `TestPostgresEntryUnlessCondition`.
-- **Legendary Resistance counts:** `monster_resistance_2024.go` owns locked counts for automatic saves, GM commands, item effects and Concentration decisions. General monster-state snapshots never overwrite those counts.
+- **Legendary Resistance counts:** `monster_resistance_2024.go` owns locked counts for automatic saves, GM commands, item effects and Concentration decisions. General monster-state snapshots never overwrite those counts. **When a failed save uses one** is `legendaryResistance` (`monster_features_2024.go`, the policy); under "auto" a failure that only deals damage the monster survives keeps the use and tells the GM in a private notice (`addGMNotice`) how to spend one anyway (`TestPostgresLegendaryResistanceAutoPromptsTheGM`).
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

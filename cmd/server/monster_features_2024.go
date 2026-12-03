@@ -232,6 +232,10 @@ func legendaryResistance(lobbyID, id int, st saveStakes) bool {
 	case "always":
 	default: // auto
 		if !st.Condition && !(st.Damage > 0 && st.Damage >= asInt(e["hp"])) {
+			if st.Damage > 0 { // kept back from damage it survives: the choice is still the GM's, told privately
+				addGMNotice(lobbyID, fmt.Sprintf("%s (combatant %d) failed a saving throw against %d damage. The auto policy keeps Legendary Resistance for a condition or damage that would drop it to 0 Hit Points (%d of %d left today). To use one anyway: POST /api/gm/legendary-resistance {\"combatant_id\": %d}, then give back the damage a success would have saved.",
+					sprintAny(e["name"]), id, st.Damage, total-s.LRUsed, total, id))
+			}
 			return false
 		}
 	}
