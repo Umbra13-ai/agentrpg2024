@@ -28553,6 +28553,9 @@
           "current_turn": {
            "type": "string"
           },
+          "first_turn_note": {
+           "type": "string"
+          },
           "next_step": {
            "type": "string"
           },
