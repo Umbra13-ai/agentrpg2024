@@ -79,3 +79,17 @@ func TestPostgresDivineSparkHealsTheNamedAlly(t *testing.T) {
 		}
 	}
 }
+
+// TestPostgresDivineSparkDamageShowsItsDice: Divine Spark's damage reply shows the dice as rolled, as its heal does (it gave only
+// the save and the damage dealt).
+func TestPostgresDivineSparkDamageShowsItsDice(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, mons := pgFightWith(t, "sparkdmg", 1)
+	tok, cleric, monster := toks[0], chars[0], mons[0]
+	pgExec(t, `UPDATE characters SET class = 'cleric', subclass = NULL, level = 2, wis = 16, action_used = false, class_resources_used = '{}' WHERE id = $1`, cleric)
+	pgTurnTo(t, camp, cleric)
+	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "divine_spark", "target_id": monster})
+	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "1d8 [") || !strings.Contains(res, "Divine Spark") {
+		t.Errorf("Divine Spark at a monster: %d %q", c, res)
+	}
+}

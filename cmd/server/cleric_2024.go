@@ -111,7 +111,12 @@ func divineSpark(charID int, description string) actionOutcome {
 	if !ok {
 		return actionDone("Divine Spark could not reach that creature.")
 	}
-	return actionDone(fmt.Sprintf("✨ Divine Spark: %s. %s.", sv.Line("the target"), text))
+	halved := ""
+	if sv.Success && dmg < total {
+		halved = ", halved on the save"
+	}
+	// the roll as rolled, as the heal shows it; the damage text ends its own sentence
+	return actionDone(fmt.Sprintf("✨ Divine Spark (%s %s%s): %s. %s.", rolled, dtype, halved, sv.Line("the target"), strings.TrimSuffix(text, ".")))
 }
 
 // handleGMTurnUndead: POST /api/gm/turn-undead {"caster_id": N, "target_ids": [monster ids]} (Channel Divinity, level 2).
