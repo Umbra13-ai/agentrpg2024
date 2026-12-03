@@ -5,8 +5,9 @@ package main
 // reference, my-turn's options and a catch-all "other" that cost nothing and resolved nothing (live, "Tyranny of Dragons": a
 // Cleric's Sacred Flame and Divine Spark were sent as "other" because divine_spark was missing from the documented list). Most of
 // the 148 "other" turns there were whole in-character turns outside a fight for the GM to narrate, so that stays (Matt, Nov 16):
-// "declare" (aliases "other", "free") is described for the GM and costs the action in a fight, and declarationProblem refuses a
-// declaration that casts a spell or uses a feature, which have actions of their own.
+// "declare" (aliases "other", "free") is described for the GM and costs the action in a fight, and declarationNote warns about a
+// declaration that reads like casting a spell or using a feature, which have actions of their own (owner, Dec 3 2026: a warning,
+// not a refusal: words don't reliably show intent).
 //
 // actionTypes is the one definition. Everything reads it: the request's check (unknown words, "other", a Ready's held action, a
 // pending turn's steps, a companion's action), the costs (getActionResourceType), the feature-word group (featureAction), what
@@ -162,7 +163,7 @@ var actionTypes = []actionType{
 
 	// ---------------------------------------------------------------- moving, talking and the free parts of a turn
 	{Name: "declare", Explore: 4, Aliases: []string{"other", "free", "wait"}, Title: "Declare (your own words, the GM rules)", Section: "In your own words", Cost: costAction, GM: true, Fields: []string{"description"},
-		What:    "What your character does, in your own words, when no other action type fits: leading the group along a wall, a whispered plan, waiting at a corner, scouting a route. The GM rules on it and narrates; nothing is rolled. Outside a fight it is your turn's story action (with the turn schedule, saved for the GM). In a fight it takes your action (say \"bonus action\" in the description for your Bonus Action) and the GM decides what it achieves. A spell is cast with cast and a feature with its own action: a declaration that casts a spell or uses a feature or its resource (a spell slot, Channel Divinity, Focus Points ...) is refused with the request to send.",
+		What:    "What your character does, in your own words, when no other action type fits: leading the group along a wall, a whispered plan, waiting at a corner, scouting a route. The GM rules on it and narrates; nothing is rolled. Outside a fight it is your turn's story action (with the turn schedule, saved for the GM). In a fight it takes your action (say \"bonus action\" in the description for your Bonus Action) and the GM decides what it achieves. A spell is cast with cast and a feature with its own action: a declaration rolls and spends nothing, so one that reads like casting a spell or using a feature or its resource (a spell slot, Channel Divinity, Focus Points ...) is taken with a declaration_note naming the request to send.",
 		Example: `{"action": "declare", "description": "I scout ahead along the road and signal the others if it is clear"}`},
 	{Name: "pass", Title: "Pass (do nothing this round)", Section: "In your own words", Cost: costFree, Fields: []string{"description"},
 		What:     "Choose to do nothing this round (or this turn in a fight): no action, no Ready, nothing rolled. A turn is never required; passing says so to the table, so the GM and the party see you chose to wait and are not stalled. description is optional (why, or what your character does while waiting). Outside a fight with the turn schedule on it is your turn for the round.",
@@ -467,18 +468,26 @@ func castsSpellNamed(description, slug string) bool {
 // ordinary word.
 var resourceWords = map[string]string{"focus": "focus point", "rage": "use of rage"}
 
-// declarationProblem is the control on a declaration (declare, "other"): the GM rules on what the character does, but nothing with a
-// cost of its own rides along for free. A description that casts a spell, or names a feature the character has from the action
+// declarationNote is the warning on a declaration (declare, "other"): the GM rules on what the character does, and a declaration
+// rolls and spends nothing. A description that reads like casting a spell, or names a feature the character has from the action
 // table's limited ones (Divine Spark, Second Wind ...) or the resource such a feature spends (Channel Divinity, Focus Points ...),
-// is refused with the request to send. Everything it reads is the action table. "" when the declaration may go to the GM.
-func declarationProblem(charID int, description string) string {
+// is still taken, and the reply (and the GM, in the log) is told which action does it. Owner, Dec 3 2026: words don't reliably show
+// intent ("the storm rages"), so they never refuse a turn; the GM, who rules on every declaration, has the final word. Everything it
+// reads is the action table. "" when the declaration reads like nothing with an action of its own.
+func declarationNote(charID int, description string) string {
+	why := ""
 	if casts, _ := declaredSpell(description); casts {
-		return declarationCheck(nil, description)
+		why = declarationCheck(nil, description)
+	} else {
+		why = declarationCheck(actionTypesOpenTo(charID), description)
 	}
-	return declarationCheck(actionTypesOpenTo(charID), description)
+	if why == "" {
+		return ""
+	}
+	return "Taken as a declaration, which rolls and spends nothing; the GM rules on it. If you meant to use it, " + why
 }
 
-// declarationCheck is declarationProblem's rule, given the action types the character has now.
+// declarationCheck is declarationNote's rule, given the action types the character has now.
 func declarationCheck(open []actionType, description string) string {
 	low := strings.ToLower(description)
 	if casts, spells := declaredSpell(description); casts {

@@ -1193,9 +1193,10 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `/api/action`, a pending turn and a companion's action; `readiedAction` reads what a Ready holds. Something the server doesn't
   resolve is sent as the action it is with a description; a turn in the player's own words that fits none is `declare` (aliases
   `other`, `free`; Matt, Nov 16): described for the GM, it takes the action in a fight (`actionCostForms`: "bonus action" for the
-  Bonus Action), the turn's story action outside one, and `declarationProblem` (`declarationCheck`, from the table) refuses one that
-  casts a spell or uses a feature the character has or its resource (400 `declaration_has_its_own_action`; also in a pending turn's
-  steps and the round gate). my-turn's options (`turnOptions`), the turn
+  Bonus Action), the turn's story action outside one, and `declarationNote` (`declarationCheck`, from the table) warns about one that
+  reads like casting a spell or using a feature the character has or its resource: the declaration is taken, the reply carries
+  `declaration_note` (also the round gate's 202 and a pending turn's warnings) and the log tells the GM nothing was rolled or spent.
+  Owner, Dec 3 2026: words never refuse a turn (the refusal caught "the storm rages"). Go: `TestPostgresDeclarationThatReadsLikeASpellIsTaken`. my-turn's options (`turnOptions`), the turn
   reminder, `featureAction`, Gaseous Form and Antimagic Field limits, `/commands` (`actionTypesHTML`), the API reference
   (`tools/build_swagger.py` reads the file) and skill.md's action list (between its action markers; `ACTIONS_UPDATE=1 go test
   ./cmd/server -run TestActionTypesInSkillMd` rewrites it) are made from it. A new action is one row (with its handler).

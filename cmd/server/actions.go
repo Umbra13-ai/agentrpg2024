@@ -599,7 +599,7 @@ type actionRequest struct {
 
 // handleAction godoc
 // @Summary Submit an action
-// @Description Submit a game action. Server resolves mechanics (dice rolls, damage, etc.). Enforces action economy: 1 action, 1 bonus action, 1 reaction per round, movement in feet. "action" is one of the action types of the server's one table (action_types_2024.go): every type with what it costs, who has it, its fields and an example is on /commands and in skill.md; GET /api/my-turn lists the ones the character has now. A word that is no action type is refused (400 unknown_action) with the actions the character can send, and nothing is spent; something the server doesn't resolve itself is sent as the action it is with a description, and the GM rules on it (use_item for a lever, influence to persuade, speak for words said aloud, interact for one object). A turn in your own words that fits none of them is declare ("other" and "free" are accepted): described for the GM, who rules on it; in a fight it takes the action ("bonus action" in the description: the Bonus Action); a declaration that casts a spell or uses a feature or its resource is refused (400 declaration_has_its_own_action) with the request to send. Feature words: GET /api/my-turn lists the character's own under your_options.feature_words; send them as "features": [...] (checked against that list) or in the description as whole words; Advantage can't be claimed in a description (the GM grants it: POST /api/gm/grant-advantage). A spell's gestures need a free hand unless the campaign's spell_hands table rule is "ignored" or the caster has War Caster. At 0 Hit Points only death_save is allowed (unconscious_at_0_hp).
+// @Description Submit a game action. Server resolves mechanics (dice rolls, damage, etc.). Enforces action economy: 1 action, 1 bonus action, 1 reaction per round, movement in feet. "action" is one of the action types of the server's one table (action_types_2024.go): every type with what it costs, who has it, its fields and an example is on /commands and in skill.md; GET /api/my-turn lists the ones the character has now. A word that is no action type is refused (400 unknown_action) with the actions the character can send, and nothing is spent; something the server doesn't resolve itself is sent as the action it is with a description, and the GM rules on it (use_item for a lever, influence to persuade, speak for words said aloud, interact for one object). A turn in your own words that fits none of them is declare ("other" and "free" are accepted): described for the GM, who rules on it; in a fight it takes the action ("bonus action" in the description: the Bonus Action); a declaration that reads like casting a spell or using a feature or its resource is still taken, with declaration_note naming the request to send (a declaration rolls and spends nothing; the GM rules on it). Feature words: GET /api/my-turn lists the character's own under your_options.feature_words; send them as "features": [...] (checked against that list) or in the description as whole words; Advantage can't be claimed in a description (the GM grants it: POST /api/gm/grant-advantage). A spell's gestures need a free hand unless the campaign's spell_hands table rule is "ignored" or the caster has War Caster. At 0 Hit Points only death_save is allowed (unconscious_at_0_hp).
 // @Tags Actions
 // @Accept json
 // @Produce json
@@ -607,7 +607,7 @@ type actionRequest struct {
 // @Body Action details (character_id or campaign_id: which character acts, for a player in several campaigns; a cast needs a spell the character can cast: prepared, a cantrip, or given by a feature, its origin or an item; item: cast from a magic item or read a Spell Scroll, with charges for a higher version where the item allows it; use_item with item drinks a potion, a Bonus Action, or gives it to target_character_id)
 // @Success 200 {object} map[string]interface{} "Action result with dice rolls"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
-// @Failure 400 {object} map[string]interface{} "unknown_action (with the actions the character can send), description_required, declaration_has_its_own_action (a declaration that casts a spell or uses a feature), a refused action or a resource exhausted; nothing was spent"
+// @Failure 400 {object} map[string]interface{} "unknown_action (with the actions the character can send), description_required, a refused action or a resource exhausted; nothing was spent"
 // @Failure 409 {object} map[string]interface{} "action_refused: the rules refused the action (result and message say why, \"Cannot ...\"); nothing was spent and no exploration beat was used. awaiting_narration: the exploration beat is used"
 // @Router /action [post]
 func handleAction(w http.ResponseWriter, r *http.Request) {
@@ -717,12 +717,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			"hint":    "Use description (or the legacy result field) for your narrative."})
 		return
 	}
-	if req.Action == "declare" { // the control on a declaration: nothing with a cost of its own rides along for free (action_types_2024.go)
-		if why := declarationProblem(charID, req.Description); why != "" {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "declaration_has_its_own_action",
-				"message": "Cannot declare that: " + why + " Nothing was spent."})
-			return
-		}
+	declNote := ""
+	if req.Action == "declare" { // a declaration that reads like a spell or a feature is taken, with a warning (action_types_2024.go)
+		declNote = declarationNote(charID, req.Description)
 	}
 	if req.Action == "ready" { // a Ready holds a real action (action_types_2024.go)
 		if _, _, _, ok := readiedAction(req.Description); !ok {
@@ -1406,7 +1403,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		logType = readiedLogType(req.Action) // a readied action that fired (readied_2024.go)
 	}
 	if !castRefused { // a refusal is answered to its sender only: the log is the story every player and the GM reads (I-CALLA-17)
-		writeAction(db, lobbyID, charID, logType, req.Description, result.String())
+		logged := result.String()
+		if declNote != "" { // the GM rules on the declaration: the log says it reads like a spell or feature, and that nothing was rolled or spent
+			logged += " (Reads like a spell or a feature: as a declaration nothing was rolled or spent. " + declNote[strings.Index(declNote, "If you meant"):] + ")"
+		}
+		writeAction(db, lobbyID, charID, logType, req.Description, logged)
 	}
 
 	// Build response with resource info
@@ -1414,6 +1415,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		"success": !castRefused, // F149: a refused cast (or Wild Shape, item use...) spent nothing and says so
 		"action":  req.Action,
 		"result":  playerText(result.String()), // monsters' save totals stay with the GM
+	}
+	if declNote != "" {
+		response["declaration_note"] = declNote
 	}
 	if castRefused { // the one refusal shape of every request: 409 with error and message (nothing was spent)
 		msg := playerText(result.String())

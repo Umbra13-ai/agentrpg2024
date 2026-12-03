@@ -355,9 +355,8 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 		if err != nil {
 			return false, err
 		}
-		if t, _ := lookupActionType(f.Action); (t.GM && strings.TrimSpace(f.Description) == "") ||
-			(t.Name == "declare" && declarationProblem(charID, f.Description) != "") {
-			return false, nil // the route refuses it as it is (description_required, declaration_has_its_own_action): nothing to save
+		if t, _ := lookupActionType(f.Action); t.GM && strings.TrimSpace(f.Description) == "" {
+			return false, nil // the route refuses it as it is (description_required): nothing to save
 		}
 	}
 	if charID <= 0 {
@@ -394,6 +393,11 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	}
 	if note := closesChoicesNote(charID); note != "" && e.Effect == effectSubmission && status < 300 { // the player knows the chance ends (owner, Dec 1)
 		reply["choices_open"] = note
+	}
+	if t, _ := lookupActionType(f.Action); t.Name == "declare" && status < 300 && f.CompanionID == 0 { // told when it is saved, so it can be withdrawn and sent again
+		if note := declarationNote(charID, f.Description); note != "" {
+			reply["declaration_note"] = note
+		}
 	}
 	writeJSONStatus(w, status, reply)
 	return true, nil

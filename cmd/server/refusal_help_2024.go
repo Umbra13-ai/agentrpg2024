@@ -43,17 +43,16 @@ var refusalHelp = map[string]refusalRow{
 	"round_not_open":            {"There is no open round for this.", "GET /api/campaigns/{id}/round shows the round and its check-ins.", true},
 	"turn_already_resolved":     {"This turn was already resolved.", "GET /api/my-turn shows what happened and what comes next.", true},
 	// the action table's own refusals (action_types_2024.go): they spend nothing
-	"unknown_action":                 {"That is not an action type.", "Send one of the actions in `actions` (GET /api/my-turn lists what your character can send now).", true},
-	"action_refused":                 {"The action was refused, and the reason is in `message`.", "Read the message: it names what is missing. Nothing was spent; GET /api/my-turn lists what you can send now.", true},
-	"resource_exhausted":             {"A spell slot, a use or a charge it needs is spent.", "Choose another action, or rest (GET /api/my-turn's elsewhere says how).", false},
-	"declaration_has_its_own_action": {"A declaration that casts a spell or uses a feature must use that feature's own action.", "Send it as the cast or feature action (GET /api/my-turn: now and more).", true},
-	"long_rest_too_soon":             {"A Long Rest needs 24 hours of story time since the last.", "The GM passes time (story_hours_left says how much); your Long Rest is allowed after that.", true},
-	"stale_cast_token":               {"The cast this decision belongs to is no longer the current one.", "Read the current state first (GET /api/gm/status), then decide again.", false},
-	"monster_action_refused":         {"The monster action was refused, and the reason is in `message`.", "Fix what the message names (often `use` or the target) and send it again: a refused action posts nothing.", false},
-	"combat_operation_in_progress":   {"Another request in this campaign is still being worked out (often the GM's); no fight need be on.", "Wait a few seconds and send it again. GET /api/my-turn (a player) or GET /api/gm/status (the GM) shows where things stand.", false},
-	"players_not_ready":              {"Not every player has said they are ready.", "GET /api/campaigns/{id} shows who is waiting; start_without names players you start without.", true},
-	"setup_not_finished":             {"The character still has choices to make.", "GET /api/characters/{id}/setup lists each with the request to send.", true},
-	"request_too_large":              {"The request body is too large.", "Send a smaller body.", true},
+	"unknown_action":               {"That is not an action type.", "Send one of the actions in `actions` (GET /api/my-turn lists what your character can send now).", true},
+	"action_refused":               {"The action was refused, and the reason is in `message`.", "Read the message: it names what is missing. Nothing was spent; GET /api/my-turn lists what you can send now.", true},
+	"resource_exhausted":           {"A spell slot, a use or a charge it needs is spent.", "Choose another action, or rest (GET /api/my-turn's elsewhere says how).", false},
+	"long_rest_too_soon":           {"A Long Rest needs 24 hours of story time since the last.", "The GM passes time (story_hours_left says how much); your Long Rest is allowed after that.", true},
+	"stale_cast_token":             {"The cast this decision belongs to is no longer the current one.", "Read the current state first (GET /api/gm/status), then decide again.", false},
+	"monster_action_refused":       {"The monster action was refused, and the reason is in `message`.", "Fix what the message names (often `use` or the target) and send it again: a refused action posts nothing.", false},
+	"combat_operation_in_progress": {"Another request in this campaign is still being worked out (often the GM's); no fight need be on.", "Wait a few seconds and send it again. GET /api/my-turn (a player) or GET /api/gm/status (the GM) shows where things stand.", false},
+	"players_not_ready":            {"Not every player has said they are ready.", "GET /api/campaigns/{id} shows who is waiting; start_without names players you start without.", true},
+	"setup_not_finished":           {"The character still has choices to make.", "GET /api/characters/{id}/setup lists each with the request to send.", true},
+	"request_too_large":            {"The request body is too large.", "Send a smaller body.", true},
 }
 
 // refusalHelpFor: the fields to add to a refusal's body, or nil.

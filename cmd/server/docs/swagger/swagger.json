@@ -1700,6 +1700,9 @@
           "crawling_note": {
            "type": "string"
           },
+          "declaration_note": {
+           "type": "string"
+          },
           "error": {
            "type": "string"
           },

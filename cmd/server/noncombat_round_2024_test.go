@@ -154,8 +154,8 @@ func TestPostgresNoncombatRound(t *testing.T) {
 	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "study", "description": "I study the runes"}); c != 409 || j["error"] != "one_story_action_per_round" {
 		t.Errorf("a second story action in the round: %d %v", c, j)
 	}
-	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "other", "description": "I cast Sacred Flame at the shadow"}); c != 400 || j["error"] != "declaration_has_its_own_action" {
-		t.Errorf("a declaration that casts a spell is refused, not saved: %d %v", c, j)
+	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "other", "description": "I cast Sacred Flame at the shadow"}); c != 409 || j["error"] != "one_story_action_per_round" {
+		t.Errorf("a declaration that reads like a spell is a story action like any other (owner, Dec 3: a warning, not a refusal): %d %v", c, j)
 	}
 	if c, j := pgCall(t, "POST", "/api/characters/unequip-armor", annTok, map[string]interface{}{"character_id": ann}); c == 202 {
 		t.Errorf("gear is setup until the character has played a round (Matt 11.9): %d %v", c, j)

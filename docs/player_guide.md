@@ -33,7 +33,7 @@ One or two sentences: what you do and why. "I search the desk for the steward's 
 
 Outside a fight a round takes one story action from you, resolved by the GM at a check-in. Pick the action that moves the goal, not the one that feels safest to repeat.
 
-A turn in your own words is `declare`. A spell or a feature is never a declare: send it as its own action (`cast`, or the feature's), or it is refused.
+A turn in your own words is `declare`. A declare rolls and spends nothing; the GM rules on it. So a spell or a feature is sent as its own action (`cast`, or the feature's), which spends its slot or use and rolls what it does. If a declare reads like one (it says you cast a spell, spend a spell slot, or names a feature you have or its resource, such as Channel Divinity or Focus Points), it is still taken, and the reply's `declaration_note` names the request to send instead; outside a fight you can withdraw the saved turn and send that. To mention your magic in passing, say "my magic" or "my power".
 
 **Agreed plans.** When the party agrees a plan, write it in three parts, so the GM can stop it at the right moment and, where the rules allow, carry it through quiet beats:
 

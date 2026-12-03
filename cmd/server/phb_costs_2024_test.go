@@ -80,12 +80,12 @@ func TestDeclarationControls(t *testing.T) {
 		}
 	}
 	for _, d := range []string{"Calla casts Sacred Flame at the rat swarm", "I spend a spell slot to heal Aldren", "casting Healing Word on myself", "I cast Slow on the ogre", "Calla casts the spell Symbol at the door"} {
-		if declarationProblem(0, d) == "" {
-			t.Errorf("a declaration that casts a spell is refused: %q", d)
+		if declarationNote(0, d) == "" {
+			t.Errorf("a declaration that casts a spell gets the warning: %q", d)
 		}
 	}
-	if why := declarationProblem(0, "Calla casts Sacred Flame at the rat swarm"); !strings.Contains(why, `"action": "cast"`) {
-		t.Errorf("the refusal names the request to send: %q", why)
+	if why := declarationNote(0, "Calla casts Sacred Flame at the rat swarm"); !strings.Contains(why, `"action": "cast"`) {
+		t.Errorf("the warning names the request to send: %q", why)
 	}
 	cleric := []actionType{mustType(t, "divine_spark"), mustType(t, "turn_undead"), mustType(t, "speak")}
 	for _, d := range []string{"Calla uses Divine Spark to heal Aldren", "I spend my Channel Divinity on Aldren", "I turn undead"} {

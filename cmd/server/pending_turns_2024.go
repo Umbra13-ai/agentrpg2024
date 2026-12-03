@@ -349,8 +349,8 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 			problems = append(problems, at+": "+t.Title+" is described for the GM: say what your character does or says in description")
 		}
 		if canonicalAction(s.Action) == "declare" {
-			if why := declarationProblem(charID, actionNarrative(s.Description, s.Result)); why != "" {
-				problems = append(problems, at+": declaration_has_its_own_action: "+why)
+			if note := declarationNote(charID, actionNarrative(s.Description, s.Result)); note != "" {
+				warnings = append(warnings, at+": "+note)
 			}
 		}
 		if s.Action == "ready" {
