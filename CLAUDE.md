@@ -207,6 +207,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **Ability modifier and Proficiency Bonus**: `game.Modifier` (rounded down) and `game.ProficiencyBonus` (a character's level);
   a monster's by CR is `crProficiencyBonus` (beyond +6 past CR 20). No hand formulas. Dec 2: a monster with no listed save used
   (score-10)/2, which truncates: Dex 9 saved at +0, not -1. Go: `TestNoOtherModifierFormula`, `TestMonsterSaveRoundsTheModifierDown`.
+- **Sanctuary**: the spell effect the cast makes (`buffEffect` "sanctuary", the DC in its detail); `sanctuaryBlocks` makes every
+  attacker, a character too, save; `endHeldWards` ends the warded creature's own ward when it attacks or casts. Dec 2: a character's
+  attack read an old "sanctuary:DC" condition entry no cast writes, so it never saved. Go: `TestNoOtherSanctuaryRecord`,
+  `TestPostgresCharacterAttackingAWardedCharacterSaves`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

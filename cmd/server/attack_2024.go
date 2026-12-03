@@ -609,15 +609,8 @@ func (c *attackCtx) blocked() (lost bool, note string) {
 	if why := etherealBlock(c.lobby, c.target); why != "" {
 		return true, why
 	}
-	if c.attacker < 0 && c.target > 0 {
+	if c.attacker != 0 && c.target > 0 { // any attacker, a character too: the spell's ward (before Dec 2 a character read an old condition entry no cast writes)
 		return sanctuaryBlocks(c.lobby, c.attacker, c.attackerName(), c.target)
-	}
-	if c.attacker > 0 && c.target > 0 {
-		if msg, ok := checkSanctuaryProtection(c.attacker, c.target); msg != "" {
-			return true, msg
-		} else if ok != "" {
-			return false, ok
-		}
 	}
 	return false, ""
 }

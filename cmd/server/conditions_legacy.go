@@ -301,62 +301,6 @@ func isCharmedBy(charID, charmerID int) bool {
 	return charmer == charmerID && charmerID > 0
 }
 
-// getSanctuaryDC returns the DC of a target's sanctuary condition, or 0 if not protected
-// Sanctuary condition format: "sanctuary" (generic DC 13) or "sanctuary:15" (specific DC)
-func getSanctuaryDC(charID int) int {
-	conditions := getCharConditions(charID)
-	for _, c := range conditions {
-		cLower := strings.ToLower(c)
-		if strings.HasPrefix(cLower, "sanctuary:") {
-			parts := strings.Split(c, ":")
-			if len(parts) == 2 {
-				if dc, err := strconv.Atoi(parts[1]); err == nil {
-					return dc
-				}
-			}
-		} else if cLower == "sanctuary" {
-			return 13 // Default spell DC
-		}
-	}
-	return 0
-}
-
-// checkSanctuaryProtection checks if target is protected by Sanctuary and handles the save
-// Returns (blockMessage, noteText) - blockMessage is non-empty if attack is blocked
-func checkSanctuaryProtection(attackerID, targetID int) (string, string) {
-	if targetID <= 0 {
-		return "", ""
-	}
-
-	sanctuaryDC := getSanctuaryDC(targetID)
-	if sanctuaryDC == 0 {
-		return "", ""
-	}
-
-	// Get target name for messaging
-	var targetName string
-	db.QueryRow("SELECT name FROM characters WHERE id = $1", targetID).Scan(&targetName)
-	if targetName == "" {
-		targetName = "the target"
-	}
-
-	// the attacker's Wisdom save against the spell (save_2024.go)
-	sv := (&saveCtx{saver: attackerID, ability: "wis", dc: sanctuaryDC, spell: true}).roll()
-	if sv.Success {
-		// Save succeeded - can attack, but include note
-		return "", " [Sanctuary: " + sv.ForSaver("Wisdom saving throw") + "]"
-	}
-
-	// Save failed - cannot attack this target
-	return fmt.Sprintf("🕊️ %s is protected by Sanctuary! %s. You must choose a different target or take a different action.",
-		targetName, sv.ForSaver("Wisdom saving throw")), ""
-}
-
-// removeSanctuaryOnOffensiveAction ends a character's sanctuary entry when it attacks or casts an offensive spell.
-func removeSanctuaryOnOffensiveAction(charID int) {
-	removeConditionsWhere(0, charID, func(r conditionRecord) bool { return r.Condition == "sanctuary" })
-}
-
 // hasAnyCharm checks if character has any form of charmed condition
 func hasAnyCharm(charID int) bool {
 	conditions := getCharConditions(charID)

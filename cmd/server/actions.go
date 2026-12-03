@@ -1554,8 +1554,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 		clearPendingSpends(charID) // what an earlier attack spent "on a hit" stays spent
 		dropPlannedSmite(charID)   // an earlier attack's smite that was never cast
-		// Attacking ends Sanctuary protection on the attacker
-		removeSanctuaryOnOffensiveAction(charID)
+		// Attacking ends the attacker's own Sanctuary: endHeldWards after the action (buff_spells_2024.go)
 
 		// An explicitly named weapon wins. Otherwise honor the equipped main
 		// hand before falling back to an unarmed strike.
@@ -1918,12 +1917,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 		}()
 
-		// Check if this is an offensive spell (deals damage or has save DC)
-		// Casting offensive spells ends Sanctuary protection
-		spellData, hasSpellData := srdSpellsMemory[spellKey]
-		if hasSpellData && ((spellData.DamageDice != "" && !castDealsNoDamage(spellKey)) || spellData.SavingThrow != "") {
-			removeSanctuaryOnOffensiveAction(charID)
-		}
+		// Casting a spell ends the caster's own Sanctuary: endHeldWards after the action (buff_spells_2024.go)
 		spell, hasSpell := srdSpellsMemory[spellKey]
 
 		if hasSpell { // a spell whose damage is of a type the caster chooses: the type is named in the description (chosen_damage_type_2024.go)
