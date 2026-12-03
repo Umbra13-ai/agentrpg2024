@@ -170,6 +170,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   block's average, the flat amount included). Dec 2: the roll route split on "d" by itself (a URL's "+" arrives as a space: "2d6+3"
   rolled 2d2), two routes used Sscanf, and three averages left out the flat amount. Go: `TestNoOtherDiceParser`,
   `TestPostgresRollRouteReadsTheModifier`, `TestDiceAverage`.
+- **A monster's Initiative modifier**: `monsterInitiativeMod` (`monster_initiative_2024.go`): the stat block's initiative_mod, else the
+  Dex modifier. Every monster that joins a fight (combat/add, a summoned or called monster, a familiar or companion) rolls with it.
+  Dec 2: summoned monsters and familiars rolled d20 + Dex (a Tarrasque +0 instead of +18). Go: `TestNoOtherMonsterInitiative`,
+  `TestPostgresSummonedMonsterUsesItsInitiative`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).
