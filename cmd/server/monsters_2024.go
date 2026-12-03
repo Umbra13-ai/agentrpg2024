@@ -300,5 +300,5 @@ func monsterSaveBonus(monsterKey, ability string, score int) int {
 			}
 		}
 	}
-	return (score - 10) / 2
+	return game.Modifier(score) // rounded down: Dex 9 is -1 (before Dec 2 Go's truncation gave +0)
 }

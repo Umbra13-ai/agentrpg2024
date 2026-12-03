@@ -33,7 +33,7 @@ func recordLevelUpNotices(charID, oldLevel, newLevel, hp int) {
 	}
 }
 
-func proficiencyBonusAt(level int) int { return (level-1)/4 + 2 }
+func proficiencyBonusAt(level int) int { return game.ProficiencyBonus(level) }
 
 // speciesAtLevel: what the character's species gives at this character level (SRD 5.2.1), each with the trait's SRD text.
 func speciesAtLevel(charID int, species string, level int) []map[string]interface{} {
