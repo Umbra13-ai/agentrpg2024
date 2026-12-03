@@ -181,8 +181,7 @@ func addLastingEffects(lobbyID, targetID, sourceID int, l lastingEffects, source
 			log.Printf("lasting effects: couldn't replace the %s row for %d in campaign %d: %v", kind, targetID, lobbyID, err)
 			return false
 		}
-		if _, err := db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text, gate_condition) VALUES ($1,$2,$3,$4,$5,$6)`,
-			lobbyID, targetID, sourceID, kind, text, l.Condition); err != nil {
+		if _, err := insertCombatEffect(db, lobbyID, combatEffectRow{Target: targetID, Source: sourceID, Kind: kind, Text: text, Gate: l.Condition}); err != nil {
 			log.Printf("lasting effects: couldn't record the %s row for %d in campaign %d: %v", kind, targetID, lobbyID, err)
 			return false
 		}

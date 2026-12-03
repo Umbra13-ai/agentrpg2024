@@ -46,8 +46,7 @@ func startMagicalDarkness(lobbyID, sourceID, radius int, at *mapSquare) error {
 	if at != nil {
 		text += fmt.Sprintf(" | at: %d,%d", at.X, at.Y)
 	}
-	_, err := db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,0,$2,'magical_darkness',$3)`,
-		lobbyID, sourceID, text)
+	_, err := insertCombatEffect(db, lobbyID, combatEffectRow{Source: sourceID, Kind: "magical_darkness", Text: text})
 	return err
 }
 

@@ -109,6 +109,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   its creature can't use while it has a condition ("unless the jabberwock has the Blinded condition") is `entryConditionGate` in
   `monsterEntryRefusal` (I-ALDENQA-27). Go: `TestDayLimitAfterAClause`, `TestLegendaryActionCost`, `TestPostgresEntryUnlessCondition`.
 - **Legendary Resistance counts:** `monster_resistance_2024.go` owns locked counts for automatic saves, GM commands, item effects and Concentration decisions. General monster-state snapshots never overwrite those counts. **When a failed save uses one** is `legendaryResistance` (`monster_features_2024.go`, the policy); under "auto" a failure that only deals damage the monster survives keeps the use and tells the GM in a private notice (`addGMNotice`) how to spend one anyway (`TestPostgresLegendaryResistanceAutoPromptsTheGM`).
+- **A combat effect row and how its kind ends:** `insertCombatEffect` (`combat_effects.go`) is the only INSERT into `combat_effects`, and
+  `combatEffectLives` declares each kind's lifetime: `lifeTurnStart` (ended by `expireCombatEffectsOf` at its source's next turn start,
+  unless `ends` or a `gate_condition` says otherwise) or `lifeOwned` (its own owner ends it: an area, an attach, a swallow, later damage).
+  A new kind is a row there (Dec 2: the hand-kept exclusion list missed the obscured areas and Magical Darkness, so a Fog Cloud ended at
+  its caster's next turn). Go: `TestNoOtherCombatEffectWriter`, `TestPostgresAreaOutlivesItsMakersTurnStart`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

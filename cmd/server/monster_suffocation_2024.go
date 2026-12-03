@@ -48,8 +48,7 @@ func startSuffocation(lobbyID, attacherID, targetID int, source string) {
 		log.Printf("suffocation: couldn't read the rows of campaign %d: %v", lobbyID, err)
 		return
 	}
-	if _, err := db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'suffocating',$4)`,
-		lobbyID, targetID, attacherID, source+" | gained: 0"); err != nil {
+	if _, err := insertCombatEffect(db, lobbyID, combatEffectRow{Target: targetID, Source: attacherID, Kind: "suffocating", Text: source + " | gained: 0"}); err != nil {
 		log.Printf("suffocation: couldn't record the row for source %d in campaign %d: %v", attacherID, lobbyID, err)
 	}
 }

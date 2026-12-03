@@ -276,7 +276,7 @@ func addAttach(lobbyID, attackerID, targetID int, desc, source string, coverOK b
 	}
 	defer tx.Rollback()
 	tx.Exec(`DELETE FROM combat_effects WHERE lobby_id=$1 AND source_id=$2 AND kind='attached'`, lobbyID, attackerID)
-	if _, err := tx.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'attached',$4)`, lobbyID, targetID, attackerID, text); err != nil {
+	if _, err := insertCombatEffect(tx, lobbyID, combatEffectRow{Target: targetID, Source: attackerID, Kind: "attached", Text: text}); err != nil {
 		log.Printf("attach: couldn't record the row for source %d in campaign %d: %v", attackerID, lobbyID, err)
 		return "the attach could not be recorded"
 	}

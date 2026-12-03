@@ -60,8 +60,7 @@ func resolveLightToggle(lobby, id int, name, entryName, text, use string, apply 
 	if apply {
 		db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'ablaze'`, lobby, id)
 		if on {
-			db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$2,'ablaze',$3)`, lobby, id,
-				"Ablaze: sheds Bright Light in a "+m[1]+"-foot radius and Dim Light for an additional "+m[2]+" feet")
+			insertCombatEffect(db, lobby, combatEffectRow{Target: id, Source: id, Kind: "ablaze", Text: "Ablaze: sheds Bright Light in a " + m[1] + "-foot radius and Dim Light for an additional " + m[2] + " feet"})
 		}
 	}
 	if on {

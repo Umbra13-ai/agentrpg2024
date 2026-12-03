@@ -144,7 +144,7 @@ func addRecurringDamage(lobbyID, attackerID, targetID int, desc, attackerName st
 			// row is missing): no recurring damage, the whole sentence is the GM's to apply
 		}
 		db.Exec(`DELETE FROM combat_effects WHERE lobby_id=$1 AND target_id=$2 AND source_id=$3 AND kind='recurring_damage'`, lobbyID, targetID, attackerID)
-		if _, err := db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'recurring_damage',$4)`, lobbyID, targetID, attackerID, recurringDamageText(*spec)); err != nil {
+		if _, err := insertCombatEffect(db, lobbyID, combatEffectRow{Target: targetID, Source: attackerID, Kind: "recurring_damage", Text: recurringDamageText(*spec)}); err != nil {
 			log.Printf("recurring damage: couldn't record the row for target %d in campaign %d: %v", targetID, lobbyID, err)
 			return "the recurring damage could not be recorded", ""
 		}

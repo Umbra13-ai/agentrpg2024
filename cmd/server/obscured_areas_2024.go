@@ -144,10 +144,7 @@ func startObscuredArea(lobbyID, sourceID int, a obscuredArea) (int, error) {
 		lobbyID, sourceID, a.Label); err != nil {
 		return 0, err
 	}
-	var id int
-	err := db.QueryRow(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,0,$2,'obscured_area',$3) RETURNING id`,
-		lobbyID, sourceID, string(b)).Scan(&id)
-	return id, err
+	return insertCombatEffect(db, lobbyID, combatEffectRow{Source: sourceID, Kind: "obscured_area", Text: string(b)})
 }
 
 // areaToken: the area as a token for the battle map's distances (a Sphere's center square; a Cube's center creature's footprint).

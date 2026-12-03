@@ -13,9 +13,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/lib/pq"
 )
 
 type combatEffect struct {
@@ -44,6 +47,55 @@ var effectText = map[string]string{
 	"disengaged":  "Took the Disengage action: its movement doesn't provoke Opportunity Attacks this turn",
 }
 
+// ---- The one writer of a combat effect row, and each kind's lifetime (TestNoOtherCombatEffectWriter)
+
+const (
+	lifeTurnStart = "turn_start" // ends at the start of its source's next turn, unless the row's ends names another moment or a gate_condition holds it
+	lifeOwned     = "owned"      // its owner ends it: its gate (the grapple, the attach, the swallow), its duration, its Concentration, its creature
+)
+
+// combatEffectLives: how each kind of combat effect ends. The turn-start expiry reads it (expireCombatEffectsOf); a kind not listed can't be
+// written (the guard test reads every insertCombatEffect). Before Dec 2 this was a hand-kept exclusion list in the expiry's query, which left
+// out the obscured areas and Magical Darkness: a Fog Cloud ended at the start of its caster's next turn.
+var combatEffectLives = map[string]string{
+	"sap": lifeTurnStart, "slow": lifeTurnStart, "hamstring": lifeTurnStart, "staggering": lifeTurnStart, "sundering": lifeTurnStart,
+	"halved": lifeTurnStart, "exposed": lifeTurnStart, "addled": lifeTurnStart, "dazed": lifeTurnStart, "half_cover": lifeTurnStart,
+	"chilled": lifeTurnStart, "no_healing": lifeTurnStart, "mind_sliver": lifeTurnStart, "wisp_lit": lifeTurnStart, "disengaged": lifeTurnStart,
+	"assisted": lifeTurnStart, "gm_advantage": lifeTurnStart, "gm_disadvantage": lifeTurnStart,
+	"recurring_damage": lifeOwned, "attached": lifeOwned, "suffocating": lifeOwned, "swallowed": lifeOwned, "shape_form": lifeOwned,
+	"ablaze": lifeOwned, "later_damage": lifeOwned, "obscured_area": lifeOwned, "magical_darkness": lifeOwned,
+}
+
+// ownedCombatEffectKinds: the kinds whose owners end them (the turn-start expiry leaves them).
+func ownedCombatEffectKinds() []string {
+	var out []string
+	for k, life := range combatEffectLives {
+		if life == lifeOwned {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// combatEffectRow is one row to write: what it is (Kind, declared in combatEffectLives), on whom, from whom, and how it ends where the kind
+// alone doesn't say (Ends: target_start, source_end, target_end ...; Gate: the condition that holds it).
+type combatEffectRow struct {
+	Target, Source   int
+	Kind, Text, Ends string
+	Origin, Gate     string
+}
+
+// insertCombatEffect writes a combat effect row: the only INSERT into combat_effects. It returns the row's id.
+func insertCombatEffect(q rowQuerier, lobbyID int, r combatEffectRow) (int, error) {
+	if _, ok := combatEffectLives[r.Kind]; !ok {
+		log.Printf("combat effect kind %q has no lifetime in combatEffectLives: it ends at its source's next turn start", r.Kind)
+	}
+	var id int
+	err := q.QueryRow(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text, ends, origin, gate_condition) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+		lobbyID, r.Target, r.Source, r.Kind, r.Text, r.Ends, r.Origin, r.Gate).Scan(&id)
+	return id, err
+}
+
 // addCombatEffect puts an effect on a creature; slow and hamstring replace each other (only the newest applies).
 func addCombatEffect(lobbyID, targetID, sourceID int, kind string) {
 	addCombatEffectUntil(lobbyID, targetID, sourceID, kind, "")
@@ -70,7 +122,7 @@ func addCombatEffectFrom(lobbyID, targetID, sourceID int, kind, ends, origin str
 	} else {
 		db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = $3`, lobbyID, targetID, kind)
 	}
-	db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text, ends, origin) VALUES ($1,$2,$3,$4,$5,$6,$7)`, lobbyID, targetID, sourceID, kind, effectText[kind], ends, origin)
+	insertCombatEffect(db, lobbyID, combatEffectRow{Target: targetID, Source: sourceID, Kind: kind, Text: effectText[kind], Ends: ends, Origin: origin})
 }
 
 func combatEffectsOn(lobbyID, targetID int) []combatEffect {
@@ -124,9 +176,8 @@ func expireCombatEffectsOf(lobbyID, sourceID int) {
 	if db == nil {
 		return
 	}
-	// the attach kinds, its suffocating, the swallow and a condition's lasting effects (gate_condition) outlive a turn boundary: their
-	// owners end them
-	db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND source_id = $2 AND kind NOT IN ('recurring_damage','attached','suffocating','swallowed','shape_form','ablaze','later_damage') AND gate_condition = '' AND ends = ''`, lobbyID, sourceID)
+	// a kind its owner ends (combatEffectLives) and a condition's lasting effects (gate_condition) outlive a turn boundary
+	db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND source_id = $2 AND kind <> ALL($3) AND gate_condition = '' AND ends = ''`, lobbyID, sourceID, pq.Array(ownedCombatEffectKinds()))
 	db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND target_id = $2 AND ends = 'target_start'`, lobbyID, sourceID) // "until the start of its next turn" (Shocking Grasp)
 	endConditionsFromSource(lobbyID, fmt.Sprintf("Stunning Strike #%d", sourceID))                                            // Stunned until the start of the Monk's next turn
 }

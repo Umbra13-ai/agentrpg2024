@@ -225,7 +225,7 @@ func resolveShapeShift(lobbyID, monsterID int, name, entryName, text, use string
 	if apply {
 		db.Exec(`DELETE FROM combat_effects WHERE lobby_id = $1 AND target_id = $2 AND kind = 'shape_form'`, lobbyID, monsterID)
 		if chosen != trueForm {
-			db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$2,'shape_form',$3)`, lobbyID, monsterID, chosen+"|"+speed)
+			insertCombatEffect(db, lobbyID, combatEffectRow{Target: monsterID, Source: monsterID, Kind: "shape_form", Text: chosen + "|" + speed})
 		}
 	}
 	what := "its Speed is the stat block's"

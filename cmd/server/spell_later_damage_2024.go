@@ -43,7 +43,7 @@ func scheduleLaterDamage(lobbyID, casterID, targetID int, spell SRDSpell, slotLe
 			continue
 		}
 		detail, _ := json.Marshal(laterDamage{Dice: dice, Type: typ, Spell: spell.Name, Wait: currentTurnID(lobbyID) == targetID})
-		db.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'later_damage',$4)`, lobbyID, targetID, casterID, string(detail))
+		insertCombatEffect(db, lobbyID, combatEffectRow{Target: targetID, Source: casterID, Kind: "later_damage", Text: string(detail)})
 		out = append(out, fmt.Sprintf(" Another %s %s damage at the end of its next turn (the server deals it then).", dice, typ))
 	}
 	return strings.Join(out, "")

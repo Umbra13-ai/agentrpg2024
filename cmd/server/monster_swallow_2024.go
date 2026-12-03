@@ -158,7 +158,7 @@ func resolveMonsterSwallow(r *http.Request, lobbyID, monsterID int, entryName, t
 		if !held {
 			return errSwallowChanged
 		}
-		if _, err := tx.Exec(`INSERT INTO combat_effects (lobby_id, target_id, source_id, kind, text) VALUES ($1,$2,$3,'swallowed',$4)`, lobbyID, tid, monsterID, rowText); err != nil {
+		if _, err := insertCombatEffect(tx, lobbyID, combatEffectRow{Target: tid, Source: monsterID, Kind: "swallowed", Text: rowText}); err != nil {
 			return err
 		}
 		for i := range owned {
