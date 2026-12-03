@@ -192,6 +192,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   front too. The cast's spell_slug (`resolveCastSpellSlug`) and every rule that reads a spell from a name ask it. Dec 2: about 20
   places folded the name themselves; "Tasha's Hideous Laughter" was prepared and then refused at the cast. Go:
   `TestNoOtherSpellLookup`, `TestPostgresCastReadsTheSpellLikePreparing`.
+- **A Warlock's Pact Magic slots**: one record, `spell_slots_used` (F132), spent through `slotSpendChange` (`resources_2024.go`) at
+  the slots' own level. `pact_slots_used` is only cleared by the Long Rest. Dec 2: the GM's routes (Counterspell, Hurl Through Hell),
+  a reaction order and a smite wrote to `pact_slots_used`, so the next cast found the slot unspent. Go: `TestNoOtherPactSlotRecord`,
+  `TestPostgresWarlockSlotSpentByTheGMIsSpentForCasts`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

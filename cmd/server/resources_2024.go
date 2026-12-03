@@ -339,21 +339,18 @@ func spendSlot(charID int, class string, level, slot int) bool {
 }
 
 // slotSpendChange: the change that uses one slot of the level on the locked counts (spendSlot's, and a spend that goes with others: a smite
-// and its Bonus Action); a refusal with msg when none is left.
+// and its Bonus Action); a refusal with msg when none is left. A Warlock's Pact Magic slots are its spell_slots_used (F132), the record
+// its casts read: before Dec 2 the GM's routes (Counterspell, Hurl Through Hell), a reaction order and a smite wrote a Warlock's slot to
+// pact_slots_used, so the next cast found it unspent (guard TestNoOtherPactSlotRecord).
 func slotSpendChange(charID int, class string, level, slot int, msg string) func(*spent) error {
 	total := characterSpellSlots(charID, class, level)[slot]
-	pact := false
 	if strings.EqualFold(class, "warlock") {
 		if pl := pactSlotLevel(level); pl >= slot {
-			total, slot, pact = getWarlockPactSlots(level), pl, true
+			total, slot = getWarlockPactSlots(level), pl // used at the Pact Magic slots' own level
 		}
 	}
 	return func(s *spent) error {
-		counts := s.Slots
-		if pact {
-			counts = s.Pact
-		}
-		return spendSlotIn(counts, slot, total, msg)
+		return spendSlotIn(s.Slots, slot, total, msg)
 	}
 }
 
