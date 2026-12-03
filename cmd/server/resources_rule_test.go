@@ -51,7 +51,7 @@ func columnWriters(t *testing.T, columns []string, owners map[string]bool, allow
 // statements are excused: a reset to nothing ('{}' or 0, the rests: no value is read, so nothing is lost), and the start-up
 // migration of the old "ki" key (database_init.go).
 func TestNoOtherResourceWriter(t *testing.T) {
-	cols := []string{"spell_slots_used", "pact_slots_used", "class_resources_used", "class_resources", "indomitable_used"}
+	cols := []string{"spell_slots_used", "class_resources_used", "class_resources", "indomitable_used"}
 	reset := regexp.MustCompile(`^('\{\}'|0)\s*$`)
 	for _, w := range columnWriters(t, cols, map[string]bool{"resources_2024.go": true}, func(file, col, rhs string) bool {
 		return reset.MatchString(strings.Fields(rhs + " ")[0]) || file == "database_init.go" && strings.Contains(rhs, "'ki'")
@@ -108,7 +108,7 @@ func TestAttunementFollowsTheItems(t *testing.T) {
 // TestSpentCounts: a spend is refused when too little is left; a regain never goes below none expended and leaves an extra slot
 // (a negative count) alone; a slot spend and a regain count by level.
 func TestSpentCounts(t *testing.T) {
-	s := spent{Slots: map[string]int{"1": 1}, Pact: map[string]int{}, Uses: map[string]int{"focus": 3}}
+	s := spent{Slots: map[string]int{"1": 1}, Uses: map[string]int{"focus": 3}}
 	if err := s.spend("focus", 2, 4); err == nil {
 		t.Error("spent 2 of 1 left")
 	} else if r, ok := refusedSpend(err); !ok || r.Left != 1 {

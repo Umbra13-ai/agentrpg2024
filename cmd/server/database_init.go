@@ -1379,10 +1379,9 @@ const baseSchema = `
 		ALTER TABLE characters DROP COLUMN IF EXISTS wild_shape_hp;
 		ALTER TABLE characters DROP COLUMN IF EXISTS wild_shape_max_hp;
 		
-		-- Pact Magic multiclass support
-		-- Warlock pact slots are tracked separately from regular spell slots
-		-- Pact slots recover on short rest, regular slots on long rest
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS pact_slots_used JSONB DEFAULT '{}';
+		-- pact_slots_used retired Dec 3 2026: a Warlock's Pact Magic slots are counted in spell_slots_used (F132); the second record
+		-- let a slot be spent in one and read as unspent in the other (guard TestNoOtherPactSlotRecord)
+		ALTER TABLE characters DROP COLUMN IF EXISTS pact_slots_used;
 		
 		-- Fighting Styles tracking
 		-- Tracks chosen fighting styles for Fighter, Paladin, Ranger (level 1/2)

@@ -195,8 +195,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   the wizard (Bigby's Hand = Arcane Hand, Mordenkainen's Sword, Nystul's Magic Aura) are `bookSpellNames`, read by `lookupSpell` and
   the action-words scanner (owner's decision, Dec 3). Go: `TestPostgresBookSpellNamesFindTheSRDSpell`.
 - **A Warlock's Pact Magic slots**: one record, `spell_slots_used` (F132), spent through `slotSpendChange` (`resources_2024.go`) at
-  the slots' own level. `pact_slots_used` is only cleared by the Long Rest. Dec 2: the GM's routes (Counterspell, Hurl Through Hell),
-  a reaction order and a smite wrote to `pact_slots_used`, so the next cast found the slot unspent. Go: `TestNoOtherPactSlotRecord`,
+  the slots' own level. Dec 2: the GM's routes (Counterspell, Hurl Through Hell),
+  a reaction order and a smite wrote to `pact_slots_used`, so the next cast found the slot unspent; that column was dropped Dec 3 and no code may use it again. Go: `TestNoOtherPactSlotRecord`,
   `TestPostgresWarlockSlotSpentByTheGMIsSpentForCasts`.
 - **Is there a slot for this cast**: `castSlot` / `slotFreeFor` (`resources_2024.go`): the level asked for (never a higher one on
   its own; slot_level upcasts), a Warlock's spell at its Pact Magic level. The cast, a sent turn's check (`ptSlotProblem`), the

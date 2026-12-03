@@ -338,7 +338,7 @@ function openCharacter(id){curId=id;pending={};hideSave();
     M.appendChild(inventory(c));
     var s6=section('Spells');s6.appendChild(el('p',{'class':'muted small'},'Start typing a spell name to see the list.'));
     add(s6,chips('Known spells (a Wizard’s spellbook)','known_spells',function(){return spells},nice),chips('Prepared spells','prepared_spells',function(){return spells},nice));
-    var rs=el('button',{'class':'btn small'},'Give back all used spell slots');rs.onclick=function(){setField('spell_slots_used',{});setField('pact_slots_used',{});toast('Spell slots come back when you save')};s6.appendChild(rs);M.appendChild(s6);
+    var rs=el('button',{'class':'btn small'},'Give back all used spell slots');rs.onclick=function(){setField('spell_slots_used',{});toast('Spell slots come back when you save')};s6.appendChild(rs);M.appendChild(s6);
     var s7=section('Story');add(s7,text('Tagline','tagline'),text('Appearance','appearance',{area:true,rows:4}),text('Backstory','backstory',{area:true,rows:8}),text('Personality','personality',{area:true,rows:3}));M.appendChild(s7);
     M.appendChild(advanced(c,j.field_types,j.locked_fields));
     var dz=el('div',{'class':'card'});dz.appendChild(el('h3',null,'Delete'));dz.appendChild(el('p',{'class':'muted small'},'Hides the character from everyone and takes it out of its campaign. Nothing is erased; you can restore it here.'));

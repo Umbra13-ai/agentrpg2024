@@ -1,7 +1,7 @@
 package main
 
 // The one owner of what a character has expended (audit AUD-24, findings B-4 and E-13): its spell slots (spell_slots_used), its
-// Pact Magic slots (pact_slots_used), its class resources and other counted uses (class_resources_used: Rage, Focus Points,
+// Pact Magic slots (counted with them, F132), its class resources and other counted uses (class_resources_used: Rage, Focus Points,
 // Sorcery Points, Channel Divinity, once-per-rest features, the rounds left of a timed feature ...) and Indomitable
 // (indomitable_used). Each column holds counts of what is used: a slot level or a resource key -> how many are expended (a
 // negative count of a slot level is an extra slot, such as one Font of Magic creates, that vanishes on a Long Rest).
@@ -27,21 +27,20 @@ import (
 // spent is what a character has expended, read with its row locked.
 type spent struct {
 	Slots       map[string]int // spell slot level -> expended (negative: extra slots)
-	Pact        map[string]int // Pact Magic slot level -> expended
 	Uses        map[string]int // class resource or counted use -> expended
 	Indomitable int            // uses of Indomitable
 }
 
-const spentColumns = `COALESCE(spell_slots_used,'{}'), COALESCE(pact_slots_used,'{}'), COALESCE(class_resources_used,'{}'),
+const spentColumns = `COALESCE(spell_slots_used,'{}'), COALESCE(class_resources_used,'{}'),
 	COALESCE(indomitable_used,0)`
 
 func scanSpent(row *sql.Row) (spent, error) {
-	var slots, pact, uses []byte
+	var slots, uses []byte
 	var s spent
-	if err := row.Scan(&slots, &pact, &uses, &s.Indomitable); err != nil {
+	if err := row.Scan(&slots, &uses, &s.Indomitable); err != nil {
 		return s, err
 	}
-	s.Slots, s.Pact, s.Uses = usedMap(slots), usedMap(pact), usedMap(uses)
+	s.Slots, s.Uses = usedMap(slots), usedMap(uses)
 	return s, nil
 }
 
@@ -59,12 +58,9 @@ func usedMap(raw []byte) map[string]int {
 }
 
 func (s spent) copy() spent {
-	c := spent{Slots: map[string]int{}, Pact: map[string]int{}, Uses: map[string]int{}, Indomitable: s.Indomitable}
+	c := spent{Slots: map[string]int{}, Uses: map[string]int{}, Indomitable: s.Indomitable}
 	for k, v := range s.Slots {
 		c.Slots[k] = v
-	}
-	for k, v := range s.Pact {
-		c.Pact[k] = v
 	}
 	for k, v := range s.Uses {
 		c.Uses[k] = v
@@ -106,9 +102,7 @@ func changeSpentTx(tx *sql.Tx, charID int, change func(s *spent) error) (before,
 		return err
 	}
 	if err = write("spell_slots_used", before.Slots, after.Slots); err == nil {
-		if err = write("pact_slots_used", before.Pact, after.Pact); err == nil {
-			err = write("class_resources_used", before.Uses, after.Uses)
-		}
+		err = write("class_resources_used", before.Uses, after.Uses)
 	}
 	if err == nil && after.Indomitable != before.Indomitable {
 		_, err = tx.Exec(`UPDATE characters SET indomitable_used = $1 WHERE id = $2`, after.Indomitable, charID)
@@ -121,7 +115,7 @@ func changeSpentTx(tx *sql.Tx, charID int, change func(s *spent) error) (before,
 
 // spentFields: the columns of what a character has expended, which the editors (the GM's update-character, the admin page) send to the
 // resources owner (setSpentField), never as plain columns (I-ALDEN-3).
-var spentFields = map[string]bool{"spell_slots_used": true, "pact_slots_used": true, "class_resources_used": true, "indomitable_used": true}
+var spentFields = map[string]bool{"spell_slots_used": true, "class_resources_used": true, "indomitable_used": true}
 
 // setSpentField writes an editor's value of one spent column through the resources owner, the row locked (changeSpentTx): an object of
 // uses spent by key (class_resources_used: {"bardic_inspiration": 1}; the slot columns by level), whole numbers, none negative but a
@@ -151,8 +145,6 @@ func setSpentField(tx *sql.Tx, charID int, col string, v interface{}) error {
 		switch col {
 		case "spell_slots_used":
 			s.Slots = m
-		case "pact_slots_used":
-			s.Pact = m
 		default:
 			s.Uses = m
 		}
@@ -311,7 +303,7 @@ func clearUses(charID int, keys ...string) error {
 
 // ---------------------------------------------------------------- spell slots
 
-// spendSlotIn expends one slot of the level of the counts (s.Slots or s.Pact) when one of total is left.
+// spendSlotIn expends one slot of the level of the counts (s.Slots) when one of total is left.
 func spendSlotIn(counts map[string]int, level, total int, msg string) error {
 	k := strconv.Itoa(level)
 	if counts[k] >= total {
@@ -341,7 +333,7 @@ func spendSlot(charID int, class string, level, slot int) bool {
 // slotSpendChange: the change that uses one slot of the level on the locked counts (spendSlot's, and a spend that goes with others: a smite
 // and its Bonus Action); a refusal with msg when none is left. A Warlock's Pact Magic slots are its spell_slots_used (F132), the record
 // its casts read: before Dec 2 the GM's routes (Counterspell, Hurl Through Hell), a reaction order and a smite wrote a Warlock's slot to
-// pact_slots_used, so the next cast found it unspent (guard TestNoOtherPactSlotRecord).
+// a second record, pact_slots_used (retired Dec 3), so the next cast found it unspent (guard TestNoOtherPactSlotRecord).
 func slotSpendChange(charID int, class string, level, slot int, msg string) func(*spent) error {
 	total := characterSpellSlots(charID, class, level)[slot]
 	if strings.EqualFold(class, "warlock") {
@@ -404,7 +396,7 @@ func restoreSpent(q *sql.Tx, charID int, long bool, recover func(used map[string
 	var recovered map[string]int
 	_, _, err := changeSpentTx(q, charID, func(s *spent) error {
 		if long {
-			s.Slots, s.Pact, s.Indomitable = map[string]int{}, map[string]int{}, 0
+			s.Slots, s.Indomitable = map[string]int{}, 0
 		}
 		recovered = recover(s.Uses)
 		if long {

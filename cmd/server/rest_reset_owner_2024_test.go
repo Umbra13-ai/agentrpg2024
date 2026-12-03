@@ -41,7 +41,7 @@ func TestPostgresLongRestKeepsTheLessonsCount(t *testing.T) {
 // TestNoOtherRestReset: the spent counts (spell and Pact Magic slots, class_resources_used, Indomitable) are given back only by
 // restoreSpent and the spent-count owner (resources_2024.go); no rest writes them by hand.
 func TestNoOtherRestReset(t *testing.T) {
-	re := regexp.MustCompile(`(spell_slots_used|pact_slots_used|class_resources_used) ?= ?'\{\}'|indomitable_used ?= ?0\b`)
+	re := regexp.MustCompile(`(spell_slots_used|class_resources_used) ?= ?'\{\}'|indomitable_used ?= ?0\b`)
 	files, _ := filepath.Glob("*.go")
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") || f == "resources_2024.go" || f == "database_init.go" {

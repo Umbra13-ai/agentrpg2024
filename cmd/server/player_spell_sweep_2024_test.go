@@ -97,7 +97,7 @@ func TestPostgresEveryClassSpellResolves(t *testing.T) {
 					return inv
 				})
 				pgExec(t, `UPDATE characters SET hp=max_hp, temp_hp=0, action_used=false, bonus_action_used=false, reaction_used=false, attacks_remaining=NULL,
-					movement_remaining=30, class_resources_used='{}'::jsonb, spell_slots_used='{}'::jsonb, pact_slots_used='{}'::jsonb, wild_shape_form='',
+					movement_remaining=30, class_resources_used='{}'::jsonb, spell_slots_used='{}'::jsonb, wild_shape_form='',
 					concentrating_on=NULL, conditions='[]', slot_spent_turn='' WHERE id=$1`, id)
 				pgExec(t, `UPDATE characters SET hp=max_hp/2, temp_hp=0, conditions='[]', is_dead=false, is_stable=false, death_save_successes=0, death_save_failures=0 WHERE id=$1`, friend)
 				pgExec(t, `DELETE FROM condition_records WHERE lobby_id=$1`, camp)
@@ -122,7 +122,7 @@ func TestPostgresEveryClassSpellResolves(t *testing.T) {
 					}
 					// what a cast did besides spend its slot and use its turn
 					state := func() string {
-						return featureSweepStateWithout(camp, id, "spell_slots_used", "pact_slots_used", "slot_spent_turn", "class_resources_used", "mystic_arcanum_used") + featureSweepState(camp, friend)
+						return featureSweepStateWithout(camp, id, "spell_slots_used", "slot_spent_turn", "class_resources_used", "mystic_arcanum_used") + featureSweepState(camp, friend)
 					}
 					var hpBefore int
 					db.QueryRow(`SELECT hp FROM characters WHERE id=$1`, friend).Scan(&hpBefore)

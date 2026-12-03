@@ -71,7 +71,7 @@ func spentIncreases(before, after spent) []standInSpend {
 	for _, pair := range []struct {
 		a, b map[string]int
 		kind string
-	}{{before.Slots, after.Slots, "spell_slot"}, {before.Pact, after.Pact, "spell_slot"}, {before.Uses, after.Uses, "class_resource"}} {
+	}{{before.Slots, after.Slots, "spell_slot"}, {before.Uses, after.Uses, "class_resource"}} {
 		for k, v := range pair.b {
 			if d := v - pair.a[k]; d > 0 {
 				out = append(out, standInSpend{pair.kind, k, d})

@@ -1,8 +1,8 @@
 package main
 
 // Fixes from Morwen's coverage session (level20-battle-tests/s30_morwen_warlock.py, Nov 9 2026; FINDINGS F132-F137):
-//	Pact Magic slots       a single-class Warlock spends them from spell_slots_used; Magical Cunning and Eldritch Smite read
-//	                       pact_slots_used (F132, sorcerer_warlock_2024.go pactSlotColumn)
+//	Pact Magic slots       a Warlock spends them from spell_slots_used, which Magical Cunning and Eldritch Smite read too (F132;
+//	                       the second record, pact_slots_used, was retired Dec 3)
 //	Pact of the Blade      Charisma for the pact weapon's attack and damage rolls, and proficiency with it (F133, actions.go)
 //	Dark One's Blessing    applied by the player's attacks and spells, not only the GM's endpoints (F134)
 //	Wings of Flying        a Magic action: Fly Speed 60 feet for 1 hour (F135)

@@ -20,7 +20,7 @@ import (
 // character of a campaign at once: scene_brief_2024.go).
 const characterStateSQL = `jsonb_build_object('hp', COALESCE(hp, 0), 'temp_hp', COALESCE(temp_hp, 0), 'max_hp', COALESCE(max_hp, 0), 'level', COALESCE(level, 1),
 	'exhaustion', COALESCE(exhaustion_level, 0), 'conditions', COALESCE(conditions::jsonb, '[]'::jsonb), 'spell_slots_used', COALESCE(spell_slots_used::jsonb, '{}'::jsonb),
-	'pact_slots_used', COALESCE(pact_slots_used::jsonb, '{}'::jsonb), 'class_resources_used', COALESCE(class_resources_used::jsonb, '{}'::jsonb),
+	'class_resources_used', COALESCE(class_resources_used::jsonb, '{}'::jsonb),
 	'inventory', COALESCE(inventory::jsonb, '[]'::jsonb), 'concentrating_on', COALESCE(concentrating_on, ''), 'main_hand', COALESCE(equipped_main_hand, ''),
 	'off_hand', COALESCE(equipped_off_hand, ''), 'armor', COALESCE(equipped_armor, ''), 'copper', COALESCE(copper, 0), 'silver', COALESCE(silver, 0),
 	'electrum', COALESCE(electrum, 0), 'gold', COALESCE(gold, 0), 'platinum', COALESCE(platinum, 0), 'indomitable_used', COALESCE(indomitable_used, 0))`
@@ -56,7 +56,7 @@ func stateFromRow(raw []byte) map[string]interface{} {
 	}
 	p := purse{CP: asInt(row["copper"]), SP: asInt(row["silver"]), EP: asInt(row["electrum"]), GP: asInt(row["gold"]), PP: asInt(row["platinum"])}
 	st := map[string]interface{}{"items": items, "coin_cp": float64(p.total())}
-	for _, k := range []string{"hp", "temp_hp", "max_hp", "level", "exhaustion", "conditions", "spell_slots_used", "pact_slots_used", "class_resources_used",
+	for _, k := range []string{"hp", "temp_hp", "max_hp", "level", "exhaustion", "conditions", "spell_slots_used", "class_resources_used",
 		"concentrating_on", "main_hand", "off_hand", "armor", "indomitable_used"} {
 		st[k] = row[k]
 	}
@@ -66,7 +66,7 @@ func stateFromRow(raw []byte) map[string]interface{} {
 // stateWords: how each part of the state is named to a player.
 var stateWords = map[string]string{"hp": "Hit Points", "temp_hp": "Temporary Hit Points", "max_hp": "Hit Point maximum", "level": "level", "exhaustion": "Exhaustion level",
 	"concentrating_on": "Concentration", "main_hand": "main hand", "off_hand": "off hand", "armor": "armor worn", "conditions": "conditions",
-	"spell_slots_used": "spell slots used", "pact_slots_used": "Pact Magic slots used", "class_resources_used": "class resources used", "coin_cp": "coin (in copper pieces)", "indomitable_used": "Indomitable uses spent"}
+	"spell_slots_used": "spell slots used", "class_resources_used": "class resources used", "coin_cp": "coin (in copper pieces)", "indomitable_used": "Indomitable uses spent"}
 
 // stateChanges: what differs between two states, in order, as {what, was, now}; items one entry per item whose count changed.
 func stateChanges(was, now map[string]interface{}) []map[string]interface{} {
@@ -107,11 +107,11 @@ func stateChanges(was, now map[string]interface{}) []map[string]interface{} {
 	return out
 }
 
-// spentBetween: what an action used up, read from the states around it: spell slots, Pact Magic slots, class resources and items whose count
+// spentBetween: what an action used up, read from the states around it: spell slots (Pact Magic's too), class resources and items whose count
 // went down (a spend is never inferred from anything else).
 func spentBetween(before, after map[string]interface{}) []string {
 	var out []string
-	for _, k := range []string{"spell_slots_used", "pact_slots_used", "class_resources_used"} {
+	for _, k := range []string{"spell_slots_used", "class_resources_used"} {
 		b, _ := before[k].(map[string]interface{})
 		a, _ := after[k].(map[string]interface{})
 		var names []string
