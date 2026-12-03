@@ -1449,17 +1449,8 @@ func (e srdMonsterEntry) mechanic(kind string) (entryMechanic, bool) {
 
 // metaEntry: the stat block's action, Bonus Action, Reaction or Legendary Action of that name (its usage left aside).
 func metaEntry(meta *monsterMeta, entryName string) (srdMonsterEntry, bool) {
-	if meta == nil {
-		return srdMonsterEntry{}, false
-	}
-	for _, g := range [][]srdMonsterEntry{meta.Actions, meta.BonusActions, meta.Reactions, meta.Legendary} {
-		for _, e := range g {
-			if game.Key(stripUsage(e.Name)) == game.Key(stripUsage(entryName)) {
-				return e, true
-			}
-		}
-	}
-	return srdMonsterEntry{}, false
+	e, _, ok := findMonsterEntry(meta, entryName) // the one entry matcher (stat_block_entry_2024.go)
+	return e, ok
 }
 
 // entryMechanicIn: the mechanic of this kind attached to the stat block's entry of that name.

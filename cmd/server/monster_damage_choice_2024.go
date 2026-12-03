@@ -434,7 +434,7 @@ func preflightMonsterAction(meta *monsterMeta, name, use string, declared []stri
 	}
 
 	for _, a := range rows {
-		if !strings.EqualFold(stripUsage(a.Name), stripUsage(name)) {
+		if !entryNameIs(a.Name, name) {
 			continue
 		}
 		if !isAttackEntry(a.Desc) && !strings.EqualFold(stripUsage(a.Name), "Multiattack") {

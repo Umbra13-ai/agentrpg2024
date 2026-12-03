@@ -111,7 +111,7 @@ func multiattackCountWord(w string) (int, bool) {
 // findActionRow resolves an action by its exact name or its usage-stripped name ("Rend (Bear or Hybrid Form Only)" is "Rend").
 func findActionRow(name string, actions []monsterActionRow) *monsterActionRow {
 	for i, a := range actions {
-		if strings.EqualFold(a.Name, name) || strings.EqualFold(stripUsage(a.Name), name) {
+		if entryNameIs(a.Name, name) { // stat_block_entry_2024.go
 			return &actions[i]
 		}
 	}

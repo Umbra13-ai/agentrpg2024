@@ -2050,7 +2050,7 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 	// another action of the stat block ("uses Lightning Strike")
 	if m := usesAnotherEntry(text); m != nil && meta != nil && depth < 2 {
 		for _, a := range append(append([]srdMonsterEntry{}, meta.Actions...), meta.BonusActions...) {
-			if strings.EqualFold(stripUsage(a.Name), strings.TrimSpace(m[1])) {
+			if entryNameIs(a.Name, m[1]) { // stat_block_entry_2024.go
 				if isAttackEntry(a.Text) {
 					if len(targets) == 0 { // nothing ran: a refusal (R5)
 						return blockedBeforeRoll(r, append([]string{fmt.Sprintf("%s: name the target of %s (target). Nothing was rolled.", entryName, a.Name)}, notes...)...)

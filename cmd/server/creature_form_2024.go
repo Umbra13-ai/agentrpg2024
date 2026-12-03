@@ -170,7 +170,7 @@ func formAttackPlan(form, description string) ([]monsterActionRow, string) {
 	}
 	row := func(n string) (monsterActionRow, bool) {
 		for _, r := range rows {
-			if strings.ToLower(stripUsage(r.Name)) == n {
+			if entryNameIs(r.Name, n) {
 				return r, true
 			}
 		}

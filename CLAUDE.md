@@ -184,6 +184,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `game.SpeedZeroAny` (`game/conditions.go`). No switch lists them by hand. Dec 2: the Cloak of Displacement's list left out
   Incapacitated, so an Incapacitated wearer kept the illusion. Go: `TestNoOtherIncapacitatingList`,
   `TestPostgresIncapacitatedSuppressesDisplacement`.
+- **Which stat-block entry a name means**: `entryNameIs` / `entryNamed` (`stat_block_entry_2024.go`): the whole name (usage note
+  aside, any case and spacing), else the one entry that begins with it (two: none). `findMonsterEntry`, `findLegendary`, `metaEntry`,
+  `findActionRow`, recharge, "uses X" and the Multiattack form read it. Dec 2: "Wing" was a Legendary Action on its own route and
+  unknown to narrate. Go: `TestNoOtherEntryMatcher`, `TestOneEntryMatcher`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -289,21 +289,6 @@ func legendaryCost(entryName string) int {
 	return 1
 }
 
-func findLegendary(meta *monsterMeta, name string) (srdMonsterEntry, bool) {
-	name = strings.ToLower(strings.TrimSpace(name))
-	for _, a := range meta.Legendary {
-		if strings.ToLower(a.Name) == name {
-			return a, true
-		}
-	}
-	for _, a := range meta.Legendary {
-		if strings.HasPrefix(strings.ToLower(a.Name), name) && name != "" {
-			return a, true
-		}
-	}
-	return srdMonsterEntry{}, false
-}
-
 // takeLegendaryAction checks and resolves one Legendary Action after the turn identified by window (whose creature was endingID).
 // narratedLegendaryAction: the action narrate names is one of the monster's Legendary Actions (and none of its other entries by that
 // name), with the request takeLegendaryAction reads; false for any other entry.
@@ -973,7 +958,7 @@ func noteRegenerationBlock(lobbyID, id int, dtype string) {
 func rechargeNeed(meta *monsterMeta, name string) int {
 	for _, list := range [][]srdMonsterEntry{meta.Actions, meta.BonusActions, meta.Reactions} {
 		for _, a := range list {
-			if strings.EqualFold(stripUsage(a.Name), name) {
+			if entryNameIs(a.Name, name) { // stat_block_entry_2024.go
 				if m := rechargeRe.FindStringSubmatch(a.Name); m != nil {
 					n, _ := strconv.Atoi(m[1])
 					return n
@@ -982,22 +967,6 @@ func rechargeNeed(meta *monsterMeta, name string) int {
 		}
 	}
 	return 0
-}
-
-// findMonsterEntry finds an action, bonus action or reaction of a stat block by name (with or without its usage note).
-func findMonsterEntry(meta *monsterMeta, name string) (srdMonsterEntry, string, bool) {
-	want := strings.ToLower(stripUsage(name))
-	for _, group := range []struct {
-		kind string
-		list []srdMonsterEntry
-	}{{"action", meta.Actions}, {"bonus action", meta.BonusActions}, {"reaction", meta.Reactions}, {"legendary action", meta.Legendary}} {
-		for _, a := range group.list {
-			if strings.ToLower(stripUsage(a.Name)) == want || strings.ToLower(a.Name) == strings.ToLower(name) {
-				return a, group.kind, true
-			}
-		}
-	}
-	return srdMonsterEntry{}, "", false
 }
 
 // ---- GM guidance and commands

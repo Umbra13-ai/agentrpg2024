@@ -263,7 +263,7 @@ func maOfKind(low string, names []string, actions []monsterActionRow) []string {
 	var out []string
 	for _, n := range names {
 		for _, a := range actions {
-			if strings.ToLower(stripUsage(a.Name)) == n && (rangedOnlyRe.MatchString(a.Desc) == ranged) {
+			if entryNameIs(a.Name, n) && (rangedOnlyRe.MatchString(a.Desc) == ranged) {
 				out = append(out, n)
 				break
 			}
@@ -296,7 +296,7 @@ func multiattackChosen(desc string, actions []monsterActionRow, declared []strin
 	}
 	for _, a := range attacks {
 		for _, row := range actions {
-			if strings.ToLower(stripUsage(row.Name)) == a {
+			if entryNameIs(row.Name, a) {
 				plan = append(plan, row)
 				break
 			}
