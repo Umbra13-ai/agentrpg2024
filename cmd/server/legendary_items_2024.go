@@ -477,7 +477,7 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 				out += fmt.Sprintf(" %s: the sphere touches it, and it absorbs %d Force damage and regains that many Hit Points (now %d).", sv.LineAgainst(mname), dmg, h.After)
 				continue
 			}
-			got, _ := adjustMonsterDamage(monsterAt{lobby, t, fmt.Sprint(e["monster_key"])}, "force", dmg)
+			got, _ := monsterDefendedDamage(monsterAt{lobby, t, fmt.Sprint(e["monster_key"])}, "force", dmg) // the monster defense owner (monster_hp_2024.go)
 			dealt, fortitude := exactDamageFortitude(lobby, t, got, "force") // Undead Fortitude has its save (dodge_2024.go)
 			r, err := loseMonsterHP(lobby, t, dealt, "force")                // the monster Hit Point owner (monster_hp_2024.go)
 			if err != nil {

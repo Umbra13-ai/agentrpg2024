@@ -318,7 +318,7 @@ func adjustRiders(at monsterAt, riders map[string]int) (int, string, map[string]
 	amounts := make(map[string]int, len(riders)+2)
 	var parts []string
 	for dtype, amount := range riders {
-		d, how := adjustMonsterDamage(at, dtype, amount)
+		d, how := monsterDefendedDamage(at, dtype, amount) // the monster defense owner (monster_hp_2024.go)
 		amounts[dtype] = d
 		total += d
 		switch how {

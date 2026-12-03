@@ -146,6 +146,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `focusSaveDC` (every feature that spends Focus Points: Wisdom) in `spell_dc_owner_2024.go`; a feature "against your spell save DC"
   (Divine Spark, Turn Undead, Abjure Foes, Land's Aid) asks `spellSaveDCOf`. Dec 2: sixteen copies; Deflect Attacks' redirect used
   Dexterity. Go: `TestNoOtherFeatureDCFormula`, `TestPostgresDeflectRedirectUsesTheFocusDC`.
+- **How much of a damage a monster takes** (resistances, immunities, vulnerabilities, Petrified, fire underwater):
+  `monsterDefendedDamage` in `monster_hp_2024.go`, for every route (hurtMonster, the weapon hit and its extra damage, riders, a lasting
+  effect's riders, the Sphere of Annihilation, a companion). Dec 2: seven routes each applied a different subset; a Petrified monster
+  took a hit's extra damage in full. A knocked-out creature is left at 1 Hit Point before the hit is saved, so a death trigger (the
+  Magma Mephit's Death Burst) never fires. Go: `TestNoOtherMonsterDefenseRule`, `TestPostgresPetrifiedResistsEveryDamageRoute`,
+  `TestPostgresKnockedOutMephitDoesNotExplode`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

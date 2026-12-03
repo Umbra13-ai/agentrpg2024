@@ -378,6 +378,22 @@ type monsterDamage struct {
 	Text          string // "Goblin takes 7 fire damage. Goblin looks hurt."
 }
 
+// monsterDefendedDamage is the one answer to how much of one damage type a monster (or a companion: its form) takes before Hit Points
+// change: its resistances, immunities and vulnerabilities (adjustMonsterDamage), Resistance to all damage while Petrified (SRD 5.2.1),
+// and Resistance to Fire damage underwater. how is "immune", "resistant", "vulnerable" or "". Every route that damages a monster asks
+// it (guard TestNoOtherMonsterDefenseRule); before Dec 2 seven routes each applied a different subset (a weapon hit's extra damage
+// and a lasting effect's riders ignored Petrified).
+func monsterDefendedDamage(at monsterAt, dtype string, dmg int) (int, string) {
+	d, how := adjustMonsterDamage(at, dtype, dmg)
+	d, how = petrifiedDamage(at.Lobby, at.ID, d, how)
+	if how != "resistant" && how != "immune" {
+		if d2, ok := underwaterFire(at.Lobby, dtype, d); ok {
+			d, how = d2, "resistant"
+		}
+	}
+	return d, how
+}
+
 // hurtMonster deals damage of one type to a monster in the combat: its resistances, immunities and vulnerabilities, Petrified,
 // underwater fire, a Polymorph's form, Undead Fortitude; then saveMonsterHit. ok is false when it isn't in the fight.
 func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDamage, bool) {
@@ -392,15 +408,9 @@ func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDa
 	}
 	e0 := copyEntry(e)
 	h := monsterDamage{Name: sprintAny(e["name"]), Before: asInt(e["hp"])}
-	d, how := adjustMonsterDamage(monsterAt{lobbyID, targetID, sprintAny(e["monster_key"])}, dtype, dmg)
+	d, how := monsterDefendedDamage(monsterAt{lobbyID, targetID, sprintAny(e["monster_key"])}, dtype, dmg)
 	defer noteGatedDefenses(lobbyID, targetID, sprintAny(e["monster_key"]), h.Name, dtype, d) // a defense the server can't prove: the GM's (R14)
-	d, how = petrifiedDamage(lobbyID, targetID, d, how)                                       // F196
 	defer noteRegenerationBlock(lobbyID, targetID, dtype)                                     // Troll: no Regeneration on its next turn after Acid or Fire
-	if how != "resistant" && how != "immune" {
-		if d2, ok := underwaterFire(lobbyID, dtype, d); ok {
-			d, how = d2, "resistant"
-		}
-	}
 	h.Dealt, h.How = d, how
 	hp := asInt(e["hp"]) - d
 	if how == "immune" && dmg > 0 {
@@ -564,8 +574,7 @@ func changeCompanionHP(id int, change func(v game.Vitals) game.Vitals, recordDam
 // applied to a companion (listed in docs). Before this, a companion took the full amount of every type.
 func damageCompanion(c companion, dmg int, dtype string) string {
 	dtype = strings.ToLower(strings.TrimSpace(dtype))
-	d, how := adjustMonsterDamage(monsterAt{c.LobbyID, c.CombatID, c.Form}, dtype, dmg)
-	d, how = petrifiedDamage(c.LobbyID, c.CombatID, d, how)
+	d, how := monsterDefendedDamage(monsterAt{c.LobbyID, c.CombatID, c.Form}, dtype, dmg) // Petrified and fire underwater too
 	if how == "immune" && dmg > 0 {
 		heals, aerr := absorptionHealsHP(db, c.Form, dtype)
 		if aerr != nil {

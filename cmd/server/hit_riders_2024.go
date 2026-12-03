@@ -121,8 +121,7 @@ func ridersOnMonster(lobbyID, targetID int, monsterKey string, rs []hitRider) (i
 	total, byType := 0, map[string]int{}
 	var b strings.Builder
 	for _, r := range rs {
-		d, how := adjustMonsterDamage(monsterAt{lobbyID, targetID, monsterKey}, r.Type, r.Damage)
-		d, how = petrifiedDamage(lobbyID, targetID, d, how) // F196
+		d, how := monsterDefendedDamage(monsterAt{lobbyID, targetID, monsterKey}, r.Type, r.Damage) // the monster defense owner (monster_hp_2024.go)
 		total += d
 		byType[r.Type] += d // the hit's damage by type, saved with it (saveMonsterHit)
 		b.WriteString(riderClause(r, d, how))

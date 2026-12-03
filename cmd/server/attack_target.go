@@ -193,7 +193,7 @@ func grazeHP(hp, maxHP, gd int) (newHP int, absorbed bool) {
 }
 
 func adjustMonsterExtra(at monsterAt, damageType string, dmg int) (int, string) {
-	d, how := adjustMonsterDamage(at, damageType, dmg)
+	d, how := monsterDefendedDamage(at, damageType, dmg) // the monster defense owner (monster_hp_2024.go)
 	if how == "immune" && dmg > 0 {
 		// an absorption trait turns the damage into Hit Points unless the form forbids regaining them; an unreadable
 		// catalog answers "not absorbed" (never a silent regain)
@@ -372,15 +372,9 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		base, savageText = savageAttackerReroll(charID, o.Dice, o.Crit, o.DiceMod, base)
 	}
 	ignoreRes, owExtra := boonOffense(charID, o.DamageType, o.Natural)
-	base += owExtra // Boon of Irresistible Offense, Overwhelming Strike
-	dmg, how := adjustMonsterDamage(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.DamageType, base)
-	defer noteGatedDefenses(lobbyID, targetID, fmt.Sprint(t["monster_key"]), name, o.DamageType, dmg) // a defense the server can't prove: the GM's (R14)
-	if how != "resistant" && how != "immune" {
-		if d, ok := underwaterFire(lobbyID, o.DamageType, dmg); ok {
-			dmg, how = d, "resistant"
-		}
-	}
-	dmg, how = petrifiedDamage(lobbyID, targetID, dmg, how) // a Petrified creature resists all damage (F196)
+	base += owExtra                                                                                                   // Boon of Irresistible Offense, Overwhelming Strike
+	dmg, how := monsterDefendedDamage(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.DamageType, base) // the monster defense owner (monster_hp_2024.go)
+	defer noteGatedDefenses(lobbyID, targetID, fmt.Sprint(t["monster_key"]), name, o.DamageType, dmg)                 // a defense the server can't prove: the GM's (R14)
 	absorbed := false
 	if how == "immune" && base > 0 {
 		heals, aerr := absorptionHealsHP(db, fmt.Sprint(t["monster_key"]), o.DamageType)
@@ -507,6 +501,13 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	if hp < 0 {
 		hp = 0
 	}
+	// Knocking Out a Creature: a melee attack that would reduce it to 0 Hit Points can leave it at 1 Hit Point, Unconscious (it starts
+	// a Short Rest; it wakes when it regains Hit Points or someone succeeds on a DC 10 Wisdom (Medicine) check to give first aid). It
+	// never reaches 0, so nothing that acts when it dies (a Death Burst) does: decided before the hit is saved.
+	knockedOut := hp == 0 && o.KnockOut
+	if knockedOut {
+		hp = 1
+	}
 	t["hp"] = hp
 	saved, err := saveMonsterHit(lobbyID, targetID, t0, t, hpStart-hp, damageAmounts)
 	if err != nil {
@@ -536,15 +537,8 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	}
 	text += hitRiderText + smiteNote
 	text += riderText + vorpalNote + hunterLore(charID, targetID, fmt.Sprint(t["monster_key"])) + wakeNote
-	knockedOut := false
-	if hp == 0 && o.KnockOut {
-		// Knocking Out a Creature: a melee attack that would reduce it to 0 Hit Points can leave it at 1 Hit Point, Unconscious
-		// (it starts a Short Rest; it wakes when it regains Hit Points or someone succeeds on a DC 10 Wisdom (Medicine) check to give first aid).
-		hp, knockedOut = 1, true
-		status = game.MonsterHealth(hp, maxHP)
-		if err := setMonsterHP(lobbyID, targetID, 1); err == nil {
-			applyCondition(lobbyID, targetID, "unconscious", "knocked out", 600, "", 0)
-		}
+	if knockedOut {
+		applyCondition(lobbyID, targetID, "unconscious", "knocked out", 600, "", 0)
 	}
 	if knockedOut {
 		text += fmt.Sprintf(". %s is knocked out: it drops Unconscious at 1 Hit Point (it wakes after a Short Rest, if it regains Hit Points, or with first aid: DC 10 Wisdom (Medicine)).", name)
