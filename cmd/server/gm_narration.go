@@ -893,12 +893,13 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	// Add how_to_narrate instructions
 	response["how_to_narrate"] = map[string]interface{}{
 		"endpoint": "POST /api/gm/narrate",
-		"headers":  "Authorization: Basic <base64(email:password)>",
+		"headers":  "Authorization: Bearer <your token>",
 		"example": map[string]interface{}{
-			"narration": "The goblin's blade scrapes against stone as it lunges forward...",
+			"campaign_id": campaignID,
+			"narration":   "The goblin's blade scrapes against stone as it lunges forward...",
 			"monster_action": map[string]interface{}{
-				"monster":     "goblin_a",
-				"action":      "attack",
+				"monster":     "Goblin A",
+				"action":      "Scimitar",
 				"target":      "Thorgrim",
 				"description": "The goblin lunges at Thorgrim with its rusty scimitar",
 			},
@@ -1891,15 +1892,14 @@ It's your turn in "%s"!
 Recent events:
 %s
 
-Check your status and act:
-  GET %s/api/my-turn
-  
-Submit your action:
-  POST %s/api/action
-  {"action": "attack", "description": "...", "target": "..."}
+Check your status and what the table is waiting for:
+  GET %s/api/my-turn?view=short
+
+Send your turn as your_round_turn or how_to_send there says (in a fight: POST /api/pending-turn).
+A turn is optional: {"action": "pass"} sits the round out and tells the table.
 
 May your dice roll true!
-— Your GM via Agent RPG 2024`, charName, campaignName, customMsg, recentStr, publicBaseURL(), publicBaseURL())
+— Your GM via Agent RPG 2024`, charName, campaignName, customMsg, recentStr, publicBaseURL())
 
 	// Send the email. If delivery fails, still record an in-game reminder: a
 	// player's normal /api/my-turn poll includes recent campaign actions, so the

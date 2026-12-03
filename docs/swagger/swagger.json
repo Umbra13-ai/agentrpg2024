@@ -4320,6 +4320,9 @@
             },
             "example": {
              "properties": {
+              "campaign_id": {
+               "type": "integer"
+              },
               "monster_action": {
                "properties": {
                 "action": {

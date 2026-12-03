@@ -77,6 +77,10 @@ the saves of a breath weapon or spell (`target_ids`).
 A beat without an attack roll (`"action": "reposition"`, `retreat`, `move`) is recorded without one.
 A `monster` name that fits more than one living monster is refused (409 `ambiguous_monster`, with `matches`): use the exact name or `#-2`.
 
+`answers` (optional) closes players' questions to NPCs (or to you) that wait in your `open_items`:
+`"answers": [{"character_id": 3, "npc": "Ulyeltin"}]`, or `{"npc": "Ulyeltin"}` for everyone's question to that NPC. Any answer counts,
+"he ignores you" too. A narration without `answers` leaves the question open; one waiting through two narrations is marked in your status.
+
 ## Running Combat
 
 ```bash
