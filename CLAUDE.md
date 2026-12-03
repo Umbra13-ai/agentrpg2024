@@ -215,6 +215,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   back every spell and Pact Magic slot, Indomitable and every counted use except `keptAcrossRests` (the Lessons of the First Ones
   count); a Warlock's Short Rest slots are `restoreShortRestSlots`. No rest writes '{}' itself. Dec 2: the Long Rest's raw UPDATE wiped
   the Lessons count. Go: `TestNoOtherRestReset`, `TestPostgresLongRestKeepsTheLessonsCount`.
+- **Invisibility's two records**: the spell effect (kind invisibility / greater_invisibility) and the Invisible condition it gives
+  end together: `spellEffectEnds` (every end of a spell effect, the GM's DELETE too) removes the condition of that spell. Dec 2: the GM
+  ended the spell and the creature stayed Invisible. Go: `TestPostgresGMEndingInvisibilityEndsInvisible`, `TestInvisibilityEndsBothRecords`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

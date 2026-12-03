@@ -220,6 +220,12 @@ func spellEffectEnds(lobbyID int, e endedSpellEffect, endingNow int) {
 	if e.Kind == "hasted" && e.Spell != "Potion of Speed" {
 		hasteEnds(lobbyID, e.Target, endingNow)
 	}
+	if castInvisibleKinds[e.Kind] { // Invisibility's two records end together: the Invisible condition the spell gave (before Dec 2 the GM's removal left it)
+		spell := strings.TrimSuffix(strings.TrimSuffix(e.Spell, " (GM)"), " (gm)")
+		removeConditionsWhere(lobbyID, e.Target, func(r conditionRecord) bool {
+			return r.Condition == "invisible" && strings.EqualFold(r.Source, spell)
+		})
+	}
 }
 
 // spellEffectsOn lists the effects on a creature that still hold; effects whose caster lost Concentration are removed.
