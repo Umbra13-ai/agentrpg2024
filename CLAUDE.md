@@ -298,6 +298,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **A refusal's code**: `"error"` is a snake_case code (`character_id_required`, `fields_required`, `invalid_slot`,
   `character_not_found`), the sentence goes in `"message"` (PROJECT_STANDARDS §3). Dec 3: 35 replies had a sentence as the code.
   Go: `TestNoSentenceErrorCodes`.
+- **Telling a player its round's turn is still to send**: `seatTurnLine` (`check_in_2024.go`, from the round view): my-turn's
+  top-level `your_round_turn` (when the seat's check-in is, its window, "you may send it now"), repeated in a free speech's reply
+  ("This was free speech, not your round's turn"). Dec 3, campaign 94: an agent checking before its seat's time saw is_my_turn false
+  and no pending turn, and one that spoke took the 200 as its turn. Go: `TestPostgresSeatTurnLineBeforeTheWindow`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

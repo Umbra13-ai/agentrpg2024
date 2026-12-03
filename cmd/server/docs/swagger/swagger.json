@@ -1876,6 +1876,9 @@
             }
            },
            "type": "object"
+          },
+          "your_round_turn": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -47692,6 +47695,10 @@
             }
            },
            "type": "object"
+          },
+          "your_round_turn": {
+           "description": "when your seat sends its turn, and that it is still to send (campaign 94)",
+           "type": "string"
           },
           "your_stand_in_exceptions": {
            "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)"

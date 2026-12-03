@@ -1434,6 +1434,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if !actionUsesBeat(req.Action) {
 			response["resource_consumed"] = "nothing: outside a fight this doesn't use your story action"
 		}
+		if actionIsImmediate(req.Action) { // speech is applied at once, not saved as the round's turn (Matt 11.8): say the turn is still to send
+			if line := seatTurnLine(lobbyID, charID); line != "" {
+				response["your_round_turn"] = "This was free speech, not your round's turn. " + line
+			}
+		}
 		if t, ok := lookupActionType(req.Action); ok && t.Recorded != "" {
 			response["recorded"] = t.Recorded // what the reply says the action did, from the action table (speech is said, not ruled on)
 		} else if ok && t.GM {

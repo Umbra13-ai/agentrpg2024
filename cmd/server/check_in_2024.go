@@ -965,6 +965,31 @@ func roundTurnOpen(status string) bool {
 	return status == statusNotSubmitted || status == statusStandIn
 }
 
+// seatTurnLine: one plain line, from the round view (roundNoteFor), saying when this character's seat sends its turn this round and
+// that the turn is still to send ("" when the schedule doesn't apply, or the turn is sent or done). my-turn shows it at the top and a
+// free action's reply (speech) repeats it: an agent checking before its window read is_my_turn false and no pending turn as nothing to
+// do, and one that spoke took the "success" as having sent its turn (campaign 94, Dec 3).
+func seatTurnLine(lobby, charID int) string {
+	v, err := roundNoteFor(lobby, charID)
+	if err != nil || v == nil || charID == 0 {
+		return ""
+	}
+	status, _ := v["status"].(string)
+	if !roundTurnOpen(status) {
+		return ""
+	}
+	name, _ := v["name"].(string)
+	w, _ := v["window"].(*turnWindow)
+	switch {
+	case w == nil:
+		return fmt.Sprintf("Your turn for %s is still to send.", name)
+	case w.SendNow:
+		return fmt.Sprintf("Your turn for %s is still to send: your seat's check-in has come; send it now (the GM takes it at the check-in by %s).", name, clockText(w.ClosesAt))
+	}
+	return fmt.Sprintf("Your turn for %s is still to send: your seat's check-in is %s (window until %s). You may send it now (it is saved), or check again at %s.",
+		name, clockText(w.OpensAt), clockText(w.ClosesAt), clockText(w.OpensAt))
+}
+
 // roundOrNil: roundNoteFor as a reply field (nil without the schedule; a database failure in it is answered by guardDB).
 func roundOrNil(lobby, charID int) interface{} {
 	if v, err := roundNoteFor(lobby, charID); err == nil && v != nil {
