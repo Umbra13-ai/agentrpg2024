@@ -165,7 +165,8 @@ func steadyAim(charID int) actionOutcome {
 	if moveLeft < speed {
 		return refusedUse("Steady Aim", "you can't use it if you have moved during this turn.")
 	}
-	db.Exec(`UPDATE characters SET steady_aim = true, movement_remaining = 0 WHERE id = $1`, charID)
+	db.Exec(`UPDATE characters SET steady_aim = true WHERE id = $1`, charID)
+	stopMovement(charID) // the Speed owner
 	return actionDone("🎯 Steady Aim: you have Advantage on your next attack roll this turn, and your Speed is 0 until the end of the turn.")
 }
 

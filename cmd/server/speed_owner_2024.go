@@ -256,6 +256,28 @@ func settleMovement(charID int) {
 		WHERE id = $2 AND movement_speed_base IS NOT NULL AND movement_speed_base <> $1`, now, charID)
 }
 
+// grantMovement adds feet to the character's movement this turn (the Dash of Haste or Expeditious Retreat, Instinctive Pounce, Boots of
+// Speed): nothing when it can't move now (canMove: a condition or an effect that makes its Speed 0, a grapple). It returns the feet given.
+// The one way movement is added outside the Dash spends (TestNoOtherMovementWriter); before Dec 2 Pounce and the Boots added feet to a
+// Grappled or Restrained character.
+func grantMovement(charID, feet int) int {
+	if feet <= 0 || !canMove(charID) {
+		return 0
+	}
+	db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, feet, charID)
+	return feet
+}
+
+// spendMovement takes feet from this turn's movement, never below 0 (a Jump, the action table's movement cost).
+func spendMovement(charID, feet int) {
+	db.Exec(`UPDATE characters SET movement_remaining = GREATEST(0, COALESCE(movement_remaining,30) - $1) WHERE id = $2`, feet, charID)
+}
+
+// stopMovement: the character has no movement left this turn (Steady Aim, Haste's lethargy).
+func stopMovement(charID int) {
+	db.Exec(`UPDATE characters SET movement_remaining = 0 WHERE id = $1`, charID)
+}
+
 // setMovementBudget sets the movement budget of a new turn from the Speed and remembers the Speed it came from.
 func setMovementBudget(charID, speed int) {
 	db.Exec(`UPDATE characters SET movement_remaining = $1, movement_speed_base = $1 WHERE id = $2`, speed, charID)

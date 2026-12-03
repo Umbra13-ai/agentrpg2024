@@ -460,7 +460,7 @@ func consumeActionResource(charID int, resourceType string, movementCost int, ac
 	case "reaction":
 		spendReaction(charID)
 	case "movement":
-		db.Exec("UPDATE characters SET movement_remaining = movement_remaining - $1 WHERE id = $2", movementCost, charID)
+		spendMovement(charID, movementCost)
 	}
 }
 
@@ -1224,11 +1224,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 		req.Description = fmt.Sprintf("Stabilize %s (character %d): %s", stabilizeTargetName, req.TargetCharacterID, req.Description)
 	} else if inCombat && req.Action == "dash" && resourceUsed == "haste_action" {
-		speed := 0
-		if canMove(charID) {
-			speed = characterSpeed(charID, species)
-		}
-		db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, speed, charID)
+		speed := grantMovement(charID, characterSpeed(charID, species)) // the Speed owner: none when it can't move
 		result = actionDone(fmt.Sprintf("Haste action: Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed))
 	} else if inCombat && req.Action == "dash" && resourceUsed == "bonus_action" { // Expeditious Retreat (spells_more_2024.go)
 		speed := 0
@@ -2644,8 +2640,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if level >= 7 {
 			var species string
 			db.QueryRow(`SELECT COALESCE(species,'') FROM characters WHERE id = $1`, charID).Scan(&species)
-			pounce := characterSpeed(charID, species) / 2
-			db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, pounce, charID)
+			pounce := grantMovement(charID, characterSpeed(charID, species)/2) // the Speed owner: none when it can't move
 			rageInfo += fmt.Sprintf(" Instinctive Pounce: %d feet of extra movement as part of entering the Rage.", pounce)
 		}
 

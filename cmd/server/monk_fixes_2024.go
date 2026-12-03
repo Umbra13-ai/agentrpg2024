@@ -52,7 +52,7 @@ func bootsOfSpeed(charID int, it invItem) actionOutcome {
 	addSpellEffect(lobby, charID, charID, "Boots of Speed", "boots_of_speed", "", left, "", 0)
 	extra := characterSpeedOf(charID) / 2 // the doubled Speed's other half this turn
 	if inActiveCombat(lobby) {
-		db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, extra, charID)
+		grantMovement(charID, extra) // the Speed owner: none when it can't move
 	}
 	if left <= 1 {
 		markDawnUsed(charID, it, "boots")

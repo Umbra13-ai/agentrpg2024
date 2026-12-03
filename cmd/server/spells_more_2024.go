@@ -165,7 +165,7 @@ func resolveMoreSpell(charID, lobby int, spell SRDSpell, key string, slot, saveD
 			speed = characterSpeedOf(charID)
 		}
 		if inActiveCombat(lobby) {
-			db.Exec(`UPDATE characters SET movement_remaining = COALESCE(movement_remaining,0) + $1 WHERE id = $2`, speed, charID)
+			speed = grantMovement(charID, speed) // the Speed owner
 		}
 		out = fmt.Sprintf("You take the Dash action (%d more feet of movement this turn), and until the spell ends you can Dash as a Bonus Action: {\"action\": \"dash\", \"description\": \"bonus action dash\"}.", speed)
 	case "spiritual-weapon":

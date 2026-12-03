@@ -184,7 +184,7 @@ func jumpAction(charID int, description string) actionOutcome {
 		out := "🦘 Jump (the spell): you jump up to 30 feet for 10 feet of movement."
 		if inActiveCombat(lobby) {
 			cost := minInt(10, moveLeft)
-			db.Exec(`UPDATE characters SET movement_remaining = GREATEST(0, COALESCE(movement_remaining,30) - $1) WHERE id = $2`, cost, charID)
+			spendMovement(charID, cost)
 			out += fmt.Sprintf(" (%d feet of movement left; the GM places your token.)", moveLeft-cost)
 		}
 		return actionDone(out)
@@ -226,7 +226,7 @@ func jumpAction(charID int, description string) actionOutcome {
 		if want > moveLeft {
 			want = moveLeft
 		}
-		db.Exec(`UPDATE characters SET movement_remaining = GREATEST(0, COALESCE(movement_remaining,30) - $1) WHERE id = $2`, want, charID)
+		spendMovement(charID, want)
 		out += fmt.Sprintf(" You jump %d feet (%d feet of movement left).", want, moveLeft-want)
 	}
 	if !high && strings.Contains(d, "difficult") {

@@ -124,6 +124,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `spendReaction` is the one guarded write (`turnCost.spendIn` keeps its own guarded spend for the action table). Every route asks it,
   the GM's reaction routes included (Dec 2: they let a Stunned or Petrified character react, and about fifteen unguarded writes could
   spend one Reaction twice). Slow's mark is the one other write. Go: `TestNoOtherReactionSpend`, `TestPostgresStunnedCharacterTakesNoReaction`.
+- **A character's movement this turn** (`movement_remaining`): `speed_owner_2024.go`. `setMovementBudget`/`settleMovement` set the
+  budget from Speed (a ledger: spent movement stays spent, so it can go below 0); `grantMovement` adds feet (Dash-like grants, Pounce, Boots
+  of Speed, Expeditious Retreat) only to a creature that can move; `spendMovement` and `stopMovement` take it away. The other writers (turn
+  start, map moves, mounts, gear, mastery) are frozen per file and only go down. Go: `TestNoOtherMovementWriter`,
+  `TestPostgresPounceNeedsACreatureThatCanMove`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

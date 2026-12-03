@@ -751,7 +751,7 @@ func hasteEnds(lobbyID, id, endingNow int) {
 	db.Exec(`INSERT INTO spell_effects (lobby_id, target_id, caster_id, spell, kind, rounds_left) VALUES ($1,$2,$2,'Haste','lethargic',$3)`, lobbyID, id, pending)
 	applyCondition(lobbyID, id, "incapacitated", "Haste ends", rounds, "", 0)
 	if id > 0 {
-		db.Exec(`UPDATE characters SET movement_remaining = 0 WHERE id = $1`, id)
+		stopMovement(id) // the Speed owner
 	}
 	line := creatureName(lobbyID, id) + ": Haste ends; a wave of lethargy leaves it Incapacitated with a Speed of 0 until the end of its next turn."
 	recordGMAction(db, lobbyID, "condition", line, line)
