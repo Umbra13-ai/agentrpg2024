@@ -189,6 +189,37 @@ func seesUnseen(lobbyID, id int) bool {
 	return false
 }
 
+// attackerSeesTarget: the attacker can see the target - the one reading of sight an attack roll asks (Faerie Fire's "if the attacker
+// can see it"). A Blinded attacker perceives only what its Blindsight reaches; an Invisible target is seen only by Blindsight,
+// Truesight and the like (targetInvisibleToAttacker); an area or the light can hide the target (lightOrAreaHidesTarget). The last two
+// are also the attack's can't-see Disadvantage rows. An attack with no known attacker or target counts as seen.
+func (c *attackCtx) attackerSeesTarget() bool {
+	if c.attacker == 0 || c.target == 0 {
+		return true
+	}
+	if hasCond(c.attackerConds, "blinded") && !blindsightReaches(c.lobby, c.attacker, c.distanceFeet()) {
+		return false
+	}
+	return !c.targetInvisibleToAttacker() && !c.lightOrAreaHidesTarget()
+}
+
+// targetInvisibleToAttacker: the target is Invisible and the attacker has no sense that perceives it.
+func (c *attackCtx) targetInvisibleToAttacker() bool {
+	return hasCond(c.targetConds, "invisible") && !seesUnseen(c.lobby, c.attacker)
+}
+
+// lightOrAreaHidesTarget: an opaque area (Magical Darkness, fog, ink: either endpoint inside, or the line crossing it) or the light on
+// the target's square leaves the target unseen - for a monster attacker too, with its senses and the map distance.
+func (c *attackCtx) lightOrAreaHidesTarget() bool {
+	if c.attacker == 0 || c.lobby <= 0 {
+		return false
+	}
+	if areaBlocksSight(c.lobby, c.attacker, c.target) { // obscured_areas_2024.go
+		return true
+	}
+	return !creatureSeesInLighting(c.lobby, c.attacker, monsterLightingAt(c.lobby, c.target), c.distanceFeet())
+}
+
 func (c *attackCtx) monsterKey(id int) string {
 	if id >= 0 {
 		return ""
@@ -257,7 +288,9 @@ var attackSources = []attackSource{
 		return len(why) > 0, "the target is " + strings.Join(why, ", ")
 	}},
 	{true, "the target attacked recklessly", func(c *attackCtx) (bool, string) { return yes(hasCond(c.targetConds, "reckless")) }}, // Reckless Attack
-	{true, "Faerie Fire", func(c *attackCtx) (bool, string) { return yes(c.target != 0 && outlined(c.lobby, c.target)) }},
+	{true, "Faerie Fire", func(c *attackCtx) (bool, string) { // "Advantage if the attacker can see it" (SRD 5.2.1 Faerie Fire)
+		return yes(c.target != 0 && outlined(c.lobby, c.target) && c.attackerSeesTarget())
+	}},
 	{true, "Help", func(c *attackCtx) (bool, string) { // the Help action: the next attack roll against the creature by an ally of the helper
 		took, _ := c.take(c.target, "assisted", c.attacker)
 		return yes(took)
@@ -350,13 +383,7 @@ var attackSources = []attackSource{
 		// for a monster attacker too, with its senses and the map distance (creatureSeesInLighting).
 		// The matching unseen-attacker Advantage lives above, so two creatures unable to see each
 		// other cancel to a straight roll (SRD 5.2.1 "Blinded").
-		if c.attacker == 0 || c.lobby <= 0 {
-			return false, ""
-		}
-		if areaBlocksSight(c.lobby, c.attacker, c.target) { // Magical Darkness, fog, ink (obscured_areas_2024.go)
-			return yes(true)
-		}
-		return yes(!creatureSeesInLighting(c.lobby, c.attacker, monsterLightingAt(c.lobby, c.target), c.distanceFeet()))
+		return yes(c.lightOrAreaHidesTarget())
 	}},
 	{false, "Sunlight Sensitivity", func(c *attackCtx) (bool, string) { // the attacker's own light trait, in its light (creature_senses_2024.go)
 		p := lightPenaltyNow(c.lobby, c.attacker)
@@ -421,7 +448,7 @@ var attackSources = []attackSource{
 	}},
 	// ---- Disadvantage: the target's state and defenses
 	{false, "the attacker can't see the target", func(c *attackCtx) (bool, string) {
-		return yes(hasCond(c.targetConds, "invisible") && !seesUnseen(c.lobby, c.attacker))
+		return yes(c.targetInvisibleToAttacker())
 	}},
 	{false, "the target is Prone and more than 5 feet away", func(c *attackCtx) (bool, string) {
 		return yes(hasCond(c.targetConds, "prone") && !c.withinFive())

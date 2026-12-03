@@ -424,6 +424,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   item's) builds an `attackCtx` and calls `roll()`. A new source of Advantage or Disadvantage is one row in
   `attackSources`. Never roll a d20 for an attack anywhere else. An effect that depends on the outcome (a Weapon Mastery,
   Sneak Attack, a smite) is told after the outcome and only when it happens, never as a note written before the roll.
+  **Whether the attacker can see the target** is `attackCtx.attackerSeesTarget` (Blinded without Blindsight in reach, an Invisible
+  target, an area or the light): Faerie Fire's Advantage needs it, and its two legs are the can't-see Disadvantage rows
+  (`TestPostgresFaerieFireNeedsAnAttackerWhoSees`).
   **A character's weapon attack bonus and damage modifier** (the ability used, proficiency, a magic weapon's +N, Archery) is
   `weaponAttackMods` (`cmd/server/weapon_attack_2024.go`): the main and off-hand attacks, the opportunity attack and the sheet's attack
   lines (with the breakdown, `toHit`; every weapon the character has, the ones in hand first, the others marked carried: Matt, Nov 16) read it; what belongs to one moment (Rage, magic ammunition, Sacred Weapon) stays with the attack
