@@ -142,6 +142,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   staffs, Talismans) and active Innate Sorcery; `spellSaveDCOf` / `characterSpellAttack` use the class ability. Dec 2: nine copies; repeated
   saves, the GM's Counterspell, Hurl Through Hell and spell route, and my-turn left out the Robe. A scroll scribed in downtime keeps the
   scribe's own numbers. Go: `TestNoOtherSpellDCFormula`, `TestPostgresSpellDCHasTheRobeEverywhere`.
+- **A class or species feature's own save DC** (8 + an ability modifier + Proficiency Bonus): `featureSaveDC(charID, ability)` and
+  `focusSaveDC` (every feature that spends Focus Points: Wisdom) in `spell_dc_owner_2024.go`; a feature "against your spell save DC"
+  (Divine Spark, Turn Undead, Abjure Foes, Land's Aid) asks `spellSaveDCOf`. Dec 2: sixteen copies; Deflect Attacks' redirect used
+  Dexterity. Go: `TestNoOtherFeatureDCFormula`, `TestPostgresDeflectRedirectUsesTheFocusDC`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -74,7 +74,7 @@ func sneakDiceWithCunning(charID, level int, descLower string) (string, string) 
 	if len(chosen) == 0 {
 		return fmt.Sprintf("%dd6", dice), " [Cunning Strike: no effect could be paid for]"
 	}
-	pendingCunning.Store(charID, cunningPlan{Effects: chosen, DC: 8 + game.Modifier(dex) + game.ProficiencyBonus(level)})
+	pendingCunning.Store(charID, cunningPlan{Effects: chosen, DC: featureSaveDC(charID, "dex")})
 	var names []string
 	for _, e := range chosen {
 		names = append(names, fmt.Sprintf("%s (-%dd6)", e.Name, e.Cost))

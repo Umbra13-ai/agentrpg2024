@@ -40,3 +40,20 @@ func characterSpellAttack(charID int) int {
 	_, level, mod := classSpellMod(charID)
 	return spellAttackWith(charID, level, mod)
 }
+
+// featureSaveDC is the save DC of a class or species feature that sets its own: 8 + the ability's modifier + Proficiency Bonus
+// (Cunning Strike and a thrown flask: Dexterity; Intimidating Presence: Strength; a Breath Weapon: Constitution). ability is
+// str, dex, con, int, wis or cha.
+func featureSaveDC(charID int, ability string) int {
+	col := map[string]string{"str": "str", "dex": "dex", "con": "con", "int": "intl", "intl": "intl", "wis": "wis", "cha": "cha"}[strings.ToLower(ability)]
+	if col == "" {
+		col = "con"
+	}
+	var score, level int
+	db.QueryRow(`SELECT `+col+`, level FROM characters WHERE id = $1`, charID).Scan(&score, &level)
+	return 8 + game.Modifier(score) + game.ProficiencyBonus(level)
+}
+
+// focusSaveDC is a Monk's Focus save DC (PHB 2024 Monk's Focus): 8 + Wisdom modifier + Proficiency Bonus, for every feature that
+// spends Focus Points (Stunning Strike, Deflect Attacks' redirect, Open Hand Technique, Quivering Palm).
+func focusSaveDC(charID int) int { return featureSaveDC(charID, "wis") }

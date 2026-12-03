@@ -117,7 +117,7 @@ func landsAid(charID int, description string) actionOutcome {
 		for i := 0; i < dice; i++ {
 			dmg += game.RollDie(6)
 		}
-		dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+		dc := spellSaveDCOf(charID)
 		sv := creatureSave(lobby, monster, "con", dc)
 		dmg, _ = saveDamageFor(lobby, monster, "con", dmg, sv.Success, true)
 		text, _ := damageMonster(lobby, monster, dmg, "necrotic")

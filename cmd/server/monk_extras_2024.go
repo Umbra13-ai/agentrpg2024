@@ -91,7 +91,7 @@ func handleGMDeflectAttacks(w http.ResponseWriter, r *http.Request) {
 		if okFP, msg, _ := useClassResource(req.CharacterID, "focus", 1); !okFP {
 			text += " No Focus Point to redirect the force (" + msg + ")."
 		} else {
-			dc := 8 + game.ProficiencyBonus(level) + game.Modifier(dex)
+			dc := focusSaveDC(req.CharacterID)
 			sv := creatureSave(campaignID, req.RedirectTargetID, "dex", dc)
 			dmg := game.RollDamage(martialArtsRolls(level, 2), false) + game.Modifier(dex)
 			if sv.Success {
@@ -237,7 +237,7 @@ func quiveringPalm(charID int, description string) actionOutcome {
 		} else if lobby == 0 {
 			db.QueryRow(`SELECT COALESCE(lobby_id,0) FROM characters WHERE id = $1`, charID).Scan(&lobby)
 		}
-		dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+		dc := focusSaveDC(charID)
 		sv := creatureSave(lobby, target, "con", dc)
 		dmg, _ := saveDamageFor(lobby, target, "con", game.RollDamage("10d12", false), sv.Success, true)
 		text, _ := damageMonster(lobby, target, dmg, "force")

@@ -321,18 +321,15 @@ func getDomainSpellsWithInfo(subclassSlug string, level int, landType ...string)
 // - push: Strength save or pushed up to 15 feet away
 // - topple: Dexterity save or the Prone condition
 func applyOpenHandEffect(charID int, effect string, level int) string {
-	// the Monk's save DC: 8 + Wisdom modifier + Proficiency Bonus
-	var wis int
-	db.QueryRow("SELECT wis FROM characters WHERE id = $1", charID).Scan(&wis)
-	focusSaveDC := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+	dc := focusSaveDC(charID) // the Focus save DC (spell_dc_owner_2024.go)
 
 	switch effect {
 	case "addle":
 		return "[Open Hand: Addle: the target can't make Opportunity Attacks until the start of its next turn]"
 	case "push":
-		return fmt.Sprintf("[Open Hand: Push: Strength save DC %d or the target is pushed up to 15 feet away. If pushed, call POST /api/gm/forced-movement to break any grapples]", focusSaveDC)
+		return fmt.Sprintf("[Open Hand: Push: Strength save DC %d or the target is pushed up to 15 feet away. If pushed, call POST /api/gm/forced-movement to break any grapples]", dc)
 	case "topple":
-		return fmt.Sprintf("[Open Hand: Topple: Dexterity save DC %d or the target has the Prone condition]", focusSaveDC)
+		return fmt.Sprintf("[Open Hand: Topple: Dexterity save DC %d or the target has the Prone condition]", dc)
 	default:
 		return ""
 	}

@@ -104,7 +104,7 @@ func divineSpark(charID int, description string) actionOutcome {
 	if strings.Contains(low, "necrotic") {
 		dtype = "necrotic"
 	}
-	dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+	dc := spellSaveDCOf(charID)
 	sv := creatureSave(lobby, monster, "con", dc)
 	dmg, _ := saveDamageFor(lobby, monster, "con", total, sv.Success, true)
 	text, ok := damageMonster(lobby, monster, dmg, dtype)
@@ -181,7 +181,7 @@ func handleGMTurnUndead(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_channel_divinity", "message": msg})
 		return
 	}
-	dc := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+	dc := spellSaveDCOf(req.CasterID)
 	dice := game.Modifier(wis)
 	if dice < 1 {
 		dice = 1

@@ -27,9 +27,7 @@ func noteStunningStrike(charID int, class string, level int, descLower string) {
 	if strings.ToLower(class) != "monk" || level < 5 || !strings.Contains(descLower, "stunning strike") {
 		return
 	}
-	var wis int
-	db.QueryRow(`SELECT wis FROM characters WHERE id = $1`, charID).Scan(&wis)
-	pendingStun.Store(charID, 8+game.Modifier(wis)+game.ProficiencyBonus(level))
+	pendingStun.Store(charID, focusSaveDC(charID)) // the Focus save DC (spell_dc_owner_2024.go)
 }
 
 // applyStunningStrike runs after a hit.
@@ -153,7 +151,7 @@ func monkStrikesOnMonster(charID int, description string, flurry bool) (actionOu
 	if level >= 6 && strings.Contains(low, "force") {
 		dtype = "force" // Empowered Strikes
 	}
-	dc := 8 + game.Modifier(wis) + game.ProficiencyBonus(level)
+	dc := focusSaveDC(charID)
 	effect := ""
 	if flurry && sub.Valid && strings.ToLower(sub.String) == "open-hand" && level >= 3 {
 		for _, e := range []string{"addle", "push", "topple"} {

@@ -98,7 +98,7 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 	if inCombat {
 		consumeAttackAction(req.CharacterID)
 	}
-	dc := 8 + game.Modifier(con) + game.ProficiencyBonus(level)
+	dc := featureSaveDC(req.CharacterID, "con")
 	dmg := game.RollDamage(getBreathWeaponDamageDice(level), false)
 	var lines []string
 	for _, id := range targets {

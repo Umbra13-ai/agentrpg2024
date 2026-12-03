@@ -98,7 +98,7 @@ func handleGMAbjureFoes(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_channel_divinity", "message": msg})
 		return
 	}
-	dc := 8 + game.ProficiencyBonus(level) + game.Modifier(cha)
+	dc := spellSaveDCOf(req.PaladinID)
 	var results []map[string]interface{}
 	for _, tid := range req.TargetIDs {
 		sv := creatureSave(campaignID, tid, "wis", dc)

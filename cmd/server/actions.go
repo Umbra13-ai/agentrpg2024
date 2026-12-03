@@ -3037,10 +3037,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			return refusedText(fmt.Sprintf("Cannot use Stunning Strike: %s", ssErr))
 		}
 
-		// Calculate Focus save DC: 8 + proficiency + WIS modifier
-		var wis int
-		db.QueryRow("SELECT wis FROM characters WHERE id = $1", charID).Scan(&wis)
-		kiSaveDC := 8 + game.ProficiencyBonus(level) + game.Modifier(wis)
+		kiSaveDC := focusSaveDC(charID) // the Focus save DC (spell_dc_owner_2024.go)
 
 		return actionDone(fmt.Sprintf("⚡ Stunning Strike! (1 Focus Point spent, %d remaining) Target must make CON save DC %d or be STUNNED until the end of your next turn.", ssRemaining, kiSaveDC))
 

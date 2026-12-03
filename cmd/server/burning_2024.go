@@ -148,7 +148,7 @@ func thrownFlask(charID int, description string) (actionOutcome, bool) {
 	}
 	var dex, level int
 	db.QueryRow(`SELECT dex, level FROM characters WHERE id = $1`, charID).Scan(&dex, &level)
-	dc := 8 + game.Modifier(dex) + game.ProficiencyBonus(level)
+	dc := featureSaveDC(charID, "dex")
 	name := creatureName(lobby, target)
 	sv := creatureSave(lobby, target, "dex", dc)
 	if sv.Success {

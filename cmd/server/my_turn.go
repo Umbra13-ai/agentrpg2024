@@ -1111,7 +1111,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			area := dragonAncestryAreaShapes[ancestry]
 			savingThrow := dragonAncestryBreathSavingThrows[ancestry]
 			damageDice := getBreathWeaponDamageDice(level)
-			dc := 8 + game.Modifier(con) + game.ProficiencyBonus(level)
+			dc := featureSaveDC(charID, "con")
 
 			breathWeaponInfo["draconic_ancestry"] = ancestry
 			breathWeaponInfo["damage_type"] = damageType

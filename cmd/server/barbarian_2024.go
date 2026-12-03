@@ -125,7 +125,7 @@ func handleGMIntimidatingPresence(w http.ResponseWriter, r *http.Request) {
 		}
 		restored = "A use of Rage was expended to restore Intimidating Presence."
 	}
-	dc := 8 + game.Modifier(str) + game.ProficiencyBonus(level)
+	dc := featureSaveDC(req.BarbarianID, "str")
 	var results []map[string]interface{}
 	for _, tid := range req.TargetIDs {
 		sv := (&saveCtx{lobby: campaignID, saver: tid, ability: "wis", dc: dc, against: []string{"frightened"}, source: req.BarbarianID}).roll()
