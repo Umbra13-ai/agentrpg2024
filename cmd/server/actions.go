@@ -3462,8 +3462,17 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		return resolveCheckAction(action, description, charID, class, level, intl, wis, cha)
 
 	default:
-		return actionDone(fmt.Sprintf("Action: %s", description))
+		return actionDone("Action: " + withoutActionPrefix(description)) // in-game report #2: "Action: Action: ..." when the text starts so
 	}
+}
+
+// withoutActionPrefix: a description that already starts "Action:" (any case) without it, so the result says it once.
+func withoutActionPrefix(description string) string {
+	d := strings.TrimSpace(description)
+	for len(d) >= 7 && strings.EqualFold(d[:7], "action:") {
+		d = strings.TrimSpace(d[7:])
+	}
+	return d
 }
 
 // Helper to parse weapon name from action description

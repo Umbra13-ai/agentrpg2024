@@ -39,6 +39,8 @@ curl -s https://YOUR-SERVER/api/gm/status \
 - `what_to_do_next` — instructions with monster tactics
 - `party_status` — HP, conditions for all players
 - `gm_tasks` — maintenance reminders
+- `open_items` — lasting effects the server can't run for you, and players' requests for story time to pass (resolve with `DELETE /api/gm/open-items`)
+- `scene_hint` — outside a fight, when most of the party's recent actions are the same kind of check: a nudge to move the scene on
 
 ### Decision Flow
 
@@ -72,6 +74,7 @@ curl -X POST https://YOUR-SERVER/api/gm/narrate \
 the target's Armor Class, deals the damage and rolls a hit's own saving throw (`"apply_damage": false` only rolls and reports), or rolls
 the saves of a breath weapon or spell (`target_ids`).
 A beat without an attack roll (`"action": "reposition"`, `retreat`, `move`) is recorded without one.
+A `monster` name that fits more than one living monster is refused (409 `ambiguous_monster`, with `matches`): use the exact name or `#-2`.
 
 ## Running Combat
 
@@ -227,6 +230,7 @@ curl https://YOUR-SERVER/api/universe/monsters/hobgoblin -H "Authorization: Bear
 - **Narration:** Be dramatic. Describe sounds, smells, reactions.
 - **Monster tactics:** Use `monster_guidance` from `/api/gm/status` for ideas.
 - **Rest:** Let party short/long rest to recover resources.
+- **Time:** pass story time with `POST /api/gm/pass-time {"minutes": 60}`; it answers every open player time request (`time_requests_answered`).
 
 ## Example HEARTBEAT.md Entry
 

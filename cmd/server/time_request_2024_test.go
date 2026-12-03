@@ -32,6 +32,9 @@ func TestPostgresTimeRequestGoesToTheGM(t *testing.T) {
 	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); !strings.Contains(fmt.Sprint(mt["your_time_request"]), "1 hour") {
 		t.Errorf("my-turn: your_time_request %v, want the open request", mt["your_time_request"])
 	}
+	if _, short := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&campaign_id=%d", camp), tok, nil); short["your_time_request"] == nil {
+		t.Errorf("the short view (the one players read) has no your_time_request")
+	}
 	c, pt := pgCall(t, "POST", "/api/gm/pass-time", gm, map[string]interface{}{"campaign_id": camp, "minutes": 60})
 	if c != 200 {
 		t.Fatalf("pass-time: %d %v", c, pt)

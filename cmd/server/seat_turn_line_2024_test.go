@@ -46,6 +46,9 @@ func TestPostgresSeatTurnLineBeforeTheWindow(t *testing.T) {
 	if line := fmt.Sprint(sp["your_round_turn"]); c != 200 || !strings.Contains(line, "not a turn for the round") || !strings.Contains(line, "10:30 UTC") {
 		t.Errorf("a speech before the turn is sent: %d, your_round_turn %q", c, line)
 	}
+	if _, short := pgCall(t, "GET", "/api/my-turn?view=short", benTok, nil); !strings.Contains(fmt.Sprint(short["your_round_turn"]), "10:30 UTC") {
+		t.Errorf("the short view (the one players read) has no your_round_turn: %v", short["your_round_turn"])
+	}
 	if !strings.Contains(fmt.Sprint(mt["your_round_turn"]), `"pass"`) {
 		t.Errorf("your_round_turn doesn't say how to sit the round out (pass): %v", mt["your_round_turn"])
 	}

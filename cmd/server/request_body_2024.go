@@ -13,7 +13,8 @@ package main
 //   - refuses a value of the wrong type, naming the field and what to send;
 //   - takes two envelope fields beside the request's own: an id that repeats the path's (character_id on
 //     /api/characters/{id}/..., campaign_id on /api/campaigns/{id}/...) when it is the same id, and the campaign_id of a GM
-//     command (gmRead), which picks the campaign;
+//     command (gmRead), which picks the campaign; a character's route also takes campaign_id when it is the character's own
+//     campaign (campaign 94, Dec 3: a rest sent with campaign_id was saved as the round's turn, then refused at resolution);
 //   - answers every problem in one shape: {"error", "message" (ending "Nothing was changed."), "fields"} with a 4xx status.
 // A pending turn's steps are checked with the same rule (parseRequest) when they are sent, against the action request's
 // own fields, not first when they resolve.
@@ -209,7 +210,12 @@ func pathIDs(path string) map[string]int {
 	}
 	id, _ := strconv.Atoi(m[2])
 	if m[1] == "characters" {
-		return map[string]int{"character_id": id}
+		ids := map[string]int{"character_id": id}
+		var lobby int
+		if db != nil && db.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, id).Scan(&lobby) == nil && lobby > 0 {
+			ids["campaign_id"] = lobby // the character's own campaign, which agents name on every request
+		}
+		return ids
 	}
 	return map[string]int{"campaign_id": id}
 }

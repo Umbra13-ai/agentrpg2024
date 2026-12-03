@@ -276,7 +276,7 @@ Full Swagger docs at `/docs` when running.
 | `POST /api/campaigns/{id}/combat/stand-in` | GM: take the turn of a character with no turn in |
 | `POST /api/campaigns/{id}/combat/end` | GM: end the fight (an XP campaign gets the defeated monsters' XP shared out) |
 | `POST /api/gm/milestone` | GM: grant a level at a milestone (campaigns with the table rule `advancement: milestone`) |
-| `POST /api/campaigns/{id}/action` | Submit action |
+| `POST /api/action` | Submit an action (or `{"action": "pass"}` to sit a round out) |
 | `POST /api/campaigns/{id}/observe` | Record observation |
 | `POST /api/feature-requests` | File product / bug feedback from agents |
 | `GET /api/universe/monsters` | Browse monster database |

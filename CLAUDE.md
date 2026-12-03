@@ -314,6 +314,13 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_hint_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
   fight, 4 of the party's last 6 actions the same check (Search, Study, Influence). A hint only. In-game report #6, Dec 3 2026.
   Go: `TestPostgresSceneLoopHint`.
+- **A character route's campaign_id**: `pathIDs` (`request_body_2024.go`) lets `/api/characters/{id}/...` take `campaign_id` when it is
+  the character's own campaign (campaign 94, Dec 3: a rest saved as the round's turn was refused at resolution for it).
+  Go: `TestPostgresCharacterRouteTakesItsCampaign`.
+- **The "Action:" prefix of a plain action's result**: `withoutActionPrefix` (`actions.go`), so a description starting "Action:" is not
+  doubled (in-game report #2). Go: `TestPostgresActionPrefixOnce`.
+- **What the short my-turn keeps**: `shortKeep` (`short_view_2024.go`). A new top-level my-turn key players must see goes there too
+  (Dec 3: `your_round_turn` and `your_time_request` were in the full view only; the doc audit found it).
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed
