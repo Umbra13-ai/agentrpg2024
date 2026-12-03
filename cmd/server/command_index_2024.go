@@ -39,6 +39,7 @@ var commandTasks = []commandTask{
 	{"A player plays", "See the round and your submission", "GET", "/api/campaigns/{id}/round", "", "a member of the campaign", "Read only.", "campaign"},
 	// ---- a player outside a turn
 	{"A player outside a turn", "Take a Long Rest", "POST", "/api/characters/{id}/rest", "", "the character's owner", "You decide; the story clock limits it to one in 24 story hours, and the GM sees it in the log. With the turn schedule on it is a submission the GM resolves.", "player"},
+	{"A player outside a turn", "Ask the GM to let story time pass", "POST", "/api/time-request", `{"minutes": 60, "reason": "until our Short Rest ends"}`, "the character's owner", "For a rest, a watch or a wait that would otherwise go one beat at a time: asked once, said to the table, and the GM decides (it answers with its pass-time). Not during a fight.", "player"},
 	{"A player outside a turn", "Take a Short Rest", "POST", "/api/characters/{id}/short-rest", `{"hit_dice": 1}`, "the character's owner", "Hit Point Dice are spent with it, or one at a time afterwards.", "player"},
 	{"A player outside a turn", "Prepare spells", "POST", "/api/characters/{id}/prepare", `{"spells": ["..."]}`, "the character's owner", "The rules say when you may change them; GET the same path shows your limit.", "player"},
 	{"A player outside a turn", "Draw a weapon", "POST", "/api/characters/equip-weapon", `{"character_id": 1, "weapon": "dagger"}`, "the character's owner", "Hands hold what the rules allow; the reply names what blocks it.", "player"},

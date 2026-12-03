@@ -345,6 +345,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/gm/nudge", handleGMNudge)
 	http.HandleFunc("/api/gm/skill-check", handleGMSkillCheck)
 	http.HandleFunc("/api/gm/pass-time", handleGMPassTime)
+	// a player asks the GM to let story time pass (time_request_2024.go)
+	http.HandleFunc("/api/time-request", withAPILogging(handleTimeRequest))
 	http.HandleFunc("/api/gm/roll", handleGMRoll) // the GM's own dice for the story, recorded in the feed unless secret (F228)
 	http.HandleFunc("/api/gm/group-check", handleGMGroupCheck)
 	http.HandleFunc("/api/gm/travel", handleGMTravel)

@@ -1052,6 +1052,15 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 		recordGMAction(db, campaignID, "condition", line, line)
 	}
 	resp := map[string]interface{}{"success": true, "rounds_passed": rounds, "ended": ended}
+	if asked := answerTimeRequests(campaignID, rounds/10); len(asked) > 0 { // the players' requests are answered (time_request_2024.go)
+		resp["time_requests_answered"] = asked
+	}
+	passed := fmt.Sprintf("%d rounds", rounds)
+	if rounds%10 == 0 {
+		passed = storyLengthText(rounds / 10)
+	}
+	// the table sees the clock move
+	recordGMAction(db, campaignID, "pass_time", "", passed+" of story time pass.")
 	if days := rounds / 14400; days > 0 { // 24 hours: a dawn has passed, magic items regain charges (once per day, up to a week)
 		var recharged []string
 		for i := 0; i < days && i < 7; i++ {

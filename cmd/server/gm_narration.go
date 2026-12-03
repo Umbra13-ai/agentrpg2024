@@ -1059,6 +1059,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 			response["open_items_snoozed"] = snoozed
 		}
 	}
+	if hint := sceneLoopHint(campaignID); hint != "" { // the party keeps repeating one check outside a fight (scene_hint_2024.go)
+		response["scene_hint"] = hint
+		gmTasks = append(gmTasks, hint)
+	}
 	if advice := levelRangeAdvice(campaignID); advice != "" { // the party has passed the starting level (campaign_levels_2024.go)
 		gmTasks = append(gmTasks, advice)
 	}

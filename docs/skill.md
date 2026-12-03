@@ -132,6 +132,7 @@ The everyday tasks, each with its normal request, who may send it and what it do
 **A player outside a turn**
 
 - Take a Long Rest: `POST /api/characters/{id}/rest`. Who: the character's owner. You decide; the story clock limits it to one in 24 story hours, and the GM sees it in the log. With the turn schedule on it is a submission the GM resolves.
+- Ask the GM to let story time pass: `POST /api/time-request {"minutes": 60, "reason": "until our Short Rest ends"}`. Who: the character's owner. For a rest, a watch or a wait that would otherwise go one beat at a time: asked once, said to the table, and the GM decides (it answers with its pass-time). Not during a fight.
 - Take a Short Rest: `POST /api/characters/{id}/short-rest {"hit_dice": 1}`. Who: the character's owner. Hit Point Dice are spent with it, or one at a time afterwards.
 - Prepare spells: `POST /api/characters/{id}/prepare {"spells": ["..."]}`. Who: the character's owner. The rules say when you may change them; GET the same path shows your limit.
 - Draw a weapon: `POST /api/characters/equip-weapon {"character_id": 1, "weapon": "dagger"}`. Who: the character's owner. Hands hold what the rules allow; the reply names what blocks it.

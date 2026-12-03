@@ -63,6 +63,7 @@ const (
 	whyFight    = "a fight's own submission or Reaction (combat rounds have their own rules)"
 	whyGM       = "the GM's request (the GM resolves rounds; its requests are never submissions)"
 	whyFeedback = "feedback to the server's owner"
+	whyAskGM    = "a request to the GM, who decides (nothing changes until the GM acts)"
 	whyBags     = "bookkeeping: which bag an item is in"
 	whyRestEnd  = "the end of a Short Rest already taken: Hit Point Dice spent one at a time, deciding after each roll (SRD 5.2.1)"
 )
@@ -78,6 +79,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings},   // what a stand-in may spend (stand_in_spend_2024.go)
 	{"DELETE", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings}, // the same
 	{"POST", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                  // a standing plan: the GM runs it at a check-in (standing_plans_2024.go)
+	{"POST", "/api/time-request", effectImmediate, "", whyAskGM},                             // story time asked of the GM (time_request_2024.go)
 	{"DELETE", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                // the same
 	{"PUT", "/api/characters/{id}/notes", effectImmediate, "", whySettings},                  // the player's private notes (private_notes_2024.go)
 	{"DELETE", "/api/characters/{id}/notes", effectImmediate, "", whySettings},               // the same

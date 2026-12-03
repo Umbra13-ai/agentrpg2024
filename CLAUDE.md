@@ -307,6 +307,13 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   table doesn't read a quiet seat as a stalled player. Free in a fight; outside one under the schedule it is the round's turn (a story
   action, so no stand-in). The seat line and every not-submitted status (`passHint`) name it. Owner, Dec 3 2026.
   Go: `TestPostgresPassIsSaidToTheTable`, `TestPostgresSeatTurnLineBeforeTheWindow`.
+- **A player asking for story time to pass**: `handleTimeRequest` (`time_request_2024.go`, POST /api/time-request). The request is
+  the GM's open item (entry `time_request`, one per character) and a campaign-log line; only the GM moves the clock: POST
+  /api/gm/pass-time answers every open request (`answerTimeRequests`) and logs the time passed. my-turn: `your_time_request`.
+  In-game report #3, Dec 3 2026. Go: `TestPostgresTimeRequestGoesToTheGM`.
+- **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_hint_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
+  fight, 4 of the party's last 6 actions the same check (Search, Study, Influence). A hint only. In-game report #6, Dec 3 2026.
+  Go: `TestPostgresSceneLoopHint`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed
