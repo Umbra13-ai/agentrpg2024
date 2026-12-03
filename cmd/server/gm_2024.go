@@ -193,10 +193,9 @@ func handleGMEscapeGrapple2024(w http.ResponseWriter, r *http.Request) {
 			ability, skill, bonus = "dex", "acrobatics", b
 		}
 		if req.TargetID < 0 {
-			key := monsterKeyOfCombatant(lobby, req.TargetID)
 			for sk, ab := range map[string]string{"athletics": "str", "acrobatics": "dex"} { // a listed skill, less what a reduction took
-				if m := monsterSkillBonus(key, sk); m > -99 && m+monsterAbilityShift(lobby, req.TargetID, ab) > bonus {
-					ability, skill, bonus = ab, sk, m+monsterAbilityShift(lobby, req.TargetID, ab)
+				if m := monsterCheckBonus(lobby, req.TargetID, sk, ab); m > bonus {
+					ability, skill, bonus = ab, sk, m
 				}
 			}
 		}
@@ -219,7 +218,24 @@ func handleGMEscapeGrapple2024(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, 200, map[string]interface{}{"success": total >= dc, "result": result})
 }
 
-// monsterSkillBonus reads the best of the given skills from a monster's stat block ("Athletics +5").
+// monsterCheckBonus: a monster's or a companion's bonus to an ability check with a skill: the skill's bonus in its stat block, less
+// what a reduction of the ability took (monsterAbilityShift), or else the (reduced) ability's modifier. The one reading for Hide,
+// escaping a grapple and any other check a monster makes with a skill.
+func monsterCheckBonus(lobby, id int, skill, ability string) int {
+	key := monsterKeyOfCombatant(lobby, id)
+	if isCompanionCombatID(id) {
+		if c, ok := loadCompanion(id - companionIDBase); ok {
+			key = c.Form
+		}
+	}
+	if m := monsterSkillBonus(key, skill); m > -99 {
+		return m + monsterAbilityShift(lobby, id, ability)
+	}
+	return game.Modifier(creatureAbilityScore(lobby, id, ability))
+}
+
+// monsterSkillBonus reads the best of the given skills from a monster's stat block ("Athletics +5"); -99 when none is listed. The one
+// parser of a stat block's skills (monsterCheckBonus, a Wild Shape form's: wildShapeBeastMod).
 func monsterSkillBonus(slug string, skills ...string) int {
 	var raw string
 	monsterQueryRow(`SELECT COALESCE(skills::text,'') FROM monsters WHERE slug = $1`, slug).Scan(&raw)

@@ -150,6 +150,18 @@ func (c *saveCtx) modifier() int {
 	return m
 }
 
+// saveBonusesOf: a character's six saving throws as saveModifier works them out ({"str": {"bonus": 2, "proficient": true}, ...}),
+// for the character page, which shows them and never works them out itself.
+func saveBonusesOf(charID int) map[string]map[string]interface{} {
+	lobby := lobbyOfChar(charID)
+	out := map[string]map[string]interface{}{}
+	for _, ab := range []string{"str", "dex", "con", "int", "wis", "cha"} {
+		mod, prof, _ := saveModifier(lobby, charID, ab)
+		out[ab] = map[string]interface{}{"bonus": mod, "proficient": prof}
+	}
+	return out
+}
+
 // saveModifier is a creature's saving throw modifier for an ability, and for a character whether it is proficient and which
 // feature makes it so ("" for its class): the ability modifier, the Proficiency Bonus for the saves of its class, every save from
 // Monk level 14 (Disciplined Survivor), Wisdom and Charisma from Rogue level 15 (Slippery Mind), and a Wild Shape beast's modifier

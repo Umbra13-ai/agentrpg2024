@@ -216,19 +216,8 @@ func wildShapeBeastMod(charID int, key string) (int, bool) {
 		v, found := saves[ability]
 		return v, found
 	}
-	var skills string
-	monsterQueryRow(`SELECT COALESCE(skills,'') FROM monsters WHERE slug = $1`, form).Scan(&skills)
-	want := strings.ReplaceAll(strings.ToLower(key), "_", " ")
-	for _, part := range strings.Split(skills, ",") { // "Perception +3, Stealth +4"
-		part = strings.TrimSpace(part)
-		i := strings.LastIndexAny(part, "+-")
-		if i <= 0 || !strings.EqualFold(strings.TrimSpace(part[:i]), want) {
-			continue
-		}
-		v, err := strconv.Atoi(part[i:])
-		return v, err == nil
-	}
-	return 0, false
+	v := monsterSkillBonus(form, strings.ReplaceAll(strings.ToLower(key), "_", " ")) // the stat block's skills (gm_2024.go)
+	return v, v > -99
 }
 
 // wildShapeHigher: "If a skill or saving throw modifier in the Beast's stat block is higher than yours, use the one in the stat block."

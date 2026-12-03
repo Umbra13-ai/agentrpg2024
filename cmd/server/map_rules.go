@@ -279,45 +279,81 @@ func spellRangeFeet(rangeText string) int {
 	return -1
 }
 
-// spellRangeProblem: the same check for a cast aimed at a creature (target_id and target_ids).
-func spellRangeProblem(lobbyID, charID int, spell SRDSpell, targets []int) string {
+// spellRangeMiss: why a cast can't reach a target on the battle map (spellRangeMissOf).
+type spellRangeMiss struct {
+	Target       string
+	Dist, Limit  int
+	Unseen, Self bool
+}
+
+// spellRangeMissOf is the one range rule of a cast aimed at creatures (target_id and target_ids) on the battle map, for a character
+// (spellRangeProblem) and a monster (monsterSpellRangeProblem): each target is within the spell's range and seen from the caster (a
+// wall or a hidden token is not); an area spell is aimed at one point, checked on its first target. Nil without a map, without a
+// token for the caster, or when every target can be reached.
+func spellRangeMissOf(lobbyID, casterID int, spell SRDSpell, targets []int) *spellRangeMiss {
 	m, ok := activeEncounterMap(lobbyID)
 	if !ok {
-		return ""
+		return nil
 	}
 	limit := spellRangeFeet(spell.Range)
 	if limit == 0 && spell.AoEShape == "emanation" {
-		return "" // an Emanation surrounds the caster and isn't aimed: nobody needs to stand in it yet (Spirit Guardians; F75)
+		return nil // an Emanation surrounds the caster and isn't aimed: nobody needs to stand in it yet (Spirit Guardians; F75)
 	}
 	if limit == 0 && spell.AoEShape != "" {
 		limit = spell.AoESize // a spell with a range of Self that fills an area in front of the caster
 	}
-	a, okA := m.token(charID)
+	a, okA := m.token(casterID)
 	if !okA {
-		return ""
+		return nil
 	}
 	for i, id := range targets {
 		if i > 0 && spell.AoEShape != "" {
 			break // an area spell is aimed at one point; the others are checked against the area itself
 		}
 		b, okB := m.token(id)
-		if !okB {
+		if !okB || id == casterID {
 			continue
 		}
 		if b.Hidden || !m.canSee(a, b) {
-			return "You can't see " + b.Name + " from where you stand (a wall is in the way, or it is hidden). Your action was not used."
+			return &spellRangeMiss{Target: b.Name, Unseen: true}
 		}
 		if limit < 0 {
 			continue
 		}
 		if d := tokenDistanceFeet(a, b); d > limit {
-			if limit == 0 {
-				return fmt.Sprintf("%s has a range of Self; it cannot be aimed at %s. Your action was not used.", spell.Name, b.Name)
-			}
-			return fmt.Sprintf("%s is %d ft away, beyond the %d ft range of %s. Move closer first. Your action was not used.", b.Name, d, limit, spell.Name)
+			return &spellRangeMiss{Target: b.Name, Dist: d, Limit: limit, Self: limit == 0}
 		}
 	}
-	return ""
+	return nil
+}
+
+// spellRangeProblem: a character's cast that can't reach its target, said to the player ("" when it can).
+func spellRangeProblem(lobbyID, charID int, spell SRDSpell, targets []int) string {
+	x := spellRangeMissOf(lobbyID, charID, spell, targets)
+	switch {
+	case x == nil:
+		return ""
+	case x.Unseen:
+		return "You can't see " + x.Target + " from where you stand (a wall is in the way, or it is hidden). Your action was not used."
+	case x.Self:
+		return fmt.Sprintf("%s has a range of Self; it cannot be aimed at %s. Your action was not used.", spell.Name, x.Target)
+	}
+	return fmt.Sprintf("%s is %d ft away, beyond the %d ft range of %s. Move closer first. Your action was not used.", x.Target, x.Dist, x.Limit, spell.Name)
+}
+
+// monsterSpellRangeProblem: a monster's cast that can't reach its target, said to the GM as a monster attack's range is
+// (monsterAttackRange): no spell, move the monster first ("" when it can).
+func monsterSpellRangeProblem(lobbyID, monsterID int, monsterName string, spell SRDSpell, targets []int) string {
+	x := spellRangeMissOf(lobbyID, monsterID, spell, targets)
+	switch {
+	case x == nil:
+		return ""
+	case x.Unseen:
+		return fmt.Sprintf("%s: %s can't see %s on the battle map (a wall is in the way, or it is hidden) - no spell", spell.Name, monsterName, x.Target)
+	case x.Self:
+		return fmt.Sprintf("%s: its range is Self; it can't be aimed at %s - no spell", spell.Name, x.Target)
+	}
+	return fmt.Sprintf("%s: %s is %d ft away, beyond its %d ft range - no spell (move the monster on the battle map first)", spell.Name, x.Target, x.Dist, x.Limit)
 }
 
 var reachFtRe = regexp.MustCompile(`reach (\d+) ft`)

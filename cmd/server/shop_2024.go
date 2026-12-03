@@ -68,13 +68,12 @@ func shopCatalog() []shopItem {
 }
 
 func findShopItem(name string) (shopItem, bool) {
-	k := itemKey(name)
-	alt := itemKey(shopParenRe.ReplaceAllString(name, ", $1")) // "Holy Symbol (Amulet)" is "Holy Symbol, Amulet"
+	alt := shopParenRe.ReplaceAllString(name, ", $1") // "Holy Symbol (Amulet)" is "Holy Symbol, Amulet"
 	for _, it := range shopCatalog() {
 		if it.row.Slug == strings.ToLower(strings.TrimSpace(name)) {
 			return it, true
 		}
-		if ik := itemKey(it.row.Name); (ik == k || ik == alt) && !extraQualifier(name, it.row.Name) {
+		if isGearAsked(name, it.row.Name) || (gearKey(alt) == gearKey(it.row.Name) && !extraQualifier(name, it.row.Name)) {
 			return it, true
 		}
 	}

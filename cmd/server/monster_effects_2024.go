@@ -1508,6 +1508,13 @@ func resolveMonsterSpell(r *http.Request, lobbyID, monsterID int, monsterName, s
 	if why := monsterCastBlocked(lobbyID, monsterID); why != "" { // Antimagic Field (spells_more_2024.go)
 		return []string{fmt.Sprintf("%s tries to cast %s, but %s.", monsterName, spellName, why)}
 	}
+	if _, aimed := monsterAreaPoint.Load(lobbyID); !selfCast && !aimed {
+		if sp, ok := spellNamed(spellName); ok {
+			if why := monsterSpellRangeProblem(lobbyID, monsterID, monsterName, sp, targets); why != "" { // as a character's cast (map_rules.go)
+				return blockedBeforeRoll(r, why)
+			}
+		}
+	}
 	wardNote := ""
 	if apply {
 		wardNote = strings.TrimSpace(endWardsOnOffenseOf(lobbyID, monsterID)) // casting a spell ends its Invisibility and Sanctuary

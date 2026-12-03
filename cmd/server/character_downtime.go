@@ -99,7 +99,7 @@ func loadCraftData() {
 		rows = append(rows, ammunitionRows()...)
 		for _, r := range rows {
 			if r.Name != "Ammunition" {
-				craftItems[itemKey(r.Name)] = r
+				craftItems[gearKey(r.Name)] = r
 			}
 		}
 		for _, r := range magicItemRows() {
@@ -193,7 +193,10 @@ func (ce craftEntry) matches(r catalogRow) bool {
 // findCraftItem looks an item up in the SRD weapon, armor, gear (ammunition included) and tool tables.
 func findCraftItem(name string) (catalogRow, bool) {
 	loadCraftData()
-	r, ok := craftItems[itemKey(name)]
+	r, ok := craftItems[gearKey(name)]
+	if ok && !isGearAsked(name, r.Name) { // "Dagger +1" is a magic item, not a Dagger
+		return catalogRow{}, false
+	}
 	return r, ok
 }
 
@@ -240,7 +243,7 @@ func planCraft(item string, itemCost float64) (craftPlan, string, string) {
 		if n, ok := r.Data["amount"].(int); ok && n > 1 {
 			p.Qty = n
 		}
-	} else if craftMagic[itemKey(item)] {
+	} else if craftMagic[itemKey(item)] || shopPlusRe.MatchString(item) { // a "+1" weapon or armor is a magic item
 		return craftPlan{}, "magic_item", "Magic items aren't crafted with these rules; ask your GM."
 	} else {
 		p.Item = strings.TrimSpace(item)

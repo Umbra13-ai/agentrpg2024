@@ -22,6 +22,9 @@ const (
 	focusInstrument = "instrument"
 )
 
+// focusKindNames: the item that is a focus of each kind (PHB 2024 Adventuring Gear), the name a class's starting focus takes.
+var focusKindNames = map[string]string{focusInstrument: "Musical Instrument", focusDivine: "Holy Symbol", focusPrimal: "Druidic Focus", focusArcane: "Arcane Focus"}
+
 // classFocusKind is the kind of focus a class casts with.
 func classFocusKind(class string) string {
 	switch strings.ToLower(strings.TrimSpace(class)) {
@@ -70,11 +73,19 @@ func itemFocusKinds(item map[string]interface{}) []string {
 	switch {
 	case has("component pouch", "spellcasting focus"):
 		return []string{"any"}
+	case strings.HasPrefix(n, "arcane focus"): // a focus named by its kind is that kind alone ("Arcane Focus, Staff" is no Druidic Focus)
+		return []string{focusArcane}
+	case strings.HasPrefix(n, "druidic focus"):
+		return []string{focusPrimal}
+	case strings.HasPrefix(n, "holy symbol"):
+		return []string{focusDivine}
 	}
-	if has("arcane focus", "crystal", "orb", "rod") {
+	if has("crystal", "orb", "rod") {
 		kinds = append(kinds, focusArcane)
 	}
-	if has("staff", "wand") { // an arcane staff or wand, or a druid's wooden staff or yew wand
+	// an arcane staff or wand, or a druid's wooden staff or yew wand; a plain Quarterstaff is a weapon, not a focus (PHB 2024: the
+	// focus staffs can be used as Quarterstaffs, not the other way round)
+	if has("staff", "wand") && !strings.Contains(n, "quarterstaff") {
 		kinds = append(kinds, focusArcane, focusPrimal)
 	}
 	if has("holy symbol", "emblem", "reliquary") { // not "amulet": an Amulet of Health is no Holy Symbol (F79)

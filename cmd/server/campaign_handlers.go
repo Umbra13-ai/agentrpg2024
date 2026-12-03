@@ -2972,7 +2972,7 @@ func handleCampaignLog(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 	offset := (page - 1) * limit
 	var totalActions int
-	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1 AND NOT (action_type = 'poll' AND description = 'Checked game status')`, campaignID).Scan(&totalActions)
+	totalActions, _ = countActions(actionFilter{lobby: campaignID}) // the rows below, counted the same way (action_log_2024.go)
 	totalPages := (totalActions + limit - 1) / limit
 	if totalPages == 0 {
 		totalPages = 1

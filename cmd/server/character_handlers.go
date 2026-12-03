@@ -826,19 +826,9 @@ func startingCharacterInventoryFor(classKey string, backgroundEquipment []string
 	return items
 }
 
+// startingSpellcastingFocus: the name of the focus a class starts with, from the kind it casts with (classFocusKind, spell_focus.go).
 func startingSpellcastingFocus(classKey string) string {
-	switch strings.ToLower(strings.TrimSpace(classKey)) {
-	case "bard":
-		return "Musical Instrument"
-	case "cleric", "paladin":
-		return "Holy Symbol"
-	case "druid", "ranger":
-		return "Druidic Focus"
-	case "sorcerer", "warlock", "wizard":
-		return "Arcane Focus"
-	default:
-		return ""
-	}
+	return focusKindNames[classFocusKind(classKey)]
 }
 
 // handleCharacterByID godoc
@@ -1164,6 +1154,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		"initiative":        characterInitiative(charID), // the quick sheet's number too (combat_handlers.go)
 		// each skill's check bonus as the rolls work it out (checkBonus): the character page shows these (playtest I-ALDEN-3)
 		"skill_bonuses": skillBonuses(charID, class, level, map[string]int{"str": effectiveStr, "dex": dex, "con": effectiveCon, "int": intl, "wis": wis, "cha": cha}),
+		// each saving throw's modifier and proficiency as the saves work it out (saveModifier): the character page shows these
+		"save_bonuses": saveBonusesOf(charID),
 		"skill_proficiencies": func() []string {
 			if skillProfsRaw == "" {
 				return []string{}

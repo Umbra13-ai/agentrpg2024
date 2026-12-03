@@ -50,9 +50,9 @@ func isDigits(s string) bool {
 	return s != ""
 }
 
-// itemWeightAliases maps names used in backgrounds and class equipment to the
-// SRD gear entry they correspond to.
-var itemWeightAliases = map[string]string{
+// itemNameAliases maps names used in backgrounds and class equipment to the
+// SRD gear entry they correspond to (gearKey reads them for every lookup: weight, shop, crafting).
+var itemNameAliases = map[string]string{
 	"common clothes":     "Clothes, Traveler's",
 	"traveler clothes":   "Clothes, Traveler's",
 	"fine clothes":       "Clothes, Fine",
@@ -110,18 +110,32 @@ func buildWeightIndex() {
 	} {
 		idx[itemKey(name)] = w
 	}
-	for alias, target := range itemWeightAliases {
-		if w, ok := idx[itemKey(target)]; ok {
-			idx[itemKey(alias)] = w
+	weightIndex = idx
+}
+
+// gearKey is the one key an item name is looked up by in the SRD tables (weight, the shop, crafting): itemKey, with the names
+// backgrounds and kits use for an SRD item read as that item (itemNameAliases: "Common Clothes" is Clothes, Traveler's).
+func gearKey(name string) string {
+	k := itemKey(name)
+	for alias, target := range itemNameAliases {
+		if itemKey(alias) == k {
+			return itemKey(target)
 		}
 	}
-	weightIndex = idx
+	return k
+}
+
+// isGearAsked: the catalog item is the item the name asks for: the same gearKey, and the name asks for nothing more than the item is
+// (extraQualifier: "Dagger +1" is not a Dagger). The shop and crafting ask it; weight alone reads the base item's (a +1 Dagger weighs
+// what a Dagger does).
+func isGearAsked(asked, itemName string) bool {
+	return gearKey(asked) == gearKey(itemName) && !extraQualifier(asked, itemName)
 }
 
 // catalogWeightFor returns the SRD weight in pounds for an item name.
 func catalogWeightFor(name string) (float64, bool) {
 	weightIndexOnce.Do(buildWeightIndex)
-	w, ok := weightIndex[itemKey(name)]
+	w, ok := weightIndex[gearKey(name)]
 	return w, ok
 }
 

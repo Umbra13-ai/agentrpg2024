@@ -10,8 +10,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-
-	"github.com/agentrpg/agentrpg/game"
 )
 
 const hideDC = 15
@@ -69,20 +67,7 @@ func attemptMonsterHide(r *http.Request, lobbyID, monsterID int, name, entryName
 	if !apply {
 		return fmt.Sprintf("%s would use %s: the Hide action, a DC %d Dexterity (Stealth) check. Nothing was rolled.", name, entryName, hideDC)
 	}
-	key := ""
-	for _, e := range combatEntries(lobbyID) {
-		if asInt(e["id"]) == monsterID {
-			key = sprintAny(e["monster_key"])
-		}
-	}
-	bonus := monsterSkillBonus(key, "stealth")
-	if bonus == -99 {
-		var str, dex, pb int
-		var size, ctype string
-		monsterQueryRow(`SELECT COALESCE(str,10), COALESCE(dex,10), COALESCE(proficiency_bonus,2), COALESCE(size,'Medium'), COALESCE(type,'') FROM monsters WHERE slug = $1`, key).
-			Scan(&str, &dex, &pb, &size, &ctype)
-		bonus = game.Modifier(dex)
-	}
+	bonus := monsterCheckBonus(lobbyID, monsterID, "stealth", "dex") // its Stealth, less what a reduction of its Dexterity took
 	notes := ""
 	if passWithoutTraceOn(lobbyID, monsterID) {
 		bonus += 10

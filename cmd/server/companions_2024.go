@@ -703,14 +703,8 @@ func familiarAttack(w http.ResponseWriter, c companion, charID, lobbyID, round, 
 		db.Exec(`UPDATE characters SET bonus_action_used = true WHERE id = $1`, charID)
 		how = "Quick Attack (your Bonus Action): it takes the Attack action"
 	} else {
-		var reactRound, reactLobby int
-		db.QueryRow(`SELECT COALESCE(reaction_round,0), COALESCE(reaction_lobby,0) FROM companions WHERE id = $1`, c.ID).Scan(&reactRound, &reactLobby)
-		if reactRound == round && reactLobby == lobbyID {
-			reply(400, map[string]interface{}{"success": false, "error": "reaction_used", "message": c.Name + " has already used its Reaction this round."})
-			return
-		}
-		if why := companionCantReact(lobbyID, c); why != "" {
-			reply(400, map[string]interface{}{"success": false, "error": "cant_take_reactions", "message": why})
+		if code, why := companionReactionProblem(lobbyID, c); why != "" {
+			reply(400, map[string]interface{}{"success": false, "error": code, "message": why})
 			return
 		}
 		if use, _ := turnSpent(db, charID); use.actionTaken() && use.attacksLeftInAction() == 0 {
@@ -718,7 +712,7 @@ func familiarAttack(w http.ResponseWriter, c companion, charID, lobbyID, round, 
 			return
 		}
 		consumeAttackAction(charID) // one of the owner's attacks is given up
-		db.Exec(`UPDATE companions SET reaction_round = $1, reaction_lobby = $2 WHERE id = $3`, round, lobbyID, c.ID)
+		spendCompanionReaction(lobbyID, c.ID)
 		how = fmt.Sprintf("%s forgoes one attack; the familiar attacks with its Reaction (Pact of the Chain)", ownerName)
 	}
 	a := c.Attacks[0]
@@ -733,6 +727,31 @@ func familiarAttack(w http.ResponseWriter, c companion, charID, lobbyID, round, 
 	text := fmt.Sprintf("%s: %s. %s", c.Name, how, companionAttack(lobbyID, c, a, targetID))
 	writeAction(db, lobbyID, charID, "companion", text, "")
 	reply(200, map[string]interface{}{"success": true, "result": text, "companion": companionView(mustCompanion(c.ID))})
+}
+
+// companionReactionProblem: why a companion can't take a Reaction now (an error code and the message), or "": in a fight, it has
+// used its Reaction this round, or it can't take Reactions (companionCantReact). Out of a fight only the second.
+// The one check of every companion Reaction (Pact of the Chain's attack, a familiar delivering a touch spell); spendCompanionReaction
+// spends it.
+func companionReactionProblem(lobbyID int, c companion) (code, why string) {
+	if round, _, inCombat := combatRoundOf(lobbyID); inCombat {
+		var rr, rl int
+		db.QueryRow(`SELECT COALESCE(reaction_round,0), COALESCE(reaction_lobby,0) FROM companions WHERE id = $1`, c.ID).Scan(&rr, &rl)
+		if rr == round && rl == lobbyID {
+			return "reaction_used", c.Name + " has already used its Reaction this round."
+		}
+	}
+	if why := companionCantReact(lobbyID, c); why != "" {
+		return "cant_take_reactions", why
+	}
+	return "", ""
+}
+
+// spendCompanionReaction: the companion has used its Reaction this round (in a fight; out of one nothing is kept).
+func spendCompanionReaction(lobbyID, id int) {
+	if round, _, inCombat := combatRoundOf(lobbyID); inCombat {
+		db.Exec(`UPDATE companions SET reaction_round = $1, reaction_lobby = $2 WHERE id = $3`, round, lobbyID, id)
+	}
 }
 
 // companionCantReact: why a companion cannot take a Reaction right now, or "". It has no characters row, so its conditions are the
@@ -767,16 +786,9 @@ func familiarTouchCheck(charID, lobbyID int, spellSlug, description string) stri
 	if id == 0 {
 		return "You have no familiar here to deliver the spell (it must be within 100 feet; recall it from its pocket dimension first)."
 	}
-	if round, _, inCombat := combatRoundOf(lobbyID); inCombat {
-		var rr, rl int
-		db.QueryRow(`SELECT COALESCE(reaction_round,0), COALESCE(reaction_lobby,0) FROM companions WHERE id = $1`, id).Scan(&rr, &rl)
-		if rr == round && rl == lobbyID {
-			return "Your familiar has already used its Reaction this round."
-		}
-		if fam, ok := loadCompanion(id); ok {
-			if why := companionCantReact(lobbyID, fam); why != "" {
-				return why
-			}
+	if fam, ok := loadCompanion(id); ok {
+		if _, why := companionReactionProblem(lobbyID, fam); why != "" {
+			return why
 		}
 	}
 	familiarTouchPending.Store(charID, id)
@@ -793,9 +805,7 @@ func familiarTouchSettle(charID, lobbyID int, castWorked bool) string {
 	if !found {
 		return ""
 	}
-	if round, _, inCombat := combatRoundOf(lobbyID); inCombat {
-		db.Exec(`UPDATE companions SET reaction_round = $1, reaction_lobby = $2 WHERE id = $3`, round, lobbyID, c.ID)
-	}
+	spendCompanionReaction(lobbyID, c.ID)
 	return fmt.Sprintf(" %s delivers the touch with its Reaction.", c.Name)
 }
 

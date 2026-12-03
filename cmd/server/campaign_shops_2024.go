@@ -52,22 +52,14 @@ func shopVariantRows() []catalogRow {
 	}
 }
 
+// focusKindOf: the kind of focus a bought kit's item is, as an inventory item is read (itemFocusKinds, spell_focus.go): one kind, or ""
+// when it is no focus or works for any class.
 func focusKindOf(name string) string {
-	n := strings.ToLower(name)
-	switch {
-	case strings.HasPrefix(n, "arcane focus"):
-		return "arcane"
-	case strings.HasPrefix(n, "holy symbol"):
-		return "divine"
-	case strings.HasPrefix(n, "druidic focus"):
-		return "primal"
+	kinds := itemFocusKinds(map[string]interface{}{"name": name})
+	if len(kinds) == 0 || kinds[0] == "any" {
+		return ""
 	}
-	for _, i := range []string{"bagpipes", "drum", "dulcimer", "flute", "horn", "lute", "lyre", "pan flute", "shawm", "viol"} {
-		if n == i {
-			return "instrument"
-		}
-	}
-	return ""
+	return kinds[0]
 }
 
 // ---------------------------------------------------------------- shop types

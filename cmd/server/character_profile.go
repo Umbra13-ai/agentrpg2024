@@ -486,7 +486,6 @@ function lb(n) { return n + ' lb'; }
 function lbText(t) { return String(t).replace(/(\d) pounds?\b/g, '$1 lb'); }
 function ordinal(n) { return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th'; }
 var SKILLS = [['Acrobatics','dex'],['Animal Handling','wis'],['Arcana','int'],['Athletics','str'],['Deception','cha'],['History','int'],['Insight','wis'],['Intimidation','cha'],['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis'],['Performance','cha'],['Persuasion','cha'],['Religion','int'],['Sleight of Hand','dex'],['Stealth','dex'],['Survival','wis']];
-var SAVES = {barbarian:['str','con'],bard:['dex','cha'],cleric:['wis','cha'],druid:['int','wis'],fighter:['str','con'],monk:['str','dex'],paladin:['wis','cha'],ranger:['str','dex'],rogue:['dex','int'],sorcerer:['con','cha'],warlock:['wis','cha'],wizard:['int','wis']};
 var FULL = {str:'STRENGTH',dex:'DEXTERITY',con:'CONSTITUTION',int:'INTELLIGENCE',wis:'WISDOM',cha:'CHARISMA'};
 var tabKey = 'char-tab';
 var tab = 'actions';
@@ -524,7 +523,7 @@ function render(d, p) {
   if (d.error || p.error) { box.appendChild(css(el('div', 'rpg-panel panel-pad', 'Character not found.'), 'font-size:0.85rem;')); return; }
   var prof = d.proficiency_bonus || 2, mods = d.modifiers || {}, stats = d.stats || {}, S = p.statblock || {};
   var sc = d.subclass, scName = sc && typeof sc === 'object' ? sc.name : sc;
-  var saves = SAVES[norm(d.class)] || [];
+  var SV = d.save_bonuses || {};
   var SB = d.skill_bonuses || {};
   var sbOf = function (name, ab) { var k = norm(name).replace(/ /g, '_'); return k in SB ? SB[k] : (mods[ab] || 0); };
   var features = S.features || [];
@@ -579,8 +578,8 @@ function render(d, p) {
   hero.appendChild(el('h3', 'saves-section-title font-rpg', 'Saving Throws'));
   var sv = el('div', 'saves-2col');
   ['str', 'int', 'dex', 'wis', 'con', 'cha'].forEach(function (k) {
-    var isP = saves.indexOf(k) >= 0, s = el('div', 'save-pill');
-    add(s, el('span', 'save-dot' + (isP ? ' prof' : '')), el('span', 'save-name', FULL[k]), el('span', 'save-val font-mono', sgn((mods[k] || 0) + (isP ? prof : 0))));
+    var sv1 = SV[k] || {}, isP = !!sv1.proficient, s = el('div', 'save-pill');
+    add(s, el('span', 'save-dot' + (isP ? ' prof' : '')), el('span', 'save-name', FULL[k]), el('span', 'save-val font-mono', 'bonus' in sv1 ? sgn(sv1.bonus) : '—'));
     sv.appendChild(s);
   });
   hero.appendChild(sv);

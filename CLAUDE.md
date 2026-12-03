@@ -266,6 +266,31 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   and in a sent turn's step. Nothing else matches the word. Dec 3 (#32): a step's spell check read only the word, so an unprepared
   spellbook Ritual (Ritual Adept) sent with `"ritual": true` was refused. The GM's AoE cast takes its own `ritual` field (no
   description). Go: `TestPostgresRitualStepFromTheSpellbook`, `TestNoOtherRitualReading`.
+- **How many action records a page has**: `countActions` (`action_log_2024.go`), which reads the same filter as the rows
+  (`actionFilter.where`, used by `readActions` too). Dec 3 (#32): the Chronicle counted with its own SQL, which missed a poll record
+  with no description that the page listed. Go: `TestPostgresActionCountMatchesItsRows`, `TestNoOtherActionCount`.
+- **Whether a cast reaches its target on the map**: `spellRangeMissOf` (`map_rules.go`): range, and sight (a wall or a hidden
+  token), the first target of an area spell. A character's cast says it with `spellRangeProblem`, a monster's (refused before
+  anything is spent, like its attacks) with `monsterSpellRangeProblem`. Dec 3 (#32): a monster cast at any distance. Go:
+  `TestPostgresMonsterSpellRangeOnTheMap`, `TestNoOtherSpellRange`.
+- **A character's saving throws on the page**: the character reply's `save_bonuses` (`saveBonusesOf`, `save_2024.go`, from
+  `saveModifier`); the character page shows them and works out nothing. Dec 3 (#32): the page had its own table of class saves, so it
+  missed Disciplined Survivor and Slippery Mind and forms. Go: `TestPostgresCharacterSaveBonuses`, `TestNoOtherSaveTable`.
+- **A monster's skill bonus**: `monsterCheckBonus` (`gm_2024.go`): the stat block's skill (`monsterSkillBonus`, the one parser
+  of the skills text, which a Wild Shape form's skills use too) less what a reduction of the ability took, or else the reduced
+  ability's modifier. Hide and escaping a grapple use it. Dec 3 (#32): Hide read the unreduced Stealth. Go:
+  `TestPostgresMonsterStealthAfterADexReduction`, `TestNoOtherMonsterSkillReading`.
+- **A companion's Reaction**: `companionReactionProblem` checks it (used this round, or it can't take Reactions) and
+  `spendCompanionReaction` spends it (`companions_2024.go`), for Pact of the Chain's attack and a familiar delivering a touch spell.
+  Dec 3 (#32): each kept its own copy. Go: `TestNoOtherCompanionReaction`.
+- **What a Spellcasting Focus is**: `classFocusKind` for a class (its starting focus's name: `focusKindNames`) and
+  `itemFocusKinds` for an item (`spell_focus.go`); a kit's item reads it too (`focusKindOf`). A focus named by its kind is that kind
+  alone; a plain Quarterstaff is no focus (PHB 2024: the focus staffs can be used as Quarterstaffs, not the reverse). Dec 3 (#32).
+  Go: `TestFocusKindOfAnItem`, `TestNoOtherFocusTable`.
+- **Which SRD item a name means**: `gearKey` (`srd_gear.go`: `itemKey` with the kit names, `itemNameAliases`) for the weight
+  table, the shop and crafting; `isGearAsked` decides whether a catalog item is the item asked for (`extraQualifier`: "Dagger +1"
+  is a magic item). Weight alone reads the base item's. Dec 3 (#32): "Common Clothes" had a weight but no shop item, and "Dagger +1"
+  was crafted as a Dagger. Go: `TestGearLookupAgrees`, `TestNoOtherGearKey`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

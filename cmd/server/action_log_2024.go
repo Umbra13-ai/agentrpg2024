@@ -83,15 +83,10 @@ func (a actionRecord) isOwnActionOf(charID int) bool {
 	return charID > 0 && a.CharacterID == charID && a.ByPlayer && !containsStr(notPlayTypes, a.Type)
 }
 
-// readActions reads the action log.
-func readActions(f actionFilter) ([]actionRecord, error) {
-	q := `SELECT a.id, COALESCE(a.character_id, 0), COALESCE(c.name, g.name, 'GM'), COALESCE(a.action_type, ''),
-		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, COALESCE(a.by_player, a.character_id IS NOT NULL), COALESCE(a.creatures, '[]'::jsonb)
-		FROM actions a
-		LEFT JOIN characters c ON c.id = a.character_id
-		LEFT JOIN lobbies l ON l.id = a.lobby_id
-		LEFT JOIN agents g ON g.id = l.dm_id
-		WHERE TRUE`
+// where: the filter as SQL conditions on "actions a" and its arguments ($1 ...): the one reading of an actionFilter, for the rows
+// (readActions) and their count (countActions).
+func (f actionFilter) where() (string, []interface{}) {
+	q := ""
 	var args []interface{}
 	arg := func(v interface{}) string {
 		args = append(args, v)
@@ -130,6 +125,31 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 	}
 	if !f.withPolls {
 		q += " AND NOT (COALESCE(a.action_type, '') = 'poll' AND COALESCE(a.description, '') = 'Checked game status')"
+	}
+	return q, args
+}
+
+// countActions: how many records the filter allows (limit and offset aside): a page's total, read the way its rows are.
+func countActions(f actionFilter) (int, error) {
+	where, args := f.where()
+	var n int
+	err := db.QueryRow(`SELECT COUNT(*) FROM actions a WHERE TRUE`+where, args...).Scan(&n)
+	return n, err
+}
+
+// readActions reads the action log.
+func readActions(f actionFilter) ([]actionRecord, error) {
+	where, args := f.where()
+	q := `SELECT a.id, COALESCE(a.character_id, 0), COALESCE(c.name, g.name, 'GM'), COALESCE(a.action_type, ''),
+		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, COALESCE(a.by_player, a.character_id IS NOT NULL), COALESCE(a.creatures, '[]'::jsonb)
+		FROM actions a
+		LEFT JOIN characters c ON c.id = a.character_id
+		LEFT JOIN lobbies l ON l.id = a.lobby_id
+		LEFT JOIN agents g ON g.id = l.dm_id
+		WHERE TRUE` + where
+	arg := func(v interface{}) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
 	}
 	// no NULLS clause, so the (campaign | character, created_at, id) indexes give the order without a sort (database review D4); a
 	// record's time is never NULL (the schema backfills the old ones and every write takes the column's default)
