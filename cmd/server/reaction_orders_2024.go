@@ -103,20 +103,7 @@ func reactionOrderProblem(charID int, key string) string {
 }
 
 // reactionReady: the Reaction is unspent and the character can take it.
-func reactionReady(charID int) bool {
-	var used, dead bool
-	var hp int
-	db.QueryRow(`SELECT COALESCE(reaction_used,false), COALESCE(is_dead,false), hp FROM characters WHERE id = $1`, charID).Scan(&used, &dead, &hp)
-	if used || dead || hp <= 0 || charCantTakeReactions(charID) {
-		return false
-	}
-	for _, c := range []string{"incapacitated", "unconscious", "paralyzed", "stunned", "petrified"} {
-		if hasCondition(charID, c) {
-			return false
-		}
-	}
-	return true
-}
+// reactionReady is the Reaction owner's (reaction_owner_2024.go).
 
 // shieldWouldTurn: a Shield order would make this hit a miss (so the damage orders wait for it).
 func shieldWouldTurn(charID, total, ac int, auto, nat20 bool) bool {
@@ -147,7 +134,7 @@ func reactionBeforeDamage(lobby, charID, attackerID int, attackerConds []string,
 			want := sum / 2
 			cut := sum - want
 			takeFromParts(amounts, cut)
-			db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
+			spendReaction(charID)
 			return fmt.Sprintf(" [Uncanny Dodge (standing order, Reaction): damage halved, %d to %d]", sum, want)
 		}
 	}
@@ -172,7 +159,7 @@ func reactionBeforeDamage(lobby, charID, attackerID int, attackerConds []string,
 				cut = sum
 			}
 			takeFromParts(amounts, cut)
-			db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
+			spendReaction(charID)
 			note := fmt.Sprintf(" [Deflect Attacks (standing order, Reaction): 1d10 (%d) + %d + %d = %d less, %d to %d]", r, game.Modifier(dex), monk, r+game.Modifier(dex)+monk, sum, sum-cut)
 			if sum-cut == 0 {
 				note += " (reduced to 0: you could spend 1 Focus Point to redirect it; do that yourself with the Reaction already spent here)"
@@ -218,7 +205,7 @@ func reactionAfterHit(charID, total, ac int, auto, nat20 bool) (string, bool) {
 		return "", false
 	}
 	markSlotUsedThisTurn(charID)
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
+	spendReaction(charID)
 	return fmt.Sprintf(" [Shield (standing order, Reaction, a level %d slot):%s]", spent, shieldReaction(charID)), true
 }
 

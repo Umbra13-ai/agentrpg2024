@@ -370,7 +370,7 @@ func handleGMSuperiorHuntersDefense(w http.ResponseWriter, r *http.Request) {
 	var level int
 	var reaction bool
 	db.QueryRow(`SELECT class, COALESCE(subclass,''), level, COALESCE(reaction_used,false) FROM characters WHERE id = $1`, req.CharacterID).Scan(&class, &subclass, &level, &reaction)
-	reaction = reaction || charCantTakeReactions(req.CharacterID)
+	reaction = reaction || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
 	if !strings.EqualFold(class, "ranger") || !strings.EqualFold(subclass, "hunter") || level < 15 {
 		dmBadRequest(w, "not_available", "Superior Hunter's Defense is a Hunter feature from Ranger level 15.")
 		return
@@ -379,7 +379,7 @@ func handleGMSuperiorHuntersDefense(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, 409, map[string]interface{}{"error": "reaction_used", "message": "The Ranger has used their Reaction this round."})
 		return
 	}
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CharacterID)
+	spendReaction(req.CharacterID)
 	text := damageCharacter(req.CharacterID, req.Damage/2, strings.ToLower(req.DamageType))
 	result := fmt.Sprintf("%s takes a Reaction: Resistance to %s damage until the end of the turn; %s.", creatureName(lobby, req.CharacterID), strings.ToLower(req.DamageType), text)
 	recordGMAction(db, lobby, "superior_hunters_defense", result, result)

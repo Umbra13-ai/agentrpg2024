@@ -297,7 +297,7 @@ func handleGMCounterspell2024(w http.ResponseWriter, r *http.Request) {
 	var level int
 	var reactionUsed bool
 	db.QueryRow(`SELECT name, class, level, COALESCE(reaction_used,false) FROM characters WHERE id = $1`, req.CasterID).Scan(&name, &class, &level, &reactionUsed)
-	reactionUsed = reactionUsed || charCantTakeReactions(req.CasterID)
+	reactionUsed = reactionUsed || reactionBlocked(req.CasterID) != "" // the Reaction owner: conditions too
 	if reactionUsed {
 		writeJSONStatus(w, 409, map[string]interface{}{"error": "reaction_used", "message": name + " has already used their Reaction this round."})
 		return
@@ -310,7 +310,7 @@ func handleGMCounterspell2024(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, 409, map[string]interface{}{"error": "no_spell_slot", "message": fmt.Sprintf("%s has no level %d spell slot left.", name, req.SlotLevel)})
 		return
 	}
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CasterID)
+	spendReaction(req.CasterID)
 	dc := spellSaveDCOf(req.CasterID)
 	tName := creatureName(lobby, req.TargetID)
 	sv := creatureSave(lobby, req.TargetID, "con", dc)

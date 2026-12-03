@@ -98,15 +98,7 @@ func itemActive(charID int, prefix, place string) (invItem, bool) {
 	return it, true
 }
 
-func reactionSpent(charID int) bool {
-	var used bool
-	db.QueryRow(`SELECT COALESCE(reaction_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	return used || charCantTakeReactions(charID)
-}
-
-func spendReaction(charID int) {
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
-}
+func reactionSpent(charID int) bool { return !reactionReady(charID) } // the Reaction owner (reaction_owner_2024.go)
 
 // dawnUsed: an item property already used since the last dawn ("dawn_used_<key>" on the item; cleared by tickItemCooldown).
 func dawnUsed(it invItem, key string) bool { return itemBool(it, "dawn_used_"+key) }

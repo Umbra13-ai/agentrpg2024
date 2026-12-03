@@ -166,7 +166,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 			SELECT name, lobby_id, str, dex, level, COALESCE(reaction_used, false), COALESCE(weapon_proficiencies, '')
 			FROM characters WHERE id = $1
 		`, req.AttackerID).Scan(&attackerName, &attackerLobbyID, &str, &dex, &level, &reactionUsed, &weaponProfsStr)
-		reactionUsed = reactionUsed || charCantTakeReactions(req.AttackerID)
+		reactionUsed = reactionUsed || reactionBlocked(req.AttackerID) != "" // the Reaction owner: conditions too
 
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
@@ -191,7 +191,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Mark reaction as used
-		db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.AttackerID)
+		spendReaction(req.AttackerID)
 
 		// Determine weapon and modifiers
 		var attackerClass string
@@ -339,7 +339,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 		FROM characters WHERE id = $1
 	`, req.CharacterID).Scan(&charName, &charLobbyID, &class, &str, &dex, &level,
 		&reactionUsed, &weaponProfsStr, &subclass)
-	reactionUsed = reactionUsed || charCantTakeReactions(req.CharacterID)
+	reactionUsed = reactionUsed || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -377,7 +377,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Mark reaction as used
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CharacterID)
+	spendReaction(req.CharacterID)
 
 	// "You can take a Reaction to make a melee attack with a weapon or an Unarmed Strike against that creature": a weapon
 	// attack like any other, so it is made by the character's own attack code and the one attack function (attack_2024.go),
@@ -493,7 +493,7 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 		       COALESCE(subclass, '')
 		FROM characters WHERE id = $1
 	`, req.CharacterID).Scan(&charName, &charLobbyID, &class, &level, &reactionUsed, &subclass)
-	reactionUsed = reactionUsed || charCantTakeReactions(req.CharacterID)
+	reactionUsed = reactionUsed || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -531,7 +531,7 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Mark reaction as used
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CharacterID)
+	spendReaction(req.CharacterID)
 
 	// Calculate halved damage (round down)
 	halvedDamage := req.Damage / 2

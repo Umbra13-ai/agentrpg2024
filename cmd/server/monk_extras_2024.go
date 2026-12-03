@@ -60,7 +60,7 @@ func handleGMDeflectAttacks(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_found"})
 		return
 	}
-	reactionUsed = reactionUsed || charCantTakeReactions(req.CharacterID)
+	reactionUsed = reactionUsed || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
 	if strings.ToLower(class) != "monk" || level < 3 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_deflect_attacks", "message": name + " is not a Monk of level 3 or higher."})
 		return
@@ -74,7 +74,7 @@ func handleGMDeflectAttacks(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "no_reaction", "message": name + " has already used their Reaction."})
 		return
 	}
-	db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CharacterID)
+	spendReaction(req.CharacterID)
 	roll := game.RollDie(10)
 	reduction := roll + game.Modifier(dex) + level
 	if reduction < 0 {

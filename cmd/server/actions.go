@@ -458,7 +458,7 @@ func consumeActionResource(charID int, resourceType string, movementCost int, ac
 	case "bonus_action":
 		db.Exec("UPDATE characters SET bonus_action_used = true WHERE id = $1", charID)
 	case "reaction":
-		db.Exec("UPDATE characters SET reaction_used = true WHERE id = $1", charID)
+		spendReaction(charID)
 	case "movement":
 		db.Exec("UPDATE characters SET movement_remaining = movement_remaining - $1 WHERE id = $2", movementCost, charID)
 	}

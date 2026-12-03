@@ -119,6 +119,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Enlarge/Reduce, told in the feed; Haste's lethargy). Concentration, a duration, a repeated save, Dispel Magic and the GM's DELETE all
   end through it (Dec 2: each ran its own subset; the GM's removal of Aid left the raised maximum). The other raw deletes are frozen per
   file and only go down. Go: `TestNoOtherSpellEffectEnd`, `TestPostgresGMRemovingAidLowersTheMaximum`.
+- **A character's Reaction:** `reaction_owner_2024.go`. `reactionBlocked` is the one rule of whether it can react (0 HP or dead, an
+  Incapacitating condition by `game.IsIncapacitated`, an effect that takes Reactions away), `reactionReady` adds "not spent", and
+  `spendReaction` is the one guarded write (`turnCost.spendIn` keeps its own guarded spend for the action table). Every route asks it,
+  the GM's reaction routes included (Dec 2: they let a Stunned or Petrified character react, and about fifteen unguarded writes could
+  spend one Reaction twice). Slow's mark is the one other write. Go: `TestNoOtherReactionSpend`, `TestPostgresStunnedCharacterTakesNoReaction`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

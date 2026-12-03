@@ -63,10 +63,7 @@ func noteMonstersLeavingReach(lobbyID int, before, after encounterMap, disengage
 			}
 			reach := characterMeleeReach(c.ID)
 			if tokenDistanceFeet(c, mOld) <= reach && tokenDistanceFeet(cNew, mNew) > reach {
-				var reactionUsed, dead bool
-				var hp int
-				db.QueryRow(`SELECT COALESCE(reaction_used,false), COALESCE(is_dead,false), hp FROM characters WHERE id = $1`, c.ID).Scan(&reactionUsed, &dead, &hp)
-				if reactionUsed || dead || hp <= 0 || charCantTakeReactions(c.ID) || hasCondition(c.ID, "incapacitated") || hasCondition(c.ID, "unconscious") || hasCondition(c.ID, "paralyzed") || hasCondition(c.ID, "stunned") {
+				if !reactionReady(c.ID) { // the Reaction owner (reaction_owner_2024.go): spent, at 0 HP, Incapacitating (Petrified too), taken away
 					continue
 				}
 				v, _ := oaWindows.LoadOrStore(oaKey(lobbyID, c.ID), &sync.Map{})

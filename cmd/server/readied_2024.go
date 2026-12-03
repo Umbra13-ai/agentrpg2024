@@ -149,9 +149,7 @@ func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
 
 // reactionUsedNow: the character has no Reaction to take now (spent this round, or taken away).
 func reactionUsedNow(charID int) bool {
-	var used bool
-	db.QueryRow("SELECT COALESCE(reaction_used, false) FROM characters WHERE id = $1", charID).Scan(&used)
-	return used || charCantTakeReactions(charID) // a condition or effect that takes Reactions away (Shocking Grasp ...)
+	return !reactionReady(charID) // the Reaction owner: spent, or taken away by a condition or an effect (reaction_owner_2024.go)
 }
 
 // readiedView: the readied action as my-turn shows it.

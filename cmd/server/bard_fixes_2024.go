@@ -62,7 +62,7 @@ func rodOfAbsorption(charID int, it invItem, description string) actionOutcome {
 		if total+n > 50 {
 			return actionDone(fmt.Sprintf("The rod has absorbed %d levels in its existence and can't take %d more (50 at most): it has no effect on this spell.", total, n))
 		}
-		db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, charID)
+		spendReaction(charID)
 		stored += n
 		total += n
 		save()

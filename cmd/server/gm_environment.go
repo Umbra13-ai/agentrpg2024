@@ -156,7 +156,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 		SELECT name, hp, max_hp, class, level, COALESCE(reaction_used, false)
 		FROM characters WHERE id = $1
 	`, req.CharacterID).Scan(&charName, &currentHP, &maxHP, &class, &level, &reactionUsed)
-	reactionUsed = reactionUsed || charCantTakeReactions(req.CharacterID)
+	reactionUsed = reactionUsed || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
 			return
@@ -210,7 +210,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 		slowFallUsed = true
 
 		// Mark reaction as used
-		db.Exec(`UPDATE characters SET reaction_used = true WHERE id = $1`, req.CharacterID)
+		spendReaction(req.CharacterID)
 
 		slowFallMsg = fmt.Sprintf("🍃 Slow Fall reduces damage by %d (5 × %d monk levels)", slowFallReduction, monkLevel)
 	}
