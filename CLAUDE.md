@@ -191,7 +191,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **Which SRD spell a name means**: `lookupSpell` / `spellNamed` / `spellOf` (`actions.go`): any spelling, a wizard's name in
   front too. The cast's spell_slug (`resolveCastSpellSlug`) and every rule that reads a spell from a name ask it. Dec 2: about 20
   places folded the name themselves; "Tasha's Hideous Laughter" was prepared and then refused at the cast. Go:
-  `TestNoOtherSpellLookup`, `TestPostgresCastReadsTheSpellLikePreparing`.
+  `TestNoOtherSpellLookup`, `TestPostgresCastReadsTheSpellLikePreparing`. The 2024 PHB's names whose SRD name differs by more than
+  the wizard (Bigby's Hand = Arcane Hand, Mordenkainen's Sword, Nystul's Magic Aura) are `bookSpellNames`, read by `lookupSpell` and
+  the action-words scanner (owner's decision, Dec 3). Go: `TestPostgresBookSpellNamesFindTheSRDSpell`.
 - **A Warlock's Pact Magic slots**: one record, `spell_slots_used` (F132), spent through `slotSpendChange` (`resources_2024.go`) at
   the slots' own level. `pact_slots_used` is only cleared by the Long Rest. Dec 2: the GM's routes (Counterspell, Hurl Through Hell),
   a reaction order and a smite wrote to `pact_slots_used`, so the next cast found the slot unspent. Go: `TestNoOtherPactSlotRecord`,

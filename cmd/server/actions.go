@@ -3498,6 +3498,14 @@ func normalizeSpellSlug(slug string) string { return game.Slug(slug) }
 // possessiveNameRe: a spell's wizard in front of its name ("Tasha's hideous laughter", "Otto's irresistible dance", "Bigby's hand"): the SRD 5.2.1
 // names those spells without the wizard (Hideous Laughter, Irresistible Dance, Arcane Hand), so the name a stat block or a player gives
 // reads as the SRD's when it isn't one itself.
+// bookSpellNames: the 2024 Player's Handbook names of SRD spells whose SRD 5.2.1 name is more than the book's without its wizard
+// (the owner's decision, Dec 3 2026: a player may write the book's name, in a field or in the action's words; the game shows the SRD's).
+var bookSpellNames = map[string]string{
+	"Bigby's Hand":         "arcane-hand",
+	"Mordenkainen's Sword": "arcane-sword",
+	"Nystul's Magic Aura":  "arcanists-magic-aura",
+}
+
 var possessiveNameRe = regexp.MustCompile(`^\s*[A-Za-z]+['’]s\s+`)
 
 // lookupSpell: the slug of the SRD spell a name means, in any spelling (a wizard's name in front of it too); false when it isn't one.
@@ -3505,6 +3513,11 @@ func lookupSpell(name string) (string, bool) {
 	slug := game.Slug(name)
 	if _, ok := srdSpellsMemory[slug]; ok {
 		return slug, true
+	}
+	for book, s := range bookSpellNames {
+		if game.Slug(book) == slug && srdSpellsMemory[s].Name != "" {
+			return s, true
+		}
 	}
 	if rest := possessiveNameRe.ReplaceAllString(name, ""); rest != name {
 		if s := game.Slug(rest); srdSpellsMemory[s].Name != "" {
@@ -3543,6 +3556,11 @@ func spellCandidatesFromDescription(description string) []string {
 		names := []string{slug}
 		if spell.Name != "" {
 			names = append(names, spell.Name)
+		}
+		for book, s := range bookSpellNames { // the 2024 Player's Handbook's name of it
+			if s == slug {
+				names = append(names, book)
+			}
 		}
 		for _, name := range names {
 			normalizedName := normalizeSpellText(name)
