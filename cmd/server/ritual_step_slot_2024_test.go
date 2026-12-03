@@ -38,3 +38,36 @@ func TestPostgresRitualStepNeedsNoSlot(t *testing.T) {
 		}
 	}
 }
+
+// TestPostgresRitualFieldAndStepHint: a player says a Ritual cast with "ritual": true, as the GM's cast does, on POST /api/action and in a
+// sent turn's step (no slot needed). A step's unknown field is refused without the pending turn's character_id hint unless the step
+// carries character_id or campaign_id, and the refusal ends with one period.
+func TestPostgresRitualFieldAndStepHint(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "ritualfield", 1)
+	tok, caster := toks[0], chars[0]
+	pgExec(t, `UPDATE characters SET class = 'bard', subclass = NULL, level = 5, cha = 16, known_spells = '["detect-magic"]'::jsonb, prepared_spells = '["detect-magic"]'::jsonb,
+		inventory = '[{"id":"i1","name":"Lute","type":"focus","spellcasting_focus":true}]'::jsonb WHERE id = $1`, caster)
+	pgTurnTo(t, camp, caster)
+	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "detect-magic", "ritual": true})
+	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "Ritual casting Detect Magic") {
+		t.Errorf("ritual: true on POST /api/action: %d %v", c, j)
+	}
+	var s ptStep
+	s.Action, s.Ritual = "cast", true
+	if why := ptSlotProblem(caster, srdSpellsMemory["detect-magic"], "detect-magic", s); why != "" {
+		t.Errorf("a step with ritual: true was refused for a slot: %s", why)
+	}
+	_, p := ptDecodeStep(map[string]interface{}{"action": "cast", "rituel": true})
+	if p == nil || strings.Contains(p.Message, "top of the pending turn") || !strings.Contains(p.Message, `did you mean "ritual"`) {
+		t.Errorf("a step's misspelled field: %+v", p)
+	}
+	_, p = ptDecodeStep(map[string]interface{}{"action": "dodge", "campaign_id": camp})
+	if p == nil || !strings.Contains(p.Message, "top of the pending turn") {
+		t.Errorf("a step's campaign_id: %+v", p)
+	}
+	c, j = pgCall(t, "POST", "/api/pending-turn", tok, map[string]interface{}{"steps": []interface{}{map[string]interface{}{"action": "dodge", "rituel": true}}})
+	if msg := fmt.Sprint(j["message"]); c != 400 || strings.Contains(msg, "..") {
+		t.Errorf("a sent turn with a misspelled step field: %d %q", c, msg)
+	}
+}

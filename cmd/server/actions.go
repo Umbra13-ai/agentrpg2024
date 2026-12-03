@@ -557,7 +557,11 @@ type actionFields struct {
 	CompanionID int `json:"companion_id"` // a companion of yours acts instead of you (companions_2024.go): attack, dodge, dash, disengage, help, hide, search, move
 
 	Features []string `json:"features"` // feature words for this action ("sculpt", "stunning strike", "cunning strike trip"): your_options.feature_words in GET /api/my-turn
+	Ritual   bool     `json:"ritual"`   // cast: true to cast the spell as a Ritual (no slot; the spell must have the Ritual tag), as the word "ritual" says
 }
+
+// ritualCast: the action says a Ritual cast (ritual: true, the word "ritual", or the feature word): the one reading of it (ritualCastSaid).
+func (f actionFields) ritualCast() bool { return f.Ritual || ritualCastSaid(f.Description, f.Features) }
 
 // actionHowTo is how to act, for GET /api/my-turn: made from the action request itself, so it can't name a field the request
 // doesn't take. The example uses what this character can really do now: attack the first enemy by its id in a fight,
@@ -751,6 +755,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if add != "" {
 		req.Description = strings.TrimSpace(req.Description) + add
+	}
+	if req.Ritual && !ritualCastSaid(req.Description, nil) { // ritual: true reaches the cast as the word it reads
+		req.Description = strings.TrimSpace(req.Description + " (as a Ritual)")
 	}
 
 	// A companion's action, or a familiar command of its owner (companions_2024.go)
@@ -1934,7 +1941,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 		// Check for ritual casting keyword
 		descLower := strings.ToLower(description)
-		isRitualCast := ritualCastSaid(description, nil) // the word "ritual" ("spiritual weapon" isn't one); the feature word is in the description by now
+		isRitualCast := ritualCastSaid(description, nil) // the word "ritual" ("spiritual weapon" isn't one); the feature word and ritual: true are in the description by now
 
 		// Parse metamagic from description
 		// Supports: "quickened fireball", "twinned haste", "subtle charm person", etc.

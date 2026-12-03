@@ -164,7 +164,12 @@ const ptMaxSteps, ptMaxFallbacks = 8, 3
 func ptDecodeStep(m map[string]interface{}) (ptStep, *bodyProblem) {
 	var s ptStep
 	raw, _ := json.Marshal(m)
-	p := parseRequest(raw, &s, bodySpec{hint: "character_id and campaign_id go at the top of the pending turn, not in a step."})
+	spec := bodySpec{}
+	_, hasChar := m["character_id"]
+	if _, hasCamp := m["campaign_id"]; hasChar || hasCamp { // the hint only for the fields it is about
+		spec.hint = "character_id and campaign_id go at the top of the pending turn, not in a step."
+	}
+	p := parseRequest(raw, &s, spec)
 	s.Action = canonicalAction(s.Action)
 	return s, p
 }
@@ -194,7 +199,7 @@ func ptSlotProblem(charID int, sp SRDSpell, slug string, s ptStep) string {
 	if need < 1 || s.Item != "" || s.Charges > 0 || hasWord(strings.ToLower(s.Description), "free") || slotFreeAtOrAbove(charID, need) {
 		return ""
 	}
-	if sp.IsRitual && ritualCastSaid(s.Description, s.Features) { // a Ritual takes no slot (the cast checks who may cast it so)
+	if sp.IsRitual && s.ritualCast() { // a Ritual takes no slot (the cast checks who may cast it so)
 		return ""
 	}
 	if _, origin := originSpellsOf(charID)[slug]; origin {
@@ -289,7 +294,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 		}
 		s, perr := ptDecodeStep(m)
 		if perr != nil {
-			problems = append(problems, at+": "+strings.TrimSuffix(perr.Message, " Nothing was changed."))
+			problems = append(problems, at+": "+strings.TrimSuffix(strings.TrimSuffix(perr.Message, " Nothing was changed."), ".")) // the message adds its own period
 			continue
 		}
 		if s.Action == "" {

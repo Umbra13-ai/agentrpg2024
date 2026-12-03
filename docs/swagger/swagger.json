@@ -2044,6 +2044,10 @@
           "type": "string",
           "description": "Backward-compatible narrative alias used by earlier action clients."
          },
+         "ritual": {
+          "type": "boolean",
+          "description": "cast: true to cast the spell as a Ritual (no slot; the spell must have the Ritual tag), as the word \"ritual\" says"
+         },
          "skill": {
           "type": "string",
           "description": "search, study, influence: the skill to use, one of that action's skills (the GM may rule another fits)"
