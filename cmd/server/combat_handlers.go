@@ -466,6 +466,13 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if len(capstoneNotes) > 0 {
 		response["class_feature_notes"] = capstoneNotes
 	}
+	if len(entries) > 0 { // the first creature starts its turn like every later one (turn_advance_2024.go)
+		if t, code := openFirstTurn(campaignID); code != "" {
+			response["first_turn_note"] = fmt.Sprintf("The first turn's start-of-turn effects did not all run (%s): %s", code, t.Message)
+		} else {
+			t.startNotes(response)
+		}
+	}
 
 	json.NewEncoder(w).Encode(response)
 }

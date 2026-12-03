@@ -79,6 +79,7 @@ type turnHow struct {
 	allow     func(f *fight) (code, message string) // a check of the turn under the lock (skip: a player's turn that has timed out)
 	remove    int                                   // this creature, whose turn it is, leaves the fight: no end-of-turn hooks; the next one starts
 	result    string                                // how the turn ended, for the turn schedule's record (turn_results; "": read from the turn, endedHow)
+	first     bool                                  // the fight's first turn opens (openFirstTurn): no turn ends, the turn doesn't move, only the start hooks run
 }
 
 // turnChange is what a turn change did; the hooks and the callers' replies read it.
@@ -283,6 +284,11 @@ func advanceTurn(lobby int, how turnHow) (*turnChange, string) {
 			return &turnChange{Lobby: lobby, how: how, Message: combatPauseMessage}, "combat_adjudication_pending"
 		}
 		t, token, code = claimTurn(lobby, how)
+		if code == "" && how.first { // the claimed turn is the one that starts: nothing ended
+			t.Round, t.Index, t.NextID, t.NextName = t.EndedRound, t.EndedIndex, t.EndedID, t.EndedName
+			t.EndedID, t.EndedName = 0, ""
+			phase = "start"
+		}
 	}
 	if code != "" {
 		return t, code
@@ -345,6 +351,30 @@ func advanceTurn(lobby int, how turnHow) (*turnChange, string) {
 		}
 	}
 	return t, ""
+}
+
+// openFirstTurn starts the first turn of a fight that has just started (handleCombatStart): the turn-start hooks run for the
+// creature whose turn it is, as they do for every later turn (a dying character's Death Saving Throw, saves at the start of the
+// turn, Regenerate, Survivor ...). No turn ended, and startFight already opened the turn schedule's round 1 (NewRound stays false).
+func openFirstTurn(lobby int) (*turnChange, string) {
+	return advanceTurn(lobby, turnHow{by: "the fight started", first: true})
+}
+
+// startNotes adds what happened at the start of a turn to a reply: the public lines, the spells' notes, Survivor, and the GM's notices
+// (every route that answers with it is the GM's).
+func (t *turnChange) startNotes(m map[string]interface{}) {
+	if len(t.Log) > 0 {
+		m["turn_start_effects"] = t.Log
+	}
+	if len(t.SpellNotes) > 0 {
+		m["spell_turn_effects"] = t.SpellNotes
+	}
+	if len(t.GMNotes) > 0 {
+		m["gm_notices"] = t.GMNotes
+	}
+	if t.Survivor != nil {
+		m["survivor_regen"] = t.Survivor
+	}
 }
 
 func newClaimToken() string {

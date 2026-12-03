@@ -224,6 +224,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **Spells a class feature always gives**: `classSpellGrants` / `featureAlwaysPrepared` (`prepared_spells_2024.go`); subclass spells
   `getDomainSpells`. The cast check (`spellAvailableNatively`) asks them and names none by hand. Dec 2: it repeated three grants and let
   any level 18 Sorcerer cast Summon Dragon (a Draconic Sorcery spell). Go: `TestNoOtherSpellGrantList`, `TestPostgresSummonDragonIsDraconicOnly`.
+- **The start of a turn**: `turnStartHooks`, run only by `advanceTurn` (`turn_advance_2024.go`): for a turn change, and for a fight's
+  first turn (`openFirstTurn`, `turnHow.first`: no turn ends, the order doesn't move, round 1 of the turn schedule is already open).
+  `handleCombatStart` calls `openFirstTurn` and runs no hook itself. Dec 3: the first creature of a fight got no start-of-turn
+  effects (a dying character first in the order rolled no Death Saving Throw; Regenerate, Survivor, saves at the start of the turn).
+  Go: `TestNoOtherTurnStart`, `TestPostgresFirstTurnOfAFightRunsTheStartHooks`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).
