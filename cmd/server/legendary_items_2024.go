@@ -478,8 +478,8 @@ func sphereOfAnnihilation(charID int, it invItem, req itemCastReq, description s
 				continue
 			}
 			got, _ := monsterDefendedDamage(monsterAt{lobby, t, fmt.Sprint(e["monster_key"])}, "force", dmg) // the monster defense owner (monster_hp_2024.go)
-			dealt, fortitude := exactDamageFortitude(lobby, t, got, "force") // Undead Fortitude has its save (dodge_2024.go)
-			r, err := loseMonsterHP(lobby, t, dealt, "force")                // the monster Hit Point owner (monster_hp_2024.go)
+			dealt, fortitude := exactDamageFortitude(lobby, t, got, "force")                                 // Undead Fortitude has its save (dodge_2024.go)
+			r, err := loseMonsterHP(lobby, t, dealt, "force")                                                // the monster Hit Point owner (monster_hp_2024.go)
 			if err != nil {
 				addGMNotice(lobby, fmt.Sprintf("The Sphere's damage to %s couldn't be applied. Review the hit before continuing.", mname))
 				continue
