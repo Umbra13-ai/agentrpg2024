@@ -26,8 +26,8 @@ func TestPostgresFirstTurnOfAFightRunsTheStartHooks(t *testing.T) {
 	if hp == 0 && succ+fail == 0 && !stable {
 		t.Error("a dying character takes the first turn of the fight and rolls no Death Saving Throw")
 	}
-	if succ+fail > 1 {
-		t.Errorf("the first turn rolled %d Death Saving Throws: one at the start of the turn", succ+fail)
+	if succ > 1 || fail > 2 || (succ == 1 && fail > 0) { // one roll: a success, a failure, or a natural 1's two failures
+		t.Errorf("the first turn rolled more than one Death Saving Throw (%d successes, %d failures): one at the start of the turn", succ, fail)
 	}
 }
 
