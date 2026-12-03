@@ -1464,6 +1464,7 @@ type gmNarrateRequest struct {
 	Appearing    []string      `json:"appearing"`     // who appears in this narration, so the story shows their tokens beside it: a creature of the fight by its name or "#-2", an SRD monster by name or slug, a monster of your compendium by its custom: key or name; left out, the fight's creatures and your compendium's monsters the narration names; [] for none
 	AdvanceTurn  bool          `json:"advance_turn"`  // true: end the current turn after the narration (as POST .../combat/next)
 	ExpectedTurn *expectedTurn `json:"expected_turn"` // with advance_turn: the turn to end ({round, turn_index}); a retry after it ended is turn_already_moved
+	Answers      []npcAnswer   `json:"answers"`       // the players' questions this narration answers: [{"character_id": 3, "npc": "Ulyeltin"}] (character_id 0: everyone's to that NPC); GET /api/gm/status lists them under open_items
 }
 
 // validateGMNarrateRequest keeps a successful narration response meaningful.
@@ -1696,6 +1697,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response["narration_recorded"] = true
+		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)
+			response["questions_answered"] = answered
+		}
 		if err := snapshotForNarration(db, campaignID); err != nil { // the scene brief's baseline (one statement)
 			log.Printf("narration snapshot for campaign %d: %v", campaignID, err)
 		}

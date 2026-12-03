@@ -199,6 +199,11 @@ func gmOpenItems(lobby int, withSnoozed bool) (list []gmItemView, snoozed int, e
 			}
 		}
 		v := gmItemView{ID: it.ID, Entry: it.Entry, Title: it.Title, Rule: it.Detail, SinceRound: it.CreatedRound, EndsWhen: gmItemEndsWhen(it), Snoozed: hidden}
+		if strings.HasPrefix(it.Entry, npcQuestionEntry) { // a player's question the GM's narrations have passed over (npc_questions_2024.go)
+			if n := npcQuestionWaiting(lobby, it.CreatedAt); n >= 2 {
+				v.Title += fmt.Sprintf(" (unanswered through %d narrations)", n)
+			}
+		}
 		if it.Source != 0 {
 			v.Creature = creatureName(lobby, it.Source)
 		}

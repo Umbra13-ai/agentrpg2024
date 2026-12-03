@@ -309,18 +309,23 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Go: `TestPostgresPassIsSaidToTheTable`, `TestPostgresSeatTurnLineBeforeTheWindow`.
 - **A player asking for story time to pass**: `handleTimeRequest` (`time_request_2024.go`, POST /api/time-request). The request is
   the GM's open item (entry `time_request`, one per character) and a campaign-log line; only the GM moves the clock: POST
-  /api/gm/pass-time answers every open request (`answerTimeRequests`) and logs the time passed. my-turn: `your_time_request`.
+  /api/gm/pass-time answers every open request (`answerTimeRequests`) and logs the time passed. my-turn: `your_open_items`.
   In-game report #3, Dec 3 2026. Go: `TestPostgresTimeRequestGoesToTheGM`.
 - **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_hint_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
   fight, 4 of the party's last 6 actions the same check (Search, Study, Influence). A hint only. In-game report #6, Dec 3 2026.
   Go: `TestPostgresSceneLoopHint`.
+- **Players' questions to NPCs (and the GM)**: `npc_questions_2024.go`. `asks` on speak, declare, influence (every influence opens one,
+  `askedWhom`) opens a GM open item, one per player and NPC (`npcKey`), at most 3 per player; narrate's `answers` closes by player and
+  NPC (`answerNPCQuestions`); a question two narrations passed over is marked in the status. my-turn's `your_open_items`
+  (`playerOpenItems`) holds the player's questions and time request. In-game report #5, reviewed by Alden, Wren and Calla, Dec 3 2026.
+  Go: `TestPostgresNPCQuestionsStayOpen`.
 - **A character route's campaign_id**: `pathIDs` (`request_body_2024.go`) lets `/api/characters/{id}/...` take `campaign_id` when it is
   the character's own campaign (campaign 94, Dec 3: a rest saved as the round's turn was refused at resolution for it).
   Go: `TestPostgresCharacterRouteTakesItsCampaign`.
 - **The "Action:" prefix of a plain action's result**: `withoutActionPrefix` (`actions.go`), so a description starting "Action:" is not
   doubled (in-game report #2). Go: `TestPostgresActionPrefixOnce`.
 - **What the short my-turn keeps**: `shortKeep` (`short_view_2024.go`). A new top-level my-turn key players must see goes there too
-  (Dec 3: `your_round_turn` and `your_time_request` were in the full view only; the doc audit found it).
+  (Dec 3: `your_round_turn` and the time request were in the full view only; the doc audit found it).
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

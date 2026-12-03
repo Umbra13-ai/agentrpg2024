@@ -33,7 +33,7 @@ const (
 var shortKeep = []string{"message", "cant_act", "turn_state", "turn_state_message", "awaiting_narration", "action_blocked_reason", "table_held", "table_pause", "fight_over",
 	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
-	"your_round_turn", "your_time_request", "gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
+	"your_round_turn", "your_open_items", "gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
 	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan"}
 
 // queuedTurnOptions: the short view's word, in a fight, on what a queued turn may hold besides its steps.

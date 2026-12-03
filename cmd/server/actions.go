@@ -558,6 +558,7 @@ type actionFields struct {
 
 	Features []string `json:"features"` // feature words for this action ("sculpt", "stunning strike", "cunning strike trip"): your_options.feature_words in GET /api/my-turn
 	Ritual   bool     `json:"ritual"`   // cast: true to cast the spell as a Ritual (no slot; the spell must have the Ritual tag), as the word "ritual" says
+	Asks     string   `json:"asks"`     // speak, declare, influence: who your character asks ("Ulyeltin", or "GM" for the narrator): the question stays open until the GM answers it
 }
 
 // ritualCast: the action says a Ritual cast (ritual: true, the word "ritual", or the feature word): the one reading of it (ritualCastSaid).
@@ -1408,6 +1409,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			logged += " (Reads like a spell or a feature: as a declaration nothing was rolled or spent. " + declNote[strings.Index(declNote, "If you meant"):] + ")"
 		}
 		writeAction(db, lobbyID, charID, logType, req.Description, logged)
+		if t, _ := lookupActionType(req.Action); t.takes("asks") && req.CompanionID == 0 { // a question waits on the GM's answer (npc_questions_2024.go)
+			if npc := askedWhom(lobbyID, req.actionFields); npc != "" {
+				openNPCQuestion(lobbyID, charID, npc, req.Description)
+			}
+		}
 	}
 
 	// Build response with resource info

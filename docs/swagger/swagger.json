@@ -2000,6 +2000,10 @@
           "type": "boolean",
           "description": "set true if an ally of yours (not Incapacitated) is within 5 feet of your target; used only without a battle map (Sneak Attack)"
          },
+         "asks": {
+          "type": "string",
+          "description": "speak, declare, influence: who your character asks (\"Ulyeltin\", or \"GM\" for the narrator): the question stays open until the GM answers it"
+         },
          "campaign_id": {
           "type": "integer",
           "description": "Optional: the campaign you act in (when you play in several)"
@@ -5378,6 +5382,12 @@
            "description": "a stat block entry the server only shows: what it does is yours to apply",
            "type": "string"
           },
+          "questions_answered": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "reminder": {
            "type": "string"
           },
@@ -5407,6 +5417,23 @@
          "advance_turn": {
           "type": "boolean",
           "description": "true: end the current turn after the narration (as POST .../combat/next)"
+         },
+         "answers": {
+          "items": {
+           "properties": {
+            "character_id": {
+             "description": "the player who asked; 0: everyone's question to that NPC",
+             "type": "integer"
+            },
+            "npc": {
+             "description": "who answers, as the player asked it (\"Ulyeltin\", or \"GM\")",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array",
+          "description": "the players' questions this narration answers: [{\"character_id\": 3, \"npc\": \"Ulyeltin\"}] (character_id 0: everyone's to that NPC); GET /api/gm/status lists them under open_items"
          },
          "appearing": {
           "items": {
@@ -5502,6 +5529,12 @@
        },
        "example": {
         "advance_turn": true,
+        "answers": [
+         {
+          "character_id": 1,
+          "npc": "..."
+         }
+        ],
         "appearing": [
          "..."
         ],
@@ -47473,6 +47506,13 @@
            },
            "type": "object"
           },
+          "your_open_items": {
+           "description": "what you wait on the GM for: a time request, questions to NPCs (npc_questions_2024.go)",
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "your_options": {
            "properties": {
             "action_economy": {
@@ -47709,10 +47749,6 @@
           },
           "your_stand_in_exceptions": {
            "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)"
-          },
-          "your_time_request": {
-           "description": "story time asked of the GM, while open (time_request_2024.go)",
-           "type": "string"
           }
          },
          "type": "object"

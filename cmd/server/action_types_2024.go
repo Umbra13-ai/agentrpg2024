@@ -132,7 +132,7 @@ var actionTypes = []actionType{
 	{Name: "hide", SRD: true, Title: "Hide", Section: "SRD actions", Cost: costAction, Family: true, Fields: []string{"description"},
 		What:    "A DC 15 Dexterity (Stealth) check while Heavily Obscured or behind Three-Quarters or Total Cover; on a success you have the Invisible condition until you're found (the GM can overrule where there is nowhere to hide).",
 		Example: `{"action": "hide", "description": "I slip behind the wagon"}`},
-	{Name: "influence", Explore: 3, SRD: true, Title: "Influence", Section: "SRD actions", Cost: costAction, Fields: []string{"target_id", "skill", "description"},
+	{Name: "influence", Explore: 3, SRD: true, Title: "Influence", Section: "SRD actions", Cost: costAction, Fields: []string{"target_id", "skill", "description", "asks"},
 		What:    "Urge a creature to do something: Charisma (Deception, Intimidation, Performance or Persuasion, the default) or Wisdom (Animal Handling). The server rolls; the creature's attitude gives Advantage or Disadvantage; the GM says how it answers. Name the creature in the description or with target_id, and the skill with skill (else the description decides); the GM may rule another skill fits.",
 		Example: `{"action": "influence", "description": "I persuade the guard to let us pass"}`},
 	{Name: "ready", Needs: needFight, SRD: true, Title: "Ready", Section: "SRD actions", Cost: costAction, Fields: []string{"description"},
@@ -162,7 +162,7 @@ var actionTypes = []actionType{
 		Example: `{"action": "opportunity_attack", "target_id": -1}`},
 
 	// ---------------------------------------------------------------- moving, talking and the free parts of a turn
-	{Name: "declare", Explore: 4, Aliases: []string{"other", "free", "wait"}, Title: "Declare (your own words, the GM rules)", Section: "In your own words", Cost: costAction, GM: true, Fields: []string{"description"},
+	{Name: "declare", Explore: 4, Aliases: []string{"other", "free", "wait"}, Title: "Declare (your own words, the GM rules)", Section: "In your own words", Cost: costAction, GM: true, Fields: []string{"description", "asks"},
 		What:    "What your character does, in your own words, when no other action type fits: leading the group along a wall, a whispered plan, waiting at a corner, scouting a route. The GM rules on it and narrates; nothing is rolled. Outside a fight it is your turn's story action (with the turn schedule, saved for the GM). In a fight it takes your action (say \"bonus action\" in the description for your Bonus Action) and the GM decides what it achieves. A spell is cast with cast and a feature with its own action: a declaration rolls and spends nothing, so one that reads like casting a spell or using a feature or its resource (a spell slot, Channel Divinity, Focus Points ...) is taken with a declaration_note naming the request to send.",
 		Example: `{"action": "declare", "description": "I scout ahead along the road and signal the others if it is clear"}`},
 	{Name: "pass", Title: "Pass (do nothing this round)", Section: "In your own words", Cost: costFree, Fields: []string{"description"},
@@ -181,7 +181,7 @@ var actionTypes = []actionType{
 	{Name: "jump", Title: "Jump", Section: "Moving and the free parts of a turn", Cost: costFree, Fields: []string{"description"},
 		What:    "A Long Jump (up to your Strength score in feet) or a High Jump (3 + your Strength modifier), paid from your movement; \"standing\" halves it. The Jump spell: 30 feet for 10 feet of movement.",
 		Example: `{"action": "jump", "description": "long jump over the chasm"}`},
-	{Name: "speak", Explore: 5, Title: "Speak (in character)", Section: "Moving and the free parts of a turn", Cost: costFree, GM: true, Beat: true, Tags: []string{"talk"}, Fields: []string{"description"},
+	{Name: "speak", Explore: 5, Title: "Speak (in character)", Section: "Moving and the free parts of a turn", Cost: costFree, GM: true, Beat: true, Tags: []string{"talk"}, Fields: []string{"description", "asks"},
 		What:     "Your character's own words, said aloud in the scene: a warning, a taunt, an answer to an NPC. Free (brief speech takes no action) and logged as your character's words for the GM and the party. Persuading someone is Influence; talking out of character is the party chat (POST /api/campaigns/messages).",
 		Example:  `{"action": "speak", "description": "\"Stay behind me, <ally>!\" I shout over the din."}`,
 		Recorded: "Said aloud in the scene: your character's words are in the campaign log (recent_events and the feed), where the GM and the party read them; the party chat is for talk out of character. The GM narrates any answer."},

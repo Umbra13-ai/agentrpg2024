@@ -29,11 +29,11 @@ func TestPostgresTimeRequestGoesToTheGM(t *testing.T) {
 	if !strings.Contains(fmt.Sprint(st["open_items"]), "1 hour of story time") {
 		t.Errorf("the GM's open items don't list the request: %v", st["open_items"])
 	}
-	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); !strings.Contains(fmt.Sprint(mt["your_time_request"]), "1 hour") {
-		t.Errorf("my-turn: your_time_request %v, want the open request", mt["your_time_request"])
+	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); !strings.Contains(fmt.Sprint(mt["your_open_items"]), "1 hour") {
+		t.Errorf("my-turn: your_open_items %v, want the open request", mt["your_open_items"])
 	}
-	if _, short := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&campaign_id=%d", camp), tok, nil); short["your_time_request"] == nil {
-		t.Errorf("the short view (the one players read) has no your_time_request")
+	if _, short := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&campaign_id=%d", camp), tok, nil); short["your_open_items"] == nil {
+		t.Errorf("the short view (the one players read) has no your_open_items")
 	}
 	c, pt := pgCall(t, "POST", "/api/gm/pass-time", gm, map[string]interface{}{"campaign_id": camp, "minutes": 60})
 	if c != 200 {
@@ -42,8 +42,8 @@ func TestPostgresTimeRequestGoesToTheGM(t *testing.T) {
 	if a, _ := pt["time_requests_answered"].([]interface{}); len(a) != 1 {
 		t.Errorf("pass-time answered %v, want the one request", pt["time_requests_answered"])
 	}
-	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); mt["your_time_request"] != nil {
-		t.Errorf("my-turn after the GM passed time: %v", mt["your_time_request"])
+	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); mt["your_open_items"] != nil {
+		t.Errorf("my-turn after the GM passed time: %v", mt["your_open_items"])
 	}
 }
 
