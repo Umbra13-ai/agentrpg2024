@@ -257,6 +257,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Breastplate before Plate, Studded Leather before Leather). Callers never retry with `stripPlus` or `+"-armor"`. Dec 3 (#32):
   "Breastplate +1" read as Plate Armor and "chain-mail +1" was refused by the equip route. Go: `TestPostgresArmorNameLookup`,
   `TestNoOtherArmorNameRetry`.
+- **How far a companion moves on the map**: `companionMoveSpeed` (`companions_more_2024.go`): its fastest Speed
+  (`companionSpeedFeet`) through the speed owner (`effectiveSpeed`): Grappled and Restrained are 0, Slow halves; a mix the rules don't
+  settle is refused for the GM's ruling. Dec 3 (#32): the map move used the stat block's Speed alone. Go:
+  `TestPostgresCompanionSpeedHasItsEffects`, `TestNoOtherCompanionSpeed`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

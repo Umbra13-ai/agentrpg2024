@@ -168,6 +168,16 @@ func companionSpeedFeet(c companion) int {
 	return best
 }
 
+// companionMoveSpeed: how far a companion may move on the map this turn before what it has used: its fastest Speed with its effects
+// (the speed owner, effectiveSpeed: Grappled and Restrained are 0, Slow halves ...), or a refusal when they need the GM's ruling.
+func companionMoveSpeed(lobbyID int, c companion) (int, string) {
+	out, _, ruling := effectiveSpeed(lobbyID, c.CombatID, companionSpeedFeet(c))
+	if ruling {
+		return 0, speedFactorsOf(lobbyID, c.CombatID).ambiguousNote()
+	}
+	return out, ""
+}
+
 var companionMoved sync.Map // companion id -> "turn marker|feet used"
 
 func companionMoveUsed(id int, marker string) int {
@@ -224,7 +234,12 @@ func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campai
 	actor := m.Tokens[idx]
 	view := m.playerView(actor)
 	marker := combatTurnMarker(campaignID)
-	movement := companionSpeedFeet(c) - companionMoveUsed(c.ID, marker)
+	speed, ruling := companionMoveSpeed(campaignID, c)
+	if ruling != "" {
+		battleMapReply(w, 409, map[string]string{"error": "speed_ruling_needed", "message": ruling})
+		return
+	}
+	movement := speed - companionMoveUsed(c.ID, marker)
 	if len(req.Path) == 0 || len(req.Path) > 120 {
 		battleMapError(w, 400, "invalid_path_length")
 		return
