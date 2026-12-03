@@ -201,6 +201,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   reminders (each level from the spell's up) and the GM's cast and Dispel Magic routes ask it. Dec 2: the sent turn accepted a spell
   when only a higher slot was free and the cast refused it; the GM's cast spent nothing for a Warlock's level 1 spell. Go:
   `TestNoOtherSlotCheck`, `TestPostgresSentTurnSlotCheckIsTheCasts`.
+- **A failed repeated save's second stage**: `failEndSave` (`condition_turns.go`): the record becomes its Then condition (Sleep:
+  Unconscious). The turn order and time passing outside combat (`repeatSavesOverTime`) both use it. Dec 2: out of a fight the save only
+  knew success, so Sleep never reached Unconscious. Go: `TestNoOtherEndSaveStage`, `TestPostgresSleepReachesUnconsciousOutOfAFight`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -25,8 +25,8 @@ import (
 // repeatSavesOverTime: each round of time passing outside combat rolls the repeated save of a condition on a character (end_save),
 // until it succeeds or the condition's own duration ends. Conditions held by a caster's Concentration end with it instead.
 func repeatSavesOverTime(lobbyID, rounds, onlyTarget int) []string {
-	rows, err := db.Query(`SELECT id, target_id, condition, source, duration_rounds, end_save::text FROM condition_records
-		WHERE lobby_id = $1 AND target_id > 0 AND end_save IS NOT NULL AND notes <> 'concentration' AND ($2 = 0 OR target_id = $2)`, lobbyID, onlyTarget)
+	rows, err := db.Query(`SELECT id, target_id, condition, source, duration_rounds, end_save::text, COALESCE(notes,''), COALESCE(created_by,0), COALESCE(source_id,0)
+		FROM condition_records WHERE lobby_id = $1 AND target_id > 0 AND end_save IS NOT NULL AND notes <> 'concentration' AND ($2 = 0 OR target_id = $2)`, lobbyID, onlyTarget)
 	if err != nil {
 		return nil
 	}
@@ -34,12 +34,14 @@ func repeatSavesOverTime(lobbyID, rounds, onlyTarget int) []string {
 		id, target, dur int
 		cond, source    string
 		save            conditionSave
+		r               conditionRecord
 	}
 	var list []rec
 	for rows.Next() {
 		var x rec
 		var raw string
-		if rows.Scan(&x.id, &x.target, &x.cond, &x.source, &x.dur, &raw) == nil && json.Unmarshal([]byte(raw), &x.save) == nil && x.save.DC > 0 {
+		if rows.Scan(&x.id, &x.target, &x.cond, &x.source, &x.dur, &raw, &x.r.Notes, &x.r.CreatedBy, &x.r.SourceID) == nil && json.Unmarshal([]byte(raw), &x.save) == nil && x.save.DC > 0 {
+			x.r.ID, x.r.LobbyID, x.r.TargetID, x.r.Condition, x.r.Source, x.r.DurationRounds = x.id, lobbyID, x.target, x.cond, x.source, x.dur
 			list = append(list, x)
 		}
 	}
@@ -60,6 +62,12 @@ func repeatSavesOverTime(lobbyID, rounds, onlyTarget int) []string {
 					src = " (" + x.source + ")"
 				}
 				out = append(out, fmt.Sprintf("%s after %d round(s): no longer %s%s.", sv.Line(getCharacterName(x.target)), i, x.cond, src))
+				break
+			}
+			if x.save.Then != "" { // a failure with a second stage (Sleep: Unconscious): the turn order's own step (failEndSave)
+				save := x.save
+				failEndSave(lobbyID, x.target, x.r, &save)
+				out = append(out, fmt.Sprintf("%s after %d round(s): the %s condition becomes %s.", sv.Line(getCharacterName(x.target)), i, x.cond, titleCase(x.save.Then)))
 				break
 			}
 		}

@@ -20,6 +20,24 @@ type groupSave struct {
 }
 
 // validateEndSave checks the end_save the GM sent and fills in the ability name.
+// failEndSave is the one failed repeated save of a condition with a second stage (SRD 5.2.1 Sleep: "If the target fails the second
+// save, the target has the Unconscious condition for the duration"): the record becomes the Then condition, which keeps the repeated
+// save only when the stage says so (Paralyzing Breath). The turn order and time passing outside combat (repeatSavesOverTime) both use
+// it (guard TestNoOtherEndSaveStage); before Dec 2 time passing only knew success, so Sleep never reached Unconscious out of a fight.
+func failEndSave(lobbyID, id int, rec conditionRecord, svSpec *conditionSave) {
+	deleteConditionRecord(lobbyID, id, rec.ID)
+	notes := rec.Notes
+	if svSpec.ThenEndsOnDamage && notes == "" {
+		notes = notesEndsOnDamage
+	}
+	var again *conditionSave
+	if svSpec.ThenRepeats { // the second condition keeps the repeated save (Paralyzing Breath), with no further stage
+		again = &conditionSave{Ability: svSpec.Ability, DC: svSpec.DC, When: svSpec.When}
+	}
+	addCondition(lobbyID, id, condAdd{Condition: svSpec.Then, Source: rec.Source, Rounds: svSpec.ThenRounds, SourceID: rec.SourceID,
+		Notes: notes, CreatedBy: rec.CreatedBy, Magical: true, MagicalSleep: svSpec.ThenMagicalSleep, EndSave: again})
+}
+
 func validateEndSave(s *conditionSave) string {
 	if s == nil {
 		return ""
@@ -232,17 +250,7 @@ func runTurnEffects(campaignID int, c turnEffectsCursor) turnEffectLines {
 					case grp.lr:
 						ended = fmt.Sprintf("%s repeats the %s saving throw %s: the %s condition ends (Legendary Resistance).", name, svSpec.Ability, phase, rec.Condition)
 					case svSpec.Then != "": // a second stage (Sleep: the Unconscious condition for the rest of the spell)
-						deleteConditionRecord(campaignID, id, rec.ID)
-						notes := rec.Notes
-						if svSpec.ThenEndsOnDamage && notes == "" {
-							notes = notesEndsOnDamage
-						}
-						var again *conditionSave
-						if svSpec.ThenRepeats { // the second condition keeps the repeated save (Paralyzing Breath), with no further stage
-							again = &conditionSave{Ability: svSpec.Ability, DC: svSpec.DC, When: svSpec.When}
-						}
-						addCondition(campaignID, id, condAdd{Condition: svSpec.Then, Source: rec.Source, Rounds: svSpec.ThenRounds, SourceID: rec.SourceID,
-							Notes: notes, CreatedBy: rec.CreatedBy, Magical: true, MagicalSleep: svSpec.ThenMagicalSleep, EndSave: again})
+						failEndSave(campaignID, id, *rec, svSpec)
 						emit(fmt.Sprintf("%s repeats the %s saving throw %s and fails%s: the %s condition becomes %s.", name, svSpec.Ability, phase, sv.Tail(), rec.Condition, titleCase(svSpec.Then)))
 						continue
 					case shared:
