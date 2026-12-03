@@ -206,6 +206,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **A failed repeated save's second stage**: `failEndSave` (`condition_turns.go`): the record becomes its Then condition (Sleep:
   Unconscious). The turn order and time passing outside combat (`repeatSavesOverTime`) both use it. Dec 2: out of a fight the save only
   knew success, so Sleep never reached Unconscious. Go: `TestNoOtherEndSaveStage`, `TestPostgresSleepReachesUnconsciousOutOfAFight`.
+  A stage that keeps the save (then_repeats) rolls it for the rest of the rounds passing (`rollSavesOverTime`; Dec 3: they waited
+  for the next pass). Go: `TestPostgresRepeatingStageRollsTheRestOfThePass`.
 - **Ability modifier and Proficiency Bonus**: `game.Modifier` (rounded down) and `game.ProficiencyBonus` (a character's level);
   a monster's by CR is `crProficiencyBonus` (beyond +6 past CR 20). No hand formulas. Dec 2: a monster with no listed save used
   (score-10)/2, which truncates: Dex 9 saved at +0, not -1. Go: `TestNoOtherModifierFormula`, `TestMonsterSaveRoundsTheModifierDown`.

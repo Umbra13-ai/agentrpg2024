@@ -23,53 +23,76 @@ import (
 )
 
 // repeatSavesOverTime: each round of time passing outside combat rolls the repeated save of a condition on a character (end_save),
-// until it succeeds or the condition's own duration ends. Conditions held by a caster's Concentration end with it instead.
+// until it succeeds or the condition's own duration ends. Conditions held by a caster's Concentration end with it instead. A failure
+// that moves the condition to its next stage (failEndSave) goes on with that stage for the rest of the rounds when the stage keeps the
+// save (Paralyzing Breath's Paralyzed); before Dec 3 those rounds waited for the next time that passed.
 func repeatSavesOverTime(lobbyID, rounds, onlyTarget int) []string {
+	var out []string
+	for _, x := range endSaveRecords(lobbyID, onlyTarget) {
+		out = append(out, rollSavesOverTime(lobbyID, x, rounds, 0)...)
+	}
+	return out
+}
+
+// endSaveRecord is a condition record with a repeated save, as repeatSavesOverTime rolls it.
+type endSaveRecord struct {
+	id, target, dur int
+	cond, source    string
+	save            conditionSave
+	r               conditionRecord
+}
+
+func endSaveRecords(lobbyID, onlyTarget int) []endSaveRecord {
 	rows, err := db.Query(`SELECT id, target_id, condition, source, duration_rounds, end_save::text, COALESCE(notes,''), COALESCE(created_by,0), COALESCE(source_id,0)
 		FROM condition_records WHERE lobby_id = $1 AND target_id > 0 AND end_save IS NOT NULL AND notes <> 'concentration' AND ($2 = 0 OR target_id = $2)`, lobbyID, onlyTarget)
 	if err != nil {
 		return nil
 	}
-	type rec struct {
-		id, target, dur int
-		cond, source    string
-		save            conditionSave
-		r               conditionRecord
-	}
-	var list []rec
+	defer rows.Close()
+	var list []endSaveRecord
 	for rows.Next() {
-		var x rec
+		var x endSaveRecord
 		var raw string
 		if rows.Scan(&x.id, &x.target, &x.cond, &x.source, &x.dur, &raw, &x.r.Notes, &x.r.CreatedBy, &x.r.SourceID) == nil && json.Unmarshal([]byte(raw), &x.save) == nil && x.save.DC > 0 {
 			x.r.ID, x.r.LobbyID, x.r.TargetID, x.r.Condition, x.r.Source, x.r.DurationRounds = x.id, lobbyID, x.target, x.cond, x.source, x.dur
 			list = append(list, x)
 		}
 	}
-	rows.Close()
+	return list
+}
+
+// rollSavesOverTime rolls x's save for up to rounds rounds; before: the rounds already passed in this pass (for the lines).
+func rollSavesOverTime(lobbyID int, x endSaveRecord, rounds, before int) []string {
 	var out []string
-	for _, x := range list {
-		tries := rounds
-		if x.dur > 0 && x.dur < tries {
-			tries = x.dur
+	tries := rounds
+	if x.dur > 0 && x.dur < tries {
+		tries = x.dur
+	}
+	for i := 1; i <= tries; i++ {
+		// the one saving throw function (save_2024.go): before this, Advantage on the save was never counted here
+		sv := (&saveCtx{lobby: lobbyID, saver: x.target, ability: x.save.Ability, dc: x.save.DC, against: []string{x.cond}}).roll()
+		if sv.Success {
+			deleteConditionRecord(lobbyID, x.target, x.id) // the condition owner
+			src := ""
+			if x.source != "" {
+				src = " (" + x.source + ")"
+			}
+			out = append(out, fmt.Sprintf("%s after %d round(s): no longer %s%s.", sv.Line(getCharacterName(x.target)), before+i, x.cond, src))
+			break
 		}
-		for i := 1; i <= tries; i++ {
-			// the one saving throw function (save_2024.go): before this, Advantage on the save was never counted here
-			sv := (&saveCtx{lobby: lobbyID, saver: x.target, ability: x.save.Ability, dc: x.save.DC, against: []string{x.cond}}).roll()
-			if sv.Success {
-				deleteConditionRecord(lobbyID, x.target, x.id) // the condition owner
-				src := ""
-				if x.source != "" {
-					src = " (" + x.source + ")"
+		if x.save.Then != "" { // a failure with a second stage (Sleep: Unconscious): the turn order's own step (failEndSave)
+			save := x.save
+			failEndSave(lobbyID, x.target, x.r, &save)
+			out = append(out, fmt.Sprintf("%s after %d round(s): the %s condition becomes %s.", sv.Line(getCharacterName(x.target)), before+i, x.cond, titleCase(x.save.Then)))
+			if save.ThenRepeats && rounds-i > 0 { // the next stage keeps the save: the rest of this pass's rounds roll it
+				for _, y := range endSaveRecords(lobbyID, x.target) {
+					if strings.EqualFold(y.cond, save.Then) && y.source == x.source {
+						out = append(out, rollSavesOverTime(lobbyID, y, rounds-i, before+i)...)
+						break
+					}
 				}
-				out = append(out, fmt.Sprintf("%s after %d round(s): no longer %s%s.", sv.Line(getCharacterName(x.target)), i, x.cond, src))
-				break
 			}
-			if x.save.Then != "" { // a failure with a second stage (Sleep: Unconscious): the turn order's own step (failEndSave)
-				save := x.save
-				failEndSave(lobbyID, x.target, x.r, &save)
-				out = append(out, fmt.Sprintf("%s after %d round(s): the %s condition becomes %s.", sv.Line(getCharacterName(x.target)), i, x.cond, titleCase(x.save.Then)))
-				break
-			}
+			break
 		}
 	}
 	return out
