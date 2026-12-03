@@ -196,6 +196,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   the slots' own level. `pact_slots_used` is only cleared by the Long Rest. Dec 2: the GM's routes (Counterspell, Hurl Through Hell),
   a reaction order and a smite wrote to `pact_slots_used`, so the next cast found the slot unspent. Go: `TestNoOtherPactSlotRecord`,
   `TestPostgresWarlockSlotSpentByTheGMIsSpentForCasts`.
+- **Is there a slot for this cast**: `castSlot` / `slotFreeFor` (`resources_2024.go`): the level asked for (never a higher one on
+  its own; slot_level upcasts), a Warlock's spell at its Pact Magic level. The cast, a sent turn's check (`ptSlotProblem`), the
+  reminders (each level from the spell's up) and the GM's cast and Dispel Magic routes ask it. Dec 2: the sent turn accepted a spell
+  when only a higher slot was free and the cast refused it; the GM's cast spent nothing for a Warlock's level 1 spell. Go:
+  `TestNoOtherSlotCheck`, `TestPostgresSentTurnSlotCheckIsTheCasts`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

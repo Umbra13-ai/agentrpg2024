@@ -2298,29 +2298,12 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Pact of the Chain: "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot."
 			chainFamiliar := spellKey == "find-familiar" && hasPactBoon(charID, "chain")
 			if slotLevel > 0 && fromItem == nil && !chainFamiliar {
-				// Use regular spell slots
-				slots := characterSpellSlots(charID, class, level)
-				if strings.EqualFold(class, "warlock") {
-					// Pact Magic: every slot is of the same level, and a Warlock spell is cast with one of them at that level
-					for lvl := range slots {
-						if lvl >= slotLevel {
-							slotLevel = lvl
-						}
-					}
-				}
-				totalSlots, hasSlot := slots[slotLevel]
-				if !hasSlot || totalSlots == 0 {
+				// the slot this cast uses (a Warlock's Pact Magic slot at its own level) and what is spent: the one answer (castSlot)
+				var totalSlots, usedSlots int
+				slotLevel, totalSlots, usedSlots = castSlot(charID, class, level, slotLevel)
+				if totalSlots == 0 {
 					return refusedText(fmt.Sprintf("Cannot cast %s - you don't have level %d spell slots!", spell.Name, slotLevel))
 				}
-
-				// Get used slots
-				var usedJSON []byte
-				db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", charID).Scan(&usedJSON)
-				var used map[string]int
-				json.Unmarshal(usedJSON, &used)
-
-				usedKey := fmt.Sprintf("%d", slotLevel)
-				usedSlots := used[usedKey]
 				if usedSlots >= totalSlots {
 					return refusedText(fmt.Sprintf("Cannot cast %s - no level %d spell slots remaining!", spell.Name, slotLevel))
 				}

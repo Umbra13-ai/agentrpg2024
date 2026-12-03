@@ -354,6 +354,38 @@ func slotSpendChange(charID int, class string, level, slot int, msg string) func
 	}
 }
 
+// castSlot is the one answer to which slot a cast at slotLevel uses and how many of that level the character has and has spent: a
+// Warlock's spell uses a Pact Magic slot at the slots' own level (in spell_slots_used, F132); anyone else uses the level asked for,
+// never a higher one on its own (slot_level upcasts). The cast, a sent turn's check (ptSlotProblem) and the reminders ask it (guard
+// TestNoOtherSlotCheck); before Dec 2 the sent turn accepted a spell when only a higher slot was free and the cast then refused it.
+func castSlot(charID int, class string, level, slotLevel int) (useLevel, total, used int) {
+	slots := characterSpellSlots(charID, class, level)
+	useLevel = slotLevel
+	if strings.EqualFold(class, "warlock") {
+		for lvl := range slots {
+			if lvl >= slotLevel {
+				useLevel = lvl
+			}
+		}
+	}
+	var raw []byte
+	db.QueryRow(`SELECT COALESCE(spell_slots_used,'{}') FROM characters WHERE id = $1`, charID).Scan(&raw)
+	spentNow := map[string]int{}
+	json.Unmarshal(raw, &spentNow)
+	return useLevel, slots[useLevel], spentNow[strconv.Itoa(useLevel)]
+}
+
+// slotFreeFor: castSlot has an unspent slot for a cast at slotLevel.
+func slotFreeFor(charID, slotLevel int) bool {
+	var class string
+	var level int
+	if db.QueryRow(`SELECT COALESCE(class,''), COALESCE(level,1) FROM characters WHERE id = $1`, charID).Scan(&class, &level) != nil {
+		return false
+	}
+	_, total, used := castSlot(charID, class, level, slotLevel)
+	return total > used
+}
+
 // addSlot gives the character one more slot of the level: an expended one comes back, or an extra one that vanishes on a
 // Long Rest (Font of Magic, the Rod of Absorption).
 func (s *spent) addSlot(level int) { s.Slots[strconv.Itoa(level)]-- }

@@ -41908,6 +41908,7 @@
            "type": "integer"
           },
           "slots_remaining": {
+           "description": "the caster's slots of that level left after this cast",
            "type": "integer"
           },
           "spell_slot_consumed": {

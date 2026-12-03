@@ -62,19 +62,10 @@ func reminderMode(charID int, kind string) string {
 // ---------------------------------------------------------------- spells, slots and resources
 
 // slotFreeAtOrAbove: an unspent spell slot (or Pact Magic slot) of this level or higher.
+// The reminders offer a spell that can be cast at its level or upcast (slot_level): castSlot's answer for each level (resources_2024.go).
 func slotFreeAtOrAbove(charID, lvl int) bool {
-	var class string
-	var level int
-	var usedRaw, pactRaw []byte
-	if db.QueryRow(`SELECT COALESCE(class,''), COALESCE(level,1), COALESCE(spell_slots_used,'{}'), COALESCE(pact_slots_used,'{}') FROM characters WHERE id = $1`, charID).
-		Scan(&class, &level, &usedRaw, &pactRaw) != nil {
-		return false
-	}
-	used, pact := map[string]int{}, map[string]int{}
-	json.Unmarshal(usedRaw, &used)
-	json.Unmarshal(pactRaw, &pact)
-	for l, n := range characterSpellSlots(charID, class, level) {
-		if l >= lvl && n-used[strconv.Itoa(l)] > 0 {
+	for l := max(lvl, 1); l <= 9; l++ {
+		if slotFreeFor(charID, l) {
 			return true
 		}
 	}

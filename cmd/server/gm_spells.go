@@ -103,13 +103,14 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 		db.QueryRow(`SELECT name, class, level FROM characters WHERE id = $1`, req.CasterID).Scan(&casterName, &class, &level)
 
 		// Use spell slot if not ritual
-		slots := characterSpellSlots(req.CasterID, class, level)
 		slotLevel := spellLevel
 		if req.SlotLevel > spellLevel {
 			slotLevel = req.SlotLevel // Upcasting
 		}
-
-		if totalSlots, ok := slots[slotLevel]; ok && totalSlots > 0 {
+		// the cast's own answer (castSlot): a Warlock's spell uses its Pact Magic slot (before Dec 2 a Warlock's level 1 spell cast
+		// here found no level 1 slot and spent nothing)
+		slotLevel, totalSlots, _ := castSlot(req.CasterID, class, level, slotLevel)
+		if totalSlots > 0 {
 			// the guarded spend (resources_2024.go)
 			if _, _, err := changeSpent(req.CasterID, func(s *spent) error {
 				return spendSlotIn(s.Slots, slotLevel, totalSlots, fmt.Sprintf("No level %d spell slots remaining", slotLevel))
@@ -563,9 +564,8 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Check if caster has the spell slot
-	slots := characterSpellSlots(req.CasterID, class, level)
-	totalSlots, hasSlot := slots[req.SlotLevel]
-	if !hasSlot || totalSlots == 0 {
+	useLevel, totalSlots, usedSlots := castSlot(req.CasterID, class, level, req.SlotLevel) // the cast's own answer (resources_2024.go)
+	if totalSlots == 0 {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":   "no_spell_slots",
@@ -574,14 +574,6 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get used slots
-	var usedJSON []byte
-	db.QueryRow("SELECT COALESCE(spell_slots_used, '{}') FROM characters WHERE id = $1", req.CasterID).Scan(&usedJSON)
-	var used map[string]int
-	json.Unmarshal(usedJSON, &used)
-
-	usedKey := fmt.Sprintf("%d", req.SlotLevel)
-	usedSlots := used[usedKey]
 	if usedSlots >= totalSlots {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -609,7 +601,7 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 
 	// Use the spell slot: the guarded spend (resources_2024.go)
 	if _, _, err := changeSpent(req.CasterID, func(s *spent) error {
-		return spendSlotIn(s.Slots, req.SlotLevel, totalSlots, fmt.Sprintf("%s has no level %d spell slots remaining!", casterName, req.SlotLevel))
+		return spendSlotIn(s.Slots, useLevel, totalSlots, fmt.Sprintf("%s has no level %d spell slots remaining!", casterName, useLevel))
 	}); err != nil {
 		if r, refused := refusedSpend(err); refused {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_spell_slots", "message": r.Msg})
@@ -667,7 +659,7 @@ func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 		"target_spell_level":  req.TargetSpellLevel,
 		"effect_targeted":     effectDispelled,
 		"spell_slot_consumed": true,
-		"slots_remaining":     totalSlots - used[usedKey],
+		"slots_remaining":     totalSlots - usedSlots - 1, // the caster's slots of that level left after this cast
 	}
 
 	var actionResult string

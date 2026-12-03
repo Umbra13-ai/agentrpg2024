@@ -195,7 +195,7 @@ func ptSlotProblem(charID int, sp SRDSpell, slug string, s ptStep) string {
 	if s.SlotLevel > need {
 		need = s.SlotLevel
 	}
-	if need < 1 || s.Item != "" || s.Charges > 0 || hasWord(strings.ToLower(s.Description), "free") || slotFreeAtOrAbove(charID, need) {
+	if need < 1 || s.Item != "" || s.Charges > 0 || hasWord(strings.ToLower(s.Description), "free") || slotFreeFor(charID, need) { // the cast's own answer (castSlot)
 		return ""
 	}
 	if sp.IsRitual && s.ritualCast() { // a Ritual takes no slot (the cast checks who may cast it so)
@@ -210,7 +210,7 @@ func ptSlotProblem(charID int, sp SRDSpell, slug string, s ptStep) string {
 	if (class == "warlock" && level >= 11) || (class == "wizard" && level >= 18) || class == "warlock" && len(invocationSpellsView(charID)) > 0 {
 		return ""
 	}
-	return fmt.Sprintf("%s needs a spell slot of level %d or higher, and you have none left", sp.Name, need)
+	return fmt.Sprintf("%s needs a spell slot of level %d, and you have none left (to use a higher slot, send slot_level)", sp.Name, need)
 }
 
 // ptEnemiesDown: the fight has monsters in its turn order and none of them is still up.
