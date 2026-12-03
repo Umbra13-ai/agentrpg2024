@@ -218,6 +218,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **Invisibility's two records**: the spell effect (kind invisibility / greater_invisibility) and the Invisible condition it gives
   end together: `spellEffectEnds` (every end of a spell effect, the GM's DELETE too) removes the condition of that spell. Dec 2: the GM
   ended the spell and the creature stayed Invisible. Go: `TestPostgresGMEndingInvisibilityEndsInvisible`, `TestInvisibilityEndsBothRecords`.
+- **Distance between tokens / within 5 feet**: `tokenDistanceFeet` (`map_rules.go`; a flier's height counts); `tokensAdjacent` and
+  `creatureDistance` read it. Dec 2: `tokensAdjacent` compared squares only, so an ally flying 30 ft above the target still enabled
+  Sneak Attack. Go: `TestNoOtherSquareMeasure`, `TestFlyingAllyIsNotAdjacent`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

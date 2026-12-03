@@ -63,12 +63,5 @@ func monsterConditionViews(lobbyID, monsterID int) []map[string]interface{} {
 
 // tokensAdjacent: some square of one token is within 5 feet (one square, diagonals included) of some square of the other.
 func tokensAdjacent(a, b mapToken) bool {
-	for _, p := range a.footprint(a.Position) {
-		for _, q := range b.footprint(b.Position) {
-			if mapAbs(p.X-q.X) <= 1 && mapAbs(p.Y-q.Y) <= 1 {
-				return true
-			}
-		}
-	}
-	return false
+	return tokenDistanceFeet(a, b) <= battleMapStepFeet // the one measure (map_rules.go): a flier's height counts (before Dec 2 this ignored it)
 }
