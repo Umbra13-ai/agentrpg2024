@@ -401,7 +401,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 				continue
 			}
 			sp := spellOf(slug)
-			if ok, why := spellAvailable(charID, slug, s.Description); !ok {
+			if ok, why := spellAvailable(charID, slug, s.castDescription()); !ok {
 				problems = append(problems, at+": "+why)
 				continue
 			}

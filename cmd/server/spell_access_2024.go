@@ -77,7 +77,7 @@ func spellAvailableNatively(charID int, spellKey, description string) (bool, str
 			return true, ""
 		case !listInKnownSpells[c] && has(preparedL):
 			return true, ""
-		case c == "wizard" && sp.IsRitual && ritualWord.MatchString(low) && has(knownL):
+		case c == "wizard" && sp.IsRitual && ritualCastSaid(low, nil) && has(knownL):
 			return true, "" // Ritual Adept: a ritual from the spellbook without preparing it
 		}
 	}

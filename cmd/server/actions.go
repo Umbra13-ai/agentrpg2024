@@ -563,6 +563,15 @@ type actionFields struct {
 // ritualCast: the action says a Ritual cast (ritual: true, the word "ritual", or the feature word): the one reading of it (ritualCastSaid).
 func (f actionFields) ritualCast() bool { return f.Ritual || ritualCastSaid(f.Description, f.Features) }
 
+// castDescription: the description a cast's checks read (spellAvailable's Ritual Adept, the cast itself): a Ritual said by
+// "ritual": true or the feature word reaches them as the word.
+func (f actionFields) castDescription() string {
+	if f.ritualCast() && !ritualCastSaid(f.Description, nil) {
+		return strings.TrimSpace(f.Description + " (as a Ritual)")
+	}
+	return f.Description
+}
+
 // actionHowTo is how to act, for GET /api/my-turn: made from the action request itself, so it can't name a field the request
 // doesn't take. The example uses what this character can really do now: attack the first enemy by its id in a fight,
 // otherwise describe an action.
@@ -756,9 +765,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	} else if add != "" {
 		req.Description = strings.TrimSpace(req.Description) + add
 	}
-	if req.Ritual && !ritualCastSaid(req.Description, nil) { // ritual: true reaches the cast as the word it reads
-		req.Description = strings.TrimSpace(req.Description + " (as a Ritual)")
-	}
+	req.Description = req.castDescription() // ritual: true reaches the cast as the word it reads
 
 	// A companion's action, or a familiar command of its owner (companions_2024.go)
 	if req.CompanionID != 0 || req.Action == "dismiss_familiar" || req.Action == "recall_familiar" || req.Action == "dismiss_familiar_forever" {

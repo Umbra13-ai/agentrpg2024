@@ -261,6 +261,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   (`companionSpeedFeet`) through the speed owner (`effectiveSpeed`): Grappled and Restrained are 0, Slow halves; a mix the rules don't
   settle is refused for the GM's ruling. Dec 3 (#32): the map move used the stat block's Speed alone. Go:
   `TestPostgresCompanionSpeedHasItsEffects`, `TestNoOtherCompanionSpeed`.
+- **Whether a cast is a Ritual**: `ritualCastSaid` (`spell_parts.go`) and `actionFields.ritualCast`; `actionFields.castDescription`
+  is the description a cast's checks read (it adds "(as a Ritual)" for `"ritual": true` or the feature word), on POST /api/action
+  and in a sent turn's step. Nothing else matches the word. Dec 3 (#32): a step's spell check read only the word, so an unprepared
+  spellbook Ritual (Ritual Adept) sent with `"ritual": true` was refused. The GM's AoE cast takes its own `ritual` field (no
+  description). Go: `TestPostgresRitualStepFromTheSpellbook`, `TestNoOtherRitualReading`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed
