@@ -230,7 +230,7 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   any level 18 Sorcerer cast Summon Dragon (a Draconic Sorcery spell). Go: `TestNoOtherSpellGrantList`, `TestPostgresSummonDragonIsDraconicOnly`.
 - **The start of a turn**: `turnStartHooks`, run only by `advanceTurn` (`turn_advance_2024.go`): for a turn change, and for a fight's
   first turn (`openFirstTurn`, `turnHow.first`: no turn ends, the order doesn't move, round 1 of the turn schedule is already open).
-  `handleCombatStart` calls `openFirstTurn` and runs no hook itself. Dec 3: the first creature of a fight got no start-of-turn
+  `handleCombatStart` calls `openFirstTurn` and runs no hook itself, and so does `handleCombatAdd` for a fight that had no one in it. Dec 3: the first creature of a fight got no start-of-turn
   effects (a dying character first in the order rolled no Death Saving Throw; Regenerate, Survivor, saves at the start of the turn).
   Go: `TestNoOtherTurnStart`, `TestPostgresFirstTurnOfAFightRunsTheStartHooks`.
 - **A character's once-a-turn use**: `characters.turn_uses` (`turn_uses_2024.go`), each use kept against the turn it was used on

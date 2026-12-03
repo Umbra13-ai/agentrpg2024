@@ -1037,11 +1037,13 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 
 	// Each new monster gets an id the fight has never given (audit AUD-39) and its place in the Initiative order; whose turn it
 	// is doesn't change; every other entry is kept as it is (the combat-state owner, combat_state_2024.go).
+	opened := false // the first creature of a fight that had no one in it takes the first turn (openFirstTurn below)
 	f, err := changeFight(campaignID, func(f *fight) error {
 		if len(f.Order) > 0 && f.current() == nil { // an empty order is a started fight with no one in it yet: the first added takes the turn
 			return errTurnMoved
 		}
 		empty := len(f.Order) == 0
+		opened = empty
 		for _, e := range newEntries {
 			e["id"] = f.newMonsterID()
 			f.place(e)
@@ -1082,6 +1084,9 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 		added = append(added, a)
 	}
 
+	if opened { // the fight's first turn starts like every later one (turn_advance_2024.go); its effects are in the log and the GM's notices
+		openFirstTurn(campaignID)
+	}
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":          true,
 		"added_count":      len(added),

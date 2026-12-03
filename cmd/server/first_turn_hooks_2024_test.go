@@ -52,4 +52,11 @@ func TestNoOtherTurnStart(t *testing.T) {
 	if !strings.Contains(body, "openFirstTurn(") {
 		t.Error("handleCombatStart doesn't open the first turn (openFirstTurn): the first creature gets no turn-start hooks")
 	}
+	add := s[strings.Index(s, "func handleCombatAdd("):]
+	if j := strings.Index(add[1:], "\nfunc "); j > 0 {
+		add = add[:j+1]
+	}
+	if !strings.Contains(add, "openFirstTurn(") {
+		t.Error("handleCombatAdd doesn't open the first turn of a fight that had no one in it (openFirstTurn)")
+	}
 }
