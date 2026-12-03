@@ -1522,7 +1522,7 @@ func resolveAction(action, description string, charID int, castSpellSlug ...stri
 	return result
 }
 
-func resolveActionWithBonusDash(action, description string, charID int, bonusDash func(int) (int, error), castSpellSlug ...string) actionOutcome {
+func resolveActionWithBonusDash(action, description string, charID int, bonusDash func(int) (int, error), castSpellSlug ...string) (castOutcome actionOutcome) {
 	// Get character stats for modifiers (including weapon proficiencies for attack checks)
 	var str, dex, intl, wis, cha, level int
 	var class string
@@ -1917,6 +1917,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if spellKey == "" {
 			spellKey = parseSpellFromDescription(description)
 		}
+		defer func() { // a lasting area the cast began is the GM's from here, whichever way the cast returned (gm_handover_2024.go)
+			if !castOutcome.Refused() {
+				castOutcome = castOutcome.with(characterHandoverAreaSpell(charID, spellKey))
+			}
+		}()
 
 		// Check if this is an offensive spell (deals damage or has save DC)
 		// Casting offensive spells ends Sanctuary protection

@@ -204,7 +204,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   row. A lasting spell is a row of `gmLastingSpells` (`monsterHandoverSpell`), asked both by a cast the server doesn't run and by a save cast
   after its first saves: a lasting area that harms a creature entering it or ending its turn there (Cloudkill, Stinking Cloud, Moonbeam,
   Wall of Fire ...; Spirit Guardians is `spiritGuardiansTurnEnd`'s) is the GM's item, not silent (I-ALDENQA-39, Dec 2;
-  `TestPostgresLastingAreaIsTheGMsOpenItem`, and `TestEveryLastingAreaSpellHasAnOwner` reads the SRD spells for any not listed). A stat-block remainder is read by `entryLastingRe`
+  `TestPostgresLastingAreaIsTheGMsOpenItem`, and `TestEveryLastingAreaSpellHasAnOwner` reads the SRD spells for any not listed). A
+  character's cast of a row marked `Area` is handed over the same way after the cast's first saves (`characterHandoverAreaSpell`, at the end
+  of the cast branch of `resolveActionWithBonusDash`; `TestPostgresCharacterLastingAreaIsTheGMsOpenItem`). A stat-block remainder is read by `entryLastingRe`
   (`monsterHandoverEntry`, `saveEffect.handOverOnFailure`); a site that says "the GM resolves it" either calls them or carries `// gm-one-shot: why`
   (`TestEveryGMHandoverIsKindedOrOneShot`). A fight's end moves the items that outlast it to source 0 in one transaction, the same item from two
   monsters kept once (`remapGMItemsAfterFight`, code review R6: the collision answered combat/end 500): `TestPostgresFightEndKeepsOneOfTheSameOpenItem`. Snooze hides an item until the next round or N check-ins; routes GET, POST and DELETE

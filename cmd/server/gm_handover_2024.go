@@ -16,6 +16,7 @@ import (
 var gmLastingSpells = map[string]struct {
 	End    string
 	Rounds int
+	Area   bool // a lasting area: a character's cast of it is handed over too (characterHandoverAreaSpell); the others a character's cast runs itself
 }{
 	"fly": {End: endConcentration}, "shapechange": {End: endConcentration}, "gaseous-form": {End: endConcentration},
 	"telekinesis": {End: endConcentration}, "confusion": {End: endConcentration}, "detect-thoughts": {End: endConcentration},
@@ -25,17 +26,18 @@ var gmLastingSpells = map[string]struct {
 	"etherealness": {End: endFight}, "geas": {End: endNever}, "raise-dead": {End: endNever},
 	// a lasting area that harms a creature again when it enters or ends its turn there: the cast rolls the first saves, the GM runs the area after
 	// (I-ALDENQA-39: a monster's Cloudkill rolled once and then was silent); Spirit Guardians has its own owner (spiritGuardiansTurnEnd)
-	"cloudkill": {End: endConcentration}, "stinking-cloud": {End: endConcentration}, "incendiary-cloud": {End: endConcentration},
-	"insect-plague": {End: endConcentration}, "sleet-storm": {End: endConcentration}, "moonbeam": {End: endConcentration},
-	"wall-of-fire": {End: endConcentration}, "black-tentacles": {End: endConcentration}, "web": {End: endConcentration},
-	"flaming-sphere": {End: endConcentration}, "conjure-woodland-beings": {End: endConcentration}, "grease": {End: endRounds, Rounds: 10},
-	"zone-of-truth": {End: endRounds, Rounds: 100}, "prismatic-wall": {End: endRounds, Rounds: 100}, "guardian-of-faith": {End: endFight},
-	"blade-barrier": {End: endConcentration}, "wall-of-thorns": {End: endConcentration}, "gust-of-wind": {End: endConcentration},
-	"control-water": {End: endConcentration}, "delayed-blast-fireball": {End: endConcentration}, "conjure-animals": {End: endConcentration},
-	"conjure-celestial": {End: endConcentration}, "conjure-elemental": {End: endConcentration}, "antipathy-sympathy": {End: endNever},
+	"cloudkill": {Area: true, End: endConcentration}, "stinking-cloud": {Area: true, End: endConcentration}, "incendiary-cloud": {Area: true, End: endConcentration},
+	"insect-plague": {Area: true, End: endConcentration}, "sleet-storm": {Area: true, End: endConcentration}, "moonbeam": {Area: true, End: endConcentration},
+	"wall-of-fire": {Area: true, End: endConcentration}, "black-tentacles": {Area: true, End: endConcentration}, "web": {Area: true, End: endConcentration},
+	"flaming-sphere": {Area: true, End: endConcentration}, "conjure-woodland-beings": {Area: true, End: endConcentration}, "grease": {Area: true, End: endRounds, Rounds: 10},
+	"zone-of-truth": {Area: true, End: endRounds, Rounds: 100}, "prismatic-wall": {Area: true, End: endRounds, Rounds: 100}, "guardian-of-faith": {Area: true, End: endFight},
+	"blade-barrier": {Area: true, End: endConcentration}, "wall-of-thorns": {Area: true, End: endConcentration}, "gust-of-wind": {Area: true, End: endConcentration},
+	"control-water": {Area: true, End: endConcentration}, "delayed-blast-fireball": {Area: true, End: endConcentration}, "conjure-animals": {Area: true, End: endConcentration},
+	"conjure-celestial": {Area: true, End: endConcentration}, "conjure-elemental": {Area: true, End: endConcentration}, "antipathy-sympathy": {Area: true, End: endNever},
 }
 
-// monsterHandoverSpell lists a lasting spell the server didn't run; false when it is a one-shot (nothing is listed).
+// monsterHandoverSpell lists a lasting spell the server didn't run; false when it is a one-shot (nothing is listed). The caster is a monster, or a
+// character casting a lasting area (characterHandoverAreaSpell).
 func monsterHandoverSpell(lobby, monsterID int, spellSlug string, targets []int) bool {
 	row, ok := gmLastingSpells[spellSlug]
 	if !ok || lobby == 0 {
@@ -168,4 +170,17 @@ func recurringGMTraits(traits []srdMonsterEntry) []srdMonsterEntry {
 		}
 	}
 	return out
+}
+
+// characterHandoverAreaSpell: a character's lasting area spell (Cloudkill, Moonbeam, Web ...). The cast rolls its first saves and damage; the area
+// after that (a creature entering it or ending its turn there) is the GM's open item, ending with the caster's Concentration or its duration - the
+// player-side of I-ALDENQA-39. It returns the line that tells the player, or "" for any other spell.
+func characterHandoverAreaSpell(charID int, slug string) string {
+	if row, ok := gmLastingSpells[slug]; !ok || !row.Area {
+		return ""
+	}
+	if !monsterHandoverSpell(lobbyOfChar(charID), charID, slug, spellMonsterTargets(charID)) {
+		return ""
+	}
+	return " " + srdSpellsMemory[slug].Name + " lasts: the GM runs its area from here (a creature that enters it or ends its turn there), as an open item."
 }

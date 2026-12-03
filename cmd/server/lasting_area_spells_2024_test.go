@@ -85,3 +85,43 @@ func TestEveryLastingAreaSpellHasAnOwner(t *testing.T) {
 		t.Errorf("%s harms again when a creature enters or stays in it, but no one runs it: add it to gmLastingSpells (gm_handover_2024.go) or name its owner", slug)
 	}
 }
+
+// TestPostgresCharacterLastingAreaIsTheGMsOpenItem: a character's Cloudkill rolls its first saves at the cast and then lasts; the area is the GM's
+// open item (as a monster's is) and the cast says so, until the caster's Concentration ends. A spell that is over when cast is not listed.
+func TestPostgresCharacterLastingAreaIsTheGMsOpenItem(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, mons := pgFightWith(t, "charcloud", 1)
+	tok, caster, monster := toks[0], chars[0], mons[0]
+	pgExec(t, `UPDATE characters SET class = 'wizard', subclass = NULL, level = 9, intl = 18, concentrating_on = NULL, spell_slots_used = '{}'::jsonb,
+		known_spells = '["cloudkill","fire-bolt"]'::jsonb, prepared_spells = '["cloudkill","fire-bolt"]'::jsonb,
+		inventory = '[{"id":"i1","name":"Wand","type":"focus","spellcasting_focus":true},{"id":"i2","name":"Component Pouch","type":"focus","spellcasting_focus":true}]'::jsonb WHERE id = $1`, caster)
+	items := func() string {
+		t.Helper()
+		_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/open-items?campaign_id=%d", camp), gm, nil)
+		return fmt.Sprint(j["open_items"])
+	}
+	cast := func(slug string) string {
+		t.Helper()
+		pgExec(t, `UPDATE characters SET action_used = false, slot_spent_turn = '' WHERE id = $1`, caster)
+		pgTurnTo(t, camp, caster)
+		c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": slug, "target_id": monster, "target_ids": []int{monster}, "description": "cast at the goblin"})
+		if c != 200 {
+			t.Fatalf("%s: %d %v", slug, c, j)
+		}
+		return fmt.Sprint(j["result"])
+	}
+	if res := cast("fire-bolt"); strings.Contains(res, "lasts:") || strings.Contains(items(), "Fire Bolt") {
+		t.Errorf("Fire Bolt is over when cast and is not listed: %s / %s", res, items())
+	}
+	res := cast("cloudkill")
+	if !strings.Contains(res, "Cloudkill lasts") {
+		t.Errorf("the cast doesn't say the area lasts: %s", res)
+	}
+	if got := items(); !strings.Contains(got, "Cloudkill (") {
+		t.Fatalf("a character's Cloudkill is not the GM's open item: %s", got)
+	}
+	pgExec(t, `UPDATE characters SET concentrating_on = NULL WHERE id = $1`, caster)
+	if got := items(); strings.Contains(got, "Cloudkill (") {
+		t.Errorf("Cloudkill is still listed after the caster's Concentration ended: %s", got)
+	}
+}
