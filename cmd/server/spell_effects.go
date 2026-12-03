@@ -255,13 +255,15 @@ func applySpellHealing(charID int, spellKey string, heal, healMax int, descripti
 // ---- damaging spells aimed at characters (friendly fire, or a character the GM controls as an enemy)
 
 func abilityScoreOf(charID int, ability string) int {
-	col := map[string]string{"str": "str", "dex": "dex", "con": "con", "int": "intl", "wis": "wis", "cha": "cha"}[ability]
-	if col == "" {
+	i := map[string]int{"str": 0, "dex": 1, "con": 2, "int": 3, "wis": 4, "cha": 5}
+	n, ok := i[ability]
+	if !ok {
 		return 10
 	}
-	var v int
-	db.QueryRow(`SELECT `+col+` FROM characters WHERE id = $1`, charID).Scan(&v)
-	return v
+	// one query for the six scores, the same for every ability, so a request that reads several (the six saves) reads the row once
+	var v [6]int
+	db.QueryRow(`SELECT str, dex, con, intl, wis, cha FROM characters WHERE id = $1`, charID).Scan(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5])
+	return v[n]
 }
 
 // damageCharacter deals damage of one type to a character (the Hit Point owner, hit_points_2024.go) and returns the clause a reply

@@ -6722,6 +6722,14 @@
           "resistances_note": {
            "type": "string"
           },
+          "save_bonuses": {
+           "additionalProperties": {
+            "type": "object"
+           },
+           "description": "each saving throw's modifier and proficiency as the saves work it out (saveModifier): the character page shows these",
+           "properties": {},
+           "type": "object"
+          },
           "signature_spells": {
            "properties": {
             "description": {
