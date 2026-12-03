@@ -721,9 +721,12 @@ func critDice(dice string, crit bool) string {
 	if !crit {
 		return dice
 	}
-	var n, sides int
-	if _, err := fmt.Sscanf(dice, "%dd%d", &n, &sides); err != nil || n <= 0 {
+	n, sides, flat, err := game.DiceTerms(dice) // the one dice parser
+	if err != nil || n <= 0 {
 		return dice + " doubled"
+	}
+	if flat != 0 {
+		return fmt.Sprintf("%dd%d%+d", 2*n, sides, flat)
 	}
 	return fmt.Sprintf("%dd%d", 2*n, sides)
 }

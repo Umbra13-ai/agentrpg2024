@@ -164,8 +164,8 @@ func monkWeaponDice(charID int, class string, level int, w SRDWeapon) string {
 	if !martialArtsApplies(charID, class, true, w) {
 		return w.Damage
 	}
-	var n, sides int
-	if _, err := fmt.Sscanf(w.Damage, "%dd%d", &n, &sides); err != nil || n != 1 {
+	n, sides, _, err := game.DiceTerms(w.Damage) // the one dice parser
+	if err != nil || n != 1 {
 		return w.Damage
 	}
 	if ma := game.MartialArtsDie(level); ma > sides {

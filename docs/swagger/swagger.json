@@ -28444,6 +28444,9 @@
           "dice": {
            "type": "string"
           },
+          "modifier": {
+           "type": "integer"
+          },
           "rolls": {
            "items": {
             "type": "integer"

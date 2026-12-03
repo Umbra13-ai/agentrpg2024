@@ -202,26 +202,17 @@ func handleRoll(w http.ResponseWriter, r *http.Request) {
 	advantage := r.URL.Query().Get("advantage") == "true"
 	disadvantage := r.URL.Query().Get("disadvantage") == "true"
 
-	parts := strings.Split(strings.ToLower(dice), "d")
-	if len(parts) != 2 {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "format: NdM (e.g., 2d6)"})
+	// the one dice parser (game.DiceTerms); a "+" in a query string arrives as a space ("2d6+3" read "2d6 3": before Dec 2 the route
+	// split on "d" itself and rolled 2d2)
+	dice = strings.ReplaceAll(strings.TrimSpace(dice), " ", "+")
+	count, sides, flat, err := game.DiceTerms(dice)
+	if err != nil {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_dice", "message": err.Error() + " (e.g., 2d6 or 1d8+3; in a URL write + as %2B)"})
 		return
 	}
-
-	count, _ := strconv.Atoi(parts[0])
-	sides, _ := strconv.Atoi(parts[1])
-	if count < 1 {
-		count = 1
-	}
-	if count > 100 {
-		count = 100
-	}
-	if sides < 2 {
-		sides = 2
-	}
-	if sides > 100 {
-		sides = 100
+	if count == 0 { // a plain number rolls as itself
+		json.NewEncoder(w).Encode(map[string]interface{}{"dice": dice, "rolls": []int{}, "modifier": flat, "total": flat})
+		return
 	}
 
 	// Handle advantage/disadvantage for d20
@@ -240,14 +231,14 @@ func handleRoll(w http.ResponseWriter, r *http.Request) {
 			roll1, roll2 = result, result
 		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"dice": dice, "rolls": []int{roll1, roll2}, "total": result, "type": rollType,
+			"dice": dice, "rolls": []int{roll1, roll2}, "modifier": flat, "total": result + flat, "type": rollType,
 		})
 		return
 	}
 
 	rolls, total := game.RollDice(count, sides)
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"dice": dice, "rolls": rolls, "total": total,
+		"dice": dice, "rolls": rolls, "modifier": flat, "total": total + flat,
 	})
 }
 

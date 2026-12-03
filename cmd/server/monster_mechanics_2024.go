@@ -906,8 +906,7 @@ func engulfSentences(m entryMechanic) string {
 		while = append(while, "also has the "+strings.Join(names, " and ")+cond)
 	}
 	if d := m.str("damage"); d != "" {
-		n, sides := game.ParseDice(d)
-		while = append(while, fmt.Sprintf("takes %d (%s) %s damage at the start of each of its turns", n*(sides+1)/2, d, titleCase(m.str("damage_type"))))
+		while = append(while, fmt.Sprintf("takes %d (%s) %s damage at the start of each of its turns", game.DiceAverage(d), d, titleCase(m.str("damage_type"))))
 	}
 	if len(while) > 0 {
 		s += " While Restrained, the target " + strings.Join(while, " and ") + "."
@@ -1157,8 +1156,7 @@ func curseSentences(m entryMechanic) string {
 			map[string]string{"short": "Short Rests", "long": "Long Rests", "short_and_long": "Short or Long Rests"}[r] + "."
 	}
 	if d := m.str("max_hp_loss"); d != "" {
-		n, sides := game.ParseDice(d)
-		s += fmt.Sprintf(" Its Hit Point maximum decreases by %d (%s) every 24 hours that elapse.", n*(sides+1)/2, d)
+		s += fmt.Sprintf(" Its Hit Point maximum decreases by %d (%s) every 24 hours that elapse.", game.DiceAverage(d), d)
 	}
 	if c := m.list("conditions"); len(c) > 0 {
 		names := make([]string, len(c))
@@ -1422,8 +1420,7 @@ func entryActionRow(e srdMonsterEntry) monsterActionRow {
 // hit route: "plus 10 (3d6) Piercing damage if the attack roll had Advantage" at the end of the Hit sentence (parseExtraDamage's
 // IfAdvantage), or a charge sentence of its own with the size gate that leaves no creature out (chargeSentenceRe, read by hitChargeDesc).
 func extraDamageWords(desc string, m entryMechanic) string {
-	n, sides := game.ParseDice(m.str("damage"))
-	amount := fmt.Sprintf("%d (%s) %s damage", n*(sides+1)/2, m.str("damage"), titleCase(m.str("damage_type")))
+	amount := fmt.Sprintf("%d (%s) %s damage", game.DiceAverage(m.str("damage")), m.str("damage"), titleCase(m.str("damage_type")))
 	if m.str("when") == "charge" {
 		return strings.TrimSpace(desc) + fmt.Sprintf(" If the target is a Gargantuan or smaller creature and the monster moved %d+ feet straight toward it "+
 			"immediately before the hit, the target takes an extra %s.", m.num("feet"), amount)

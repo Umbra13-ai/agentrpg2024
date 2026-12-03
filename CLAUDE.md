@@ -166,6 +166,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   The inventory owner refreshes the stored AC on every change and unequips a Shield no longer carried. Dec 2: plain armor or a Shield
   that left the inventory kept its AC, and a monster's attack ignored the GM's cover. Go: `TestNoOtherACWriter`,
   `TestPostgresArmorLeavingTheInventoryLowersTheAC`, `TestPostgresMonsterAttackSeesTheGMsCover`.
+- **Reading a dice expression and its average**: `game.DiceTerms` (strict: NdM, NdM+K, a number) and `game.DiceAverage` (the stat
+  block's average, the flat amount included). Dec 2: the roll route split on "d" by itself (a URL's "+" arrives as a space: "2d6+3"
+  rolled 2d2), two routes used Sscanf, and three averages left out the flat amount. Go: `TestNoOtherDiceParser`,
+  `TestPostgresRollRouteReadsTheModifier`, `TestDiceAverage`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -248,3 +248,13 @@ func ProficiencyBonus(level int) int {
 	}
 	return 6
 }
+
+// DiceAverage is a dice expression's average as a stat block prints it: count × (sides + 1) / 2 rounded down, plus the flat amount
+// ("2d6+3" is 10).
+func DiceAverage(dice string) int {
+	if count, sides, flat, err := DiceTerms(dice); err == nil {
+		return count*(sides+1)/2 + flat
+	}
+	count, sides := ParseDice(dice)
+	return count*(sides+1)/2 + FlatBonus(dice)
+}
