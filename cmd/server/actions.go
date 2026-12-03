@@ -2001,7 +2001,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 
 		// Calculate spell save DC
-		saveDC := game.SpellSaveDC(level, spellMod) + innateSorceryDC(charID, class) + magicSpellDCBonus(charID) // Robe of the Archmagi
+		saveDC := spellDCWith(charID, class, level, spellMod) // the spell DC owner (spell_dc_owner_2024.go)
 
 		// A spell cast from a magic item or read from a Spell Scroll (magic_item_use_2024.go): no spell slot; the item's save DC
 		// and attack bonus where it has them; charges spent or the scroll used up once the spell is cast.

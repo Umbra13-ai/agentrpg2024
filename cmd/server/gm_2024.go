@@ -325,14 +325,6 @@ func handleGMCounterspell2024(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "countered": !saved, "save": total, "dc": dc, "result": result})
 }
 
-// spellSaveDCOf is a character's spell save DC: 8 + spellcasting modifier + Proficiency Bonus.
-func spellSaveDCOf(charID int) int {
-	var class string
-	var level int
-	db.QueryRow(`SELECT class, level FROM characters WHERE id = $1`, charID).Scan(&class, &level)
-	return 8 + game.Modifier(spellModScore(charID)) + game.ProficiencyBonus(level)
-}
-
 // pactSlotLevel is the level of a Warlock's Pact Magic slots (Warlock Features table: level 1 at 1, ... level 5 from 9).
 func pactSlotLevel(level int) int {
 	n := (level + 1) / 2

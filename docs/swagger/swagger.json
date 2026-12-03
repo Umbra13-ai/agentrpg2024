@@ -6801,7 +6801,7 @@
            "type": "array"
           },
           "spell_attack_bonus": {
-           "description": "Wand of the War Mage, staffs",
+           "description": "with Wand of the War Mage, staffs, Robe of the Archmagi",
            "type": "integer"
           },
           "spell_groups": {
@@ -6831,7 +6831,7 @@
            "type": "array"
           },
           "spell_save_dc": {
-           "description": "Robe of the Archmagi",
+           "description": "with Robe of the Archmagi and active Innate Sorcery",
            "type": "integer"
           },
           "spell_slots": {

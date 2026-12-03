@@ -137,6 +137,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   An index outside the order is no one's turn, the same for every reader (Dec 2: thirteen readers, each with its own bounds check; the
   combat status, my-turn and the campaign flow indexed the order at -1). A change reads it with `readFight`/`lockFight`; the battle map
   reads it in its own locked transaction. Go: `TestNoOtherTurnReader`, `TestPostgresBadTurnIndexIsNoOnesTurn`.
+- **A character's spell save DC and spell attack bonus**: `spell_dc_owner_2024.go`. `spellDCWith` / `spellAttackWith` (a given
+  spellcasting modifier: the class's, or a lineage or feat spell's own) add the worn items (Robe of the Archmagi, Wand of the War Mage,
+  staffs, Talismans) and active Innate Sorcery; `spellSaveDCOf` / `characterSpellAttack` use the class ability. Dec 2: nine copies; repeated
+  saves, the GM's Counterspell, Hurl Through Hell and spell route, and my-turn left out the Robe. A scroll scribed in downtime keeps the
+  scribe's own numbers. Go: `TestNoOtherSpellDCFormula`, `TestPostgresSpellDCHasTheRobeEverywhere`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -669,7 +669,7 @@ func characterSpellAttackBonus(charID, charLevel, spellMod int) int {
 	if v, ok := itemCastAttack.Load(charID); ok {
 		return v.(int)
 	}
-	return game.ProficiencyBonus(charLevel) + spellMod + magicSpellAttackBonus(charID)
+	return spellAttackWith(charID, charLevel, spellMod) // the spell DC owner (spell_dc_owner_2024.go)
 }
 
 // spellAttackIsMelee: the spell's attack is made within reach (Touch or 5 feet), not at range.

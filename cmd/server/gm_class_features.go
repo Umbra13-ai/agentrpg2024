@@ -662,7 +662,6 @@ func handleGMDarkOnesLuck(w http.ResponseWriter, r *http.Request) {
 	// Calculate the boosted roll
 	boostedRoll := req.OriginalRoll + bonus
 
-
 	// Build descriptive message based on roll type
 	var rollTypeDesc string
 	switch req.RollType {
@@ -975,7 +974,6 @@ func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-
 
 	// Build result based on mode
 	var actionDesc, fullResult, modeDesc string

@@ -223,8 +223,8 @@ func originSpellsView(charID int, rec *originRecord, class, classAbility string,
 		if m, ok := mods[ab]; ok && mod > m && classAbility != "" {
 			e["cast_with_class_ability"] = classAbility // the class list has the spell and the class ability is better
 		}
-		e["spell_save_dc"] = game.SpellSaveDC(level, mod) + magicSpellDCBonus(charID)
-		e["spell_attack_bonus"] = mod + game.ProficiencyBonus(level) + magicSpellAttackBonus(charID)
+		e["spell_save_dc"] = spellDCWith(charID, class, level, mod) // the spell DC owner (spell_dc_owner_2024.go)
+		e["spell_attack_bonus"] = spellAttackWith(charID, level, mod)
 	}
 	sort.Slice(info, func(i, j int) bool {
 		li, _ := info[i]["level"].(int)

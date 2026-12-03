@@ -129,22 +129,7 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 	if dc == 0 {
 		dc = 15 // Default DC
 		if req.CasterID > 0 {
-			var intl, wis, cha, level int
-			var class string
-			db.QueryRow(`SELECT intl, wis, cha, level, class FROM characters WHERE id = $1`, req.CasterID).Scan(&intl, &wis, &cha, &level, &class)
-			classKey := strings.ToLower(class)
-			spellMod := 0
-			if c, ok := srdClasses[classKey]; ok {
-				switch c.Spellcasting {
-				case "INT":
-					spellMod = game.Modifier(intl)
-				case "WIS":
-					spellMod = game.Modifier(wis)
-				case "CHA":
-					spellMod = game.Modifier(cha)
-				}
-			}
-			dc = game.SpellSaveDC(level, spellMod)
+			dc = spellSaveDCOf(req.CasterID) // the spell DC owner (spell_dc_owner_2024.go)
 		}
 	}
 

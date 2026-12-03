@@ -248,8 +248,8 @@ func casterNumbers(charID int) (mod, atk, dc int) {
 	default:
 		mod = game.Modifier(cha)
 	}
-	atk = mod + game.ProficiencyBonus(level) + magicSpellAttackBonus(charID)
-	dc = game.SpellSaveDC(level, mod) + magicSpellDCBonus(charID)
+	atk = spellAttackWith(charID, level, mod) // the spell DC owner (spell_dc_owner_2024.go)
+	dc = spellDCWith(charID, class, level, mod)
 	return
 }
 

@@ -152,7 +152,7 @@ func checkRelentlessRage(characterID int, currentHP int, damage int, maxHP int) 
 	if sv.Success {
 		// Success: Hit Points become twice the Barbarian level, and the next DC is 5 higher
 		claimRestCount(characterID, "relentless_rage_uses", 0) // the next DC is 5 higher (the rest-use owner, resources_2024.go)
-		newHP := 2 * level // 2024: your Hit Points change to twice your Barbarian level
+		newHP := 2 * level                                     // 2024: your Hit Points change to twice your Barbarian level
 		msg := fmt.Sprintf("🔥 %s's Relentless Rage triggers! %s. Hit Points change to %d instead of 0. (Next DC: %d)",
 			charName, sv.ForSaver("Constitution saving throw"), newHP, dc+5)
 		return newHP, true, msg

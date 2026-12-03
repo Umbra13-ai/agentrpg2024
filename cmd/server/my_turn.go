@@ -254,8 +254,8 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		case "CHA":
 			spellMod = game.Modifier(cha)
 		}
-		saveDC := game.SpellSaveDC(level, spellMod)
-		rulesReminder["spellcasting"] = fmt.Sprintf("Your spellcasting ability is %s. Spell save DC: %d. Spell attack bonus: +%d.", c.Spellcasting, saveDC, spellMod+game.ProficiencyBonus(level))
+		saveDC := spellDCWith(charID, classKey, level, spellMod) // the spell DC owner (spell_dc_owner_2024.go)
+		rulesReminder["spellcasting"] = fmt.Sprintf("Your spellcasting ability is %s. Spell save DC: %d. Spell attack bonus: +%d.", c.Spellcasting, saveDC, spellAttackWith(charID, level, spellMod))
 	}
 
 	// Parse conditions from JSON

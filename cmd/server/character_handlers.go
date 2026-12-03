@@ -1440,8 +1440,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			"total":     totalSlots,
 			"remaining": remainingSlots,
 		}
-		response["spell_save_dc"] = game.SpellSaveDC(level, spellMod) + magicSpellDCBonus(charID)                // Robe of the Archmagi
-		response["spell_attack_bonus"] = spellMod + game.ProficiencyBonus(level) + magicSpellAttackBonus(charID) // Wand of the War Mage, staffs
+		response["spell_save_dc"] = spellDCWith(charID, class, level, spellMod)   // with Robe of the Archmagi and active Innate Sorcery
+		response["spell_attack_bonus"] = spellAttackWith(charID, level, spellMod) // with Wand of the War Mage, staffs, Robe of the Archmagi
 		response["spellcasting_ability"] = spellAbility
 	}
 
