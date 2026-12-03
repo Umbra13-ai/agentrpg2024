@@ -857,7 +857,8 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"distances":                      distanceSourceIn(inCombat, lobbyID, charID), // consensus D1: where distance_ft comes from (map_rules.go)
 		"round":                          roundNote,                                   // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"your_round_turn":                nilIfEmpty(seatTurnLine(lobbyID, charID)),   // no turn sent yet (a turn is optional) and the seat's check-in (campaign 94)
-		"your_open_items":                playerOpenItems(lobbyID, charID),             // what you wait on the GM for: a time request, questions to NPCs (npc_questions_2024.go)
+		"your_open_items":                playerOpenItems(lobbyID, charID),            // proposals you haven't answered, your own, a time request, questions to NPCs (npc_questions_2024.go)
+		"open_proposals":                 openProposalsOrNil(lobbyID),                 // the party's open proposals in detail (party_proposals_2024.go)
 		"is_my_turn":                     isMyTurn,
 		"gm_asks_you":                    playerAskView(lobbyID, charID), // what the GM is waiting on you for (gm_asks_2024.go)
 		"character":                      characterInfo,

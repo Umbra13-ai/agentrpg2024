@@ -249,6 +249,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		case "asks":
 			handleCampaignAsks(w, r, campaignID) // what the GM is waiting on a player for (gm_asks_2024.go)
 			return
+		case "proposals":
+			handleCampaignProposals(w, r, campaignID, parts[2:]) // a choice the whole party makes together (party_proposals_2024.go)
+			return
 		case "round":
 			handleCampaignRound(w, r, campaignID, parts[2:]) // a round outside a fight: submissions, resolve, stand-in (noncombat_round_2024.go)
 			return

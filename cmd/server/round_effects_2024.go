@@ -133,6 +133,10 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/asks", effectImmediate, "", whyGM},        // what the GM is waiting on a player for (gm_asks_2024.go)
 	{"DELETE", "/api/campaigns/{id}/asks", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/messages", effectImmediate, "", whyTalk},
+	{"POST", "/api/campaigns/{id}/proposals", effectImmediate, "", whyTalk},              // party proposals: table talk (party_proposals_2024.go)
+	{"POST", "/api/campaigns/{id}/proposals/{pid}/answer", effectImmediate, "", whyTalk}, // the same
+	{"DELETE", "/api/campaigns/{id}/proposals/{pid}", effectImmediate, "", whyTalk},      // the same
+	{"POST", "/api/campaigns/{id}/proposals/{pid}/settle", effectImmediate, "", whyGM},   // the GM settles one
 	{"POST", "/api/campaigns/{id}/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/campaigns/{id}/marching-order", effectImmediate, "", whyNotes},

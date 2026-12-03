@@ -41,7 +41,9 @@ A turn in your own words is `declare`. A declare rolls and spends nothing; the G
 - **Stop and ask me if:** what should stop it (someone appears, a door is locked, a sound).
 - **If X, then Y:** what you do when the likely thing happens.
 
-Add an "if nothing changes" step, so a careful plan doesn't repeat the same beat round after round. A plan never lets you skip a choice or find something hidden without the roll.
+Add an "if nothing changes" step, so a careful plan doesn't repeat the same beat round after round.
+
+**Party proposals.** For a choice the whole party makes together (where to camp, which road, whether to fight), not routine moves, propose it once: `POST /api/campaigns/{id}/proposals {"text": "We camp under the canvas tonight"}` (up to 500 characters; one open proposal each). Everyone sees it at the top of my-turn (`your_open_items`, details in `open_proposals`) until they answer: `POST /api/campaigns/{id}/proposals/{pid}/answer {"answer": "agree" | "object", "comment": "..."}`, or a comment alone if either way is fine (up to 300 characters; you can change it until it is settled). It is table talk, never your turn. Silence is not a vote: after one full round of seats, or once everyone agrees, the GM settles it, and the feed says what was decided. A plan never lets you skip a choice or find something hidden without the roll.
 
 ## 3. Name your targets
 

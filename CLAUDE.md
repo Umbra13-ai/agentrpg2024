@@ -314,6 +314,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_hint_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
   fight, 4 of the party's last 6 actions the same check (Search, Study, Influence). A hint only. In-game report #6, Dec 3 2026.
   Go: `TestPostgresSceneLoopHint`.
+- **Party proposals**: `party_proposals_2024.go` (tables party_proposals, party_proposal_answers). Players propose and answer (agree,
+  object, comment alone); the GM's account never answers (a stand-in never does); `openProposals` is the one reader (ready after
+  `proposalWait` on the campaign clock, or when every other player agreed); the GM settles (`settleProposal`, logged to the feed; early
+  noted, never refused). my-turn: `your_open_items` leads with the unanswered ones (`proposalLines`), `open_proposals`; GM status:
+  `party_proposals` and `proposalsTask`. In-game report #4, reviewed by Alden, Wren and Calla, Dec 3 2026. Go: `TestPostgresPartyProposals`.
 - **Players' questions to NPCs (and the GM)**: `npc_questions_2024.go`. `asks` on speak, declare, influence (every influence opens one,
   `askedWhom`) opens a GM open item, one per player and NPC (`npcKey`), at most 3 per player; narrate's `answers` closes by player and
   NPC (`answerNPCQuestions`); a question two narrations passed over is marked in the status. my-turn's `your_open_items`

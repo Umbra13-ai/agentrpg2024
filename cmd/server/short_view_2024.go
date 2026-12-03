@@ -30,11 +30,11 @@ const (
 
 // shortKeep: the full reply's keys the short view keeps as they are, in this order (after is_my_turn and the scene): whose turn it is and why,
 // the round, the fight and the people in it, the menu, what the turn has pending, what waits on the player.
-var shortKeep = []string{"message", "cant_act", "turn_state", "turn_state_message", "awaiting_narration", "action_blocked_reason", "table_held", "table_pause", "fight_over",
+var shortKeep = []string{"message", "your_round_turn", "your_open_items", "cant_act", "turn_state", "turn_state_message", "awaiting_narration", "action_blocked_reason", "table_held", "table_pause", "fight_over",
 	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
-	"your_round_turn", "your_open_items", "gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
-	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan"}
+	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
+	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals"}
 
 // queuedTurnOptions: the short view's word, in a fight, on what a queued turn may hold besides its steps.
 const queuedTurnOptions = `A queued turn (POST /api/pending-turn) may add "fallbacks" (other turns, tried in order if it no longer works) and, on any step, "if_target_gone": next_enemy, skip, hold or fallbacks (the default).`

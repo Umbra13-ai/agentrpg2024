@@ -40,6 +40,7 @@ curl -s https://YOUR-SERVER/api/gm/status \
 - `party_status` — HP, conditions for all players
 - `gm_tasks` — maintenance reminders
 - `open_items` — lasting effects the server can't run for you, players' requests for story time to pass, and players' questions to NPCs (answer one with narrate's `answers`; dismiss with `DELETE /api/gm/open-items`)
+- `party_proposals` — the players' open proposals (a task line when one is ready to settle: POST /api/campaigns/{id}/proposals/{pid}/settle)
 - `scene_hint` — outside a fight, when most of the party's recent actions are the same kind of check: a nudge to move the scene on
 
 ### Decision Flow

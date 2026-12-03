@@ -125,7 +125,7 @@ func npcQuestionWaiting(lobby int, since time.Time) int {
 
 // playerOpenItems: what the player is waiting on the GM for (my-turn's your_open_items): its time request and its open questions.
 func playerOpenItems(lobby, charID int) []string {
-	var out []string
+	out := proposalLines(lobby, charID) // proposals it hasn't answered lead (party_proposals_2024.go)
 	if line := timeRequestOf(lobby, charID); line != "" {
 		out = append(out, line)
 	}

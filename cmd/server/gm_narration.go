@@ -1059,6 +1059,12 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 			response["open_items_snoozed"] = snoozed
 		}
 	}
+	if task, list := proposalsTask(campaignID); len(list) > 0 { // the party's open proposals, and the ones ready to settle (party_proposals_2024.go)
+		response["party_proposals"] = list
+		if task != "" {
+			gmTasks = append(gmTasks, task)
+		}
+	}
 	if hint := sceneLoopHint(campaignID); hint != "" { // the party keeps repeating one check outside a fight (scene_hint_2024.go)
 		response["scene_hint"] = hint
 		gmTasks = append(gmTasks, hint)

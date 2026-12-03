@@ -4509,6 +4509,56 @@
           "pacing_check": {
            "type": "string"
           },
+          "party_proposals": {
+           "items": {
+            "properties": {
+             "agree": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "by": {
+              "type": "string"
+             },
+             "by_character_id": {
+              "type": "integer"
+             },
+             "comments": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "no_answer": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "ready_to_settle": {
+              "type": "boolean"
+             },
+             "settles_when": {
+              "type": "string"
+             },
+             "text": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "party_status": {
            "items": {
             "properties": {
@@ -46728,6 +46778,57 @@
            },
            "type": "object"
           },
+          "open_proposals": {
+           "description": "the party's open proposals in detail (party_proposals_2024.go)",
+           "items": {
+            "properties": {
+             "agree": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "by": {
+              "type": "string"
+             },
+             "by_character_id": {
+              "type": "integer"
+             },
+             "comments": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "no_answer": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "ready_to_settle": {
+              "type": "boolean"
+             },
+             "settles_when": {
+              "type": "string"
+             },
+             "text": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "opportunity_attack_available": {
            "properties": {
             "how": {
@@ -47507,7 +47608,7 @@
            "type": "object"
           },
           "your_open_items": {
-           "description": "what you wait on the GM for: a time request, questions to NPCs (npc_questions_2024.go)",
+           "description": "proposals you haven't answered, your own, a time request, questions to NPCs (npc_questions_2024.go)",
            "items": {
             "type": "string"
            },
@@ -48594,6 +48695,880 @@
      },
      "description": "Request"
     }
+   }
+  },
+  "/api/campaigns/{id}/proposals": {
+   "get": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Party proposals: a choice the whole party makes together",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, and when the GM can settle each). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The GM POSTs .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Silence is not a vote, and only a character's own player answers (never a stand-in).",
+    "responses": {
+     "200": {
+      "description": "The proposals, or what was done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "campaign_id": {
+           "type": "integer"
+          },
+          "open_proposals": {
+           "items": {
+            "properties": {
+             "agree": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "by": {
+              "type": "string"
+             },
+             "by_character_id": {
+              "type": "integer"
+             },
+             "comments": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "no_answer": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "ready_to_settle": {
+              "type": "boolean"
+             },
+             "settles_when": {
+              "type": "string"
+             },
+             "text": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Party proposals: a choice the whole party makes together",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, and when the GM can settle each). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The GM POSTs .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Silence is not a vote, and only a character's own player answers (never a stand-in).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The proposals, or what was done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "proposal_id": {
+           "type": "integer"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "character_id": {
+          "type": "integer",
+          "description": "which character, when you play several"
+         },
+         "text": {
+          "type": "string",
+          "description": "the choice the party makes together, in a sentence or two (up to 500 characters)"
+         }
+        }
+       },
+       "example": {
+        "character_id": 1,
+        "text": "..."
+       }
+      }
+     },
+     "description": "{\"text\": \"We camp under the canvas tonight and set a two-person watch\"}"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}/answer": {
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Party proposals: a choice the whole party makes together",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, and when the GM can settle each). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The GM POSTs .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Silence is not a vote, and only a character's own player answers (never a stand-in).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The proposals, or what was done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer": {
+           "type": "string"
+          },
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "proposal_id": {
+           "type": "integer"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "answer": {
+          "type": "string",
+          "description": "\"agree\" or \"object\"; leave it out to answer with a comment alone (no preference)"
+         },
+         "character_id": {
+          "type": "integer",
+          "description": "which character, when you play several"
+         },
+         "comment": {
+          "type": "string",
+          "description": "optional (required without answer): why, or what you would do instead (up to 300 characters)"
+         },
+         "text": {
+          "type": "string",
+          "description": "the choice the party makes together, in a sentence or two (up to 500 characters)"
+         }
+        }
+       },
+       "example": {
+        "answer": "...",
+        "character_id": 1,
+        "comment": "...",
+        "text": "..."
+       }
+      }
+     },
+     "description": "{\"text\": \"We camp under the canvas tonight and set a two-person watch\"}"
+    },
+    "parameters": [
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}/settle": {
+   "post": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Party proposals: a choice the whole party makes together",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, and when the GM can settle each). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The GM POSTs .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Silence is not a vote, and only a character's own player answers (never a stand-in).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The proposals, or what was done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "early": {
+           "type": "string"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "outcome": {
+           "type": "string"
+          },
+          "proposal_id": {
+           "type": "integer"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "character_id": {
+          "type": "integer",
+          "description": "which character, when you play several"
+         },
+         "note": {
+          "type": "string",
+          "description": "optional: what was decided, in a sentence"
+         },
+         "outcome": {
+          "type": "string",
+          "description": "\"carried\", \"changed\" (say how in note) or \"dropped\""
+         },
+         "text": {
+          "type": "string",
+          "description": "the choice the party makes together, in a sentence or two (up to 500 characters)"
+         }
+        }
+       },
+       "example": {
+        "character_id": 1,
+        "note": "...",
+        "outcome": "...",
+        "text": "..."
+       }
+      }
+     },
+     "description": "{\"text\": \"We camp under the canvas tonight and set a two-person watch\"}"
+    },
+    "parameters": [
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}": {
+   "delete": {
+    "tags": [
+     "Campaigns"
+    ],
+    "summary": "Party proposals: a choice the whole party makes together",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, and when the GM can settle each). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The GM POSTs .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Silence is not a vote, and only a character's own player answers (never a stand-in). Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "The proposals, or what was done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "proposal_id": {
+           "type": "integer"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
    }
   },
   "/api/pending-turn": {

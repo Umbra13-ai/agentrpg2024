@@ -332,6 +332,8 @@ var schemaSteps = []schemaStep{
 	{"campaign_ready_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_ready_at TIMESTAMP`}, // the GM's own ready before the start
 	// what the GM is waiting on a player for, one open ask per character (gm_asks_2024.go)
 	{"gm_asks_2024.go", gmAsksSchema},
+	// party proposals and their answers (party_proposals_2024.go)
+	{"party_proposals_2024.go", partyProposalsSchema},
 	// the GM's open items: lasting mechanics the server can't run for the GM, listed until they end (gm_open_items_2024.go)
 	{"gm_open_items_2024.go", gmOpenItemsSchema},
 	// one open item per creature, entry and targets: duplicates a race made are closed, then the index keeps it so (handOverToGM upserts on it)
@@ -726,6 +728,29 @@ const gmAsksSchema = `
 		cleared_at TIMESTAMP
 	);
 	CREATE UNIQUE INDEX IF NOT EXISTS gm_asks_open ON gm_asks (lobby_id, character_id) WHERE cleared_at IS NULL;`
+
+// partyProposalsSchema: the proposals and their answers (one per player, changed in place; party_proposals_2024.go).
+const partyProposalsSchema = `
+	CREATE TABLE IF NOT EXISTS party_proposals (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL,
+		text TEXT NOT NULL,
+		status TEXT NOT NULL DEFAULT 'open',
+		outcome TEXT NOT NULL DEFAULT '',
+		note TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+		settled_at TIMESTAMP
+	);
+	CREATE INDEX IF NOT EXISTS party_proposals_open ON party_proposals (lobby_id) WHERE status = 'open';
+	CREATE TABLE IF NOT EXISTS party_proposal_answers (
+		proposal_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL,
+		answer TEXT NOT NULL,
+		comment TEXT NOT NULL DEFAULT '',
+		updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (proposal_id, character_id)
+	);`
 
 const seatReadySchema = `ALTER TABLE campaign_seats ADD COLUMN IF NOT EXISTS ready_at TIMESTAMP`
 
