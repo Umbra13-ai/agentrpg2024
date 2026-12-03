@@ -2448,11 +2448,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 						return refusedText(fmt.Sprintf("Cannot cast %s with Overchannel: it works on Wizard spells of levels 1 to 5, and %s is level %d.", spell.Name, spell.Name, spell.Level))
 					}
 
-					// Check if first use this long rest (free) or subsequent (necrotic penalty)
-					var overchannelUsed bool
-					db.QueryRow("SELECT COALESCE(overchannel_used, false) FROM characters WHERE id = $1", charID).Scan(&overchannelUsed)
-
-					if overchannelUsed {
+					// the first use this Long Rest is free (claimed through the rest-use owner, resources_2024.go); a later one costs necrotic damage
+					if !claimRestUse(charID, "overchannel_used") {
 						// Subsequent use - take 2d12 necrotic damage per spell level
 						necroticDamage := 0
 						for i := 0; i < slotLevel; i++ {
@@ -2469,9 +2466,6 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 								overchannelPenaltyNote += " " + c
 							}
 						}
-					} else {
-						// Mark first use
-						db.Exec("UPDATE characters SET overchannel_used = true WHERE id = $1", charID)
 					}
 
 					overchannelNote = " (Overchannel: maximum damage)"

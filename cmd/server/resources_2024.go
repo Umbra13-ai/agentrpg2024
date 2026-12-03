@@ -428,3 +428,42 @@ func (x castExtras) spendIn(s *spent) error {
 	}
 	return nil
 }
+
+// restUseMarks are the once-per-rest features kept in their own columns of characters, outside class_resources_used: a flag (true
+// when used) or a count. claimRestUse and claimRestCount are their one writer (guard TestNoOtherRestUseWriter); the rests reset
+// them to false or 0.
+var restUseMarks = map[string]bool{
+	"overchannel_used": true, "intimidating_presence_used": true, "hurl_through_hell_used": true, "stroke_of_luck_used": true,
+	"uncanny_metabolism_used": true, "relentless_endurance_used": true, "relentless_rage_uses": true, "dark_ones_luck_count": true,
+}
+
+// claimRestUse marks a once-per-rest feature used, in one guarded statement: true only for the request that found it unused, so two
+// requests at once can't both use it (Dec 2: each route read the flag, then wrote it).
+func claimRestUse(charID int, col string) bool {
+	if !restUseMarks[col] || strings.HasSuffix(col, "_uses") || strings.HasSuffix(col, "_count") {
+		log.Printf("claimRestUse: %q is not a once-per-rest flag", col)
+		return false
+	}
+	res, err := db.Exec(`UPDATE characters SET `+col+` = true WHERE id = $1 AND NOT COALESCE(`+col+`, false)`, charID)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n == 1
+}
+
+// claimRestCount adds one use to a counted feature, in one guarded statement; max > 0 refuses the use past it. It returns the new
+// count, and false when none was left. Dark One's Own Luck keeps its old "used" flag in step.
+func claimRestCount(charID int, col string, max int) (int, bool) {
+	if !restUseMarks[col] || !(strings.HasSuffix(col, "_uses") || strings.HasSuffix(col, "_count")) {
+		log.Printf("claimRestCount: %q is not a counted rest use", col)
+		return 0, false
+	}
+	set := col + ` = COALESCE(` + col + `, 0) + 1`
+	if col == "dark_ones_luck_count" {
+		set += `, dark_ones_luck_used = COALESCE(dark_ones_luck_count, 0) + 1 >= $2`
+	}
+	var n int
+	err := db.QueryRow(`UPDATE characters SET `+set+` WHERE id = $1 AND ($2 <= 0 OR COALESCE(`+col+`, 0) < $2) RETURNING `+col, charID, max).Scan(&n)
+	return n, err == nil
+}

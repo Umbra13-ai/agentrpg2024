@@ -94,8 +94,10 @@ func checkRelentlessEndurance(characterID int, currentHP int, damage int, maxHP 
 		return 0, false, ""
 	}
 
-	// Use Relentless Endurance - set HP to 1 and mark as used
-	db.Exec("UPDATE characters SET relentless_endurance_used = true WHERE id = $1", characterID)
+	// Use Relentless Endurance - set HP to 1 and mark as used (the rest-use owner, resources_2024.go)
+	if !claimRestUse(characterID, "relentless_endurance_used") {
+		return 0, false, ""
+	}
 
 	msg := fmt.Sprintf("💪 %s's Relentless Endurance triggers! Instead of dropping to 0 HP, they drop to 1 HP. (Orc, once per Long Rest)", charName)
 	return 1, true, msg
@@ -149,7 +151,7 @@ func checkRelentlessRage(characterID int, currentHP int, damage int, maxHP int) 
 	sv := (&saveCtx{saver: characterID, ability: "con", dc: dc}).roll()
 	if sv.Success {
 		// Success: Hit Points become twice the Barbarian level, and the next DC is 5 higher
-		db.Exec("UPDATE characters SET relentless_rage_uses = relentless_rage_uses + 1 WHERE id = $1", characterID)
+		claimRestCount(characterID, "relentless_rage_uses", 0) // the next DC is 5 higher (the rest-use owner, resources_2024.go)
 		newHP := 2 * level // 2024: your Hit Points change to twice your Barbarian level
 		msg := fmt.Sprintf("🔥 %s's Relentless Rage triggers! %s. Hit Points change to %d instead of 0. (Next DC: %d)",
 			charName, sv.ForSaver("Constitution saving throw"), newHP, dc+5)

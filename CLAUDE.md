@@ -129,6 +129,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   of Speed, Expeditious Retreat) only to a creature that can move; `spendMovement` and `stopMovement` take it away. The other writers (turn
   start, map moves, mounts, gear, mastery) are frozen per file and only go down. Go: `TestNoOtherMovementWriter`,
   `TestPostgresPounceNeedsACreatureThatCanMove`.
+- **Once-per-rest uses kept in their own columns** (Overchannel, Intimidating Presence, Hurl Through Hell, Stroke of Luck, Uncanny
+  Metabolism, Relentless Endurance, Relentless Rage, Dark One's Own Luck): `claimRestUse` / `claimRestCount` in `resources_2024.go`, one
+  guarded statement each (`restUseMarks` lists the columns); the rests reset them to false or 0. Uses in `class_resources_used` go through
+  `changeSpent` as before. Go: `TestNoOtherRestUseWriter`, `TestPostgresRestUseClaimedOnce`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

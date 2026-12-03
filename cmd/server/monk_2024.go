@@ -64,12 +64,9 @@ func monkInitiativeFeatures(charID int, name, class string, level int) string {
 		return ""
 	}
 	used := getCurrentClassResources(charID)
-	var usedMeta bool
-	db.QueryRow(`SELECT COALESCE(uncanny_metabolism_used,false) FROM characters WHERE id = $1`, charID).Scan(&usedMeta)
-	if !usedMeta {
+	if claimRestUse(charID, "uncanny_metabolism_used") { // the rest-use owner (resources_2024.go)
 		// Uncanny Metabolism: all Focus Points back, and heal the Martial Arts die + Monk level
 		heal := game.RollDie(game.MartialArtsDie(level)) + level
-		db.Exec(`UPDATE characters SET uncanny_metabolism_used = true WHERE id = $1`, charID)
 		if h, err := healHP(charID, heal); err == nil { // the Hit Point owner (hit_points_2024.go)
 			heal = h.Healed
 		}

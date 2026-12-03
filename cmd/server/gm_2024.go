@@ -374,7 +374,7 @@ func handleGMHurlThroughHell2024(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	note := ""
-	if used {
+	if used || !claimRestUse(req.CharacterID, "hurl_through_hell_used") { // the rest-use owner (resources_2024.go)
 		if !req.UsePactSlot {
 			writeJSONStatus(w, 409, map[string]interface{}{"error": "already_used", "message": name + " has used Hurl Through Hell since the last Long Rest. Send use_pact_slot=true to expend a Pact Magic slot instead."})
 			return
@@ -385,7 +385,6 @@ func handleGMHurlThroughHell2024(w http.ResponseWriter, r *http.Request) {
 		}
 		note = " (a Pact Magic slot is expended)"
 	}
-	db.Exec(`UPDATE characters SET hurl_through_hell_used = true WHERE id = $1`, req.CharacterID)
 	dc := spellSaveDCOf(req.CharacterID)
 	tName := creatureName(lobby, req.TargetID)
 	_, _, _, _, fiend := creatureStats(lobby, req.TargetID)

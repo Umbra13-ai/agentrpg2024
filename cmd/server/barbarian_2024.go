@@ -114,7 +114,7 @@ func handleGMIntimidatingPresence(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	restored := ""
-	if used {
+	if used || !claimRestUse(req.BarbarianID, "intimidating_presence_used") { // the rest-use owner (resources_2024.go)
 		if !req.RestoreWithRage {
 			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "already_used", "message": "Intimidating Presence is used until the next Long Rest. Send restore_with_rage: true to expend a use of Rage (no action) and use it again."})
 			return
@@ -150,7 +150,7 @@ func handleGMIntimidatingPresence(w http.ResponseWriter, r *http.Request) {
 		}
 		results = append(results, res)
 	}
-	db.Exec(`UPDATE characters SET intimidating_presence_used = true, bonus_action_used = true WHERE id = $1`, req.BarbarianID)
+	db.Exec(`UPDATE characters SET bonus_action_used = true WHERE id = $1`, req.BarbarianID)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "barbarian": name, "save": "Wisdom", "dc": dc, "results": results, "note": restored})
 }
 

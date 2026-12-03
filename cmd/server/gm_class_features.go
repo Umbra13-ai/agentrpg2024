@@ -646,14 +646,22 @@ func handleGMDarkOnesLuck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// claim the use through the rest-use owner (resources_2024.go)
+	if _, ok := claimRestCount(req.CharacterID, "dark_ones_luck_count", luckUses); !ok {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
+			"error":   "feature_already_used",
+			"message": fmt.Sprintf("%s has used Dark One's Own Luck %d times (Charisma modifier, minimum once) since their last Long Rest", charName, luckUses),
+			"note":    "All uses return on a Long Rest",
+		})
+		return
+	}
+
 	// Roll the d10 bonus
 	bonus := game.RollDie(10)
 
 	// Calculate the boosted roll
 	boostedRoll := req.OriginalRoll + bonus
 
-	// Mark the feature as used
-	db.Exec("UPDATE characters SET dark_ones_luck_count = COALESCE(dark_ones_luck_count,0) + 1, dark_ones_luck_used = $2 WHERE id = $1", req.CharacterID, luckCount+1 >= luckUses)
 
 	// Build descriptive message based on roll type
 	var rollTypeDesc string
@@ -957,8 +965,8 @@ func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if already used
-	if strokeOfLuckUsed {
+	// Check if already used, and claim it through the rest-use owner (resources_2024.go)
+	if strokeOfLuckUsed || !claimRestUse(req.CharacterID, "stroke_of_luck_used") {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":    "already_used",
@@ -968,8 +976,6 @@ func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Mark as used
-	db.Exec("UPDATE characters SET stroke_of_luck_used = true WHERE id = $1", req.CharacterID)
 
 	// Build result based on mode
 	var actionDesc, fullResult, modeDesc string
