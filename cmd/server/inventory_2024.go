@@ -120,6 +120,9 @@ func changeInventory(charID int, change func(tx *sql.Tx, inv []invItem) ([]invIt
 		return invChange{}, err
 	}
 	done.Note = attunementEnded(charID, done.Ended)
+	// the Armor Class follows what is worn: armor or a Shield that left the inventory (dropped, given, taken, destroyed) stops
+	// counting at once (Dec 2: the slot was emptied but the stored AC, which monsters attack, kept plain armor's)
+	refreshStoredAC(charID)
 	return done, nil
 }
 
@@ -150,6 +153,9 @@ func changeInventoryIn(tx *sql.Tx, charID int, change func(tx *sql.Tx, inv []inv
 	// a hand or the armor slot whose item is no longer carried is emptied in the same save (fix plan phase 5, step 49, code review R28: a weapon
 	// corrosion destroyed stayed in the hand and attacked at its full bonus; only a drop emptied a hand): the slots follow the inventory
 	if err := emptySlotsNotCarriedIn(tx, charID, out, &main, &off, &armor); err != nil {
+		return nil, err
+	}
+	if err := dropShieldNotCarriedIn(tx, charID, out); err != nil {
 		return nil, err
 	}
 	syncHands(out, main.String, off.String)
@@ -387,6 +393,18 @@ func countNamed(list []string, name string) int {
 
 // emptySlotsNotCarriedIn clears, in the save's transaction, each hand and the armor slot naming an item the inventory no longer carries (a
 // container's contents and lost items don't count), and updates the values the caller holds. The hands' marks then follow (syncHands).
+// dropShieldNotCarriedIn: a Shield no longer carried is no longer equipped (the same save).
+func dropShieldNotCarriedIn(tx *sql.Tx, charID int, inv []invItem) error {
+	isLostItem := lostChecker(inv)
+	for _, it := range inv {
+		if !isContainer(it) && !isLostItem(it) && isShieldItem(itemStr(it, "name")) {
+			return nil
+		}
+	}
+	_, err := tx.Exec(`UPDATE characters SET equipped_shield = false WHERE id = $1 AND COALESCE(equipped_shield, false)`, charID)
+	return err
+}
+
 func emptySlotsNotCarriedIn(tx *sql.Tx, charID int, inv []invItem, main, off, armor *sql.NullString) error {
 	isLostItem := lostChecker(inv)
 	carried := func(name string, weapon bool) bool {
@@ -417,4 +435,11 @@ func emptySlotsNotCarriedIn(tx *sql.Tx, charID int, inv []invItem, main, off, ar
 		*slot.v = sql.NullString{}
 	}
 	return nil
+}
+
+// isShieldItem: an inventory item that is a Shield (the plain one, "Shield +1", "Sentinel Shield", "Shield of Missile Attraction").
+func isShieldItem(name string) bool {
+	k := strings.ToLower(strings.TrimSpace(name))
+	return k == "shield" || itemKey(name) == "shield" || strings.HasPrefix(k, "shield +") || strings.HasPrefix(k, "shield of ") ||
+		strings.HasSuffix(k, " shield")
 }

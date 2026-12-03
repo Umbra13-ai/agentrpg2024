@@ -161,6 +161,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   error. Dec 2: about 200 routes answered 405 in five shapes (plain text among them), seven wrote a bare 401, and the companion
   Opportunity Attack answered Flyby with 200 and an error. Go: `TestNoOtherMethodReply`, `TestNoOtherSignInRefusal`,
   `TestPostgresWrongMethodIsOneReply`.
+- **A character's Armor Class**: `computeCharacterAC` computes it, `refreshStoredAC` stores it (class_levels_2024.go), and
+  `armorClassOf` (attack_2024.go) is the one reader against an attack (spells, the GM's cover or half cover); `characterACFor` is it.
+  The inventory owner refreshes the stored AC on every change and unequips a Shield no longer carried. Dec 2: plain armor or a Shield
+  that left the inventory kept its AC, and a monster's attack ignored the GM's cover. Go: `TestNoOtherACWriter`,
+  `TestPostgresArmorLeavingTheInventoryLowersTheAC`, `TestPostgresMonsterAttackSeesTheGMsCover`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

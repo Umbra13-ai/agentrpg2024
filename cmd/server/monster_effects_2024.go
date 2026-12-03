@@ -1039,11 +1039,10 @@ func parseSaveEffect(text string) (saveEffect, bool) {
 	return e, true
 }
 
-// characterAC is a character's Armor Class against a monster's attack (Slow, Shield of Faith, Haste, Smite of Protection).
+// characterACFor is a character's Armor Class against a monster's attack: armorClassOf, the one reader (attack_2024.go: spells, and
+// the better of the cover the GM set and half cover from the map; before Dec 2 this copy left out the GM's cover).
 func characterACFor(lobbyID, charID int) int {
-	var ac int
-	db.QueryRow(`SELECT COALESCE(ac,10) FROM characters WHERE id = $1`, charID).Scan(&ac)
-	return ac + spellACAdjust(lobbyID, charID) + halfCoverBonus(lobbyID, charID)
+	return armorClassOf(lobbyID, charID)
 }
 
 func characterNameOf(charID int) string {
