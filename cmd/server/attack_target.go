@@ -332,7 +332,9 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 				newHP, absorbed := grazeHP(hp, maxHP, gd)
 				grazeNote := ""
 				if newHP <= 0 {
-					newHP, grazeNote = monsterDropRescue(lobbyID, t, newHP, gd, o.DamageType, false) // Zombie (dodge_2024.go)
+					var pnote, unote string
+					newHP, pnote, unote = monsterDropSteps(lobbyID, t, newHP, gd, o.DamageType, false) // the Polymorph's form, then a Zombie
+					grazeNote = pnote + unote
 					newHP = max(newHP, 0)
 				}
 				hp = newHP
@@ -483,14 +485,10 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	if dmg+extraDmg > 0 {
 		wakeNote = wakeOnDamage(lobbyID, targetID, name) // Hypnotic Pattern, Sleep
 	}
-	if hp <= 0 {
-		var pnote string
-		hp, pnote = polymorphDrop(lobbyID, t, hp) // a Polymorph's beast form at 0: the true form, the extra damage carried over
+	{
+		var pnote, unote string
+		hp, pnote, unote = monsterDropSteps(lobbyID, t, hp, dmg+extraDmg, o.DamageType, o.Crit) // the Polymorph's form, then a Zombie (monster_hp_2024.go)
 		vorpalNote += pnote
-	}
-	if hp <= 0 {
-		var unote string
-		hp, unote = monsterDropRescue(lobbyID, t, hp, dmg+extraDmg, o.DamageType, o.Crit) // Zombie (dodge_2024.go)
 		if unote != "" {
 			vorpalNote += " [" + strings.TrimSuffix(strings.TrimSpace(unote), ".") + "]" // the sentence goes on after it
 		}

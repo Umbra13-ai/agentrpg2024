@@ -291,6 +291,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   table, the shop and crafting; `isGearAsked` decides whether a catalog item is the item asked for (`extraQualifier`: "Dagger +1"
   is a magic item). Weight alone reads the base item's. Dec 3 (#32): "Common Clothes" had a weight but no shop item, and "Dagger +1"
   was crafted as a Dagger. Go: `TestGearLookupAgrees`, `TestNoOtherGearKey`.
+- **What happens when a monster drops to 0 Hit Points**: `monsterDropSteps` (`monster_hp_2024.go`): a Polymorph's beast form ends
+  with the extra carried over (its Temporary Hit Points are gone, PHB 2024), then Undead Fortitude and a curse's rescue. `hurtMonster`,
+  a weapon hit and a Graze call it. Dec 3: the weapon hit and the Graze kept their own copies. Go: `TestNoOtherMonsterDropSteps`,
+  `TestPostgresGrazeEndsAPolymorph`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

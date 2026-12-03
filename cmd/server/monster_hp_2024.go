@@ -403,6 +403,21 @@ func monsterDefendedDamage(at monsterAt, dtype string, dmg int) (int, string) {
 	return d, how
 }
 
+// monsterDropSteps: what happens when damage drops a monster to 0 Hit Points (hp, negative for the extra), in order: a Polymorph's
+// beast form ends and the extra carries over to its true form (polymorphDrop: its Temporary Hit Points are gone, PHB 2024), then
+// Undead Fortitude and a curse's rescue (monsterDropRescue: no save against a Critical Hit). taken is the damage dealt. The one
+// sequence for every damage path (hurtMonster, a weapon hit, a Graze). It returns the Hit Points and each step's note.
+func monsterDropSteps(lobbyID int, e map[string]interface{}, hp, taken int, dtype string, crit bool) (int, string, string) {
+	pnote, unote := "", ""
+	if hp <= 0 {
+		hp, pnote = polymorphDrop(lobbyID, e, hp)
+	}
+	if hp <= 0 {
+		hp, unote = monsterDropRescue(lobbyID, e, hp, taken, dtype, crit)
+	}
+	return hp, pnote, unote
+}
+
 // hurtMonster deals damage of one type to a monster in the combat: its resistances, immunities and vulnerabilities, Petrified,
 // underwater fire, a Polymorph's form, Undead Fortitude; then saveMonsterHit. ok is false when it isn't in the fight.
 func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDamage, bool) {
@@ -434,15 +449,8 @@ func hurtMonster(lobbyID, targetID, dmg int, dtype string, crit bool) (monsterDa
 			how = h.How
 		}
 	}
-	pnote := ""
-	if hp <= 0 {
-		hp, pnote = polymorphDrop(lobbyID, e, hp) // a Polymorph's beast form at 0 (spells_more_2024.go)
-	}
-	if hp <= 0 {
-		var unote string
-		hp, unote = monsterDropRescue(lobbyID, e, hp, d, dtype, crit) // Zombie (dodge_2024.go); no save against a Critical Hit
-		pnote += unote
-	}
+	hp, pnote, unote := monsterDropSteps(lobbyID, e, hp, d, dtype, crit)
+	pnote += unote
 	e["hp"] = max(hp, 0)
 	saved, err := saveMonsterHit(lobbyID, targetID, e0, e, asInt(e0["hp"])-asInt(e["hp"]), map[string]int{strings.ToLower(dtype): d})
 	if err != nil {
