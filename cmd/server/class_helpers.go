@@ -431,6 +431,45 @@ func getMagicalSecretsSlots(class string, subclass string, level int) int {
 }
 
 // isSpellOnClassList checks if a spell is on the given class's spell list
+// magicalSecretsLists: the lists whose spells count as Bard spells for a Bard of level 10 or more (Magical Secrets, PHB 2024 and SRD
+// 5.2.1: new prepared spells and replacements may come from the Bard, Cleric, Druid and Wizard lists).
+var magicalSecretsLists = []string{"cleric", "druid", "wizard"}
+
+// magicInitiateLists: the lists a Magic Initiate feat chooses from (PHB 2024: the Cleric, Druid, or Wizard spell list).
+var magicInitiateLists = []string{"cleric", "druid", "wizard"}
+
+// magicalDiscoveriesLists: the lists of the Lore Bard's Magical Discoveries (PHB 2024: the Cleric, Druid, or Wizard spell list).
+var magicalDiscoveriesLists = []string{"cleric", "druid", "wizard"}
+
+// spellListFor is the one answer to which spells a character of this class and level prepares from (one-owner map #27, Dec 3 2026):
+// its class's list, and for a Bard of level 10 or more (Magical Secrets) the Cleric, Druid and Wizard lists too, each spell once.
+// Before, the spells route (twice), the build's spell step and the prepared-list check each added the three lists themselves.
+func spellListFor(class string, level int) []string {
+	c := strings.ToLower(class)
+	list := getClassSpellList(c)
+	if c != "bard" || level < 10 {
+		return list
+	}
+	seen := map[string]bool{}
+	for _, x := range list {
+		seen[x] = true
+	}
+	for _, other := range magicalSecretsLists {
+		for _, x := range getClassSpellList(other) {
+			if !seen[x] {
+				seen[x] = true
+				list = append(list, x)
+			}
+		}
+	}
+	return list
+}
+
+// onSpellListFor: the spell is on a list a character of this class and level prepares from (spellListFor).
+func onSpellListFor(spellSlug, class string, level int) bool {
+	return containsStr(spellListFor(class, level), spellSlug)
+}
+
 func isSpellOnClassList(spellSlug, class string) bool {
 	classSpellList := getClassSpellList(class)
 	if classSpellList == nil || len(classSpellList) == 0 {

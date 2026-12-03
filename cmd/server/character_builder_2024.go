@@ -3415,7 +3415,7 @@ func magicInitiateOptions(list string, speciesCantrips, otherFeat []string) map[
 func humanMagicInitiateOptions(bgList string, bgSpells []string) map[string]interface{} {
 	out := map[string]interface{}{}
 	example := "" // a list this player can choose (Nov 14 audit: the example named the Acolyte's own cleric list)
-	for _, l := range []string{"cleric", "druid", "wizard"} {
+	for _, l := range magicInitiateLists {
 		if l != bgList {
 			out[l] = magicInitiateOptions(l, nil, bgSpells)
 			if example == "" {

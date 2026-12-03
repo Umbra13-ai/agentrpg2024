@@ -142,8 +142,8 @@ func resolveFeat(slug, source string, in *featChoiceInput, bgListNote string, us
 				return nil, originErr("wrong_spell_list", []string{strings.ToLower(bgListNote)}, "This background gives Magic Initiate (%s); the list must be %s", bgListNote, strings.ToLower(bgListNote))
 			}
 		}
-		if list != "cleric" && list != "druid" && list != "wizard" {
-			return nil, originErr("invalid_spell_list", []string{"cleric", "druid", "wizard"}, "Magic Initiate list must be cleric, druid or wizard")
+		if !containsStr(magicInitiateLists, list) {
+			return nil, originErr("invalid_spell_list", magicInitiateLists, "Magic Initiate list must be cleric, druid or wizard")
 		}
 		if usedLists[list] {
 			return nil, originErr("spell_list_already_used", nil, "You can take Magic Initiate again only with a different spell list than %s", list)

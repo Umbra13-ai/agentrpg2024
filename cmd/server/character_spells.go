@@ -198,18 +198,9 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 			}
 			validSlug = slug
 
-			// Check if on class spell list
-			if isSpellOnClassList(validSlug, class) {
+			// on a list the character prepares from (spellListFor: a Bard of level 10 adds the Magical Secrets lists)
+			if isSpellOnClassList(validSlug, class) || onSpellListFor(validSlug, class, level) {
 				return validSlug, false, nil
-			}
-
-			// 2024 Magical Secrets (Bard level 10): spells of the Bard, Cleric, Druid and Wizard lists count as Bard spells
-			if strings.ToLower(class) == "bard" && level >= 10 {
-				for _, other := range []string{"cleric", "druid", "wizard"} {
-					if isSpellOnClassList(validSlug, other) {
-						return validSlug, false, nil
-					}
-				}
 			}
 
 			// Not on class list - check Magical Secrets
@@ -725,12 +716,7 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 			}
 
 			// Check if spell is on the class spell list (a Bard of level 10 also prepares from the Cleric, Druid and Wizard lists: Magical Secrets)
-			classSpellList := getClassSpellList(className)
-			if strings.ToLower(className) == "bard" && level >= 10 {
-				for _, other := range []string{"cleric", "druid", "wizard"} {
-					classSpellList = append(classSpellList, getClassSpellList(other)...)
-				}
-			}
+			classSpellList := spellListFor(className, level)
 			if classSpellList != nil && len(classSpellList) > 0 {
 				isOnList := false
 				for _, cs := range classSpellList {

@@ -245,6 +245,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   narrate's `monster_action.monster`, the GM's Opportunity Attack and Retaliation refuse an ambiguous name (409 `ambiguous_monster`
   with `matches`) before anything changes. Before, "goblin-warrior" with two goblins alive picked the first. Go:
   `TestNoOtherMonsterNameGuess`, `TestPostgresAmbiguousMonsterNameIsRefused`.
+- **Which spells a character prepares from**: `spellListFor` / `onSpellListFor` (`class_helpers.go`): the class's list, and from Bard
+  level 10 the Magical Secrets lists (`magicalSecretsLists`: Cleric, Druid, Wizard; PHB 2024). The spells route, the build's spell
+  step and the prepared-list check ask it. Magic Initiate and Magical Discoveries use their own named lists (`magicInitiateLists`,
+  `magicalDiscoveriesLists`). Dec 3: four places added the three lists themselves (#27). `getMagicalSecretsSlots` is 0 since the
+  2024 rules (no extra slots); its route code is dead. Go: `TestNoOtherMagicalSecretsList`, `TestPostgresMagicalSecretsLists`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

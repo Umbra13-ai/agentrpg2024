@@ -426,12 +426,7 @@ func preparedListProblems(charID int) []string {
 	}
 	list := preparedChosen(charID, currentPreparedList(charID, c))
 	secrets := jsonListOf(charID, "magical_secrets")
-	classList := getClassSpellList(c)
-	if c == "bard" && level >= 10 {
-		for _, other := range []string{"cleric", "druid", "wizard"} {
-			classList = append(classList, getClassSpellList(other)...)
-		}
-	}
+	classList := spellListFor(c, level) // a Bard of level 10 adds the Magical Secrets lists
 	maxLvl := maxSpellLevelFor(charID, c, level)
 	var out []string
 	var offList, tooHigh []string

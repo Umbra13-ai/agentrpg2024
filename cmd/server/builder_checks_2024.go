@@ -987,7 +987,7 @@ func featStillNeeded(body map[string]interface{}, field string) []string {
 	var out []string
 	if field == "species_feat_choices" && bstr(fc, "list") == "" {
 		var lists []string
-		for _, l := range []string{"cleric", "druid", "wizard"} {
+		for _, l := range magicInitiateLists {
 			if l != bgList {
 				lists = append(lists, l)
 			}
@@ -1321,7 +1321,7 @@ func mergeMagicInitiate(body map[string]interface{}, field string, cur, sv inter
 			}
 		}
 		var fits []string
-		for _, l := range []string{"cleric", "druid", "wizard"} {
+		for _, l := range magicInitiateLists {
 			all := len(picks) > 0 && l != bgList
 			for _, p := range picks {
 				all = all && onClassList(p, l)

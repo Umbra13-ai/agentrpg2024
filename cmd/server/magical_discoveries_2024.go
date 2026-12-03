@@ -80,7 +80,7 @@ func magicalDiscoveriesStep(charID int) *setupStep {
 	maxL := maxSpellLevelFor(charID, "bard", level)
 	var opts []map[string]interface{}
 	seen := spellsHeld(charID, magicalDiscoveriesOf(charID)...) // spells the Bard already has aren't options
-	for _, list := range []string{"cleric", "druid", "wizard"} {
+	for _, list := range magicalDiscoveriesLists {
 		for _, k := range getClassSpellList(list) {
 			sp, ok := srdSpellsMemory[k]
 			if !ok || seen[k] || sp.Level > maxL || isSpellOnClassList(k, "bard") {
@@ -89,7 +89,7 @@ func magicalDiscoveriesStep(charID int) *setupStep {
 			seen[k] = true
 			o := spellOptionInfo(k, map[string]bool{})
 			var lists []string
-			for _, l := range []string{"cleric", "druid", "wizard"} {
+			for _, l := range magicalDiscoveriesLists {
 				if isSpellOnClassList(k, l) {
 					lists = append(lists, l)
 				}

@@ -233,20 +233,8 @@ func spellsStep(ch *choiceChar) *setupStep {
 		for _, x := range all {
 			suggestedSet[x] = true
 		}
-		classList := getClassSpellList(cl)
-		if cl == "bard" && level >= 10 { // Magical Secrets: the Cleric, Druid and Wizard lists count as Bard spells (SRD 5.2.1)
-			seenL := map[string]bool{}
-			for _, x := range classList {
-				seenL[x] = true
-			}
-			for _, other := range []string{"cleric", "druid", "wizard"} {
-				for _, x := range getClassSpellList(other) {
-					if !seenL[x] {
-						seenL[x] = true
-						classList = append(classList, x)
-					}
-				}
-			}
+		classList := spellListFor(cl, level)
+		if cl == "bard" && level >= 10 { // Magical Secrets: spellListFor adds the Cleric, Druid and Wizard lists
 			st.Why += " Magical Secrets: " + classFeatureText("bard", "Magical Secrets") + " The options below include those lists."
 		}
 		var originList []string
