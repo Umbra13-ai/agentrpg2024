@@ -17,27 +17,43 @@ func init() {
 	}
 }
 
-// hasCondition checks if a character has a specific condition
+// hasCondition: the character has the condition now (charConditionsNow: at 0 Hit Points that includes Unconscious, Incapacitated
+// and Prone), in any letter case, with or without a ":detail" suffix.
 func hasCondition(charID int, condition string) bool {
-	var conditionsJSON []byte
-	err := db.QueryRow("SELECT COALESCE(conditions, '[]') FROM characters WHERE id = $1", charID).Scan(&conditionsJSON)
-	if err != nil {
-		return false
+	return hasCond(charConditionsNow(charID), strings.ToLower(condition))
+}
+
+// charConditionsNow is the one answer to which conditions a character has now: its condition records (getCharConditions) and,
+// at 0 Hit Points, Unconscious with the Incapacitated and Prone it brings (SRD 5.2.1 "Falling to 0 Hit Points"; F48: these follow
+// from the Hit Points and aren't stored). Every rule that asks "does it have condition X" reads this (guard TestNoOtherZeroHPConditions);
+// before Dec 2 four readers each added a different part of it (an attack saw Unconscious but not Incapacitated; Speed and the Cloak
+// of Displacement saw none of it). The records alone (getCharConditions) are for what changes or shows the records, and for the
+// turn gate, where 0 Hit Points has its own turn (Death Saving Throws).
+func charConditionsNow(charID int) []string {
+	conds := getCharConditions(charID)
+	if charAtZeroHP(charID) {
+		for _, c := range downedConditions {
+			if !hasCond(conds, c) {
+				conds = append(conds, c)
+			}
+		}
 	}
-	conditions := normalizeConditionList(parseConditionsJSON(conditionsJSON))
-	condition = strings.ToLower(condition)
-	if downedCondition(condition) && charAtZeroHP(charID) {
-		return true
-	}
-	for _, c := range conditions {
-		if strings.ToLower(c) == condition {
+	return conds
+}
+
+// downedConditions: what a living character at 0 Hit Points has (Unconscious and the Incapacitated and Prone it brings).
+var downedConditions = []string{"unconscious", "incapacitated", "prone"}
+
+func downedCondition(condition string) bool {
+	for _, c := range downedConditions {
+		if c == condition {
 			return true
 		}
 	}
 	return false
 }
 
-// getCharConditions returns all conditions for a character
+// getCharConditions returns a character's condition records as its list (not what follows from 0 Hit Points: charConditionsNow)
 func getCharConditions(charID int) []string {
 	var conditionsJSON []byte
 	db.QueryRow("SELECT COALESCE(conditions, '[]') FROM characters WHERE id = $1", charID).Scan(&conditionsJSON)
@@ -56,14 +72,6 @@ func charAtZeroHP(charID int) bool {
 		return false
 	}
 	return atZeroHP(hp, maxHP, dead)
-}
-
-func downedCondition(condition string) bool {
-	switch condition {
-	case "unconscious", "incapacitated", "prone":
-		return true
-	}
-	return false
 }
 
 func parseConditionsJSON(raw []byte) []string {
@@ -166,7 +174,7 @@ func conditionListHas(conditions []string, condition string) bool {
 // isIncapacitated: the character can't take actions or Reactions: an Incapacitating condition (game.IsIncapacitatingCondition), or
 // 0 Hit Points (Unconscious).
 func isIncapacitated(charID int) bool {
-	return charAtZeroHP(charID) || game.IsIncapacitated(getCharConditions(charID))
+	return game.IsIncapacitated(charConditionsNow(charID))
 }
 
 // cantActBecause: the Incapacitating condition (game.IsIncapacitatingCondition: Incapacitated, Paralyzed, Petrified, Stunned, Unconscious)
@@ -207,7 +215,7 @@ func cantActShort(cond string) string {
 // canMove checks if character's speed is not reduced to 0 by conditions
 // Grappled, restrained, and stunned set speed to 0
 func canMove(charID int) bool {
-	if game.SpeedZeroAny(getCharConditions(charID)) {
+	if game.SpeedZeroAny(charConditionsNow(charID)) { // Unconscious at 0 Hit Points: Speed 0
 		return false
 	}
 	return exhaustionLevelOf(charID) < 6

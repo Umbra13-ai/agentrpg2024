@@ -22,7 +22,7 @@ func reactionBlocked(charID int) string {
 	switch {
 	case dead || hp <= 0:
 		return "A character at 0 Hit Points can't take Reactions. Nothing was spent."
-	case game.IsIncapacitated(getCharConditions(charID)):
+	case game.IsIncapacitated(charConditionsNow(charID)):
 		return "An Incapacitated character can't take Reactions. Nothing was spent."
 	case charCantTakeReactions(charID):
 		return cantTakeReactionsMsg

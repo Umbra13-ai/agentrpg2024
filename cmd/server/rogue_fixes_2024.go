@@ -52,7 +52,7 @@ func cloakOfDisplacement(lobby, charID int) bool {
 	if _, down := displacementDown.Load(charID); down {
 		return false
 	}
-	for _, c := range getCharConditions(charID) {
+	for _, c := range charConditionsNow(charID) { // Unconscious at 0 Hit Points too
 		switch strings.ToLower(strings.SplitN(c, ":", 2)[0]) {
 		case "grappled", "restrained", "paralyzed", "petrified", "stunned", "unconscious":
 			return false // Speed 0: the illusion is suppressed

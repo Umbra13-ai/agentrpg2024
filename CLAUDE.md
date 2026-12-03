@@ -174,6 +174,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Dex modifier. Every monster that joins a fight (combat/add, a summoned or called monster, a familiar or companion) rolls with it.
   Dec 2: summoned monsters and familiars rolled d20 + Dex (a Tarrasque +0 instead of +18). Go: `TestNoOtherMonsterInitiative`,
   `TestPostgresSummonedMonsterUsesItsInitiative`.
+- **A character's conditions now**: `charConditionsNow` (`conditions_legacy.go`): its condition records and, at 0 Hit Points,
+  Unconscious, Incapacitated and Prone (not stored: they follow from the Hit Points). `hasCondition`, `isIncapacitated`, `canMove`,
+  `creatureConditions` (attacks, saves, checks), the Reaction owner and the Cloak of Displacement read it. `getCharConditions` is the
+  records alone: for code that changes or shows them, and the turn gate (`cantActBecause`: 0 HP has its own turn). Dec 2: an attack saw
+  Unconscious but not Incapacitated, and Speed saw none of it. Go: `TestNoOtherZeroHPConditions`,
+  `TestPostgresZeroHPCharacterIsDownedEverywhere`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -120,14 +120,7 @@ func creatureConditions(lobbyID, id int) []string {
 	switch {
 	case id > 0 && !isCompanionCombatID(id):
 		refreshConcentrationConditions(id) // Invisibility whose caster lost Concentration
-		conds = getCharConditions(id)      // the character's condition records, as its list (condition_owner_2024.go)
-		if charAtZeroHP(id) {
-			for _, c := range []string{"unconscious", "prone"} {
-				if !hasCond(conds, c) {
-					conds = append(conds, c)
-				}
-			}
-		}
+		conds = charConditionsNow(id)      // its records and, at 0 Hit Points, Unconscious, Incapacitated and Prone (conditions_legacy.go)
 	case id < 0, isCompanionCombatID(id): // a companion's records are kept like a monster's (the condition owner), and were not read here: a Paralyzed companion gave attackers nothing
 		conds = append(conditionNames(lobbyID, id), combatEffectNames(lobbyID, id)...)
 	}
