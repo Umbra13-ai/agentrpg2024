@@ -45,7 +45,7 @@ func handleGMForcedMovement(w http.ResponseWriter, r *http.Request) {
 
 	if req.TargetID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "target_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "target_id_required", "message": "Target_id required."})
 		return
 	}
 

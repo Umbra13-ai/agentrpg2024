@@ -284,7 +284,7 @@ func handleReactionOrders(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.CharacterID == 0 {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id required"})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 	if _, ok := requireOwnerOrGM(w, r, req.CharacterID, "set its reaction orders"); !ok {

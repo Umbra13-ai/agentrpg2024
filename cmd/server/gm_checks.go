@@ -57,7 +57,7 @@ func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -356,13 +356,13 @@ func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
 	if req.Tool == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "tool required", "example": "thieves' tools"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "tool_required", "message": "Tool required.", "example": "thieves' tools"})
 		return
 	}
 
@@ -521,13 +521,13 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
 	if req.Ability == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "ability required (str, dex, con, int, wis, cha)"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "ability_required", "message": "Ability required (str, dex, con, int, wis, cha)."})
 		return
 	}
 
@@ -555,7 +555,7 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 	abilityShort, okAbility := game.AbilityKey(req.Ability)
 	if !okAbility {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid ability - use str, dex, con, int, wis, or cha"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_ability", "message": "Invalid ability: use str, dex, con, int, wis, or cha."})
 		return
 	}
 	abilityName := game.AbilityName(abilityShort)
@@ -691,7 +691,7 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 
 	if req.InitiatorID == 0 || req.DefenderID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "initiator_id and defender_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "fields_required", "message": "Initiator_id and defender_id required."})
 		return
 	}
 

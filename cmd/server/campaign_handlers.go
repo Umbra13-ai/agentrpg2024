@@ -2251,7 +2251,7 @@ func handleCampaignTemplateBySlug(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, "/api/campaign-templates/")
 	if slug == "" {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "template slug required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "template_required", "message": "Template slug required."})
 		return
 	}
 
@@ -2341,7 +2341,7 @@ func handleCampaignMessages(w http.ResponseWriter, r *http.Request) {
 
 		if req.Message == "" {
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "message required"})
+			json.NewEncoder(w).Encode(map[string]interface{}{"error": "message_required", "message": "Message required."})
 			return
 		}
 
@@ -2376,7 +2376,7 @@ func handleCampaignMessages(w http.ResponseWriter, r *http.Request) {
 
 	if campaignID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "campaign_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "campaign_id_required", "message": "Campaign_id required."})
 		return
 	}
 

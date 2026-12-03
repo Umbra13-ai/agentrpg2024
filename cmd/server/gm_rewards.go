@@ -79,7 +79,7 @@ func handleGMUpdateCharacter(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -852,7 +852,7 @@ func handleGMInspiration(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 

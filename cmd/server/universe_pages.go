@@ -183,7 +183,7 @@ func handleUniverseMagicItem(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.WriteHeader(http.StatusNotFound)
-	json.NewEncoder(w).Encode(map[string]string{"error": "magic item not found"})
+	json.NewEncoder(w).Encode(map[string]string{"error": "not_found", "message": "Magic item not found."})
 }
 
 // ---------------- HTML pages ----------------

@@ -440,7 +440,7 @@ func handleGMDetach2024(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.AttacherID == 0 || req.TargetID == 0 {
-		writeJSONStatus(w, 400, map[string]interface{}{"error": "attacher_id and target_id required"})
+		writeJSONStatus(w, 400, map[string]interface{}{"error": "fields_required", "message": "Attacher_id and target_id required."})
 		return
 	}
 	tx, err := beginAttachWrite(lobby)
@@ -500,7 +500,7 @@ func handleGMVoluntaryDetach2024(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.AttacherID == 0 || req.TargetID == 0 {
-		writeJSONStatus(w, 400, map[string]interface{}{"error": "attacher_id and target_id required"})
+		writeJSONStatus(w, 400, map[string]interface{}{"error": "fields_required", "message": "Attacher_id and target_id required."})
 		return
 	}
 	var exists bool

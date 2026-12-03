@@ -840,7 +840,7 @@ func handleExplorationSkip(w http.ResponseWriter, r *http.Request, campaignID in
 	}
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -1408,7 +1408,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Character not found",
+			"error": "character_not_found", "message": "Character not found.",
 		})
 		return
 	}
@@ -1726,7 +1726,7 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Character not found",
+			"error": "character_not_found", "message": "Character not found.",
 		})
 		return
 	}

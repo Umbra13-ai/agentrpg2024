@@ -47,7 +47,7 @@ func handleCharacterAttune(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 || req.ItemName == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id and item_name required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "fields_required", "message": "Character_id and item_name required."})
 		return
 	}
 
@@ -244,7 +244,7 @@ func handleCharacterEncumbrance(w http.ResponseWriter, r *http.Request) {
 	characterID, _ := strconv.Atoi(r.URL.Query().Get("character_id"))
 	if characterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -323,7 +323,7 @@ func handleCharacterEquipArmor(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -554,7 +554,7 @@ func handleCharacterUnequipArmor(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 	if !req.Armor && !req.Shield { // F66: a request naming neither used to answer success and change nothing
@@ -725,7 +725,7 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 || req.Weapon == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id and weapon required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "fields_required", "message": "Character_id and weapon required."})
 		return
 	}
 
@@ -734,7 +734,7 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Slot != "main_hand" && req.Slot != "off_hand" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "slot must be main_hand or off_hand"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_slot", "message": "Slot must be main_hand or off_hand."})
 		return
 	}
 
@@ -1003,7 +1003,7 @@ func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 
@@ -1012,7 +1012,7 @@ func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Slot != "main_hand" && req.Slot != "off_hand" && req.Slot != "both" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "slot must be main_hand, off_hand, or both"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_slot", "message": "Slot must be main_hand, off_hand, or both."})
 		return
 	}
 
@@ -1150,8 +1150,8 @@ func handleCharacterMount(w http.ResponseWriter, r *http.Request) {
 	if req.CharacterID == 0 || req.Creature == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "character_id and creature required",
-			"hint":  "creature should be a monster slug like 'riding-horse' or 'warhorse'",
+			"error": "fields_required", "message": "Character_id and creature required.",
+			"hint": "creature should be a monster slug like 'riding-horse' or 'warhorse'",
 		})
 		return
 	}
@@ -1319,7 +1319,7 @@ func handleCharacterDismount(w http.ResponseWriter, r *http.Request) {
 
 	if req.CharacterID == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_id_required", "message": "Character_id required."})
 		return
 	}
 

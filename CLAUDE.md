@@ -295,6 +295,9 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   with the extra carried over (its Temporary Hit Points are gone, PHB 2024), then Undead Fortitude and a curse's rescue. `hurtMonster`,
   a weapon hit and a Graze call it. Dec 3: the weapon hit and the Graze kept their own copies. Go: `TestNoOtherMonsterDropSteps`,
   `TestPostgresGrazeEndsAPolymorph`.
+- **A refusal's code**: `"error"` is a snake_case code (`character_id_required`, `fields_required`, `invalid_slot`,
+  `character_not_found`), the sentence goes in `"message"` (PROJECT_STANDARDS §3). Dec 3: 35 replies had a sentence as the code.
+  Go: `TestNoSentenceErrorCodes`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

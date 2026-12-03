@@ -137,7 +137,7 @@ func handleUniverseItems(w http.ResponseWriter, r *http.Request) {
 	if rest != "" { // one item
 		parts := strings.SplitN(rest, "/", 2)
 		if len(parts) != 2 {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "use /api/universe/items/{category}/{slug}"})
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_path", "message": "Use /api/universe/items/{category}/{slug}."})
 			return
 		}
 		ruleset := r.URL.Query().Get("ruleset")

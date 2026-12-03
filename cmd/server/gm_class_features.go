@@ -800,7 +800,7 @@ func handleGMIndomitable(w http.ResponseWriter, r *http.Request) {
 	abilityShort, okAbility := game.AbilityKey(req.Ability)
 	if !okAbility {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid ability - use str, dex, con, int, wis, or cha"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "invalid_ability", "message": "Invalid ability: use str, dex, con, int, wis, or cha."})
 		return
 	}
 	abilityName := game.AbilityName(abilityShort)
