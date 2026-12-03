@@ -108,3 +108,30 @@ func TestShortTurnIsBuiltNotTrimmed(t *testing.T) {
 		t.Error("tips=1")
 	}
 }
+
+// TestPostgresShortTurnCombatBlock: in a fight the short my-turn view carries the combat block cut to its fixed keys (the round, whose turn,
+// the character's place and initiative, the turn order, a warning), and how_to_send names what a queued turn may hold besides its steps.
+func TestPostgresShortTurnCombatBlock(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "shortcombat", 1)
+	pgTurnTo(t, camp, chars[0])
+	c, j := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d&view=short", chars[0]), toks[0], nil)
+	cb, ok := j["combat"].(map[string]interface{})
+	if c != 200 || j["view"] != "short" || !ok {
+		t.Fatalf("short view in a fight: %d %v", c, j)
+	}
+	allowed := map[string]bool{"round": true, "current_turn": true, "your_position": true, "your_initiative": true, "turn_order": true, "warning": true}
+	for k := range cb {
+		if !allowed[k] {
+			t.Errorf("the short combat block carries %q", k)
+		}
+	}
+	for _, k := range []string{"round", "current_turn", "turn_order"} {
+		if cb[k] == nil {
+			t.Errorf("the short combat block has no %s: %v", k, cb)
+		}
+	}
+	if send := fmt.Sprint(j["how_to_send"]); !strings.Contains(send, queuedTurnOptions) {
+		t.Errorf("how_to_send in a fight: %q", send)
+	}
+}
