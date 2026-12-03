@@ -50,7 +50,19 @@ was measured or estimated.
 - The owner's file `cmd/server/data/preview_table_2024.html` changes only by marked hooks, counted by `TestOwnerFileChangesAreHooks`;
   a change to its look is the owner's decision.
 
-## 6. Branch, gate and release
+## 6. Check the rules as written before changing a rule
+
+- Before a change that touches how a game rule works (what a feature does, when it can be used, how often, what it costs), read
+  the rule in the 2024 Player's Handbook and/or the 2024 Dungeon Master's Guide, and make sure the change doesn't break it. The
+  SRD 5.2.1 is what the game ships (`CLAUDE.md`), but the books are fuller: check them as well, not instead.
+- Read the exact wording: "once per turn" and "once on each of your turns" are different rules, and so are "until the start of
+  your next turn" and "this turn". Note in the commit or the code comment which wording the change follows.
+- A test of a rule follows that wording; never shortcut a rule to make a test pass.
+- The books' text stays out of the repository: name the rule and paraphrase it. Only the SRD's text is quoted in the game.
+- When the books leave a question open, or the change would alter how play works for players, say so to the owner rather than
+  deciding it silently.
+
+## 7. Branch, gate and release
 
 - One branch, `agentrpg2024`, holds all the code; make no other branch. Old work is kept as `archive/<branch>` tags.
 - The full local suite is the gate before a push. GitHub CI runs the same tests afterwards and does not hold a deploy; if it fails,
