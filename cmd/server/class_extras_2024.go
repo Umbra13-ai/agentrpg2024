@@ -214,6 +214,13 @@ func natureWardResists(charID int, dtype string) bool {
 	return natureWardDamage[landTypeOf(charID)] == strings.ToLower(dtype)
 }
 
+// dragonCompanion: Dragon Companion (Draconic Sorcery, Sorcerer level 18; PHB 2024): Summon Dragon without a Material component, and
+// once a Long Rest without a spell slot. Before Dec 3 the two checks asked for any Sorcerer of level 18.
+func dragonCompanion(charID int) bool {
+	class, sub, level := subclassOf(charID)
+	return strings.EqualFold(class, "sorcerer") && strings.EqualFold(sub, "draconic") && level >= 18
+}
+
 // specialFreeCast: free casts that depend on more than the spell: Wild Companion, Natural Recovery's Circle spell, Spell Mastery.
 func specialFreeCast(charID int, class string, level int, spellKey, description string) (string, int, bool) {
 	low := strings.ToLower(description)
@@ -230,7 +237,7 @@ func specialFreeCast(charID int, class string, level int, spellKey, description 
 				}
 			}
 		}
-	case c == "sorcerer" && level >= 18 && spellKey == "summon-dragon" && strings.Contains(low, "dragon companion"):
+	case spellKey == "summon-dragon" && strings.Contains(low, "dragon companion") && dragonCompanion(charID):
 		return "dragon_companion", 1, true
 	case c == "wizard" && level >= 20 && hasWord(low, "signature") && signatureFree(charID, spellKey):
 		return "signature_" + spellKey, 1, true // F120 (wizard_fixes_2024.go)

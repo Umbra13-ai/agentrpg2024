@@ -252,6 +252,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   step and the prepared-list check ask it. Magic Initiate and Magical Discoveries use their own named lists (`magicInitiateLists`,
   `magicalDiscoveriesLists`). Dec 3: four places added the three lists themselves (#27). `getMagicalSecretsSlots` is 0 since the
   2024 rules (no extra slots); its route code is dead. Go: `TestNoOtherMagicalSecretsList`, `TestPostgresMagicalSecretsLists`.
+- **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
+  (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
+  (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed
+  from Sorcerer 3 (it is 2) and Dragon Companion was any Sorcerer 18's. Go: `TestPostgresMetamagicFromSorcererTwo`,
+  `TestPostgresDragonCompanionIsDraconicOnly`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

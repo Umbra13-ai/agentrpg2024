@@ -508,7 +508,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Add Metamagic info for Sorcerers
-	if strings.ToLower(class) == "sorcerer" && level >= 3 {
+	if strings.ToLower(class) == "sorcerer" && classHasFeature("sorcerer", level, "Metamagic") { // level 2 (PHB 2024; it said 3 before Dec 3)
 		knownMetamagic := getMetamagicChoices(charID)
 		maxChoices := getMaxMetamagicChoices(level)
 
@@ -1279,12 +1279,6 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			info["unavailable_reason"] = "Used since your last Long Rest."
 		}
 		response["divine_intervention"] = info
-	}
-
-	// Hunter Ranger Stand Against the Tide (level 15+)
-	if strings.ToLower(class) == "ranger" && level >= 15 {
-		if charSubclass.Valid && strings.ToLower(charSubclass.String) == "hunter" {
-		}
 	}
 
 	// Fiend Warlock - Dark One's Own Luck (level 6+)

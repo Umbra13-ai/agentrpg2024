@@ -2061,7 +2061,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Check costly material components
 			// 2024 Wild Companion casts Find Familiar without Material components
 			wildCompanion := (strings.ToLower(classKey) == "druid" && spellKey == "find-familiar" && strings.Contains(strings.ToLower(description), "wild companion")) ||
-				(strings.ToLower(classKey) == "sorcerer" && spellKey == "summon-dragon" && level >= 18) // Dragon Companion: no Material component
+				(spellKey == "summon-dragon" && dragonCompanion(charID)) // Dragon Companion (Draconic Sorcery 18): no Material component
 			materialToConsume := ""
 			if spell.MaterialCost > 0 && !wildCompanion && fromItem == nil {
 				matErr, foundMaterial := checkCostlyMaterial(inventory, spell.Material, spell.MaterialCost)
