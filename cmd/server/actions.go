@@ -889,10 +889,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		conditions := getCharConditions(charID)
 		var blockingCondition string
 		for _, c := range conditions {
-			switch strings.ToLower(c) {
-			case "grappled", "restrained", "stunned", "paralyzed", "unconscious", "petrified":
+			switch {
+			case game.SpeedZero(c): // the Speed 0 conditions (game/conditions.go)
 				blockingCondition = c
-				break
 			}
 		}
 		// Also check exhaustion 5

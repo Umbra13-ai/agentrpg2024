@@ -180,6 +180,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   records alone: for code that changes or shows them, and the turn gate (`cantActBecause`: 0 HP has its own turn). Dec 2: an attack saw
   Unconscious but not Incapacitated, and Speed saw none of it. Go: `TestNoOtherZeroHPConditions`,
   `TestPostgresZeroHPCharacterIsDownedEverywhere`.
+- **Which conditions stop acting or set Speed 0**: `game.IsIncapacitatingCondition` / `game.IsIncapacitated` and `game.SpeedZero` /
+  `game.SpeedZeroAny` (`game/conditions.go`). No switch lists them by hand. Dec 2: the Cloak of Displacement's list left out
+  Incapacitated, so an Incapacitated wearer kept the illusion. Go: `TestNoOtherIncapacitatingList`,
+  `TestPostgresIncapacitatedSuppressesDisplacement`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

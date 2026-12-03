@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 type mapSquare struct {
@@ -573,11 +575,11 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	}
 	prone := false
 	for _, condition := range parseConditionsJSON(conditions) {
-		switch strings.SplitN(strings.ToLower(condition), ":", 2)[0] {
-		case "grappled", "restrained", "paralyzed", "unconscious", "petrified":
+		switch {
+		case game.SpeedZero(condition): // the Speed 0 conditions (game/conditions.go)
 			battleMapError(w, 409, "cannot_move")
 			return
-		case "prone":
+		case strings.SplitN(strings.ToLower(condition), ":", 2)[0] == "prone":
 			prone = true
 		}
 	}

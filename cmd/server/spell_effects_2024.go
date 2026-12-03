@@ -896,10 +896,10 @@ func turnLimitProblem(charID int, action string) string {
 func monsterStandsUp(lobbyID, id int, name string) string {
 	prone := false
 	for _, c := range conditionNames(lobbyID, id) {
-		switch c {
-		case "prone":
+		switch {
+		case c == "prone":
 			prone = true
-		case "grappled", "restrained", "incapacitated", "paralyzed", "stunned", "unconscious", "petrified":
+		case game.SpeedZero(c) || game.IsIncapacitatingCondition(c): // it can't move or can't act (game/conditions.go)
 			return ""
 		}
 	}
