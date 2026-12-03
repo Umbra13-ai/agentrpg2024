@@ -498,17 +498,11 @@ func turnOrderStatus(lobbyID int, characterID int) map[string]interface{} {
 		"waiting_on": []string{},
 	}
 
-	var combatRound, turnIndex int
-	var turnOrderJSON []byte
-	var combatActive bool
-	err := db.QueryRow(`
-		SELECT round_number, current_turn_index, turn_order, active 
-		FROM combat_state WHERE lobby_id = $1
-	`, lobbyID).Scan(&combatRound, &turnIndex, &turnOrderJSON, &combatActive)
-
-	if err != nil || !combatActive {
+	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return result
 	}
+	combatRound, turnIndex, turnOrderJSON := t.Round, t.Index, t.OrderJSON
 
 	result["in_combat"] = true
 	result["round"] = combatRound
@@ -525,12 +519,7 @@ func turnOrderStatus(lobbyID int, characterID int) map[string]interface{} {
 		return result
 	}
 
-	currentTurnID := 0
-	currentTurnName := ""
-	if len(entries) > turnIndex {
-		currentTurnID = entries[turnIndex].ID
-		currentTurnName = entries[turnIndex].Name
-	}
+	currentTurnID, currentTurnName := t.CurrentID, t.CurrentName
 
 	result["current_turn"] = currentTurnName
 	result["your_turn"] = currentTurnID == characterID

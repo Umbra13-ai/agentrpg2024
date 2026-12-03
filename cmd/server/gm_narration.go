@@ -72,16 +72,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get combat state
-	var combatRound, turnIndex int
-	var turnOrderJSON []byte
-	var combatActive bool
-	var turnStartedAt sql.NullTime
 	inCombat := false
-
-	err = db.QueryRow(`
-		SELECT round_number, current_turn_index, turn_order, active, COALESCE(turn_started_at, NOW())
-		FROM combat_state WHERE lobby_id = $1
-	`, campaignID).Scan(&combatRound, &turnIndex, &turnOrderJSON, &combatActive, &turnStartedAt)
+	turn, turnErr := readTurnNow(campaignID) // the one reader of whose turn it is (combat_state_2024.go)
+	err = turnErr
+	combatRound, turnIndex, turnOrderJSON, combatActive, turnStartedAt := turn.Round, turn.Index, turn.OrderJSON, turn.Active, turn.startedOrNow()
 
 	if err == nil && combatActive {
 		inCombat = true
@@ -378,12 +372,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		var entries []InitEntry
 		json.Unmarshal(turnOrderJSON, &entries)
 
-		currentTurnName := ""
-		isMonsterTurn := false
-		if len(entries) > turnIndex {
-			currentTurnName = entries[turnIndex].Name
-			isMonsterTurn = entries[turnIndex].IsMonster
-		}
+		currentTurnName, isMonsterTurn := turn.CurrentName, turn.CurrentIsMonster
 
 		if isMonsterTurn {
 			needsAttention = true

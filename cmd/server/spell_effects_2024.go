@@ -761,17 +761,11 @@ var hasteUsed sync.Map // character id -> true when the Haste action was taken t
 
 // currentTurnID is the id of the creature whose turn it is (0 outside combat).
 func currentTurnID(lobbyID int) int {
-	var raw []byte
-	var idx int
-	if db.QueryRow(`SELECT turn_order, current_turn_index FROM combat_state WHERE lobby_id = $1 AND active = true`, lobbyID).Scan(&raw, &idx) != nil {
+	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return 0
 	}
-	var entries []map[string]interface{}
-	json.Unmarshal(raw, &entries)
-	if idx < 0 || idx >= len(entries) {
-		return 0
-	}
-	return asInt(entries[idx]["id"])
+	return t.CurrentID
 }
 
 // spellTurnStart is called by resetTurnFlags: Slow halves movement and takes the Reaction, Haste doubles movement, Haste's lethargy

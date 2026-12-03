@@ -273,14 +273,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	inCombat := false
 	var combatInfo map[string]interface{}
 
-	var combatRound, turnIndex int
-	var turnOrderJSON []byte
-	var combatActive bool
-	var myTurnStartedAt sql.NullTime
-	err = db.QueryRow(`
-		SELECT round_number, current_turn_index, turn_order, active, COALESCE(turn_started_at, NOW())
-		FROM combat_state WHERE lobby_id = $1
-	`, lobbyID).Scan(&combatRound, &turnIndex, &turnOrderJSON, &combatActive, &myTurnStartedAt)
+	turn, turnErr := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	err = turnErr
+	combatRound, combatActive, myTurnStartedAt, turnOrderJSON := turn.Round, turn.Active, turn.startedOrNow(), turn.OrderJSON
 
 	if err == nil && combatActive {
 		inCombat = true
@@ -293,12 +288,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		var entries []InitEntry
 		json.Unmarshal(turnOrderJSON, &entries)
 
-		currentTurnID := 0
-		currentTurnName := ""
-		if len(entries) > turnIndex {
-			currentTurnID = entries[turnIndex].ID
-			currentTurnName = entries[turnIndex].Name
-		}
+		currentTurnID, currentTurnName := turn.CurrentID, turn.CurrentName
 
 		// Check if it's this character's turn (or its familiar's, when familiars have their own Initiative: companions_2024.go)
 		isMyTurn = currentTurnID == charID

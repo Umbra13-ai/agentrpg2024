@@ -71,6 +71,47 @@ func lockFight(tx *sql.Tx, lobby int) (*fight, error) {
 	return scanFight(tx.QueryRow(`SELECT `+fightColumns+` FROM combat_state WHERE lobby_id = $1 AND active = true FOR NO KEY UPDATE`, lobby), lobby)
 }
 
+// turnNow is a campaign's fight row as the readers of whose turn it is see it, the fight under way or the last one (Active false).
+// readTurnNow is the one read of it outside a change (guard TestNoOtherTurnReader): an index outside the order is no one's turn
+// (CurrentID 0, CurrentName ""), the same for every reader (before Dec 2 each reader had its own bounds check, some none for a negative
+// index).
+type turnNow struct {
+	Active           bool
+	Round, Index     int
+	OrderJSON        []byte
+	Order            []map[string]interface{}
+	StartedAt        sql.NullTime
+	CurrentID        int
+	CurrentName      string
+	CurrentIsMonster bool
+}
+
+// readTurnNow reads it (sql.ErrNoRows: the campaign never had a fight).
+func readTurnNow(lobby int) (turnNow, error) {
+	var t turnNow
+	err := db.QueryRow(`SELECT COALESCE(active,false), COALESCE(round_number,1), COALESCE(current_turn_index,0), COALESCE(turn_order,'[]'),
+		turn_started_at FROM combat_state WHERE lobby_id = $1`, lobby).Scan(&t.Active, &t.Round, &t.Index, &t.OrderJSON, &t.StartedAt)
+	if err != nil {
+		return t, err
+	}
+	json.Unmarshal(t.OrderJSON, &t.Order)
+	if t.Index >= 0 && t.Index < len(t.Order) {
+		e := t.Order[t.Index]
+		t.CurrentID = asInt(e["id"])
+		t.CurrentName, _ = e["name"].(string)
+		t.CurrentIsMonster, _ = e["is_monster"].(bool)
+	}
+	return t, nil
+}
+
+// startedOrNow is when the current turn started, now when that was never recorded.
+func (t turnNow) startedOrNow() sql.NullTime {
+	if t.StartedAt.Valid {
+		return t.StartedAt
+	}
+	return sql.NullTime{Time: time.Now(), Valid: true}
+}
+
 // readFight reads it without a lock (for a check made before a change; the change itself reads it again locked).
 func readFight(q rowQuerier, lobby int) (*fight, error) {
 	return scanFight(q.QueryRow(`SELECT `+fightColumns+` FROM combat_state WHERE lobby_id = $1 AND active = true`, lobby), lobby)

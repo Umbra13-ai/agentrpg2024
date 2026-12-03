@@ -215,13 +215,15 @@ func currentPreparedList(charID int, class string) []string {
 // combatTurnMarker names the current turn of a fight: round, turn index and when the turn started ("" outside combat). Round and
 // index alone repeat in the next fight, so "once per turn" records from one fight blocked the same turn of the next.
 func combatTurnMarker(lobbyID int) string {
-	var round, idx int
-	var active bool
-	var started interface{}
-	if db.QueryRow(`SELECT COALESCE(active,false), COALESCE(round_number,0), COALESCE(current_turn_index,0), turn_started_at FROM combat_state WHERE lobby_id = $1`, lobbyID).Scan(&active, &round, &idx, &started) != nil || !active {
+	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return ""
 	}
-	return fmt.Sprintf("%d:%d:%v", round, idx, started)
+	var started interface{}
+	if t.StartedAt.Valid {
+		started = t.StartedAt.Time
+	}
+	return fmt.Sprintf("%d:%d:%v", t.Round, t.Index, started)
 }
 
 func slotTurnMarker(charID int) string {

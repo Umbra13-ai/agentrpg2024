@@ -52,13 +52,12 @@ type ptCombat struct {
 // ptLoadCombat: the active fight of a campaign; ok is false when there is none (or its turn order is broken).
 func ptLoadCombat(lobbyID int) (ptCombat, bool) {
 	var c ptCombat
-	var raw []byte
-	var active bool
-	if db.QueryRow(`SELECT round_number, current_turn_index, turn_order, active, turn_started_at FROM combat_state WHERE lobby_id = $1`, lobbyID).
-		Scan(&c.Round, &c.Index, &raw, &active, &c.StartedAt) != nil || !active {
+	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return c, false
 	}
-	json.Unmarshal(raw, &c.Entries)
+	c.Round, c.Index, c.StartedAt = t.Round, t.Index, t.StartedAt
+	json.Unmarshal(t.OrderJSON, &c.Entries)
 	if len(c.Entries) == 0 || c.Index < 0 || c.Index >= len(c.Entries) {
 		return c, false
 	}

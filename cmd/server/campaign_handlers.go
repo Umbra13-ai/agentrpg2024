@@ -880,29 +880,14 @@ func handleCampaignSpectate(w http.ResponseWriter, r *http.Request, campaignID i
 	}
 
 	// Get combat state from combat_state table
-	var inCombat bool
-	var currentTurnIndex int
-	var turnOrderJSON []byte
-	db.QueryRow(`
-		SELECT COALESCE(active, false), COALESCE(current_turn_index, 0), turn_order 
-		FROM combat_state WHERE lobby_id = $1
-	`, campaignID).Scan(&inCombat, &currentTurnIndex, &turnOrderJSON)
-
-	// Determine current turn
+	// Determine current turn (the one reader of whose turn it is, combat_state_2024.go)
+	turn, _ := readTurnNow(campaignID)
+	inCombat := turn.Active
 	currentTurn := ""
 	gameMode := "exploration"
 	if inCombat {
 		gameMode = "combat"
-		if turnOrderJSON != nil {
-			var turnOrder []map[string]interface{}
-			if json.Unmarshal(turnOrderJSON, &turnOrder) == nil && len(turnOrder) > 0 {
-				if currentTurnIndex < len(turnOrder) {
-					if entryName, ok := turnOrder[currentTurnIndex]["name"].(string); ok {
-						currentTurn = entryName
-					}
-				}
-			}
-		}
+		currentTurn = turn.CurrentName
 	}
 
 	// Get party members (spectator-safe info only)
@@ -2809,23 +2794,10 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 
 	// Get current turn info
 	var currentTurnName string
-	var turnOrderJSON []byte
-	var combatRound, turnIndex int
-	var combatActive bool
-	err = db.QueryRow(`
-		SELECT round_number, current_turn_index, turn_order, active
-		FROM combat_state WHERE lobby_id = $1
-	`, campaignID).Scan(&combatRound, &turnIndex, &turnOrderJSON, &combatActive)
-
-	if err == nil && combatActive && len(turnOrderJSON) > 0 {
-		type TurnEntry struct {
-			ID   int    `json:"id"`
-			Name string `json:"name"`
-		}
-		var entries []TurnEntry
-		if json.Unmarshal(turnOrderJSON, &entries) == nil && turnIndex < len(entries) {
-			currentTurnName = entries[turnIndex].Name
-		}
+	turn, terr := readTurnNow(campaignID) // the one reader of whose turn it is (combat_state_2024.go)
+	combatRound, combatActive, turnOrderJSON := turn.Round, terr == nil && turn.Active, turn.OrderJSON
+	if combatActive {
+		currentTurnName = turn.CurrentName
 	}
 
 	// Get party members with turn tracking

@@ -133,6 +133,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   Metabolism, Relentless Endurance, Relentless Rage, Dark One's Own Luck): `claimRestUse` / `claimRestCount` in `resources_2024.go`, one
   guarded statement each (`restUseMarks` lists the columns); the rests reset them to false or 0. Uses in `class_resources_used` go through
   `changeSpent` as before. Go: `TestNoOtherRestUseWriter`, `TestPostgresRestUseClaimedOnce`.
+- **Whose turn it is (reading)**: `readTurnNow` in `combat_state_2024.go` (`turnNow`: round, index, order, CurrentID/Name/IsMonster).
+  An index outside the order is no one's turn, the same for every reader (Dec 2: thirteen readers, each with its own bounds check; the
+  combat status, my-turn and the campaign flow indexed the order at -1). A change reads it with `readFight`/`lockFight`; the battle map
+  reads it in its own locked transaction. Go: `TestNoOtherTurnReader`, `TestPostgresBadTurnIndexIsNoOnesTurn`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

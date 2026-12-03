@@ -87,19 +87,20 @@ func init() {
 	}
 }
 func turnEffects(campaignID, endingIndex int, when string) turnEffectLines {
-	var raw []byte
-	var cur int
-	if db == nil || db.QueryRow(`SELECT turn_order,current_turn_index FROM combat_state WHERE lobby_id=$1 AND active=true`, campaignID).Scan(&raw, &cur) != nil {
+	if db == nil {
+		return turnEffectLines{}
+	}
+	t, err := readTurnNow(campaignID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return turnEffectLines{}
 	}
 	if endingIndex < 0 {
-		endingIndex = cur
+		endingIndex = t.Index
 	}
-	var entries []map[string]interface{}
-	if json.Unmarshal(raw, &entries) != nil || endingIndex < 0 || endingIndex >= len(entries) {
+	if endingIndex < 0 || endingIndex >= len(t.Order) {
 		return turnEffectLines{}
 	}
-	e := entries[endingIndex]
+	e := t.Order[endingIndex]
 	result := runTurnEffects(campaignID, turnEffectsCursor{ID: asInt(e["id"]), Name: fmt.Sprint(e["name"]), When: when})
 	for _, note := range result.GM {
 		addGMNotice(campaignID, note)

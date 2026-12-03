@@ -489,17 +489,11 @@ func companionView(c companion) map[string]interface{} {
 
 // combatRoundOf: the campaign's combat round and whose turn it is (0, 0 when there's no fight).
 func combatRoundOf(lobbyID int) (round, currentID int, active bool) {
-	var raw []byte
-	var idx int
-	if db.QueryRow(`SELECT COALESCE(round_number,0), current_turn_index, turn_order, active FROM combat_state WHERE lobby_id = $1`, lobbyID).Scan(&round, &idx, &raw, &active) != nil || !active {
+	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
+	if err != nil || !t.Active {
 		return 0, 0, false
 	}
-	var entries []map[string]interface{}
-	json.Unmarshal(raw, &entries)
-	if idx >= 0 && idx < len(entries) {
-		currentID = asInt(entries[idx]["id"])
-	}
-	return
+	return t.Round, t.CurrentID, true
 }
 
 // handleCompanionAction runs POST /api/action for a companion ("companion_id") or a familiar command of its owner.

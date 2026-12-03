@@ -1210,13 +1210,8 @@ func combatRemovalReply(campaignID int, res removal) map[string]interface{} {
 func handleCombatStatus(w http.ResponseWriter, r *http.Request, campaignID int) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var round, turnIndex int
-	var turnOrderJSON []byte
-	var active bool
-	err := db.QueryRow(`
-		SELECT round_number, current_turn_index, turn_order, active 
-		FROM combat_state WHERE lobby_id = $1
-	`, campaignID).Scan(&round, &turnIndex, &turnOrderJSON, &active)
+	t, err := readTurnNow(campaignID) // the one reader of whose turn it is (combat_state_2024.go)
+	round, turnIndex, turnOrderJSON, active := t.Round, t.Index, t.OrderJSON, t.Active
 
 	if answerDBFailure(w, err, "the campaign's fight") {
 		return
@@ -1237,12 +1232,7 @@ func handleCombatStatus(w http.ResponseWriter, r *http.Request, campaignID int) 
 	var entries []InitEntry
 	json.Unmarshal(turnOrderJSON, &entries)
 
-	currentTurn := ""
-	currentID := 0
-	if len(entries) > turnIndex {
-		currentTurn = entries[turnIndex].Name
-		currentID = entries[turnIndex].ID
-	}
+	currentTurn, currentID := t.CurrentName, t.CurrentID
 
 	resp := map[string]interface{}{
 		"in_combat":          active,
