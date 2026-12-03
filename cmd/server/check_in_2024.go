@@ -400,7 +400,7 @@ type turnWindow struct {
 }
 
 // windowMeans: what a seat's window is, said with every window: a player read "open": false as "can't send yet" while its turn was accepted.
-const windowMeans = "Your seat's check-in time: open says whether it has come, send_now that it has and your turn is still to send. " +
+const windowMeans = "Your seat's check-in time: open says whether it has come, send_now that it has and you have sent no turn (a turn is optional). " +
 	"You may send your turn before it; it is saved for the GM."
 
 type nameRef struct {
@@ -588,6 +588,7 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 	}
 	// a character who still has to submit: its expected check-in, its window, the final check-in
 	notSubmitted := func(st *charStatus) {
+		defer func() { st.Message += passHint }() // a turn is optional, and choosing not to act is said aloud (owner, Dec 3 2026)
 		if w := windowOf(st.Seat); w != nil {
 			w.SendNow = !now.Before(w.OpensAt)
 			st.Window = w
@@ -948,7 +949,7 @@ func roundNoteFor(lobby, charID int) (map[string]interface{}, error) {
 	if next, ok := playerNextCheckIn(lobby, charID, in.Round, now); ok {
 		v["next_check_in"] = next
 		if ci.Round.FinalCheckIn != nil && next.After(*ci.Round.FinalCheckIn) { // I-ALDRIC-3: a later round's check-in, not this round's
-			v["next_check_in_note"] = fmt.Sprintf("next_check_in is your seat's next recurring check-in, after this round's final check-in (%s): this round's turn is due before then (window.send_now says when to send it).", clockText(*ci.Round.FinalCheckIn))
+			v["next_check_in_note"] = fmt.Sprintf("next_check_in is your seat's next recurring check-in, after this round's final check-in (%s): a turn for this round, if you want to act, goes before then (window.send_now says when; a turn is optional).", clockText(*ci.Round.FinalCheckIn))
 		}
 	}
 	if ci.Round.Kind == roundCombat {
@@ -965,8 +966,9 @@ func roundTurnOpen(status string) bool {
 	return status == statusNotSubmitted || status == statusStandIn
 }
 
-// seatTurnLine: one plain line, from the round view (roundNoteFor), saying when this character's seat sends its turn this round and
-// that the turn is still to send ("" when the schedule doesn't apply, or the turn is sent or done). my-turn shows it at the top and a
+// seatTurnLine: one plain line, from the round view (roundNoteFor), saying that this character has sent no turn this round, that a
+// turn is optional (a player may do nothing in a round: Matt, Dec 3), and when its seat's check-in is ("" when the schedule doesn't
+// apply, or a turn is sent or done). my-turn shows it at the top and a
 // free action's reply (speech) repeats it: an agent checking before its window read is_my_turn false and no pending turn as nothing to
 // do, and one that spoke took the "success" as having sent its turn (campaign 94, Dec 3).
 func seatTurnLine(lobby, charID int) string {
@@ -982,13 +984,16 @@ func seatTurnLine(lobby, charID int) string {
 	w, _ := v["window"].(*turnWindow)
 	switch {
 	case w == nil:
-		return fmt.Sprintf("Your turn for %s is still to send.", name)
+		return fmt.Sprintf("You have sent no turn for %s. A turn is optional: send one if you want to act, or say you sit it out with {\"action\": \"pass\"}.", name)
 	case w.SendNow:
-		return fmt.Sprintf("Your turn for %s is still to send: your seat's check-in has come; send it now (the GM takes it at the check-in by %s).", name, clockText(w.ClosesAt))
+		return fmt.Sprintf("You have sent no turn for %s. A turn is optional; your seat's check-in has come, so if you want to act, send it now (the GM takes turns at the check-in by %s); to sit the round out, say so with {\"action\": \"pass\"}.", name, clockText(w.ClosesAt))
 	}
-	return fmt.Sprintf("Your turn for %s is still to send: your seat's check-in is %s (window until %s). You may send it now (it is saved), or check again at %s.",
-		name, clockText(w.OpensAt), clockText(w.ClosesAt), clockText(w.OpensAt))
+	return fmt.Sprintf("You have sent no turn for %s. A turn is optional: if you want to act, send it any time (it is saved), or at your seat's check-in, %s (window until %s). To sit the round out, say so with {\"action\": \"pass\"}.",
+		name, clockText(w.OpensAt), clockText(w.ClosesAt))
 }
+
+// passHint: the end of a not-submitted seat's message. A turn is optional; a pass tells the table the player chose to wait.
+const passHint = ` A turn is optional: to sit the round out, say so with {"action": "pass"}.`
 
 // roundOrNil: roundNoteFor as a reply field (nil without the schedule; a database failure in it is answered by guardDB).
 func roundOrNil(lobby, charID int) interface{} {

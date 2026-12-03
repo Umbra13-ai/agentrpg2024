@@ -1,5 +1,7 @@
 package main
 
+import "strings"
+
 // What a player's game action did, or that the rules refused it (owner, Dec 1, item 4: a refusal is a value, never a reading of its
 // words). Every resolver of POST /api/action's dispatcher (resolveAction, resolveActionWithBonusDash and the feature, spell and item
 // resolvers they return) answers an actionOutcome: actionDone(text) when the action happened, refusedText(text) or refusedUse(feature,
@@ -38,4 +40,18 @@ func (o actionOutcome) with(more string) actionOutcome {
 func (o actionOutcome) after(lead string) actionOutcome {
 	o.text = lead + o.text
 	return o
+}
+
+// passText: what a pass says to the table (the campaign log): the character chose to do nothing, so a quiet seat is not read as
+// a stalled player (owner, Dec 3 2026: a turn is optional, and choosing not to act is said aloud).
+func passText(charID int, description string) string {
+	name := characterNameOf(charID)
+	if name == "" {
+		name = "The character"
+	}
+	text := name + " passes: chooses to do nothing this round."
+	if d := strings.TrimSpace(description); d != "" {
+		text += " " + d
+	}
+	return text
 }

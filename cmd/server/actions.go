@@ -1436,7 +1436,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 		if actionIsImmediate(req.Action) { // speech is applied at once, not saved as the round's turn (Matt 11.8): say the turn is still to send
 			if line := seatTurnLine(lobbyID, charID); line != "" {
-				response["your_round_turn"] = "This was free speech, not your round's turn. " + line
+				response["your_round_turn"] = "This was free speech, not a turn for the round. " + line
 			}
 		}
 		if t, ok := lookupActionType(req.Action); ok && t.Recorded != "" {
@@ -3443,6 +3443,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 	case "jump":
 		return jumpAction(charID, description) // toolbox_more_2024.go
+
+	case "pass":
+		return actionDone(passText(charID, description)) // the player chose to do nothing: said to the table, not a stall
 
 	case "natures_sanctuary":
 		return naturesSanctuary(charID, description, false) // natures_sanctuary_2024.go

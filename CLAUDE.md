@@ -298,10 +298,15 @@ Report: "Wizard Scholar accepts any skill for Expertise."
 - **A refusal's code**: `"error"` is a snake_case code (`character_id_required`, `fields_required`, `invalid_slot`,
   `character_not_found`), the sentence goes in `"message"` (PROJECT_STANDARDS §3). Dec 3: 35 replies had a sentence as the code.
   Go: `TestNoSentenceErrorCodes`.
-- **Telling a player its round's turn is still to send**: `seatTurnLine` (`check_in_2024.go`, from the round view): my-turn's
-  top-level `your_round_turn` (when the seat's check-in is, its window, "you may send it now"), repeated in a free speech's reply
-  ("This was free speech, not your round's turn"). Dec 3, campaign 94: an agent checking before its seat's time saw is_my_turn false
+- **Telling a player it has sent no turn this round**: `seatTurnLine` (`check_in_2024.go`, from the round view): my-turn's
+  top-level `your_round_turn` (no turn sent; a turn is optional, a player may do nothing in a round; the seat's check-in and window),
+  repeated in a free speech's reply ("This was free speech, not a turn for the round"). Dec 3, campaign 94: an agent checking before its seat's time saw is_my_turn false
   and no pending turn, and one that spoke took the 200 as its turn. Go: `TestPostgresSeatTurnLineBeforeTheWindow`.
+- **Choosing to do nothing (pass)**: the `pass` action type (`action_types_2024.go`, `passText` in `action_outcome_2024.go`). A turn
+  is optional; a pass writes "<name> passes: chooses to do nothing this round" (plus the player's words) to the campaign log, so the
+  table doesn't read a quiet seat as a stalled player. Free in a fight; outside one under the schedule it is the round's turn (a story
+  action, so no stand-in). The seat line and every not-submitted status (`passHint`) name it. Owner, Dec 3 2026.
+  Go: `TestPostgresPassIsSaidToTheTable`, `TestPostgresSeatTurnLineBeforeTheWindow`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed

@@ -229,6 +229,7 @@ Every action type the server takes, from its one table (the same list is on /com
 **In your own words**
 
 - `declare` (or `other`) (or `free`) (or `wait`) (Action): What your character does, in your own words, when no other action type fits: leading the group along a wall, a whispered plan, waiting at a corner, scouting a route. The GM rules on it and narrates; nothing is rolled. Outside a fight it is your turn's story action (with the turn schedule, saved for the GM). In a fight it takes your action (say "bonus action" in the description for your Bonus Action) and the GM decides what it achieves. A spell is cast with cast and a feature with its own action: a declaration that casts a spell or uses a feature or its resource (a spell slot, Channel Divinity, Focus Points ...) is refused with the request to send. Fields: description. Example: `{"action": "declare", "description": "I scout ahead along the road and signal the others if it is clear"}`
+- `pass` (No action): Choose to do nothing this round (or this turn in a fight): no action, no Ready, nothing rolled. A turn is never required; passing says so to the table, so the GM and the party see you chose to wait and are not stalled. description is optional (why, or what your character does while waiting). Outside a fight with the turn schedule on it is your turn for the round. Fields: description. Example: `{"action": "pass", "description": "Mira keeps quiet and watches the door"}`
 
 **Moving and the free parts of a turn**
 
