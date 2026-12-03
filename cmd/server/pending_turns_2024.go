@@ -324,7 +324,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 		kind := getActionResourceType(s.Action)
 		if s.Action == "cast" { // a spell takes what its casting time says: Healing Word is a Bonus Action, Shield a Reaction
 			if slug, _, selErr := resolveCastSpellSlug(s.SpellSlug, actionNarrative(s.Description, s.Result)); selErr == "" {
-				switch ct := strings.ToLower(srdSpellsMemory[normalizeSpellSlug(slug)].CastingTime); {
+				switch ct := strings.ToLower(spellOf(slug).CastingTime); {
 				case strings.Contains(ct, "bonus"):
 					kind = "bonus_action"
 				case strings.Contains(ct, "reaction"):
@@ -400,7 +400,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 				problems = append(problems, at+": "+msg)
 				continue
 			}
-			sp := srdSpellsMemory[normalizeSpellSlug(slug)]
+			sp := spellOf(slug)
 			if ok, why := spellAvailable(charID, slug, s.Description); !ok {
 				problems = append(problems, at+": "+why)
 				continue

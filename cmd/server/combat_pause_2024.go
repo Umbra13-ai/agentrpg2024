@@ -201,7 +201,7 @@ func requestSettlesCombatPause(r *http.Request, lobby int, body interface{}) boo
 	if !strings.EqualFold(stripUsage(a.Action), "Spellcasting") || !damageApplies(a.ApplyDamage) {
 		return false
 	}
-	spell, ok := srdSpellsMemory[normalizeSpellSlug(a.Use)]
+	spell, ok := spellNamed(a.Use)
 	if !ok || !spell.Concentration {
 		return false
 	}

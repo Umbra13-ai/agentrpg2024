@@ -72,7 +72,7 @@ func emanationRiderDice(attackerID, targetID int) (string, string) {
 		attackerID, emanationRiderKind).Scan(&spell, &detail) != nil {
 		return "", ""
 	}
-	sp, ok := srdSpellsMemory[normalizeSpellSlug(spell)]
+	sp, ok := spellNamed(spell)
 	if !ok {
 		return "", ""
 	}

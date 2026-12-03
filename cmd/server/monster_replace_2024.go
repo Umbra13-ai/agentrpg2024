@@ -81,7 +81,7 @@ func replaceRuleOf(text string) (replaceRule, bool) {
 			opt.Entry, opt.Spell = o[:i], o[i+len(" to cast "):]
 		} else if strings.HasSuffix(o, " attack") {
 			opt.Entry = strings.TrimSuffix(o, " attack")
-		} else if _, isSpell := srdSpellsMemory[normalizeSpellSlug(o)]; isSpell {
+		} else if _, isSpell := spellNamed(o); isSpell {
 			opt.Spell = o
 		} else {
 			opt.Entry = o

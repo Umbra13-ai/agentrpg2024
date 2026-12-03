@@ -1513,12 +1513,12 @@ func resolveMonsterSpell(r *http.Request, lobbyID, monsterID int, monsterName, s
 		wardNote = strings.TrimSpace(endWardsOnOffenseOf(lobbyID, monsterID)) // casting a spell ends its Invisibility and Sanctuary
 	}
 	spellLevel := level
-	if sp, ok := srdSpellsMemory[normalizeSpellSlug(spellName)]; ok && spellLevel < sp.Level {
+	if sp, ok := spellNamed(spellName); ok && spellLevel < sp.Level {
 		spellLevel = sp.Level
 	}
 	// Starting another Concentration cast ends the old one BEFORE new effects,
 	// even when the spell name is the same or all targets are shielded.
-	if sp, ok := srdSpellsMemory[normalizeSpellSlug(spellName)]; ok && sp.Concentration && apply {
+	if sp, ok := spellNamed(spellName); ok && sp.Concentration && apply {
 		if err := startMonsterConcentration(lobbyID, monsterID, sp.Name); err != nil {
 			return []string{monsterName + " could not start the cast; no new spell effects were applied."}
 		}
@@ -1914,7 +1914,7 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 					times = 2
 				}
 				optTargets, rest := targets, targets
-				if sp, ok := srdSpellsMemory[normalizeSpellSlug(o.Spell)]; ok && sp.AoEShape == "" && len(targets) > 1 {
+				if sp, ok := spellNamed(o.Spell); ok && sp.AoEShape == "" && len(targets) > 1 {
 					optTargets, rest = targets[:1], targets[1:]
 				}
 				lines = append(lines, resolveMonsterSpell(r, lobbyID, monsterID, name, o.Spell, o.Level, dc, atk, optTargets, false, apply, "")...)

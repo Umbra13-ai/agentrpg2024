@@ -110,7 +110,7 @@ func woundTurnStart(lobbyID, id int, name string) []string {
 
 // endWoundsBySpell: a spell that restores Hit Points to the creature closes its wounds ("after a spell restores Hit Points to the target").
 func endWoundsBySpell(lobbyID, id int, spellKey string) []string {
-	sp, ok := srdSpellsMemory[normalizeSpellSlug(spellKey)]
+	sp, ok := spellNamed(spellKey)
 	if !ok || sp.Healing == "" { // a spell that restores Hit Points: its healing dice are in the spell's data
 		return nil
 	}

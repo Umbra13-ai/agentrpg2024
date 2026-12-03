@@ -388,7 +388,7 @@ func spellsReady(charID int) []string {
 		out = append(out, sp.Name+mark)
 	}
 	for _, s := range jsonListOf(charID, "known_spells") {
-		if sp, ok := srdSpellsMemory[normalizeSpellSlug(s)]; ok && sp.Level == 0 {
+		if sp, ok := spellNamed(s); ok && sp.Level == 0 {
 			add(s, "")
 		}
 	}

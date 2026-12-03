@@ -948,7 +948,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if key == "" {
 			key = parseSpellFromDescription(req.Description)
 		}
-		if sp, ok := srdSpellsMemory[normalizeSpellSlug(key)]; ok && spellHarms(sp) {
+		if sp, ok := spellNamed(key); ok && spellHarms(sp) {
 			if okTarget, why := validateAttackTarget(lobbyID, req.TargetID); !okTarget {
 				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid_target", "message": why, "hint": "Your action was not used, and no spell slot was spent."})
 				return
@@ -960,7 +960,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if key == "" {
 			key = parseSpellFromDescription(req.Description)
 		}
-		if sp, ok := srdSpellsMemory[normalizeSpellSlug(key)]; ok && needsCreatureTarget(sp) && !descNamesCombatant(lobbyID, req.Description) {
+		if sp, ok := spellNamed(key); ok && needsCreatureTarget(sp) && !descNamesCombatant(lobbyID, req.Description) {
 			_, names := resolveTargetName(lobbyID, charID, "")
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "target_required",
 				"message": fmt.Sprintf("%s needs a target: send target_id (a monster's negative id) or target (its name as situation.enemies shows it).", sp.Name), "targets": names, "hint": "Your action was not used."})
@@ -1106,7 +1106,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if key == "" {
 			key = parseSpellFromDescription(req.Description)
 		}
-		if sp, ok := srdSpellsMemory[normalizeSpellSlug(key)]; ok {
+		if sp, ok := spellNamed(key); ok {
 			targets := append([]int{}, req.TargetIDs...)
 			if req.TargetID != 0 {
 				targets = append(targets, req.TargetID)
@@ -3498,10 +3498,9 @@ func parseWeaponFromDescription(desc string) string {
 // but deliberately never chooses a spell on the player's behalf.
 // Callers must handle an error before committing an action or mutating state.
 func resolveCastSpellSlug(requestedSlug, description string) (string, []string, string) {
-	requestedSlug = normalizeSpellSlug(requestedSlug)
-	if requestedSlug != "" {
-		if _, ok := srdSpellsMemory[requestedSlug]; ok {
-			return requestedSlug, nil, ""
+	if strings.TrimSpace(requestedSlug) != "" {
+		if slug, ok := lookupSpell(requestedSlug); ok { // the one spell lookup: "Tasha's Hideous Laughter" too
+			return slug, nil, ""
 		}
 		return "", nil, "unknown_spell_slug"
 	}
@@ -3542,6 +3541,23 @@ func lookupSpell(name string) (string, bool) {
 		}
 	}
 	return slug, false
+}
+
+// spellNamed is the one answer to which SRD spell a name or slug means (lookupSpell: any spelling, a wizard's name in front of it
+// too), with the spell. Every rule that reads a spell from a name asks it (guard TestNoOtherSpellLookup); before Dec 2 about twenty
+// places folded the name themselves and missed "Tasha's Hideous Laughter", which preparing accepted and casting refused.
+func spellNamed(name string) (SRDSpell, bool) {
+	slug, ok := lookupSpell(name)
+	if !ok {
+		return SRDSpell{}, false
+	}
+	return srdSpellsMemory[slug], true
+}
+
+// spellOf: spellNamed's spell alone (the zero spell for a name that is none).
+func spellOf(name string) SRDSpell {
+	sp, _ := spellNamed(name)
+	return sp
 }
 
 // spellCandidatesFromDescription returns every whole spell title mentioned in

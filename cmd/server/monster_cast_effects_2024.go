@@ -330,7 +330,7 @@ func castChoiceList(text string) []string {
 		if part == "" {
 			continue
 		}
-		sp, ok := srdSpellsMemory[normalizeSpellSlug(part)]
+		sp, ok := spellNamed(part)
 		if !ok {
 			return nil // not a list of spells
 		}

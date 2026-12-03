@@ -63,7 +63,7 @@ var hazardDamageRe = regexp.MustCompile(`(?i)exposed to (?:fire|flame)[^.]{0,80}
 
 // castDamageOnLaterHits: the spell's dice ride on the caster's later hits (laterHitDamageRe); the cast itself deals none.
 func castDamageOnLaterHits(spellSlug string) bool {
-	sp, ok := srdSpellsMemory[strings.ToLower(spellSlug)]
+	sp, ok := spellNamed(spellSlug)
 	return ok && laterHitDamageRe.MatchString(sp.Description)
 }
 
@@ -73,7 +73,7 @@ func laterHitDamageNote(spellSlug string) string {
 	if !castDamageOnLaterHits(spellSlug) || isMarkSpell(spellSlug) {
 		return ""
 	}
-	if sp, ok := srdSpellsMemory[strings.ToLower(spellSlug)]; ok && (isSmite(sp) || emanationRiderTypes(sp) != nil) {
+	if sp, ok := spellNamed(spellSlug); ok && (isSmite(sp) || emanationRiderTypes(sp) != nil) {
 		return "" // a smite is cast on its hit (smite_2024.go)
 	}
 	if _, buff := buffSpells[strings.ToLower(spellSlug)]; buff {
@@ -90,7 +90,7 @@ func castDealsNoDamage(spellSlug string) bool {
 	if castDamageOnLaterHits(spellSlug) {
 		return true
 	}
-	if sp, ok := srdSpellsMemory[strings.ToLower(spellSlug)]; ok && hazardDamageRe.MatchString(sp.Description) {
+	if sp, ok := spellNamed(spellSlug); ok && hazardDamageRe.MatchString(sp.Description) {
 		return true // Web: the fire damage is dealt when its webs burn, not by a failed save
 	}
 	switch strings.ToLower(spellSlug) {

@@ -1056,7 +1056,7 @@ func dispelSpellEffects(lobbyID, targetID, casterID, slot, mod int, ability, eff
 			continue
 		}
 		seen[key] = true
-		sp, ok := srdSpellsMemory[normalizeSpellSlug(e.Spell)]
+		sp, ok := spellNamed(e.Spell)
 		if !ok {
 			continue // an item's, a species trait's or a monster's effect, not a spell
 		}

@@ -158,7 +158,7 @@ func concentrationHolds(casterID int, spell string) bool {
 	if casterID <= 0 {
 		return true
 	}
-	if sp, ok := srdSpellsMemory[normalizeSpellSlug(spell)]; ok && !sp.Concentration { // a spell without Concentration never ends with it (Goodberry, Darkvision ...)
+	if sp, ok := spellNamed(spell); ok && !sp.Concentration { // a spell without Concentration never ends with it (Goodberry, Darkvision ...)
 		return true
 	}
 	return concentratesOn(characterConcentration(casterID), spell)
@@ -170,7 +170,7 @@ func concentrationBound(e activeSpellEffect) bool {
 	if noConcentration[e.Kind] || itemEffectSource(e.Spell) || gmGrantedEffect(e.Spell) {
 		return false
 	}
-	sp, ok := srdSpellsMemory[normalizeSpellSlug(e.Spell)]
+	sp, ok := spellNamed(e.Spell)
 	return !ok || sp.Concentration
 }
 

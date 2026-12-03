@@ -199,6 +199,6 @@ func stepHasArea(m map[string]interface{}) bool {
 		return false
 	}
 	slug, _ := lookupSpell(fmt.Sprint(m["spell_slug"]))
-	sp, ok := srdSpellsMemory[normalizeSpellSlug(slug)]
+	sp, ok := spellNamed(slug)
 	return ok && sp.AoEShape != ""
 }

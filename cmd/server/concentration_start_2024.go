@@ -27,7 +27,7 @@ func startConcentration(charID int, what string) {
 func endEarlierConcentration(charID int) {
 	var drop []conditionRecord
 	for _, r := range findConditionRecords(`created_by = $1 AND notes = 'concentration'`, charID) {
-		if sp, known := srdSpellsMemory[normalizeSpellSlug(r.Source)]; known && !sp.Concentration { // a spell that needs none never ends with it
+		if sp, known := spellNamed(r.Source); known && !sp.Concentration { // a spell that needs none never ends with it
 			continue
 		}
 		drop = append(drop, r)

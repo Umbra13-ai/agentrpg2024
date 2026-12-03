@@ -201,7 +201,7 @@ func reactiveSpellProblem(charID int, slug string, targetID int, targetIDs []int
 	if !charHasWarCaster(charID) {
 		return "A spell instead of an Opportunity Attack needs the War Caster feat (Reactive Spell). Make the Opportunity Attack with a melee attack (leave out spell_slug). Your Reaction was not used."
 	}
-	sp, ok := srdSpellsMemory[normalizeSpellSlug(slug)]
+	sp, ok := spellNamed(slug)
 	if !ok {
 		return fmt.Sprintf("Reactive Spell: no spell %q. Your Reaction was not used.", slug)
 	}
