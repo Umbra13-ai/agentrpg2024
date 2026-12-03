@@ -219,11 +219,7 @@ func handleGMDeadline(w http.ResponseWriter, r *http.Request) {
 		})
 
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "method_not_allowed",
-			"allowed": []string{"GET", "POST", "DELETE"},
-		})
+		methodNotAllowed(w, "GET", "POST", "DELETE")
 	}
 }
 
@@ -289,8 +285,7 @@ func handleGMDeadlineAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 

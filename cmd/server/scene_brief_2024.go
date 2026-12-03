@@ -65,7 +65,7 @@ func snapshotForNarration(q execer, lobby int) error {
 // @Router /gm/scene [post]
 func handleGMScene(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": `POST /api/gm/scene {"place": "...", "members": [...]}.`})
+		methodNotAllowedHint(w, `POST /api/gm/scene {"place": "...", "members": [...]}.`, "POST")
 		return
 	}
 	var req struct {

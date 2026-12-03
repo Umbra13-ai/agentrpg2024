@@ -166,7 +166,7 @@ func handleCampaignBackground(w http.ResponseWriter, r *http.Request, campaignID
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "HEAD")
 		return
 	}
 	var data []byte
@@ -298,6 +298,6 @@ func handleAdminBackground(w http.ResponseWriter, r *http.Request, id int) {
 		logAdminChangeIn(db, "campaign", id, "background", words(had, pick), words(false, ""), "admin", req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "The background is removed: the page shows the default scene."})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST", "PUT", "DELETE")
 	}
 }

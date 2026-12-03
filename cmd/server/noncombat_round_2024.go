@@ -168,7 +168,7 @@ func handleCampaignRound(w http.ResponseWriter, r *http.Request, lobby int, rest
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "withdrawn": true, "round": round.Number,
 			"message": fmt.Sprintf("Your submission for round %d is withdrawn. Send a new one any time before the round's final check-in.", round.Number)})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET or DELETE."})
+		methodNotAllowed(w, "GET", "DELETE")
 	}
 }
 

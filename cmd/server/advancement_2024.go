@@ -183,7 +183,7 @@ func handleGMMilestone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST."})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

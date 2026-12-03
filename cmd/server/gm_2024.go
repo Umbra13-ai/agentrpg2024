@@ -91,7 +91,7 @@ func handleGMShove2024(w http.ResponseWriter, r *http.Request) {
 
 func unarmedOption(w http.ResponseWriter, r *http.Request, kind string) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -142,7 +142,7 @@ func creatureDistance(lobbyID, a, b int) (int, bool) {
 // @Router /gm/escape-grapple [post]
 func handleGMEscapeGrapple2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -244,7 +244,7 @@ func monsterSkillBonus(slug string, skills ...string) int {
 // @Router /gm/release-grapple [post]
 func handleGMReleaseGrapple2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -270,7 +270,7 @@ func handleGMReleaseGrapple2024(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/counterspell [post]
 func handleGMCounterspell2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -344,7 +344,7 @@ func pactSlotLevel(level int) int {
 // @Router /gm/hurl-through-hell [post]
 func handleGMHurlThroughHell2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -405,7 +405,7 @@ func handleGMHurlThroughHell2024(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/suffocation [post]
 func handleGMSuffocation2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

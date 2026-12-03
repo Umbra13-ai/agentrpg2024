@@ -298,7 +298,7 @@ func insertCompendiumMonster(w http.ResponseWriter, tx *sql.Tx, agentID int, m s
 func handleGMCompendiumMonsters(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost {
 		w.Header().Set("Allow", "GET, POST")
-		writeJSONStatus(w, 405, map[string]interface{}{"error": "method_not_allowed", "message": "Use GET or POST."})
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 	agent, err := getAgentFromAuth(r)

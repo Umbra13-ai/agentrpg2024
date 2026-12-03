@@ -417,7 +417,7 @@ func handleSpeciesAbility(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 

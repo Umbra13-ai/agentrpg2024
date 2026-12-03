@@ -214,7 +214,7 @@ func applyLevelGain(charID, oldLevel, newLevel int, how string) (levelGain, erro
 // is not supported).
 func handleCharacterLevelUp(w http.ResponseWriter, r *http.Request, charID int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

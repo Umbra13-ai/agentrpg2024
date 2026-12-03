@@ -211,7 +211,7 @@ func handleKeys(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"keys": list})
 
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST")
 	}
 }
 
@@ -227,7 +227,7 @@ func handleKeyByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodDelete {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "hint": "Use DELETE to revoke."})
+		methodNotAllowed(w, "DELETE")
 		return
 	}
 	id, convErr := strconv.Atoi(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/keys/"), "/"))

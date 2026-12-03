@@ -22,7 +22,7 @@ import (
 // @Router /gm/forced-movement [post]
 func handleGMForcedMovement(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -111,7 +111,7 @@ func handleGMForcedMovement(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/falling-damage [post]
 func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -339,7 +339,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/underwater [post]
 func handleGMUnderwater(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -434,7 +434,7 @@ func handleGMUnderwater(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/set-lighting [post]
 func handleGMSetLighting(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

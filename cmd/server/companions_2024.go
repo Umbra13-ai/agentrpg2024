@@ -826,7 +826,7 @@ func companionHasTrait(c companion, name string) bool {
 // @Router /companions/name [post]
 func handleCompanionName(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	agentID, err := getAgentFromAuth(r)
@@ -884,10 +884,10 @@ func companionOpportunityAttack(w http.ResponseWriter, targetID int, flewOut boo
 		return false
 	}
 	if companionHasTrait(c, "Flyby") {
-		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": false, "error": "no_opportunity_attack", "result": companionDisplayName(c) + " has Flyby: it doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."})
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "provoked": false, "result": companionDisplayName(c) + " has Flyby: it doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."})
 		return true
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "result": fmt.Sprintf("%s provokes an Opportunity Attack (AC %d). Roll the monster's attack and apply a hit with POST /api/gm/companion {\"companion_id\": %d, \"damage\": N}.", companionDisplayName(c), c.AC, c.ID)})
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "provoked": true, "result": fmt.Sprintf("%s provokes an Opportunity Attack (AC %d). Roll the monster's attack and apply a hit with POST /api/gm/companion {\"companion_id\": %d, \"damage\": N}.", companionDisplayName(c), c.AC, c.ID)})
 	return true
 }
 

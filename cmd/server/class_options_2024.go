@@ -73,7 +73,7 @@ func classOptionFor(c *choiceChar, field string) *choiceDef {
 // @Router /characters/{id}/class-options [post]
 func handleCharacterClassOptions(w http.ResponseWriter, r *http.Request, charID int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	if _, ok := requireOwnerOrGM(w, r, charID, "make its class choices"); !ok {

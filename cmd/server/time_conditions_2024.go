@@ -112,7 +112,7 @@ var gmDiceRe = regexp.MustCompile(`^(\d{0,3})d(\d{1,3})\s*([+-]\s*\d{1,4})?$`)
 // @Router /gm/roll [post]
 func handleGMRoll(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

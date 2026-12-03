@@ -501,7 +501,7 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	http.Error(w, "Method not allowed. Use GET or PUT.", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "PUT")
 }
 
 // handlePrepareSpells godoc
@@ -892,7 +892,7 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	http.Error(w, "Method not allowed. Use GET or POST.", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "POST")
 }
 
 // handleUseResource godoc
@@ -911,7 +911,7 @@ func handleUseResource(w http.ResponseWriter, r *http.Request, charID int) {
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed. Use POST.", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 

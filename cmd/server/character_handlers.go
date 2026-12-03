@@ -794,7 +794,7 @@ func handleCharacters(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "POST")
 }
 
 // startingCharacterInventory returns the baseline non-weapon equipment this

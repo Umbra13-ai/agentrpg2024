@@ -296,7 +296,7 @@ func inSpellbook(charID int, slug string) bool {
 func handleMemorizeSpell(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -384,7 +384,7 @@ func handleSpellMastery(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		req.CharacterID, _ = strconv.Atoi(r.URL.Query().Get("character_id"))
 	} else if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET to see Spell Mastery, POST {\"character_id\", \"spells\"} to choose."})
+		methodNotAllowedHint(w, "GET to see Spell Mastery, POST {\"character_id\", \"spells\"} to choose.", "GET", "POST")
 		return
 	} else if !readRequest(w, r, &req) {
 		return

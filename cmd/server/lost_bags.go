@@ -20,7 +20,7 @@ import (
 // @Router /campaigns/{id}/lost-bags [get]
 func handleCampaignLostBags(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != http.MethodGet {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET")
 		return
 	}
 	if _, ok := requireCampaignGM(w, r, campaignID, "see its lost bags"); !ok {

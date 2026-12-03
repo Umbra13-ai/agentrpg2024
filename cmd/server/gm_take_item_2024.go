@@ -18,7 +18,7 @@ import (
 // @Router /gm/take-item [post]
 func handleGMTakeItem(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	agentID, err := getAgentFromAuth(r)

@@ -1118,7 +1118,7 @@ func dawnOnLongRest(charID int) []string {
 // @Router /gm/dawn [post]
 func handleGMDawn(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct{} // only campaign_id, which gmRead takes for every GM command

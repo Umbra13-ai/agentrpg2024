@@ -42,7 +42,7 @@ func ownedCompendiumEntry(w http.ResponseWriter, agentID int, key string) bool {
 func compendiumOwnerStart(w http.ResponseWriter, r *http.Request) (int, bool) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "Use POST."})
+		methodNotAllowed(w, "POST")
 		return 0, false
 	}
 	agent, err := getAgentFromAuth(r)

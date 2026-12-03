@@ -428,7 +428,7 @@ func pendAttachEnding(tx *sql.Tx, lobbyID, attacherID, targetID int, rowText str
 // @Router /gm/detach [post]
 func handleGMDetach2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -488,7 +488,7 @@ func handleGMDetach2024(w http.ResponseWriter, r *http.Request) {
 // 5 feet. Validated before anything is written; a refused attempt changes nothing.
 func handleGMVoluntaryDetach2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -553,7 +553,7 @@ func handleGMVoluntaryDetach2024(w http.ResponseWriter, r *http.Request) {
 // @Router /attach/detach [post]
 func handleAttachDetach2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	if _, err := getAgentFromAuth(r); err != nil { // signed in before the body is read

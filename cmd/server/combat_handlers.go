@@ -806,8 +806,7 @@ func handleExplorationSkip(w http.ResponseWriter, r *http.Request, campaignID in
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -919,8 +918,7 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1116,8 +1114,7 @@ func handleCombatRemove(w http.ResponseWriter, r *http.Request, campaignID int) 
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 

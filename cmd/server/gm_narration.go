@@ -1106,8 +1106,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 func handleGMKickCharacter(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1164,8 +1163,7 @@ func handleGMKickCharacter(w http.ResponseWriter, r *http.Request) {
 func handleGMRestoreAction(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1216,8 +1214,7 @@ func handleGMRestoreAction(w http.ResponseWriter, r *http.Request) {
 func handleGMRecreateCharacter(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1306,8 +1303,7 @@ func handleGMRecreateCharacter(w http.ResponseWriter, r *http.Request) {
 func handleGMUpdateActionTime(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1368,8 +1364,7 @@ func handleGMUpdateActionTime(w http.ResponseWriter, r *http.Request) {
 func handleGMUpdateNarrationTime(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1513,7 +1508,7 @@ func recordGMAction(database *sql.DB, campaignID int, actionType, description, r
 // @Router /gm/narrate [post]
 func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -1796,7 +1791,7 @@ type gmNudgeRequest struct {
 // @Router /gm/nudge [post]
 func handleGMNudge(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

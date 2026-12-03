@@ -214,6 +214,6 @@ func handleGMNotices(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSONStatus(w, 200, out)
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "DELETE")
 	}
 }

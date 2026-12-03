@@ -336,7 +336,7 @@ func featurePattern(alt string) *regexp.Regexp {
 // @Router /gm/grant-advantage [post]
 func handleGMGrantAdvantage(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

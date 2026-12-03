@@ -211,7 +211,7 @@ func handleCharacterPortrait(w http.ResponseWriter, r *http.Request, charID int)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true})
 
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST", "PUT", "DELETE")
 	}
 }
 
@@ -233,7 +233,7 @@ func handleCharacterProfile(w http.ResponseWriter, r *http.Request, charID int) 
 	case http.MethodPost, http.MethodPut:
 		setCharacterProfile(w, r, charID)
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST", "PUT")
 	}
 }
 

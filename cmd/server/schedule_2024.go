@@ -862,7 +862,7 @@ func handleCampaignSchedule(w http.ResponseWriter, r *http.Request, lobby int) {
 		reply["changed"] = done
 		json.NewEncoder(w).Encode(reply)
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET or PATCH."})
+		methodNotAllowed(w, "GET", "PATCH")
 	}
 }
 

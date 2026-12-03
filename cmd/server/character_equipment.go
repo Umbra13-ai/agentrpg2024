@@ -512,7 +512,7 @@ func handleCharacterEquipment(w http.ResponseWriter, r *http.Request, charID int
 
 	if action == "" {
 		if r.Method != http.MethodGet {
-			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+			methodNotAllowed(w, "GET")
 			return
 		}
 		// anyone may look; the GM also sees the lost bags, and the player and the GM what was dropped and not yet picked up
@@ -535,7 +535,7 @@ func handleCharacterEquipment(w http.ResponseWriter, r *http.Request, charID int
 	}
 
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	if action == "lose" || action == "recover" {

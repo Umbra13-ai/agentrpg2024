@@ -24,7 +24,7 @@ import (
 // @Router /gm/preserve-life [post]
 func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -252,7 +252,7 @@ func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/sacred-weapon [post]
 func handleGMSacredWeapon(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -365,7 +365,7 @@ func handleGMSacredWeapon(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/cutting-words [post]
 func handleGMCuttingWords(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -537,7 +537,7 @@ func handleGMCuttingWords(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/dark-ones-luck [post]
 func handleGMDarkOnesLuck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -710,7 +710,7 @@ func handleGMDarkOnesLuck(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/indomitable [post]
 func handleGMIndomitable(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -887,7 +887,7 @@ func handleGMIndomitable(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/stroke-of-luck [post]
 func handleGMStrokeOfLuck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

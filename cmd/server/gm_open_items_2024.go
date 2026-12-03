@@ -453,6 +453,6 @@ func handleGMOpenItems(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "snooze_or_text_required", "message": `Send {"item_id": N, "snooze": "next_round"}, {"item_id": N, "snooze": "checkins", "checkins": 2} or {"text": "...", "creature_id": -3}.`})
 		}
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST", "DELETE")
 	}
 }

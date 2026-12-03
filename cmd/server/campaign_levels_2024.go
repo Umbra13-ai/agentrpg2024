@@ -219,7 +219,7 @@ func handleCampaignLevels(w http.ResponseWriter, r *http.Request, lobby int) {
 		v["success"], v["campaign_id"] = true, lobby
 		json.NewEncoder(w).Encode(v)
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET or PATCH."})
+		methodNotAllowed(w, "GET", "PATCH")
 	}
 }
 
@@ -271,7 +271,7 @@ func joinLevelRefusal(level, minLevel, maxLevel int) string {
 // @Router /characters/{id}/starting-level [post]
 func handleStartingLevel(w http.ResponseWriter, r *http.Request, charID int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": `POST /api/characters/{id}/starting-level {"level": N}.`})
+		methodNotAllowedHint(w, `POST /api/characters/{id}/starting-level {"level": N}.`, "POST")
 		return
 	}
 	if _, ok := requireCharacterOwner(w, r, charID, "start it at a higher level"); !ok {

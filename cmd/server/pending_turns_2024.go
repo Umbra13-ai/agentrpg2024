@@ -1014,7 +1014,7 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodPost && r.Method != http.MethodDelete {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET reads the queue, POST sends your turn, DELETE withdraws it."})
+		methodNotAllowedHint(w, "GET reads the queue, POST sends your turn, DELETE withdraws it.", "GET", "POST", "DELETE")
 		return
 	}
 	raw := map[string]json.RawMessage{}
@@ -1303,7 +1303,7 @@ func ptRequireGM(w http.ResponseWriter, r *http.Request, campaignID int, what st
 		return false
 	}
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST."})
+		methodNotAllowed(w, "POST")
 		return false
 	}
 	return true

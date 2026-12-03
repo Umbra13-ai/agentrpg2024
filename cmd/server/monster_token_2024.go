@@ -162,7 +162,7 @@ func putMonsterToken(w http.ResponseWriter, r *http.Request, key, b64 string) (c
 func handleGMCompendiumToken(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodDelete {
 		w.Header().Set("Allow", "POST, PUT, DELETE")
-		writeJSONStatus(w, 405, map[string]interface{}{"error": "method_not_allowed", "message": "Use POST or PUT to upload, DELETE to remove."})
+		methodNotAllowed(w, "POST", "PUT", "DELETE")
 		return
 	}
 	var req struct {

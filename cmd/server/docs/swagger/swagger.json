@@ -40113,14 +40113,14 @@
           "damage": {
            "type": "integer"
           },
-          "error": {
-           "type": "string"
-          },
           "hit": {
            "type": "boolean"
           },
           "note": {
            "type": "string"
+          },
+          "provoked": {
+           "type": "boolean"
           },
           "reaction_used": {
            "type": "boolean"

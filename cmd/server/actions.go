@@ -603,7 +603,7 @@ type actionRequest struct {
 // @Router /action [post]
 func handleAction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -3955,7 +3955,7 @@ func recoverAmmo(charID int, ammoType string) (int, error) {
 // @Router /trigger-readied [post]
 func handleTriggerReadied(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

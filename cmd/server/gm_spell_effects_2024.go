@@ -82,7 +82,7 @@ func spellLimit(slug string, slotLevel int) int {
 // @Router /gm/spell-effect [post]
 func handleGMSpellEffect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST to add a spell's effect, DELETE to remove it"})
+		methodNotAllowed(w, "POST", "DELETE")
 		return
 	}
 	var req struct {

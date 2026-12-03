@@ -2810,7 +2810,7 @@ func handleCharacterBuilder(w http.ResponseWriter, r *http.Request) {
 		case http.MethodPost:
 			startBuilderDraft(w, r, agentID)
 		default:
-			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET lists your drafts; POST starts one"})
+			methodNotAllowedHint(w, "GET lists your drafts; POST starts one")
 		}
 		return
 	}
@@ -2852,7 +2852,7 @@ func handleCharacterBuilder(w http.ResponseWriter, r *http.Request) {
 		return
 	case http.MethodPost:
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET shows the draft; POST sets fields; DELETE removes it"})
+		methodNotAllowedHint(w, "GET shows the draft; POST sets fields; DELETE removes it")
 		return
 	}
 	if charID != nil {
@@ -2990,8 +2990,7 @@ func startBuilderDraft(w http.ResponseWriter, r *http.Request, agentID int) {
 // same request when the draft is then complete. A refused answer or a step still open creates nothing and says what is left.
 func finishBuilderDraft(w http.ResponseWriter, r *http.Request, id int, body map[string]interface{}, charID *int, agentID int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed",
-			"message": fmt.Sprintf("Nothing was created: POST /api/character-builder/%d/finish creates the character. GET /api/character-builder/%d shows the draft.", id, id)})
+		methodNotAllowedHint(w, fmt.Sprintf("Nothing was created: POST /api/character-builder/%d/finish creates the character. GET /api/character-builder/%d shows the draft.", id, id), "POST")
 		return
 	}
 	upd := map[string]interface{}{} // the draft's fields, as an update takes them (read first: a reply sent before the body is read can be reset on some systems)

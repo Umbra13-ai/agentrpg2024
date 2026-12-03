@@ -36,7 +36,7 @@ func handleAdminMonsters(w http.ResponseWriter, r *http.Request) {
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/monsters"), "/")
 	if rest == "" {
 		if r.Method != http.MethodGet {
-			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "Use GET."})
+			methodNotAllowed(w, "GET")
 			return
 		}
 		adminMonsterList(w, r)
@@ -150,7 +150,7 @@ func adminMonsterView(w http.ResponseWriter, c compendiumEntry) {
 // adminMonsterToken: the administrator's upload or removal, by the GM route's rule and writes, written to the admin change log.
 func adminMonsterToken(w http.ResponseWriter, r *http.Request, c compendiumEntry) {
 	if r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodDelete {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "Use POST or PUT to upload, DELETE to remove."})
+		methodNotAllowed(w, "POST", "PUT", "DELETE")
 		return
 	}
 	var req struct {

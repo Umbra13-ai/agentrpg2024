@@ -330,7 +330,7 @@ func handleWorldHistory(w http.ResponseWriter, r *http.Request, campaignID int) 
 		flags, _ := worldFlags(campaignID, facts)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "fact": f, "flags": flags})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET or POST " + fmt.Sprintf("/api/campaigns/%d/campaign/history", campaignID)})
+		methodNotAllowedHint(w, "GET or POST ")
 	}
 }
 
@@ -351,7 +351,7 @@ func handleNPCKnows(w http.ResponseWriter, r *http.Request, campaignID int, npcI
 		return
 	}
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST it"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

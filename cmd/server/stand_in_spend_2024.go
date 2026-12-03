@@ -336,7 +336,7 @@ func handleStandInExceptions(w http.ResponseWriter, r *http.Request, charID int)
 			return
 		}
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET, POST or DELETE /api/characters/{id}/stand-in-exceptions."})
+		methodNotAllowedHint(w, "GET, POST or DELETE /api/characters/{id}/stand-in-exceptions.")
 		return
 	}
 	list := []map[string]interface{}{}

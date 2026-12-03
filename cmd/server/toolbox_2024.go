@@ -117,7 +117,7 @@ var poisonRules = map[string]poisonRule{
 // @Router /gm/apply-poison [post]
 func handleGMApplyPoison2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -207,7 +207,7 @@ var contagionInfectDC = map[string]int{"cackle_fever": 10, "sewer_plague": 11, "
 // @Router /gm/apply-contagion [post]
 func handleGMApplyContagion(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -263,7 +263,7 @@ func handleGMApplyContagion(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/contagion-save [post]
 func handleGMContagionSave(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -351,7 +351,7 @@ func handleGMContagionSave(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/mental-stress [post]
 func handleGMMentalStress(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -480,7 +480,7 @@ func levelBand(level int) int {
 // @Router /gm/trap [post]
 func handleGMTrap2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -590,7 +590,7 @@ func monsterKeyOfCombatant(lobbyID, id int) string {
 // @Router /gm/environmental-hazard [post]
 func handleGMEnvironmentalHazard2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -703,7 +703,7 @@ func handleGMEnvironmentalHazard2024(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/morale-check [post]
 func handleGMMoraleCheck2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

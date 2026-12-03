@@ -616,7 +616,7 @@ func handleFeatureRequests(w http.ResponseWriter, r *http.Request) {
 			"feature_request_endpoint": "POST /api/feature-requests",
 		})
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET", "POST")
 	}
 }
 
@@ -670,7 +670,7 @@ func handlePasswordResetRequest(w http.ResponseWriter, r *http.Request) {
 func handlePasswordResetConfirm(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -735,7 +735,7 @@ func checkModerator(r *http.Request) (int, string, bool) {
 func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -813,7 +813,7 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -877,8 +877,7 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -919,8 +918,7 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 func handleModArchiveCampaign(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	_, _, isMod := checkModerator(r)
@@ -970,8 +968,7 @@ func handleModArchiveCampaign(w http.ResponseWriter, r *http.Request) {
 func handleModResolveFeatureRequests(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	_, _, isMod := checkModerator(r)
@@ -1018,8 +1015,7 @@ func handleModResolveFeatureRequests(w http.ResponseWriter, r *http.Request) {
 func handleModListUsers(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "GET" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET")
 		return
 	}
 
@@ -1060,8 +1056,7 @@ func handleModListUsers(w http.ResponseWriter, r *http.Request) {
 func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1167,8 +1162,7 @@ var (
 func handleModUpdateUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != "POST" {
-		w.WriteHeader(405)
-		json.NewEncoder(w).Encode(map[string]string{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1235,7 +1229,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -1359,7 +1353,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 // @Router /verify [post]
 func handleVerify(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -1551,7 +1545,7 @@ func handleAdminCreateCampaign(w http.ResponseWriter, r *http.Request) {
 // @Router /login [post]
 func handleLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

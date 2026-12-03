@@ -114,15 +114,14 @@ func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -476,15 +475,14 @@ func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -908,15 +906,14 @@ func handleFlexibleCasting(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -1226,15 +1223,14 @@ func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -1577,7 +1573,7 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -1827,15 +1823,14 @@ func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -2144,15 +2139,14 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
 	// Auth
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 

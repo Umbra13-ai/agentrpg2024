@@ -397,7 +397,7 @@ func handleCampaignGround(w http.ResponseWriter, r *http.Request, campaignID int
 			return
 		}
 		if r.Method != http.MethodPost {
-			writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+			methodNotAllowed(w, "POST")
 			return
 		}
 		did, convErr := strconv.Atoi(rest[0])
@@ -489,7 +489,7 @@ func handleCampaignGround(w http.ResponseWriter, r *http.Request, campaignID int
 	}
 
 	if r.Method != http.MethodGet {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET")
 		return
 	}
 	query := `SELECT d.id, d.name, d.quantity, COALESCE(c.name, ''), d.dropped_at, d.taken_by, COALESCE(d.taken_note, '')

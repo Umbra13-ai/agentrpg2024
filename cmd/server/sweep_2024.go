@@ -32,7 +32,7 @@ var draconicDamage = map[string]string{"black": "acid", "blue": "lightning", "br
 // @Router /characters/breath-weapon [post]
 func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -123,7 +123,7 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 // @Router /characters/wholeness-of-body [post]
 func handleWholenessOfBody2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -188,7 +188,7 @@ func handleWholenessOfBody2024(w http.ResponseWriter, r *http.Request) {
 // @Router /characters/holy-nimbus [post]
 func handleHolyNimbus2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -319,7 +319,7 @@ func runHolyNimbus(lobbyID int, c holyNimbusCursor) []string {
 // @Router /characters/one-with-shadows [post]
 func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {
@@ -354,7 +354,7 @@ func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/superior-hunters-defense [post]
 func handleGMSuperiorHuntersDefense(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

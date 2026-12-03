@@ -130,7 +130,7 @@ func divineSpark(charID int, description string) actionOutcome {
 // @Router /gm/turn-undead [post]
 func handleGMTurnUndead(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

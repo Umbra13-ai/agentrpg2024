@@ -99,7 +99,7 @@ func fmtHours(h float64) string {
 // @Router /gm/travel [post]
 func handleGMTravel(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

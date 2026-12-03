@@ -24,7 +24,7 @@ import (
 // @Router /gm/skill-check [post]
 func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -311,7 +311,7 @@ func checkReply(res checkResult, peerless peerlessUse, askedInspiration bool, ch
 // @Router /gm/tool-check [post]
 func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -491,7 +491,7 @@ func handleGMToolCheck(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/saving-throw [post]
 func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -662,7 +662,7 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/contested-check [post]
 func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

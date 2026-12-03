@@ -30,7 +30,7 @@ import (
 func handleCharacterASI(w http.ResponseWriter, r *http.Request, charID int) {
 	defer refreshStoredAC(charID) // Dexterity, Constitution and Wisdom change unarmored AC
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -222,7 +222,7 @@ func handleCharacterFeat(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "GET or POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -565,8 +565,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 	// Auth
 	_, err := getAgentFromAuth(r)
 	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "unauthorized", "message": err.Error()})
+		writeAuthError(w, err) // the one sign-in refusal (auth_and_logging.go)
 		return
 	}
 
@@ -915,7 +914,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "POST")
 }
 
 // handleCharacterSubclassChoice godoc
@@ -953,7 +952,7 @@ func handleCharacterSubclassChoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	_, err := getAgentFromAuth(r)

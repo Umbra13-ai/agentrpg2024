@@ -355,7 +355,7 @@ func chosenToolForClass(class, toolProfsCSV string) string {
 // @Router /characters/{id}/starting-equipment [post]
 func handleCharacterStartingEquipment(w http.ResponseWriter, r *http.Request, charID int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	if _, ok := requireOwnerOrGM(w, r, charID, "choose its starting equipment"); !ok {
@@ -482,7 +482,7 @@ func handleCharacterToolProficiencies(w http.ResponseWriter, r *http.Request, ch
 		still := game.PendingToolChoices(game.ToolChoicesFor(class), merged)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "tool_proficiencies": game.ParseProficiencyList(merged), "pending_choices": still})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST")
 	}
 }
 

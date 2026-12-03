@@ -472,7 +472,7 @@ func endObservedMonsterCast(lobby, id int, token string) (string, error) {
 // @Router /gm/monster-concentration [post]
 func handleGMMonsterConcentration(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodGet {
-		writeJSONStatus(w, 405, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 	var req struct {

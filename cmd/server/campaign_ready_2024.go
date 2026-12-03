@@ -281,7 +281,7 @@ func handleCampaignReady(w http.ResponseWriter, r *http.Request, lobby int) {
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": lobby, "character_id": charID, "ready": ready,
 			"readiness": v, "message": msg})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET or POST."})
+		methodNotAllowed(w, "GET", "POST")
 	}
 }
 

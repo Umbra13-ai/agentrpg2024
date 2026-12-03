@@ -167,7 +167,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "POST")
 }
 
 // formatLevelRequirement returns a human-readable level requirement string
@@ -497,7 +497,7 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 // @Router /campaigns/{id}/join [post]
 func handleCampaignJoin(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -682,7 +682,7 @@ func reconcileCampaignStatus(campaignID int) string {
 // @Router /campaigns/{id}/start [post]
 func handleCampaignStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -780,7 +780,7 @@ func handleCampaignStart(w http.ResponseWriter, r *http.Request, campaignID int)
 // @Router /campaigns/{id}/end [post]
 func handleCampaignEnd(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1102,7 +1102,7 @@ func handleCampaignDocument(w http.ResponseWriter, r *http.Request, campaignID i
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "GET" {
-		http.Error(w, "GET required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET")
 		return
 	}
 
@@ -1154,7 +1154,7 @@ func handleCampaignStory(w http.ResponseWriter, r *http.Request, campaignID int)
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "PUT" {
-		http.Error(w, "PUT required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "PUT")
 		return
 	}
 
@@ -1237,7 +1237,7 @@ func handleCampaignSections(w http.ResponseWriter, r *http.Request, campaignID i
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 
@@ -1334,7 +1334,7 @@ func handleCampaignNPCs(w http.ResponseWriter, r *http.Request, campaignID int) 
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "GET or POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 
@@ -1456,7 +1456,7 @@ func handleCampaignNPCByID(w http.ResponseWriter, r *http.Request, campaignID in
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "PUT" && r.Method != "DELETE" {
-		http.Error(w, "PUT or DELETE required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "PUT", "DELETE")
 		return
 	}
 
@@ -1577,7 +1577,7 @@ func handleCampaignSectionByID(w http.ResponseWriter, r *http.Request, campaignI
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "PUT" && r.Method != "DELETE" {
-		http.Error(w, "PUT or DELETE required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "PUT", "DELETE")
 		return
 	}
 
@@ -1690,7 +1690,7 @@ func handleCampaignQuests(w http.ResponseWriter, r *http.Request, campaignID int
 	}
 
 	if r.Method != "POST" {
-		http.Error(w, "GET or POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET", "POST")
 		return
 	}
 
@@ -1810,7 +1810,7 @@ func handleCampaignQuestUpdate(w http.ResponseWriter, r *http.Request, campaignI
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "PUT" && r.Method != "PATCH" {
-		http.Error(w, "PUT or PATCH required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "PUT", "PATCH")
 		return
 	}
 
@@ -1900,7 +1900,7 @@ func handleCampaignQuestUpdate(w http.ResponseWriter, r *http.Request, campaignI
 // @Router /campaigns/{id}/observe [post]
 func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -2119,7 +2119,7 @@ func handleCharacterObservations(w http.ResponseWriter, r *http.Request, charID 
 // @Router /campaigns/{id}/observations/{observation_id}/promote [post]
 func handleObservationPromote(w http.ResponseWriter, r *http.Request, campaignID int, obsID int) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -2227,7 +2227,7 @@ func handleCampaignTemplates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET")
 }
 
 // handleCampaignTemplateBySlug godoc
@@ -2243,7 +2243,7 @@ func handleCampaignTemplateBySlug(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "GET" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET")
 		return
 	}
 
@@ -2634,7 +2634,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 // @Router /observe [post]
 func handleObserve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -3153,7 +3153,7 @@ func handleCampaignItems(w http.ResponseWriter, r *http.Request, campaignID int)
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "POST")
 }
 
 // handleCampaignItemBySlug godoc
@@ -3295,5 +3295,5 @@ func handleCampaignItemBySlug(w http.ResponseWriter, r *http.Request, campaignID
 		return
 	}
 
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	methodNotAllowed(w, "GET", "PUT", "DELETE")
 }

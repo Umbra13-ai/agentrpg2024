@@ -84,7 +84,7 @@ func refuseWhileHeld(w http.ResponseWriter, lobby int) (bool, error) {
 // @Router /campaigns/{id}/round/open [post]
 func handleRoundOpen(w http.ResponseWriter, r *http.Request, lobby int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST /api/campaigns/{id}/round/open."})
+		methodNotAllowedHint(w, "POST /api/campaigns/{id}/round/open.", "POST")
 		return
 	}
 	if _, ok := requireCampaignGM(w, r, lobby, "open its first round"); !ok {

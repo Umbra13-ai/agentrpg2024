@@ -23,7 +23,7 @@ import (
 // @Router /gm/aoe-cast [post]
 func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -441,7 +441,7 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/dispel-magic [post]
 func handleGMDispelMagic(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

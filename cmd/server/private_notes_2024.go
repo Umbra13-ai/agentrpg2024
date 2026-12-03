@@ -79,7 +79,7 @@ func handlePrivateNotes(w http.ResponseWriter, r *http.Request, charID int) {
 			return
 		}
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET, PUT or DELETE " + fmt.Sprintf("/api/characters/%d/notes", charID)})
+		methodNotAllowed(w, "GET", "PUT", "DELETE")
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "your_notes": privateNotesView(charID)})

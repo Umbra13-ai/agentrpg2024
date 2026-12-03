@@ -229,7 +229,7 @@ func handleCharacterPlan(w http.ResponseWriter, r *http.Request, charID int) {
 			}
 		}
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "GET, POST or DELETE " + fmt.Sprintf("/api/characters/%d/plan", charID)})
+		methodNotAllowed(w, "GET", "POST", "DELETE")
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "your_plan": planView(charID)})

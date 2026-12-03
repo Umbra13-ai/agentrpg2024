@@ -156,6 +156,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `slayMonster` in `monster_hp_2024.go`. A polymorphed creature's Polymorph ends first (`endSpellEffects`), so it dies in its true form.
   Dec 2: seven routes set the beast form to 0, and the Polymorph's drop brought the true form back alive. Go: `TestNoOtherMonsterSlay`,
   `TestPostgresPowerWordKillEndsAPolymorph`.
+- **The reply to a wrong HTTP method**: `methodNotAllowed(w, allowed...)` / `methodNotAllowedHint` in `method_reply_2024.go` (405 JSON
+  `method_not_allowed`, a message naming the methods, an Allow header). A failed sign-in: `writeAuthError`. A 200 never carries an
+  error. Dec 2: about 200 routes answered 405 in five shapes (plain text among them), seven wrote a bare 401, and the companion
+  Opportunity Attack answered Flyby with 200 and an error. Go: `TestNoOtherMethodReply`, `TestNoOtherSignInRefusal`,
+  `TestPostgresWrongMethodIsOneReply`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

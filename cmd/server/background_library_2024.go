@@ -396,7 +396,7 @@ func backgroundChoiceView(campaignID int, key, how, text string) map[string]inte
 // @Router /backgrounds [get]
 func handleBackgrounds(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET")
 		return
 	}
 	var asked []string
@@ -589,7 +589,7 @@ func handleAdminBackgrounds(w http.ResponseWriter, r *http.Request) {
 		saved, _ := backgroundEntry(e.Key)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "background": saved.view(), "note": nilIfEmpty(note)})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST")
 	}
 }
 

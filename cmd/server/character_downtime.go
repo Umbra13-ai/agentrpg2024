@@ -304,7 +304,7 @@ func craftingInProgress(raw string) []map[string]interface{} {
 // @Router /characters/downtime [post]
 func handleCharacterDowntime(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

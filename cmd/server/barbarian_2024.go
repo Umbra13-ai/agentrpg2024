@@ -81,7 +81,7 @@ func wearingHeavyArmor(charID int) bool {
 // @Router /gm/intimidating-presence [post]
 func handleGMIntimidatingPresence(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

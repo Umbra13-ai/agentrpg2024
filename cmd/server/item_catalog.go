@@ -130,7 +130,7 @@ func itemRowJSON(category, slug, name, ruleset, source string, cost, weight *flo
 // @Router /universe/items/{category}/{slug} [get]
 func handleUniverseItems(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET")
 		return
 	}
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/universe/items"), "/")

@@ -23,7 +23,7 @@ import (
 // @Router /gm/opportunity-attack [post]
 func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -287,7 +287,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/retaliation [post]
 func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -444,7 +444,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/uncanny-dodge [post]
 func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -578,7 +578,7 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/trigger-readied [post]
 func handleGMTriggerReadied(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "POST")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

@@ -78,6 +78,6 @@ func handleAdminPortrait(w http.ResponseWriter, r *http.Request, id int) {
 		logAdminChangeIn(db, "character", id, "portrait", words(true), words(false), "admin", req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "The portrait is removed."})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST", "PUT", "DELETE")
 	}
 }

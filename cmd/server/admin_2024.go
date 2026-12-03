@@ -430,7 +430,7 @@ func handleAdminSession(w http.ResponseWriter, r *http.Request) {
 		setAdminCookie(w, r, "", -1)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"signed_in": false})
 	default:
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "GET", "POST", "DELETE")
 	}
 }
 

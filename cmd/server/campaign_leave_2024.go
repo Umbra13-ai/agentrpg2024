@@ -91,7 +91,7 @@ func leaveFightsOf(why string, charIDs ...int) error {
 // @Router /campaigns/{id}/leave [post]
 func handleCampaignLeave(w http.ResponseWriter, r *http.Request, lobby int) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST."})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	agentID, err := getAgentFromAuth(r)

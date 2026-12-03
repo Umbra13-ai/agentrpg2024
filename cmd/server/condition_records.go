@@ -306,7 +306,7 @@ type gmConditionRequest struct {
 // @Router /gm/conditions [delete]
 func handleGMConditions(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST to apply a condition, DELETE to remove one"})
+		methodNotAllowed(w, "POST", "DELETE")
 		return
 	}
 	var req gmConditionRequest
@@ -530,7 +530,7 @@ func handleConditionsActive(w http.ResponseWriter, r *http.Request) {
 // @Router /conditions/escape [post]
 func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "POST required"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	if _, err := getAgentFromAuth(r); err != nil { // signed in before the body is read

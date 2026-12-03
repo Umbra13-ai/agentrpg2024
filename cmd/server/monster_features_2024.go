@@ -1195,7 +1195,7 @@ func handleGMMonsterFeatures(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/legendary-action [post]
 func handleGMLegendaryAction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req legendaryRequest
@@ -1225,7 +1225,7 @@ func handleGMLegendaryAction(w http.ResponseWriter, r *http.Request) {
 // @Router /gm/legendary-resistance [post]
 func handleGMLegendaryResistance(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	var req struct {

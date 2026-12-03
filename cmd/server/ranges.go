@@ -110,7 +110,7 @@ func attackWeaponKey(charID int, description string) string {
 // @Router /gm/melee-range [post]
 func handleGMMeleeRange(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed"})
+		methodNotAllowed(w, "POST")
 		return
 	}
 	agentID, err := getAgentFromAuth(r)

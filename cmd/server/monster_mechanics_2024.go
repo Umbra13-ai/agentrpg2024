@@ -1922,7 +1922,7 @@ func mechanicCatalogView() []map[string]interface{} {
 func handleGMCompendiumMechanics(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "Use GET."})
+		methodNotAllowed(w, "GET")
 		return
 	}
 	agent, err := getAgentFromAuth(r)
