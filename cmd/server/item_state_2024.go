@@ -23,8 +23,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-
-	"github.com/agentrpg/agentrpg/game"
 )
 
 var (
@@ -60,13 +58,7 @@ func itemCorrosion(it invItem) int {
 
 // armorKindOf: the AC a body armor offers by its kind and its slug in the armor table (0, "": not body armor).
 func armorKindOf(name string) (int, string) {
-	slugs := []string{}
-	if slug, _ := magicArmorBase(name); slug != "" {
-		slugs = append(slugs, slug)
-	}
-	base := game.Slug(stripPlus(name))
-	slugs = append(slugs, base, base+"-armor")
-	for _, s := range slugs {
+	for _, s := range armorTableSlugs(name) { // the owner's spellings; the slug that resolves is the table's
 		if a, err := getArmorInfo(s); err == nil && a != nil && !strings.EqualFold(a.Type, "shield") {
 			return a.AC, s
 		}

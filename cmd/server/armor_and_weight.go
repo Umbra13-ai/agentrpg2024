@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // ArmorInfo holds armor data for AC calculation
@@ -67,33 +69,60 @@ func getArmorInfo(armorSlug string) (*ArmorInfo, error) {
 	return info, err
 }
 
-func readArmorInfo(armorSlug string) (*ArmorInfo, error) {
-
+func readArmorInfo(armorName string) (*ArmorInfo, error) {
 	var info ArmorInfo
-	err := db.QueryRow(`SELECT ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor WHERE slug = $1`, armorSlug).Scan(&info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement)
-	if err != nil {
-		// magic armor names ("Plate Armor +1", "Armor, +2 (Plate)", "Elven Chain", "Dwarven Plate") use their base armor
-		if base, _ := magicArmorBase(armorSlug); base != "" && base != armorSlug {
-			if err2 := db.QueryRow(`SELECT ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor WHERE slug = $1`, base).Scan(&info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement); err2 == nil {
-				if strings.HasPrefix(strings.ToLower(armorSlug), "mithral armor") {
-					info.StealthDisadvantage, info.StrengthRequirement = false, 0 // Mithral Armor: no Strength requirement, no Stealth Disadvantage
-				}
-				if strings.HasPrefix(strings.ToLower(armorSlug), "elven chain") {
-					info.StrengthRequirement = 0
-				}
-				return &info, nil
+	var err error
+	for _, slug := range armorTableSlugs(armorName) {
+		err = db.QueryRow(`SELECT ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor WHERE slug = $1`, slug).Scan(&info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement)
+		if err == nil {
+			low := strings.ToLower(armorName)
+			if strings.HasPrefix(low, "mithral armor") {
+				info.StealthDisadvantage, info.StrengthRequirement = false, 0 // Mithral Armor: no Strength requirement, no Stealth Disadvantage
 			}
+			if strings.HasPrefix(low, "elven chain") {
+				info.StrengthRequirement = 0
+			}
+			return &info, nil
 		}
-		return nil, err
+		if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
 	}
-	return &info, nil
+	return nil, err
 }
 
-// armorBaseSlugs: the base armor named in a magic armor's name.
+// armorTableSlugs: the armor table slugs an armor name may mean, in order: the name as stored ("chain-mail"), its slug ("Chain
+// Mail"), the slug with "-armor" ("Plate" -> plate-armor), and a magic armor's base ("Plate Armor +1", "chain-mail +1", "Armor, +2
+// (Breastplate)", "Elven Chain"). The one place an armor name is read (getArmorInfo); callers never retry with their own spelling.
+func armorTableSlugs(name string) []string {
+	out := []string{}
+	add := func(s string) {
+		for _, o := range out {
+			if o == s {
+				return
+			}
+		}
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	add(name)
+	add(game.Slug(name))
+	if !strings.ContainsAny(name, "+(,") {
+		add(game.Slug(name) + "-armor")
+	}
+	if base, _ := magicArmorBase(name); base != "" {
+		add(base)
+	}
+	return out
+}
+
+// armorBaseSlugs: the base armor named in a magic armor's name. A longer name that holds a shorter one comes first: Half Plate and
+// Breastplate before Plate, Studded Leather before Leather.
 var armorBaseSlugs = []struct{ word, slug string }{
-	{"half plate", "half-plate-armor"}, {"plate", "plate-armor"}, {"studded leather", "studded-leather-armor"}, {"leather", "leather-armor"},
+	{"half plate", "half-plate-armor"}, {"breastplate", "breastplate"}, {"plate", "plate-armor"}, {"studded leather", "studded-leather-armor"}, {"leather", "leather-armor"},
 	{"padded", "padded-armor"}, {"hide", "hide-armor"}, {"chain shirt", "chain-shirt"}, {"chain mail", "chain-mail"}, {"scale mail", "scale-mail"},
-	{"breastplate", "breastplate"}, {"ring mail", "ring-mail"}, {"splint", "splint-armor"},
+	{"ring mail", "ring-mail"}, {"splint", "splint-armor"},
 }
 
 // magicArmorBase is the base armor slug and the AC bonus of a magic armor name (SRD 5.2.1 Magic Items): "Plate Armor +2" and
@@ -102,7 +131,7 @@ var armorBaseSlugs = []struct{ word, slug string }{
 // Invulnerability and Plate Armor of Etherealness (Plate Armor); Mithral, Adamantine, Armor of Resistance and Armor of Vulnerability
 // (the base in parentheses or in the name).
 func magicArmorBase(name string) (string, int) {
-	n := strings.ToLower(strings.TrimSpace(name))
+	n := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(name, "-", " "))) // a stored slug ("chain-mail +1") reads like the name
 	plus := itemPlus(n)
 	inner := ""
 	if i := strings.Index(n, "("); i >= 0 {
@@ -161,13 +190,7 @@ func calculateArmorACWithNatural(dexMod int, equippedArmor string, equippedShiel
 	baseAC := naturalACBase + dexMod // Unarmored with natural AC
 
 	if equippedArmor != "" {
-		armor, err := getArmorInfo(equippedArmor)
-		if err != nil || armor == nil {
-			armor, err = getArmorInfo(stripPlus(equippedArmor)) // magic armor: "Plate Armor +1" is plate (magic_items_2024.go)
-		}
-		if err != nil || armor == nil {
-			armor, err = getArmorInfo(stripPlus(equippedArmor) + "-armor") // the armor table's slugs: plate-armor, studded-leather-armor
-		}
+		armor, err := getArmorInfo(equippedArmor) // every spelling, magic armor too (armorTableSlugs)
 		if err == nil && armor != nil {
 			switch strings.ToLower(armor.Type) {
 			case "light":

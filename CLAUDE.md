@@ -252,6 +252,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   step and the prepared-list check ask it. Magic Initiate and Magical Discoveries use their own named lists (`magicInitiateLists`,
   `magicalDiscoveriesLists`). Dec 3: four places added the three lists themselves (#27). `getMagicalSecretsSlots` is 0 since the
   2024 rules (no extra slots); its route code is dead. Go: `TestNoOtherMagicalSecretsList`, `TestPostgresMagicalSecretsLists`.
+- **What armor a name means**: `getArmorInfo` (`armor_and_weight.go`), through `armorTableSlugs`: the stored slug, the book name,
+  "-armor", and a magic armor's base (`magicArmorBase`, which reads a hyphenated slug like the name and checks Half Plate and
+  Breastplate before Plate, Studded Leather before Leather). Callers never retry with `stripPlus` or `+"-armor"`. Dec 3 (#32):
+  "Breastplate +1" read as Plate Armor and "chain-mail +1" was refused by the equip route. Go: `TestPostgresArmorNameLookup`,
+  `TestNoOtherArmorNameRetry`.
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table
   (`game/class_features_2024.go`); prefer it to a level written by hand. A subclass feature checks the subclass too
   (`dragonCompanion`: Draconic Sorcery 18). Dec 3 (#3): the ~56 hand-written gates were checked against the 2024 PHB; Metamagic showed
