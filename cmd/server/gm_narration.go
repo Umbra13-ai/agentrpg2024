@@ -1595,6 +1595,10 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			refused(http.StatusBadRequest, "monster_required", "Name the monster that acts: monster_action.monster (its name, its key, or #<combat id> as GET /api/campaigns/{id}/combat lists it).", nil)
 			return
 		}
+		if m := ambiguousMonsterName(campaignID, req.MonsterAction.Monster); m != nil { // #13: an ambiguous name is refused, never guessed
+			refused(http.StatusConflict, "ambiguous_monster", ambiguousMonsterMessage(req.MonsterAction.Monster, m), map[string]interface{}{"matches": m})
+			return
+		}
 		attackTarget := req.MonsterAction.Target // an attack's one target: target, or the only id of target_ids (I-ALDENQA-INV-1: it was rolled against no one)
 		if strings.TrimSpace(attackTarget) == "" && len(req.MonsterAction.TargetIDs) == 1 {
 			attackTarget = fmt.Sprint(req.MonsterAction.TargetIDs[0])

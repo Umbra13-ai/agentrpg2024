@@ -92,6 +92,9 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 				"message": "monster_name required when attacker_is_monster is true (its name in the fight, or monster_key for one that isn't in the turn order)"})
 			return
 		}
+		if refuseAmbiguousMonster(w, campaignID, who, nil) { // #13: an ambiguous name is refused, never guessed
+			return
+		}
 		id := 0
 		alive := livingMonsterIDs(campaignID)
 		for _, name := range []string{req.MonsterName, req.MonsterKey} {
@@ -324,6 +327,9 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 			"error":   "invalid_request",
 			"message": "attacker_name required (the creature that damaged the Berserker)",
 		})
+		return
+	}
+	if refuseAmbiguousMonster(w, lobbyOfChar(req.CharacterID), req.AttackerName, nil) { // #13: an ambiguous name is refused, never guessed
 		return
 	}
 

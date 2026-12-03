@@ -237,6 +237,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   turn" is another rule: `clearUses` in `resetTurnFlags`. Dec 3: 11 maps in memory (a restart gave the uses back) and 8 columns reset
   at the character's own turn start (Sneak Attack used on its turn was gone for an Opportunity Attack on the enemy's). Go:
   `TestNoOtherTurnUseStore`, `TestPostgresOncePerTurnIsAnyTurn`, `TestPostgresOwnTurnUseOnlyOnYourTurn`.
+- **Which monster of the fight a name means**: `monsterNameRanks` / `monsterIDsByKeyOrName` (`combat_effects.go`; F208's ranks:
+  the exact name, the kind, numbered copies, other names that begin with it), and `ambiguousMonsterName`: "#-3" or a name exactly
+  one monster has is that monster; otherwise the best rank with a living monster must hold one. The owner's decision (Dec 3, #13):
+  narrate's `monster_action.monster`, the GM's Opportunity Attack and Retaliation refuse an ambiguous name (409 `ambiguous_monster`
+  with `matches`) before anything changes. Before, "goblin-warrior" with two goblins alive picked the first. Go:
+  `TestNoOtherMonsterNameGuess`, `TestPostgresAmbiguousMonsterNameIsRefused`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

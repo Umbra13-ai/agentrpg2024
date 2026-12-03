@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -219,13 +220,22 @@ func combatEffectViews(lobbyID, targetID int) []map[string]interface{} {
 // monsterIDsByKeyOrName finds the combat ids of monsters that match a name or key given by the GM. A blank name matches none (it began every
 // name, so a request that named no monster acted as one: I-ALDENQA-INV-1).
 func monsterIDsByKeyOrName(lobbyID int, monster string) []int {
+	var out []int
+	for _, r := range monsterNameRanks(lobbyID, monster) {
+		out = append(out, r...)
+	}
+	return out
+}
+
+// monsterNameRanks: the monsters a name matches, best rank first (F208, below). "#-3" is one rank of that one monster.
+func monsterNameRanks(lobbyID int, monster string) [][]int {
 	if strings.TrimSpace(monster) == "" {
 		return nil
 	}
 	if n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(monster), "#")); err == nil && strings.HasPrefix(strings.TrimSpace(monster), "#") {
 		for _, c := range combatEntries(lobbyID) { // "#-3": one particular monster of the fight, by its combat id (every caller reads it)
 			if m, _ := c["is_monster"].(bool); m && asInt(c["id"]) == n {
-				return []int{n}
+				return [][]int{{n}}
 			}
 		}
 		return nil
@@ -252,11 +262,61 @@ func monsterIDsByKeyOrName(lobbyID int, monster string) []int {
 			ranked[3] = append(ranked[3], id)
 		}
 	}
-	var out []int
-	for _, r := range ranked {
-		out = append(out, r...)
+	return ranked[:]
+}
+
+// ambiguousMonsterName: the monsters with Hit Points a GM's name could mean, when it means more than one (nil when it means one or
+// none). The owner's decision (one-owner map #13, Dec 3 2026): "#-3", or a name exactly one monster has, is that monster; otherwise
+// the best rank of monsterIDsByKeyOrName that holds a living monster must hold just one. "Bandit" with Bandit 1 and Bandit 2 alive is
+// ambiguous; "Bandit" with a monster named Bandit and a Bandit Captain is the Bandit. Every route that takes a monster's name from the
+// GM refuses an ambiguous one before it changes anything (refuseAmbiguousMonster).
+func ambiguousMonsterName(lobbyID int, name string) []map[string]interface{} {
+	alive := livingMonsterIDs(lobbyID)
+	for _, rank := range monsterNameRanks(lobbyID, name) {
+		var live []int
+		for _, id := range rank {
+			if alive[id] {
+				live = append(live, id)
+			}
+		}
+		switch len(live) {
+		case 0:
+			continue
+		case 1:
+			return nil
+		}
+		out := []map[string]interface{}{}
+		for _, id := range live {
+			out = append(out, map[string]interface{}{"id": id, "ref": fmt.Sprintf("#%d", id), "name": monsterName(lobbyID, id)})
+		}
+		return out
 	}
-	return out
+	return nil
+}
+
+// refuseAmbiguousMonster answers 409 ambiguous_monster when name means more than one living monster (ambiguousMonsterName): the reply
+// lists them (matches: id, ref, name). It reports whether it refused.
+func refuseAmbiguousMonster(w http.ResponseWriter, lobbyID int, name string, extra map[string]interface{}) bool {
+	m := ambiguousMonsterName(lobbyID, name)
+	if m == nil {
+		return false
+	}
+	reply := map[string]interface{}{"success": false, "error": "ambiguous_monster", "message": ambiguousMonsterMessage(name, m), "matches": m}
+	for k, v := range extra {
+		reply[k] = v
+	}
+	writeJSONStatus(w, http.StatusConflict, reply)
+	return true
+}
+
+// ambiguousMonsterMessage says which monsters a name could mean and how to name one.
+func ambiguousMonsterMessage(name string, m []map[string]interface{}) string {
+	var names []string
+	for _, x := range m {
+		names = append(names, fmt.Sprintf("%v (%v)", x["name"], x["ref"]))
+	}
+	return fmt.Sprintf("%q could mean more than one monster: %s. Name one exactly, or by its combat id (%v). Nothing was changed.",
+		name, strings.Join(names, ", "), m[0]["ref"])
 }
 
 func combatEntries(lobbyID int) []map[string]interface{} {
