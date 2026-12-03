@@ -483,9 +483,7 @@ func raiseMaxHP(lobby, id, caster int, spellName, kind string, n, rounds int) st
 // buffEnds undoes what an ending effect changed (endItemEffect calls it): the raised Hit Point maximum; the AC (Barkskin, Warding
 // Bond).
 func buffEnds(kind string, targetID int, detail string) {
-	if n := moreSpellEnds(kind, targetID, detail); n != "" && targetID > 0 {
-		writeAction(db, lobbyOfChar(targetID), targetID, "spell_effect", n, "") // Polymorph, Fly, Enlarge/Reduce ... end (spells_more_2024.go)
-	}
+	// Polymorph, Fly, Enlarge/Reduce ... end in the spell effect end owner (spellEffectEnds), which calls moreSpellEnds
 	if targetID <= 0 {
 		return
 	}
@@ -1072,22 +1070,7 @@ func dispelSpellEffects(lobbyID, targetID, casterID, slot, mod int, ability, eff
 			lines = append(lines, fmt.Sprintf("%s (level %d) holds%s", e.Spell, sp.Level, note))
 			continue
 		}
-		rows, err := db.Query(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND spell = $3 AND caster_id = $4 RETURNING kind, detail`,
-			lobbyID, targetID, e.Spell, e.CasterID)
-		if err == nil {
-			type ended struct{ kind, detail string }
-			var list []ended
-			for rows.Next() {
-				var x ended
-				if rows.Scan(&x.kind, &x.detail) == nil {
-					list = append(list, x)
-				}
-			}
-			rows.Close()
-			for _, x := range list {
-				endItemEffect(x.kind, targetID, x.detail) // Aid's maximum, Barkskin's and Mage Armor's AC go back
-			}
-		}
+		endSpellEffects(lobbyID, 0, `lobby_id = $1 AND target_id = $2 AND spell = $3 AND caster_id = $4`, lobbyID, targetID, e.Spell, e.CasterID) // every end step
 		removeConditionsWhere(lobbyID, targetID, func(r conditionRecord) bool { return r.Source == e.Spell })
 		if targetID > 0 {
 			refreshStoredAC(targetID)

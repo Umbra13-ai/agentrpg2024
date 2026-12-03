@@ -114,6 +114,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   unless `ends` or a `gate_condition` says otherwise) or `lifeOwned` (its own owner ends it: an area, an attach, a swallow, later damage).
   A new kind is a row there (Dec 2: the hand-kept exclusion list missed the obscured areas and Magical Darkness, so a Fog Cloud ended at
   its caster's next turn). Go: `TestNoOtherCombatEffectWriter`, `TestPostgresAreaOutlivesItsMakersTurnStart`.
+- **The end of a spell effect:** `endSpellEffects` (`spell_effects_2024.go`) deletes the rows and runs every end step for each
+  (`spellEffectEnds`: `endItemEffect` for Aid's maximum, the AC spells and Giant Strength; `moreSpellEnds` for Polymorph, Fly,
+  Enlarge/Reduce, told in the feed; Haste's lethargy). Concentration, a duration, a repeated save, Dispel Magic and the GM's DELETE all
+  end through it (Dec 2: each ran its own subset; the GM's removal of Aid left the raised maximum). The other raw deletes are frozen per
+  file and only go down. Go: `TestNoOtherSpellEffectEnd`, `TestPostgresGMRemovingAidLowersTheMaximum`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

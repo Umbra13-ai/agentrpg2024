@@ -121,10 +121,9 @@ func handleGMSpellEffect(w http.ResponseWriter, r *http.Request) {
 			if !inCampaign(id) {
 				continue
 			}
-			if res, err := db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND target_id = $2 AND (LOWER(spell) = LOWER($3) OR LOWER(spell) = LOWER($3) || ' (gm)')`, campaignID, id, name); err == nil {
-				if n, _ := res.RowsAffected(); n > 0 {
-					removed = append(removed, creatureName(campaignID, id))
-				}
+			// the end owner runs what the spell's end does (Aid's maximum, Haste's lethargy, a Polymorph ...), as any other end would
+			if len(endSpellEffects(campaignID, 0, `lobby_id = $1 AND target_id = $2 AND (LOWER(spell) = LOWER($3) OR LOWER(spell) = LOWER($3) || ' (gm)')`, campaignID, id, name)) > 0 {
+				removed = append(removed, creatureName(campaignID, id))
 			}
 		}
 		out := map[string]interface{}{"success": true, "spell": name, "removed_from": removed}

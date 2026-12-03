@@ -24,6 +24,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -173,15 +174,51 @@ func concentrationBound(e activeSpellEffect) bool {
 	return !ok || sp.Concentration
 }
 
-// endConcentrationEffect ends one effect whose caster's Concentration is over: the row, and what ending it does (Haste's lethargy, a
-// beast form, a size, a flight: spells_more_2024.go).
+// endConcentrationEffect ends one effect whose caster's Concentration is over (the spell effect end owner, endSpellEffects).
 func endConcentrationEffect(lobbyID int, e activeSpellEffect) {
-	db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
-	if e.Kind == "hasted" {
-		hasteEnds(lobbyID, e.TargetID, 0)
+	endSpellEffects(lobbyID, 0, `id = $1`, e.ID)
+}
+
+// endedSpellEffect is a spell effect row that has just ended.
+type endedSpellEffect struct {
+	Spell, Kind, Detail string
+	Target, Caster      int
+}
+
+// endSpellEffects deletes the spell effect rows `where` matches and runs each one's end (spellEffectEnds): the one way a spell effect
+// ends, whatever ended it (Concentration, its duration, a repeated save, Dispel Magic, the GM). endingNow: the creature whose turn is
+// ending now, if any (Haste's lethargy then lasts through its next turn). Before Dec 2 each of those five paths ran its own subset: the
+// GM's removal of Aid left the raised maximum, a duration's end never reverted a Polymorph, Dispel Magic skipped Haste's lethargy.
+func endSpellEffects(lobbyID, endingNow int, where string, args ...interface{}) []endedSpellEffect {
+	rows, err := db.Query(`DELETE FROM spell_effects WHERE `+where+` RETURNING spell, kind, detail, target_id, caster_id`, args...)
+	if err != nil {
+		log.Printf("spell effects: couldn't end (%s): %v", where, err)
+		return nil
 	}
-	if n := moreSpellEnds(e.Kind, e.TargetID, e.Detail); n != "" {
-		writeAction(db, lobbyID, maxInt(e.TargetID, 0), "spell_effect", n, "")
+	var out []endedSpellEffect
+	for rows.Next() {
+		var e endedSpellEffect
+		if rows.Scan(&e.Spell, &e.Kind, &e.Detail, &e.Target, &e.Caster) == nil {
+			out = append(out, e)
+		}
+	}
+	rows.Close()
+	for _, e := range out {
+		spellEffectEnds(lobbyID, e, endingNow)
+	}
+	return out
+}
+
+// spellEffectEnds: what the end of one spell effect does. Aid's and Heroes' Feast's maximum, Barkskin's, Warding Bond's and Mage Armor's
+// AC, Giant Strength's score (endItemEffect); Polymorph, Fly, Enlarge/Reduce and the like (moreSpellEnds, told in the feed); Haste's
+// lethargy (not the Potion of Speed's).
+func spellEffectEnds(lobbyID int, e endedSpellEffect, endingNow int) {
+	endItemEffect(e.Kind, e.Target, e.Detail)
+	if n := moreSpellEnds(e.Kind, e.Target, e.Detail); n != "" {
+		writeAction(db, lobbyID, maxInt(e.Target, 0), "spell_effect", n, "")
+	}
+	if e.Kind == "hasted" && e.Spell != "Potion of Speed" {
+		hasteEnds(lobbyID, e.Target, endingNow)
 	}
 }
 
@@ -671,7 +708,7 @@ func spellEffectsTurnEnd(lobbyID, id int, name string) []string {
 		case e.SaveAbility != "":
 			sv := creatureSave(lobbyID, id, e.SaveAbility, e.SaveDC)
 			if sv.Success {
-				db.Exec(`DELETE FROM spell_effects WHERE id = $1`, e.ID)
+				endSpellEffects(lobbyID, id, `id = $1`, e.ID)
 				log = append(log, fmt.Sprintf("%s repeats the save against %s: %s: the spell ends on it.", name, e.Spell, sv.Line(name)))
 			} else {
 				log = append(log, fmt.Sprintf("%s repeats the save against %s: %s.", name, e.Spell, sv.Line(name)))
@@ -681,29 +718,12 @@ func spellEffectsTurnEnd(lobbyID, id int, name string) []string {
 	// the caster's spells: one round of their duration has passed
 	db.Exec(`UPDATE spell_effects SET rounds_left = rounds_left - 1 WHERE lobby_id = $1 AND caster_id = $2 AND kind NOT IN ('commanded','lethargic')`, lobbyID, id)
 	var ended []string
-	var hastedIDs []int
-	rows, err := db.Query(`DELETE FROM spell_effects WHERE lobby_id = $1 AND caster_id = $2 AND kind NOT IN ('commanded','lethargic') AND rounds_left <= 0 RETURNING spell, kind, target_id, detail`, lobbyID, id)
-	if err == nil {
-		seen := map[string]bool{}
-		for rows.Next() {
-			var s, k, d string
-			var t int
-			if rows.Scan(&s, &k, &t, &d) == nil {
-				// Giant Strength gives the score back
-				endItemEffect(k, t, d)
-				if k == "hasted" && s != "Potion of Speed" { // the potion's Haste ends without the wave of lethargy
-					hastedIDs = append(hastedIDs, t)
-				}
-				if !seen[s] {
-					seen[s] = true
-					ended = append(ended, s)
-				}
-			}
+	seen := map[string]bool{}
+	for _, e := range endSpellEffects(lobbyID, id, `lobby_id = $1 AND caster_id = $2 AND kind NOT IN ('commanded','lethargic') AND rounds_left <= 0`, lobbyID, id) {
+		if !seen[e.Spell] {
+			seen[e.Spell] = true
+			ended = append(ended, e.Spell)
 		}
-		rows.Close()
-	}
-	for _, t := range hastedIDs {
-		hasteEnds(lobbyID, t, id)
 	}
 	for _, s := range ended {
 		log = append(log, fmt.Sprintf("%s's %s reaches the end of its duration.", name, s))
@@ -940,30 +960,19 @@ func ageCampaignEffects(lobbyID, rounds, onlyTarget int) []string {
 	db.Exec(`DELETE FROM spell_effects WHERE lobby_id = $1 AND kind IN ('commanded','lethargic')`, lobbyID)
 	db.Exec(`UPDATE spell_effects SET rounds_left = rounds_left - $2 WHERE lobby_id = $1 AND ($3 = 0 OR target_id = $3)`, lobbyID, rounds, onlyTarget)
 	passConditionTime(lobbyID, rounds, onlyTarget) // conditions with a duration run out too (the condition owner)
-	rows, err := db.Query(`DELETE FROM spell_effects WHERE lobby_id = $1 AND rounds_left <= 0 RETURNING spell, caster_id, kind, target_id, detail`, lobbyID)
-	if err != nil {
-		return nil
-	}
 	type ended struct {
 		spell  string
 		caster int
 	}
 	var list []ended
 	seen := map[string]bool{}
-	for rows.Next() {
-		var e ended
-		var kind, detail string
-		var target int
-		if rows.Scan(&e.spell, &e.caster, &kind, &target, &detail) == nil {
-			endItemEffect(kind, target, detail) // Giant Strength gives the score back
-			k := fmt.Sprintf("%s#%d", e.spell, e.caster)
-			if !seen[k] {
-				seen[k] = true
-				list = append(list, e)
-			}
+	for _, x := range endSpellEffects(lobbyID, 0, `lobby_id = $1 AND rounds_left <= 0`, lobbyID) { // the end owner: every end step
+		k := fmt.Sprintf("%s#%d", x.Spell, x.Caster)
+		if !seen[k] {
+			seen[k] = true
+			list = append(list, ended{x.Spell, x.Caster})
 		}
 	}
-	rows.Close()
 	var out []string
 	for _, e := range list {
 		if e.caster > 0 {
