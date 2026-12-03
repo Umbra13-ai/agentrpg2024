@@ -172,7 +172,6 @@ func proposalTableLine(text string) string { return "(Table, out of character) "
 // @Tags Campaigns
 // @Accept json
 // @Produce json
-// @Body {"text": "We camp under the canvas tonight and set a two-person watch"}
 // @Success 200 {object} map[string]interface{} "The proposals, or what was done"
 // @Failure 400 {object} map[string]interface{} "text_required, text_too_long, answer_required, comment_too_long, invalid_outcome"
 // @Failure 403 {object} map[string]interface{} "not_your_answer (the GM's account answers no proposal: a stand-in never does)"
@@ -180,12 +179,9 @@ func proposalTableLine(text string) string { return "(Table, out of character) "
 // @Failure 409 {object} map[string]interface{} "own_proposal, proposal_settled"
 // @Router /campaigns/{id}/proposals [get]
 // @Router /campaigns/{id}/proposals [post]
-// @Router /campaigns/{id}/proposals/{pid}/answer [post]
-// @Router /campaigns/{id}/proposals/{pid}/settle [post]
 // @Router /campaigns/{id}/proposals/{pid} [delete]
 func handleCampaignProposals(w http.ResponseWriter, r *http.Request, lobby int, parts []string) {
 	pid := 0
-	sub := ""
 	if len(parts) > 0 {
 		n, err := strconv.Atoi(parts[0])
 		if err != nil || n <= 0 {
@@ -193,12 +189,34 @@ func handleCampaignProposals(w http.ResponseWriter, r *http.Request, lobby int, 
 			return
 		}
 		pid = n
-		if len(parts) > 1 {
-			sub = parts[1]
-		}
 	}
-	switch {
-	case pid == 0 && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+	// a tagged switch on the path and then on the method, so the API reference (TestAPIShapes) tells the routes apart
+	if len(parts) > 1 {
+		switch parts[1] {
+		case "answer":
+			if r.Method != http.MethodPost {
+				methodNotAllowed(w, "POST")
+				return
+			}
+			answerProposal(w, r, lobby, pid)
+			return
+		case "settle":
+			if r.Method != http.MethodPost {
+				methodNotAllowed(w, "POST")
+				return
+			}
+			settleProposal(w, r, lobby, pid)
+			return
+		}
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "proposal_not_found", "message": "No such proposal route: .../proposals/{proposal_id}/answer or /settle."})
+		return
+	}
+	switch r.Method {
+	case http.MethodGet, http.MethodHead:
+		if pid != 0 {
+			methodNotAllowed(w, "DELETE")
+			return
+		}
 		if _, _, ok := requireCampaignMember(w, r, lobby, "see the party's proposals"); !ok || !noFields(w, r) {
 			return
 		}
@@ -210,13 +228,17 @@ func handleCampaignProposals(w http.ResponseWriter, r *http.Request, lobby int, 
 			list = []proposalView{}
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaign_id": lobby, "open_proposals": list})
-	case pid == 0 && r.Method == http.MethodPost:
+	case http.MethodPost:
+		if pid != 0 {
+			methodNotAllowed(w, "DELETE")
+			return
+		}
 		propose(w, r, lobby)
-	case pid > 0 && sub == "answer" && r.Method == http.MethodPost:
-		answerProposal(w, r, lobby, pid)
-	case pid > 0 && sub == "settle" && r.Method == http.MethodPost:
-		settleProposal(w, r, lobby, pid)
-	case pid > 0 && sub == "" && r.Method == http.MethodDelete:
+	case http.MethodDelete:
+		if pid == 0 {
+			methodNotAllowed(w, "GET, POST")
+			return
+		}
 		withdrawProposal(w, r, lobby, pid)
 	default:
 		methodNotAllowed(w, "GET, POST, DELETE")
@@ -279,6 +301,18 @@ func propose(w http.ResponseWriter, r *http.Request, lobby int) {
 		"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer; the GM settles it after one full round of seats, or once everyone agrees. A new proposal replaces this one."})
 }
 
+// answerProposal: a player answers another's proposal.
+// @Summary Answer a party proposal
+// @Description {"answer": "agree" | "object", "comment": "..."}, or a comment alone (answered, no preference). Up to 300 characters; changeable until the GM settles it. Only a character's own player answers (never the GM's account: a stand-in never answers); the proposer doesn't answer its own.
+// @Tags Campaigns
+// @Accept json
+// @Produce json
+// @Success 200 {object} map[string]interface{} "The proposal as it stands"
+// @Failure 400 {object} map[string]interface{} "answer_required, comment_too_long"
+// @Failure 403 {object} map[string]interface{} "not_your_answer"
+// @Failure 404 {object} map[string]interface{} "proposal_not_found"
+// @Failure 409 {object} map[string]interface{} "own_proposal, proposal_settled"
+// @Router /campaigns/{id}/proposals/{pid}/answer [post]
 func answerProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 	var req struct {
 		Answer      string `json:"answer"`       // "agree" or "object"; leave it out to answer with a comment alone (no preference)
@@ -341,6 +375,17 @@ func answerProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 		"message": "Answered (out of character, in the campaign log). You can change it until the GM settles the proposal."})
 }
 
+// settleProposal: the GM settles a proposal; the outcome goes to the log, out of character.
+// @Summary Settle a party proposal (GM)
+// @Description {"outcome": "carried" | "changed" | "dropped", "note": "..."}. The GM has the final word: settling before every seat had its round (or before everyone else agreed) is allowed, and the reply notes it as early.
+// @Tags Campaigns
+// @Accept json
+// @Produce json
+// @Success 200 {object} map[string]interface{} "What was settled"
+// @Failure 400 {object} map[string]interface{} "invalid_outcome"
+// @Failure 404 {object} map[string]interface{} "proposal_not_found"
+// @Failure 409 {object} map[string]interface{} "proposal_settled"
+// @Router /campaigns/{id}/proposals/{pid}/settle [post]
 func settleProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 	if _, ok := requireCampaignGM(w, r, lobby, "settle a party proposal"); !ok {
 		return
