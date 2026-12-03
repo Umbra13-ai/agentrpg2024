@@ -991,8 +991,7 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 		}
 		init, dex, hp, ac := c.Initiative, 0, 10, 10
 		var mdex, mhp, mac int
-		var initiativeMod sql.NullInt64
-		known := c.MonsterKey != "" && monsterQueryRow(`SELECT COALESCE(dex, 10), COALESCE(hp, 10), COALESCE(ac, 10), initiative_mod FROM monsters WHERE slug = $1`, c.MonsterKey).Scan(&mdex, &mhp, &mac, &initiativeMod) == nil
+		known := c.MonsterKey != "" && monsterQueryRow(`SELECT COALESCE(dex, 10), COALESCE(hp, 10), COALESCE(ac, 10) FROM monsters WHERE slug = $1`, c.MonsterKey).Scan(&mdex, &mhp, &mac) == nil
 		if known {
 			dex, hp, ac = mdex, mhp, mac
 		}
@@ -1009,10 +1008,7 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 							d = d2
 						}
 					}
-					modifier := game.Modifier(dex)
-					if initiativeMod.Valid {
-						modifier = int(initiativeMod.Int64)
-					}
+					modifier, _, _ := monsterInitiativeMod(c.MonsterKey) // the stat block's Initiative (monster_initiative_2024.go)
 					init = d + modifier
 					groupInit[groupKey] = init
 				}

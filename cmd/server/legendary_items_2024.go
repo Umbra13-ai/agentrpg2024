@@ -133,7 +133,8 @@ func addMonstersToFight(lobbyID int, slug, name string, n, hp int, extra map[str
 	if hp <= 0 {
 		hp = mhp
 	}
-	init := game.RollDie(20) + game.Modifier(dex)
+	mod, _, _ := monsterInitiativeMod(slug) // the stat block's Initiative (monster_initiative_2024.go)
+	init := game.RollDie(20) + mod
 	var ids []int
 	_, err := changeFight(lobbyID, func(f *fight) error {
 		if len(f.Order) == 0 {

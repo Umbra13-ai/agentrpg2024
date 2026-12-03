@@ -418,9 +418,8 @@ func addOwnInitiativeEntry(lobbyID, companionID int) {
 	if !ok || c.Kind != "familiar" || c.Status != "active" {
 		return
 	}
-	var dex int
-	monsterQueryRow(`SELECT COALESCE(dex,10) FROM monsters WHERE slug = $1`, c.Form).Scan(&dex)
-	init := game.RollInitiative(game.Modifier(dex), 0)
+	mod, dex, _ := monsterInitiativeMod(c.Form) // the stat block's Initiative (monster_initiative_2024.go)
+	init := game.RollInitiative(mod, 0)
 	entry := map[string]interface{}{"id": c.CombatID, "name": c.Name, "initiative": init, "dex_score": dex, "is_companion": true, "owner_id": c.OwnerID}
 	changeFight(lobbyID, func(f *fight) error { // its place by Initiative; whose turn it is doesn't change (combat_state_2024.go)
 		if i, _ := f.entry(c.CombatID); i >= 0 {
@@ -445,9 +444,8 @@ func familiarTurnEntries(lobbyID int) []map[string]interface{} {
 		if c.Kind != "familiar" || c.Status != "active" {
 			continue
 		}
-		var dex int
-		monsterQueryRow(`SELECT COALESCE(dex,10) FROM monsters WHERE slug = $1`, c.Form).Scan(&dex)
-		out = append(out, map[string]interface{}{"id": c.CombatID, "name": c.Name, "initiative": game.RollInitiative(game.Modifier(dex), 0),
+		mod, dex, _ := monsterInitiativeMod(c.Form) // the stat block's Initiative (monster_initiative_2024.go)
+		out = append(out, map[string]interface{}{"id": c.CombatID, "name": c.Name, "initiative": game.RollInitiative(mod, 0),
 			"dex_score": dex, "is_companion": true, "owner_id": c.OwnerID})
 	}
 	return out
