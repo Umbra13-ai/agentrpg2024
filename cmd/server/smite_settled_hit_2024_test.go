@@ -61,9 +61,16 @@ func TestPostgresSmiteOnTheSettledHit(t *testing.T) {
 	}
 
 	// N14: a miss casts nothing: no slot spent or marked, no GM task, the Bonus Action unused
-	res := attack(wall, "searing smite", false)
+	res := ""
+	for try := 0; try < 10; try++ { // a natural 20 hits even AC 99: roll again, so the die can't decide the test
+		if res = attack(wall, "searing smite", false); strings.Contains(res, "MISS") {
+			break
+		}
+		pgExec(t, `UPDATE gm_open_items SET resolved_at = now() WHERE lobby_id = $1 AND entry = 'Searing Smite'`, camp)
+		pgExec(t, `UPDATE characters SET concentrating_on = NULL WHERE id = $1`, char)
+	}
 	if !strings.Contains(res, "MISS") {
-		t.Fatalf("an attack at AC 99 hit: %q", res)
+		t.Fatalf("an attack at AC 99 hit 10 times: %q", res)
 	}
 	if slots, slotTurn, _, bonus := read(); slots != "{}" || slotTurn != "" || bonus || openItems("Searing Smite") != 0 {
 		t.Errorf("a missed Searing Smite left slots %s, slot mark %q, bonus action %v, %d GM tasks", slots, slotTurn, bonus, openItems("Searing Smite"))
