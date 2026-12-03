@@ -14,21 +14,13 @@ package main
 import (
 	"fmt"
 	"strings"
-	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
 )
 
-var (
-	stepOfWindTurn sync.Map // character id -> combat turn marker when Step of the Wind used the Bonus Action
-	fleetStepTurn  sync.Map // character id -> combat turn marker when Fleet Step was used
-)
-
 // noteStepOfWind records that Step of the Wind took this turn's Bonus Action.
 func noteStepOfWind(charID int) {
-	if m := combatTurnMarker(lobbyOfChar(charID)); m != "" {
-		stepOfWindTurn.Store(charID, m)
-	}
+	markTurnUse(charID, useStepOfTheWind) // turn_uses_2024.go
 }
 
 // fleetStep: an Open Hand monk of level 11+ whose Bonus Action this turn went to something other than Step of the Wind may use Step
@@ -44,14 +36,10 @@ func fleetStep(charID int) bool {
 	if !bonusUsed || m == "" {
 		return false
 	}
-	if v, ok := stepOfWindTurn.Load(charID); ok && v.(string) == m {
+	if turnUseTaken(charID, useStepOfTheWind) {
 		return false // the Bonus Action was Step of the Wind itself
 	}
-	if v, ok := fleetStepTurn.Load(charID); ok && v.(string) == m {
-		return false
-	}
-	fleetStepTurn.Store(charID, m)
-	return true
+	return takeOwnTurnUse(charID, useFleetStep)
 }
 
 // gazeOfTwoMinds (Eldritch Invocation, Warlock 5): a Bonus Action to touch a willing creature and perceive through its senses until the

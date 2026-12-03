@@ -29,7 +29,7 @@ func withdrawHitEffects(charID int, rollInfo string) string {
 	pendingBrutal.Delete(charID)
 	pendingCunning.Delete(charID)
 	if _, ok := frenzyPending.LoadAndDelete(charID); ok {
-		db.Exec(`UPDATE characters SET frenzy_used = false WHERE id = $1`, charID)
+		giveBackTurnUse(charID, useFrenzy)
 	}
 	refundOnceAttack(charID) // Lifedrinker, Primal Strike (F147, warlock_fixes_2024.go)
 	return hitOnlyNotes.ReplaceAllString(rollInfo, "")
@@ -44,12 +44,9 @@ func frenzyDamage(charID int, class string, subclass sql.NullString, level int, 
 	if !hasCondition(charID, "raging") || !hasCondition(charID, "reckless") {
 		return 0, ""
 	}
-	var used bool
-	db.QueryRow(`SELECT COALESCE(frenzy_used, false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	if used {
+	if !takeOwnTurnUse(charID, useFrenzy) { // the first target hit on your turn (turn_uses_2024.go)
 		return 0, ""
 	}
-	db.Exec(`UPDATE characters SET frenzy_used = true WHERE id = $1`, charID)
 	frenzyPending.Store(charID, true)
 	dice := game.RageDamageBonus(level)
 	total := game.RollDamage(fmt.Sprintf("%dd6", dice), crit)

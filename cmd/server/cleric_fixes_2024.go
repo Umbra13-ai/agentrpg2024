@@ -16,12 +16,9 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
 )
-
-var divineStrikeUsed sync.Map // charID -> the combat turn marker of the turn the Divine Strike was dealt
 
 // divineStrikeHit: Blessed Strikes (Divine Strike), once on each of the Cleric's turns when a weapon attack hits: 1d8 Radiant (or
 // Necrotic, "necrotic" in the description) from level 7, 2d8 from level 14. Out of combat each attack counts as its own turn.
@@ -30,11 +27,8 @@ func divineStrikeHit(lobbyID, charID int, at monsterAt, crit bool, description s
 	if !strings.EqualFold(class, "cleric") || level < 7 || !choseBlessedStrikesDivine(charID) {
 		return 0, ""
 	}
-	if marker := combatTurnMarker(lobbyID); marker != "" {
-		if v, ok := divineStrikeUsed.Load(charID); ok && v.(string) == marker {
-			return 0, ""
-		}
-		divineStrikeUsed.Store(charID, marker)
+	if !takeOwnTurnUse(charID, useDivineStrike) { // once on each of the Cleric's turns (turn_uses_2024.go)
+		return 0, ""
 	}
 	dice := "1d8"
 	if level >= 14 {

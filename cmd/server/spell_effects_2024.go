@@ -29,7 +29,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -763,8 +762,6 @@ func hasteEnds(lobbyID, id, endingNow int) {
 	recordGMAction(db, lobbyID, "condition", line, line)
 }
 
-var hasteUsed sync.Map // character id -> true when the Haste action was taken this turn
-
 // currentTurnID is the id of the creature whose turn it is (0 outside combat).
 func currentTurnID(lobbyID int) int {
 	t, err := readTurnNow(lobbyID) // the one reader of whose turn it is (combat_state_2024.go)
@@ -778,8 +775,6 @@ func currentTurnID(lobbyID int) int {
 // sets it to 0, Heroism gives Temporary Hit Points.
 func spellTurnStart(charID int) {
 	lobby := lobbyOfChar(charID)
-	hasteUsed.Delete(charID)
-	disengagedThisTurn.Delete(charID)
 	for _, e := range spellEffectsOn(lobby, charID) {
 		switch e.Kind {
 		case "slowed":
@@ -792,8 +787,6 @@ func spellTurnStart(charID int) {
 	}
 }
 
-var resistanceUsed sync.Map // effect id -> the turn it was used ("round:index")
-
 // resistanceSpellReduction: Resistance reduces damage of the chosen type by 1d4, once per turn.
 func resistanceSpellReduction(charID int, dtype string) (int, string) {
 	if dtype == "" {
@@ -804,11 +797,9 @@ func resistanceSpellReduction(charID int, dtype string) (int, string) {
 		if e.Kind != "resistance" || !strings.EqualFold(e.Detail, dtype) {
 			continue
 		}
-		turn := combatTurnMarker(lobby) // F190: unique per turn; "round:index" repeated in the next combat
-		if prev, ok := resistanceUsed.Load(e.ID); ok && prev.(string) == turn && turn != "" {
+		if !takeTurnUse(charID, useResistancePrefx+fmt.Sprint(e.ID)) { // once per turn (turn_uses_2024.go)
 			return 0, ""
 		}
-		resistanceUsed.Store(e.ID, turn)
 		d := game.RollDie(4)
 		return d, fmt.Sprintf("Resistance reduces the %s damage by %d", strings.ToLower(dtype), d)
 	}
@@ -841,10 +832,7 @@ func hasteExtraAction(charID int, action string) bool {
 	if !hasteActions[canonicalAction(action)] || !hasSpellEffect(lobbyOfChar(charID), charID, "hasted") {
 		return false
 	}
-	if _, used := hasteUsed.LoadOrStore(charID, true); used {
-		return false
-	}
-	return true
+	return takeOwnTurnUse(charID, useHasteAction) // turn_uses_2024.go
 }
 
 // turnLimitProblem says why a spell effect stops this action on the character's turn ("" when nothing does): a Command being obeyed,

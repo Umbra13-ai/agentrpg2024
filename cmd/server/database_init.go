@@ -310,9 +310,10 @@ var schemaSteps = []schemaStep{
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_known JSONB DEFAULT '[]'`},
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_swap_ready BOOLEAN DEFAULT FALSE`},
 	{"wild_shape_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS wild_shape_rounds_left INT`},
-	{"gm_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS suffocation_levels INTEGER DEFAULT 0`},                   // handleGMSuffocation2024
-	{"gm_class_features.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS dark_ones_luck_count INTEGER DEFAULT 0`},       // handleGMDarkOnesLuck
-	{"prepared_spells_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS slot_spent_turn TEXT DEFAULT ''`},           // slotAlreadyUsedThisTurn
+	{"gm_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS suffocation_levels INTEGER DEFAULT 0`},             // handleGMSuffocation2024
+	{"gm_class_features.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS dark_ones_luck_count INTEGER DEFAULT 0`}, // handleGMDarkOnesLuck
+	{"prepared_spells_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS slot_spent_turn TEXT DEFAULT ''`},
+	{"turn_uses_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS turn_uses JSONB DEFAULT '{}'`},                    // takeTurnUse           // slotAlreadyUsedThisTurn
 	{"ranger_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS divine_intervention_rests INT DEFAULT 0`},            // divineInterventionRestsLeft
 	{"magic_items_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS item_base_scores JSONB DEFAULT '{}'`},           // applyAttunementScore
 	{"class_feature_handlers.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS invocation_swap_level INTEGER DEFAULT 0`}, // handleCharacterInvocations

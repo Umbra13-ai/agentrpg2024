@@ -18,7 +18,7 @@ func TestPostgresWeaponHitExtrasAfterTheHit(t *testing.T) {
 	db.QueryRow(`SELECT name FROM characters WHERE id = $1`, ally).Scan(&allyName)
 	newTurn := func() { // a new turn of the character: the once-a-turn extras are back
 		pgExec(t, `UPDATE combat_state SET round_number = round_number + 1 WHERE lobby_id = $1 AND active = true`, camp)
-		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, sneak_attack_used = false,
+		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, turn_uses = '{}',
 			spell_slots_used = '{}'::jsonb, slot_spent_turn = '' WHERE id = $1`, char)
 		pgTurnTo(t, camp, char)
 	}

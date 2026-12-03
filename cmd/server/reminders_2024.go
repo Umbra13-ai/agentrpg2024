@@ -240,12 +240,13 @@ func turnLeft(charID int) map[string]interface{} {
 	var attacks sql.NullInt32
 	var condRaw, choicesRaw []byte
 	if db.QueryRow(`SELECT COALESCE(class,''), COALESCE(subclass,''), COALESCE(level,1), hp, max_hp, COALESCE(movement_remaining,0), COALESCE(lobby_id,0),
-		COALESCE(action_used,false), COALESCE(bonus_action_used,false), COALESCE(reaction_used,false), COALESCE(horde_breaker_used,false), attacks_remaining,
+		COALESCE(action_used,false), COALESCE(bonus_action_used,false), COALESCE(reaction_used,false), false, attacks_remaining,
 		COALESCE(conditions,'[]'), COALESCE(subclass_choices,'{}') FROM characters WHERE id = $1`, charID).
 		Scan(&class, &subclass, &level, &hp, &maxHP, &movement, &lobby, &actionUsed, &bonusUsed, &reactionUsed, &hordeUsed, &attacks, &condRaw, &choicesRaw) != nil {
 		return nil
 	}
 	reactionUsed = reactionUsed || charCantTakeReactions(charID) // shown as used while "can't take Reactions" stands
+	hordeUsed = turnUseTaken(charID, useHordeBreaker)            // turn_uses_2024.go
 	if lobby == 0 || currentTurnID(lobby) != charID || hp <= 0 {
 		return nil
 	}

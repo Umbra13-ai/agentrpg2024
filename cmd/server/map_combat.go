@@ -89,11 +89,9 @@ func characterAdjacentToMonster(lobbyID, monsterID int) bool {
 
 // ---- opportunity attacks
 
-var disengagedThisTurn sync.Map // character id -> true after the Disengage action this turn
-
 var opportunityInReach sync.Map // "lobby:id" -> an Opportunity Attack is being resolved (the target was in reach)
 
-func markDisengaged(charID int) { disengagedThisTurn.Store(charID, true) }
+func markDisengaged(charID int) { markTurnUse(charID, useDisengaged) } // the rest of this turn (turn_uses_2024.go)
 
 // tookDisengage: the action counts as Disengage (the action, Cunning Action, Patient Defense, Step of the Wind with focus).
 func tookDisengage(action, description string) bool {
@@ -137,7 +135,7 @@ func currentRound(lobbyID int) int {
 
 // opportunityTriggers lists the monsters whose reach the mover leaves along the path (each once).
 func opportunityTriggers(lobbyID int, m encounterMap, mover mapToken, path []mapSquare) []int {
-	if _, dis := disengagedThisTurn.Load(mover.ID); dis {
+	if mover.ID > 0 && turnUseTaken(mover.ID, useDisengaged) {
 		return nil
 	}
 	alive := livingMonsterIDs(lobbyID)
@@ -290,8 +288,6 @@ func halfCoverBonus(lobbyID, charID int) int {
 
 // ---- Superior Hunter's Prey
 
-var huntersPreyTurn sync.Map // character id -> turn marker
-
 func superiorHuntersPrey(lobbyID, charID, targetID int) string {
 	var class, subclass string
 	var level int
@@ -302,8 +298,7 @@ func superiorHuntersPrey(lobbyID, charID, targetID int) string {
 	if marked, ok := parseMarkSpellTarget(charID); !ok || marked != targetID {
 		return ""
 	}
-	turn := combatTurnMarker(lobbyID) // F190: unique per turn; "round:turn" repeated in the next combat
-	if prev, ok := huntersPreyTurn.Load(charID); ok && prev.(string) == turn && turn != "" {
+	if turnUseTaken(charID, useHuntersPrey) { // once per turn (turn_uses_2024.go)
 		return ""
 	}
 	m, ok := activeEncounterMap(lobbyID)
@@ -328,7 +323,7 @@ func superiorHuntersPrey(lobbyID, charID, targetID int) string {
 	if best == 0 {
 		return ""
 	}
-	huntersPreyTurn.Store(charID, turn)
+	markTurnUse(charID, useHuntersPrey)
 	dice := "1d6"
 	if level >= 20 {
 		dice = "1d10" // Foe Slayer

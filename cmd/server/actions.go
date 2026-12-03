@@ -1811,19 +1811,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// Extra damage once per turn with finesse/ranged weapon when have advantage or ally adjacent to target
 		sneakAttackNote := ""
 		if rogueLevel := classLevelIn(class, level, "rogue"); rogueLevel > 0 {
-			// Check if sneak attack already used this turn
-			var sneakUsed bool
-			db.QueryRow("SELECT COALESCE(sneak_attack_used, false) FROM characters WHERE id = $1", charID).Scan(&sneakUsed)
-
-			if !sneakUsed && canSneakAttack(charID, weaponKey, rolled, targetID) {
+			// once per turn, any turn (turn_uses_2024.go): taken here, given back on a miss
+			if !turnUseTaken(charID, useSneakAttack) && canSneakAttack(charID, weaponKey, rolled, targetID) && takeTurnUse(charID, useSneakAttack) {
 				sneakDice, cunningNote := sneakDiceWithCunning(charID, rogueLevel, descLower)
 				rollExtra += cunningNote
 				sneakDmg := game.RollDamage(sneakDice, crit)
 				dmg += sneakDmg
 				sneakAttackNote = fmt.Sprintf(" (+%d Sneak Attack, %s)", sneakDmg, critDice(sneakDice, crit))
-
-				// Mark sneak attack as used this turn
-				db.Exec("UPDATE characters SET sneak_attack_used = true WHERE id = $1", charID)
 			}
 		}
 
@@ -2923,9 +2917,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 
 		// Check if already used this turn
-		var hbUsed bool
-		db.QueryRow("SELECT COALESCE(horde_breaker_used, false) FROM characters WHERE id = $1", charID).Scan(&hbUsed)
-		if hbUsed {
+		if turnUseTaken(charID, useHordeBreaker) { // turn_uses_2024.go
 			return actionDone("Horde Breaker already used this turn! It can only be used once per turn.")
 		}
 
@@ -2936,7 +2928,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		}
 
 		// Mark horde_breaker as used
-		db.Exec(`UPDATE characters SET horde_breaker_used = true WHERE id = $1`, charID)
+		if !takeOwnTurnUse(charID, useHordeBreaker) {
+			return actionDone("Horde Breaker already used this turn! It can only be used once on each of your turns.")
+		}
 		// "You can make another attack with the same weapon against a different creature": a weapon attack like any other, so it is
 		// made by the main attack's code and the one attack function (Nov 14: this had its own roll, read the attacker's own
 		// conditions as the target's, added no Proficiency for an Unarmed Strike, and was never compared with an Armor Class).

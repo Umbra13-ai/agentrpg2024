@@ -229,6 +229,14 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `handleCombatStart` calls `openFirstTurn` and runs no hook itself. Dec 3: the first creature of a fight got no start-of-turn
   effects (a dying character first in the order rolled no Death Saving Throw; Regenerate, Survivor, saves at the start of the turn).
   Go: `TestNoOtherTurnStart`, `TestPostgresFirstTurnOfAFightRunsTheStartHooks`.
+- **A character's once-a-turn use**: `characters.turn_uses` (`turn_uses_2024.go`), each use kept against the turn it was used on
+  (`combatTurnMarker`), so nothing resets it and a restart keeps it. "Once per turn" (Sneak Attack, Colossus Slayer, Savage Attacker,
+  Stunning Strike, Cleave, Lifedrinker, Resistance): `takeTurnUse`, any turn. "Once on each of your turns" (Divine Strike, Horde
+  Breaker, Primal Strike, Frenzy, Defender, Jump, Haste's action, Fleet Step): `takeOwnTurnUse`, refused on another creature's turn.
+  `turnUseTaken`, `markTurnUse`, `giveBackTurnUse` (a miss). Out of a fight every use is its own turn. "Until the start of your next
+  turn" is another rule: `clearUses` in `resetTurnFlags`. Dec 3: 11 maps in memory (a restart gave the uses back) and 8 columns reset
+  at the character's own turn start (Sneak Attack used on its turn was gone for an Opportunity Attack on the enemy's). Go:
+  `TestNoOtherTurnUseStore`, `TestPostgresOncePerTurnIsAnyTurn`, `TestPostgresOwnTurnUseOnlyOnYourTurn`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

@@ -154,11 +154,11 @@ var onceAttackPending, primalPending sync.Map // charID -> true while the attack
 
 func refundOnceAttack(charID int) {
 	if _, ok := onceAttackPending.LoadAndDelete(charID); ok {
-		lifedrinkerTurn.Delete(charID)
+		giveBackTurnUse(charID, useLifedrinker)
 	}
 	lifedrinkerDie.Delete(charID) // a miss spends no Hit Point Die (R8)
 	if _, ok := primalPending.LoadAndDelete(charID); ok {
-		db.Exec(`UPDATE characters SET primal_strike_used = false WHERE id = $1`, charID)
+		giveBackTurnUse(charID, usePrimalStrike)
 	}
 }
 

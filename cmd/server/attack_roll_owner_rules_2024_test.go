@@ -78,7 +78,7 @@ func TestPostgresRecklessAttackOnEveryStrengthAttack(t *testing.T) {
 	pgArm(t, barb, `[]`, "Greataxe", "")
 	cleaved := false
 	for i := 0; i < 20 && !cleaved; i++ {
-		pgExec(t, `UPDATE characters SET action_used = false, attacks_remaining = NULL, cleave_used = false WHERE id = $1`, barb)
+		pgExec(t, `UPDATE characters SET action_used = false, attacks_remaining = NULL, turn_uses = '{}' WHERE id = $1`, barb)
 		res = act(map[string]interface{}{"action": "attack", "target_id": target, "cleave_target_id": second, "description": "greataxe"})
 		if _, after, ok := strings.Cut(res, "Cleave: Attack with"); ok {
 			cleaved = true
@@ -155,7 +155,7 @@ func TestPostgresSneakAttackReadsTheRollsMode(t *testing.T) {
 	addCharacterCondition(rogue, "poisoned")
 	applyCondition(camp, target, "restrained", "test", 10, "", 0)
 	for i := 0; i < 5; i++ {
-		pgExec(t, `UPDATE characters SET action_used = false, attacks_remaining = NULL, sneak_attack_used = false WHERE id = $1`, rogue)
+		pgExec(t, `UPDATE characters SET action_used = false, attacks_remaining = NULL, turn_uses = '{}' WHERE id = $1`, rogue)
 		c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "attack", "target_id": target, "description": "rapier"})
 		res := fmt.Sprint(j["result"])
 		if c != 200 || !strings.Contains(res, "cancel") {

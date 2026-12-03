@@ -573,16 +573,12 @@ var luckWordRe = regexp.MustCompile(`(?i)\bluck\b`)
 
 var defenderTransferRe = regexp.MustCompile(`(?i)\b([0-3])\s*(?:to|into|on|onto)\s*(?:my\s+)?(?:ac|armor class)\b|\b(?:ac|armor class)\s*\+?([0-3])\b`)
 
-var defenderFirst sync.Map // character id -> the turn marker of its first Defender attack
-
 // defenderAttack: the first attack with the attuned Defender this turn may move part of its +3 to AC ("2 to AC"). It returns a note.
 func defenderAttack(charID int, description string) string {
 	lobby := lobbyOfChar(charID)
-	marker := combatTurnMarker(lobby)
-	if v, ok := defenderFirst.Load(charID); ok && v.(string) == marker && marker != "" {
-		return "" // not the first attack this turn
+	if !takeOwnTurnUse(charID, useDefenderFirst) { // the first attack on each of your turns (turn_uses_2024.go)
+		return ""
 	}
-	defenderFirst.Store(charID, marker)
 	m := defenderTransferRe.FindStringSubmatch(description)
 	if m == nil {
 		return ""

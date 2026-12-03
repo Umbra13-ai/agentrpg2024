@@ -164,23 +164,17 @@ func nickAvailable(charID int, description string) bool {
 	if !ok || w.Mastery != "Nick" || !characterHasMastery(charID, key, w) {
 		return false
 	}
-	var used bool
-	db.QueryRow(`SELECT COALESCE(nick_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	return !used
+	return !turnUseTaken(charID, useNick) // turn_uses_2024.go
 }
 
-func markNickUsed(charID int) {
-	db.Exec(`UPDATE characters SET nick_used = true WHERE id = $1`, charID)
-}
+func markNickUsed(charID int) { markTurnUse(charID, useNick) }
 
 // cleaveAttack is the second attack of the Cleave mastery: after a melee hit, one attack against another creature
 // within 5 feet of the first. It uses the same attack bonus, the weapon's damage dice without the ability modifier
 // (unless negative), and works once per turn.
 // cleaveUsedThisTurn: Cleave is once per turn.
 func cleaveUsedThisTurn(charID int) bool {
-	var used bool
-	db.QueryRow(`SELECT COALESCE(cleave_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	return used
+	return turnUseTaken(charID, useCleave) // turn_uses_2024.go
 }
 
 func cleaveAttack(lobbyID, charID, first, second int, o attackOutcome, mu masteryUse) string {
@@ -211,7 +205,7 @@ func cleaveAttack(lobbyID, charID, first, second int, o attackOutcome, mu master
 			return " Cleave: that creature is not within 5 feet of the first one."
 		}
 	}
-	db.Exec(`UPDATE characters SET cleave_used = true WHERE id = $1`, charID)
+	markTurnUse(charID, useCleave)
 	// the second attack is its own roll (attack_2024.go) with the weapon's attack bonus. Nov 14: it was a bare d20 plus whatever
 	// the first roll had added (its Bless die, bonuses that belonged to the first target).
 	atk := attackCtx{lobby: lobbyID, attacker: charID, target: second, name: "Cleave", bonus: o.Roll.Bonus, melee: true, weapon: true, strength: mu.Strength, critFrom: characterCritFrom(charID)}
@@ -247,7 +241,8 @@ func battleMapTokens(lobbyID int) []mapToken {
 }
 
 // resetTurnFlags gives a character their turn back: action, Bonus Action, reaction, movement, the attacks of the Attack
-// action (Extra Attack), and the once-per-turn features (Sneak Attack, Horde Breaker, Foe Slayer, Frenzy, Nick, Cleave).
+// action (Extra Attack), Action Surge's turn and Steady Aim. The once-a-turn uses (Sneak Attack, Horde Breaker, Frenzy, Nick, Cleave ...) need no
+// reset: they are kept against the turn they were used on (turn_uses_2024.go).
 // Every way a turn can start (the GM's next turn, an automatic advance, a skipped turn, a narrated advance) uses it;
 // before, only one of them reset the once-per-turn flags and none reset the attacks of the Attack action.
 func resetTurnFlags(charID, speed int) {
@@ -261,9 +256,7 @@ func resetTurnFlags(charID, speed int) {
 	clearUses(charID, "peerless_aim", "apotheosis", "eldritch_smite", deathSaveTurnKey) // Boon of Combat Prowess returns at the start of your turn; a new turn's Death Saving Throw
 	for _, set := range []string{
 		"bonus_action_spell_cast = false",
-		"horde_breaker_used = false, sneak_attack_used = false",
-		"frenzy_used = false, nick_used = false, cleave_used = false, action_surge_this_turn = false, steady_aim = false, stun_used = false, primal_strike_used = false",
-		"savage_attacker_used = false",
+		"action_surge_this_turn = false, steady_aim = false", // once-a-turn uses are turn_uses (turn_uses_2024.go): free again when the turn moves on
 	} {
 		db.Exec("UPDATE characters SET "+set+" WHERE id = $1", charID)
 	}

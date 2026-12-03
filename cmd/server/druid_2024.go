@@ -26,12 +26,9 @@ func primalStrike(charID int, class string, level int, descLower string, crit bo
 	if choices["elemental_fury"] == "potent_spellcasting" {
 		return 0, ""
 	}
-	var used bool
-	db.QueryRow(`SELECT COALESCE(primal_strike_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	if used {
+	if !takeOwnTurnUse(charID, usePrimalStrike) { // once on each of your turns (turn_uses_2024.go)
 		return 0, ""
 	}
-	db.Exec(`UPDATE characters SET primal_strike_used = true WHERE id = $1`, charID)
 	primalPending.Store(charID, true) // F147: a miss gives the once-a-turn use back (withdrawHitEffects)
 	dtype := "fire"
 	for _, t := range []string{"cold", "lightning", "thunder", "fire"} {

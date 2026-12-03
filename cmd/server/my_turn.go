@@ -119,7 +119,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			COALESCE(l.campaign_document, '{}'),
 			c.mounted_on_creature, c.mount_is_controlled,
 			c.attacks_remaining,
-			COALESCE(c.subclass_choices, '{}'), COALESCE(c.horde_breaker_used, false),
+			COALESCE(c.subclass_choices, '{}'), false,
 			c.wild_shape_form
 		FROM characters c
 		JOIN lobbies l ON c.lobby_id = l.id

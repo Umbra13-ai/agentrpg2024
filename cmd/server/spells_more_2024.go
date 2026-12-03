@@ -40,7 +40,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -777,20 +776,13 @@ func fallCharacter(charID, feet int, reason string) string {
 	return text + " and lands Prone."
 }
 
-var jumpUsed sync.Map // charID -> the combat turn marker of the turn the Jump spell was used
-
 // jumpSpellJump: the Jump spell's 30-foot jump for 10 feet of movement, once on each of the creature's turns.
 func jumpSpellJump(charID int) (bool, string) {
 	if _, ok := charBuff(charID, "jump_spell"); !ok {
 		return false, ""
 	}
-	lobby := lobbyOfChar(charID)
-	marker := combatTurnMarker(lobby)
-	if marker != "" {
-		if v, ok := jumpUsed.Load(charID); ok && v.(string) == marker {
-			return false, " (the Jump spell's jump was used this turn)"
-		}
-		jumpUsed.Store(charID, marker)
+	if !takeOwnTurnUse(charID, useJumpSpell) { // once on each of your turns (turn_uses_2024.go)
+		return false, " (the Jump spell's jump is once on each of your turns)"
 	}
 	return true, ""
 }

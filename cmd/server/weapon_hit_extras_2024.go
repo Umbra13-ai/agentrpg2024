@@ -17,8 +17,6 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-var colossusSlayerUsed sync.Map // charID -> the combat turn marker of the turn Colossus Slayer was dealt
-
 // weaponHitExtras: the extra damage of a hit with a weapon (weapon "" or "unarmed": none). targetID is the creature hit (a monster's
 // negative id, or a character), monsterKey "" for a character; wounded: the target was missing Hit Points before this hit; words: the
 // attack's description (Divine Strike's Necrotic); dtype: the weapon's damage type (Colossus Slayer's die).
@@ -36,18 +34,15 @@ func weaponHitExtras(lobbyID, charID, targetID int, at monsterAt, weapon string,
 	return total, notes
 }
 
-// colossusSlayerHit: the Hunter's Colossus Slayer (Hunter's Prey), once on each of the Ranger's turns: 1d8 more of the weapon's type when
+// colossusSlayerHit: the Hunter's Colossus Slayer (Hunter's Prey), once per turn: 1d8 more of the weapon's type when
 // the target was missing any of its Hit Points.
 func colossusSlayerHit(lobbyID, charID int, at monsterAt, wounded, crit bool, dtype string) (int, string) {
 	class, sub, level := subclassOf(charID)
 	if !wounded || !strings.EqualFold(class, "ranger") || sub != "hunter" || level < 3 || subclassChoicesOf(charID)["hunters_prey"] != "colossus_slayer" {
 		return 0, ""
 	}
-	if marker := combatTurnMarker(lobbyID); marker != "" {
-		if v, ok := colossusSlayerUsed.Load(charID); ok && v.(string) == marker {
-			return 0, ""
-		}
-		colossusSlayerUsed.Store(charID, marker)
+	if !takeTurnUse(charID, useColossusSlayer) { // once per turn (turn_uses_2024.go)
+		return 0, ""
 	}
 	if dtype == "" {
 		dtype = "slashing"

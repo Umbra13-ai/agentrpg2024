@@ -37,15 +37,13 @@ func applyStunningStrike(lobbyID, charID, targetID int, name string) string {
 		return ""
 	}
 	dc := v.(int)
-	var used bool
-	db.QueryRow(`SELECT COALESCE(stun_used,false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	if used {
+	if turnUseTaken(charID, useStunningStrike) { // once per turn (turn_uses_2024.go)
 		return " Stunning Strike: you can use it only once per turn."
 	}
 	if okRes, msg, _ := useClassResource(charID, "focus", 1); !okRes {
 		return " Stunning Strike: " + msg
 	}
-	db.Exec(`UPDATE characters SET stun_used = true WHERE id = $1`, charID)
+	markTurnUse(charID, useStunningStrike)
 	sv := creatureSave(lobbyID, targetID, "con", dc)
 	if sv.Success {
 		addCombatEffect(lobbyID, targetID, charID, "halved")

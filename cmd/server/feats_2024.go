@@ -357,10 +357,7 @@ func savageAttackerReroll(charID int, dice string, crit bool, mod, current int) 
 	if dice == "" || !hasSpecificFeat(charID, "savage_attacker") {
 		return current, ""
 	}
-	// the once-a-turn use is claimed in one statement (database review D13: a read, then a write anyone could race)
-	if res, err := db.Exec(`UPDATE characters SET savage_attacker_used = true WHERE id = $1 AND NOT COALESCE(savage_attacker_used, false)`, charID); err != nil {
-		return current, ""
-	} else if n, _ := res.RowsAffected(); n == 0 {
+	if !takeTurnUse(charID, useSavageAttacker) { // once per turn, claimed in one statement (turn_uses_2024.go; database review D13)
 		return current, ""
 	}
 	again := game.RollDamage(dice, crit) + mod

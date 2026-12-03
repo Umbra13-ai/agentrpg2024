@@ -324,7 +324,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 			text += v.(string)
 		}
 		if o.SneakUsed { // a missed attack did not use up the Sneak Attack for the turn
-			db.Exec(`UPDATE characters SET sneak_attack_used = false WHERE id = $1`, charID)
+			giveBackTurnUse(charID, useSneakAttack)
 		}
 		if hasMastery && mu.Name == "Graze" && mu.Mod > 0 {
 			gd, gh := adjustMonsterExtra(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, o.DamageType, mu.Mod) // a monster that absorbs this type heals instead

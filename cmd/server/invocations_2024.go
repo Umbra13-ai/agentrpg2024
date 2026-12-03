@@ -14,7 +14,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"sync"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -33,18 +32,14 @@ func pactWeaponAttacks(charID int, class string) int {
 	return 0
 }
 
-var lifedrinkerTurn sync.Map // character id -> turn marker
-
 // lifedrinker2024 returns the extra damage of a pact weapon hit and a note (0, "" when it doesn't apply).
 func lifedrinker2024(charID int, class string, level int, ranged, crit bool, desc string) (int, string) {
 	if !strings.EqualFold(class, "warlock") || level < 9 || ranged || !hasPactBoon(charID, "blade") || !hasInvocation(charID, "lifedrinker") {
 		return 0, ""
 	}
-	turn := combatTurnMarker(lobbyOfChar(charID)) // F190: unique per turn; "round:turn" repeated in the next combat
-	if prev, ok := lifedrinkerTurn.Load(charID); ok && prev.(string) == turn && turn != "" {
+	if !takeTurnUse(charID, useLifedrinker) { // once per turn (turn_uses_2024.go)
 		return 0, ""
 	}
-	lifedrinkerTurn.Store(charID, turn)
 	onceAttackPending.Store(charID, true) // F147: a miss gives the once-a-turn use back (withdrawHitEffects)
 	d := strings.ToLower(desc)
 	dtype := "necrotic"
