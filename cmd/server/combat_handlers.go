@@ -1483,7 +1483,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 	// A Warlock's Pact Magic slots (its spell_slots_used) come back on a Short Rest
 	warlockRecovery := ""
 	if strings.ToLower(class) == "warlock" {
-		db.Exec("UPDATE characters SET spell_slots_used = '{}' WHERE id = $1", charID)
+		restoreShortRestSlots(charID) // the spent-count owner (resources_2024.go)
 		warlockRecovery = "Pact Magic spell slots recovered!"
 	}
 
@@ -1772,8 +1772,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	// Reset everything else for long rest
 	_, resetErr := db.Exec(`
 		UPDATE characters SET
-			spell_slots_used = '{}',
-			pact_slots_used = '{}',
 			hit_dice_spent = $2,
 			last_long_rest_story = CASE WHEN lobby_id IS NULL THEN NULL ELSE $3::bigint END, -- the party rest's start (restOnStoryClock)
 			action_used = false,
@@ -1781,7 +1779,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			reaction_used = false,
 			movement_remaining = 30, movement_speed_base = NULL,
 			ammo_used_since_rest = 0,
-			class_resources_used = '{}',
 			breath_weapon_used = false,
 			relentless_endurance_used = false,
 			relentless_rage_uses = 0,
@@ -1794,7 +1791,6 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			dark_ones_luck_count = 0,
 			hurl_through_hell_used = false,
 			invocation_spells_used = '[]',
-			indomitable_used = 0,
 			mystic_arcanum_used = '[]',
 			stroke_of_luck_used = false,
 			overchannel_used = false
@@ -1803,7 +1799,8 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	if answerDBFailure(w, resetErr, "the Long Rest") {
 		return
 	}
-	longRestConditions(charID) // the markers end, one level of Exhaustion goes (condition_owner_2024.go)
+	recoverClassResources(charID, true) // spell and Pact Magic slots, Indomitable and every counted use: the one rest recovery (restoreSpent)
+	longRestConditions(charID)          // the markers end, one level of Exhaustion goes (condition_owner_2024.go)
 	resetSpeciesUsesOnRest(charID, true)
 	clearSignatureUses(charID)                 // Signature Spells' free casts come back on a Long Rest too (the one ledger, R41)
 	grantSpellChangesOnLongRest(charID, class) // 2024 spell preparation (prepared_spells_2024.go)

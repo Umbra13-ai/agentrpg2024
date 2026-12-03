@@ -211,6 +211,10 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   attacker, a character too, save; `endHeldWards` ends the warded creature's own ward when it attacks or casts. Dec 2: a character's
   attack read an old "sanctuary:DC" condition entry no cast writes, so it never saved. Go: `TestNoOtherSanctuaryRecord`,
   `TestPostgresCharacterAttackingAWardedCharacterSaves`.
+- **Rest recovery of the spent counts**: `restoreSpent` (`resources_2024.go`, through `recoverClassResources`): a Long Rest gives
+  back every spell and Pact Magic slot, Indomitable and every counted use except `keptAcrossRests` (the Lessons of the First Ones
+  count); a Warlock's Short Rest slots are `restoreShortRestSlots`. No rest writes '{}' itself. Dec 2: the Long Rest's raw UPDATE wiped
+  the Lessons count. Go: `TestNoOtherRestReset`, `TestPostgresLongRestKeepsTheLessonsCount`.
 - **A fight paused for the GM's decision** (`combat_pause_2024.go`): `pendingCombatDecision` is the one answer; `gateCampaignRequest` refuses every game
   request meanwhile, and the round gate asks it for every character choice route as well, path or body (`choiceWaitsForPause`, G1, owner Dec 1). The refusal and
   GM status say what is pending and since when (`pendingDecisions`, `pauseRefusal`, `pauseTask`; `monster_concentration.pending_since`, written by its one writer).

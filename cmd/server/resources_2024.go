@@ -392,8 +392,14 @@ func (s *spent) addSlot(level int) { s.Slots[strconv.Itoa(level)]-- }
 
 // ---------------------------------------------------------------- rests
 
-// restoreSpent gives back, in one locked step, what a rest restores: every spell and Pact Magic slot and Indomitable on a Long
-// Rest (extra slots vanish), and the class resources (recoverClassResources' rule). It returns the resources recovered.
+// keptAcrossRests: what class_resources_used records that isn't a use a rest gives back: the feats taken with Lessons of the First
+// Ones (a count for the life of the character).
+var keptAcrossRests = map[string]bool{"lessons_feats": true}
+
+// restoreSpent is the one rest recovery of the spent counts, in one locked step: on a Long Rest every spell and Pact Magic slot and
+// Indomitable (extra slots vanish) and every counted use but the records kept across rests (keptAcrossRests); on either rest the class
+// resources by recoverClassResources' rule. It returns the class resources recovered. Before Dec 2 the Long Rest wrote '{}' over the
+// counts itself, so it also erased the Lessons of the First Ones count (guard TestNoOtherRestReset).
 func restoreSpent(q *sql.Tx, charID int, long bool, recover func(used map[string]int) map[string]int) (map[string]int, error) {
 	var recovered map[string]int
 	_, _, err := changeSpentTx(q, charID, func(s *spent) error {
@@ -401,9 +407,22 @@ func restoreSpent(q *sql.Tx, charID int, long bool, recover func(used map[string
 			s.Slots, s.Pact, s.Indomitable = map[string]int{}, map[string]int{}, 0
 		}
 		recovered = recover(s.Uses)
+		if long {
+			for k := range s.Uses {
+				if !keptAcrossRests[k] {
+					delete(s.Uses, k)
+				}
+			}
+		}
 		return nil
 	})
 	return recovered, err
+}
+
+// restoreShortRestSlots: a Warlock's Pact Magic slots (its spell_slots_used) come back on a Short Rest.
+func restoreShortRestSlots(charID int) error {
+	_, _, err := changeSpent(charID, func(s *spent) error { s.Slots = map[string]int{}; return nil })
+	return err
 }
 
 // ---------------------------------------------------------------- a Dash as a Bonus Action
