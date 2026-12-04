@@ -585,6 +585,7 @@
     .sheet-list summary span { color:var(--text-muted); font-size:12.5px; margin-left:6px; }
     .sheet-list p { font-size:13.5px; color:#cbd5e1; margin-top:6px; line-height:1.55; white-space:pre-line; }
     .camp-card.is-current { border-color:rgba(212,168,83,.6); }
+    .pi-gm-who { position:relative; display:block; }
     .camp-art { height:110px; border-radius:10px; background-size:cover; background-position:center; border:1px solid rgba(255,255,255,.1); }
 </style>
 </head>
@@ -835,7 +836,7 @@
         document.getElementById('hero-title').innerHTML = title;
         const art = document.getElementById('hero-art');
         if (HERE && HERE.heroImg) { art.src = HERE.heroImg; art.alt = ''; art.classList.remove('hidden'); }
-        const sub = [D.location, D.levels ? 'levels ' + D.levels : '', COMBAT && LIVE.round ? 'round ' + LIVE.round : ''].filter(Boolean);
+        const sub = [D.location, D.levels, COMBAT && LIVE.round ? 'round ' + LIVE.round : ''].filter(Boolean);
         document.getElementById('hero-sub').innerHTML = sub.join(' &middot; ');
         const pill = document.getElementById('status-pill');
         if (!CID) { pill.className = 'live-pill'; pill.textContent = 'Nothing to watch yet'; }
