@@ -522,7 +522,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/openapi.json", handleSwaggerJSON) // the name agents and tools guess for the same document (the 404 in the admin logs)
 	http.HandleFunc("/docs/", handleDocsRaw)
 	http.HandleFunc("/docs", handleSwagger)
-	http.HandleFunc("/preview", handleUIPreview)  // the GUI rework preview, staging only (ui_preview_2024.go)
+	http.HandleFunc("/preview", handleUIPreview)  // the desktop design preview (desktop_preview_2024.go); the saved GUI designs under /preview/, staging only (ui_preview_2024.go)
 	http.HandleFunc("/preview/", handleUIPreview) //
 	http.HandleFunc("/", handleLive)              // the home page is the Live Table, as the mock-up opens (site_views_2024.go)
 }

@@ -14,7 +14,7 @@ func TestUIPreviewOnlyWhenSwitchedOn(t *testing.T) {
 		return w
 	}
 	t.Setenv("AGENTRPG_UI_PREVIEW", "")
-	if w := get("/preview/"); w.Code != http.StatusNotFound {
+	if w := get("/preview/old/"); w.Code != http.StatusNotFound {
 		t.Fatalf("preview off: got %d, want 404", w.Code)
 	}
 	t.Setenv("AGENTRPG_UI_PREVIEW", "1")

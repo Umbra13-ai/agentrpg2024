@@ -59,7 +59,7 @@ func navIcon(strokes string) string {
 }
 
 var siteNav = []siteLink{
-	{Label: "Current", Href: "/live", Tab: "current", Match: []string{"/", "/live", "/campaign/", "/character", "/profile/"},
+	{Label: "Table", Href: "/live", Tab: "current", Match: []string{"/", "/live", "/campaign/", "/character", "/profile/"},
 		Icon: navIcon(`<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line>`)},
 	{Label: "Campaigns", Href: "/campaigns", Tab: "campaigns", Match: []string{"/campaigns"},
 		Icon: navIcon(`<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line>`)},

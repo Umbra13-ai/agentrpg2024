@@ -57,10 +57,23 @@ func TestPostgresAppShell(t *testing.T) {
 		newServer("").Handler.ServeHTTP(w, r)
 		return w.Code, w.Body.String(), w.Header().Get("Location")
 	}
-	for _, path := range []string{"/preview/", "/preview/" + previewTablePath} {
+	for _, path := range []string{"/preview/" + previewTablePath} {
 		t.Setenv("AGENTRPG_UI_PREVIEW", "1")
 		if c, _, loc := get(path); c != 302 || loc != "/" {
 			t.Errorf("%s: %d to %q, want the front page", path, c, loc)
+		}
+	}
+	// the desktop design preview gives a phone the phone page, the app shell as the front page serves it (desktop_preview_2024.go)
+	for _, path := range []string{"/preview", "/preview/", "/preview?view=mobile"} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.RemoteAddr = "10.9.1.2:1234"
+		if path != "/preview?view=mobile" {
+			r.Header.Set("User-Agent", iPhoneAgent)
+		}
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		if page := w.Body.String(); w.Code != 200 || !strings.Contains(page, `id="main-content"`) || strings.Contains(page, `content="desktop"`) {
+			t.Errorf("%s from a phone: %d, not the phone page", path, w.Code)
 		}
 	}
 	for path, tab := range map[string]string{"/": "current", "/live": "current", "/campaigns": "campaigns", "/universe": "universe", "/settings": "settings",
@@ -192,6 +205,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 2)"); n != 8 { // the desktop layout (owner, Dec 2)
 		t.Errorf("the owner's file has %d hooks of Dec 2; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
+		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	for _, own := range []string{"function renderHeroCard", "function renderPartySection", "function renderChronicleSection", "function renderCampaignsView",
 		"function renderUniverseView", "function renderSettingsView", "function renderCharacterSheet"} {
