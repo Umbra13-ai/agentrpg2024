@@ -76,6 +76,29 @@ func TestPostgresAppShell(t *testing.T) {
 			t.Errorf("%s from a phone: %d, not the phone page", path, w.Code)
 		}
 	}
+	// and a desktop the desktop design, on the campaign's real data: ?campaign= opens it; one that isn't there is not found
+	for _, path := range []string{fmt.Sprintf("/preview?campaign=%d", camp), fmt.Sprintf("/preview/?campaign=%d&view=desktop", camp)} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.RemoteAddr = "10.9.1.2:1234"
+		r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		page := w.Body.String()
+		if w.Code != 200 || !strings.Contains(page, `content="desktop"`) || strings.Contains(page, "{{DATA}}") || strings.Contains(page, "{{AGENT_START}}") {
+			t.Fatalf("%s from a desktop: %d, not the filled desktop page", path, w.Code)
+		}
+		if strings.Contains(page, "<img src=x onerror") || !strings.Contains(page, "The gate groans open.") || !strings.Contains(page, `"desk":{`) {
+			t.Errorf("%s: the story isn't there escaped, or the desk data is missing", path)
+		}
+		if d := appShellData(t, page); d.CampaignID != camp || len(d.Party) != 1 || d.Party[0].ID != fmt.Sprintf("c%d", chars[0]) {
+			t.Errorf("%s: the desktop page's data isn't the campaign's: %+v", path, d)
+		}
+	}
+	for _, path := range []string{"/preview?campaign=999999999", "/preview?campaign=abc"} {
+		if c, _, _ := get(path); c != 404 {
+			t.Errorf("%s: %d, want 404", path, c)
+		}
+	}
 	for path, tab := range map[string]string{"/": "current", "/live": "current", "/campaigns": "campaigns", "/universe": "universe", "/settings": "settings",
 		fmt.Sprintf("/campaign/%d", camp): "current"} {
 		c, page, _ := get(path)

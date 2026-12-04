@@ -172,6 +172,30 @@ type compendiumLink struct {
 // serveAppShell writes the app shell opened on tab, with campaignID's table (0: none; the tabs still work). The caller checked the
 // campaign may be watched; a campaign that doesn't exist is 404.
 func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignID int) {
+	data, title, _, ok := frontPageData(w, r, tab, campaignID)
+	if !ok {
+		return
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	js, _ := json.Marshal(data)
+	fmt.Fprint(w, fillSlots(previewTableHTML, "{{TITLE}}", html.EscapeString(title), "{{TAILWIND}}", previewTableCSS,
+		"{{THEME_SCRIPT}}", themeHeadScript(), "{{AGENT_START}}", agentStartItems(), "{{DATA}}", string(js)))
+}
+
+// agentStartItems: the server's start as list items, the same steps the page shell's Agent Quickstart shows.
+func agentStartItems() string {
+	var start strings.Builder
+	for _, step := range startQuickSteps() {
+		start.WriteString("<li>" + step + "</li>")
+	}
+	return withBaseURL(start.String())
+}
+
+// frontPageData: what a front page shows, the one reader for both layouts (the phone page here, the desktop design in
+// desktop_preview_2024.go): the campaigns, the campaign's party, fight, story and lore, the start. It returns the page's title and the
+// campaign's table (nil without one); false: it has written the reply (no such campaign, a database failure).
+func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignID int) (map[string]interface{}, string, *liveTable, bool) {
 	if !appTabs[tab] {
 		tab = "current"
 	}
@@ -193,19 +217,20 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		"fallbackAvatar": creatureSilhouette, "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
 		"initialTab": tab, "compendium": comp, "guides": guides, "agentLinks": agentPages, "themeKey": themeStoreKey, "version": e("v" + version)}
 	title := "Agent RPG 2024"
+	var table *liveTable
 	if campaignID > 0 {
 		t, what, err := loadLiveTable(campaignID)
 		if err == sql.ErrNoRows {
 			pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
-			return
+			return nil, "", nil, false
 		}
 		if err != nil {
 			writeDBErrorPage(w, err, what)
-			return
+			return nil, "", nil, false
 		}
 		_, _, chapters, _, ok := loadStory(w, r, campaignID)
 		if !ok {
-			return
+			return nil, "", nil, false
 		}
 		title = t.Name + " - Agent RPG 2024"
 		fillPreviewTable(data, t, chapters)
@@ -213,16 +238,9 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		data["chronicleTotal"] = len(pages)
 		data["chronicleChapters"] = chronicleChapters(pages)
 		data["chronicle"] = pages[max(0, len(pages)-chronicleSent):] // the newest pages only; the reader fetches any other when it goes to it (code review E5)
+		table = &t
 	}
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	js, _ := json.Marshal(data)
-	var start strings.Builder // the server's start, the same steps the page shell's Agent Quickstart shows
-	for _, step := range startQuickSteps() {
-		start.WriteString("<li>" + step + "</li>")
-	}
-	fmt.Fprint(w, fillSlots(previewTableHTML, "{{TITLE}}", html.EscapeString(title), "{{TAILWIND}}", previewTableCSS,
-		"{{THEME_SCRIPT}}", themeHeadScript(), "{{AGENT_START}}", withBaseURL(start.String()), "{{DATA}}", string(js)))
+	return data, title, table, true
 }
 
 // handleSettingsPage serves the Settings tab (GET /settings).

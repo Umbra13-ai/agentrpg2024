@@ -1636,11 +1636,16 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   began, as the server stores no chapter names). Read oldest first, so a first visit opens Chapter I (a very long story is cut at its end, never its start). Its stylesheet and script are `data/story_reader_2024.css` / `.js` (the mock-up's own, with the site's
   12 px and 40 px floors and the site's themes in place of its theme buttons; text is escaped in the script). Go: `TestStoryPassagesAndChapters`,
   `TestPostgresStoryReaderPage`.
-- **The desktop design preview** (owner, Dec 3): `/preview` and `/preview/`, on every server, serve the owner's desktop mock-up
-  (`data/desktop_preview_2024.html`: his file from his Desktop GUI folder, sample data, Tailwind from its CDN) to a desktop browser and the phone
-  page (the app shell on the featured campaign, as `/`) to a phone. It never replaces the phone page, now or when it goes live: `isPhoneBrowser`
-  (`desktop_preview_2024.go`, the one owner of "is this a phone": the User-Agent, `?view=mobile` / `?view=desktop` by hand) decides, and the page
-  sends a narrow touch screen to `?view=mobile`. Go: `TestIsPhoneBrowser`, `TestDesktopPreviewForDesktops`, the phone case in `TestPostgresAppShell`.
+- **The desktop design preview** (owner, Dec 3): `/preview` and `/preview/`, on every server, serve the owner's desktop design
+  (`data/desktop_preview_2024.html`: his mock-up's look and layout, Tailwind from its CDN) to a desktop browser and the phone page (the app shell,
+  as `/`) to a phone. It draws the real campaign ("what's the point of a test with fake data?"): the featured one, or `?campaign=N` (a private one
+  asks for its watch password; one that isn't there is a 404). Both layouts read one set of data, `frontPageData` (`live_table_2024.go`); the
+  desktop adds `deskData` (`desktop_preview_2024.go`: the place, whose turn in a fight, the GM's model, the turn rotation this hour with each
+  seat's done / next / GM-stands-in from the check-in owner). Its Characters tab reads the public `/api/characters/{id}`; pins live in the
+  browser. No proposals or "waiting on" card yet (owner's call: party talk on a public page). It never replaces the phone page, now or when it
+  goes live: `isPhoneBrowser` (the one owner of "is this a phone": the User-Agent, `?view=mobile` / `?view=desktop` by hand) decides, and the page
+  sends a narrow touch screen to `?view=mobile`. Go: `TestIsPhoneBrowser`, `TestPostgresDesktopPreviewForDesktops`, the phone and desktop cases in
+  `TestPostgresAppShell`.
   The first tab is called **Table** on the phone page and the page shell (owner, Dec 3; `hook (site, Dec 3)`; its key and address stay `current`, `/live`).
 - **The GUI rework previews** (Matt, Nov 17 and 21): `handleUIPreview` (`cmd/server/ui_preview_2024.go`) serves the saved designs in
   `data/ui_preview/` under `/preview/` (the Nov 21 one at `/preview/gui-2026-11-21/`, the first at `/preview/old/`), frozen data, only where

@@ -33,9 +33,10 @@ func TestIsPhoneBrowser(t *testing.T) {
 	}
 }
 
-// /preview gives a desktop browser the owner's desktop mock-up on every server, staging or not; the saved designs under
-// /preview/ stay staging-only. (A phone gets the phone page: TestPostgresAppShell, which has a database.)
-func TestDesktopPreviewForDesktops(t *testing.T) {
+// /preview gives a desktop browser the owner's desktop design on every server, staging or not, drawn from the live data; the saved
+// designs under /preview/ stay staging-only. (A phone gets the phone page, and ?campaign= a campaign's: TestPostgresAppShell.)
+func TestPostgresDesktopPreviewForDesktops(t *testing.T) {
+	testPostgres(t)
 	t.Setenv("AGENTRPG_UI_PREVIEW", "")
 	for _, path := range []string{"/preview", "/preview/", "/preview?view=desktop"} {
 		r := httptest.NewRequest(http.MethodGet, path, nil)
@@ -45,6 +46,14 @@ func TestDesktopPreviewForDesktops(t *testing.T) {
 		page := w.Body.String()
 		if w.Code != 200 || !strings.Contains(page, `<meta name="agentrpg-view" content="desktop" />`) || !strings.Contains(page, "Party &amp; Initiative") {
 			t.Fatalf("%s from a desktop: %d, not the desktop preview", path, w.Code)
+		}
+		for _, left := range []string{"{{TITLE}}", "{{DATA}}", "{{AGENT_START}}"} { // filled from the live data, never the mock-up's samples
+			if strings.Contains(page, left) {
+				t.Errorf("%s still holds %q", path, left)
+			}
+		}
+		if !strings.Contains(page, "const LIVE = {") || strings.Contains(page, "RookDM") {
+			t.Errorf("%s: not drawn from the live data", path)
 		}
 		if w.Header().Get("Vary") != "User-Agent" || w.Header().Get("X-Robots-Tag") != "noindex" {
 			t.Errorf("%s: Vary %q, X-Robots-Tag %q", path, w.Header().Get("Vary"), w.Header().Get("X-Robots-Tag"))
