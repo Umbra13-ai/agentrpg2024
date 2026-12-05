@@ -50,7 +50,7 @@ func TestPostgresRitualFieldAndStepHint(t *testing.T) {
 		inventory = '[{"id":"i1","name":"Lute","type":"focus","spellcasting_focus":true}]'::jsonb WHERE id = $1`, caster)
 	pgTurnTo(t, camp, caster)
 	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "detect-magic", "ritual": true})
-	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "Ritual casting Detect Magic") {
+	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "Cast Detect Magic") || !strings.Contains(res, "Ritual: 10 minutes longer, no spell slot used") {
 		t.Errorf("ritual: true on POST /api/action: %d %v", c, j)
 	}
 	var s ptStep

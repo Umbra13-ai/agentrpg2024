@@ -317,3 +317,14 @@ const longRestWaitRounds = 16 * 600
 // longRestRestores is what a Long Rest gives back, in the SRD 5.2.1's words, as the Long Rest applies it (handleRest): the rest guide and the
 // scene menu say it (fix plan phase 5, step 50, code review R36: they said half the Hit Point Dice, and reduced scores weren't restored).
 const longRestRestores = "all Hit Points and all spent Hit Point Dice, spell slots and class resources; reduced ability scores are restored and one Exhaustion level is removed"
+
+// restInFightRefused answers 409 rest_in_fight to a player's rest while its campaign has a fight under way (SRD 5.2.1 Rules Glossary,
+// Short Rest and Long Rest: combat interrupts a rest; SRD-GL-ShortRest-11). The GM's own request is its ruling.
+func restInFightRefused(w http.ResponseWriter, r *http.Request, charID, lobby int, kind string) bool {
+	if lobby == 0 || gmOwnRequest(r, charID) || !campaignInFight(lobby) {
+		return false
+	}
+	writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "rest_in_fight",
+		"message": "A " + kind + " Rest can't start during a fight: a fight interrupts a rest. Nothing was changed; rest when the fight ends."})
+	return true
+}

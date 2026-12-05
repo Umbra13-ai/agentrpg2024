@@ -1440,6 +1440,9 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 			"message": "A Short Rest needs at least 1 Hit Point to start: at 0 you are dying or stable, not resting. Nothing was changed."})
 		return
 	}
+	if restInFightRefused(w, r, charID, int(lobbyID.Int64), "Short") {
+		return
+	}
 	if req.HitDice > hitDiceAvailable {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_enough_hit_dice", "hit_dice_available": hitDiceAvailable,
 			"hit_dice_requested": req.HitDice, "message": fmt.Sprintf("You have %d Hit Point Dice left. Nothing was changed.", hitDiceAvailable)})
@@ -1739,6 +1742,20 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	if isDead {
 		w.WriteHeader(http.StatusConflict)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "dead_character_cannot_rest"})
+		return
+	}
+	// SRD 5.2.1 Rules Glossary, Long Rest: a creature needs at least 1 Hit Point to start one, and a fight interrupts it
+	// (SRD-GL-LongRest-5, SRD-GL-ShortRest-11). The GM's own request is its ruling.
+	if !gmOwnRequest(r, charID) {
+		var hpNow int
+		db.QueryRow(`SELECT hp FROM characters WHERE id = $1`, charID).Scan(&hpNow)
+		if hpNow < 1 {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "needs_1_hit_point",
+				"message": "A Long Rest needs at least 1 Hit Point to start: at 0 you are dying or stable, not resting. Nothing was changed."})
+			return
+		}
+	}
+	if restInFightRefused(w, r, charID, lobbyOfChar(charID), "Long") {
 		return
 	}
 

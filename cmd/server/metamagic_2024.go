@@ -12,7 +12,8 @@ import (
 	"sync"
 )
 
-var seekingSpell sync.Map // character id -> true while the spell being cast has Seeking Spell
+var inspiredAttack sync.Map // character id -> true while its action asked to spend Heroic Inspiration on a missed attack roll (ledger SRD-GL-HeroicInspiration-1)
+var seekingSpell sync.Map   // character id -> true while the spell being cast has Seeking Spell
 
 var metamagicCostRe = regexp.MustCompile(`^Cost: (\d+) Sorcery Point`)
 

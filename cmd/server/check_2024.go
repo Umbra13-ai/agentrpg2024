@@ -154,6 +154,9 @@ func (c checkCtx) sources() checkWhy {
 	case "hostile":
 		w.dis("a Hostile creature")
 	}
+	if c.targetID != 0 && checkIsCharisma(c.ability) && charmedBy(lobby, c.targetID, c.who) { // Charmed: the charmer's social checks at the charmed (a monster charmer too)
+		w.adv("Charmed target")
+	}
 	if c.who <= 0 || isCompanionCombatID(c.who) {
 		return w
 	}
@@ -161,9 +164,6 @@ func (c checkCtx) sources() checkWhy {
 	id := c.who
 	ability := strings.ToLower(strings.TrimSpace(c.ability))
 	skill := c.skill
-	if c.targetID > 0 && (ability == "cha" || ability == "charisma") && isCharmedBy(c.targetID, id) { // the charmer's Charisma checks at the charmed
-		w.adv("Charmed target")
-	}
 	var subclass string
 	var level int
 	db.QueryRow(`SELECT COALESCE(subclass,''), COALESCE(level,1) FROM characters WHERE id=$1`, id).Scan(&subclass, &level)
@@ -278,27 +278,37 @@ func checkExhaustion(lobby, who int) int {
 	return game.ExhaustionD20Penalty(exhaustionLevelOfAny(lobby, who))
 }
 
-// frightenSourceInSight: the creature is Frightened by a creature it can see (the condition's own record names it) on the battle map.
-// Without a map or a named source nothing is assumed: the GM's ruling (the same rule as an ally next to the target).
+// frightenSourceInSight: a Frightened creature's source of fear is within line of sight (SRD 5.2.1 Frightened: Disadvantage on ability
+// checks and attack rolls "while the source of fear is within line of sight"): false only when the battle map shows every named
+// source out of its sight. Without a map, or with a source the server can't place, it is assumed in sight. The one reading for
+// checks and attacks.
 func frightenSourceInSight(lobby, who int) bool {
 	if lobby == 0 {
-		return false
+		return true
 	}
 	m, ok := activeEncounterMap(lobby)
 	if !ok {
-		return false
+		return true // no battle map: the GM places the source; assumed in sight (ledger SRD-GL-Frightened-2: before Dec 5, never)
 	}
+	a, okA := m.token(who)
+	if !okA {
+		return true
+	}
+	sources := 0
 	for _, r := range loadConditionRecords(lobby, who) {
-		if r.Condition != "frightened" || r.SourceID == 0 {
+		if r.Condition != "frightened" {
 			continue
 		}
-		a, okA := m.token(who)
+		sources++
+		if r.SourceID == 0 {
+			return true // a source the server doesn't know: assumed in sight
+		}
 		b, okB := m.token(r.SourceID)
-		if okA && okB && m.canSee(a, b) {
+		if !okB || m.canSee(a, b) {
 			return true
 		}
 	}
-	return false
+	return sources == 0 // an old list entry with no record: assumed in sight
 }
 
 // holderMakesEscapeHarder: the creature that holds a grapple says escaping it has Disadvantage (read from its stat block's text).

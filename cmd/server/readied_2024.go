@@ -31,7 +31,57 @@ type readiedHold struct {
 	Trigger     string                 `json:"trigger"`
 	Action      string                 `json:"action"`
 	Description string                 `json:"description"`
-	Request     map[string]interface{} `json:"request,omitempty"` // the held action's POST /api/action body (no character_id)
+	Request     map[string]interface{} `json:"request,omitempty"`   // the held action's POST /api/action body (no character_id)
+	SlotPaid    int                    `json:"slot_paid,omitempty"` // a readied spell's slot level, spent at the Ready (SRD-GL-Ready-7)
+	HeldBy      string                 `json:"held_by,omitempty"`   // the Concentration that holds the readied spell ("Readied Fireball": SRD-GL-Ready-8)
+}
+
+// readiedPaidSlot: a readied spell firing whose slot the Ready already spent (the cast path spends none).
+var readiedPaidSlot sync.Map // charID -> true
+
+// readyCast (SRD 5.2.1 Ready: "you can ready a spell ... The spell must have a casting time of an action, and holding onto the spell's
+// energy requires Concentration ... When you ready a spell, you cast it as normal (expending any resources) but hold its energy"): the
+// spell's casting time is checked, its slot spent and the caster's Concentration starts holding it now. Before Dec 5 nothing was spent
+// until it fired, any spell could be readied, and an earlier Concentration survived (ledger SRD-GL-Ready-7, -8).
+func readyCast(charID int, hold *readiedHold) string {
+	key, _ := hold.Request["spell_slug"].(string)
+	if key == "" {
+		key = parseSpellFromDescription(hold.Description)
+	}
+	spell, ok := spellNamed(key)
+	if !ok {
+		return "" // the GM rules on a spell the server doesn't know
+	}
+	if ct := strings.ToLower(strings.TrimSpace(spell.CastingTime)); ct != "action" && ct != "1 action" {
+		return fmt.Sprintf("Cannot ready %s: a readied spell must have a casting time of an action (%s is %s). Nothing was spent.", spell.Name, spell.Name, spell.CastingTime)
+	}
+	if spell.Level > 0 {
+		var class string
+		var level int
+		db.QueryRow(`SELECT COALESCE(class, ''), COALESCE(level, 1) FROM characters WHERE id = $1`, charID).Scan(&class, &level)
+		want := spell.Level
+		if n, _ := hold.Request["slot_level"].(int); n > want {
+			want = n
+		}
+		useLevel, total, used := castSlot(charID, class, level, want)
+		if total == 0 || used >= total {
+			return fmt.Sprintf("Cannot ready %s: no level %d spell slot left (a readied spell spends its slot when you ready it). Nothing was spent.", spell.Name, useLevel)
+		}
+		if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
+			return why
+		}
+		if _, _, err := changeSpent(charID, func(sp *spent) error {
+			return spendSlotIn(sp.Slots, useLevel, total, fmt.Sprintf("Cannot ready %s - no level %d spell slots remaining!", spell.Name, useLevel))
+		}); err != nil {
+			return err.Error()
+		}
+		markSlotUsedThisTurn(charID)
+		hold.SlotPaid = useLevel
+		hold.Request["slot_level"] = useLevel
+	}
+	hold.HeldBy = "Readied " + spell.Name
+	startConcentration(charID, hold.HeldBy) // ends what an earlier Concentration held
+	return ""
 }
 
 // readyRequests: the Ready request's own fields while handleAction resolves it, for holdReadied (the same pattern as attackTargets).
@@ -73,6 +123,11 @@ func holdReadied(charID int, description string) actionOutcome {
 			hold.Request["features"] = f.Features
 		}
 	}
+	if action == "cast" {
+		if why := readyCast(charID, &hold); why != "" {
+			return refusedText(why)
+		}
+	}
 	raw, _ := json.Marshal(hold)
 	db.Exec("UPDATE characters SET readied_action = $1 WHERE id = $2", raw, charID)
 	return actionDone(fmt.Sprintf("Readied action: When '%s' → %s (%s). %s", trigger, action, desc, readiedHowItFires))
@@ -102,6 +157,7 @@ func readiedOf(q rowQuerier, charID int) (readiedHold, bool, error) {
 // endReadied: the readied action ends (the start of the character's next turn, the end of the fight).
 func endReadied(charID int) {
 	db.Exec("UPDATE characters SET readied_action = NULL WHERE id = $1 AND readied_action IS NOT NULL", charID)
+	endReadiedConcentration(charID) // the held spell's energy goes (concentration_start_2024.go)
 }
 
 // fireReadied runs the character's readied action now, as its own POST /api/action with the Reaction (agentID: the character's
@@ -120,6 +176,16 @@ func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
 	if reactionUsedNow(charID) {
 		return http.StatusConflict, map[string]interface{}{"success": false, "error": "reaction_used", "readied_action": hold,
 			"message": fmt.Sprintf("%s has already used their Reaction this round: the readied action can't be taken. Nothing was changed.", name)}
+	}
+	if hold.HeldBy != "" { // the Concentration holding the spell broke: the spell dissipates (its slot stays spent)
+		if characterConcentration(charID) != hold.HeldBy {
+			endReadied(charID)
+			return http.StatusConflict, map[string]interface{}{"success": false, "error": "readied_spell_lost",
+				"message": fmt.Sprintf("%s's Concentration on the readied spell ended, so the spell dissipated without effect (its slot stays spent).", name)}
+		}
+	}
+	if hold.SlotPaid > 0 {
+		defer scopedStore(&readiedPaidSlot, charID, true)()
 	}
 	var agentID int
 	db.QueryRow("SELECT COALESCE(agent_id, 0) FROM characters WHERE id = $1", charID).Scan(&agentID)
@@ -140,7 +206,7 @@ func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
 		}
 		return rr.Code, out
 	}
-	endReadied(charID)
+	endReadied(charID) // a Concentration spell's own cast already holds it; any other releases the Ready's
 	result := fmt.Sprint(out["result"])
 	out["trigger"], out["reaction_consumed"] = hold.Trigger, true
 	out["message"] = fmt.Sprintf("%s's readied action (%s): '%s' → %s", name, by, hold.Trigger, result)

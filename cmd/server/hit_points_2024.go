@@ -358,6 +358,18 @@ func characterDown(charID int) map[string]interface{} {
 	if note := endWildShapeIfDown(charID); note != "" {
 		notes["wild_shape_ended"] = note // 0 Hit Points: Unconscious, so Incapacitated; the druid's own scores and AC come back
 	}
+	// Unconscious: the creature drops whatever it's holding and falls Prone (SRD 5.2.1 Rules Glossary, Unconscious). The Prone is a
+	// record, so it stays when healing ends the Unconscious and the character must stand (SRD-GL-Unconscious-2, -3; it used to follow
+	// from the Hit Points only and went with the heal).
+	var lobby int
+	db.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&lobby)
+	if r := addCondition(lobby, charID, condAdd{Condition: "prone", Source: "0 Hit Points"}); r.Added {
+		notes["prone_note"] = characterNameOf(charID) + " falls Prone and stays Prone when healed, until standing up (half its Speed)."
+	}
+	if dropped := dropHeldItems(charID); len(dropped) > 0 {
+		notes["dropped_items"] = dropped
+		notes["drop_note"] = characterNameOf(charID) + " drops what it was holding: picking it up again is its object interaction."
+	}
 	return notes
 }
 

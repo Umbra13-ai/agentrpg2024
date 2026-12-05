@@ -10,7 +10,8 @@ import (
 // a rest that gives its benefits and closes when the character next acts in the game or makes it (owner, Dec 1).
 func TestPostgresFiendishResilienceAfterARest(t *testing.T) {
 	testPostgres(t)
-	_, player, _, hero, _ := earlyRulesFixture(t, "Test Rest Choice Imp", nil)
+	_, player, camp, hero, _ := earlyRulesFixture(t, "Test Rest Choice Imp", nil)
+	pgExec(t, `UPDATE combat_state SET active = false WHERE lobby_id = $1`, camp) // a rest starts only outside a fight (SRD-GL-ShortRest-11)
 	pgExec(t, `UPDATE characters SET class='Warlock', subclass='fiend', level=10, fiendish_resilience=NULL, rest_choices_open='[]' WHERE id=$1`, hero)
 	choose := func(dtype string) (int, map[string]interface{}) {
 		return pgCall(t, "POST", "/api/characters/fiendish-resilience", player, map[string]interface{}{"character_id": hero, "damage_type": dtype})

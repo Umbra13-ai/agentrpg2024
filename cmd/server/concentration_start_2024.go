@@ -75,6 +75,15 @@ func characterConcentration(charID int) string {
 	return conc
 }
 
+// endReadiedConcentration: a readied spell's Concentration ("Readied Fireball": readyCast) ends with the Ready (it fired, or the
+// character's next turn began); a Concentration spell the firing cast started is its own and stays.
+func endReadiedConcentration(charID int) {
+	if db == nil || charID <= 0 {
+		return
+	}
+	db.Exec(`UPDATE characters SET concentrating_on = NULL WHERE id = $1 AND concentrating_on LIKE 'Readied %'`, charID)
+}
+
 // concentrationOf: what a creature of the fight concentrates on: a monster (its negative combat id: monster_concentration_2024.go) or a
 // character (its id). The GM's open items ask it for an effect that ends with its caster's Concentration, whoever cast it.
 func concentrationOf(lobby, id int) string {

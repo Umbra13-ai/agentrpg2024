@@ -41,6 +41,8 @@ func TestPostgresStatBlockCursesOnEveryTarget(t *testing.T) {
 		return line
 	}
 	rest := func(path string) string {
+		pgExec(t, `UPDATE combat_state SET active = false WHERE lobby_id = $1`, camp) // no rest starts in a fight (SRD-GL-ShortRest-11)
+		defer pgExec(t, `UPDATE combat_state SET active = true WHERE lobby_id = $1`, camp)
 		c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/%s", hero, path), player, map[string]interface{}{})
 		if c != 200 {
 			t.Fatalf("%s: %d %v", path, c, j)

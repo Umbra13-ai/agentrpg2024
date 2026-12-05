@@ -398,6 +398,9 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		if why := etherealBlock(campaignID, tid); why != "" { // Plate Armor of Etherealness
 			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "ethereal": true})
 		}
+		if why := charmBlocks(campaignID, attackerID, tid, "attack"); why != "" { // Charmed: can't attack the charmer (charm_2024.go)
+			return stopAttack(r, why, map[string]interface{}{"attacks": 0, "charmed": true})
+		}
 	}
 	if key == "avatar-of-death" && attackerID != 0 { // the Mysterious Deck's Avatar of Death (legendary_items_2024.go)
 		var scythe monsterActionRow
@@ -421,7 +424,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		chargeSaidNote = recordChargeSaid(r, campaignID, attackerID) // the GM said it charged (no battle map: creature_movement_2024.go)
 		attackerConds = creatureConditions(campaignID, attackerID)
 	}
-	if found && seesUnseen(campaignID, tid) {
+	if found && seesUnseen(campaignID, tid, distanceOrZero(campaignID, attackerID, tid)) {
 		attackerConds = dropInvisible(attackerConds) // See Invisibility, True Seeing, Blindsight: an Invisible monster gains nothing
 	}
 	if game.IsIncapacitated(attackerConds) {

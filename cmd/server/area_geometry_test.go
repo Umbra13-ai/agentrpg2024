@@ -38,3 +38,20 @@ func TestConeAndLineGeometry(t *testing.T) {
 		t.Error("the SRD's \"5-footwide\" Line")
 	}
 }
+
+// SRD-GL-Cube-1, -2, -3: a Cube's size is its side. A 20-foot Cube holds creatures 15 feet apart, not 25; a Cube "originating from
+// you" (Thunderwave, 15 feet) sits beside the caster.
+func TestCubeIsACube(t *testing.T) {
+	m := encounterMap{Grid: []string{"..........", "..........", ".........."}, Tokens: []mapToken{
+		{ID: 1, Position: mapSquare{0, 0}, Size: 1}, {ID: -1, Position: mapSquare{2, 0}, Size: 1}, {ID: -2, Position: mapSquare{5, 0}, Size: 1},
+		{ID: -3, Position: mapSquare{7, 0}, Size: 1}}}
+	caster, _ := m.token(1)
+	web := SRDSpell{Name: "Web", AoEShape: "cube", AoESize: 20}
+	if kept, _ := cubeKeep(m, caster, web, []int{-1, -2, -3}); len(kept) != 2 || kept[0] != -1 || kept[1] != -2 {
+		t.Errorf("a 20-foot Cube from x=2: kept %v, want the creatures at x=2 and x=5", kept)
+	}
+	thunder := SRDSpell{Name: "Thunderwave", AoEShape: "cube", AoESize: 15, Description: "Each creature in a 15-foot Cube originating from you makes a Constitution saving throw."}
+	if kept, _ := cubeKeep(m, caster, thunder, []int{-1, -2}); len(kept) != 1 || kept[0] != -1 {
+		t.Errorf("Thunderwave: kept %v, want only the creature 10 feet away", kept)
+	}
+}

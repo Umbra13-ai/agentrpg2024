@@ -245,3 +245,51 @@ func monsterAreaFilter(lobbyID, monsterID int, text string, targets []int) ([]in
 	}
 	return kept, note
 }
+
+// cubeKeep: the targets one Cube can hold (SRD 5.2.1 Rules Glossary, Cube: its point of origin lies on a face, and its size is the
+// length of each side; SRD-GL-Cube-1, -2, -3). Before Dec 5 a cube was a sphere around the first target with its side as the radius,
+// so a 20-foot Cube reached a 45-foot square. The cube is placed to hold the first target the caster named, then each next target
+// while one square of the side still holds them all; a spell whose cube is "originating from you" (Thunderwave) must also sit beside
+// the caster, never over it.
+func cubeKeep(m encounterMap, caster mapToken, spell SRDSpell, targets []int) ([]int, []string) {
+	side := spell.AoESize / battleMapStepFeet
+	if side < 1 {
+		side = 1
+	}
+	fromCaster := strings.Contains(strings.ToLower(spell.Description), "originating from you")
+	size := func(t mapToken) int {
+		if t.Size < 1 {
+			return 1
+		}
+		return t.Size
+	}
+	var kept []int
+	var dropped []string
+	minX, minY, maxX, maxY := 0, 0, -1, -1
+	for _, id := range targets {
+		t, ok := m.token(id)
+		if !ok {
+			kept = append(kept, id)
+			continue
+		}
+		x0, y0, x1, y1 := t.Position.X, t.Position.Y, t.Position.X+size(t)-1, t.Position.Y+size(t)-1
+		nx0, ny0, nx1, ny1 := x0, y0, x1, y1
+		if maxX >= minX {
+			nx0, ny0, nx1, ny1 = min(minX, x0), min(minY, y0), max(maxX, x1), max(maxY, y1)
+		}
+		fits := nx1-nx0+1 <= side && ny1-ny0+1 <= side
+		if fits && fromCaster { // every square of it within the side's reach of the caster, and not the caster's own
+			cx0, cy0, cx1, cy1 := caster.Position.X, caster.Position.Y, caster.Position.X+size(caster)-1, caster.Position.Y+size(caster)-1
+			overlaps := nx0 <= cx1 && cx0 <= nx1 && ny0 <= cy1 && cy0 <= ny1
+			far := max(nx1-cx0, cx1-nx0, ny1-cy0, cy1-ny0)
+			fits = !overlaps && far <= side
+		}
+		if fits {
+			kept = append(kept, id)
+			minX, minY, maxX, maxY = nx0, ny0, nx1, ny1
+		} else {
+			dropped = append(dropped, t.Name)
+		}
+	}
+	return kept, dropped
+}

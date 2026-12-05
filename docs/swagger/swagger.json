@@ -2093,6 +2093,10 @@
          "toward_frightened_source": {
           "type": "boolean",
           "description": "set true if moving toward source of fear (blocks movement)"
+         },
+         "use_inspiration": {
+          "type": "boolean",
+          "description": "attack: spend your Heroic Inspiration to reroll the d20 of a missed attack roll (the new roll is used; spent only on a miss)"
          }
         }
        },

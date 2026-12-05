@@ -317,6 +317,9 @@ func spellRangeMissOf(lobbyID, casterID int, spell SRDSpell, targets []int) *spe
 		if b.Hidden || !m.canSee(a, b) {
 			return &spellRangeMiss{Target: b.Name, Unseen: true}
 		}
+		if spellNeedsSight(spell) && invisibleTo(lobbyID, casterID, id, tokenDistanceFeet(a, b)) { // SRD-GL-Invisible-3
+			return &spellRangeMiss{Target: b.Name, Unseen: true}
+		}
 		if limit < 0 {
 			continue
 		}
@@ -507,6 +510,10 @@ func areaFilter(lobbyID, charID int, spell SRDSpell, targets []int) ([]int, stri
 	}
 	var kept []int
 	var dropped []string
+	if spell.AoEShape == "cube" { // a real cube: one square of its side holds every creature in it (SRD-GL-Cube-1, -2, -3)
+		kept, dropped = cubeKeep(m, caster, spell, targets)
+		targets = nil
+	}
 	for i, id := range targets {
 		t, ok := m.token(id)
 		if !ok || (i == 0 && origin.ID == t.ID) {
@@ -538,4 +545,28 @@ func mapWeaponKey(charID int, held string) string {
 		return k
 	}
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(plusRe.ReplaceAllString(held, "")), " ", "_"))
+}
+
+// spellNeedsSight: the spell's text aims it at something the caster can see ("a creature you can see", "that you can see").
+func spellNeedsSight(spell SRDSpell) bool {
+	d := strings.ToLower(spell.Description)
+	return strings.Contains(d, "you can see")
+}
+
+// invisibleTo (SRD 5.2.1 Invisible: "Concealed. You aren't affected by any effect that requires its target to be seen unless the
+// effect's creator can somehow see you"): the target is Invisible or hidden and the viewer has no sense that perceives it at that
+// distance (seesUnseen).
+func invisibleTo(lobbyID, viewer, target, distFeet int) bool {
+	conds := creatureConditions(lobbyID, target)
+	return (hasCond(conds, "invisible") || hasCond(conds, "hidden")) && !seesUnseen(lobbyID, viewer, distFeet)
+}
+
+// reactorSees (SRD 5.2.1 Opportunity Attacks: "a creature that you can see leaves your reach"; ledger SRD-GL-OpportunityAttacks-1):
+// a Blinded reactor perceives the mover only within its Blindsight, and an Invisible or hidden mover only by a sense that sees it.
+// The map's walls are the caller's (canSee).
+func reactorSees(lobbyID, reactor, mover, distFeet int) bool {
+	if hasCond(creatureConditions(lobbyID, reactor), "blinded") && !blindsightReaches(lobbyID, reactor, distFeet) {
+		return false
+	}
+	return !invisibleTo(lobbyID, reactor, mover, distFeet)
 }

@@ -33,3 +33,6 @@ __pycache__/
 
 # The server binary when built inside cmd/server (go build .)
 /cmd/server/server
+
+# tablerun.py output (request logs are large)
+tests/suites/results-tablerun/

@@ -106,6 +106,36 @@ func endHidden(lobbyID, id int) {
 	endCondition(lobbyID, id, "hidden", "")
 }
 
+// soundEndsHidden (SRD 5.2.1 Hide: the condition ends "if you make a sound louder than a whisper ... or cast a spell that has a
+// Verbal component"; ledger SRD-GL-Hide-5): a hidden character's cast of a spell with V (not made Subtle), or its words said aloud
+// with speak (unless it whispers), ends its hiding. Before Dec 5 only an attack roll did.
+func soundEndsHidden(lobbyID, charID int, action, slug, description string, features []string) string {
+	if charID <= 0 || !hasCondition(charID, "hidden") {
+		return ""
+	}
+	low := strings.ToLower(description)
+	switch action {
+	case "cast":
+		key := strings.ToLower(strings.TrimSpace(slug))
+		if key == "" {
+			key = parseSpellFromDescription(description)
+		}
+		sp, ok := srdSpellsMemory[key]
+		if !ok || !strings.Contains(strings.ToUpper(sp.Components), "V") || hasWord(low, "subtle") || hasWord(strings.ToLower(strings.Join(features, " ")), "subtle") {
+			return ""
+		}
+		endHidden(lobbyID, charID)
+		return " You are no longer hidden: " + sp.Name + " has a Verbal component."
+	case "speak":
+		if strings.Contains(low, "whisper") {
+			return ""
+		}
+		endHidden(lobbyID, charID)
+		return " You are no longer hidden: you spoke louder than a whisper."
+	}
+	return ""
+}
+
 // @Summary Overrule a hide
 // @Description The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character.
 // @Tags GM

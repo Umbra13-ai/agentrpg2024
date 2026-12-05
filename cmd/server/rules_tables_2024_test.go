@@ -301,7 +301,7 @@ func TestRulesTable2024BuffSpells(t *testing.T) {
 			t.Errorf("%s: without Concentration %v, the SRD's Duration is %q", slug, noConc[b.Kind], sp.Duration)
 		}
 		self := sp.Range == "Self" && slug != "heroes-feast" && slug != "goodberry" // Goodberry's berries are for anyone who eats one
-		if slug == "spiritual-weapon" { // the weapon is the caster's: the effect rides on the caster whatever the range it appears at
+		if slug == "spiritual-weapon" {                                             // the weapon is the caster's: the effect rides on the caster whatever the range it appears at
 			self = true
 		}
 		if b.Self != self {

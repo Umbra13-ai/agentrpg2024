@@ -121,6 +121,12 @@ func unarmedOption(w http.ResponseWriter, r *http.Request, kind string) {
 	writeJSONStatus(w, 200, out)
 }
 
+// distanceOrZero is creatureDistance, 0 when it isn't known (the sight helpers' unknown distance).
+func distanceOrZero(lobbyID, a, b int) int {
+	d, _ := creatureDistance(lobbyID, a, b)
+	return d
+}
+
 // creatureDistance is the distance between two tokens on the battle map (known is false without one).
 func creatureDistance(lobbyID, a, b int) (int, bool) {
 	m, ok := activeEncounterMap(lobbyID)

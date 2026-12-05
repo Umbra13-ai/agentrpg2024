@@ -120,6 +120,9 @@ func grapplerOf(lobbyID, id int) (int, bool) {
 			if _, err := fmt.Sscanf(rec.Source, "Grapple #%d", &g); err == nil {
 				return g, true
 			}
+			if rec.SourceID != 0 { // a stat-block grapple ("<Monster>'s <Attack>") records its grappler here
+				return rec.SourceID, true
+			}
 		}
 	}
 	if id > 0 {

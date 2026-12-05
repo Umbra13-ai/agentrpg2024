@@ -137,7 +137,7 @@ func TestNoOtherCheckBonusOrAfterRoll(t *testing.T) {
 		"luckReroll(":             {"save_2024.go", "check_2024.go", "attack_target.go", "legendary_more_2024.go"},
 		`"jack_of_all_trades")`:   {"actions_checks_2024.go"},
 		`"reliable_talent")`:      {"actions_checks_2024.go"},
-		"spendHeroicInspiration(": {"check_2024.go", "gm_checks.go"},
+		"spendHeroicInspiration(": {"check_2024.go", "gm_checks.go", "attack_2024.go"}, // attack_2024.go: a missed attack roll's reroll (SRD-GL-HeroicInspiration-1)
 		"inspiration = false":     {"check_2024.go"},
 	}
 	files, _ := filepath.Glob("*.go")

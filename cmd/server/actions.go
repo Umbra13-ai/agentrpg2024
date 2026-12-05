@@ -559,6 +559,8 @@ type actionFields struct {
 	Features []string `json:"features"` // feature words for this action ("sculpt", "stunning strike", "cunning strike trip"): your_options.feature_words in GET /api/my-turn
 	Ritual   bool     `json:"ritual"`   // cast: true to cast the spell as a Ritual (no slot; the spell must have the Ritual tag), as the word "ritual" says
 	Asks     string   `json:"asks"`     // speak, declare, influence: who your character asks ("Ulyeltin", or "GM" for the narrator): the question stays open until the GM answers it
+
+	UseInspiration bool `json:"use_inspiration"` // attack: spend your Heroic Inspiration to reroll the d20 of a missed attack roll (the new roll is used; spent only on a miss)
 }
 
 // ritualCast: the action says a Ritual cast (ritual: true, the word "ritual", or the feature word): the one reading of it (ritualCastSaid).
@@ -1035,8 +1037,15 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 				json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "not_prone", "message": why + " Nothing was spent."})
 				return
 			}
-			// Standing up costs half your movement speed
-			effectiveMovementCost = characterSpeed(charID, species) / 2
+			// Standing up costs half your movement speed; with a Speed of 0 you can't stand up (SRD 5.2.1 Rules Glossary, Prone;
+			// SRD-GL-Prone-3: half of 0 used to cost nothing)
+			speedNow := characterSpeed(charID, species)
+			if speedNow <= 0 {
+				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"success": false, "error": "speed_zero",
+					"message": "You can't stand up while your Speed is 0 (Grappled, Restrained or the like): standing costs half your Speed. Nothing was spent."})
+				return
+			}
+			effectiveMovementCost = speedNow / 2
 		} else if isProne && req.MovementCost > 0 {
 			// Crawling while prone: 1ft costs 2ft of movement
 			effectiveMovementCost = req.MovementCost * 2
@@ -1279,6 +1288,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if req.Description != "" { // the attack's words, for a choice made "when you make the attack" (emanation_rider_2024.go)
 			defer scopedStore(&attackWords, charID, req.Description)()
 		}
+		if req.UseInspiration { // Heroic Inspiration: the action's first missed attack roll is rerolled (attackCtx.roll)
+			defer scopedStore(&inspiredAttack, charID, true)()
+		}
 		if t := requestCharacterTarget(req); t > 0 { // the character the request names, for every action (aimedCharacter)
 			defer scopedStore(&aimedTargets, charID, t)()
 		}
@@ -1364,6 +1376,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if (attackAction || req.Action == "cast") && !result.Refused() {
 			result = result.with(endPotionInvisibility(charID))
 			result = result.with(endHeldWards(lobbyID, charID, wardsBefore)) // Invisibility and Sanctuary end (buff_spells_2024.go)
+		}
+		if !result.Refused() { // a Verbal spell or words said aloud end hiding (hide_2024.go)
+			result = result.with(soundEndsHidden(lobbyID, charID, req.Action, req.SpellSlug, req.Description, req.Features))
 		}
 		if req.Action == "cast" && len(req.TargetIDs) > 0 { // Remove Curse and Greater Restoration end curses (toolbox_more_2024.go)
 			if txt := endCursesBySpell(lobbyID, strings.ToLower(req.SpellSlug), req.TargetIDs); txt != "" {
@@ -1713,7 +1728,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		// a character named in the description (a target_id names a monster)
 		targetID := aimedCharacter(description, charID)
 		// Charmed: Can't attack the charmer
-		if targetID > 0 && isCharmedBy(charID, targetID) {
+		if targetID > 0 && charmedBy(lobbyID, charID, targetID) {
 			var targetName string
 			db.QueryRow("SELECT name FROM characters WHERE id = $1", targetID).Scan(&targetName)
 			if targetName == "" {
@@ -1944,6 +1959,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if why := lastingTargetRefusal(charID, spell, spellKey, description); why != "" { // before the slot or a material is spent (buff_spells_2024.go)
 				return refusedText(why)
 			}
+			if why := charmSpellRefusal(charID, spell, description); why != "" { // Charmed: not at the charmer (charm_2024.go)
+				return refusedText(why)
+			}
 			if cannotCastSpells(lobbyOfChar(charID), charID) { // Befuddlement (spell_cast_conditions_2024.go)
 				return refusedText("Cannot cast " + spell.Name + ": you can't cast spells or take the Magic action (Befuddlement). Greater Restoration, Heal or Wish ends it. Nothing was spent.")
 			}
@@ -2098,6 +2116,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// One spell with a spell slot per turn: checked where the slot is spent (slotAlreadyUsedThisTurn).
 
 			// Check if ritual casting is valid
+			ritualNoSlot := false
 			if isRitualCast && fromItem == nil {
 				// Check if spell has ritual tag
 				var canRitual bool
@@ -2105,8 +2124,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				if !canRitual {
 					return refusedText(fmt.Sprintf("Cannot cast %s as a ritual - spell does not have the ritual tag!", spell.Name))
 				}
-				// Ritual casting - no spell slot used, but takes 10 minutes longer
-				return actionDone(fmt.Sprintf("Ritual casting %s (takes 10 extra minutes, no spell slot used). (DC %d) %s", spell.Name, saveDC, spell.Description))
+				// SRD 5.2.1 Ritual: the spell takes 10 minutes longer and expends no spell slot, and is cast at its own level. Before
+				// Dec 5 the cast returned this text and nothing happened (no familiar, no Detect Magic): ledger SRD-GL-Ritual-1.
+				ritualNoSlot = true
+				requestedSlotLevel = 0
 			}
 
 			// Determine slot level to use (base spell level or upcast level)
@@ -2203,7 +2224,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Invocations like Thief of Five Fates grant casting a spell once per long rest using a warlock slot
 			invocationUsedNote := ""
 			oncePerRestInvocation := ""
-			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil {
+			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil && !ritualNoSlot {
 				if invSlug, hasInv := getOncePerRestInvocationForSpell(charID, spellKey); hasInv {
 					oncePerRestInvocation = invSlug
 					if hasUsedInvocationSpell(charID, invSlug) {
@@ -2222,7 +2243,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Check for at-will invocation spells
 			// Invocations like Armor of Shadows grant casting spells at will without spell slots
 			atWillInvocationNote := ""
-			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil {
+			if slotLevel > 0 && strings.ToLower(class) == "warlock" && fromItem == nil && !ritualNoSlot {
 				// an at-will spell that works on yourself only is at will only when aimed at yourself: aimed at another creature it is cast with a
 				// spell slot as any other cast (Invisibility on an ally, Mage Armor on an ally)
 				if invSlug, isSelfOnly, hasInv := getAtWillInvocationForSpell(charID, spellKey); hasInv && atWillHolds(invSlug, charID) && (!isSelfOnly || castAimsAtSelf(description, charID)) {
@@ -2235,7 +2256,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			}
 
 			// 2024: Hunter's Mark (Favored Enemy) and Find Steed (Faithful Steed) can be cast without a slot a few times per Long Rest
-			if slotLevel > 0 && fromItem == nil {
+			if slotLevel > 0 && fromItem == nil && !ritualNoSlot {
 				if freeNote, freeErr := tryFreeCast(charID, class, level, spellKey, description, spell.Level); freeErr != "" {
 					return refusedText(freeErr)
 				} else if freeNote != "" {
@@ -2307,7 +2328,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// Check and use spell slot (non-ritual)
 			// Pact of the Chain: "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot."
 			chainFamiliar := spellKey == "find-familiar" && hasPactBoon(charID, "chain")
-			if slotLevel > 0 && fromItem == nil && !chainFamiliar {
+			if ritualNoSlot {
+				atWillInvocationNote += " [Ritual: 10 minutes longer, no spell slot used]"
+			}
+			_, readyPaid := readiedPaidSlot.Load(charID) // a readied spell firing: the Ready spent its slot (readied_2024.go)
+			if slotLevel > 0 && fromItem == nil && !chainFamiliar && !ritualNoSlot && !readyPaid {
 				// the slot this cast uses (a Warlock's Pact Magic slot at its own level) and what is spent: the one answer (castSlot)
 				var totalSlots, usedSlots int
 				slotLevel, totalSlots, usedSlots = castSlot(charID, class, level, slotLevel)

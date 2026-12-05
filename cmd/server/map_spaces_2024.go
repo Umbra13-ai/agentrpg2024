@@ -149,3 +149,49 @@ func objectEndDamage(lobby, id int) string {
 	}
 	return fmt.Sprintf("%s ends its turn inside an object: %s", tk.Name, h.Text)
 }
+
+// easySpaces: the tokens whose spaces aren't Difficult Terrain for the actor (SRD 5.2.1 Rules Glossary, Difficult Terrain: another
+// creature's space is, "unless that creature is Tiny or your ally"; SRD-GL-DifficultTerrain-5). Allies: the party's characters to
+// each other, the GM's creatures to each other.
+func easySpaces(lobby int, m encounterMap, actor mapToken) map[int]bool {
+	out := map[int]bool{}
+	for _, t := range m.Tokens {
+		if t.ID == actor.ID {
+			continue
+		}
+		if (actor.ID > 0) == (t.ID > 0) || strings.HasPrefix(strings.ToLower(creatureSize(lobby, t.ID)), "tiny") {
+			out[t.ID] = true
+		}
+	}
+	return out
+}
+
+// frightenSourceTokens: the tokens of the creatures a creature is Frightened of (its condition records' SourceID) on this map.
+func frightenSourceTokens(lobby int, m encounterMap, id int) []mapToken {
+	var out []mapToken
+	for _, r := range loadConditionRecords(lobby, id) {
+		if r.Condition != "frightened" || r.SourceID == 0 {
+			continue
+		}
+		if t, ok := m.token(r.SourceID); ok {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// closerToFear (SRD 5.2.1 Frightened: "you can't willingly move closer to the source of fear"; ledger SRD-GL-Frightened-3): the name of
+// a source the step from one square to the next brings the mover closer to, "" when it brings it closer to none.
+func closerToFear(actor mapToken, from, to mapSquare, fears []mapToken) string {
+	if len(fears) == 0 {
+		return ""
+	}
+	a, b := actor, actor
+	a.Position, b.Position = from, to
+	for _, f := range fears {
+		if tokenDistanceFeet(b, f) < tokenDistanceFeet(a, f) {
+			return f.Name
+		}
+	}
+	return ""
+}

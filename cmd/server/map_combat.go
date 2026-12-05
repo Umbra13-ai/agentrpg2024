@@ -151,7 +151,7 @@ func opportunityTriggers(lobbyID int, m encounterMap, mover mapToken, path []map
 		}
 		pos := mover
 		for _, step := range path {
-			before := tokenDistanceFeet(t, pos) <= reach && m.canSee(t, pos)
+			before := tokenDistanceFeet(t, pos) <= reach && m.canSee(t, pos) && reactorSees(lobbyID, t.ID, pos.ID, tokenDistanceFeet(t, pos)) // SRD-GL-OpportunityAttacks-1
 			pos.Position = step
 			after := tokenDistanceFeet(t, pos) <= reach
 			if before && !after && !seen[t.ID] {

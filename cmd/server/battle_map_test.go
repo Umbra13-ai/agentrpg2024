@@ -180,3 +180,16 @@ func TestPostgresBattleMapRiver(t *testing.T) {
 	}
 	call("2", "GET", cq, nil, 404)
 }
+
+// SRD 5.2.1 Rules Glossary, Difficult Terrain: another creature's space is Difficult Terrain "unless that creature is Tiny or your
+// ally" (SRD-GL-DifficultTerrain-5): an ally's or a Tiny creature's space costs the normal 5 feet, a foe's 10.
+func TestBattleMapAllySpaceIsNotDifficult(t *testing.T) {
+	m := encounterMap{Grid: []string{"...."}, Tokens: []mapToken{{ID: 2, Position: mapSquare{1, 0}, Size: 1}, {ID: -5, Position: mapSquare{2, 0}, Size: 1}}}
+	actor := mapToken{ID: 1, Position: mapSquare{0, 0}, Size: 1, Passable: map[int]bool{2: true, -5: true}, EasySpace: map[int]bool{2: true}}
+	if cost, ok := m.stepCost(actor, mapSquare{0, 0}, mapSquare{1, 0}, false); !ok || cost != 5 {
+		t.Errorf("through an ally's space: %d %v, want 5", cost, ok)
+	}
+	if cost, ok := m.stepCost(actor, mapSquare{1, 0}, mapSquare{2, 0}, false); !ok || cost != 10 {
+		t.Errorf("through a foe's space: %d %v, want 10", cost, ok)
+	}
+}

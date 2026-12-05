@@ -34,6 +34,7 @@ type mapToken struct {
 	SharesSpace    bool         `json:"-"`                          // a Swarm: it can occupy another creature's space and vice versa (markMapSpaces, map_spaces_2024.go)
 	Incorporeal    bool         `json:"-"`                          // it can move through creatures and objects and end its turn inside an object (markMapSpaces)
 	Passable       map[int]bool `json:"-"`                          // tokens whose spaces it may move through (map_spaces_2024.go; the move handler sets it)
+	EasySpace      map[int]bool `json:"-"`                          // tokens whose spaces aren't Difficult Terrain for it: an ally's or a Tiny creature's (map_spaces_2024.go)
 }
 
 type encounterMap struct {
@@ -243,8 +244,8 @@ func (m encounterMap) stepCost(actor mapToken, from, to mapSquare, prone bool) (
 				if !actor.Passable[t.ID] {
 					return 0, false
 				}
-				if !actor.FreeTerrain {
-					cost = 2 * battleMapStepFeet // another creature's space is Difficult Terrain (F115)
+				if !actor.FreeTerrain && !actor.EasySpace[t.ID] {
+					cost = 2 * battleMapStepFeet // another creature's space is Difficult Terrain unless it is Tiny or an ally (F115; SRD-GL-DifficultTerrain-5)
 				}
 			}
 		}
@@ -599,6 +600,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	}
 	actor.FreeTerrain = buffIgnoresDifficult(actor.ID)    // Freedom of Movement (buff_spells_2024.go)
 	actor.Passable = passableTokens(campaignID, m, actor) // F115 (map_spaces_2024.go)
+	actor.EasySpace = easySpaces(campaignID, m, actor)    // SRD-GL-DifficultTerrain-5
 	confirmation := mapPathConfirmation(m.Revision, started, actor.ID, movement, conditions, req.Path)
 	if operation == "move" && req.Confirmation != confirmation {
 		battleMapError(w, 409, "stale_path_preview")
@@ -607,7 +609,12 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 
 	cost := 0
 	from := actor.Position
+	fears := frightenSourceTokens(campaignID, m, actor.ID) // SRD-GL-Frightened-3
 	for i, to := range req.Path {
+		if who := closerToFear(actor, from, to, fears); who != "" {
+			battleMapReply(w, 400, map[string]any{"error": "invalid_path_step", "reason": "you are Frightened of " + who + " and can't willingly move closer to it", "step": i + 1, "movement_remaining_ft": movement - cost})
+			return
+		}
 		step, ok := view.stepCost(actor, from, to, prone)
 		if !ok || cost+step > movement {
 			reason := "not enough movement: this step costs " + strconv.Itoa(step) + " ft and you have " + strconv.Itoa(movement-cost) + " ft left"

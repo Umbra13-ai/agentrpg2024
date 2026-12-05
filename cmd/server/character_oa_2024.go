@@ -62,7 +62,7 @@ func noteMonstersLeavingReach(lobbyID int, before, after encounterMap, disengage
 				continue
 			}
 			reach := characterMeleeReach(c.ID)
-			if tokenDistanceFeet(c, mOld) <= reach && tokenDistanceFeet(cNew, mNew) > reach {
+			if tokenDistanceFeet(c, mOld) <= reach && tokenDistanceFeet(cNew, mNew) > reach && reactorSees(lobbyID, c.ID, mOld.ID, tokenDistanceFeet(c, mOld)) {
 				if !reactionReady(c.ID) { // the Reaction owner (reaction_owner_2024.go): spent, at 0 HP, Incapacitating (Petrified too), taken away
 					continue
 				}

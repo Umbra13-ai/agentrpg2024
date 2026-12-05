@@ -169,17 +169,25 @@ func (c *attackCtx) withinFive() bool {
 	return c.attacker > 0 && isInMeleeRange(c.attacker)
 }
 
-// seesUnseen: the creature perceives an Invisible or hidden creature anyway (Blindsight, Truesight, See Invisibility, True
-// Seeing, a Ranger's Feral Senses).
-func seesUnseen(lobbyID, id int) bool {
-	switch {
-	case id > 0:
-		_, blind, truesight := getCharacterVision(id)
-		return blind > 0 || truesight > 0 || buffSeesInvisible(id) || hasFeralSenses(id)
-	case id < 0:
-		return monsterSeesThrough(lobbyID, id)
+// seesUnseen: the creature perceives an Invisible or hidden creature distFeet away anyway: Blindsight or Truesight that reaches
+// it (SRD 5.2.1: each sense works "within a specific range"), See Invisibility, a Ranger's Feral Senses (Blindsight 30 feet).
+// distFeet 0 is an unknown distance (no battle map): any such sense counts, the GM placing the creatures. Before Dec 5 any
+// Blindsight or Truesight saw an Invisible creature at any distance (ledger SRD-GL-Blindsight-3, Truesight-4).
+func seesUnseen(lobbyID, id, distFeet int) bool {
+	if id == 0 || isCompanionCombatID(id) {
+		return false
 	}
-	return false
+	_, blind, truesight := creatureVision(lobbyID, id) // a character's includes True Seeing's 120 feet (buffTruesight)
+	if id > 0 {
+		if _, ok := charBuff(id, "see_invisibility"); ok {
+			return true
+		}
+		if hasFeralSenses(id) && blind < 30 {
+			blind = 30
+		}
+	}
+	reach := func(r int) bool { return r > 0 && (distFeet <= 0 || r >= distFeet) }
+	return reach(blind) || reach(truesight)
 }
 
 // attackerSeesTarget: the attacker can see the target - the one reading of sight an attack roll asks (Faerie Fire's "if the attacker
@@ -196,9 +204,10 @@ func (c *attackCtx) attackerSeesTarget() bool {
 	return !c.targetInvisibleToAttacker() && !c.lightOrAreaHidesTarget()
 }
 
-// targetInvisibleToAttacker: the target is Invisible and the attacker has no sense that perceives it.
+// targetInvisibleToAttacker: the target is Invisible (or hidden: SRD 5.2.1 Hide, "While hidden, you have the Invisible condition";
+// ledger SRD-GL-Hide-3) and the attacker has no sense that perceives it.
 func (c *attackCtx) targetInvisibleToAttacker() bool {
-	return hasCond(c.targetConds, "invisible") && !seesUnseen(c.lobby, c.attacker)
+	return (hasCond(c.targetConds, "invisible") || hasCond(c.targetConds, "hidden")) && !seesUnseen(c.lobby, c.attacker, c.distanceFeet())
 }
 
 // lightOrAreaHidesTarget: an opaque area (Magical Darkness, fog, ink: either endpoint inside, or the line crossing it) or the light on
@@ -297,7 +306,7 @@ var attackSources = []attackSource{
 	}},
 	// ---- Advantage: the attacker's state
 	{true, "the target can't see the attacker", func(c *attackCtx) (bool, string) { // an Invisible or hidden attacker, or one the dark hides
-		return yes((hasCond(c.attackerConds, "invisible") || hasCond(c.attackerConds, "hidden")) && !seesUnseen(c.lobby, c.target) ||
+		return yes((hasCond(c.attackerConds, "invisible") || hasCond(c.attackerConds, "hidden")) && !seesUnseen(c.lobby, c.target, c.distanceFeet()) ||
 			c.target != 0 && c.lobby > 0 && (areaBlocksSight(c.lobby, c.target, c.attacker) ||
 				!creatureSeesInLighting(c.lobby, c.target, monsterLightingAt(c.lobby, c.attacker), c.distanceFeet())))
 	}},
@@ -364,7 +373,7 @@ var attackSources = []attackSource{
 	{false, "", func(c *attackCtx) (bool, string) { // Blinded, Frightened, Poisoned, Prone, Restrained
 		var why []string
 		for _, cond := range []string{"blinded", "frightened", "poisoned", "prone", "restrained"} {
-			if hasCond(c.attackerConds, cond) {
+			if hasCond(c.attackerConds, cond) && (cond != "frightened" || frightenSourceInSight(c.lobby, c.attacker)) { // SRD 5.2.1: "while the source of fear is within line of sight"
 				why = append(why, titleCase(cond))
 			}
 		}
@@ -466,7 +475,7 @@ var attackSources = []attackSource{
 			return false, ""
 		}
 		_, ok := buffEffect(c.lobby, c.target, "blur")
-		return yes(ok && !seesUnseen(c.lobby, c.attacker)) // Blindsight and Truesight see through it
+		return yes(ok && !seesUnseen(c.lobby, c.attacker, c.distanceFeet())) // Blindsight and Truesight see through it
 	}},
 	{false, "Holy Aura", func(c *attackCtx) (bool, string) {
 		if c.target <= 0 {
@@ -609,6 +618,9 @@ func (c *attackCtx) blocked() (lost bool, note string) {
 	if why := etherealBlock(c.lobby, c.target); why != "" {
 		return true, why
 	}
+	if why := charmBlocks(c.lobby, c.attacker, c.target, "attack"); why != "" { // Charmed: can't attack the charmer (charm_2024.go)
+		return true, why
+	}
 	if c.attacker != 0 && c.target > 0 { // any attacker, a character too: the spell's ward (before Dec 2 a character read an old condition entry no cast writes)
 		return sanctuaryBlocks(c.lobby, c.attacker, c.attackerName(), c.target)
 	}
@@ -638,6 +650,12 @@ func (c *attackCtx) roll() (game.AttackRoll, game.AttackOutcome, string) {
 		if _, seeking := seekingSpell.LoadAndDelete(c.attacker); seeking {
 			o = a.Judge(game.RollDie(20))
 			note += " (Seeking Spell: the miss is rerolled)"
+		}
+	}
+	if c.attacker > 0 && !o.Hit && !o.AutoHit { // Heroic Inspiration (SRD 5.2.1: reroll any die right after rolling it): use_inspiration on the action
+		if _, asked := inspiredAttack.LoadAndDelete(c.attacker); asked && spendHeroicInspiration(c.attacker) {
+			o = a.Judge(game.RollDie(20))
+			note += " (Heroic Inspiration: the miss is rerolled)"
 		}
 	}
 	if c.attacker != 0 && hasCond(c.attackerConds, "hidden") { // the attack roll gave its Advantage; now the attacker is found (hide_2024.go)
