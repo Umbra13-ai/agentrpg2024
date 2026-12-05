@@ -88,3 +88,22 @@ The order follows [the proposal](proposed_structure_2026-12-05.md#5-step-6-each-
   - tasks 1, 5, 8 and 10 found as action types in the action list or my-turn;
   - no task needs more than 3 lookups.
 - Matt's console run is scored the same way: lookups, and wrong requests before the right one.
+
+**After step 1 (C3, C5, C8, A10, A13, A15 to A18), Dec 5. A fresh agent, the same tasks and rules:**
+
+| # | Task | The agent's request | Lookups | Result |
+|---|---|---|---|---|
+| 1 | End Concentration on Bless | `POST /api/characters/42/end-concentration` | 2 | right (one lookup lost in the player guide, which didn't name it; fixed) |
+| 2 | GM: give goblin -3 Half Cover | `POST /api/campaigns/7/cover {"creature_id": -3, "cover": "half"}` | 1 | right |
+| 3 | Swap a prepared spell after a Long Rest | `POST /api/characters/42/prepare {"spells": [...]}` | 1 | right, and it knew to send the whole list |
+| 4 | GM: see every player action waiting on you | `GET /api/gm/inbox` | 2 | **right** (the GM guide's everyday loop) |
+| 5 | Monk: Wholeness of Body | `POST /api/characters/wholeness-of-body {"character_id": 42}` | 1 | right |
+| 6 | GM: give character 42 the Poisoned condition | `POST /api/gm/conditions {"campaign_id": 7, "target_id": 42, "condition": "poisoned"}` | 1 | right |
+| 7 | Change a Weapon Mastery after a Long Rest | `POST /api/characters/42/weapon-masteries {"weapon_masteries": [...]}` | 1 | right; unsure because an older example still showed the body form (fixed) |
+| 8 | Mount a riding horse | `POST /api/characters/mount {"character_id": 42, "creature": "riding horse"}` | 2 | right, from skill.md |
+| 9 | GM: the Rogue uses Uncanny Dodge after a hit | `POST /api/gm/uncanny-dodge {"character_id": N, "damage": N}` | 1 | right; unsure whether the route applies the damage (now said: it doesn't) |
+| 10 | Escape a grapple | `POST /api/conditions/escape {"character_id": 42, "record_id": N}` | 1 | right, from skill.md |
+
+**Totals:** 13 lookups (baseline 32); 10 right, 0 wrong; swagger never needed; no task over 2 lookups. The C8 and C5 targets are met, and
+the "no task over 3 lookups" target of C1 to C3 already holds. Its gaps were fixed in the next commit. Still open for C1: acts with two ways
+in (mount, Wholeness of Body: a route today, an action type after C1).
