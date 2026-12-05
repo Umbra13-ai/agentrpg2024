@@ -1618,7 +1618,7 @@
      "Player: Turn"
     ],
     "summary": "Take your turn action",
-    "description": "The server rolls the dice. For attacks the weapon must be equipped; an attack with a Mastery weapon you chose lists the Mastery effect. For `cast`, send `spell_slug` and optionally `slot_level` to upcast: the stored higher-level damage or healing is used (Magic Missile at level 3 is 5d4+5). `use_item` with `item` resolves potions and magic items, the Legendary items included (Horn of Valhalla, Rod of Lordly Might, Staff of the Magi, Mysterious Deck ...); skill.md lists the words each one takes. Every action type and what it costs (each one's fields and an example: /commands): **Action:** attack, cast (or magic), dash, disengage, dodge, help, hide, influence, ready, search, study, use_item (or utilize, drink, drink_potion, quaff), grapple, shove, stabilize, declare (or other, free, wait), extinguish, turn_undead, divine_spark, preserve_life, lands_aid, natures_sanctuary, tireless, gift_of_the_protectors, flame_blade, gaseous_form, dismiss_familiar, recall_familiar, dismiss_familiar_forever. **Bonus Action:** offhand_attack, rage, extend_rage, bardic_inspiration, wild_shape, revert_wild_shape, move_sanctuary, second_wind, martial_arts, flurry_of_blows, patient_defense, step_of_the_wind, lay_on_hands, divine_sense, natures_veil, cunning_action, steady_aim, innate_sorcery, dragon_wings, gaze_of_two_minds, merge_with_shadows, bonus_attack, spiritual_weapon. **Reaction:** opportunity_attack, countercharm. **Movement:** move, stand. **No action:** pass, jump, speak, interact, drop, death_save, concentration_check, use_bardic_inspiration, frenzy (or frenzy_attack), wild_resurgence, natural_recovery, nature_magician, action_surge, stunning_strike, self_restoration, disciplined_survivor, superior_defense, quivering_palm, sacred_weapon, horde_breaker, magical_cunning, improve_fate, blink_steps. **The companion's action (on your turn):** breath (or breath_weapon), healing_touch, fey_step, fell_glare. There is no \"other\" action: a word that is no action type is refused (400 unknown_action) with the actions the character can send; nothing is spent. Something the server doesn't resolve itself is sent as the action it is with a description, and the GM rules on it. Class features and spells are explained in /skill.md.",
+    "description": "The server rolls the dice. For attacks the weapon must be equipped; an attack with a Mastery weapon you chose lists the Mastery effect. For `cast`, send `spell_slug` and optionally `slot_level` to upcast: the stored higher-level damage or healing is used (Magic Missile at level 3 is 5d4+5). `use_item` with `item` resolves potions and magic items, the Legendary items included (Horn of Valhalla, Rod of Lordly Might, Staff of the Magi, Mysterious Deck ...); skill.md lists the words each one takes. Every action type and what it costs (each one's fields and an example: /commands): **Action:** attack, cast (or magic), dash, disengage, dodge, help, hide, influence, ready, search, study, use_item (or utilize, drink, drink_potion, quaff), grapple, shove, stabilize, declare (or other, free, wait), extinguish, turn_undead, divine_spark, preserve_life, lands_aid, natures_sanctuary, tireless, gift_of_the_protectors, flame_blade, gaseous_form, dismiss_familiar, recall_familiar, dismiss_familiar_forever. **Bonus Action:** offhand_attack, rage, extend_rage, bardic_inspiration, wild_shape, revert_wild_shape, move_sanctuary, second_wind, martial_arts, flurry_of_blows, patient_defense, step_of_the_wind, lay_on_hands, divine_sense, natures_veil, cunning_action, steady_aim, innate_sorcery, dragon_wings, gaze_of_two_minds, merge_with_shadows, bonus_attack, spiritual_weapon. **Reaction:** opportunity_attack, countercharm. **Movement:** move, stand. **No action:** pass, jump, speak, interact, drop, death_save, concentration_check, use_bardic_inspiration, frenzy (or frenzy_attack), wild_resurgence, natural_recovery, nature_magician, action_surge, stunning_strike, self_restoration, disciplined_survivor, superior_defense, quivering_palm, sacred_weapon, horde_breaker, magical_cunning, improve_fate, blink_steps. **The companion's action (on your turn):** breath, healing_touch, fey_step, fell_glare. There is no \"other\" action: a word that is no action type is refused (400 unknown_action) with the actions the character can send; nothing is spent. Something the server doesn't resolve itself is sent as the action it is with a description, and the GM rules on it. Class features and spells are explained in /skill.md.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -1901,6 +1901,10 @@
        "schema": {
         "type": "object",
         "properties": {
+         "ability": {
+          "type": "string",
+          "description": "species_ability: draconic_flight, stonecunning, giant_ancestry, large_form or adrenaline_rush"
+         },
          "action": {
           "type": "string",
           "description": "the action type (its name or an alias): the types are listed on /commands and in GET /api/my-turn's options. The types: attack, cast, dash, disengage, dodge, help, hide, influence, ready, search, study, use_item, grapple, shove, stabilize, opportunity_attack, declare, pass, move, stand, jump, speak, interact, drop, extinguish, death_save, concentration_check, offhand_attack, use_bardic_inspiration, rage, extend_rage, frenzy, bardic_inspiration, countercharm, turn_undead, divine_spark, preserve_life, wild_shape, revert_wild_shape, wild_resurgence, lands_aid, natural_recovery, natures_sanctuary, move_sanctuary, nature_magician, second_wind, action_surge, martial_arts, flurry_of_blows, patient_defense, step_of_the_wind, stunning_strike, self_restoration, disciplined_survivor, superior_defense, quivering_palm, lay_on_hands, divine_sense, sacred_weapon, horde_breaker, tireless, natures_veil, cunning_action, steady_aim, innate_sorcery, dragon_wings, magical_cunning, gaze_of_two_minds, gift_of_the_protectors, improve_fate, merge_with_shadows, blink_steps, bonus_attack, spiritual_weapon, flame_blade, gaseous_form, breath, healing_touch, fey_step, fell_glare, dismiss_familiar, recall_familiar, dismiss_familiar_forever.",
@@ -1911,7 +1915,6 @@
            "blink_steps",
            "bonus_attack",
            "breath",
-           "breath_weapon",
            "cast",
            "concentration_check",
            "countercharm",
@@ -2004,9 +2007,17 @@
           "type": "boolean",
           "description": "set true if an ally of yours (not Incapacitated) is within 5 feet of your target; used only without a battle map (Sneak Attack)"
          },
+         "amount": {
+          "type": "integer",
+          "description": "use_resource: how many to spend (default 1)"
+         },
          "asks": {
           "type": "string",
           "description": "speak, declare, influence: who your character asks (\"Ulyeltin\", or \"GM\" for the narrator): the question stays open until the GM answers it"
+         },
+         "attacher_id": {
+          "type": "integer",
+          "description": "detach: the attached creature (a monster's negative id, a companion id or a character)"
          },
          "campaign_id": {
           "type": "integer",
@@ -2032,9 +2043,37 @@
           "type": "integer",
           "description": "a companion of yours acts instead of you (companions_2024.go): attack, dodge, dash, disengage, help, hide, search, move"
          },
+         "condition": {
+          "type": "string",
+          "description": "escape: the condition to end, by name (\"grappled\"), instead of record_id"
+         },
+         "controlled": {
+          "type": "boolean",
+          "description": "mount: true for a controlled mount, false for an independent one; left out, the server decides by its Intelligence"
+         },
+         "cover": {
+          "type": "string",
+          "description": "claim_cover, and move or hide: the cover you claim (half, three_quarters or full); the GM confirms it"
+         },
+         "creature": {
+          "type": "string",
+          "description": "mount: the creature to mount (its name or slug)"
+         },
+         "damage_taken": {
+          "type": "integer",
+          "description": "species_ability: Stone's Endurance, the damage you just took"
+         },
          "description": {
           "type": "string",
           "description": "what your character does, in your words (an action the GM rules on needs one)"
+         },
+         "end": {
+          "type": "boolean",
+          "description": "species_ability: retract Draconic Flight"
+         },
+         "escape": {
+          "type": "integer",
+          "description": "escape: which way to end the condition, its index in ways_to_end (left out: the first)"
          },
          "features": {
           "items": {
@@ -2042,6 +2081,10 @@
           },
           "type": "array",
           "description": "feature words for this action (\"sculpt\", \"stunning strike\", \"cunning strike trip\"): your_options.feature_words in GET /api/my-turn"
+         },
+         "forced": {
+          "type": "boolean",
+          "description": "dismount: you were thrown off, or the mount fell (no movement is spent)"
          },
          "item": {
           "type": "string",
@@ -2062,6 +2105,14 @@
           "type": "array",
           "description": "cast: [x, y], the battle-map square an area spell is aimed at (a Sphere's or Cylinder's centre, a Cone's or Line's direction): every creature in the area is affected, target_ids aren't needed"
          },
+         "record_id": {
+          "type": "integer",
+          "description": "escape: the condition's record (my-turn's conditions); with condition instead, the server finds it"
+         },
+         "resource": {
+          "type": "string",
+          "description": "use_resource: the resource key (focus, rage, sorcery_points ...)"
+         },
          "result": {
           "type": "string",
           "description": "Backward-compatible narrative alias used by earlier action clients."
@@ -2069,6 +2120,10 @@
          "ritual": {
           "type": "boolean",
           "description": "cast: true to cast the spell as a Ritual (no slot; the spell must have the Ritual tag), as the word \"ritual\" says"
+         },
+         "shape": {
+          "type": "string",
+          "description": "The fields of the acts that had their own request before Dec 5, 2026 (forwarded_actions_2024.go: their handler reads them). breath_weapon: cone (15 feet) or line (30 feet long, 5 feet wide)"
          },
          "skill": {
           "type": "string",
@@ -2108,6 +2163,10 @@
          "use_inspiration": {
           "type": "boolean",
           "description": "attack: spend your Heroic Inspiration to reroll the d20 of a missed attack roll (the new roll is used; spent only on a miss)"
+         },
+         "use_slot": {
+          "type": "boolean",
+          "description": "holy_nimbus: expend a level 5 spell slot to use it again before a Long Rest"
          }
         }
        },
@@ -2559,7 +2618,7 @@
      "Player: Turn"
     ],
     "summary": "Try to end a condition",
-    "description": "The server makes the check and tells you success or failure, never the DC. An attempt that takes the action uses it.",
+    "description": "Players: POST /api/action {\"action\": \"escape\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Name the condition with `condition` (\"grappled\") or `record_id`. The server makes the check and tells you success or failure, never the DC. An attempt that takes the action uses it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -2657,13 +2716,17 @@
           "type": "integer",
           "description": "The id of the character this request is for"
          },
+         "condition": {
+          "type": "string",
+          "description": "the condition by name (\"grappled\"), instead of record_id (settled plan A6): the holder's one with a way to end it"
+         },
          "escape": {
           "type": "integer",
           "description": "which way to end it: its index in ways_to_end"
          },
          "record_id": {
           "type": "integer",
-          "description": "the condition's record (its record_id from GET /api/conditions/active)"
+          "description": "the condition's record (its record_id from GET /api/conditions/active); or name it with condition"
          },
          "target_id": {
           "type": "integer",
@@ -2673,6 +2736,7 @@
        },
        "example": {
         "character_id": 1,
+        "condition": "...",
         "escape": 1,
         "record_id": 1,
         "target_id": 1
@@ -10741,7 +10805,7 @@
      "Player: Turn"
     ],
     "summary": "Trigger your readied action",
-    "description": "When the trigger condition for your readied action occurs, use this endpoint to execute it. Costs your reaction. Takes no request body.",
+    "description": "Players: POST /api/action {\"action\": \"trigger_readied\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. When the trigger condition for your readied action occurs, use this endpoint to execute it. Costs your reaction. Takes no request body.",
     "responses": {
      "200": {
       "description": "Readied action result",
@@ -24563,7 +24627,7 @@
      "Player: Turn"
     ],
     "summary": "Mount a creature",
-    "description": "Mount a willing creature that is at least one size larger than you. Mounting costs half your movement speed. The mount can be controlled or independent. Controlled: Mount acts on rider's initiative, rider directs movement. Independent: Mount rolls its own initiative, acts on its own turn. Intelligent creatures (INT >= 6) are typically independent.",
+    "description": "Players: POST /api/action {\"action\": \"mount\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Mount a willing creature that is at least one size larger than you. Mounting costs half your movement speed. The mount can be controlled or independent. Controlled: Mount acts on rider's initiative, rider directs movement. Independent: Mount rolls its own initiative, acts on its own turn. Intelligent creatures (INT >= 6) are typically independent.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -24687,7 +24751,7 @@
      "Player: Turn"
     ],
     "summary": "Dismount from a creature",
-    "description": "Dismount from your current mount. Dismounting costs half your movement speed. Forced dismounts (mount dies, knocked prone, thrown off) don't cost movement.",
+    "description": "Players: POST /api/action {\"action\": \"dismount\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Dismount from your current mount. Dismounting costs half your movement speed. Forced dismounts (mount dies, knocked prone, thrown off) don't cost movement.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -27514,7 +27578,7 @@
      "Player: Turn"
     ],
     "summary": "Use a class resource",
-    "description": "Spend a class resource (Focus Points, Rage, Sorcery Points, etc.)",
+    "description": "Players: POST /api/action {\"action\": \"use_resource\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Spend a class resource (Focus Points, Rage, Sorcery Points, etc.)",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -29370,7 +29434,7 @@
      "Player: Turn"
     ],
     "summary": "Convert between sorcery points and spell slots",
-    "description": "Sorcerer's Font of Magic feature: create spell slots from sorcery points or convert slots to points",
+    "description": "Players: POST /api/action {\"action\": \"font_of_magic\"} or POST /api/action {\"action\": \"font_of_magic_convert\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Sorcerer's Font of Magic feature: create spell slots from sorcery points or convert slots to points",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -34567,8 +34631,8 @@
     "tags": [
      "Player: Turn"
     ],
-    "summary": "Set cover for a character",
-    "description": "Set cover bonus (none, half, three_quarters, full). Only the character's owner or the campaign's GM.",
+    "summary": "Claim cover (a player) or set it (the GM)",
+    "description": "Players: POST /api/action {\"action\": \"claim_cover\"} sends this same request. Cover is none, half, three_quarters or full. The campaign's GM sets it, and that answers the character's open claim. The character's player claims it: the claim goes to the GM's inbox and counts only once the GM confirms it (my-turn shows the claim, then the answer); \"none\" (leaving cover) applies at once. A character in no campaign sets its own. Only the character's owner or the campaign's GM.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -34609,8 +34673,17 @@
           "ac_bonus": {
            "type": "integer"
           },
+          "applied": {
+           "type": "boolean"
+          },
+          "claimed": {
+           "type": "string"
+          },
           "cover": {
            "type": "string"
+          },
+          "item_id": {
+           "type": "integer"
           },
           "message": {
            "type": "string"
@@ -35220,7 +35293,7 @@
      "Player: Turn"
     ],
     "summary": "End your character's Concentration (no action required)",
-    "description": "The creator of a Concentration effect can end it at any time, no action required (SRD 5.2.1 Concentration): the spell or effect it holds ends now. Nothing is spent, in or out of a fight, on anyone's turn. Takes no request body.",
+    "description": "Players: POST /api/action {\"action\": \"end_concentration\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. The creator of a Concentration effect can end it at any time, no action required (SRD 5.2.1 Concentration): the spell or effect it holds ends now. Nothing is spent, in or out of a fight, on anyone's turn. Takes no request body.",
     "responses": {
      "200": {
       "description": "what Concentration ended",
@@ -48050,7 +48123,7 @@
      "Player: Gear"
     ],
     "summary": "Spend a magic item's charges",
-    "description": "For a property that isn't a spell (Winged Boots, a Wand of Paralysis ray, a Cloak of Invisibility...): the item must be held or worn (as its text says) and attuned if it needs it. A Thief of level 13 rolls 1d6 and spends nothing on a 6. The last charge may destroy the item (the 1d20 roll of its text). The GM runs what the property does; spells from items go through the cast action with \"item\".",
+    "description": "Players: POST /api/action {\"action\": \"use_charge\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. For a property that isn't a spell (Winged Boots, a Wand of Paralysis ray, a Cloak of Invisibility...): the item must be held or worn (as its text says) and attuned if it needs it. A Thief of level 13 rolls 1d6 and spends nothing on a 6. The last charge may destroy the item (the 1d20 roll of its text). The GM runs what the property does; spells from items go through the cast action with \"item\".",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -48570,7 +48643,7 @@
      "Player: Turn"
     ],
     "summary": "Detach an attached creature",
-    "description": "The character takes the published detach action against an attach (Stirge: the target or a creature within 5 feet of it, no check; Darkmantle: the attached creature's own DC 13 Strength (Athletics) check), with {\"character_id\", \"attacher_id\", \"target_id\"}. The attempt costs the character's action, spent before the check, so a failed check spends it and the attach holds. When the actor is not the attached creature, the attach's rule must allow an adjacent creature and the battle map must place them within 5 feet; where the map does not place them the answer is 409 distance_unknown and the GM rules it (/api/gm/detach), exactly like a reach question without a map. An attach whose action text names no detach action is 400 no_detach_action. The recurring damage, the attach-owned conditions and the suffocating the attach started end with it.",
+    "description": "Players: POST /api/action {\"action\": \"detach\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. The character takes the published detach action against an attach (Stirge: the target or a creature within 5 feet of it, no check; Darkmantle: the attached creature's own DC 13 Strength (Athletics) check), with {\"character_id\", \"attacher_id\", \"target_id\"}. The attempt costs the character's action, spent before the check, so a failed check spends it and the attach holds. When the actor is not the attached creature, the attach's rule must allow an adjacent creature and the battle map must place them within 5 feet; where the map does not place them the answer is 409 distance_unknown and the GM rules it (/api/gm/detach), exactly like a reach question without a map. An attach whose action text names no detach action is 400 no_detach_action. The recurring damage, the attach-owned conditions and the suffocating the attach started end with it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -60604,7 +60677,7 @@
      "Player: Turn"
     ],
     "summary": "Warrior of the Open Hand Wholeness of Body (level 6)",
-    "description": "As a Bonus Action, roll your Martial Arts die and regain that many Hit Points plus your Wisdom modifier (minimum 1). Uses: the Wisdom modifier (minimum once) per Long Rest.",
+    "description": "Players: POST /api/action {\"action\": \"wholeness_of_body\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. As a Bonus Action, roll your Martial Arts die and regain that many Hit Points plus your Wisdom modifier (minimum 1). Uses: the Wisdom modifier (minimum once) per Long Rest.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -60686,7 +60759,7 @@
      "Player: Turn"
     ],
     "summary": "Oath of Devotion Holy Nimbus (level 20)",
-    "description": "As a Bonus Action, imbue your Aura of Protection with holy power for 10 minutes: Advantage on saving throws forced by a Fiend or an Undead (Holy Ward), enemies that start their turn in the aura take Radiant damage equal to your Charisma modifier plus Proficiency Bonus, and the aura is filled with sunlight. Once per Long Rest, or expend a level 5 spell slot (use_slot=true).",
+    "description": "Players: POST /api/action {\"action\": \"holy_nimbus\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. As a Bonus Action, imbue your Aura of Protection with holy power for 10 minutes: Advantage on saving throws forced by a Fiend or an Undead (Holy Ward), enemies that start their turn in the aura take Radiant damage equal to your Charisma modifier plus Proficiency Bonus, and the aura is filled with sunlight. Once per Long Rest, or expend a level 5 spell slot (use_slot=true).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -60770,7 +60843,7 @@
      "Player: Turn"
     ],
     "summary": "Eldritch Invocation One with Shadows",
-    "description": "While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot (an action; Concentration). It ends when you make an attack roll, deal damage or cast a spell.",
+    "description": "Players: POST /api/action {\"action\": \"one_with_shadows\"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot (an action; Concentration). It ends when you make an attack roll, deal damage or cast a spell.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",

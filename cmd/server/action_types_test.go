@@ -370,7 +370,7 @@ func TestActionWordProblem(t *testing.T) {
 	for word, want := range map[string]string{
 		"other": "", "free": "", "declare": "", "frobnicate": "unknown_action", "": "unknown_action",
 		"attack": "", "Magic": "", "UTILIZE": "", "speak": "", "breath": "companion_id_required",
-		"map_move": "pending_turn_step", "wholeness_of_body": "use_its_request", "font_of_magic": "use_its_request",
+		"map_move": "pending_turn_step", "wholeness_of_body": "", "font_of_magic": "", "breath_weapon": "",
 	} {
 		if got, _ := actionWordProblem(canonicalAction(word), 0); got != want {
 			t.Errorf("actionWordProblem(%q) = %q, want %q", word, got, want)

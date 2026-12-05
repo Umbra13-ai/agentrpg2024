@@ -874,7 +874,7 @@ func countInvocationsByLevel(level int) int {
 
 // handleFlexibleCasting godoc
 // @Summary Convert between sorcery points and spell slots
-// @Description Sorcerer's Font of Magic feature: create spell slots from sorcery points or convert slots to points
+// @Description Players: POST /api/action {"action": "font_of_magic"} or POST /api/action {"action": "font_of_magic_convert"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Sorcerer's Font of Magic feature: create spell slots from sorcery points or convert slots to points
 // @Tags Characters
 // @Accept json
 // @Produce json

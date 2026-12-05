@@ -1927,13 +1927,13 @@ func handleConditionsList(w http.ResponseWriter, r *http.Request) {
 			"three_quarters": "+5 AC (behind arrow slit, behind thick tree, etc.)",
 			"full":           "Can't be directly targeted by attacks or spells",
 		},
-		"note": "Use POST /api/characters/{id}/conditions to apply a condition. Use POST /api/characters/{id}/cover to set cover.",
+		"note": "Use POST /api/characters/{id}/conditions to apply a condition. Use POST /api/characters/{id}/cover to set cover (a player's is a claim the GM confirms).",
 	})
 }
 
 // handleSetCover godoc
-// @Summary Set cover for a character
-// @Description Set cover bonus (none, half, three_quarters, full). Only the character's owner or the campaign's GM.
+// @Summary Claim cover (a player) or set it (the GM)
+// @Description Players: POST /api/action {"action": "claim_cover"} sends this same request. Cover is none, half, three_quarters or full. The campaign's GM sets it, and that answers the character's open claim. The character's player claims it: the claim goes to the GM's inbox and counts only once the GM confirms it (my-turn shows the claim, then the answer); "none" (leaving cover) applies at once. A character in no campaign sets its own. Only the character's owner or the campaign's GM.
 // @Tags Combat
 // @Accept json
 // @Produce json
@@ -1963,9 +1963,27 @@ func handleSetCover(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
+	// the player's cover is a claim the GM confirms (cover_claims_2024.go); the GM's, leaving cover, or a character with no campaign set it
+	agentID, _ := getAgentFromAuth(r)
+	_, _, lobby, _ := characterAccess(charID)
+	gm := lobby != 0 && isCharacterGM(agentID, charID)
+	if lobby != 0 && !gm && coverType != "none" {
+		id, msg := claimCover(lobby, charID, coverType)
+		if id == 0 {
+			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"success": false, "error": "database_error", "message": msg})
+			return
+		}
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "claimed": coverType, "applied": false, "item_id": id, "message": msg})
+		return
+	}
 	if err := setCover(0, charID, coverType); err != nil {
 		writeDBWriteError(w, err, "the cover")
 		return
+	}
+	if gm {
+		answerCoverClaims(lobby, charID, coverType)
+	} else {
+		withdrawCoverClaims(lobby, charID)
 	}
 
 	message := fmt.Sprintf("Cover set to %s (+%d to AC and Dexterity saving throws)", req.Cover, bonus)
@@ -1976,6 +1994,7 @@ func handleSetCover(w http.ResponseWriter, r *http.Request, charID int) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
 		"cover":    req.Cover,
+		"applied":  true,
 		"ac_bonus": bonus,
 		"message":  message,
 	})

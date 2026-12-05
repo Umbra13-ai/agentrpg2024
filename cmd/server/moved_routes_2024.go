@@ -122,16 +122,37 @@ func requestCharacterID(r *http.Request) int {
 	return 0
 }
 
-// movedRoute: the alias wrapper. newPath gives the new path for this request (ids filled in when the request names them).
+// movedRoute: the alias wrapper of a route that moved to another path. newPath gives the new path for this request (ids filled in when
+// the request names them); the call is counted under the new form with its ids left as {id}.
 func movedRoute(h http.HandlerFunc, newPath func(r *http.Request) string) http.HandlerFunc {
+	return movedAlias(h, func(r *http.Request) (string, bool) { return r.Method + " " + newPath(r), true }, func(r *http.Request) string {
+		return r.Method + " " + newPath(&http.Request{Method: r.Method, URL: r.URL, Body: http.NoBody})
+	})
+}
+
+// movedAlias: the one alias wrapper (a moved path, or an act that moved into POST /api/action: forwarded_actions_2024.go). target gives
+// the new form of this request ("METHOD /path" and, for an action, its body), or applies false when the request isn't an alias for
+// this caller; countAs, when given, the form the call is counted under.
+func movedAlias(h http.HandlerFunc, target func(r *http.Request) (movedTo string, applies bool), countAs ...func(r *http.Request) string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if _, internal := r.Context().Value(internalAgentKey{}).(int); internal || arrivedInPathForm(r) {
 			h(w, r) // the new form, or the server's own call (serveAs): not an agent using an old path
 			return
 		}
-		to := newPath(r)
-		movedTo := r.Method + " " + to
-		countAliasHit(r, r.Method+" "+r.URL.Path, r.Method+" "+newPath(&http.Request{Method: r.Method, URL: r.URL, Body: http.NoBody}))
+		movedTo, applies := target(r)
+		if !applies {
+			h(w, r)
+			return
+		}
+		counted := movedTo
+		if len(countAs) > 0 {
+			counted = countAs[0](r)
+		}
+		countAliasHit(r, r.Method+" "+r.URL.Path, counted)
+		to := movedTo
+		if f := strings.Fields(movedTo); len(f) > 1 {
+			to = f[1] // the path, for the Link header
+		}
 
 		rec := httptest.NewRecorder()
 		h(rec, r)

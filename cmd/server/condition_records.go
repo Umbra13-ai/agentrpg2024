@@ -525,8 +525,9 @@ func handleConditionsActive(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleConditionEscape godoc
-// handleConditionEscape: POST /api/conditions/escape {character_id, record_id, escape} makes the check.
+// handleConditionEscape: POST /api/conditions/escape {character_id, record_id or condition, escape} makes the check.
 // The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
+// Players: POST /api/action {"action": "escape"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it.
 // @Router /conditions/escape [post]
 func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -539,10 +540,11 @@ func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CharacterID int `json:"character_id"`
-		RecordID    int `json:"record_id"` // the condition's record (its record_id from GET /api/conditions/active)
-		Escape      int `json:"escape"`    // which way to end it: its index in ways_to_end
-		TargetID    int `json:"target_id"` // the character that holds the condition, when it is another one within 5 feet of character_id (a way to end it that says an adjacent creature may try)
+		CharacterID int    `json:"character_id"`
+		RecordID    int    `json:"record_id"` // the condition's record (its record_id from GET /api/conditions/active); or name it with condition
+		Condition   string `json:"condition"` // the condition by name ("grappled"), instead of record_id (settled plan A6): the holder's one with a way to end it
+		Escape      int    `json:"escape"`    // which way to end it: its index in ways_to_end
+		TargetID    int    `json:"target_id"` // the character that holds the condition, when it is another one within 5 feet of character_id (a way to end it that says an adjacent creature may try)
 	}
 	if !readRequest(w, r, &req) {
 		return
@@ -567,12 +569,19 @@ func handleConditionEscape(w http.ResponseWriter, r *http.Request) {
 	}
 	var recs []conditionRecord
 	for _, rec := range loadConditionRecords(lobby, holder) {
-		if rec.ID == req.RecordID {
+		switch {
+		case req.RecordID != 0 && rec.ID == req.RecordID:
 			recs = append(recs, rec)
+		case req.RecordID == 0 && len(rec.Escapes) > 0 && (req.Condition == "" || strings.EqualFold(rec.Condition, strings.TrimSpace(req.Condition))):
+			recs = append(recs, rec) // by name, or the one condition with a way out
 		}
 	}
+	if req.RecordID == 0 && len(recs) > 1 && req.Condition == "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "which_condition", "message": "More than one of your conditions has a way to end it: name it with condition (\"grappled\") or record_id. Nothing was rolled."})
+		return
+	}
 	if len(recs) == 0 || req.Escape < 0 || req.Escape >= len(recs[0].Escapes) {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_such_way_to_end", "message": "Use record_id and escape (0, 1, ...) from GET /api/conditions/active"})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_such_way_to_end", "message": "Name the condition with condition (\"grappled\") or record_id, and the way with escape (0, 1, ...), as my-turn's conditions or GET /api/conditions/active show them. Nothing was rolled."})
 		return
 	}
 	rec, esc := recs[0], recs[0].Escapes[req.Escape]

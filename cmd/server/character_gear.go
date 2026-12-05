@@ -1115,7 +1115,7 @@ func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 
 // handleCharacterMount godoc
 // @Summary Mount a creature
-// @Description Mount a willing creature that is at least one size larger than you.
+// @Description Players: POST /api/action {"action": "mount"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Mount a willing creature that is at least one size larger than you.
 // @Description Mounting costs half your movement speed. The mount can be controlled or independent.
 // @Description Controlled: Mount acts on rider's initiative, rider directs movement.
 // @Description Independent: Mount rolls its own initiative, acts on its own turn.
@@ -1288,7 +1288,7 @@ func handleCharacterMount(w http.ResponseWriter, r *http.Request) {
 
 // handleCharacterDismount godoc
 // @Summary Dismount from a creature
-// @Description Dismount from your current mount.
+// @Description Players: POST /api/action {"action": "dismount"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Dismount from your current mount.
 // @Description Dismounting costs half your movement speed.
 // @Description Forced dismounts (mount dies, knocked prone, thrown off) don't cost movement.
 // @Tags Characters

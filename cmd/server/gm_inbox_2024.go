@@ -174,6 +174,9 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		case strings.HasPrefix(it.Entry, npcQuestionEntry):
 			add(inboxEntry{Kind: "player_question", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for an answer in a narration",
 				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/narrate {"campaign_id": %d, "narration": "...", "answers": [{"character_id": %d, "npc": "..."}]}`, lobby, it.sourceID)})
+		case it.Entry == coverClaimEntry:
+			add(inboxEntry{Kind: "cover_claim", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for your decision",
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/characters/%d/cover {"cover": "..."} to confirm it (the cover you rule), or DELETE /api/gm/open-items {"item_id": %d} to decline`, it.sourceID, it.ID)})
 		case it.Entry == timeRequestEntry:
 			add(inboxEntry{Kind: "time_request", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for your decision",
 				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/pass-time {"minutes": N} to grant it, or DELETE /api/gm/open-items {"item_id": %d} to decline`, it.ID)})

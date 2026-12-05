@@ -1142,7 +1142,7 @@ func handleGMDawn(w http.ResponseWriter, r *http.Request) {
 //
 // handleItemUseCharge godoc
 // @Summary Spend a magic item's charges
-// @Description For a property that isn't a spell (Winged Boots, a Wand of Paralysis ray, a Cloak of Invisibility...): the item must be held or worn (as its text says) and attuned if it needs it. A Thief of level 13 rolls 1d6 and spends nothing on a 6. The last charge may destroy the item (the 1d20 roll of its text). The GM runs what the property does; spells from items go through the cast action with "item".
+// @Description Players: POST /api/action {"action": "use_charge"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. For a property that isn't a spell (Winged Boots, a Wand of Paralysis ray, a Cloak of Invisibility...): the item must be held or worn (as its text says) and attuned if it needs it. A Thief of level 13 rolls 1d6 and spends nothing on a 6. The last charge may destroy the item (the 1d20 roll of its text). The GM runs what the property does; spells from items go through the cast action with "item".
 // @Tags Characters
 // @Param id path int true "Character ID"
 // @Body Item (name or id) and charges (default 1)

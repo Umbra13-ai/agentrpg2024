@@ -48,6 +48,7 @@ const (
 	sendPending = "pending"   // only as a step of a pending turn (POST /api/pending-turn)
 	sendRoute   = "route"     // its own request (Route)
 	sendFamily  = "companion" // POST /api/action with companion_id (a companion's own action)
+	sendForward = "forward"   // POST /api/action, run by the handler of the request it had before (forwarded_actions_2024.go)
 )
 
 // The sections the docs group the types in, in order.
@@ -56,6 +57,7 @@ var actionSections = []string{
 	"In your own words",
 	"Moving and the free parts of a turn",
 	"Class features",
+	"Species traits",
 	"Feats and Epic Boons",
 	"Magic items",
 	"Spells' own actions",
@@ -96,11 +98,16 @@ var actionCategories = []struct{ Name, What string }{
 // words: my-turn's options, the refusal's list, the guides and /commands read it.
 func costText(t actionType, inFight, schedule bool) string {
 	var out string
+	fwd, forwarded := actionEffect(t.Name)
 	switch {
 	case inFight:
 		out = costWord(t.Cost)
 	case t.hasTag("talk"):
 		out = "happens now"
+	case forwarded && (fwd.Effect == effectImmediate || !schedule): // its request's round effect (forwarded_actions_2024.go)
+		out = "happens now"
+	case forwarded && fwd.Effect == effectSubmission:
+		out = "uses your round's turn"
 	case !t.Beat && (t.Cost == costAction || t.Cost == costBonus):
 		if schedule {
 			out = "uses your round's turn"
@@ -114,7 +121,7 @@ func costText(t actionType, inFight, schedule bool) string {
 	default:
 		out = "free"
 	}
-	if t.GM && !t.hasTag("talk") { // speech is said, not ruled on
+	if (t.GM || t.hasTag("asks_gm")) && !t.hasTag("talk") { // speech is said, not ruled on
 		out += "; asks the GM"
 	}
 	return out
@@ -140,6 +147,7 @@ type actionWho struct {
 	Effect     string // a spell effect on the character (charBuff kind)
 	Companion  string // a companion of the character: "any", "familiar", "draconic-spirit", or a steed's kind ("celestial")
 	Choice     string // a subclass choice it needs, "key=value" (Hunter's Prey: hunters_prey=horde_breaker)
+	Species    string // the species whose trait it is ("dragonborn")
 }
 
 // actionType: one type of action.
@@ -166,14 +174,17 @@ type actionType struct {
 	Uses     string   // the class resource it spends, shown as uses left (my-turn)
 	Needs    string   // what the scene must have for it to lead my-turn's menu (scene_menu_2024.go): fight, enemy, hurt, dying; "" fits every scene
 	Explore  int      // outside a fight the types with a rank lead my-turn's menu, in this order (1 first)
-	While    string   // shown only while: raging, not_raging, wild_shaped, prone, dying, burning, inspired (holds a Bardic Inspiration die)
+	While    string   // shown only while: raging, not_raging, wild_shaped, prone, dying, burning, inspired (holds a Bardic Inspiration die),
+	// concentrating, mounted, not_mounted, readied (holds a Ready), escapable (holds a condition with a way to end it)
 }
 
 func (t actionType) takes(field string) bool { return containsStr(t.Fields, field) }
 func (t actionType) hasTag(tag string) bool  { return containsStr(t.Tags, tag) }
 
 // sentToAction: the type is sent to POST /api/action (by the character, or by a companion of its).
-func (t actionType) sentToAction() bool { return t.Send == sendAction || t.Send == sendFamily }
+func (t actionType) sentToAction() bool {
+	return t.Send == sendAction || t.Send == sendFamily || t.Send == sendForward
+}
 
 var actionTypes = []actionType{
 	// ---------------------------------------------------------------- the SRD's actions
@@ -425,7 +436,7 @@ var actionTypes = []actionType{
 		Example: `{"action": "gaseous_form", "description": "end"}`},
 
 	// ---------------------------------------------------------------- companions (a companion's own actions, and commands to a familiar)
-	{Name: "breath", Aliases: []string{"breath_weapon"}, Title: "Draconic Spirit's Breath Weapon", Section: "Companions", Category: catCompanions, Cost: costCompanion, Send: sendFamily, Who: actionWho{Companion: "draconic-spirit"}, Fields: []string{"companion_id", "target_ids", "description"},
+	{Name: "breath", Title: "Draconic Spirit's Breath Weapon", Section: "Companions", Category: catCompanions, Cost: costCompanion, Send: sendFamily, Who: actionWho{Companion: "draconic-spirit"}, Fields: []string{"companion_id", "target_ids", "description"},
 		What:    "Your Draconic Spirit's Breath Weapon, once a round besides its Rends: the creatures in the 30-foot Cone (target_ids) and the damage type in the description. (A Dragonborn's own Breath Weapon is POST /api/characters/breath-weapon.)",
 		Example: `{"action": "breath", "companion_id": 3, "target_ids": [-1, -2], "description": "lightning"}`},
 	{Name: "healing_touch", Title: "Steed's Healing Touch", Section: "Companions", Category: catCompanions, Cost: costCompanion, Send: sendFamily, Who: actionWho{Companion: "celestial"}, Fields: []string{"companion_id", "target_id"},
@@ -447,23 +458,60 @@ var actionTypes = []actionType{
 		What:    "End your familiar (cast Find Familiar again for a new one).",
 		Example: `{"action": "dismiss_familiar_forever"}`},
 
-	// ---------------------------------------------------------------- features with their own request (what they cost is read from here)
-	{Name: "font_of_magic", Title: "Font of Magic: create a spell slot", Section: "Class features", Category: catMagic, Cost: costBonus, Send: sendRoute, Route: "POST /api/characters/flexible-casting",
-		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"character_id", "action", "slot_level"},
+	// ---------------------------------------------------------------- acts that had their own request (C1, Dec 5 2026): sent to POST /api/action,
+	// run by that request's handler (forwarded_actions_2024.go), whose rules, costs and records they keep
+	{Name: "end_concentration", Title: "End your Concentration", Section: "Moving and the free parts of a turn", Category: catMagic, Cost: costFree, Send: sendForward, While: "concentrating",
+		What:    "End the spell or effect you are concentrating on, at any time, even on another creature's turn: no action required (SRD 5.2.1 Concentration). What it held ends now.",
+		Example: `{"action": "end_concentration"}`},
+	{Name: "claim_cover", Title: "Claim cover", Section: "Moving and the free parts of a turn", Category: catDefend, Cost: costFree, Send: sendForward, Tags: []string{"asks_gm"}, Fields: []string{"cover"},
+		What:    "Tell the GM what cover you have from what is around you (half, three_quarters or full). It goes to the GM's inbox; the GM confirms it (it counts from then: +2 or +5 to AC and Dexterity saves, or Total Cover) or declines it, and my-turn says which. move and hide take cover too.",
+		Example: `{"action": "claim_cover", "cover": "half"}`},
+	{Name: "breath_weapon", Title: "Breath Weapon", Section: "Species traits", Category: catPowers, Cost: costAction, Send: sendForward, Who: actionWho{Species: "dragonborn"}, Fields: []string{"shape", "target_ids"},
+		What:    "Dragonborn: exhale in a 15-foot Cone or a 30-foot Line (shape: cone or line). Each creature in target_ids makes a Dexterity save against your DC: the full damage on a failure, half on a success. It replaces one attack of your Attack action; uses return on a Long Rest. A Draconic Spirit's breath is the companion action breath.",
+		Example: `{"action": "breath_weapon", "shape": "cone", "target_ids": [-1, -2]}`},
+	{Name: "species_ability", Title: "A species ability", Section: "Species traits", Category: catPowers, Cost: costFree, Send: sendForward, Fields: []string{"ability", "damage_taken", "end", "target_id", "description"},
+		What:    "Use a species trait by its key (ability): draconic_flight (Dragonborn 5; end: true retracts the wings), stonecunning (Dwarf), giant_ancestry (Goliath: your boon; damage_taken for Stone's Endurance, target_id for the others), large_form (Goliath 5) or adrenaline_rush (Orc). Each takes what its trait says (a Bonus Action or a Reaction), checked and spent by the server.",
+		Example: `{"action": "species_ability", "ability": "adrenaline_rush"}`},
+	{Name: "one_with_shadows", Title: "One with Shadows", Section: "Class features", Category: catMagic, Cost: costAction, Send: sendForward, Who: actionWho{Invocation: "one-with-shadows"},
+		What:    "While you are in Dim Light or Darkness, cast Invisibility on yourself without a spell slot (the Magic action; Concentration).",
+		Example: `{"action": "one_with_shadows"}`},
+	{Name: "font_of_magic", Title: "Font of Magic: create a spell slot", Section: "Class features", Category: catMagic, Cost: costBonus, Send: sendForward,
+		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"slot_level"},
 		What:    "Turn Sorcery Points into a spell slot (" + game.FontOfMagicWords() + ").",
-		Example: `POST /api/characters/flexible-casting {"character_id": 7, "action": "create_slot", "slot_level": 1}`},
-	{Name: "font_of_magic_convert", Title: "Font of Magic: convert a spell slot", Section: "Class features", Category: catMagic, Cost: costFree, Send: sendRoute, Route: "POST /api/characters/flexible-casting",
-		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"character_id", "action", "slot_level"},
+		Example: `{"action": "font_of_magic", "slot_level": 1}`},
+	{Name: "font_of_magic_convert", Title: "Font of Magic: convert a spell slot", Section: "Class features", Category: catMagic, Cost: costFree, Send: sendForward,
+		Who: actionWho{Class: "sorcerer", Level: 2}, Uses: "sorcery_points", Fields: []string{"slot_level"},
 		What:    "Turn a spell slot into Sorcery Points equal to its level.",
-		Example: `POST /api/characters/flexible-casting {"character_id": 7, "action": "convert_slot", "slot_level": 1}`},
-	{Name: "wholeness_of_body", Title: "Wholeness of Body", Section: "Class features", Category: catDefend, Cost: costBonus, Send: sendRoute, Route: "POST /api/characters/wholeness-of-body",
-		Who: actionWho{Class: "monk", Subclass: "open-hand", Level: 6}, Fields: []string{"character_id"},
+		Example: `{"action": "font_of_magic_convert", "slot_level": 1}`},
+	{Name: "wholeness_of_body", Title: "Wholeness of Body", Section: "Class features", Category: catDefend, Cost: costBonus, Send: sendForward,
+		Who:     actionWho{Class: "monk", Subclass: "open-hand", Level: 6},
 		What:    "Roll your Martial Arts die and regain that many Hit Points plus your Wisdom modifier.",
-		Example: `POST /api/characters/wholeness-of-body {"character_id": 7}`},
-	{Name: "holy_nimbus", Title: "Holy Nimbus", Section: "Class features", Category: catPowers, Cost: costBonus, Send: sendRoute, Route: "POST /api/characters/holy-nimbus",
-		Who: actionWho{Class: "paladin", Subclass: "devotion", Level: 20}, Fields: []string{"character_id"},
-		What:    "For 10 minutes your Aura of Protection is Bright Light: Advantage on saves against Fiends and Undead, and Radiant damage to enemies that start their turn in it.",
-		Example: `POST /api/characters/holy-nimbus {"character_id": 7}`},
+		Example: `{"action": "wholeness_of_body"}`},
+	{Name: "holy_nimbus", Title: "Holy Nimbus", Section: "Class features", Category: catPowers, Cost: costBonus, Send: sendForward,
+		Who: actionWho{Class: "paladin", Subclass: "devotion", Level: 20}, Fields: []string{"use_slot"},
+		What:    "For 10 minutes your Aura of Protection is Bright Light: Advantage on saves against Fiends and Undead, and Radiant damage to enemies that start their turn in it. use_slot: true expends a level 5 spell slot to use it again before a Long Rest.",
+		Example: `{"action": "holy_nimbus"}`},
+	{Name: "use_resource", Title: "Spend a class resource", Section: "Class features", Category: catPowers, Cost: costFree, Send: sendForward, Fields: []string{"resource", "amount"},
+		What:    "Spend uses of a class resource by hand (focus, rage, sorcery_points, bardic_inspiration, channel_divinity, lay_on_hands, second_wind, action_surge, wild_shape, arcane_recovery) for something the server doesn't run itself. A feature with its own action spends its own.",
+		Example: `{"action": "use_resource", "resource": "focus", "amount": 1}`},
+	{Name: "mount", Title: "Mount a creature", Section: "Moving and the free parts of a turn", Category: catMove, Cost: costMovement, Send: sendForward, While: "not_mounted", Fields: []string{"creature", "controlled"},
+		What:    "Climb onto a willing creature at least one size larger than you: in a fight it costs half your Speed, once during your move. controlled: true to direct it (it acts on your initiative), false to let it act on its own; left out, the server decides by its Intelligence.",
+		Example: `{"action": "mount", "creature": "riding horse"}`},
+	{Name: "dismount", Title: "Dismount", Section: "Moving and the free parts of a turn", Category: catMove, Cost: costMovement, Send: sendForward, While: "mounted", Fields: []string{"forced"},
+		What:    "Get off your mount: in a fight it costs half your Speed. forced: true when you are thrown off or your mount falls (no movement is spent).",
+		Example: `{"action": "dismount"}`},
+	{Name: "escape", Title: "Escape a grapple or another condition", Section: "SRD actions", Category: catDefend, Cost: costAction, Send: sendForward, While: "escapable", Fields: []string{"condition", "record_id", "escape", "target_id"},
+		What:    "Try to end a condition that has a way out (Grappled: a Strength (Athletics) or Dexterity (Acrobatics) check against the escape DC, which takes your action). Name it with condition (\"grappled\") or record_id from my-turn's conditions; escape picks the way when there are several. target_id: an ally within 5 feet whose condition you may end. The server rolls and says success or failure, never the DC.",
+		Example: `{"action": "escape", "condition": "grappled"}`},
+	{Name: "detach", Title: "Detach an attached creature", Section: "SRD actions", Category: catDefend, Cost: costAction, Send: sendForward, Fields: []string{"attacher_id", "target_id"},
+		What:    "Pull off a creature attached to you or to someone within 5 feet (a Stirge, a Darkmantle): attacher_id is the creature, target_id the one it holds. Its own rule says whether a check is needed; the action is spent before the check.",
+		Example: `{"action": "detach", "attacher_id": -1, "target_id": 7}`},
+	{Name: "use_charge", Title: "Use a magic item's charges", Section: "Magic items", Category: catExplore, Cost: costFree, Send: sendForward, Tags: []string{"asks_gm"}, Fields: []string{"item", "charges"},
+		What:    "Spend charges of a held or worn magic item for a property that isn't a spell (Winged Boots, a wand's ray): it must be attuned if it needs it. The GM runs what the property does, and what it takes on your turn (most need the Magic action). A spell from an item is cast with cast and item.",
+		Example: `{"action": "use_charge", "item": "Winged Boots"}`},
+	{Name: "trigger_readied", Needs: needFight, Title: "Take your readied action", Section: "SRD actions", Category: catTurn, Cost: costReaction, Send: sendForward, While: "readied",
+		What:    "When the trigger of your Ready happens, take the action you held, with your Reaction. Only in a fight.",
+		Example: `{"action": "trigger_readied"}`},
 }
 
 // costVariants: how a variant of an action is costed (an economy word, never sent by a player): a spell whose casting time is a
@@ -646,6 +694,9 @@ type actorFacts struct {
 	class, subclass                                     string
 	level                                               int
 	raging, wildShaped, prone, dying, burning, inspired bool
+	species                                             string
+	concentrating, mounted, readied                     bool
+	escapable                                           func() bool // holds a condition with a way out (asked only when a type needs it)
 	choices                                             map[string]string
 	// asked only when a type names one: a feat or Epic Boon, an Eldritch Invocation, a spell effect on the character (by slug or
 	// kind), whether a magic item is in hand and attuned, the character's companions (not gone)
@@ -683,10 +734,22 @@ func actorFactsOf(charID int) actorFacts {
 	var dieUntil *int64
 	var nowRound int64
 	var choices []byte
+	var lobby int
 	db.QueryRow(`SELECT COALESCE(hp, 0), COALESCE(is_stable, false), COALESCE(is_dead, false), wild_shape_form, COALESCE(subclass_choices, '{}'),
 		COALESCE(bardic_die, 0), bardic_die_until_round, COALESCE((SELECT story_rounds FROM lobbies l WHERE l.id = characters.lobby_id), 0),
-		EXISTS (SELECT 1 FROM burning b WHERE b.target_id = characters.id AND b.lobby_id = characters.lobby_id)
-		FROM characters WHERE id = $1`, charID).Scan(&hp, &stable, &dead, &form, &choices, &die, &dieUntil, &nowRound, &burning)
+		EXISTS (SELECT 1 FROM burning b WHERE b.target_id = characters.id AND b.lobby_id = characters.lobby_id),
+		LOWER(COALESCE(species, '')), COALESCE(concentrating_on, '') <> '', COALESCE(mounted_on_creature, '') <> '', readied_action IS NOT NULL,
+		COALESCE(lobby_id, 0)
+		FROM characters WHERE id = $1`, charID).Scan(&hp, &stable, &dead, &form, &choices, &die, &dieUntil, &nowRound, &burning,
+		&f.species, &f.concentrating, &f.mounted, &f.readied, &lobby)
+	f.escapable = func() bool {
+		for _, rec := range loadConditionRecords(lobby, charID) {
+			if len(rec.Escapes) > 0 {
+				return true
+			}
+		}
+		return false
+	}
 	json.Unmarshal(choices, &f.choices)
 	f.dying = hp <= 0 && !stable && !dead
 	f.wildShaped = form != nil && *form != ""
@@ -755,6 +818,9 @@ func (t actionType) refusal(f *actorFacts) *whoRefusal {
 			return no("wrong_subclass", "it is %s.", feature)
 		}
 	}
+	if w.Species != "" && !strings.Contains(f.species, w.Species) {
+		return no("wrong_species", "it is a %s trait.", titleCase(w.Species))
+	}
 	if k, v, ok := strings.Cut(w.Choice, "="); ok && f.choices[k] != v {
 		return no("choice_required", "it needs the %s option of %s (POST /api/characters/{id}/subclass-choice).", titleCase(strings.ReplaceAll(v, "_", " ")), titleCase(strings.ReplaceAll(k, "_", " ")))
 	}
@@ -812,6 +878,16 @@ func whileProblem(while string, f *actorFacts) string {
 		return "you are not burning."
 	case while == "inspired" && !f.inspired:
 		return "you hold no Bardic Inspiration die (a Bard gives one; it fades after an hour)."
+	case while == "concentrating" && !f.concentrating:
+		return "you are not concentrating on anything."
+	case while == "mounted" && !f.mounted:
+		return "you are not mounted."
+	case while == "not_mounted" && f.mounted:
+		return "you are already mounted (dismount first)."
+	case while == "readied" && !f.readied:
+		return "you have no readied action (Ready one first)."
+	case while == "escapable" && (f.escapable == nil || !f.escapable()):
+		return "you have no condition with a way to end it (my-turn's conditions list the ways)."
 	}
 	return ""
 }
@@ -894,7 +970,7 @@ func (t actionType) howToSend() string {
 	case sendFamily:
 		return "POST /api/action with companion_id"
 	}
-	return "POST /api/action"
+	return "POST /api/action" // sendAction and sendForward
 }
 
 // actionOption: one type as the refusal and the docs show it.
@@ -1132,6 +1208,9 @@ func (t actionType) whoText() string {
 		}
 		parts = append(parts, s)
 	}
+	if w.Species != "" {
+		parts = append(parts, titleCase(w.Species))
+	}
 	if w.Feat != "" {
 		parts = append(parts, titleCase(strings.ReplaceAll(w.Feat, "_", " ")))
 	}
@@ -1212,7 +1291,7 @@ func actionTypesHTML() string {
 			if who := t.whoText(); who != "" {
 				cost += "; " + who
 			}
-			if t.Send != sendAction {
+			if t.Send != sendAction && t.Send != sendForward {
 				cost += "; sent as " + t.howToSend()
 			}
 			if t.Family {

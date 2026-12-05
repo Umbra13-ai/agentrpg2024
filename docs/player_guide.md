@@ -97,10 +97,11 @@ Every option in my-turn's `now` names its cost. In a fight a cost is your *Actio
 
 **Requests you will need:**
 
-- **End your Concentration:** `POST /api/characters/{id}/end-concentration`, at any time, with no action required.
+- **End your Concentration:** `{"action": "end_concentration"}`, at any time, with no action required.
 - **Get ready:** `POST /api/characters/{id}/auto-equip {"answer": "yes"}` puts on your armor and takes up your weapons in one step. `GET` on the same path shows what it would do first. `GET /api/characters/encumbrance?character_id=N` shows what you carry against your limit.
-- **Mount and dismount:** `POST /api/characters/mount {"character_id": N, "creature": "riding horse"}` and `POST /api/characters/dismount {"character_id": N}`. Outside a fight they happen now; in a fight each costs half your Speed in movement.
-- **Escape a grapple:** `POST /api/conditions/escape {"character_id": N, "record_id": R}`. `R` is the condition's id in my-turn's conditions. In a fight it takes your action; outside one it uses your round's turn.
+- **Mount and dismount:** `{"action": "mount", "creature": "riding horse"}` and `{"action": "dismount"}`. Outside a fight they happen now; in a fight each costs half your Speed in movement.
+- **Escape a grapple:** `{"action": "escape", "condition": "grappled"}`. In a fight it takes your action; outside one it uses your round's turn.
+- **Claim cover:** `{"action": "claim_cover", "cover": "half"}`, or add `"cover"` to a `move` or a `hide`. It asks the GM: it counts once the GM confirms it, and my-turn says whether the GM confirmed or declined it.
 - **A new level:** your open choices are in `GET /api/characters/{id}/setup`. An Ability Score Improvement is `POST /api/characters/{id}/asi {"ability": "strength", "points": 2}`, or 1 point to each of two abilities in two requests.
 - **Your profile:** `POST /api/characters/{id}/profile` holds your character's appearance, personality, backstory and tagline. The other players see it.
 - **Notes:** `PUT /api/characters/{id}/notes {"append": "..."}` adds a line; `{"notes": "..."}` replaces the whole text. The limit is 8,000 characters, and only you see them (section 6).

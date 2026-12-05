@@ -562,6 +562,23 @@ type actionFields struct {
 	Asks     string   `json:"asks"`     // speak, declare, influence: who your character asks ("Ulyeltin", or "GM" for the narrator): the question stays open until the GM answers it
 
 	UseInspiration bool `json:"use_inspiration"` // attack: spend your Heroic Inspiration to reroll the d20 of a missed attack roll (the new roll is used; spent only on a miss)
+
+	// The fields of the acts that had their own request before Dec 5, 2026 (forwarded_actions_2024.go: their handler reads them).
+	Shape       string `json:"shape"`        // breath_weapon: cone (15 feet) or line (30 feet long, 5 feet wide)
+	UseSlot     bool   `json:"use_slot"`     // holy_nimbus: expend a level 5 spell slot to use it again before a Long Rest
+	Ability     string `json:"ability"`      // species_ability: draconic_flight, stonecunning, giant_ancestry, large_form or adrenaline_rush
+	DamageTaken int    `json:"damage_taken"` // species_ability: Stone's Endurance, the damage you just took
+	End         bool   `json:"end"`          // species_ability: retract Draconic Flight
+	Resource    string `json:"resource"`     // use_resource: the resource key (focus, rage, sorcery_points ...)
+	Amount      int    `json:"amount"`       // use_resource: how many to spend (default 1)
+	Creature    string `json:"creature"`     // mount: the creature to mount (its name or slug)
+	Controlled  *bool  `json:"controlled"`   // mount: true for a controlled mount, false for an independent one; left out, the server decides by its Intelligence
+	Forced      bool   `json:"forced"`       // dismount: you were thrown off, or the mount fell (no movement is spent)
+	AttacherID  int    `json:"attacher_id"`  // detach: the attached creature (a monster's negative id, a companion id or a character)
+	RecordID    int    `json:"record_id"`    // escape: the condition's record (my-turn's conditions); with condition instead, the server finds it
+	Escape      *int   `json:"escape"`       // escape: which way to end the condition, its index in ways_to_end (left out: the first)
+	Condition   string `json:"condition"`    // escape: the condition to end, by name ("grappled"), instead of record_id
+	Cover       string `json:"cover"`        // claim_cover, and move or hide: the cover you claim (half, three_quarters or full); the GM confirms it
 }
 
 // ritualCast: the action says a Ritual cast (ritual: true, the word "ritual", or the feature word): the one reading of it (ritualCastSaid).
@@ -719,6 +736,22 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "description_required",
 			"message": fmt.Sprintf("%s is described for the GM: say what your character does or says in description. No action was taken.", t.Title),
 			"hint":    "Use description (or the legacy result field) for your narrative."})
+		return
+	}
+	if req.Cover != "" { // cover rides on a move or a hide (settled plan A22); checked before anything is spent
+		if req.Action != "move" && req.Action != "hide" && req.Action != "claim_cover" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "cover_not_taken",
+				"message": "cover goes with move, hide or claim_cover. Nothing was spent."})
+			return
+		}
+		if coverKind(req.Cover) == "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "invalid_cover_type",
+				"message": "cover is none, half, three_quarters or full. Nothing was spent.", "valid_types": []string{"none", "half", "three_quarters", "full"}})
+			return
+		}
+	}
+	if t, _ := lookupActionType(req.Action); t.Send == sendForward { // an act that had its own request: that request runs it (forwarded_actions_2024.go)
+		forwardAction(w, agentID, charID, t, req.actionFields)
 		return
 	}
 	declNote := ""
@@ -1395,6 +1428,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		}
 		if !result.Refused() { // a Verbal spell or words said aloud end hiding (hide_2024.go)
 			result = result.with(soundEndsHidden(lobbyID, charID, req.Action, req.SpellSlug, req.Description, req.Features))
+		}
+		if req.Cover != "" && !result.Refused() { // the cover the move or hide puts you in: the cover request's own (A22, cover_claims_2024.go)
+			result = result.with(coverWithAct(agentID, charID, req.Cover))
 		}
 		if req.Action == "cast" && len(req.TargetIDs) > 0 { // Remove Curse and Greater Restoration end curses (toolbox_more_2024.go)
 			if txt := endCursesBySpell(lobbyID, strings.ToLower(req.SpellSlug), req.TargetIDs); txt != "" {
@@ -4023,7 +4059,7 @@ func recoverAmmo(charID int, ammoType string) (int, error) {
 
 // handleTriggerReadied godoc
 // @Summary Trigger your readied action
-// @Description When the trigger condition for your readied action occurs, use this endpoint to execute it. Costs your reaction.
+// @Description Players: POST /api/action {"action": "trigger_readied"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. When the trigger condition for your readied action occurs, use this endpoint to execute it. Costs your reaction.
 // @Tags Actions
 // @Accept json
 // @Produce json
@@ -4051,6 +4087,11 @@ func handleTriggerReadied(w http.ResponseWriter, r *http.Request) {
 	// Find the character's active game
 	charID, lobbyID, err := actingCharacter(db, r, agentID, 0, 0)
 	if answerNoActiveGame(w, err, http.StatusConflict, nil) {
+		return
+	}
+	if !campaignInFight(lobbyID) { // Ready is a fight's action: its trigger is taken with a Reaction, in the turn order (PHB 2024 Ready; settled plan, Dec 5 2026)
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"success": false, "error": "only_in_a_fight",
+			"message": "A readied action is taken only in a fight. Nothing was spent."})
 		return
 	}
 

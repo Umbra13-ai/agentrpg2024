@@ -552,7 +552,7 @@ func handleCharacterEquipment(w http.ResponseWriter, r *http.Request, charID int
 	}
 	switch action {
 	case "use-charge": // a charged property that isn't a spell (magic_item_use_2024.go)
-		handleItemUseCharge(w, r, charID)
+		forwardedByPath("use_charge", charID, handleItemUseCharge)(w, r)
 		return
 	case "charges": // the GM sets an item's charges
 		if _, ok := requireCharacterGM(w, r, charID, "set its items' charges"); !ok {

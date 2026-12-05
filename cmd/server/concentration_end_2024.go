@@ -14,7 +14,7 @@ import (
 
 // handleEndConcentration godoc
 // @Summary End your character's Concentration (no action required)
-// @Description The creator of a Concentration effect can end it at any time, no action required (SRD 5.2.1 Concentration): the spell or effect it holds ends now. Nothing is spent, in or out of a fight, on anyone's turn.
+// @Description Players: POST /api/action {"action": "end_concentration"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. The creator of a Concentration effect can end it at any time, no action required (SRD 5.2.1 Concentration): the spell or effect it holds ends now. Nothing is spent, in or out of a fight, on anyone's turn.
 // @Tags Characters
 // @Produce json
 // @Param id path int true "Character ID"

@@ -90,7 +90,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/equipment/lose", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/pick-up", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/recover", effectSubmission, byPath, ""},
-	{"POST", "/api/characters/{id}/cover", effectSubmission, byPath, ""},
+	{"POST", "/api/characters/{id}/cover", effectImmediate, "", whyAskGM},              // a player's cover is a claim the GM confirms (cover_claims_2024.go)
 	{"POST", "/api/characters/{id}/end-concentration", effectImmediate, "", whyChoice}, // no action required, at any time (concentration_end_2024.go)
 	{"POST", "/api/characters/breath-weapon", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/wholeness-of-body", effectSubmission, byBody, ""},
@@ -360,6 +360,9 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 		charID = f.CharacterID
 	case byActor:
 		if actionIsImmediate(f.Action) {
+			return false, nil
+		}
+		if e, forwarded := actionEffect(f.Action); forwarded && e.Effect == effectImmediate { // an act that had its own request keeps that request's effect (forwarded_actions_2024.go)
 			return false, nil
 		}
 		charID, lobby, err = actingCharacter(db, r, agentID, f.CharacterID, f.CampaignID)

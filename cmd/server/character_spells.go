@@ -883,7 +883,7 @@ func handlePrepareSpells(w http.ResponseWriter, r *http.Request, charID int) {
 
 // handleUseResource godoc
 // @Summary Use a class resource
-// @Description Spend a class resource (Focus Points, Rage, Sorcery Points, etc.)
+// @Description Players: POST /api/action {"action": "use_resource"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. Spend a class resource (Focus Points, Rage, Sorcery Points, etc.)
 // @Tags Characters
 // @Accept json
 // @Produce json

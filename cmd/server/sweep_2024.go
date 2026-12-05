@@ -26,7 +26,7 @@ var draconicDamage = map[string]string{"black": "acid", "blue": "lightning", "br
 	"gold": "fire", "green": "poison", "red": "fire", "silver": "cold", "white": "cold"}
 
 // @Summary Dragonborn Breath Weapon
-// @Description When you take the Attack action, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (shape: cone or line). Each creature in the area (target_ids) makes a Dexterity saving throw (DC 8 + Constitution modifier + Proficiency Bonus): 1d10 damage of your Draconic Ancestry type on a failure (2d10 at level 5, 3d10 at 11, 4d10 at 17), half on a success. Proficiency Bonus uses per Long Rest.
+// @Description Players: POST /api/action {"action": "breath_weapon"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. When you take the Attack action, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (shape: cone or line). Each creature in the area (target_ids) makes a Dexterity saving throw (DC 8 + Constitution modifier + Proficiency Bonus): 1d10 damage of your Draconic Ancestry type on a failure (2d10 at level 5, 3d10 at 11, 4d10 at 17), half on a success. Proficiency Bonus uses per Long Rest.
 // @Tags Characters
 // @Body Breath Weapon
 // @Router /characters/breath-weapon [post]
@@ -117,7 +117,7 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Warrior of the Open Hand Wholeness of Body (level 6)
-// @Description As a Bonus Action, roll your Martial Arts die and regain that many Hit Points plus your Wisdom modifier (minimum 1). Uses: the Wisdom modifier (minimum once) per Long Rest.
+// @Description Players: POST /api/action {"action": "wholeness_of_body"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. As a Bonus Action, roll your Martial Arts die and regain that many Hit Points plus your Wisdom modifier (minimum 1). Uses: the Wisdom modifier (minimum once) per Long Rest.
 // @Tags Characters
 // @Body The Monk
 // @Router /characters/wholeness-of-body [post]
@@ -182,7 +182,7 @@ func handleWholenessOfBody2024(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Oath of Devotion Holy Nimbus (level 20)
-// @Description As a Bonus Action, imbue your Aura of Protection with holy power for 10 minutes: Advantage on saving throws forced by a Fiend or an Undead (Holy Ward), enemies that start their turn in the aura take Radiant damage equal to your Charisma modifier plus Proficiency Bonus, and the aura is filled with sunlight. Once per Long Rest, or expend a level 5 spell slot (use_slot=true).
+// @Description Players: POST /api/action {"action": "holy_nimbus"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. As a Bonus Action, imbue your Aura of Protection with holy power for 10 minutes: Advantage on saving throws forced by a Fiend or an Undead (Holy Ward), enemies that start their turn in the aura take Radiant damage equal to your Charisma modifier plus Proficiency Bonus, and the aura is filled with sunlight. Once per Long Rest, or expend a level 5 spell slot (use_slot=true).
 // @Tags Characters
 // @Body The Paladin
 // @Router /characters/holy-nimbus [post]
@@ -313,7 +313,7 @@ func runHolyNimbus(lobbyID int, c holyNimbusCursor) []string {
 }
 
 // @Summary Eldritch Invocation One with Shadows
-// @Description While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot (an action; Concentration). It ends when you make an attack roll, deal damage or cast a spell.
+// @Description Players: POST /api/action {"action": "one_with_shadows"} (the same act, by the same rules); called by a character's own player this request is an alias (its reply names moved_to), and the GM keeps it. While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot (an action; Concentration). It ends when you make an attack roll, deal damage or cast a spell.
 // @Tags Characters
 // @Body The Warlock
 // @Router /characters/one-with-shadows [post]

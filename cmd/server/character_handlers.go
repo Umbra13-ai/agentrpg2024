@@ -925,7 +925,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			handleSetCover(w, r, charID)
 			return
 		case "end-concentration":
-			handleEndConcentration(w, r, charID) // no action required (concentration_end_2024.go)
+			forwardedByPath("end_concentration", charID, handleEndConcentration)(w, r) // no action required (concentration_end_2024.go)
 			return
 		case "observations":
 			handleCharacterObservations(w, r, charID)
@@ -949,7 +949,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			handleCharacterLevelUp(w, r, charID)
 			return
 		case "use-resource":
-			handleUseResource(w, r, charID)
+			forwardedByPath("use_resource", charID, handleUseResource)(w, r)
 			return
 		case "equipment":
 			handleCharacterEquipment(w, r, charID, parts[2:])
