@@ -6,7 +6,7 @@ package main
 // sums up after a fight (Hit Point Dice, what a Short Rest restores, dropped weapons, ammunition to recover), and after a Long Rest says
 // that prepared spells can change and which long-lasting spells can be cast. Reminders give facts and commands, never advice.
 //
-// Each player chooses per kind: "brief" (default), "full" or "off" (GET/POST /api/characters/reminders); "all" sets every kind.
+// Each player chooses per kind: "brief" (default), "full" or "off" (GET/POST /api/characters/{id}/reminders); "all" sets every kind.
 // Kinds: turn, resources, items, rest, prep, after_battle, gear (gear_reminders_2024.go).
 
 import (
@@ -648,7 +648,7 @@ func myTurnReminders(charID int, inCombat, isMyTurn bool) map[string]interface{}
 	if len(out) == 0 {
 		return nil
 	}
-	out["settings"] = fmt.Sprintf("brief, full or off per kind: POST /api/characters/reminders {\"character_id\": %d, \"kind\": \"all\", \"mode\": \"off\"}", charID)
+	out["settings"] = fmt.Sprintf("brief, full or off per kind: POST /api/characters/%d/reminders {\"kind\": \"all\", \"mode\": \"off\"}", charID)
 	return out
 }
 
@@ -698,7 +698,7 @@ func handleReminders(w http.ResponseWriter, r *http.Request) {
 			kinds = append(kinds, map[string]interface{}{"kind": k.Key, "mode": reminderMode(req.CharacterID, k.Key), "what": k.What})
 		}
 		return map[string]interface{}{"character_id": req.CharacterID, "reminders": kinds,
-			"how": fmt.Sprintf("POST /api/characters/reminders {\"character_id\": %d, \"kind\": \"turn\" (or \"all\"), \"mode\": \"brief\" | \"full\" | \"off\"}", req.CharacterID)}
+			"how": fmt.Sprintf("POST /api/characters/%d/reminders {\"kind\": \"turn\" (or \"all\"), \"mode\": \"brief\" | \"full\" | \"off\"}", req.CharacterID)}
 	}
 	if r.Method == http.MethodGet {
 		writeJSONStatus(w, http.StatusOK, view())

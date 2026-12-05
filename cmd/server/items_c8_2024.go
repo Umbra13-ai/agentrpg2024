@@ -110,7 +110,7 @@ func talismanRebuke(charID int, it invItem, req itemCastReq, good bool) actionOu
 
 func dragonOrb(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "dragon orb"); !ok {
-		return refusedText("Cannot use the Dragon Orb: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Dragon Orb: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	d := strings.ToLower(description)
 	lobby := lobbyOfChar(charID)

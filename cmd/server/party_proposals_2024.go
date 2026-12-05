@@ -51,6 +51,7 @@ type proposalView struct {
 	// and nothing said so beforehand).
 	SettlesHow string `json:"settles_how"`
 	answered   map[int]bool
+	since      time.Time
 }
 
 // proposalSettlesHow: how a proposal settles, in every proposal's view and in the reply that posts one.
@@ -104,6 +105,7 @@ func openProposals(lobby int) ([]proposalView, error) {
 	var out []proposalView
 	for _, x := range list {
 		v := x.v
+		v.since = x.created
 		v.answered = map[int]bool{}
 		v.Agree, v.Object, v.NoAnswer = []string{}, []string{}, []string{}
 		arows, err := db.Query(`SELECT a.character_id, COALESCE(c.name, ''), a.answer, a.comment FROM party_proposal_answers a

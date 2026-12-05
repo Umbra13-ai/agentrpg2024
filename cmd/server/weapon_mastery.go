@@ -4,8 +4,8 @@ package main
 // Rogues unlock the Mastery property of a few kinds of weapon. When one of
 // those weapons is used in an attack, the attack result lists what the
 // property does; the GM compares the roll with the target's AC and applies it.
-//	GET  /api/characters/weapon-masteries?character_id=N    your choices, how many you may have, eligible weapons
-//	POST /api/characters/weapon-masteries                   {"character_id": N, "weapon_masteries": ["longsword", ...]}
+//	GET  /api/characters/{id}/weapon-masteries    your choices, how many you may have, eligible weapons
+//	POST /api/characters/{id}/weapon-masteries                   {"character_id": N, "weapon_masteries": ["longsword", ...]}
 // After a Long Rest one choice may be swapped. New choices come with levels.
 
 import (

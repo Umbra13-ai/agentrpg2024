@@ -350,6 +350,23 @@ if "/api/action" in paths and "post" in paths["/api/action"]:
     _schema["properties"]["action"]["description"] += ". The types: " + ", ".join(t["name"] for t in _sent) + "."
     _schema["properties"]["action"]["enum"] = sorted({n for t in _sent for n in [t["name"]] + t["aliases"]})
 
+# ---------------------------------------------------------------- tags: "Actor: intent" (command structure review, Dec 5 2026, C8)
+# Every operation's tag is its row in tools/api_tags.tsv (made by docs/api/reviews/scripts/tags.py from the inventory's actor and intent);
+# a route without a row is refused, so a new route is tagged on purpose. The tags are listed in the file's order.
+_tag_rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(ROOT, "tools", "api_tags.tsv"), encoding="utf-8") if l.strip() and not l.startswith("#")]
+_tag_of = {(m.lower(), pth_): t for m, pth_, t in _tag_rows}
+_untagged = sorted("%s %s" % (_m.upper(), _p) for _p, _ops in paths.items() for _m in _ops if (_m, _p) not in _tag_of)
+if _untagged:
+    raise SystemExit("no tag in tools/api_tags.tsv for: " + ", ".join(_untagged))
+_tag_order = []
+for _m, _p, _t in _tag_rows:
+    if _t not in _tag_order:
+        _tag_order.append(_t)
+for _p, _ops in paths.items():
+    for _m, _o in _ops.items():
+        _o["tags"] = [_tag_of[(_m, _p)]]
+spec["tags"] = [{"name": _t} for _t in _tag_order if any(_o["tags"][0] == _t for _ops in paths.values() for _o in _ops.values())]
+
 # ---------------------------------------------------------------- moved routes (command structure review, Dec 5 2026)
 # The character routes that took character_id in the body or the query now take it in the path (C3, cmd/server/moved_routes_2024.go).
 # The old path is listed once, deprecated, naming its successor; the new path doesn't ask for character_id again.
@@ -375,6 +392,12 @@ for _v in _moved_verbs:
                     del _c["schema"]["required"]
             if isinstance(_c.get("example"), dict):
                 _c["example"].pop("character_id", None)
+            _props = _c["schema"].get("properties", {})
+            if not _props:  # the character was all it took: no body now
+                del _o["requestBody"]
+            elif not _c.get("example"):  # the example sent only the character: the plain fields left, each with a value of its type
+                _plain = {k: v for k, v in _props.items() if v.get("type") != "object"} or _props
+                _c["example"] = {k: example_value(v, k) for k, v in _plain.items()}
         _o["description"] = (_o.get("description", "") + " The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).").strip()
 
 # ---------------------------------------------------------------- one check for every operation

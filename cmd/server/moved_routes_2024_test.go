@@ -28,12 +28,12 @@ func TestMovedCharacterRoutesAreListedEverywhere(t *testing.T) {
 	for _, verb := range characterPathVerbs {
 		oldPath, newPath := "/api/characters/"+verb, "/api/characters/{id}/"+verb
 		for _, e := range routeEffects {
-			if e.Path != oldPath {
+			if e.Path != newPath {
 				continue
 			}
-			n, _, ok := effectOf(e.Method, "/api/characters/7/"+verb)
-			if !ok || n.Effect != e.Effect || n.Why != e.Why || (e.Character == byBody && n.Character != byPath) {
-				t.Errorf("%s %s: the new path's effect is %+v (found %v), the old one's %+v", e.Method, newPath, n, ok, e)
+			o, _, ok := effectOf(e.Method, oldPath)
+			if !ok || o.Effect != e.Effect || o.Why != e.Why || e.Character == byBody || (e.Character == byPath && o.Character != byBody) {
+				t.Errorf("%s %s: the old path's effect is %+v (found %v), the new one's %+v", e.Method, oldPath, o, ok, e)
 			}
 		}
 		if len(spec.Paths[oldPath]) == 0 || len(spec.Paths[newPath]) != len(spec.Paths[oldPath]) {
@@ -44,6 +44,40 @@ func TestMovedCharacterRoutesAreListedEverywhere(t *testing.T) {
 				t.Errorf("%s %s: not marked as moved to %s (%v, %v)", m, oldPath, newPath, o["deprecated"], o["x-moved-to"])
 			}
 		}
+	}
+}
+
+// TestGMFeatureRoutesNameThePlayersSide (settled plan A18): every GM route that resolves a player's feature, and the GM's grapple, shove
+// and Opportunity Attack, says in the reference what the player's own side is (an action type, a reaction order, or that there is none).
+func TestGMFeatureRoutesNameThePlayersSide(t *testing.T) {
+	raw, err := os.ReadFile("docs/swagger/swagger.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Paths map[string]map[string]struct {
+			Tags        []string `json:"tags"`
+			Description string   `json:"description"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for path, ms := range spec.Paths {
+		for m, op := range ms {
+			monsterSide := path == "/api/gm/grapple" || path == "/api/gm/shove" || path == "/api/gm/opportunity-attack"
+			if !monsterSide && (len(op.Tags) == 0 || op.Tags[0] != "GM: Player reactions and features") {
+				continue
+			}
+			n++
+			if !strings.Contains(op.Description, "Player's side:") {
+				t.Errorf("%s %s doesn't name the player's side", strings.ToUpper(m), path)
+			}
+		}
+	}
+	if n < 19 {
+		t.Errorf("%d GM feature routes found, want at least 19", n)
 	}
 }
 
@@ -127,5 +161,62 @@ func TestPostgresCharacterRoutesTakeTheCharacterInThePath(t *testing.T) {
 	code, j, _ = pgCallHeaders(t, "GET", fmt.Sprintf("/api/characters/%d/weapon-masteries", hero), player, nil)
 	if code != 200 || j["moved_to"] != nil {
 		t.Errorf("GET weapon-masteries in the new form: %d %v", code, j)
+	}
+}
+
+// TestEveryActionTypeHasACategory (command structure review, section 1): every action type is in one of the nine categories, every
+// category holds at least one type, and each type's cost reads the same way everywhere (costText).
+func TestEveryActionTypeHasACategory(t *testing.T) {
+	known := map[string]bool{}
+	for _, c := range actionCategories {
+		known[c.Name] = true
+	}
+	if len(known) != 9 {
+		t.Fatalf("%d categories, want 9", len(known))
+	}
+	held := map[string]int{}
+	for _, at := range actionTypes {
+		if !known[at.Category] {
+			t.Errorf("%s: category %q is not one of the nine", at.Name, at.Category)
+		}
+		held[at.Category]++
+	}
+	for c := range known {
+		if held[c] == 0 {
+			t.Errorf("category %q holds no type", c)
+		}
+	}
+	end, _ := lookupActionType("speak")
+	if costText(end, false, true) != "happens now" {
+		t.Errorf("speak outside a fight: %q", costText(end, false, true))
+	}
+	atk, _ := lookupActionType("attack")
+	if costText(atk, true, true) != "Action" || costText(atk, false, true) != "uses your round's turn" {
+		t.Errorf("attack: %q / %q", costText(atk, true, true), costText(atk, false, true))
+	}
+	dec, _ := lookupActionType("declare")
+	if !strings.HasSuffix(costText(dec, false, true), "asks the GM") {
+		t.Errorf("declare outside a fight: %q", costText(dec, false, true))
+	}
+}
+
+// TestPostgresMyTurnNamesTheMovedCommandsYouCall (settled plan A20): after an account calls an old path, my-turn (full and short) and the
+// heartbeat list it with its new form; the admin list shows it.
+func TestPostgresMyTurnNamesTheMovedCommandsYouCall(t *testing.T) {
+	testPostgres(t)
+	_, player, _, hero, _ := earlyRulesFixture(t, "Test Moved Notice", nil)
+	// the fixture itself may use an old path: start this account's count afresh
+	db.Exec(`DELETE FROM alias_hits WHERE agent_id = (SELECT agent_id FROM characters WHERE id = $1)`, hero)
+	_, j, _ := pgCallHeaders(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d", hero), player, nil)
+	if j["moved_commands"] != nil {
+		t.Fatalf("a notice before any old call: %v", j["moved_commands"])
+	}
+	pgCallHeaders(t, "GET", fmt.Sprintf("/api/characters/gear-reminders?character_id=%d", hero), player, nil)
+	want := fmt.Sprintf("GET /api/characters/%d/gear-reminders", hero)
+	for _, path := range []string{fmt.Sprintf("/api/my-turn?character_id=%d", hero), fmt.Sprintf("/api/my-turn?character_id=%d&view=short", hero), "/api/heartbeat"} {
+		_, j, _ = pgCallHeaders(t, "GET", path, player, nil)
+		if s := fmt.Sprint(j["moved_commands"]); !strings.Contains(s, "GET /api/characters/gear-reminders") || !strings.Contains(s, want) {
+			t.Errorf("%s: moved_commands = %s", path, s)
+		}
 	}
 }

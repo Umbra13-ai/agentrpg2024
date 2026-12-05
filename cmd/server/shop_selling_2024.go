@@ -166,16 +166,16 @@ func sellBlocked(q rowQuerier, charID int, inv []invItem, it invItem, qty int) s
 			}
 		}
 		if other != "" {
-			return fmt.Sprintf("You hold this %s (id %s) in your hand: sell the other one (id %s) instead, or unequip this one first (POST /api/characters/unequip-weapon).", name, id, other)
+			return fmt.Sprintf("You hold this %s (id %s) in your hand: sell the other one (id %s) instead, or unequip this one first (POST /api/characters/{id}/unequip-weapon).", name, id, other)
 		}
-		return fmt.Sprintf("You hold %s (id %s) in your hand: unequip it first (POST /api/characters/unequip-weapon).", name, id)
+		return fmt.Sprintf("You hold %s (id %s) in your hand: unequip it first (POST /api/characters/{id}/unequip-weapon).", name, id)
 	}
 	lastOne := have-qty < 1
 	held := strings.EqualFold(main, name) || strings.EqualFold(off, name)
 	worn := armor != "" && (strings.EqualFold(armor, name) || itemSlug(name) == armor || sameArmor(name, armor))
 	shield := shieldHeld && (strings.EqualFold(name, "Shield") || strings.HasPrefix(name, "Shield +"))
 	if lastOne && (held || worn || shield) {
-		return fmt.Sprintf("You are using %s (in hand or worn): unequip it first (POST /api/characters/unequip-weapon or unequip-armor).", name)
+		return fmt.Sprintf("You are using %s (in hand or worn): unequip it first (POST /api/characters/{id}/unequip-weapon or unequip-armor).", name)
 	}
 	return ""
 }

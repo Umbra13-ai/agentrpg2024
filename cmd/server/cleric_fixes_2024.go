@@ -87,7 +87,7 @@ func maceOfDisruptionHit(lobbyID, charID, targetID int, at monsterAt, name strin
 // highest expended), once until the next dawn.
 func pearlOfPower(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "pearl of power"); !ok {
-		return refusedText("Cannot use the Pearl of Power: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Pearl of Power: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	if dawnUsed(it, "pearl") {
 		return refusedText("Cannot use the Pearl of Power: it can't be used again until the next dawn. Nothing was spent.")

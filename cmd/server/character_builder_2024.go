@@ -3160,6 +3160,18 @@ func spellOptions(cands []string, minLvl, maxLvl int, avoid map[string]bool, sug
 }
 
 func req(method, path string, body interface{}) map[string]interface{} {
+	if m, ok := body.(map[string]interface{}); ok && strings.HasPrefix(path, "/api/characters/{id}/") { // the character goes in the path (C3)
+		if id, ok := m["character_id"]; ok {
+			path = strings.Replace(path, "{id}", fmt.Sprint(id), 1)
+			rest := make(map[string]interface{}, len(m))
+			for k, v := range m {
+				if k != "character_id" {
+					rest[k] = v
+				}
+			}
+			body = rest
+		}
+	}
 	r := map[string]interface{}{"method": method, "path": path}
 	if body != nil {
 		r["body"] = body
@@ -3218,7 +3230,7 @@ func setupView(charID int) (map[string]interface{}, bool) {
 	// a weapon in hand
 	if mainHand == "" && shield && (cl == "cleric" || cl == "druid") {
 		extra(setupStep{Key: "weapon_in_hand", Title: "Keep a hand free for spells", Done: true,
-			Why: "You hold a Shield, so keep your other hand empty: spells with gestures (S) need a free hand (your focus is worn or in that hand). When you attack, draw your weapon then: equipping or unequipping one weapon a turn is free (POST /api/characters/equip-weapon), and put it away on a later turn before you cast."})
+			Why: "You hold a Shield, so keep your other hand empty: spells with gestures (S) need a free hand (your focus is worn or in that hand). When you attack, draw your weapon then: equipping or unequipping one weapon a turn is free (POST /api/characters/{id}/equip-weapon), and put it away on a later turn before you cast."})
 	} else if mainHand == "" {
 		weapon := ""
 		for _, it := range inventoryOf(charID) {
@@ -3239,7 +3251,7 @@ func setupView(charID int) (map[string]interface{}, bool) {
 			if shield && game.ClassTableInt(cl, level, "Cantrips") > 0 {
 				// a spellcaster with a Shield: a weapon in the other hand would leave no free hand for spells
 				extra(setupStep{Key: "weapon_in_hand", Title: "Hold a weapon", Done: true,
-					Why: "You hold a Shield and cast spells, so your other hand is left free for spells with gestures (S). To fight with a weapon, draw it: POST /api/characters/equip-weapon {\"character_id\": " + fmt.Sprint(charID) + ", \"weapon\": \"" + strings.ToLower(weapon) + "\", \"slot\": \"main_hand\"} (one weapon change a turn)."})
+					Why: "You hold a Shield and cast spells, so your other hand is left free for spells with gestures (S). To fight with a weapon, draw it: POST /api/characters/{id}/equip-weapon {\"character_id\": " + fmt.Sprint(charID) + ", \"weapon\": \"" + strings.ToLower(weapon) + "\", \"slot\": \"main_hand\"} (one weapon change a turn)."})
 			} else if autoEquipOpen(charID) {
 				// auto-equip is still to be answered and may put a weapon in a hand itself: this step waits for it, with no request to send, so
 				// a player never sends a draw that can only answer "already equipped" (playtest S-GM-16)
@@ -3247,7 +3259,7 @@ func setupView(charID int) (map[string]interface{}, bool) {
 					Why: "Answer the auto-equip question first: it may put a weapon in your hand. If your hands are still empty after it, this step gives the request to draw one."})
 			} else {
 				extra(setupStep{Key: "weapon_in_hand", Title: "Hold a weapon", Why: why,
-					Request: req("POST", "/api/characters/equip-weapon", map[string]interface{}{"character_id": charID, "weapon": strings.ToLower(weapon), "slot": "main_hand"})})
+					Request: req("POST", "/api/characters/{id}/equip-weapon", map[string]interface{}{"character_id": charID, "weapon": strings.ToLower(weapon), "slot": "main_hand"})})
 			}
 		}
 	} else {

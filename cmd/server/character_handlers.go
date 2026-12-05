@@ -1469,7 +1469,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			}
 			response["eldritch_invocations"] = invocationsResponse
 		} else if maxInvocations > 0 {
-			response["invocations_pending"] = fmt.Sprintf("You can learn %d Eldritch Invocations! GET /api/characters/invocations?character_id=%d to see options.", maxInvocations, charID)
+			response["invocations_pending"] = fmt.Sprintf("You can learn %d Eldritch Invocations! GET /api/characters/%d/invocations to see options.", maxInvocations, charID)
 		}
 	}
 
@@ -1524,7 +1524,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(unchosen) > 0 {
 			mysticArcanumResponse["unchosen_levels"] = unchosen
-			mysticArcanumResponse["how_to_choose"] = "POST /api/characters/mystic-arcanum with character_id, spell_level, spell_slug"
+			mysticArcanumResponse["how_to_choose"] = "POST /api/characters/{id}/mystic-arcanum with spell_level, spell_slug"
 		}
 		response["mystic_arcanum"] = mysticArcanumResponse
 	}
@@ -1571,7 +1571,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			}
 		} else if subclassRaw.String == "land" && landType == "" {
 			// Prompt Land druid to choose their land type
-			response["circle_spells_pending"] = "Use POST /api/characters/subclass-choice to choose your Circle Land type for bonus spells."
+			response["circle_spells_pending"] = "Use POST /api/characters/{id}/subclass-choice to choose your Circle Land type for bonus spells."
 		}
 	}
 
@@ -1662,7 +1662,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			response["fighting_style_cantrips"] = strings.Split(fc, ", ")
 		}
 	}
-	// Weapon Mastery choices, also on the main record (GET/POST /api/characters/weapon-masteries changes them)
+	// Weapon Mastery choices, also on the main record (GET/POST /api/characters/{id}/weapon-masteries changes them)
 	if wm := masterySummary(charID); len(wm) > 0 {
 		response["weapon_masteries"] = wm
 	}
@@ -1708,7 +1708,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	db.QueryRow(`SELECT COALESCE(training_progress, '{}') FROM characters WHERE id = $1`, charID).Scan(&trainingProgressRaw)
 	if crafting := craftingInProgress(trainingProgressRaw); len(crafting) > 0 {
 		response["crafting_in_progress"] = crafting
-		response["crafting_tip"] = "Go on with POST /api/characters/downtime {\"character_id\": N, \"item\": \"...\", \"days\": N}."
+		response["crafting_tip"] = "Go on with POST /api/characters/{id}/downtime {\"item\": \"...\", \"days\": N}."
 	}
 
 	// Dragonborn Breath Weapon status
@@ -1936,7 +1936,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			"free_casts_remaining": 2 - len(signatureSpellsUsed),
 			"recovers_on":          signatureRecovery + " (free casts)",
 			"description":          "Two 3rd-level wizard spells you have mastered. Always prepared (don't count against limit), and you can cast each once at 3rd level without expending a spell slot.",
-			"how_to_use":           "POST /api/characters/signature-spells with action='cast', spell='spell-slug'",
+			"how_to_use":           "POST /api/characters/{id}/signature-spells with action='cast', spell='spell-slug'",
 		}
 	}
 

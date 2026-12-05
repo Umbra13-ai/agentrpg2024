@@ -11,7 +11,7 @@ import (
 
 // handleGMPreserveLife godoc
 // @Summary Life Domain Channel Divinity: Preserve Life (mass healing)
-// @Description Life Domain Cleric level 3, Preserve Life: as a Magic action, expend a use of Channel Divinity to restore Hit Points equal to five times the Cleric level, divided among Bloodied creatures within 30 feet (which can include the Cleric). A creature can't be restored to more than half its Hit Point maximum.
+// @Description Life Domain Cleric level 3, Preserve Life: as a Magic action, expend a use of Channel Divinity to restore Hit Points equal to five times the Cleric level, divided among Bloodied creatures within 30 feet (which can include the Cleric). A creature can't be restored to more than half its Hit Point maximum. Player's side: the player sends the preserve_life action (POST /api/action); this route is for the GM acting for the character.
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -239,7 +239,7 @@ func handleGMPreserveLife(w http.ResponseWriter, r *http.Request) {
 
 // handleGMSacredWeapon godoc
 // @Summary Oath of Devotion Sacred Weapon (Channel Divinity, level 3)
-// @Description When the Paladin takes the Attack action, they can expend one use of Channel Divinity to imbue one Melee weapon they are holding with positive energy. For 10 minutes or until used again, they add their Charisma modifier to attack rolls with that weapon (minimum +1), and each hit deals its normal damage type or Radiant damage. The weapon emits Bright Light in a 20-foot radius and Dim Light 20 feet beyond.
+// @Description When the Paladin takes the Attack action, they can expend one use of Channel Divinity to imbue one Melee weapon they are holding with positive energy. For 10 minutes or until used again, they add their Charisma modifier to attack rolls with that weapon (minimum +1), and each hit deals its normal damage type or Radiant damage. The weapon emits Bright Light in a 20-foot radius and Dim Light 20 feet beyond. Player's side: the player sends the sacred_weapon action (POST /api/action); this route is for the GM acting for the character.
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -352,7 +352,7 @@ func handleGMSacredWeapon(w http.ResponseWriter, r *http.Request) {
 
 // handleGMCuttingWords godoc
 // @Summary College of Lore Cutting Words (level 3)
-// @Description Cutting Words (College of Lore, level 3+): When a creature within 60 feet makes an attack roll, ability check, or damage roll, a Lore Bard can use their reaction and expend one Bardic Inspiration die to subtract the roll from the creature's result. The GM calls this after the enemy rolls but before the outcome is determined.
+// @Description Cutting Words (College of Lore, level 3+): When a creature within 60 feet makes an attack roll, ability check, or damage roll, a Lore Bard can use their reaction and expend one Bardic Inspiration die to subtract the roll from the creature's result. The GM calls this after the enemy rolls but before the outcome is determined. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -524,7 +524,7 @@ func handleGMCuttingWords(w http.ResponseWriter, r *http.Request) {
 
 // handleGMDarkOnesLuck godoc
 // @Summary Fiend Patron Dark One's Own Luck (level 6)
-// @Description When the Warlock makes an ability check or a saving throw, they can add 1d10 to the roll, after seeing the roll but before any of its effects occur. Uses: the Charisma modifier (minimum once), at most once per roll; all uses return on a Long Rest.
+// @Description When the Warlock makes an ability check or a saving throw, they can add 1d10 to the roll, after seeing the roll but before any of its effects occur. Uses: the Charisma modifier (minimum once), at most once per roll; all uses return on a Long Rest. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -697,7 +697,7 @@ func handleGMDarkOnesLuck(w http.ResponseWriter, r *http.Request) {
 
 // handleGMIndomitable godoc
 // @Summary Fighter Indomitable (level 9)
-// @Description Level 9+ Fighters can reroll a failed saving throw. They must use the new roll. Uses per long rest: 1 at level 9, 2 at level 13, 3 at level 17.
+// @Description Level 9+ Fighters can reroll a failed saving throw. They must use the new roll. Uses per long rest: 1 at level 9, 2 at level 13, 3 at level 17. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -874,7 +874,7 @@ func handleGMIndomitable(w http.ResponseWriter, r *http.Request) {
 
 // handleGMStrokeOfLuck godoc
 // @Summary Rogue Stroke of Luck (level 20)
-// @Description Level 20 Rogues can use this feature in two ways: 1) If an attack misses, turn the miss into a hit (mode="attack"). 2) If an ability check fails, treat the d20 roll as a 20 (mode="ability_check"). This feature can only be used once per short or long rest.
+// @Description Level 20 Rogues can use this feature in two ways: 1) If an attack misses, turn the miss into a hit (mode="attack"). 2) If an ability check fails, treat the d20 roll as a 20 (mode="ability_check"). This feature can only be used once per short or long rest. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM Tools
 // @Accept json
 // @Produce json

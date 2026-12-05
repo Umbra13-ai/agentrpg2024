@@ -708,9 +708,9 @@ func groupSubfields(upd map[string]interface{}) []string {
 			}
 			switch k {
 			case "fighting_style", "style":
-				out = append(out, fmt.Sprintf("%q is not part of class_options: a Fighting Style is chosen after creation (the setup lists it: POST /api/characters/fighting-style)", k))
+				out = append(out, fmt.Sprintf("%q is not part of class_options: a Fighting Style is chosen after creation (the setup lists it: POST /api/characters/{id}/fighting-style)", k))
 			case "subclass":
-				out = append(out, fmt.Sprintf("%q is not part of class_options: a subclass is chosen at level 3 (POST /api/characters/subclass)", k))
+				out = append(out, fmt.Sprintf("%q is not part of class_options: a subclass is chosen at level 3 (POST /api/characters/{id}/subclass)", k))
 			default:
 				msg := fmt.Sprintf("%q is not part of class_options: it takes %s", k, creationPickWords())
 				if c := closestField(k, creationPickNames()); c != "" {

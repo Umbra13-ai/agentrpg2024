@@ -79,7 +79,7 @@ func init() {
 func dancingSword(charID int, it invItem, req itemCastReq) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "dancing sword"); !ok {
-		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if req.TargetID >= 0 { // a monster's target_id is negative

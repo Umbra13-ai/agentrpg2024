@@ -352,10 +352,10 @@ func handleCharacterShop(w http.ResponseWriter, r *http.Request, charID int) {
 	for k, v := range resp {
 		reply[k] = v
 	}
-	reply["next"] = fmt.Sprintf("Put on armor and take up weapons: POST /api/characters/auto-equip {\"character_id\": %d, \"answer\": \"yes\"}. Buy more, or POST /api/characters/%d/shop {\"done\": true} when you have finished.", charID, charID)
+	reply["next"] = fmt.Sprintf("Put on armor and take up weapons: POST /api/characters/%d/auto-equip {\"answer\": \"yes\"}. Buy more, or POST /api/characters/%d/shop {\"done\": true} when you have finished.", charID, charID)
 	if req.Done {
 		db.Exec(`UPDATE characters SET shop_done = true WHERE id = $1`, charID)
-		reply["next"] = fmt.Sprintf("Done shopping; you keep the money you didn't spend. Put on armor and take up weapons: POST /api/characters/auto-equip {\"character_id\": %d, \"answer\": \"yes\"}.", charID)
+		reply["next"] = fmt.Sprintf("Done shopping; you keep the money you didn't spend. Put on armor and take up weapons: POST /api/characters/%d/auto-equip {\"answer\": \"yes\"}.", charID)
 		reply["done_shopping"] = true
 	}
 	reply["outcome"] = outcomeApplied

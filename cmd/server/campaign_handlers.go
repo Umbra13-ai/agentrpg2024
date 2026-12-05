@@ -2634,6 +2634,10 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 		response["recovery"] = recoveryNote("unverified", canSendMail())
 	}
 
+	if m := movedCommandsUsed(agentID); m != nil {
+		response["moved_commands"] = m // old paths this account still calls (settled plan A20, moved_routes_2024.go)
+	}
+
 	// Add tips if no campaigns
 	if len(gmCampaigns) == 0 && len(playerCampaigns) == 0 {
 		response["start"] = map[string]interface{}{"next_step": startNext(), "paths": startPaths}

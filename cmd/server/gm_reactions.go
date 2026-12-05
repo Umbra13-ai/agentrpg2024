@@ -10,7 +10,7 @@ import (
 
 // handleGMOpportunityAttack godoc
 // @Summary Trigger an opportunity attack
-// @Description The GM triggers an Opportunity Attack on a character that leaves a creature's reach. A monster (attacker_is_monster with monster_name as the turn order shows it, or monster_key for one that isn't in the fight) makes one melee attack from its stat block, and its Reaction for the round is spent. A character (attacker_id, optional weapon) makes a melee attack and spends its Reaction. The roll follows every attack rule (conditions on both sides, Dodge, cover, Sanctuary, Bless and Bane) and the damage is applied to the target.
+// @Description The GM triggers an Opportunity Attack on a character that leaves a creature's reach. A monster (attacker_is_monster with monster_name as the turn order shows it, or monster_key for one that isn't in the fight) makes one melee attack from its stat block, and its Reaction for the round is spent. A character (attacker_id, optional weapon) makes a melee attack and spends its Reaction. The roll follows every attack rule (conditions on both sides, Dodge, cover, Sanctuary, Bless and Bane) and the damage is applied to the target. Player's side: a character's own Opportunity Attack is the standing reaction order opportunity_attack (POST /api/characters/{id}/reaction-orders); this route is for a monster's, or for a character without the order.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -276,7 +276,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 
 // handleGMRetaliation godoc
 // @Summary Berserker's Retaliation reaction attack
-// @Description When a Berserker Barbarian (level 10+) takes damage from a creature within 5 feet, it can take a Reaction to make a melee attack with a weapon or an Unarmed Strike against that creature. attacker_name is the creature as the turn order shows it: the attack is the character's own weapon attack with every attack rule, resolved against that creature, and the damage is applied. If the creature isn't in the turn order the roll and damage are reported for the GM to judge.
+// @Description When a Berserker Barbarian (level 10+) takes damage from a creature within 5 feet, it can take a Reaction to make a melee attack with a weapon or an Unarmed Strike against that creature. attacker_name is the creature as the turn order shows it: the attack is the character's own weapon attack with every attack rule, resolved against that creature, and the damage is applied. If the creature isn't in the turn order the roll and damage are reported for the GM to judge. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -436,7 +436,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 
 // handleGMUncannyDodge godoc
 // @Summary Use Uncanny Dodge to halve attack damage
-// @Description When a character with Uncanny Dodge (Rogue 5+, or Hunter Ranger 15+ with the choice) is hit by an attack from an attacker they can see, they can use their reaction to halve the damage.
+// @Description When a character with Uncanny Dodge (Rogue 5+, or Hunter Ranger 15+ with the choice) is hit by an attack from an attacker they can see, they can use their reaction to halve the damage. Player's side: the standing reaction order uncanny_dodge (POST /api/characters/{id}/reaction-orders {"order": "uncanny_dodge", "on": true}); with it set the server takes the Reaction by itself, so check the order before you send this.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -571,7 +571,7 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 
 // handleGMTriggerReadied godoc
 // @Summary GM triggers a character's readied action
-// @Description When a player's trigger condition occurs during narration, GM can trigger their readied action. Costs the character's reaction.
+// @Description When a player's trigger condition occurs during narration, GM can trigger their readied action. Costs the character's reaction. Player's side: the player holds the action with the ready action (POST /api/action {"action": "ready", "description": "trigger: ...; action: ..."}) and can fire it with POST /api/trigger-readied; this route is for the GM when the trigger happens in a narration.
 // @Tags GM
 // @Accept json
 // @Produce json

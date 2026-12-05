@@ -26,7 +26,7 @@ func init() {
 // bootsOfSpeed toggles the boots (a Bonus Action). The time they run is kept on the item: 100 rounds (10 minutes) until the next dawn.
 func bootsOfSpeed(charID int, it invItem) actionOutcome {
 	if _, ok := attunedTo(charID, "boots of speed"); !ok {
-		return refusedText("Cannot use the Boots of Speed: you must be attuned to them (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Boots of Speed: you must be attuned to them (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	lobby := lobbyOfChar(charID)
 	if e, on := charBuff(charID, "boots_of_speed"); on {

@@ -1,7 +1,7 @@
 package main
 
 // Wizard: Copying a Spell into the Book (SRD 5.2.1, Wizard, "Expanding and Replacing a Spellbook"):
-//	POST /api/characters/copy-spell {"character_id": N, "spell": "shatter"}
+//	POST /api/characters/{id}/copy-spell {"character_id": N, "spell": "shatter"}
 // A level 1+ Wizard spell of a level the Wizard can prepare (a level it has spell slots for) goes into the spellbook (known_spells):
 // 2 hours and 50 GP per spell level, not during combat. Where the spell was found (a Spell Scroll, another wizard's book) is the GM's to say.
 // After a Long Rest the Wizard can prepare it (POST /api/characters/{id}/prepare).

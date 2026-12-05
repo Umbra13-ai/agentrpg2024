@@ -72,7 +72,7 @@ func wearingHeavyArmor(charID int) bool {
 //	{"barbarian_id": N, "target_ids": [characters or negative monster ids], "restore_with_rage": false}
 //
 // @Summary Berserker Intimidating Presence (level 14)
-// @Description As a Bonus Action the Barbarian frightens each creature of their choice in a 30-foot Emanation: Wisdom save (DC 8 + Strength modifier + Proficiency Bonus); on a failure Frightened for 1 minute, repeating the save at the end of each of its turns. Once per Long Rest, or expend a use of Rage (restore_with_rage).
+// @Description As a Bonus Action the Barbarian frightens each creature of their choice in a 30-foot Emanation: Wisdom save (DC 8 + Strength modifier + Proficiency Bonus); on a failure Frightened for 1 minute, repeating the save at the end of each of its turns. Once per Long Rest, or expend a use of Rage (restore_with_rage). Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Body Request
 // @Router /gm/intimidating-presence [post]

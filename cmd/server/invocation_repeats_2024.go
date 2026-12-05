@@ -181,7 +181,7 @@ func invocationRepeatInfo(charID int, slug string) map[string]interface{} {
 		}
 		info["cantrips_taken"] = taken
 		info["cantrips_open"] = open
-		info["how"] = `POST /api/characters/invocations {"character_id": N, "invocation": "` + slug + `", "cantrip": "<one of cantrips_open>"}`
+		info["how"] = `POST /api/characters/{id}/invocations {"invocation": "` + slug + `", "cantrip": "<one of cantrips_open>"}`
 	}
 	return info
 }

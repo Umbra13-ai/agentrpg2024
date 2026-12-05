@@ -75,7 +75,7 @@ func init() {
 func flameTongueToggle(charID int, it invItem) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "flame tongue"); !ok {
-		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	if !strings.EqualFold(strings.TrimSpace(handsOf(charID).Main), name) && !strings.EqualFold(strings.TrimSpace(handsOf(charID).Off), name) {
 		return refusedText("Cannot use the " + name + ": hold it first (equip-weapon). Nothing was spent.")

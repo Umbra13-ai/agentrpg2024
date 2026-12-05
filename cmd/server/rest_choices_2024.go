@@ -245,14 +245,14 @@ func closedChoicesNote(closed []string) string {
 
 // changeRequests: the request that changes each choice (%d: the character), for the rest's and the level-up's reply and my-turn.
 var changeRequests = map[string]string{
-	restChoiceFiendish:  "POST /api/characters/fiendish-resilience {\"character_id\": %d, \"damage_type\": \"fire\"}",
-	"fighting_style":    "POST /api/characters/fighting-style {\"character_id\": %d, \"style\": \"<new>\", \"replace\": \"<old>\"}",
-	"weapon_mastery":    "POST /api/characters/weapon-masteries {\"character_id\": %d, \"weapon_masteries\": [...]} (one changed)",
-	"metamagic":         "POST /api/characters/metamagic {\"character_id\": %d, \"metamagic\": \"<new>\", \"replace\": \"<old>\"}",
-	"invocations":       "POST /api/characters/invocations {\"character_id\": %d, \"invocation\": \"<new>\", \"replace\": \"<old>\"}",
-	"mystic_arcanum":    "POST /api/characters/mystic-arcanum {\"character_id\": %d, \"spell_level\": 6, \"spell_slug\": \"<new>\"}",
-	"memorize_spell":    "POST /api/characters/memorize {\"character_id\": %d, \"replace\": \"<prepared>\", \"with\": \"<from your spellbook>\"}",
-	"spell_mastery":     "POST /api/characters/spell-mastery {\"character_id\": %d, \"spells\": [\"<level 1>\", \"<level 2>\"]}",
+	restChoiceFiendish:  "POST /api/characters/%d/fiendish-resilience {\"damage_type\": \"fire\"}",
+	"fighting_style":    "POST /api/characters/%d/fighting-style {\"style\": \"<new>\", \"replace\": \"<old>\"}",
+	"weapon_mastery":    "POST /api/characters/%d/weapon-masteries {\"weapon_masteries\": [...]} (one changed)",
+	"metamagic":         "POST /api/characters/%d/metamagic {\"metamagic\": \"<new>\", \"replace\": \"<old>\"}",
+	"invocations":       "POST /api/characters/%d/invocations {\"invocation\": \"<new>\", \"replace\": \"<old>\"}",
+	"mystic_arcanum":    "POST /api/characters/%d/mystic-arcanum {\"spell_level\": 6, \"spell_slug\": \"<new>\"}",
+	"memorize_spell":    "POST /api/characters/%d/memorize {\"replace\": \"<prepared>\", \"with\": \"<from your spellbook>\"}",
+	"spell_mastery":     "POST /api/characters/%d/spell-mastery {\"spells\": [\"<level 1>\", \"<level 2>\"]}",
 	"wild_shape_forms":  "POST /api/characters/%d/class-options {\"wild_shape_forms\": [...]} (one form replaced)",
 	"hunters_prey":      "POST /api/characters/%d/class-options {\"hunters_prey\": \"<the other option>\"}",
 	"defensive_tactics": "POST /api/characters/%d/class-options {\"defensive_tactics\": \"<the other option>\"}",
@@ -304,7 +304,7 @@ func fiendishResilienceView(charID int) map[string]interface{} {
 		"current_resistance": current, "has_resistance": current != "", "can_choose_now": open,
 		"valid_damage_types": resilienceDamageTypes(), "excluded_types": []string{"force"},
 		"can_change": "whenever you finish a Short or Long Rest: the choice is open until you next act in the game",
-		"how_to_use": fmt.Sprintf("POST /api/characters/fiendish-resilience {\"character_id\": %d, \"damage_type\": \"fire\"}, right after a Short or Long Rest", charID),
+		"how_to_use": fmt.Sprintf("POST /api/characters/%d/fiendish-resilience {\"damage_type\": \"fire\"}, right after a Short or Long Rest", charID),
 	}
 	switch {
 	case open:

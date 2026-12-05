@@ -2,8 +2,8 @@ package main
 
 // Auto-equip for a new character (Nov 12): characters never put their gear on or armed their weapons, so the server asks.
 //
-//	GET  /api/characters/auto-equip?character_id=N     the question, what the server would do, and any choices it would need from you
-//	POST /api/characters/auto-equip                    {"character_id": N, "answer": "yes" | "no", "choices": {...}}
+//	GET  /api/characters/{id}/auto-equip     the question, what the server would do, and any choices it would need from you
+//	POST /api/characters/{id}/auto-equip                    {"character_id": N, "answer": "yes" | "no", "choices": {...}}
 //
 // "yes" puts on the best armor the character is trained in, takes a weapon in the main hand, a Shield or a Light weapon in the other hand,
 // and wears clothing and jewelry. Where there is more than one way to do it (more weapons than hands, two items for the same body place,
@@ -439,7 +439,7 @@ func handleAutoEquip(w http.ResponseWriter, r *http.Request) {
 	answer := strings.ToLower(strings.TrimSpace(req.Answer))
 	auto, questions, actions := equipPlan(req.CharacterID, req.Choices)
 	if r.Method == http.MethodGet || answer == "" {
-		out := map[string]interface{}{"character_id": req.CharacterID, "question": question, "answer_with": fmt.Sprintf("POST /api/characters/auto-equip {\"character_id\": %d, \"answer\": \"yes\"} or \"no\"", req.CharacterID),
+		out := map[string]interface{}{"character_id": req.CharacterID, "question": question, "answer_with": fmt.Sprintf("POST /api/characters/%d/auto-equip {\"answer\": \"yes\"} or \"no\"", req.CharacterID),
 			"i_would_do": auto, "answered_before": autoEquipAnswered(req.CharacterID)}
 		if len(questions) > 0 {
 			out["i_would_need_you_to_choose"] = questions
@@ -453,7 +453,7 @@ func handleAutoEquip(w http.ResponseWriter, r *http.Request) {
 	switch answer {
 	case "no", "n":
 		db.Exec(`UPDATE characters SET auto_equip_answered = true WHERE id = $1`, req.CharacterID)
-		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "equipped": false, "message": "Nothing was changed. You can put on and arm your gear yourself, or ask again with POST /api/characters/auto-equip."})
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "equipped": false, "message": "Nothing was changed. You can put on and arm your gear yourself, or ask again with POST /api/characters/{id}/auto-equip."})
 	case "yes", "y":
 		if why := badEquipChoices(req.CharacterID, req.Choices); why != "" {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_choice", "nothing_was_changed": true, "message": why + " Nothing was changed.",
@@ -464,7 +464,7 @@ func handleAutoEquip(w http.ResponseWriter, r *http.Request) {
 		_ = auto
 		if len(questions) > 0 {
 			writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": false, "nothing_was_changed": true, "needs_choices": questions,
-				"how_to_answer": fmt.Sprintf("POST /api/characters/auto-equip {\"character_id\": %d, \"answer\": \"yes\", \"choices\": {\"<key>\": \"<value of the option you want>\"}} with one entry per question key (use \"none\" where an option says to keep a hand empty).", req.CharacterID)})
+				"how_to_answer": fmt.Sprintf("POST /api/characters/%d/auto-equip {\"answer\": \"yes\", \"choices\": {\"<key>\": \"<value of the option you want>\"}} with one entry per question key (use \"none\" where an option says to keep a hand empty).", req.CharacterID)})
 			return
 		}
 		results := runEquip(req.CharacterID, agent, actions)
@@ -595,7 +595,7 @@ func equipBestArmorAnswered(charID int) (did string, done bool, note string) {
 		return "Put on the " + bestName, true, note
 	}
 	if skipName != "" {
-		return "Put on armor", false, fmt.Sprintf("Not put on: the %s would give AC %d instead of %d, but %s. To wear it anyway: POST /api/characters/equip-armor {\"character_id\": %d, \"armor\": %q}.", skipName, skipAC, before, skipWhy, charID, skipValue)
+		return "Put on armor", false, fmt.Sprintf("Not put on: the %s would give AC %d instead of %d, but %s. To wear it anyway: POST /api/characters/%d/equip-armor {\"armor\": %q}.", skipName, skipAC, before, skipWhy, charID, skipValue)
 	}
 	if current.String != "" {
 		return "Keep your armor on", true, fmt.Sprintf("You keep wearing your %s: no armor in your pack gives a better AC.", current.String)

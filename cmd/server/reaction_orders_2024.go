@@ -42,10 +42,10 @@ var reactionOrderKinds = []struct{ Key, What string }{
 func reactionOrderHowTo(charID int) string {
 	for _, k := range reactionOrderKinds {
 		if reactionOrderProblem(charID, k.Key) == "" {
-			return fmt.Sprintf("POST /api/characters/reaction-orders {\"character_id\": %d, \"order\": %q, \"on\": true}", charID, k.Key)
+			return fmt.Sprintf("POST /api/characters/%d/reaction-orders {\"order\": %q, \"on\": true}", charID, k.Key)
 		}
 	}
-	return fmt.Sprintf("GET /api/characters/reaction-orders?character_id=%d lists the orders and which you can set", charID)
+	return fmt.Sprintf("GET /api/characters/%d/reaction-orders lists the orders and which you can set", charID)
 }
 
 func reactionOrdersOf(charID int) map[string]reactionOrder {

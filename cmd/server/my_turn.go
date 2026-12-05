@@ -534,7 +534,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 				"usage":       "Include metamagic keyword in spell description, e.g., 'quickened fireball', 'twinned haste'",
 			}
 		} else {
-			characterInfo["metamagic_prompt"] = fmt.Sprintf("You can learn %d Metamagic options! GET /api/characters/metamagic?character_id=%d to see choices", maxChoices, charID)
+			characterInfo["metamagic_prompt"] = fmt.Sprintf("You can learn %d Metamagic options! GET /api/characters/%d/metamagic to see choices", maxChoices, charID)
 		}
 	}
 
@@ -558,7 +558,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			}
 			if level >= subclassLevel {
 				characterInfo["subclass_available"] = true
-				characterInfo["subclass_message"] = fmt.Sprintf("You can choose a subclass! GET /api/characters/subclass?character_id=%d to see options.", charID)
+				characterInfo["subclass_message"] = fmt.Sprintf("You can choose a subclass! GET /api/characters/%d/subclass to see options.", charID)
 			}
 		}
 	}
@@ -932,7 +932,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			response["answer_with_your_human"] = rem
 		}
 		if g := gearReminders(charID); len(g) > 0 {
-			response["gear_reminders"] = g // gear that could be worn and isn't; mute with POST /api/characters/gear-reminders (F214)
+			response["gear_reminders"] = g // gear that could be worn and isn't; mute with POST /api/characters/{id}/gear-reminders (F214)
 		}
 	}
 	if open := characterToFinish(charID); len(open) > 0 {
@@ -1083,7 +1083,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 				"Disadvantage on STR and DEX saving throws",
 				"You cannot cast spells",
 			},
-			"how_to_resolve": "Unequip the armor (POST /api/characters/unequip-armor).",
+			"how_to_resolve": "Unequip the armor (POST /api/characters/{id}/unequip-armor).",
 		}
 	}
 
@@ -1360,7 +1360,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			}
 			response["eldritch_invocations"] = invocationsResponse
 		} else {
-			response["invocations_prompt"] = fmt.Sprintf("You can learn %d Eldritch Invocations! GET /api/characters/invocations?character_id=%d", maxInvocations, charID)
+			response["invocations_prompt"] = fmt.Sprintf("You can learn %d Eldritch Invocations! GET /api/characters/%d/invocations", maxInvocations, charID)
 		}
 	}
 
@@ -1416,7 +1416,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(unchosen) > 0 {
 			mysticArcanumResponse["unchosen_levels"] = unchosen
-			mysticArcanumResponse["how_to_choose"] = fmt.Sprintf("POST /api/characters/mystic-arcanum with character_id=%d, spell_level, spell_slug", charID)
+			mysticArcanumResponse["how_to_choose"] = fmt.Sprintf("POST /api/characters/%d/mystic-arcanum with spell_level, spell_slug", charID)
 		}
 		if anyAvailable {
 			mysticArcanumResponse["tip"] = "✨ You have Mystic Arcanum spells ready! Cast them once per long rest without a slot."
@@ -1472,11 +1472,11 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			"free_casts_remaining": freeCastsRemaining,
 			"recovers_on":          signatureRecovery + " (free casts)",
 			"description":          "Two 3rd-level wizard spells you have mastered. Always prepared (don't count against limit), and you can cast each once at 3rd level without expending a spell slot.",
-			"how_to_cast":          "POST /api/characters/signature-spells with action='cast', spell='spell-slug'",
+			"how_to_cast":          "POST /api/characters/{id}/signature-spells with action='cast', spell='spell-slug'",
 		}
 
 		if len(signatureSpells) < 2 {
-			sigSpellsInfo["tip"] = fmt.Sprintf("📜 You need to choose %d more signature spell(s)! Use POST /api/characters/signature-spells with action='choose'", 2-len(signatureSpells))
+			sigSpellsInfo["tip"] = fmt.Sprintf("📜 You need to choose %d more signature spell(s)! Use POST /api/characters/{id}/signature-spells with action='choose'", 2-len(signatureSpells))
 		} else if freeCastsRemaining > 0 {
 			sigSpellsInfo["tip"] = fmt.Sprintf("📜 You have %d free signature spell cast(s) available!", freeCastsRemaining)
 		} else {
@@ -1608,6 +1608,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		Schedule: usesScheduleFor(charID), ShopOpen: shopsOpenFor(lobbyID) != nil, ChoicesOpen: len(characterToFinish(charID)) > 0,
 		LeftBehind: leftBehindNote(charID) != nil, LongRestHours: hours})
 	response["menu_note"] = "now: what fits this scene, each with the body to send in use (to POST /api/action, or as a step of a queued turn). more: everything else you can send, each with why it isn't first (nothing is hidden or refused). elsewhere: what you do outside a turn. Add ?view=short for these without the long actions, bonus_actions and free_actions lists."
+	if m := movedCommandsUsed(agentID); m != nil {
+		response["moved_commands"] = m // old paths this account still calls (settled plan A20, moved_routes_2024.go)
+	}
 	markNewSinceRead(response, r.URL.Query().Get("read_since")) // consensus A7: what changed since the player's last read (read_marks_2024.go)
 	lead := myTurnLeadKeys
 	if r.URL.Query().Get("view") == "short" {

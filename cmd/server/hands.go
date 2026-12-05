@@ -75,13 +75,13 @@ func freeHandRequests(charID int, mainHand, offHand string, shield bool) string 
 	}
 	var ways []string
 	if offHand != "" {
-		ways = append(ways, fmt.Sprintf("put away the %s: POST /api/characters/unequip-weapon {\"character_id\": %d, \"slot\": \"off_hand\"}", shownItemName(charID, offHand), charID))
+		ways = append(ways, fmt.Sprintf("put away the %s: POST /api/characters/%d/unequip-weapon {\"slot\": \"off_hand\"}", shownItemName(charID, offHand), charID))
 	}
 	if shield {
-		ways = append(ways, fmt.Sprintf("take off the shield: POST /api/characters/equip-armor {\"character_id\": %d, \"shield\": false}", charID))
+		ways = append(ways, fmt.Sprintf("take off the shield: POST /api/characters/%d/equip-armor {\"shield\": false}", charID))
 	}
 	if mainHand != "" && offHand == "" && !shield {
-		ways = append(ways, fmt.Sprintf("put away the %s: POST /api/characters/unequip-weapon {\"character_id\": %d, \"slot\": \"main_hand\"}", shownItemName(charID, mainHand), charID))
+		ways = append(ways, fmt.Sprintf("put away the %s: POST /api/characters/%d/unequip-weapon {\"slot\": \"main_hand\"}", shownItemName(charID, mainHand), charID))
 	}
 	if len(ways) == 0 {
 		return ""
@@ -162,7 +162,7 @@ func equipRule(handOccupied, interactionUsed bool) (ok bool, errCode string) {
 }
 
 const (
-	msgHandNotEmpty = "That hand is already holding a weapon. Put it away first (POST /api/characters/unequip-weapon) or drop it (POST /api/characters/{id}/equipment/drop: it falls to the ground where anyone can pick it up), then equip the new one with POST /api/characters/equip-weapon. " +
+	msgHandNotEmpty = "That hand is already holding a weapon. Put it away first (POST /api/characters/{id}/unequip-weapon) or drop it (POST /api/characters/{id}/equipment/drop: it falls to the ground where anyone can pick it up), then equip the new one with POST /api/characters/{id}/equip-weapon. " +
 		"In a fight, putting a weapon away and drawing one are each a weapon interaction: you have one free each turn, and one more with each attack you make in the Attack action."
 	msgAlreadyUsed = "You have used this turn's weapon interactions: one free, and one with each attack you have made in the Attack action. Make another attack first, wait for your next turn, or drop what you are holding (dropping is free)."
 )

@@ -203,7 +203,7 @@ func masterySetupStep(charID int) *setupStep {
 			classFeatureText(cl, "Weapon Mastery"), want, len(cur), strings.Join(names, ", "))}
 	st.Choices = map[string]interface{}{"you_have": names, "choose_this_many_more": want - len(cur), "options": opts}
 	if len(picks) > 0 {
-		st.Request = req("POST", "/api/characters/weapon-masteries", map[string]interface{}{"character_id": charID, "weapon_masteries": append(append([]string{}, names...), picks...)})
+		st.Request = req("POST", "/api/characters/{id}/weapon-masteries", map[string]interface{}{"character_id": charID, "weapon_masteries": append(append([]string{}, names...), picks...)})
 	}
 	return &st
 }
@@ -302,7 +302,7 @@ func mysticArcanumStep(charID int) *setupStep {
 			Why:     "Mystic Arcanum. " + classFeatureText("warlock", "Mystic Arcanum"),
 			Choices: map[string]interface{}{"spell_level": sl, "you_have": cur, "options": opts}}
 		if pick != "" {
-			st.Request = req("POST", "/api/characters/mystic-arcanum", map[string]interface{}{"character_id": charID, "spell_level": sl, "spell_slug": pick})
+			st.Request = req("POST", "/api/characters/{id}/mystic-arcanum", map[string]interface{}{"character_id": charID, "spell_level": sl, "spell_slug": pick})
 		}
 		return &st
 	}
@@ -373,7 +373,7 @@ func spellMasteryStep(charID int) *setupStep {
 	st := setupStep{Key: "spell_mastery", Title: "Choose your Spell Mastery spells", Why: "Spell Mastery. " + classFeatureText("wizard", "Spell Mastery"),
 		Choices: map[string]interface{}{"level_1_options_from_your_spellbook": o1, "level_2_options_from_your_spellbook": o2}}
 	if f1 != "" && f2 != "" {
-		st.Request = req("POST", "/api/characters/spell-mastery", map[string]interface{}{"character_id": charID, "spells": []string{f1, f2}})
+		st.Request = req("POST", "/api/characters/{id}/spell-mastery", map[string]interface{}{"character_id": charID, "spells": []string{f1, f2}})
 	}
 	return &st
 }
@@ -392,7 +392,7 @@ func signatureSpellsStep(charID int) *setupStep {
 	st := setupStep{Key: "signature_spells", Title: "Choose your Signature Spells", Why: "Signature Spells. " + classFeatureText("wizard", "Signature Spells") + " Send one spell per request.",
 		Choices: map[string]interface{}{"you_have": sig, "level_3_options_from_your_spellbook": o3}}
 	if pick != "" {
-		st.Request = req("POST", "/api/characters/signature-spells", map[string]interface{}{"character_id": charID, "action": "choose", "spell": pick})
+		st.Request = req("POST", "/api/characters/{id}/signature-spells", map[string]interface{}{"character_id": charID, "action": "choose", "spell": pick})
 	}
 	return &st
 }

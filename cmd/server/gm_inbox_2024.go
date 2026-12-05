@@ -8,6 +8,11 @@ package main
 //   - gm_ruling:        an action the GM rules on (actionTypes' GM: declare, speak, interact ...) a player sent since the GM's newest
 //                       narration: the GM's next narration answers it
 //   - player_reply:     a player who answered the GM's ask (gm_asks) the GM hasn't cleared
+//   - player_question:  a question a player's character asked an NPC or the GM that no narration has answered (npc_questions_2024.go)
+//   - time_request:     a player's request that story time pass (time_request_2024.go)
+//   - party_proposal:   an open party proposal, ready to settle or still collecting answers (party_proposals_2024.go)
+// The inbox is the one place a GM looks for what players are waiting on (command structure review, Dec 5 2026, C5); GM status links to it.
+// The questions and time requests are also open items (they are kept there); the inbox reads them from gmOpenItems.
 
 import (
 	"fmt"
@@ -160,13 +165,41 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 			Status: "answered", Since: *a.AnsweredAt, Answer: fmt.Sprintf("DELETE /api/campaigns/%d/asks (once you have answered it)", lobby)})
 	}
 
+	items, _, err := gmOpenItems(lobby, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, it := range items {
+		switch {
+		case strings.HasPrefix(it.Entry, npcQuestionEntry):
+			add(inboxEntry{Kind: "player_question", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for an answer in a narration",
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/narrate {"campaign_id": %d, "narration": "...", "answers": [{"character_id": %d, "npc": "..."}]}`, lobby, it.sourceID)})
+		case it.Entry == timeRequestEntry:
+			add(inboxEntry{Kind: "time_request", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for your decision",
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/pass-time {"minutes": N} to grant it, or DELETE /api/gm/open-items {"item_id": %d} to decline`, it.ID)})
+		}
+	}
+
+	props, err := openProposals(lobby)
+	if err != nil {
+		return nil, err
+	}
+	for _, pv := range props {
+		status := "collecting answers (" + pv.SettlesWhen + ")"
+		if pv.Ready {
+			status = "ready to settle"
+		}
+		add(inboxEntry{Kind: "party_proposal", CharacterID: pv.ByCharacter, Who: pv.By, What: previewClip(pv.Text, 160), Full: fullIfClipped(pv.Text, previewClip(pv.Text, 160)),
+			Status: status, Since: pv.since, Answer: fmt.Sprintf(`POST /api/campaigns/%d/proposals/%d/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}`, lobby, pv.ID)})
+	}
+
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Since.Before(out[j].Since) })
 	return out, nil
 }
 
 // handleGMInbox godoc
 // @Summary The GM's inbox: every player action waiting on you (GM only)
-// @Description Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, and players who answered your ask. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.
+// @Description The one place to look for what players wait on. Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.
 // @Tags GM
 // @Produce json
 // @Param campaign_id query int false "The campaign (optional with one active campaign)"

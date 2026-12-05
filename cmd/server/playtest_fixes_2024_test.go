@@ -185,7 +185,7 @@ func TestPostgresMasterySuggestionFillsTheChoice(t *testing.T) {
 	if len(list) != 5 {
 		t.Fatalf("the suggestion lists %d masteries, a Fighter 11 has 5: %v", len(list), list)
 	}
-	if c, j = pgCall(t, "POST", "/api/characters/weapon-masteries", tok, b); c != 200 {
+	if c, j = pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/weapon-masteries", id), tok, b); c != 200 {
 		t.Fatalf("sending the suggestion: %d %v", c, j)
 	}
 	_, j = pgCall(t, "GET", fmt.Sprintf("/api/characters/%d/setup", id), tok, nil)

@@ -374,6 +374,9 @@ func classOptionsRequest(body string) func(int) choiceRequest {
 
 func characterRequest(path, fields, how string) func(int) choiceRequest {
 	return func(id int) choiceRequest {
+		if strings.Contains(path, "{id}") { // the character goes in the path (C3)
+			return choiceRequest{method: "POST", path: strings.Replace(path, "{id}", fmt.Sprint(id), 1), body: "{" + fields + "}", how: how}
+		}
 		return choiceRequest{method: "POST", path: path, body: fmt.Sprintf("{\"character_id\": %d, %s}", id, fields), how: how}
 	}
 }
@@ -387,12 +390,12 @@ func init() {
 			total:   func(class, sub string, level int) int { return getMaxFightingStyles(class, level, sub) },
 			have:    func(c *choiceChar) int { return len(getFightingStyles(c.id)) },
 			more:    func(c *choiceChar) int { return fightingStyleFeatsTaken(c.id) },
-			request: characterRequest("/api/characters/fighting-style", `"style": "..."`, "one per request"),
+			request: characterRequest("/api/characters/{id}/fighting-style", `"style": "..."`, "one per request"),
 			step:    fightingStyleStep},
 		{key: "invocations", feature: "Eldritch Invocations", one: "an Eldritch Invocation", many: "Eldritch Invocations",
 			total:   classOnly("warlock", game.GetMaxInvocations),
 			have:    func(c *choiceChar) int { return jsonCount(c.id, "eldritch_invocations") },
-			request: characterRequest("/api/characters/invocations", `"invocation": "..."`, `one per request; Agonizing Blast, Eldritch Spear and Repelling Blast also take "cantrip" (each copy a different one) and may be taken again`),
+			request: characterRequest("/api/characters/{id}/invocations", `"invocation": "..."`, `one per request; Agonizing Blast, Eldritch Spear and Repelling Blast also take "cantrip" (each copy a different one) and may be taken again`),
 			step:    invocationStep},
 		{key: "lessons_feat", feature: "Lessons of the First Ones", one: "an Origin feat", many: "Origin feats",
 			state: func(c *choiceChar) (int, int) {
@@ -410,7 +413,7 @@ func init() {
 				}
 				return 0, 0
 			},
-			request: characterRequest("/api/characters/invocations", `"invocation": "pact-of-the-tome", "cantrips": [...], "rituals": [...]`, ""),
+			request: characterRequest("/api/characters/{id}/invocations", `"invocation": "pact-of-the-tome", "cantrips": [...], "rituals": [...]`, ""),
 			step:    bookOfShadowsStep},
 		{key: "expertise", feature: "Expertise", one: "a skill you are proficient in", many: "skills",
 			total: func(class, _ string, level int) int { return game.ExpertiseCount(map[string]int{class: level}) },
@@ -443,12 +446,12 @@ func init() {
 				return have, want
 			},
 			line:    func(*choiceChar, int, int) string { return "choose a subclass" },
-			request: characterRequest("/api/characters/subclass", `"subclass": "..."`, ""),
+			request: characterRequest("/api/characters/{id}/subclass", `"subclass": "..."`, ""),
 			step:    subclassStep},
 		{key: "metamagic", feature: "Metamagic", one: "a Metamagic option", many: "Metamagic options",
 			total:   classOnly("sorcerer", getMaxMetamagicChoices),
 			have:    func(c *choiceChar) int { return len(getMetamagicChoices(c.id)) },
-			request: characterRequest("/api/characters/metamagic", `"metamagic": "..."`, "one per request"),
+			request: characterRequest("/api/characters/{id}/metamagic", `"metamagic": "..."`, "one per request"),
 			step:    metamagicStep},
 		{key: "wild_shape_forms", feature: "Wild Shape", one: "a Beast form", many: "known Beast forms",
 			total: classOnly("druid", func(level int) int {
@@ -522,17 +525,17 @@ func init() {
 				l := getAvailableMysticArcanumLevels(level)
 				return fmt.Sprintf("choose a level %d Warlock spell", l[len(l)-1])
 			},
-			request: characterRequest("/api/characters/mystic-arcanum", `"spell_level": N, "spell_slug": "..."`, "one per request"),
+			request: characterRequest("/api/characters/{id}/mystic-arcanum", `"spell_level": N, "spell_slug": "..."`, "one per request"),
 			step:    func(c *choiceChar) *setupStep { return mysticArcanumStep(c.id) }},
 		{key: "spell_mastery", feature: "Spell Mastery", one: "a spell", many: "spells from your spellbook (one of level 1 and one of level 2, each cast with an action)",
 			total:   classOnly("wizard", fromLevel(18, 2)),
 			have:    func(c *choiceChar) int { return jsonCount(c.id, "spell_mastery") },
-			request: characterRequest("/api/characters/spell-mastery", `"spells": ["...", "..."]`, ""),
+			request: characterRequest("/api/characters/{id}/spell-mastery", `"spells": ["...", "..."]`, ""),
 			step:    func(c *choiceChar) *setupStep { return spellMasteryStep(c.id) }},
 		{key: "signature_spells", feature: "Signature Spells", one: "a spell", many: "level 3 spells from your spellbook",
 			total:   classOnly("wizard", fromLevel(20, 2)),
 			have:    func(c *choiceChar) int { return jsonCount(c.id, "signature_spells") },
-			request: characterRequest("/api/characters/signature-spells", `"action": "choose", "spell": "..."`, "one per request"),
+			request: characterRequest("/api/characters/{id}/signature-spells", `"action": "choose", "spell": "..."`, "one per request"),
 			step:    func(c *choiceChar) *setupStep { return signatureSpellsStep(c.id) }},
 	}
 	for i := range classLangDefs {
@@ -552,7 +555,7 @@ func init() {
 		&choiceDef{key: "weapon_mastery", feature: "Weapon Mastery", one: "a kind of weapon", many: "kinds of weapon",
 			total:   func(class, _ string, level int) int { return masteryCount(class, level) },
 			have:    func(c *choiceChar) int { return jsonCount(c.id, "weapon_masteries") },
-			request: characterRequest("/api/characters/weapon-masteries", `"weapon_masteries": [...]`, "with all of them"),
+			request: characterRequest("/api/characters/{id}/weapon-masteries", `"weapon_masteries": [...]`, "with all of them"),
 			step:    func(c *choiceChar) *setupStep { return masterySetupStep(c.id) }},
 		spellsChoice(),
 		&choiceDef{key: "auto_equip", feature: "Equipment",
@@ -565,7 +568,7 @@ func init() {
 			line: func(*choiceChar, int, int) string {
 				return "do you want me to put on your armor, arm your weapons and wear your gear for you? If you have a choice to make (two weapons, two Robes) I will ask you which"
 			},
-			request: characterRequest("/api/characters/auto-equip", `"answer": "yes"`, `or "no"`),
+			request: characterRequest("/api/characters/{id}/auto-equip", `"answer": "yes"`, `or "no"`),
 			step:    autoEquipStep},
 	)
 }

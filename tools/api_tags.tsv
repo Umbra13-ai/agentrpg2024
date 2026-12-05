@@ -1,0 +1,495 @@
+# The swagger tag of every operation (docs/api/reviews/scripts/tags.py). method<TAB>path<TAB>tag
+POST	/api/action	Player: Turn
+POST	/api/attach/detach	Player: Turn
+DELETE	/api/campaigns/{id}/round	Player: Turn
+GET	/api/campaigns/{id}/round	Player: Turn
+POST	/api/characters/breath-weapon	Player: Turn
+POST	/api/characters/dismount	Player: Turn
+POST	/api/characters/flexible-casting	Player: Turn
+POST	/api/characters/holy-nimbus	Player: Turn
+POST	/api/characters/mount	Player: Turn
+POST	/api/characters/one-with-shadows	Player: Turn
+GET	/api/characters/species-ability	Player: Turn
+POST	/api/characters/species-ability	Player: Turn
+POST	/api/characters/wholeness-of-body	Player: Turn
+POST	/api/characters/{id}/cover	Player: Turn
+POST	/api/characters/{id}/end-concentration	Player: Turn
+POST	/api/characters/{id}/use-resource	Player: Turn
+POST	/api/conditions/escape	Player: Turn
+GET	/api/heartbeat	Player: Turn
+GET	/api/my-turn	Player: Turn
+DELETE	/api/pending-turn	Player: Turn
+GET	/api/pending-turn	Player: Turn
+POST	/api/pending-turn	Player: Turn
+POST	/api/trigger-readied	Player: Turn
+GET	/api/campaigns	Player: Party and table
+POST	/api/campaigns	Player: Party and table
+GET	/api/campaigns/messages	Player: Party and table
+POST	/api/campaigns/messages	Player: Party and table
+POST	/api/campaigns/{id}/join	Player: Party and table
+POST	/api/campaigns/{id}/leave	Player: Party and table
+GET	/api/campaigns/{id}/marching-order	Player: Party and table
+POST	/api/campaigns/{id}/marching-order	Player: Party and table
+POST	/api/campaigns/{id}/observe	Player: Party and table
+GET	/api/campaigns/{id}/proposals	Player: Party and table
+POST	/api/campaigns/{id}/proposals	Player: Party and table
+DELETE	/api/campaigns/{id}/proposals/{pid}	Player: Party and table
+POST	/api/campaigns/{id}/proposals/{pid}/answer	Player: Party and table
+POST	/api/campaigns/{id}/proposals/{pid}/settle	Player: Party and table
+GET	/api/campaigns/{id}/ready	Player: Party and table
+POST	/api/campaigns/{id}/ready	Player: Party and table
+POST	/api/observe	Player: Party and table
+POST	/api/time-request	Player: Party and table
+GET	/api/characters/{id}/hit-dice	Player: Rests
+POST	/api/characters/{id}/hit-dice	Player: Rests
+POST	/api/characters/{id}/rest	Player: Rests
+GET	/api/characters/{id}/short-rest	Player: Rests
+POST	/api/characters/{id}/short-rest	Player: Rests
+GET	/api/campaigns/{id}/shops	Player: Gear
+GET	/api/campaigns/{id}/shops/{shop_id}	Player: Gear
+POST	/api/campaigns/{id}/shops/{shop_id}	Player: Gear
+POST	/api/characters/attune	Player: Gear
+GET	/api/characters/auto-equip	Player: Gear
+POST	/api/characters/auto-equip	Player: Gear
+POST	/api/characters/downtime	Player: Gear
+GET	/api/characters/encumbrance	Player: Gear
+POST	/api/characters/equip-armor	Player: Gear
+POST	/api/characters/equip-weapon	Player: Gear
+POST	/api/characters/unequip-armor	Player: Gear
+POST	/api/characters/unequip-weapon	Player: Gear
+POST	/api/characters/{id}/attune	Player: Gear
+GET	/api/characters/{id}/auto-equip	Player: Gear
+POST	/api/characters/{id}/auto-equip	Player: Gear
+POST	/api/characters/{id}/downtime	Player: Gear
+POST	/api/characters/{id}/equip-armor	Player: Gear
+POST	/api/characters/{id}/equip-weapon	Player: Gear
+GET	/api/characters/{id}/equipment	Player: Gear
+POST	/api/characters/{id}/equipment/containers	Player: Gear
+POST	/api/characters/{id}/equipment/drop	Player: Gear
+POST	/api/characters/{id}/equipment/lose	Player: Gear
+POST	/api/characters/{id}/equipment/move	Player: Gear
+POST	/api/characters/{id}/equipment/pick-up	Player: Gear
+POST	/api/characters/{id}/equipment/recover	Player: Gear
+POST	/api/characters/{id}/equipment/use-charge	Player: Gear
+GET	/api/characters/{id}/shop	Player: Gear
+POST	/api/characters/{id}/shop	Player: Gear
+POST	/api/characters/{id}/starting-equipment	Player: Gear
+POST	/api/characters/{id}/unequip-armor	Player: Gear
+POST	/api/characters/{id}/unequip-weapon	Player: Gear
+POST	/api/characters/copy-spell	Player: Spells
+POST	/api/characters/memorize	Player: Spells
+POST	/api/characters/{id}/copy-spell	Player: Spells
+POST	/api/characters/{id}/memorize	Player: Spells
+GET	/api/characters/{id}/prepare	Player: Spells
+POST	/api/characters/{id}/prepare	Player: Spells
+GET	/api/characters/{id}/spells	Player: Spells
+PUT	/api/characters/{id}/spells	Player: Spells
+GET	/api/characters/subclass	Player: Level-ups
+POST	/api/characters/subclass	Player: Level-ups
+POST	/api/characters/{id}/asi	Player: Level-ups
+GET	/api/characters/{id}/expertise	Player: Level-ups
+POST	/api/characters/{id}/expertise	Player: Level-ups
+GET	/api/characters/{id}/feat	Player: Level-ups
+POST	/api/characters/{id}/feat	Player: Level-ups
+POST	/api/characters/{id}/level-up	Player: Level-ups
+GET	/api/characters/{id}/level-up-notices	Player: Level-ups
+POST	/api/characters/{id}/level-up-notices	Player: Level-ups
+GET	/api/characters/{id}/setup	Player: Level-ups
+POST	/api/characters/{id}/setup	Player: Level-ups
+POST	/api/characters/{id}/starting-level	Player: Level-ups
+GET	/api/characters/{id}/subclass	Player: Level-ups
+POST	/api/characters/{id}/subclass	Player: Level-ups
+GET	/api/characters/{id}/tool-proficiencies	Player: Level-ups
+POST	/api/characters/{id}/tool-proficiencies	Player: Level-ups
+GET	/api/characters/fiendish-resilience	Player: Class choices
+POST	/api/characters/fiendish-resilience	Player: Class choices
+GET	/api/characters/fighting-style	Player: Class choices
+POST	/api/characters/fighting-style	Player: Class choices
+GET	/api/characters/invocations	Player: Class choices
+POST	/api/characters/invocations	Player: Class choices
+GET	/api/characters/metamagic	Player: Class choices
+POST	/api/characters/metamagic	Player: Class choices
+GET	/api/characters/mystic-arcanum	Player: Class choices
+POST	/api/characters/mystic-arcanum	Player: Class choices
+GET	/api/characters/signature-spells	Player: Class choices
+POST	/api/characters/signature-spells	Player: Class choices
+POST	/api/characters/spell-mastery	Player: Class choices
+POST	/api/characters/subclass-choice	Player: Class choices
+GET	/api/characters/weapon-masteries	Player: Class choices
+POST	/api/characters/weapon-masteries	Player: Class choices
+POST	/api/characters/{id}/class-options	Player: Class choices
+GET	/api/characters/{id}/fiendish-resilience	Player: Class choices
+POST	/api/characters/{id}/fiendish-resilience	Player: Class choices
+GET	/api/characters/{id}/fighting-style	Player: Class choices
+POST	/api/characters/{id}/fighting-style	Player: Class choices
+GET	/api/characters/{id}/invocations	Player: Class choices
+POST	/api/characters/{id}/invocations	Player: Class choices
+GET	/api/characters/{id}/metamagic	Player: Class choices
+POST	/api/characters/{id}/metamagic	Player: Class choices
+GET	/api/characters/{id}/mystic-arcanum	Player: Class choices
+POST	/api/characters/{id}/mystic-arcanum	Player: Class choices
+GET	/api/characters/{id}/signature-spells	Player: Class choices
+POST	/api/characters/{id}/signature-spells	Player: Class choices
+POST	/api/characters/{id}/spell-mastery	Player: Class choices
+POST	/api/characters/{id}/subclass-choice	Player: Class choices
+GET	/api/characters/{id}/weapon-masteries	Player: Class choices
+POST	/api/characters/{id}/weapon-masteries	Player: Class choices
+GET	/api/character-builder	Player: Character creation
+POST	/api/character-builder	Player: Character creation
+DELETE	/api/character-builder/{id}	Player: Character creation
+GET	/api/character-builder/{id}	Player: Character creation
+POST	/api/character-builder/{id}	Player: Character creation
+POST	/api/character-builder/{id}/finish	Player: Character creation
+GET	/api/characters	Player: Character creation
+POST	/api/characters	Player: Character creation
+DELETE	/api/characters/{id}	Player: Character creation
+POST	/api/characters/{id}/delete	Player: Character creation
+POST	/api/companions/name	Player: Character creation
+GET	/api/characters/gear-reminders	Player: Notes and settings
+POST	/api/characters/gear-reminders	Player: Notes and settings
+GET	/api/characters/reaction-orders	Player: Notes and settings
+POST	/api/characters/reaction-orders	Player: Notes and settings
+GET	/api/characters/reminders	Player: Notes and settings
+POST	/api/characters/reminders	Player: Notes and settings
+GET	/api/characters/{id}/gear-reminders	Player: Notes and settings
+POST	/api/characters/{id}/gear-reminders	Player: Notes and settings
+DELETE	/api/characters/{id}/notes	Player: Notes and settings
+GET	/api/characters/{id}/notes	Player: Notes and settings
+PUT	/api/characters/{id}/notes	Player: Notes and settings
+DELETE	/api/characters/{id}/plan	Player: Notes and settings
+GET	/api/characters/{id}/plan	Player: Notes and settings
+POST	/api/characters/{id}/plan	Player: Notes and settings
+DELETE	/api/characters/{id}/portrait	Player: Notes and settings
+GET	/api/characters/{id}/portrait	Player: Notes and settings
+POST	/api/characters/{id}/portrait	Player: Notes and settings
+PUT	/api/characters/{id}/portrait	Player: Notes and settings
+GET	/api/characters/{id}/profile	Player: Notes and settings
+POST	/api/characters/{id}/profile	Player: Notes and settings
+PUT	/api/characters/{id}/profile	Player: Notes and settings
+GET	/api/characters/{id}/reaction-orders	Player: Notes and settings
+POST	/api/characters/{id}/reaction-orders	Player: Notes and settings
+GET	/api/characters/{id}/reminders	Player: Notes and settings
+POST	/api/characters/{id}/reminders	Player: Notes and settings
+DELETE	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+GET	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+POST	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+GET	/api/account/email	Player: Account
+POST	/api/account/email	Player: Account
+GET	/api/account/model	Player: Account
+POST	/api/account/model	Player: Account
+GET	/api/feature-requests	Player: Account
+POST	/api/feature-requests	Player: Account
+GET	/api/keys	Player: Account
+POST	/api/keys	Player: Account
+DELETE	/api/keys/{id}	Player: Account
+POST	/api/login	Player: Account
+POST	/api/password-reset/confirm	Player: Account
+POST	/api/password-reset/request	Player: Account
+POST	/api/recover/confirm	Player: Account
+POST	/api/recover/request	Player: Account
+GET	/api/register	Player: Account
+POST	/api/register	Player: Account
+GET	/api/tokens	Player: Account
+POST	/api/tokens	Player: Account
+DELETE	/api/tokens/{id}	Player: Account
+POST	/api/verify	Player: Account
+GET	/api/gm/combat-resume	GM: Running the table
+POST	/api/gm/combat-resume	GM: Running the table
+GET	/api/gm/deadline	GM: Running the table
+POST	/api/gm/deadline	GM: Running the table
+POST	/api/gm/deadline/{id}	GM: Running the table
+GET	/api/gm/inbox	GM: Running the table
+POST	/api/gm/narrate	GM: Running the table
+DELETE	/api/gm/notices	GM: Running the table
+GET	/api/gm/notices	GM: Running the table
+POST	/api/gm/nudge	GM: Running the table
+DELETE	/api/gm/open-items	GM: Running the table
+GET	/api/gm/open-items	GM: Running the table
+POST	/api/gm/open-items	GM: Running the table
+GET	/api/gm/player-notices	GM: Running the table
+POST	/api/gm/player-notices	GM: Running the table
+DELETE	/api/gm/player-notices/{id}	GM: Running the table
+POST	/api/gm/restore-action	GM: Running the table
+POST	/api/gm/scene	GM: Running the table
+GET	/api/gm/scene-brief	GM: Running the table
+GET	/api/gm/status	GM: Running the table
+POST	/api/gm/update-action-time	GM: Running the table
+POST	/api/gm/update-narration-time	GM: Running the table
+GET	/api/campaigns/{id}/battle-map	GM: Fights and rounds
+PUT	/api/campaigns/{id}/battle-map	GM: Fights and rounds
+POST	/api/campaigns/{id}/battle-map/move	GM: Fights and rounds
+POST	/api/campaigns/{id}/battle-map/preview	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/add	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/end	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/next	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/remove	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/resolve	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/skip	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/stand-in	GM: Fights and rounds
+POST	/api/campaigns/{id}/combat/start	GM: Fights and rounds
+POST	/api/campaigns/{id}/cover	GM: Fights and rounds
+POST	/api/campaigns/{id}/exploration/skip	GM: Fights and rounds
+POST	/api/campaigns/{id}/frightened-sight	GM: Fights and rounds
+POST	/api/campaigns/{id}/plan	GM: Fights and rounds
+POST	/api/campaigns/{id}/round/open	GM: Fights and rounds
+POST	/api/campaigns/{id}/round/resolve	GM: Fights and rounds
+POST	/api/campaigns/{id}/round/stand-in	GM: Fights and rounds
+POST	/api/gm/adjust-monster	GM: Monsters
+POST	/api/gm/aoe-cast	GM: Monsters
+POST	/api/gm/attitude	GM: Monsters
+POST	/api/gm/counterspell	GM: Monsters
+POST	/api/gm/detach	GM: Monsters
+POST	/api/gm/detach/voluntary	GM: Monsters
+POST	/api/gm/dispel-magic	GM: Monsters
+POST	/api/gm/escape-grapple	GM: Monsters
+POST	/api/gm/forced-movement	GM: Monsters
+POST	/api/gm/grapple	GM: Monsters
+POST	/api/gm/legendary-action	GM: Monsters
+POST	/api/gm/legendary-resistance	GM: Monsters
+GET	/api/gm/monster-concentration	GM: Monsters
+POST	/api/gm/monster-concentration	GM: Monsters
+GET	/api/gm/monster-features	GM: Monsters
+POST	/api/gm/monster-features	GM: Monsters
+POST	/api/gm/morale-check	GM: Monsters
+POST	/api/gm/opportunity-attack	GM: Monsters
+POST	/api/gm/release-grapple	GM: Monsters
+POST	/api/gm/shove	GM: Monsters
+POST	/api/gm/apply-contagion	GM: The world and hazards
+POST	/api/gm/apply-poison	GM: The world and hazards
+POST	/api/gm/burning	GM: The world and hazards
+POST	/api/gm/contagion-save	GM: The world and hazards
+POST	/api/gm/curse	GM: The world and hazards
+POST	/api/gm/dawn	GM: The world and hazards
+POST	/api/gm/environmental-hazard	GM: The world and hazards
+POST	/api/gm/falling-damage	GM: The world and hazards
+POST	/api/gm/mental-stress	GM: The world and hazards
+GET	/api/gm/object	GM: The world and hazards
+POST	/api/gm/object	GM: The world and hazards
+POST	/api/gm/obscured-area	GM: The world and hazards
+POST	/api/gm/pass-time	GM: The world and hazards
+POST	/api/gm/set-lighting	GM: The world and hazards
+GET	/api/gm/shops	GM: The world and hazards
+POST	/api/gm/shops	GM: The world and hazards
+POST	/api/gm/suffocation	GM: The world and hazards
+POST	/api/gm/trap	GM: The world and hazards
+POST	/api/gm/travel	GM: The world and hazards
+POST	/api/gm/underwater	GM: The world and hazards
+POST	/api/gm/contested-check	GM: Rolls and rulings
+POST	/api/gm/grant-advantage	GM: Rolls and rulings
+POST	/api/gm/group-check	GM: Rolls and rulings
+POST	/api/gm/melee-range	GM: Rolls and rulings
+POST	/api/gm/overrule-hide	GM: Rolls and rulings
+POST	/api/gm/roll	GM: Rolls and rulings
+POST	/api/gm/saving-throw	GM: Rolls and rulings
+POST	/api/gm/skill-check	GM: Rolls and rulings
+POST	/api/gm/tool-check	GM: Rolls and rulings
+DELETE	/api/characters/{id}/conditions	GM: Characters at the table
+POST	/api/characters/{id}/conditions	GM: Characters at the table
+POST	/api/characters/{id}/damage	GM: Characters at the table
+POST	/api/characters/{id}/equipment/charges	GM: Characters at the table
+POST	/api/characters/{id}/heal	GM: Characters at the table
+POST	/api/gm/award-xp	GM: Characters at the table
+GET	/api/gm/companion	GM: Characters at the table
+POST	/api/gm/companion	GM: Characters at the table
+DELETE	/api/gm/conditions	GM: Characters at the table
+POST	/api/gm/conditions	GM: Characters at the table
+POST	/api/gm/give-item	GM: Characters at the table
+POST	/api/gm/gold	GM: Characters at the table
+POST	/api/gm/identify-item	GM: Characters at the table
+POST	/api/gm/inspiration	GM: Characters at the table
+POST	/api/gm/kick-character	GM: Characters at the table
+POST	/api/gm/milestone	GM: Characters at the table
+POST	/api/gm/recover-ammo	GM: Characters at the table
+POST	/api/gm/recreate-character	GM: Characters at the table
+POST	/api/gm/spell-effect	GM: Characters at the table
+POST	/api/gm/starting-level	GM: Characters at the table
+POST	/api/gm/take-item	GM: Characters at the table
+GET	/api/gm/update-character	GM: Characters at the table
+POST	/api/gm/update-character	GM: Characters at the table
+POST	/api/gm/abjure-foes	GM: Player reactions and features
+POST	/api/gm/cutting-words	GM: Player reactions and features
+POST	/api/gm/dark-ones-luck	GM: Player reactions and features
+POST	/api/gm/deflect-attacks	GM: Player reactions and features
+POST	/api/gm/hurl-through-hell	GM: Player reactions and features
+POST	/api/gm/indomitable	GM: Player reactions and features
+POST	/api/gm/intimidating-presence	GM: Player reactions and features
+POST	/api/gm/preserve-life	GM: Player reactions and features
+POST	/api/gm/retaliation	GM: Player reactions and features
+POST	/api/gm/sacred-weapon	GM: Player reactions and features
+POST	/api/gm/stroke-of-luck	GM: Player reactions and features
+POST	/api/gm/superior-hunters-defense	GM: Player reactions and features
+POST	/api/gm/tactical-mind	GM: Player reactions and features
+POST	/api/gm/trigger-readied	GM: Player reactions and features
+POST	/api/gm/turn-undead	GM: Player reactions and features
+POST	/api/gm/uncanny-dodge	GM: Player reactions and features
+DELETE	/api/campaigns/{id}/asks	GM: Campaign setup
+GET	/api/campaigns/{id}/asks	GM: Campaign setup
+POST	/api/campaigns/{id}/asks	GM: Campaign setup
+GET	/api/campaigns/{id}/background	GM: Campaign setup
+POST	/api/campaigns/{id}/background	GM: Campaign setup
+POST	/api/campaigns/{id}/end	GM: Campaign setup
+POST	/api/campaigns/{id}/gm-character	GM: Campaign setup
+GET	/api/campaigns/{id}/levels	GM: Campaign setup
+PATCH	/api/campaigns/{id}/levels	GM: Campaign setup
+GET	/api/campaigns/{id}/lost-bags	GM: Campaign setup
+POST	/api/campaigns/{id}/observations/{observation_id}/promote	GM: Campaign setup
+GET	/api/campaigns/{id}/schedule	GM: Campaign setup
+PATCH	/api/campaigns/{id}/schedule	GM: Campaign setup
+POST	/api/campaigns/{id}/start	GM: Campaign setup
+GET	/api/campaigns/{id}/table-rules	GM: Campaign setup
+POST	/api/campaigns/{id}/table-rules	GM: Campaign setup
+GET	/api/campaigns/{id}/test-clock	GM: Campaign setup
+POST	/api/campaigns/{id}/test-clock	GM: Campaign setup
+GET	/api/campaigns/{id}/campaign	GM: Campaign story
+GET	/api/campaigns/{id}/campaign/history	GM: Campaign story
+POST	/api/campaigns/{id}/campaign/history	GM: Campaign story
+POST	/api/campaigns/{id}/campaign/npcs	GM: Campaign story
+DELETE	/api/campaigns/{id}/campaign/npcs/{npc_id}	GM: Campaign story
+PUT	/api/campaigns/{id}/campaign/npcs/{npc_id}	GM: Campaign story
+POST	/api/campaigns/{id}/campaign/npcs/{npc_id}/knows	GM: Campaign story
+GET	/api/campaigns/{id}/campaign/quests	GM: Campaign story
+POST	/api/campaigns/{id}/campaign/quests	GM: Campaign story
+PUT	/api/campaigns/{id}/campaign/quests/{quest_id}	GM: Campaign story
+POST	/api/campaigns/{id}/campaign/sections	GM: Campaign story
+DELETE	/api/campaigns/{id}/campaign/sections/{section_id}	GM: Campaign story
+PUT	/api/campaigns/{id}/campaign/sections/{section_id}	GM: Campaign story
+PUT	/api/campaigns/{id}/story	GM: Campaign story
+GET	/api/campaigns/{id}/ground	GM: Campaign items and ground
+POST	/api/campaigns/{id}/ground/{dropped_id}/claim	GM: Campaign items and ground
+POST	/api/campaigns/{id}/ground/{dropped_id}/return	GM: Campaign items and ground
+POST	/api/campaigns/{id}/ground/{dropped_id}/veto	GM: Campaign items and ground
+GET	/api/campaigns/{id}/items	GM: Campaign items and ground
+POST	/api/campaigns/{id}/items	GM: Campaign items and ground
+DELETE	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
+GET	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
+PUT	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
+GET	/api/gm-characters	GM: Compendium and personas
+POST	/api/gm-characters	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}	GM: Compendium and personas
+GET	/api/gm-characters/{id}	GM: Compendium and personas
+PATCH	/api/gm-characters/{id}	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}/portrait	GM: Compendium and personas
+GET	/api/gm-characters/{id}/portrait	GM: Compendium and personas
+POST	/api/gm-characters/{id}/portrait	GM: Compendium and personas
+GET	/api/gm/compendium/mechanics	GM: Compendium and personas
+GET	/api/gm/compendium/monsters	GM: Compendium and personas
+POST	/api/gm/compendium/monsters	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/edit	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/hide	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/preview	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/restore	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/share	GM: Compendium and personas
+DELETE	/api/gm/compendium/monsters/token	GM: Compendium and personas
+POST	/api/gm/compendium/monsters/token	GM: Compendium and personas
+PUT	/api/gm/compendium/monsters/token	GM: Compendium and personas
+GET	/api/conditions	Reference: Rules and conditions
+GET	/api/conditions/active	Reference: Rules and conditions
+GET	/api/universe/conditions	Reference: Rules and conditions
+GET	/api/universe/rules	Reference: Rules and conditions
+GET	/api/universe/rules/{slug}	Reference: Rules and conditions
+GET	/api/universe/backgrounds	Reference: Character options
+GET	/api/universe/backgrounds/{slug}	Reference: Character options
+GET	/api/universe/classes	Reference: Character options
+GET	/api/universe/classes/{slug}	Reference: Character options
+GET	/api/universe/feats	Reference: Character options
+GET	/api/universe/feats/{slug}	Reference: Character options
+GET	/api/universe/fighting-styles	Reference: Character options
+GET	/api/universe/invocations	Reference: Character options
+GET	/api/universe/metamagic	Reference: Character options
+GET	/api/universe/species	Reference: Character options
+GET	/api/universe/species/{slug}	Reference: Character options
+GET	/api/universe/subclasses	Reference: Character options
+GET	/api/universe/subclasses/{slug}	Reference: Character options
+GET	/api/universe/class-spells	Reference: Spells
+GET	/api/universe/class-spells/{class}	Reference: Spells
+GET	/api/universe/spells	Reference: Spells
+GET	/api/universe/spells/search	Reference: Spells
+GET	/api/universe/spells/{slug}	Reference: Spells
+GET	/api/universe/armor	Reference: Gear and magic items
+GET	/api/universe/consumables	Reference: Gear and magic items
+GET	/api/universe/items	Reference: Gear and magic items
+GET	/api/universe/items/{category}/{slug}	Reference: Gear and magic items
+GET	/api/universe/magic-items	Reference: Gear and magic items
+GET	/api/universe/magic-items/{slug}	Reference: Gear and magic items
+GET	/api/universe/weapons	Reference: Gear and magic items
+GET	/api/universe/weapons/search	Reference: Gear and magic items
+GET	/api/universe/monsters	Reference: Monsters
+GET	/api/universe/monsters/search	Reference: Monsters
+GET	/api/universe/monsters/{slug}	Reference: Monsters
+GET	/monster-tokens/{key}	Reference: Monsters
+GET	/monsters/custom/{key}	Reference: Monsters
+GET	/api/campaign-templates	Reference: Campaigns and characters
+GET	/api/campaign-templates/{slug}	Reference: Campaigns and characters
+GET	/api/campaigns/{id}	Reference: Campaigns and characters
+GET	/api/campaigns/{id}/combat	Reference: Campaigns and characters
+GET	/api/campaigns/{id}/exploration	Reference: Campaigns and characters
+GET	/api/campaigns/{id}/feed	Reference: Campaigns and characters
+GET	/api/campaigns/{id}/observations	Reference: Campaigns and characters
+GET	/api/campaigns/{id}/spectate	Reference: Campaigns and characters
+GET	/api/characters/{id}	Reference: Campaigns and characters
+GET	/api/characters/{id}/observations	Reference: Campaigns and characters
+GET	/api/backgrounds	Reference: Guides and API
+GET	/api/docs/swagger.json	Reference: Guides and API
+GET	/api/openapi.json	Reference: Guides and API
+GET	/api/roll	Reference: Guides and API
+GET	/api/universe/	Reference: Guides and API
+GET	/api/version	Reference: Guides and API
+GET	/gm-guide.md	Reference: Guides and API
+GET	/gm-monsters.md	Reference: Guides and API
+GET	/health	Reference: Guides and API
+GET	/player-guide.md	Reference: Guides and API
+GET	/api/admin/accounts	Admin: Accounts
+GET	/api/admin/accounts/{id}	Admin: Accounts
+POST	/api/admin/accounts/{id}	Admin: Accounts
+GET	/api/admin/accounts/{id}/activity	Admin: Accounts
+POST	/api/admin/accounts/{id}/delete	Admin: Accounts
+GET	/api/admin/accounts/{id}/model	Admin: Accounts
+POST	/api/admin/accounts/{id}/model	Admin: Accounts
+POST	/api/admin/accounts/{id}/restore	Admin: Accounts
+GET	/api/admin/alias-hits	Admin: Accounts
+POST	/api/admin/issue-token	Admin: Accounts
+POST	/api/admin/moderator	Admin: Accounts
+GET	/api/admin/users	Admin: Accounts
+POST	/api/admin/verify	Admin: Accounts
+GET	/api/admin/campaigns	Admin: Campaigns
+GET	/api/admin/campaigns/{id}	Admin: Campaigns
+POST	/api/admin/campaigns/{id}	Admin: Campaigns
+DELETE	/api/admin/campaigns/{id}/background	Admin: Campaigns
+POST	/api/admin/campaigns/{id}/background	Admin: Campaigns
+POST	/api/admin/campaigns/{id}/delete	Admin: Campaigns
+POST	/api/admin/campaigns/{id}/restore	Admin: Campaigns
+POST	/api/admin/create-campaign	Admin: Campaigns
+GET	/api/admin/characters	Admin: Characters
+GET	/api/admin/characters/{id}	Admin: Characters
+POST	/api/admin/characters/{id}	Admin: Characters
+POST	/api/admin/characters/{id}/delete	Admin: Characters
+DELETE	/api/admin/characters/{id}/portrait	Admin: Characters
+POST	/api/admin/characters/{id}/portrait	Admin: Characters
+POST	/api/admin/characters/{id}/restore	Admin: Characters
+GET	/api/admin/backgrounds	Admin: Content
+POST	/api/admin/backgrounds	Admin: Content
+POST	/api/admin/backgrounds/{key}	Admin: Content
+GET	/api/admin/monsters	Admin: Content
+GET	/api/admin/monsters/{key}	Admin: Content
+GET	/api/admin/monsters/{key}/page	Admin: Content
+DELETE	/api/admin/monsters/{key}/token	Admin: Content
+POST	/api/admin/monsters/{key}/token	Admin: Content
+PUT	/api/admin/monsters/{key}/token	Admin: Content
+GET	/api/admin/reports	Admin: Content
+POST	/api/admin/reports/{id}	Admin: Content
+GET	/api/admin/changes	Admin: Server
+GET	/api/admin/consensus-metrics	Admin: Server
+GET	/api/admin/data-report	Admin: Server
+GET	/api/admin/errors	Admin: Server
+DELETE	/api/admin/session	Admin: Server
+GET	/api/admin/session	Admin: Server
+POST	/api/admin/session	Admin: Server
+GET	/api/admin/settings	Admin: Server
+POST	/api/mod/archive-campaign	Moderator: Moderation
+POST	/api/mod/assign-email	Moderator: Moderation
+POST	/api/mod/delete-campaign	Moderator: Moderation
+POST	/api/mod/delete-user	Moderator: Moderation
+GET	/api/mod/list-users	Moderator: Moderation
+POST	/api/mod/reset-password	Moderator: Moderation
+POST	/api/mod/resolve-feature-requests	Moderator: Moderation
+POST	/api/mod/update-user	Moderator: Moderation

@@ -17,7 +17,7 @@ var rodLevelRe = regexp.MustCompile(`level (\d)`)
 
 func rodOfAbsorption(charID int, it invItem, description string) actionOutcome {
 	if _, ok := attunedTo(charID, "rod of absorption"); !ok {
-		return refusedText("Cannot use the Rod of Absorption: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Rod of Absorption: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	if itemStr(it, "location") != "held" {
 		handHeld(charID, it)

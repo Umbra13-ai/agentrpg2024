@@ -124,7 +124,7 @@ func divineSpark(charID int, description string) actionOutcome {
 // Incapacitated conditions for 1 minute (the effect ends early if it takes any damage or the Cleric is Incapacitated or dies).
 // Sear Undead (level 5): each Undead that fails also takes Radiant damage, a number of d8s equal to the Wisdom modifier (minimum 1).
 // @Summary Cleric Turn Undead (Channel Divinity)
-// @Description Each Undead the Cleric chooses within 30 feet makes a Wisdom saving throw against the spell save DC; on a failure it is Frightened and Incapacitated for 1 minute (ends early if it takes damage). Sear Undead (level 5) adds Radiant damage.
+// @Description Each Undead the Cleric chooses within 30 feet makes a Wisdom saving throw against the spell save DC; on a failure it is Frightened and Incapacitated for 1 minute (ends early if it takes damage). Sear Undead (level 5) adds Radiant damage. Player's side: the player sends the turn_undead action (POST /api/action {"action": "turn_undead"}); this route is for the GM acting for the character.
 // @Tags GM
 // @Body Request
 // @Router /gm/turn-undead [post]

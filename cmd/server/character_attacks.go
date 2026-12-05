@@ -269,7 +269,7 @@ func addCombatBlock(sb map[string]interface{}, in combatInput) {
 		e := weaponAttackEntry(in, h.key, h.w, h.qty)
 		if !h.held {
 			e.Name += " (carried)"
-			e.Description += " Equip it to attack with it: POST /api/characters/equip-weapon."
+			e.Description += " Equip it to attack with it: POST /api/characters/{id}/equip-weapon."
 		}
 		attacks = append(attacks, e)
 	}

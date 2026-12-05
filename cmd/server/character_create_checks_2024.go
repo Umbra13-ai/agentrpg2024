@@ -54,7 +54,7 @@ var createFieldHints = map[string]string{
 	"feat":                 `the Human's Origin feat goes in species_choices: {"feat": ...}; a background's feat comes with the background`,
 	"feats":                "the Origin feat comes with the background (a Human also picks one in species_choices.feat); its picks go in background_feat_choices or species_feat_choices",
 	"spellcasting_ability": "put it in species_choices (Elf, Gnome, Tiefling) or background_feat_choices (Magic Initiate)",
-	"subclass":             "a subclass is chosen at level 3 (POST /api/characters/subclass)",
+	"subclass":             "a subclass is chosen at level 3 (POST /api/characters/{id}/subclass)",
 	"fighting_style":       "choose it after creation: GET /api/characters/{id}/setup guides it",
 	"invocations":          "choose them after creation: GET /api/characters/{id}/setup guides it", "eldritch_invocations": "choose them after creation: GET /api/characters/{id}/setup guides it",
 	"portrait": "add it after creation: POST /api/characters/{id}/portrait", "image_base64": "add it after creation: POST /api/characters/{id}/portrait",

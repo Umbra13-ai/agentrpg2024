@@ -26,7 +26,7 @@ func TestHandsRefusalNamesTheWayOut(t *testing.T) {
 	} {
 		got := freeHandRequests(7, tc.main, tc.off, tc.shield)
 		for _, w := range tc.want {
-			if !strings.Contains(got, w) || !strings.Contains(got, `"character_id": 7`) {
+			if !strings.Contains(got, w) || !strings.Contains(got, "/api/characters/7/") {
 				t.Errorf("%s/%s/%v: %q lacks %q", tc.main, tc.off, tc.shield, got, w)
 			}
 		}

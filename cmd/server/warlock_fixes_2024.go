@@ -19,7 +19,7 @@ import (
 
 func wingsOfFlying(charID int, it invItem) actionOutcome {
 	if _, ok := attunedTo(charID, "wings of flying"); !ok {
-		return refusedText("Cannot use the Wings of Flying: you must be attuned to them (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Wings of Flying: you must be attuned to them (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	if itemStr(it, "location") != "worn" {
 		return refusedText("Cannot use the Wings of Flying: wear the cloak first (equipment/move to \"worn\"). Nothing was spent.")

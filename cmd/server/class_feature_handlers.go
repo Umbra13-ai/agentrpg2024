@@ -858,7 +858,7 @@ func handleUniverseInvocations(w http.ResponseWriter, r *http.Request) {
 			"level_12":        countInvocationsByLevel(12),
 			"level_15":        countInvocationsByLevel(15),
 		},
-		"note": "Use POST /api/characters/invocations to learn an invocation for your Warlock",
+		"note": "Use POST /api/characters/{id}/invocations to learn an invocation for your Warlock",
 	})
 }
 
@@ -1217,7 +1217,7 @@ func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if canChooseMore {
-			response["how_to_choose"] = "POST /api/characters/fighting-style with character_id and style (slug)"
+			response["how_to_choose"] = "POST /api/characters/{id}/fighting-style with style (slug)"
 		}
 
 		if subclass == "champion" && level >= 7 && len(knownSlugs) < 2 {
@@ -1556,7 +1556,7 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 		charID, err := strconv.Atoi(r.URL.Query().Get("character_id"))
 		if err != nil {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required",
-				"message": "Provide character_id to check Fiendish Resilience status", "usage": "GET /api/characters/fiendish-resilience?character_id=X"})
+				"message": "Provide character_id to check Fiendish Resilience status", "usage": "GET /api/characters/{id}/fiendish-resilience"})
 			return
 		}
 		var name, class, subclass string
@@ -1675,7 +1675,7 @@ func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 					"You can change an arcanum when you gain a level in Warlock",
 					"Arcanum spells don't count against your known spells",
 				},
-				"usage": "GET /api/characters/mystic-arcanum?character_id=X to view choices, POST to choose a spell",
+				"usage": "GET /api/characters/{id}/mystic-arcanum to view choices, POST to choose a spell",
 			})
 			return
 		}
@@ -1821,7 +1821,7 @@ func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 			"feature":         "Mystic Arcanum",
 			"arcanum":         arcanumInfo,
 			"unchosen_levels": unchosenLevels,
-			"how_to_choose":   "POST /api/characters/mystic-arcanum with character_id, spell_level, and spell_slug",
+			"how_to_choose":   "POST /api/characters/{id}/mystic-arcanum with spell_level and spell_slug",
 		}
 
 		if len(availableSpells) > 0 {
@@ -2044,7 +2044,7 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"error":   "character_id_required",
 				"message": "Provide character_id to check Signature Spells status",
-				"usage":   "GET /api/characters/signature-spells?character_id=X",
+				"usage":   "GET /api/characters/{id}/signature-spells",
 			})
 			return
 		}
@@ -2140,10 +2140,10 @@ func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 			response["needs_choice"] = true
 			response["slots_remaining"] = 2 - len(signatureSpells)
 			response["available_spells"] = availableSpells
-			response["how_to_choose"] = "POST /api/characters/signature-spells with action='choose', spell='spell-slug'"
+			response["how_to_choose"] = "POST /api/characters/{id}/signature-spells with action='choose', spell='spell-slug'"
 		} else {
 			response["complete"] = true
-			response["how_to_cast"] = "POST /api/characters/signature-spells with action='cast', spell='spell-slug'"
+			response["how_to_cast"] = "POST /api/characters/{id}/signature-spells with action='cast', spell='spell-slug'"
 		}
 
 		json.NewEncoder(w).Encode(response)

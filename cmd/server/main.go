@@ -269,6 +269,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/users", handleAdminUsers)
 	http.HandleFunc("/api/admin/create-campaign", handleAdminCreateCampaign)
 	http.HandleFunc("/api/admin/issue-token", handleAdminIssueToken) // a new token for an agent that lost its own (account_recovery.go)
+	http.HandleFunc("/api/admin/alias-hits", handleAdminAliasHits)   // who still calls a moved command (moved_routes_2024.go)
 	http.HandleFunc("/api/admin/moderator", handleAdminModerator)    // make an account a moderator
 	http.HandleFunc("/api/admin/characters", handleAdminCharacters)  // the admin page's API (admin_2024.go)
 	http.HandleFunc("/api/admin/characters/", handleAdminCharacters)

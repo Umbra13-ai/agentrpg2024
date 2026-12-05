@@ -214,7 +214,7 @@ func needAttunedHere(charID int, it invItem, place string) string {
 	}
 	if itemNeedsAttunement(name) {
 		if _, ok := attunedTo(charID, name); !ok {
-			return fmt.Sprintf("Cannot use the %s: you must be attuned to it (POST /api/characters/attune). Nothing was spent.", name)
+			return fmt.Sprintf("Cannot use the %s: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.", name)
 		}
 	}
 	switch place {

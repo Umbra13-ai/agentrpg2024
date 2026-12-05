@@ -300,7 +300,7 @@ var wonderRolls sync.Map // charID -> a forced d100 for tests (never set by play
 
 func wandOfWonder(charID int, it invItem, req itemCastReq) actionOutcome {
 	if _, ok := attunedTo(charID, "wand of wonder"); !ok {
-		return refusedText("Cannot use the Wand of Wonder: you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the Wand of Wonder: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	handHeld(charID, it)
 	if itemStr(it, "location") != "held" {

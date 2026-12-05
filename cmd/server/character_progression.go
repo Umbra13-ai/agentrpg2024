@@ -670,7 +670,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 			response["current_subclass"] = nil
 			response["can_choose"] = true
 			response["available_subclasses"] = subOptions
-			response["how_to_choose"] = fmt.Sprintf("POST /api/characters/subclass with {\"character_id\": %d, \"subclass\": \"slug\"}", charID)
+			response["how_to_choose"] = fmt.Sprintf("POST /api/characters/%d/subclass with {\"subclass\": \"slug\"}", charID)
 		}
 
 		json.NewEncoder(w).Encode(response)

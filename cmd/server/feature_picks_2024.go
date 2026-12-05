@@ -3,7 +3,7 @@ package main
 // Class and subclass features whose choice is one option from a fixed list (SRD 5.2.1). featurePicks is the only place that
 // says who has such a choice, from which level, what the options are and whether it can be made again. The choice's entry in
 // choiceDefs (its "still to choose" line, its level-up note line, its setup step) and both requests that make it
-// (POST /api/characters/{id}/class-options and POST /api/characters/subclass-choice) are made from the row.
+// (POST /api/characters/{id}/class-options and POST /api/characters/{id}/subclass-choice) are made from the row.
 
 import (
 	"database/sql"
@@ -27,7 +27,7 @@ type featurePick struct {
 	suggest  string   // the option the setup step fills in
 	again    string   // "": chosen once. "short rest", "long rest": can be chosen again when the character finishes one
 	column   string   // stored in this column of characters instead of subclass_choices
-	viaSub   bool     // the request shown is POST /api/characters/subclass-choice (both requests take every pick)
+	viaSub   bool     // the request shown is POST /api/characters/{id}/subclass-choice (both requests take every pick)
 	// describe says what an option does when the SRD's text has no paragraph of its own for it
 	describe func(level int, option string) string
 	// after runs when the pick is saved (proficiencies that follow from it)
@@ -175,8 +175,8 @@ func (p *featurePick) againWords() string {
 // request: the request the lines and the setup step show for the pick.
 func (p *featurePick) request(id int, value string) (choiceRequest, map[string]interface{}) {
 	if p.viaSub {
-		return choiceRequest{method: "POST", path: "/api/characters/subclass-choice", body: fmt.Sprintf(`{"character_id": %d, "feature": %q, "choice": "..."}`, id, p.key)},
-			req("POST", "/api/characters/subclass-choice", map[string]interface{}{"character_id": id, "feature": p.key, "choice": value})
+		return choiceRequest{method: "POST", path: fmt.Sprintf("/api/characters/%d/subclass-choice", id), body: fmt.Sprintf(`{"feature": %q, "choice": "..."}`, p.key)},
+			req("POST", "/api/characters/{id}/subclass-choice", map[string]interface{}{"character_id": id, "feature": p.key, "choice": value})
 	}
 	path := fmt.Sprintf("/api/characters/%d/class-options", id)
 	return choiceRequest{method: "POST", path: path, body: fmt.Sprintf(`{%q: "..."}`, p.sendAs())}, req("POST", path, map[string]string{p.sendAs(): value})
@@ -322,7 +322,7 @@ func featurePickSaved(charID int, p *featurePick, chosen string) map[string]inte
 	return out
 }
 
-// pendingFeaturePicks: the picks the character has and hasn't made, with their options (GET /api/characters/subclass-choice).
+// pendingFeaturePicks: the picks the character has and hasn't made, with their options (GET /api/characters/{id}/subclass-choice).
 func pendingFeaturePicks(c *choiceChar) []map[string]interface{} {
 	out := []map[string]interface{}{}
 	for i := range featurePicks {

@@ -21,7 +21,7 @@ import (
 // The check already failed (total < dc). The Fighter rolls 1d10 and adds it; if the check now succeeds the Second Wind use
 // is spent, otherwise it is not.
 // @Summary Fighter Tactical Mind (level 2)
-// @Description After a failed ability check (total below dc) the Fighter may spend a use of Second Wind to roll 1d10 and add it; the use is spent only if the check then succeeds.
+// @Description After a failed ability check (total below dc) the Fighter may spend a use of Second Wind to roll 1d10 and add it; the use is spent only if the check then succeeds. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Body Request
 // @Router /gm/tactical-mind [post]

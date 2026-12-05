@@ -2311,7 +2311,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 				chosenSpell := arcanum[strconv.Itoa(slotLevel)]
 				if chosenSpell == "" {
-					return refusedText(fmt.Sprintf("Cannot cast with Mystic Arcanum: no level %d Mystic Arcanum chosen. Use POST /api/characters/mystic-arcanum to choose one.", slotLevel))
+					return refusedText(fmt.Sprintf("Cannot cast with Mystic Arcanum: no level %d Mystic Arcanum chosen. Use POST /api/characters/{id}/mystic-arcanum to choose one.", slotLevel))
 				}
 				if chosenSpell != spellKey {
 					return refusedText(fmt.Sprintf("Cannot cast %s with Mystic Arcanum: your level %d Mystic Arcanum is %s", spell.Name, slotLevel, chosenSpell))
@@ -3752,7 +3752,7 @@ func checkSpellComponents(components string, conditions []string, inventory []ma
 		// equippedShield: no hand is free (the caller decides; the cast path uses castHandsProblem, hands_2024.go). A Holy Symbol on a
 		// Shield stands in for Material components only: it makes no gestures (O-6).
 		if equippedShield && !hasWarCaster(feats) {
-			return "Cannot cast - the spell has a Somatic component (S) and you have no free hand (a Shield in one hand, a weapon in the other; a Spellcasting Focus held there does the gestures only for a spell with a Material component that has no cost). Unequip the shield (POST /api/characters/unequip-armor) or the weapon first."
+			return "Cannot cast - the spell has a Somatic component (S) and you have no free hand (a Shield in one hand, a weapon in the other; a Spellcasting Focus held there does the gestures only for a spell with a Material component that has no cost). Unequip the shield (POST /api/characters/{id}/unequip-armor) or the weapon first."
 		}
 	}
 

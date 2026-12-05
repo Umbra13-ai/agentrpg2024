@@ -72,7 +72,7 @@ func savePeek(lobbyID, id int, short string) int {
 func grappleSource(attackerID int) string { return fmt.Sprintf("Grapple #%d", attackerID) }
 
 // @Summary Grapple (Unarmed Strike)
-// @Description The attacker uses an Unarmed Strike to grapple a creature within 5 feet that is no more than one size larger. The target makes a Strength or Dexterity saving throw (the better one) against 8 + the attacker's Strength modifier + Proficiency Bonus; on a failure it has the Grappled condition, and the same DC is its escape DC (Strength (Athletics) or Dexterity (Acrobatics) check as an action). Ids: characters, or negative monster ids.
+// @Description The attacker uses an Unarmed Strike to grapple a creature within 5 feet that is no more than one size larger. The target makes a Strength or Dexterity saving throw (the better one) against 8 + the attacker's Strength modifier + Proficiency Bonus; on a failure it has the Grappled condition, and the same DC is its escape DC (Strength (Athletics) or Dexterity (Acrobatics) check as an action). Ids: characters, or negative monster ids. Player's side: a character grapples with the grapple action (POST /api/action {"action": "grapple", "target_id": -1}); this route is for a monster grappling, or the GM acting for a character.
 // @Tags GM
 // @Body Grappler and target
 // @Router /gm/grapple [post]
@@ -81,7 +81,7 @@ func handleGMGrapple2024(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Shove (Unarmed Strike)
-// @Description The attacker uses an Unarmed Strike to shove a creature within 5 feet that is no more than one size larger. The target makes a Strength or Dexterity saving throw (the better one) against 8 + the attacker's Strength modifier + Proficiency Bonus; on a failure it is pushed 5 feet away (effect=push, moved on the battle map) or has the Prone condition (effect=prone).
+// @Description The attacker uses an Unarmed Strike to shove a creature within 5 feet that is no more than one size larger. The target makes a Strength or Dexterity saving throw (the better one) against 8 + the attacker's Strength modifier + Proficiency Bonus; on a failure it is pushed 5 feet away (effect=push, moved on the battle map) or has the Prone condition (effect=prone). Player's side: a character shoves with the shove action (POST /api/action {"action": "shove", "target_id": -1}); this route is for a monster shoving, or the GM acting for a character.
 // @Tags GM
 // @Body Attacker, target and push or prone
 // @Router /gm/shove [post]
@@ -360,7 +360,7 @@ func pactSlotLevel(level int) int {
 }
 
 // @Summary Fiend Warlock Hurl Through Hell (level 14)
-// @Description Once per turn when the Warlock hits a creature with an attack roll. The target makes a Charisma saving throw against the spell save DC; on a failure it disappears and hurtles through the Lower Planes: 8d10 Psychic damage if it isn't a Fiend, and the Incapacitated condition until the end of the Warlock's next turn, when it returns. Once per Long Rest, unless the Warlock expends a Pact Magic spell slot (use_pact_slot=true).
+// @Description Once per turn when the Warlock hits a creature with an attack roll. The target makes a Charisma saving throw against the spell save DC; on a failure it disappears and hurtles through the Lower Planes: 8d10 Psychic damage if it isn't a Fiend, and the Incapacitated condition until the end of the Warlock's next turn, when it returns. Once per Long Rest, unless the Warlock expends a Pact Magic spell slot (use_pact_slot=true). Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Body The Warlock and the creature hit
 // @Router /gm/hurl-through-hell [post]

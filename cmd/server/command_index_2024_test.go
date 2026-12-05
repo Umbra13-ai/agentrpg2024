@@ -11,13 +11,26 @@ import (
 func TestCommandIndexNamesRealRequests(t *testing.T) {
 	check := requestChecker(t)
 	seen := map[string]bool{}
+	raw, err := os.ReadFile("../../tools/api_tags.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tags := map[string]bool{}
+	for _, line := range strings.Split(strings.ReplaceAll(string(raw), "\r", ""), "\n") {
+		if f := strings.Split(line, "\t"); len(f) == 3 && !strings.HasPrefix(line, "#") {
+			tags[f[2]] = true
+		}
+	}
 	for _, c := range commandTasks {
 		check("the command index: "+c.Task, c.Method, c.Path, c.Body)
 		if c.Task == "" || c.Who == "" || c.Not == "" || c.Group == "" {
 			t.Errorf("an index row is missing words: %+v", c)
 		}
-		if c.Filter != "player" && c.Filter != "gm" && c.Filter != "campaign" {
+		if c.Filter != "player" && c.Filter != "gm" && c.Filter != "reference" && c.Filter != "operator" {
 			t.Errorf("%s: filter %q is not one of /commands' filters", c.Task, c.Filter)
+		}
+		if !tags[c.Group] {
+			t.Errorf("%s: group %q is not a tag of the API reference (tools/api_tags.tsv)", c.Task, c.Group)
 		}
 		if seen[c.Task] {
 			t.Errorf("the task %q is listed twice", c.Task)

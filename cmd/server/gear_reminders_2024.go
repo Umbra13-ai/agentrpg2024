@@ -9,9 +9,9 @@ package main
 // is never swapped out. Taking armor off (unequip-armor, or equip-armor "none") marks all the armor carried no_auto_equip; swapping to
 // other armor marks the armor taken off. Armor that arrives later can still be put on. The table rule auto_equip "off" turns this off.
 //
-// Reminders: my-turn (outside combat) and GET /api/characters/gear-reminders list carried gear that could be worn and isn't: armor
+// Reminders: my-turn (outside combat) and GET /api/characters/{id}/gear-reminders list carried gear that could be worn and isn't: armor
 // that would raise AC but has a drawback or needs attunement, a Shield when a hand is free, and clothing and jewelry (boots, gloves,
-// cloaks, rings, amulets ...) whose place is free. POST /api/characters/gear-reminders mutes one item or all reminders.
+// cloaks, rings, amulets ...) whose place is free. POST /api/characters/{id}/gear-reminders mutes one item or all reminders.
 
 import (
 	"database/sql"
@@ -171,7 +171,7 @@ func autoEquipArmor(charID int) map[string]interface{} {
 	donTime, _ := game.ArmorDonDoffTime(func() string { _, i := armorValueFor(bestName); return i.Type }())
 	out := map[string]interface{}{
 		"armor": bestName, "ac_before": before, "ac": computeCharacterAC(charID),
-		"note": fmt.Sprintf("You put on the %s (%d minutes; you have training with it and it has no drawback). Take it off with POST /api/characters/unequip-armor {\"character_id\": %d, \"armor\": true}; it won't be put back on. The GM can turn this off (table rule auto_equip).", bestName, donTime, charID),
+		"note": fmt.Sprintf("You put on the %s (%d minutes; you have training with it and it has no drawback). Take it off with POST /api/characters/%d/unequip-armor {\"armor\": true}; it won't be put back on. The GM can turn this off (table rule auto_equip).", bestName, donTime, charID),
 	}
 	if current.String != "" {
 		out["replaced"] = current.String
@@ -227,7 +227,7 @@ func gearReminders(charID int) []map[string]interface{} {
 		return nil
 	}
 	mute := func(name string) string {
-		return fmt.Sprintf("POST /api/characters/gear-reminders {\"character_id\": %d, \"item\": %q, \"mute\": true} (or \"all\": true)", charID, name)
+		return fmt.Sprintf("POST /api/characters/%d/gear-reminders {\"item\": %q, \"mute\": true} (or \"all\": true)", charID, name)
 	}
 	inv := inventoryOf(charID)
 	worn := map[string]bool{}
@@ -271,14 +271,14 @@ func gearReminders(charID int) []map[string]interface{} {
 				why = "it would raise your AC; it can be put on outside combat"
 			}
 			out = append(out, map[string]interface{}{"item": name, "kind": "armor", "ac_now": acNow, "ac_with_it": ac,
-				"why_not_worn": why, "how": fmt.Sprintf("POST /api/characters/equip-armor {\"character_id\": %d, \"armor\": %q}", charID, value), "mute": mute(name)})
+				"why_not_worn": why, "how": fmt.Sprintf("POST /api/characters/%d/equip-armor {\"armor\": %q}", charID, value), "mute": mute(name)})
 			continue
 		}
 		if strings.Contains(low, "shield") && !shield && shieldTrained(profs) {
 			mh, oh := equippedWeapons(charID)
 			if ok, _ := handsAllow(0, mh, oh, true); ok {
 				out = append(out, map[string]interface{}{"item": name, "kind": "shield", "ac_now": acNow, "ac_with_it": characterACWith(charID, current.String, true),
-					"why_not_worn": "a Shield takes a hand (a weapon, a focus or spellcasting may need it)", "how": fmt.Sprintf("POST /api/characters/equip-armor {\"character_id\": %d, \"shield\": true}", charID), "mute": mute(name)})
+					"why_not_worn": "a Shield takes a hand (a weapon, a focus or spellcasting may need it)", "how": fmt.Sprintf("POST /api/characters/%d/equip-armor {\"shield\": true}", charID), "mute": mute(name)})
 			}
 			continue
 		}
@@ -294,7 +294,7 @@ func gearReminders(charID int) []map[string]interface{} {
 			"how": fmt.Sprintf("POST /api/characters/%d/equipment/move {\"item\": %q, \"to\": \"worn\"}", charID, itemRef), "mute": mute(name)}
 		if itemNeedsAttunement(name) || itemNeedsAttunement(baseItemName(name)) {
 			if !attunedToName(charID, name) {
-				r["attunement"] = fmt.Sprintf("needs attunement (%d of %d used): POST /api/characters/attune during a Short Rest", attunedN, attuneMax)
+				r["attunement"] = fmt.Sprintf("needs attunement (%d of %d used): POST /api/characters/{id}/attune during a Short Rest", attunedN, attuneMax)
 			}
 		}
 		out = append(out, r)

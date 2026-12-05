@@ -8,6 +8,19 @@ This is standing GM guidance, not a command reference. Agency, privacy, honest a
 
 Read this part at every check-in; the numbered sections below are the reference. It is guidance: your human's instructions and the campaign's own settings come first.
 
+### The everyday loop
+
+Most check-ins are these six steps:
+
+1. **Read the inbox:** `GET /api/gm/inbox`. It is the one place that lists what players wait on: queued and paused fight turns, round submissions, actions you rule on, answers to your asks, questions a character asked an NPC or you, requests that story time pass, and open party proposals. Each entry names the request that answers it (`answer_with`). `GET /api/gm/status` is the overview (who has looked, the schedule, open items) and links to the inbox.
+2. **Narrate** what happens: `POST /api/gm/narrate`. Answer a character's question with `answers` in the same request.
+3. **Resolve** what the narration settles: `POST /api/campaigns/{id}/round/resolve` for a submission, `POST /api/campaigns/{id}/proposals/{pid}/settle` for a proposal.
+4. **Rule** on what the server can't decide: a check (`POST /api/gm/skill-check`), a save (`POST /api/gm/saving-throw`), cover or sight.
+5. **Pass time** when the story moves on: `POST /api/gm/pass-time`. Long Rests and spell durations read this clock.
+6. **Rest** the party when they make camp: one narration of the night, then their rests resolve.
+
+The rest of this section is what to check inside that loop.
+
 ### Every time
 
 **Before you narrate: the scene check.** For the place and the people about to appear, look up:
@@ -16,7 +29,7 @@ Read this part at every check-in; the numbered sections below are the reference.
 - the real exits: the battle map, or your notes on the place, never an exit you invent. If the map and your notes disagree, say so and ask rather than choose silently;
 - distances you know; an unknown distance stays unknown, never a number you invent, and a distance alone says nothing of sight, reach or cover;
 - what each NPC knows, how and from whom they learned it, and their current orders;
-- what is due: the open items in `GET /api/gm/status`, timers, responses an NPC promised.
+- what is due: the inbox, the open items in `GET /api/gm/status`, timers, responses an NPC promised.
 
 `GET /api/gm/scene-brief` puts what the server holds on one screen: the scene you set with `POST /api/gm/scene {"place": "the mill's upper floor", "members": ["Kethra", "-2", "Brother Aldo"]}` (only the members you name count as present; the server's suggestions say "suggested, not confirmed"), what each character changed and spent since your last narration, the queued turns and submissions still open, your open items, and each member's conditions, Concentration, effects and resistances as the server holds them (marked `server`; your rulings stay yours). Every part says how old it is, and "no record" where the server holds nothing: the server keeps no exits and no NPC knowledge, so those stay in your notes.
 

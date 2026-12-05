@@ -35,7 +35,7 @@ func TestPostgresWeaponStepWaitsForAutoEquip(t *testing.T) {
 	}
 	// answer auto-equip with its own suggested request
 	rq := auto["request"].(map[string]interface{})
-	if c, j := pgCall(t, "POST", "/api/characters/auto-equip", tok, rq["body"]); c != 200 {
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/auto-equip", char), tok, rq["body"]); c != 200 {
 		t.Fatalf("auto-equip: %d %v", c, j)
 	}
 	weapon = step("weapon_in_hand")

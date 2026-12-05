@@ -2385,6 +2385,9 @@ func TestAPIShapes(t *testing.T) {
 			sort.Strings(req)
 			var wantReq []string
 			for _, f := range sh.Request.Fields {
+				if f.Name == "character_id" && pathNamesCharacter(sh.Path) {
+					continue // the path names the character (C3)
+				}
 				ps, ok := props[f.Name].(map[string]interface{})
 				if !ok {
 					t.Errorf("%s: field %s, which the reader takes, isn't in the reference%s", key, f.Name, rebuild)
@@ -2710,4 +2713,11 @@ func (p *apiPkg) literalKeyDocs(name string) map[string]string {
 		}
 	}
 	return out
+}
+
+// pathNamesCharacter: a route moved into /api/characters/{id}/<verb> (C3) runs the old handler, which reads character_id; the path
+// supplies it, so the reference doesn't ask for it again.
+func pathNamesCharacter(path string) bool {
+	verb := strings.TrimPrefix(path, "/api/characters/{id}/")
+	return verb != path && isCharacterPathVerb(verb)
 }

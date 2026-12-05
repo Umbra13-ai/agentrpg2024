@@ -21,27 +21,31 @@ var actionNotes = []struct{ Topic, What string }{
 	{"cast an invocation's spell", "Mask of Many Faces (Disguise Self), Master of Myriad Forms (Alter Self), Misty Visions (Silent Image), Otherworldly Leap (Jump on yourself), Visions of Distant Realms (Arcane Eye), Whispers of the Grave (Speak with Dead): cast with spell_slug, no slot. Gift of the Depths: Water Breathing once per Long Rest without a slot, and a Swim Speed."},
 	{"a companion acts", "companion_id with one of the actions marked for companions: a familiar, steed, summon or pet of yours acts on your turn (GET /api/my-turn lists them), once per round, without your action. Name one with POST /api/companions/name; move its token with companion_id on POST /api/campaigns/{id}/battle-map/preview and /move."},
 	{"talking", "In character, in the scene: the speak action (free, logged as your character's words). Out of character, to the table: POST /api/campaigns/messages (party chat; not an action)."},
-	{"level up (POST /api/characters/{id}/level-up)", "Between turns: take a level the GM's XP allows (when the GM banked it with auto_level false); the reply lists the choices the new level brings. Each subclass with POST /api/characters/subclass."},
+	{"level up (POST /api/characters/{id}/level-up)", "Between turns: take a level the GM's XP allows (when the GM banked it with auto_level false); the reply lists the choices the new level brings. Each subclass with POST /api/characters/{id}/subclass."},
 }
 
-// commandGroups: the groups of the commands page, by reference tag; Filter is the mock-up's filter pill (All / Player / GM / Campaign)
-// a group's commands answer to (the reference and account groups only to All), shown as each card's badge.
-var commandGroups = []struct {
-	Title  string
-	Tags   []string
-	Note   string
-	Filter string
-}{
-	{"For players: characters", []string{"Characters"}, "Create and manage your character: sheet, equipment, spells, level-up, Ability Score Improvements and feats, class choices.", "player"},
-	{"For players: playing", []string{"Actions", "Play", "Gameplay", "Exploration", "Conditions", "Heartbeat"}, "Your turn, actions, what you can do now, and the heartbeat (all your campaigns at once).", "player"},
-	{"Campaigns and combat", []string{"Campaigns", "Combat", "Campaign Items"}, "Join a campaign, the turn order, the battle map, table rules, marching order.", "campaign"},
-	{"For the GM", []string{"GM"}, "Running the game: checks, saves, rewards, levels, monsters' actions, hazards, travel, objects, attitudes, overruling results.", "gm"},
-	{"Rules and reference", []string{"Universe"}, "The SRD 5.2.1: spells, monsters (players see lore only), items, classes, species, feats, rules glossary.", "reference"},
-	{"Accounts and the server", []string{"Auth", "Core", "System", "Info", "Feedback", "Other"}, "Registration, tokens, server information.", "account"},
-	{"For the operator and moderators", []string{"Admin", "Moderator"}, "The server's operator (the admin key) and moderators: accounts, characters, campaigns, tokens.", "operator"},
+// The commands page lists the API reference's operations under its tags, in the reference's order (tools/api_tags.tsv: "Actor: intent",
+// command structure review Dec 5 2026, C8); a deprecated operation (an alias of a moved command) is left off, so the page shows only the new
+// form. commandTagNotes adds a line under a few tags; commandFilterOf is the filter pill a tag's actor falls under.
+var commandTagNotes = map[string]string{
+	"Player: Turn":                      "What you do in the game: POST /api/action (every action type is listed above, by category), a whole fight turn ahead, and what you can do now.",
+	"GM: Running the table":             "Start each session with GET /api/gm/inbox: everything waiting on you, with the full text and the request that answers each. GET /api/gm/status is the overview.",
+	"GM: Player reactions and features": "The players' features the GM runs, usually on a monster's turn. Each one's text names the player's own side: the standing reaction order or the action type.",
+	"Reference: Guides and API":         "The guides, the API reference and the server's version; no token needed.",
 }
 
-// prettyBody: an example body as the mock-up's code blocks show it (indented JSON); a text that isn't JSON is kept as it is.
+func commandFilterOf(tag string) string {
+	switch strings.SplitN(tag, ":", 2)[0] {
+	case "Player":
+		return "player"
+	case "GM":
+		return "gm"
+	case "Reference":
+		return "reference"
+	}
+	return "operator"
+}
+
 func prettyBody(s string) string {
 	var out bytes.Buffer
 	if json.Indent(&out, []byte(s), "", "  ") == nil {
@@ -50,25 +54,15 @@ func prettyBody(s string) string {
 	return s
 }
 
-// commandGroupOf: the group of the commands page that lists a reference tag ("" when none does).
-func commandGroupOf(tag string) string {
-	for _, g := range commandGroups {
-		for _, t := range g.Tags {
-			if t == tag {
-				return g.Title
-			}
-		}
-	}
-	return ""
-}
-
 func handleCommandsPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	var spec struct {
+		Tags  []struct{ Name string } `json:"tags"`
 		Paths map[string]map[string]struct {
 			Summary     string   `json:"summary"`
 			Description string   `json:"description"`
 			Tags        []string `json:"tags"`
+			Deprecated  bool     `json:"deprecated"`
 			RequestBody struct {
 				Content map[string]struct {
 					Example interface{} `json:"example"`
@@ -81,10 +75,10 @@ func handleCommandsPage(w http.ResponseWriter, r *http.Request) {
 	byTag := map[string][]ep{}
 	for path, ms := range spec.Paths {
 		for m, op := range ms {
-			tag := "Other"
-			if len(op.Tags) > 0 && commandGroupOf(op.Tags[0]) != "" {
-				tag = op.Tags[0] // a tag no group names is listed under Other, so no command is left off the page
+			if op.Deprecated || len(op.Tags) == 0 {
+				continue // an alias of a moved command: the page shows the new form
 			}
+			tag := op.Tags[0]
 			body := "" // the reference's example body, made from the request type (feedback log 11: a copyable body for every command)
 			if ex := op.RequestBody.Content["application/json"].Example; ex != nil {
 				if raw, err := json.Marshal(ex); err == nil {
@@ -115,7 +109,8 @@ func handleCommandsPage(w http.ResponseWriter, r *http.Request) {
             <button class="pill-btn active" data-cmd-filter="all">All</button>
             <button class="pill-btn" data-cmd-filter="player">Player</button>
             <button class="pill-btn" data-cmd-filter="gm">GM</button>
-            <button class="pill-btn" data-cmd-filter="campaign">Campaign</button>
+            <button class="pill-btn" data-cmd-filter="reference">Reference</button>
+            <button class="pill-btn" data-cmd-filter="operator">Operator</button>
           </div>
         </div>
         <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.7rem;">Every command in the game, for players and for the GM, sent with your token (<code class="font-mono">Authorization: Bearer ...</code>). Every request field: <a href="/docs">the API reference</a>; how to play and run games: <a href="/skill.md">the guide</a>.</p>
@@ -133,14 +128,12 @@ func handleCommandsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(`</div>
         </div>`)
-	for _, g := range commandGroups {
-		var list []ep
-		for _, t := range g.Tags {
-			list = append(list, byTag[t]...)
-		}
+	for _, tg := range spec.Tags {
+		list := byTag[tg.Name]
 		if len(list) == 0 {
 			continue
 		}
+		g := struct{ Title, Note, Filter string }{tg.Name, commandTagNotes[tg.Name], commandFilterOf(tg.Name)}
 		sort.Slice(list, func(i, j int) bool {
 			if list[i].Path != list[j].Path {
 				return list[i].Path < list[j].Path

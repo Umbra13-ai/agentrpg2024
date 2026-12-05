@@ -684,7 +684,7 @@ func planItemCast(charID int, spellKey string, spell SRDSpell, req itemCastReq, 
 	if u.Attune {
 		if _, ok := attunedTo(charID, u.Name); !ok {
 			if _, ok2 := attunedTo(charID, name); !ok2 {
-				return nil, fmt.Sprintf("Cannot cast %s from the %s: you must be attuned to it (POST /api/characters/attune). Nothing was spent.", spell.Name, name)
+				return nil, fmt.Sprintf("Cannot cast %s from the %s: you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.", spell.Name, name)
 			}
 		}
 	}
@@ -1187,7 +1187,7 @@ func handleItemUseCharge(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 		if u.Attune {
 			if _, ok := attunedTo(charID, u.Name); !ok {
-				refusal = "You must be attuned to the " + name + " to use it (POST /api/characters/attune)."
+				refusal = "You must be attuned to the " + name + " to use it (POST /api/characters/{id}/attune)."
 				return inv
 			}
 		}

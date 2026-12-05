@@ -348,7 +348,7 @@ func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Hunter Superior Hunter's Defense (level 15)
-// @Description When the Ranger takes damage, they can take a Reaction to give themselves Resistance to that damage and any other damage of the same type until the end of the current turn. The GM sends the damage here instead of to /api/characters/{id}/damage.
+// @Description When the Ranger takes damage, they can take a Reaction to give themselves Resistance to that damage and any other damage of the same type until the end of the current turn. The GM sends the damage here instead of to /api/characters/{id}/damage. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Body The Ranger and the damage
 // @Router /gm/superior-hunters-defense [post]

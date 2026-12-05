@@ -24,7 +24,7 @@ func martialArtsRolls(level, n int) string {
 
 // handleGMDeflectAttacks: POST {"character_id": N, "damage": D, "damage_type": "piercing", "ranged": false, "attacker_name": "x", "redirect_target_id": monster id (optional)}
 // @Summary Monk Deflect Attacks (Reaction)
-// @Description When an attack hits a Monk (level 3) and deals Bludgeoning, Piercing or Slashing damage, the Monk reduces the damage by 1d10 + Dexterity modifier + Monk level. If the damage drops to 0, the Monk can spend 1 Focus Point to redirect it at a creature within 5 feet (melee) or 60 feet (ranged): redirect_target_id.
+// @Description When an attack hits a Monk (level 3) and deals Bludgeoning, Piercing or Slashing damage, the Monk reduces the damage by 1d10 + Dexterity modifier + Monk level. If the damage drops to 0, the Monk can spend 1 Focus Point to redirect it at a creature within 5 feet (melee) or 60 feet (ranged): redirect_target_id. Player's side: the standing reaction order deflect_attacks (POST /api/characters/{id}/reaction-orders {"order": "deflect_attacks", "on": true}); with it set the server takes the Reaction by itself.
 // @Tags GM
 // @Body Request
 // @Router /gm/deflect-attacks [post]

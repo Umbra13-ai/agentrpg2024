@@ -370,12 +370,12 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 			// a Wizard's list is the spellbook (no limit), but the cantrips have the Cantrips column and its swap rule
 			// (Nov 13: a fourth cantrip was accepted at level 1)
 			always := allAlwaysPrepared(charID)
-			// the spellbook: 6 spells at level 1 and two more each level are free; others are copied (POST /api/characters/copy-spell).
+			// the spellbook: 6 spells at level 1 and two more each level are free; others are copied (POST /api/characters/{id}/copy-spell).
 			// Origin spells and copied spells don't count (F12: any number of spells could be written into a level 1 Wizard's book).
 			target := wizardSpellbookTarget(charID, level)
 			if before, after := freeSpellbookCount(charID, knownSpells), freeSpellbookCount(charID, newSpells); after > target && after > before {
 				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "spellbook_full", "spellbook_free_spells": target, "in_your_spellbook": before,
-					"message": fmt.Sprintf("A level %d Wizard writes %d spells into the spellbook for free (6 at level 1, two more each level); this would make %d. Other spells are copied into the book: POST /api/characters/copy-spell {\"character_id\": %d, \"spell\": \"...\"} (50 GP and 2 hours per spell level). Nothing was changed.", level, target, after, charID)})
+					"message": fmt.Sprintf("A level %d Wizard writes %d spells into the spellbook for free (6 at level 1, two more each level); this would make %d. Other spells are copied into the book: POST /api/characters/%d/copy-spell {\"spell\": \"...\"} (50 GP and 2 hours per spell level). Nothing was changed.", level, target, after, charID)})
 				return
 			}
 			// Evocation Savant's free spells are Evocation spells: past the Spellbook feature's own free spells, only Evocation
@@ -383,7 +383,7 @@ func handleCharacterSpells(w http.ResponseWriter, r *http.Request, charID int) {
 			if usedAfter, base, open := savantFit(charID, level, newSpells); usedAfter > base {
 				if usedBefore, _, _ := savantFit(charID, level, knownSpells); usedAfter > usedBefore {
 					writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "savant_spells_are_evocation", "spellbook_free_spells": base, "evocation_savant_spells_left": open,
-						"message": fmt.Sprintf("A level %d Wizard's Spellbook feature gives %d free spells of any school; this list would need %d. Your other free spells come from Evocation Savant and must be Wizard Evocation spells (the first two of level 2 or lower, the rest of a level you have slots for); you have %d of those still to choose. Choose Evocation spells, or copy other spells into the book: POST /api/characters/copy-spell {\"character_id\": %d, \"spell\": \"...\"}. Nothing was changed.", level, base, usedAfter, open, charID)})
+						"message": fmt.Sprintf("A level %d Wizard's Spellbook feature gives %d free spells of any school; this list would need %d. Your other free spells come from Evocation Savant and must be Wizard Evocation spells (the first two of level 2 or lower, the rest of a level you have slots for); you have %d of those still to choose. Choose Evocation spells, or copy other spells into the book: POST /api/characters/%d/copy-spell {\"spell\": \"...\"}. Nothing was changed.", level, base, usedAfter, open, charID)})
 					return
 				}
 			}
@@ -1020,7 +1020,7 @@ func wizardSpellbookTarget(charID, level int) int {
 	return target
 }
 
-// spellbookCopied: the spells copied into the book with POST /api/characters/copy-spell (paid for, so not among the free ones).
+// spellbookCopied: the spells copied into the book with POST /api/characters/{id}/copy-spell (paid for, so not among the free ones).
 func spellbookCopied(charID int) []string {
 	return jsonListOf(charID, "spellbook_copied")
 }

@@ -632,7 +632,7 @@ func handleCharacterEquipment(w http.ResponseWriter, r *http.Request, charID int
 				// a character has two hands: weapons are held by equipping them, anything else counts against the same two hands
 				if isWeaponItem(it) { // a named magic weapon too (F174)
 					return fail("use_equip_weapon", http.StatusConflict, map[string]interface{}{
-						"message": "Weapons are held by equipping them: POST /api/characters/equip-weapon {\"character_id\": N, \"weapon\": \"" + itemStr(it, "name") + "\", \"slot\": \"main_hand\" or \"off_hand\"}. That checks your two hands, proficiency and the once-per-turn weapon change in combat."})
+						"message": "Weapons are held by equipping them: POST /api/characters/{id}/equip-weapon {\"weapon\": \"" + itemStr(it, "name") + "\", \"slot\": \"main_hand\" or \"off_hand\"}. That checks your two hands, proficiency and the once-per-turn weapon change in combat."})
 				}
 				if used := handsInUse(charID, inv, it); used >= 2 {
 					msg := "Both of your hands are full. Put something away or drop it first."

@@ -177,7 +177,7 @@ func sceneMenu(charID int, f sceneFacts) (now, more []map[string]interface{}) {
 		if n, ok := sceneNames[o.t.Name]; ok {
 			name = n
 		}
-		e := map[string]interface{}{"name": name, "action": o.t.Name, "cost": costWord(o.t.Cost)}
+		e := map[string]interface{}{"name": name, "action": o.t.Name, "category": o.t.Category, "cost": costText(o.t, f.InFight, !f.BeatRound)}
 		if o.max > 0 {
 			e["uses_left"], e["uses_max"] = o.left, o.max
 		}
@@ -190,12 +190,8 @@ func sceneMenu(charID int, f sceneFacts) (now, more []map[string]interface{}) {
 		if o.t.Name == "declare" {
 			e["or_wait"] = `{"action": "wait", "description": "I wait here and keep watch"}` // a wait is a sent turn: no stand-in is taken for it (S-CALLA-5)
 		}
-		if !f.InFight && !o.t.Beat && (o.t.Cost == costAction || o.t.Cost == costBonus) {
-			if f.BeatRound {
-				e["uses_story_action"] = "uses your story action this beat"
-			} else {
-				e["uses_story_action"] = "uses this round's turn"
-			}
+		if c := costText(o.t, f.InFight, !f.BeatRound); !f.InFight && strings.HasPrefix(c, "uses ") {
+			e["uses_story_action"] = strings.SplitN(c, ";", 2)[0] // the same words as cost (costText)
 		}
 		now = append(now, e)
 	}
@@ -250,8 +246,8 @@ var elsewhereTasks = []elsewhereTask{
 	{Group: "spells", Title: "Prepare spells", Method: "POST", Path: "/api/characters/{id}/prepare", Body: `{"spells": ["..."]}`,
 		What: "change your prepared spells and cantrips (the rules say when: after a Long Rest, or on a level); GET the same path lists what you have and your limit",
 		When: func(c elsewhereScene) bool { return c.Caster }},
-	{Group: "gear", Title: "Draw or stow a weapon", Method: "POST", Path: "/api/characters/equip-weapon", Body: `{"character_id": {id}, "weapon": "<name>", "slot": "main_hand"}`,
-		What: "put a weapon in a hand (POST /api/characters/unequip-weapon puts it away); GET /api/characters/{id}/equipment shows your hands"},
+	{Group: "gear", Title: "Draw or stow a weapon", Method: "POST", Path: "/api/characters/{id}/equip-weapon", Body: `{"weapon": "<name>", "slot": "main_hand"}`,
+		What: "put a weapon in a hand (POST /api/characters/{id}/unequip-weapon puts it away); GET /api/characters/{id}/equipment shows your hands"},
 	{Group: "shopping", Title: "Buy or sell (a shop is open)", Method: "GET", Path: "/api/campaigns/{lobby}/shops", Body: "",
 		What: "the GM has opened a shop: my-turn's shops_open lists it and the request that shows what it sells",
 		When: func(c elsewhereScene) bool { return c.ShopOpen }},
@@ -291,7 +287,7 @@ func elsewhere(c elsewhereScene) []map[string]interface{} {
 		decided, uses := decidedBy(t.Method, t.Path, c.Schedule)
 		e := map[string]interface{}{"group": t.Group, "title": t.Title, "request": req, "what": t.What, "decided_by": decided}
 		if uses && c.Schedule {
-			e["uses_turn"] = "uses this round's turn"
+			e["uses_turn"] = "uses your round's turn"
 		}
 		if t.Title == "Long Rest" {
 			if c.LongRestHours > 0 {

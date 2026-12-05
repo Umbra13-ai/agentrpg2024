@@ -3,7 +3,7 @@ package main
 // Pact of the Tome (SRD 5.2.1 Eldritch Invocation): "When the book appears, choose three cantrips, and choose two level 1 spells that
 // have the Ritual tag. The spells can be from any class's spell list, and they must be spells you don't already have prepared. While
 // the book is on your person, you have the chosen spells prepared, and they function as Warlock spells for you."
-// The picks are sent with the invocation: POST /api/characters/invocations {"character_id": N, "invocation": "pact-of-the-tome",
+// The picks are sent with the invocation: POST /api/characters/{id}/invocations {"character_id": N, "invocation": "pact-of-the-tome",
 // "cantrips": [3], "rituals": [2]}; sending them again for a Warlock who has the invocation conjures a new book with new picks.
 // They are kept in the book_of_shadows column, apart from known_spells, so they never count against the Warlock's own limits
 // (F9: setup suggested Pact of the Tome, but the book's spells could not be chosen anywhere).

@@ -53,7 +53,7 @@ func radiantStrikes(charID int, class string, level int, melee, crit bool) (int,
 
 // handleGMAbjureFoes: POST /api/gm/abjure-foes {"paladin_id": N, "target_ids": [...]}.
 // @Summary Paladin Abjure Foes (Channel Divinity, level 9)
-// @Description Creatures of the Paladin's choice within 60 feet make a Wisdom saving throw; on a failure they are Frightened for 1 minute or until they take damage.
+// @Description Creatures of the Paladin's choice within 60 feet make a Wisdom saving throw; on a failure they are Frightened for 1 minute or until they take damage. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM
 // @Body Request
 // @Router /gm/abjure-foes [post]

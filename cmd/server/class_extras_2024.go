@@ -8,8 +8,8 @@ package main
 //	       Natural Recovery (Land, 6)     "natural_recovery 2 1": recover spell slots after a Short Rest; a Circle spell can be cast once without a slot.
 //	       Nature's Ward (Land, 10)       Resistance by land type (see applyDamageResistance).
 //	       Archdruid (level 20)           Evergreen Wild Shape on Initiative; Nature Magician turns Wild Shape uses into a spell slot.
-//	Wizard Memorize Spell (level 5)       POST /api/characters/memorize after a Short or Long Rest.
-//	       Spell Mastery (level 18)       POST /api/characters/spell-mastery: a level 1 and a level 2 spell cast at will.
+//	Wizard Memorize Spell (level 5)       POST /api/characters/{id}/memorize after a Short or Long Rest.
+//	       Spell Mastery (level 18)       POST /api/characters/{id}/spell-mastery: a level 1 and a level 2 spell cast at will.
 
 import (
 	"encoding/json"
@@ -294,7 +294,7 @@ func inSpellbook(charID int, slug string) bool {
 	return false
 }
 
-// handleMemorizeSpell: POST /api/characters/memorize {"character_id": N, "replace": "old-spell", "with": "new-spell"}
+// handleMemorizeSpell: POST /api/characters/{id}/memorize {"character_id": N, "replace": "old-spell", "with": "new-spell"}
 // @Summary Wizard Memorize Spell (level 5)
 // @Description Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared with another level 1+ spell from the book.
 // @Tags Characters

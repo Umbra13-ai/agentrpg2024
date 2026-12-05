@@ -347,5 +347,5 @@ func namedWeaponNeedsBase(held, description string) string {
 			return ""
 		}
 	}
-	return fmt.Sprintf("Cannot attack with your %s yet: which weapon is it? Equip it again with its weapon: POST /api/characters/equip-weapon {\"character_id\": N, \"weapon\": \"%s\", \"base_weapon\": one of %s}. (Say \"unarmed strike\" to fight without it.) No action was spent.", nw.Name, nw.Name, nw.choices())
+	return fmt.Sprintf("Cannot attack with your %s yet: which weapon is it? Equip it again with its weapon: POST /api/characters/{id}/equip-weapon {\"weapon\": \"%s\", \"base_weapon\": one of %s}. (Say \"unarmed strike\" to fight without it.) No action was spent.", nw.Name, nw.Name, nw.choices())
 }

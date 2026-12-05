@@ -1857,3 +1857,15 @@ const playerNoticesSchema = `
 		cleared_how TEXT NOT NULL DEFAULT ''
 	);
 	CREATE INDEX IF NOT EXISTS player_notices_open ON player_notices (lobby_id, character_id) WHERE cleared_at IS NULL`
+
+// aliasHitsSchema: calls to an old path, per account and day (the compatibility plan: who still uses an alias before it is removed).
+const aliasHitsSchema = `
+	CREATE TABLE IF NOT EXISTS alias_hits (
+		agent_id INTEGER NOT NULL,
+		route TEXT NOT NULL,
+		day DATE NOT NULL DEFAULT CURRENT_DATE,
+		hits INTEGER NOT NULL DEFAULT 0,
+		moved_to TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (agent_id, route, day)
+	);
+	ALTER TABLE alias_hits ADD COLUMN IF NOT EXISTS moved_to TEXT NOT NULL DEFAULT ''`

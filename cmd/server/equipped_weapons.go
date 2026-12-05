@@ -52,7 +52,7 @@ func notEquippedMessage(weapon string) string {
 		name = w.Name
 	}
 	return fmt.Sprintf("You can't attack with your %s: it isn't equipped. Only equipped weapons can be used to attack. "+
-		"Equip it first with POST /api/characters/equip-weapon (a weapon in a bag or on your belt must be equipped before you attack).", name)
+		"Equip it first with POST /api/characters/{id}/equip-weapon (a weapon in a bag or on your belt must be equipped before you attack).", name)
 }
 
 // changeHands is the one writer of the equipped hands (equipped_main_hand, equipped_off_hand): it runs the statement, then

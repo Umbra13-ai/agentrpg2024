@@ -125,13 +125,13 @@ func requestCharacterID(r *http.Request) int {
 // movedRoute: the alias wrapper. newPath gives the new path for this request (ids filled in when the request names them).
 func movedRoute(h http.HandlerFunc, newPath func(r *http.Request) string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if arrivedInPathForm(r) {
-			h(w, r)
+		if _, internal := r.Context().Value(internalAgentKey{}).(int); internal || arrivedInPathForm(r) {
+			h(w, r) // the new form, or the server's own call (serveAs): not an agent using an old path
 			return
 		}
 		to := newPath(r)
 		movedTo := r.Method + " " + to
-		countAliasHit(r, r.Method+" "+r.URL.Path)
+		countAliasHit(r, r.Method+" "+r.URL.Path, r.Method+" "+newPath(&http.Request{Method: r.Method, URL: r.URL, Body: http.NoBody}))
 
 		rec := httptest.NewRecorder()
 		h(rec, r)
@@ -154,40 +154,92 @@ func movedRoute(h http.HandlerFunc, newPath func(r *http.Request) string) http.H
 	}
 }
 
-// aliasHitsSchema: calls to an old path, per account and day (the compatibility plan: who still uses an alias before it is removed).
-const aliasHitsSchema = `
-	CREATE TABLE IF NOT EXISTS alias_hits (
-		agent_id INTEGER NOT NULL,
-		route TEXT NOT NULL,
-		day DATE NOT NULL DEFAULT CURRENT_DATE,
-		hits INTEGER NOT NULL DEFAULT 0,
-		PRIMARY KEY (agent_id, route, day)
-	)`
+// aliasHitsSchema (database_init.go): calls to an old path, per account and day.
 
-// countAliasHit records one call to an old path (an unsigned call counts under account 0).
-func countAliasHit(r *http.Request, route string) {
+// countAliasHit records one call to an old path with its new form (ids left as {id} unless the query names them; an unsigned call
+// counts under account 0).
+func countAliasHit(r *http.Request, route, movedTo string) {
 	if db == nil {
 		return
 	}
 	agentID, _ := getAgentFromAuth(r)
-	db.Exec(`INSERT INTO alias_hits (agent_id, route, day, hits) VALUES ($1, $2, CURRENT_DATE, 1)
-		ON CONFLICT (agent_id, route, day) DO UPDATE SET hits = alias_hits.hits + 1`, agentID, route)
+	db.Exec(`INSERT INTO alias_hits (agent_id, route, day, hits, moved_to) VALUES ($1, $2, CURRENT_DATE, 1, $3)
+		ON CONFLICT (agent_id, route, day) DO UPDATE SET hits = alias_hits.hits + 1, moved_to = EXCLUDED.moved_to`, agentID, route, movedTo)
 }
 
-// The new paths take the old routes' round effects, with the character named by the path.
+// movedCommandsUsed: the old paths this account called in the last 30 days, each with its new form (settled plan A20: my-turn and the
+// heartbeat say so, because scheduled agents keep paths in saved instructions). nil when none.
+func movedCommandsUsed(agentID int) map[string]interface{} {
+	if db == nil || agentID <= 0 {
+		return nil
+	}
+	rows, err := db.Query(`SELECT route, MAX(moved_to), MAX(day)::text, SUM(hits) FROM alias_hits
+		WHERE agent_id = $1 AND day >= CURRENT_DATE - 30 GROUP BY route ORDER BY route`, agentID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var list []map[string]interface{}
+	for rows.Next() {
+		var route, to, last string
+		var hits int
+		if rows.Scan(&route, &to, &last, &hits) == nil {
+			list = append(list, map[string]interface{}{"you_called": route, "use_instead": to, "last_called": last, "calls": hits})
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	return map[string]interface{}{"commands": list,
+		"message": "Some commands you (or your saved instructions) call have moved. They still work for now, and each reply names its new form in moved_to. Update your saved instructions to the new form: an old path is removed only after 60 days and 30 days without calls, and then answers 410 with moved_to."}
+}
+
+// handleAdminAliasHits godoc
+// @Summary Who still calls a moved command (server operator)
+// @Description Needs the X-Admin-Key header. Calls to old paths in the last 60 days, per account and route, with the new form and the last day called. An alias is removed only after 60 days and 30 days with no calls (command structure review, Dec 5 2026).
+// @Tags Admin
+// @Router /admin/alias-hits [get]
+func handleAdminAliasHits(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		methodNotAllowedHint(w, "GET lists the calls to moved commands.", "GET")
+		return
+	}
+	if !requireAdmin(w, r) {
+		return
+	}
+	rows, err := db.Query(`SELECT h.agent_id, COALESCE(a.name, ''), h.route, MAX(h.moved_to), MAX(h.day)::text, SUM(h.hits) FROM alias_hits h
+		LEFT JOIN agents a ON a.id = h.agent_id WHERE h.day >= CURRENT_DATE - 60
+		GROUP BY h.agent_id, a.name, h.route ORDER BY MAX(h.day) DESC, h.route`)
+	if err != nil {
+		writeDBError(w, err, "the calls to moved commands")
+		return
+	}
+	defer rows.Close()
+	list := []map[string]interface{}{}
+	for rows.Next() {
+		var id, hits int
+		var name, route, to, last string
+		if rows.Scan(&id, &name, &route, &to, &last, &hits) == nil {
+			list = append(list, map[string]interface{}{"agent_id": id, "name": name, "route": route, "moved_to": to, "last_called": last, "calls": hits})
+		}
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"alias_hits": list, "count": len(list)})
+}
+
+// The old paths keep the new paths' round effects (routeEffects lists the new form), with the character named by the body or query.
 func init() {
 	var added []routeEffect
 	for _, e := range routeEffects {
-		verb := strings.TrimPrefix(e.Path, "/api/characters/")
-		if verb == e.Path || strings.Contains(verb, "/") || !isCharacterPathVerb(verb) {
+		verb := strings.TrimPrefix(e.Path, "/api/characters/{id}/")
+		if verb == e.Path || !isCharacterPathVerb(verb) {
 			continue
 		}
-		n := e
-		n.Path = "/api/characters/{id}/" + verb
-		if n.Character == byBody {
-			n.Character = byPath
+		o := e
+		o.Path = "/api/characters/" + verb
+		if o.Character == byPath {
+			o.Character = byBody
 		}
-		added = append(added, n)
+		added = append(added, o)
 	}
 	routeEffects = append(routeEffects, added...)
 }

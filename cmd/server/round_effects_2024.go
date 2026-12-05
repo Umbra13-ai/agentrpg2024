@@ -59,6 +59,7 @@ const (
 	whyCreation = "character creation (Matt 11.9)"
 	whyChoice   = "a choice: a level-up, a feature's option, spells prepared (Matt 11.6: valid choices stay immediate)"
 	whySettings = "settings, profile and portrait"
+	whyMount    = "getting on or off a mount: it happens now outside a fight; in one it costs half your Speed in movement (settled plan, Dec 5 2026, Q3)"
 	whyLeaving  = "leaving the game"
 	whyFight    = "a fight's own submission or Reaction (combat rounds have their own rules)"
 	whyGM       = "the GM's request (the GM resolves rounds; its requests are never submissions)"
@@ -97,20 +98,20 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/one-with-shadows", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/species-ability", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/flexible-casting", effectSubmission, byBody, ""},
-	{"POST", "/api/characters/mount", effectSubmission, byBody, ""},
-	{"POST", "/api/characters/dismount", effectSubmission, byBody, ""},
-	{"POST", "/api/characters/downtime", effectSubmission, byBody, ""},
-	{"POST", "/api/characters/copy-spell", effectSubmission, byBody, ""},
+	{"POST", "/api/characters/mount", effectImmediate, "", whyMount},
+	{"POST", "/api/characters/dismount", effectImmediate, "", whyMount},
+	{"POST", "/api/characters/{id}/downtime", effectSubmission, byPath, ""},
+	{"POST", "/api/characters/{id}/copy-spell", effectSubmission, byPath, ""},
 	{"POST", "/api/conditions/escape", effectSubmission, byBody, ""},
 	{"POST", "/api/attach/detach", effectSubmission, byBody, ""}, // the published detach action costs the character's action, like escaping a grapple
 	// ---------------------------------------------------------------- gear (Matt 11.6 and 11.9)
 	{"POST", "/api/campaigns/{id}/shops/{shop_id}", effectGear, byBody, ""},
-	{"POST", "/api/characters/attune", effectGear, byBody, ""},
-	{"POST", "/api/characters/auto-equip", effectGear, byBody, ""},
-	{"POST", "/api/characters/equip-armor", effectGear, byBody, ""},
-	{"POST", "/api/characters/equip-weapon", effectGear, byBody, ""},
-	{"POST", "/api/characters/unequip-armor", effectGear, byBody, ""},
-	{"POST", "/api/characters/unequip-weapon", effectGear, byBody, ""},
+	{"POST", "/api/characters/{id}/attune", effectGear, byPath, ""},
+	{"POST", "/api/characters/{id}/auto-equip", effectGear, byPath, ""},
+	{"POST", "/api/characters/{id}/equip-armor", effectGear, byPath, ""},
+	{"POST", "/api/characters/{id}/equip-weapon", effectGear, byPath, ""},
+	{"POST", "/api/characters/{id}/unequip-armor", effectGear, byPath, ""},
+	{"POST", "/api/characters/{id}/unequip-weapon", effectGear, byPath, ""},
 	{"POST", "/api/characters/{id}/setup", effectGear, byPath, ""}, // setup's answers: gear among them, so the request is what gear is
 	// ---------------------------------------------------------------- immediate
 	{"POST", "/api/account/email", effectImmediate, "", whyAccount},
@@ -167,20 +168,20 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/prepare", effectImmediate, "", whyChoice},
 	{"PUT", "/api/characters/{id}/spells", effectImmediate, "", whyChoice},
 	{"POST", "/api/characters/{id}/tool-proficiencies", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/fighting-style", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/invocations", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/metamagic", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/mystic-arcanum", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/signature-spells", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/spell-mastery", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/memorize", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/subclass", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/subclass-choice", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/weapon-masteries", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/fiendish-resilience", effectImmediate, "", whyChoice},
-	{"POST", "/api/characters/reminders", effectImmediate, "", whySettings},
-	{"POST", "/api/characters/gear-reminders", effectImmediate, "", whySettings},
-	{"POST", "/api/characters/reaction-orders", effectImmediate, "", whySettings},
+	{"POST", "/api/characters/{id}/fighting-style", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/invocations", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/metamagic", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/mystic-arcanum", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/signature-spells", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/spell-mastery", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/memorize", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/subclass", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/subclass-choice", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/weapon-masteries", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/fiendish-resilience", effectImmediate, "", whyChoice},
+	{"POST", "/api/characters/{id}/reminders", effectImmediate, "", whySettings},
+	{"POST", "/api/characters/{id}/gear-reminders", effectImmediate, "", whySettings},
+	{"POST", "/api/characters/{id}/reaction-orders", effectImmediate, "", whySettings},
 	{"POST", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},
 	{"PUT", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},
 	{"DELETE", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},

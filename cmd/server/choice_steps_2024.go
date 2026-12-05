@@ -67,7 +67,7 @@ func fightingStyleStep(c *choiceChar) *setupStep {
 		why = "Additional Fighting Style: you gain another Fighting Style feat. You have: " + strings.Join(known, ", ") + "."
 	}
 	return &setupStep{Key: "fighting_style", Title: "Choose a Fighting Style", Why: why,
-		Request: req("POST", "/api/characters/fighting-style", map[string]interface{}{"character_id": c.id, "style": style}),
+		Request: req("POST", "/api/characters/{id}/fighting-style", map[string]interface{}{"character_id": c.id, "style": style}),
 		Choices: map[string]interface{}{"options": opts}}
 }
 
@@ -77,7 +77,7 @@ func invocationStep(c *choiceChar) *setupStep {
 		Why:     "Eldritch Invocations. " + classFeatureText("warlock", "Eldritch Invocations") + " Send one invocation per request.",
 		Choices: map[string]interface{}{"options_you_qualify_for": invocationOptions(c.id)}}
 	if pick == "" {
-		st.Request = req("GET", fmt.Sprintf("/api/characters/invocations?character_id=%d", c.id), nil)
+		st.Request = req("GET", fmt.Sprintf("/api/characters/%d/invocations", c.id), nil)
 		return &st
 	}
 	body := map[string]interface{}{"character_id": c.id, "invocation": pick}
@@ -85,7 +85,7 @@ func invocationStep(c *choiceChar) *setupStep {
 		body["cantrips"], body["rituals"] = suggestBookOfShadows(c.id)
 		st.Why += " Pact of the Tome: send cantrips (3 cantrips) and rituals (2 level 1 Ritual spells) for your Book of Shadows with it; any class's spell list."
 	}
-	st.Request = req("POST", "/api/characters/invocations", body)
+	st.Request = req("POST", "/api/characters/{id}/invocations", body)
 	return &st
 }
 
@@ -107,7 +107,7 @@ func bookOfShadowsStep(c *choiceChar) *setupStep {
 	}
 	return &setupStep{Key: "book_of_shadows", Title: "Fill your Book of Shadows",
 		Why:     "Pact of the Tome: choose three cantrips and two level 1 spells with the Ritual tag, from any class's spell list, that you don't already have prepared. While the book is on your person you have them prepared, and they work as Warlock spells for you.",
-		Request: req("POST", "/api/characters/invocations", map[string]interface{}{"character_id": c.id, "invocation": "pact-of-the-tome", "cantrips": cantrips, "rituals": rituals}),
+		Request: req("POST", "/api/characters/{id}/invocations", map[string]interface{}{"character_id": c.id, "invocation": "pact-of-the-tome", "cantrips": cantrips, "rituals": rituals}),
 		Choices: map[string]interface{}{"cantrips": map[string]interface{}{"choose": 3, "options": cOpts}, "rituals": map[string]interface{}{"choose": 2, "options": rOpts}}}
 }
 
@@ -124,7 +124,7 @@ func subclassStep(c *choiceChar) *setupStep {
 		if sub := srdSubclassFor[cl]; sub != "" {
 			return &setupStep{Key: "subclass", Title: "Choose your subclass",
 				Why:     classFeatureText(cl, titleCase(cl)+" Subclass") + " Each option below has its introduction and its features by level.",
-				Request: req("POST", "/api/characters/subclass", map[string]interface{}{"character_id": c.id, "subclass": sub}), Choices: subclassChoices(cl)}
+				Request: req("POST", "/api/characters/{id}/subclass", map[string]interface{}{"character_id": c.id, "subclass": sub}), Choices: subclassChoices(cl)}
 		}
 	}
 	return nil
@@ -156,7 +156,7 @@ func metamagicStep(c *choiceChar) *setupStep {
 	st := setupStep{Key: "metamagic", Title: "Choose a Metamagic option", Why: "Metamagic. " + classFeatureText("sorcerer", "Metamagic") + " Send one option per request.",
 		Choices: map[string]interface{}{"you_know": known, "options": opts}}
 	if pick != "" {
-		st.Request = req("POST", "/api/characters/metamagic", map[string]interface{}{"character_id": c.id, "metamagic": pick})
+		st.Request = req("POST", "/api/characters/{id}/metamagic", map[string]interface{}{"character_id": c.id, "metamagic": pick})
 	}
 	return &st
 }
@@ -209,8 +209,8 @@ func bonusProficienciesStep(c *choiceChar) *setupStep {
 // autoEquipStep: the question asked once, whether the server should put the character's gear on (auto_equip_2024.go).
 func autoEquipStep(c *choiceChar) *setupStep {
 	return &setupStep{Key: "auto_equip", Title: "Put on your gear and arm your weapons",
-		Why:     "Do you want me to equip everything for you? I will put on your armor, take your weapon (and a Shield or second Light weapon) in hand and wear your clothing and jewelry. If you have a choice to make (more weapons than hands, two items for the same body place) I will ask you which. GET /api/characters/auto-equip?character_id=N shows what I would do first.",
-		Request: req("POST", "/api/characters/auto-equip", autoEquipSuggestion(c.id))}
+		Why:     "Do you want me to equip everything for you? I will put on your armor, take your weapon (and a Shield or second Light weapon) in hand and wear your clothing and jewelry. If you have a choice to make (more weapons than hands, two items for the same body place) I will ask you which. GET /api/characters/{id}/auto-equip shows what I would do first.",
+		Request: req("POST", "/api/characters/{id}/auto-equip", autoEquipSuggestion(c.id))}
 }
 
 // lessonsFeatStep: an Origin feat from Lessons of the First Ones not taken yet. The options are the Origin feats the feat request

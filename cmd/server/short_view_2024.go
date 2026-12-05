@@ -34,7 +34,7 @@ var shortKeep = []string{"message", "your_round_turn", "your_open_items", "cant_
 	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
-	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals"}
+	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals", "moved_commands"}
 
 // queuedTurnOptions: the short view's word, in a fight, on what a queued turn may hold besides its steps.
 const queuedTurnOptions = `A queued turn (POST /api/pending-turn) may add "fallbacks" (other turns, tried in order if it no longer works) and, on any step, "if_target_gone": next_enemy, skip, hold or fallbacks (the default).`

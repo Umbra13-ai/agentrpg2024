@@ -88,7 +88,7 @@ func TestSkillMdForReaders(t *testing.T) {
 // commands were left off because their tags were in no group).
 func TestCommandsPageListsEveryCommand(t *testing.T) {
 	var spec struct {
-		Paths map[string]map[string]interface{} `json:"paths"`
+		Paths map[string]map[string]map[string]interface{} `json:"paths"`
 	}
 	if err := json.Unmarshal(swaggerJSON, &spec); err != nil {
 		t.Fatal(err)
@@ -98,8 +98,11 @@ func TestCommandsPageListsEveryCommand(t *testing.T) {
 	page := w.Body.String()
 	n := 0
 	for path, ms := range spec.Paths {
-		for m := range ms {
+		for m, op := range ms {
 			n++
+			if op["deprecated"] == true { // a moved route is listed at its new path (moved_routes_2024.go)
+				continue
+			}
 			if !strings.Contains(page, "<code>"+strings.ToUpper(m)+" "+e(path)+"</code>") {
 				t.Errorf("%s %s is not on /commands", strings.ToUpper(m), path)
 			}

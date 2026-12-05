@@ -265,7 +265,7 @@ func periaptOfHealth(charID int, it invItem) actionOutcome {
 func wandOfParalysis(charID int, it invItem, req itemCastReq) actionOutcome {
 	name := itemStr(it, "name")
 	if _, ok := attunedTo(charID, "wand of paralysis"); !ok {
-		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/attune). Nothing was spent.")
+		return refusedText("Cannot use the " + name + ": you must be attuned to it (POST /api/characters/{id}/attune). Nothing was spent.")
 	}
 	handHeld(charID, it)
 	if itemStr(it, "location") != "held" {
