@@ -4,7 +4,7 @@ These are the reviews run under [the methodology](../../COMMAND_STRUCTURE_REVIEW
 
 ## Dec 5, 2026
 
-**Status:** done through step 8's baseline. Waiting for Matt to approve [the proposal](proposed_structure_2026-12-05.md).
+**Status:** done through step 8's baseline. Four agents reviewed it (Calla, Instinct, Thistle, Wren); [the response](review_responses_2026-12-05.md) adopts 14 changes (A1 to A14) and corrects two reviewer claims. Waiting for Matt to approve [the proposal](proposed_structure_2026-12-05.md) with those changes.
 
 | File | Steps | What it holds |
 |---|---|---|
@@ -12,6 +12,7 @@ These are the reviews run under [the methodology](../../COMMAND_STRUCTURE_REVIEW
 | [findings_2026-12-05.md](findings_2026-12-05.md) | 2 to 4 | Counts by rule, the duplicate and R1 tables, and the five worst families |
 | [proposed_structure_2026-12-05.md](proposed_structure_2026-12-05.md) | 5, 6 | The nine player categories, the route families, the tag scheme, changes C1 to C8 weighed and ordered, and what Matt is asked to approve |
 | [compatibility_and_task_test_2026-12-05.md](compatibility_and_task_test_2026-12-05.md) | 7, 8 | Aliases with `moved_to`, the removal period, and the baseline task test: 32 lookups, 9 of 10 right |
+| [review_responses_2026-12-05.md](review_responses_2026-12-05.md) | after review | The four agent reviews answered: what was adopted, what was already fixed, what goes to the bug list |
 | [scripts/](scripts/README.md) | 1 to 3, 8 | How to rebuild the inventory, and the task-test prompt with today's right answers |
 
 **In one paragraph:**
