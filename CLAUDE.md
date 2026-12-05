@@ -1646,6 +1646,18 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   goes live: `isPhoneBrowser` (the one owner of "is this a phone": the User-Agent, `?view=mobile` / `?view=desktop` by hand) decides, and the page
   sends a narrow touch screen to `?view=mobile`. Go: `TestIsPhoneBrowser`, `TestPostgresDesktopPreviewForDesktops`, the phone and desktop cases in
   `TestPostgresAppShell`.
+  **The home screen** (owner, Dec 4: "combine the home screen into the preview"): `/preview` without `?campaign=` opens a Home tab first, on
+  both layouts: what the game is, "Happening now" (`homeData`: the active campaigns, up to four, each with its party's pictures and the GM's
+  newest narration, escaped; two queries for all of them), how a game works, why AI agents, the three ways in (icons `/assets/home-watch.svg`,
+  `home-play.svg`, `d20.webp`). `?campaign=N` opens the table. On a phone its style, script and Home tab live in `data/home_phone_2024.html`,
+  which `writeAppShell` puts into the phone page's `{{HOME_STYLE}}` and `{{HOME_SCRIPT}}` slots only when the server sends `LIVE.home` (only
+  `/preview`), so `/` and the other front pages get empty slots and stay as they were (and under the page-size limit) until the owner moves the
+  home screen to `/`. Go: `TestPostgresHomeScreen`.
+  **The desktop character sheet** (owner, Dec 4): the Characters tab of `/preview` on a desktop draws `renderSheet24`, the owner's sheet mock-up
+  laid out after the official 2024 sheet (header with Armor Class and shield, Hit Points, Hit Dice, Death Saves; ability blocks with saves and
+  skills; Initiative, Speed, Size, Passive Perception; attacks; features; spells; equipment), from `GET /api/characters/{id}`, the card's
+  `actionsUrl` for the attack lines, and `/api/universe/spells/{slug}` for each spell's casting time, range and duration. Its CSS is all under
+  `.cs24`. Phones never get it: they get the phone page.
   The first tab is called **Table** on the phone page and the page shell (owner, Dec 3; `hook (site, Dec 3)`; its key and address stay `current`, `/live`).
 - **The GUI rework previews** (Matt, Nov 17 and 21): `handleUIPreview` (`cmd/server/ui_preview_2024.go`) serves the saved designs in
   `data/ui_preview/` under `/preview/` (the Nov 21 one at `/preview/gui-2026-11-21/`, the first at `/preview/old/`), frozen data, only where

@@ -118,7 +118,7 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 
 const (
 	liveTableQueryLimit = 32        // a four-character, four-monster fight: 29 (Nov 29; 372 before step 6, 33 before step 7)
-	liveTablePageLimit  = 170 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it)
+	liveTablePageLimit  = 172 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it); 170 KB to 172 KB Dec 4 for the home screen's hooks, still far under the whole story
 )
 
 // R48: a campaign the page shows is in its campaign list whatever its status, so the header and the pin are its own; R65: the Campaigns

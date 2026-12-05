@@ -8,7 +8,10 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // The desktop design preview (owner, Dec 3: "deploy this mockup to /preview so we can test it a bit before making it live ... make
@@ -25,6 +28,17 @@ import (
 //
 //go:embed data/desktop_preview_2024.html
 var desktopPreviewHTML string
+
+// homePhoneHTML: the home screen's style and script for the phone page (its {{HOME_STYLE}} and {{HOME_SCRIPT}}), split at its markers.
+//
+//go:embed data/home_phone_2024.html
+var homePhoneHTML string
+
+var homePhoneStyle, homePhoneScript = func() (string, string) {
+	_, rest, _ := strings.Cut(homePhoneHTML, "<!--STYLE-->\n")
+	style, script, _ := strings.Cut(rest, "<!--SCRIPT-->\n")
+	return style, script
+}()
 
 // phoneAgent: the browsers that are phones by their User-Agent ("Mobi" is in every phone browser's: Mozilla's advice; an Android tablet's
 // has no "Mobile" and gets the desktop page, as an iPad's desktop-class Safari does).
@@ -60,12 +74,21 @@ func serveDesktopPreview(w http.ResponseWriter, r *http.Request) {
 	} else {
 		campaignID = featuredCampaign(w, r)
 	}
-	if isPhoneBrowser(r) {
-		serveAppShell(w, r, "current", campaignID)
-		return
+	tab := "current" // the address names a campaign: its table; else the home screen (owner, Dec 4: "combine the home screen into the preview")
+	if r.URL.Query().Get("campaign") == "" {
+		tab = "home"
 	}
 	data, title, t, ok := frontPageData(w, r, "current", campaignID)
 	if !ok {
+		return
+	}
+	data["home"] = homeData(data["campaigns"])
+	data["startTab"] = tab
+	if isPhoneBrowser(r) {
+		if tab == "home" {
+			data["initialTab"] = "home"
+		}
+		writeAppShell(w, data, title)
 		return
 	}
 	if t != nil {
@@ -146,4 +169,79 @@ func deskRotation(lobby int) map[string]interface{} {
 	}
 	v["seats"], v["gmCheckIns"], v["finalCheckIn"] = seats, minutesText(s.GM), minuteText(s.final())
 	return v
+}
+
+// The home screen (owner, Dec 4: "a home screen that explains what the game is for people who come to the server for the first time";
+// "it should be the default home page for the game"; for now on /preview, both layouts). The page writes the words; the server sends the
+// tables it shows under "Happening now": the active campaigns first, as the Campaigns tab lists them, each with its party's pictures and
+// the GM's newest narration.
+const homeTablesShown = 4
+
+// homeSeat: a party member's picture on a home-screen table card.
+type homeSeat struct {
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
+}
+
+// homeTable: a campaign as the home screen's "Happening now" shows it. Every text is HTML-escaped.
+type homeTable struct {
+	ID      int        `json:"id"`
+	Name    string     `json:"name"`
+	GM      string     `json:"gm"`
+	Levels  string     `json:"levels"`
+	Players string     `json:"players"`
+	Pages   int        `json:"pages"`
+	HeroImg string     `json:"heroImg"`
+	Latest  string     `json:"latest"`
+	Party   []homeSeat `json:"party"`
+}
+
+// homeData: what the home screen shows of the campaigns, from the list frontPageData read (the campaigns this browser may watch), the
+// active ones only, up to homeTablesShown; one query for every party, and each table's newest narration (newestNarration).
+func homeData(list interface{}) map[string]interface{} {
+	camps, _ := list.([]previewCampaign)
+	tables := []homeTable{}
+	ids := []int{}
+	for _, c := range camps {
+		if c.Status != "ACTIVE" || len(tables) == homeTablesShown {
+			continue
+		}
+		levels := strings.ToLower(html.UnescapeString(c.Levels))
+		if levels != "" {
+			levels = strings.ToUpper(levels[:1]) + levels[1:]
+		}
+		tables = append(tables, homeTable{ID: c.ID, Name: c.Name, GM: c.GM, Levels: html.EscapeString(levels), Players: c.Players, Pages: c.Pages,
+			HeroImg: c.HeroImg, Party: []homeSeat{}})
+		ids = append(ids, c.ID)
+	}
+	at := map[int]int{}
+	for i, t := range tables {
+		at[t.ID] = i
+	}
+	if len(ids) > 0 {
+		if rows, err := db.Query(`SELECT c.lobby_id, c.id, c.name, COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0)
+			FROM characters c WHERE c.lobby_id = ANY($1) ORDER BY c.lobby_id, c.id`, pq.Array(ids)); err == nil {
+			for rows.Next() {
+				var lobby, id int
+				var name string
+				var pic bool
+				var picAt int64
+				if rows.Scan(&lobby, &id, &name, &pic, &picAt) != nil {
+					continue
+				}
+				seat := homeSeat{Name: html.EscapeString(name), Avatar: creatureSilhouette}
+				if pic {
+					seat.Avatar = fmt.Sprintf("/api/characters/%d/portrait?v=%d", id, picAt)
+				}
+				tables[at[lobby]].Party = append(tables[at[lobby]].Party, seat)
+			}
+			rows.Close()
+		}
+		for i := range tables { // the GM's newest narration, read through the action log's one reader (action_log_2024.go)
+			if rec, ok := newestNarration(tables[i].ID); ok {
+				tables[i].Latest = html.EscapeString(previewClip(webText(rec.Description), 240))
+			}
+		}
+	}
+	return map[string]interface{}{"tables": tables, "watchIcon": "/assets/home-watch.svg", "playIcon": "/assets/home-play.svg", "gmIcon": "/assets/d20.webp"}
 }

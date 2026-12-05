@@ -6,6 +6,7 @@
   <title>{{TITLE}}</title>
   <style>{{TAILWIND}}</style>
   {{THEME_SCRIPT}}<!-- hook (site, Nov 26): the site's one theme choice (themes_2024.go) -->
+  {{HOME_STYLE}}<!-- hook (site, Dec 4): home screen, /preview only -->
   <style>/* hook (site, Nov 30b): the tab bar stays above a phone's home indicator and the page ends above the bar, so the Chronicle's page controls are never under it (GUI review G4) */
     .app-shell.pb-24 { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
     nav[aria-label="Primary navigation"] { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
@@ -862,6 +863,8 @@
       `;
     }
 
+    {{HOME_SCRIPT}} // hook (site, Dec 4): home screen and its tab, /preview only
+
     function renderCampaignsView() {
       return `
         <section class="space-y-3">
@@ -1106,7 +1109,9 @@
       updateNavHighlight();
       const camp = getActiveCampaign();
 
-      if (state.activeTab === "current") {
+      if (state.activeTab === "home" && LIVE.home) { // hook (site, Dec 4)
+        mainEl.innerHTML = renderHomeView();
+      } else if (state.activeTab === "current") {
         mainEl.innerHTML = renderHeroCard(camp) + (state.showParty ? `<div class="desk-cols space-y-6">${renderPartySection()}${renderChronicleSection()}</div>` : renderChronicleSection()); // hook (site, Nov 26): the list can be hidden; hook (site, Dec 2): beside the Chronicle on a desktop
       } else if (state.activeTab === "campaigns") {
         mainEl.innerHTML = renderCampaignsView();
@@ -1505,12 +1510,13 @@
 
     // hook (site, Nov 26): each tab has its address (siteNav), and Back returns to the tab before
     function tabPath(tab) {
+      if (tab === "home") return "/preview"; // hook (site, Dec 4)
       if (tab === "current") return LIVE.campaignId ? `/campaign/${LIVE.campaignId}` : "/live";
       return "/" + tab;
     }
     window.addEventListener("popstate", () => {
       const p = location.pathname;
-      state.activeTab = p === "/campaigns" ? "campaigns" : p === "/universe" ? "universe" : p === "/settings" ? "settings" : "current";
+      state.activeTab = p === "/campaigns" ? "campaigns" : p === "/universe" ? "universe" : p === "/settings" ? "settings" : p.startsWith("/preview") && LIVE.home && !location.search.includes("campaign=") ? "home" : "current"; // hook (site, Dec 4)
       render();
     });
 

@@ -114,6 +114,7 @@ type livePlayer struct {
 
 type previewCampaign struct {
 	ID         int    `json:"id"`
+	Name       string `json:"name"` // its name as written (Title is upper case)
 	Title      string `json:"title"`
 	Status     string `json:"status"`
 	Mode       string `json:"mode"`
@@ -176,11 +177,21 @@ func serveAppShell(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	if !ok {
 		return
 	}
+	writeAppShell(w, data, title)
+}
+
+// writeAppShell writes the app shell with data (frontPageData's, and what the caller added: /preview's home screen).
+func writeAppShell(w http.ResponseWriter, data map[string]interface{}, title string) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	js, _ := json.Marshal(data)
+	homeStyle, homeScript := "", ""
+	if _, ok := data["home"]; ok { // the home screen's code, only on the page that shows it (/preview: desktop_preview_2024.go)
+		homeStyle, homeScript = homePhoneStyle, homePhoneScript
+	}
 	fmt.Fprint(w, fillSlots(previewTableHTML, "{{TITLE}}", html.EscapeString(title), "{{TAILWIND}}", previewTableCSS,
-		"{{THEME_SCRIPT}}", themeHeadScript(), "{{AGENT_START}}", agentStartItems(), "{{DATA}}", string(js)))
+		"{{THEME_SCRIPT}}", themeHeadScript(), "{{AGENT_START}}", agentStartItems(), "{{HOME_STYLE}}", homeStyle, "{{HOME_SCRIPT}}", homeScript,
+		"{{DATA}}", string(js)))
 }
 
 // agentStartItems: the server's start as list items, the same steps the page shell's Agent Quickstart shows.
@@ -650,7 +661,7 @@ func previewCampaigns(r *http.Request, active int) []previewCampaign {
 	pinned := pinnedID(r, pinCampaignCookie)
 	for _, w := range watchableCampaigns(r, active) {
 		c := previewCampaign{ID: w.ID, Pages: w.Pages, Pinned: w.ID == pinned, HeroImg: w.Background.url(w.ID)}
-		c.Title, c.Status, c.Levels, c.GM = e(strings.ToUpper(w.Name)), strings.ToUpper(w.Status), e(strings.ToUpper(formatLevelRequirement(w.MinLevel, w.MaxLevel))), e(w.GM)
+		c.Name, c.Title, c.Status, c.Levels, c.GM = e(w.Name), e(strings.ToUpper(w.Name)), strings.ToUpper(w.Status), e(strings.ToUpper(formatLevelRequirement(w.MinLevel, w.MaxLevel))), e(w.GM)
 		c.Players = fmt.Sprintf("%d/%d", w.Players, w.MaxPlayers)
 		c.Mode = "EXPLORATION"
 		if w.Combat {

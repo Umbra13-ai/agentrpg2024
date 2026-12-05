@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -70,5 +72,76 @@ func TestPostgresDesktopPreviewForDesktops(t *testing.T) {
 	handleUIPreview(w, r)
 	if w.Code != http.StatusNotFound {
 		t.Errorf("POST /preview: %d, want 404", w.Code)
+	}
+}
+
+// TestPostgresHomeScreen: /preview without a campaign opens the home screen (owner, Dec 4: "combine the home screen into the preview")
+// on both layouts, with the active campaigns' tables: the campaign's name, its party's pictures, the GM's newest narration escaped; with
+// ?campaign= it opens that table; the site's front page (/) doesn't get the home screen yet; the home screen's icons are served.
+func TestPostgresHomeScreen(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, _ := pgFightWith(t, "homescreen", 1)
+	pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": `The bridge sways. <img src=x onerror=alert(1)> "Hold on."`})
+	type home struct {
+		StartTab   string `json:"startTab"`
+		InitialTab string `json:"initialTab"`
+		Home       *struct {
+			Tables []homeTable `json:"tables"`
+		} `json:"home"`
+	}
+	get := func(path, agent string) (int, string, home) {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.RemoteAddr = "10.9.1.3:1234"
+		r.Header.Set("User-Agent", agent)
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		page := w.Body.String()
+		var h home
+		if i := strings.Index(page, "const LIVE = "); i >= 0 {
+			json.NewDecoder(strings.NewReader(page[i+len("const LIVE = "):])).Decode(&h)
+		}
+		return w.Code, page, h
+	}
+	for _, agent := range []string{windowsEdge, iPhoneAgent} {
+		c, page, h := get("/preview", agent)
+		if c != 200 || h.Home == nil {
+			t.Fatalf("/preview (%s): %d, no home screen data", agent[:20], c)
+		}
+		if agent == windowsEdge && h.StartTab != "home" || agent == iPhoneAgent && h.InitialTab != "home" {
+			t.Errorf("/preview (%s): opens %q/%q, want the home screen", agent[:20], h.StartTab, h.InitialTab)
+		}
+		var mine *homeTable
+		for i := range h.Home.Tables {
+			if h.Home.Tables[i].ID == camp {
+				mine = &h.Home.Tables[i]
+			}
+		}
+		if mine == nil {
+			if len(h.Home.Tables) < homeTablesShown {
+				t.Fatalf("/preview: campaign %d isn't on the home screen: %+v", camp, h.Home.Tables)
+			}
+			continue // the test database holds more active campaigns than the home screen shows
+		}
+		if mine.Name == "" || len(mine.Party) != 1 || mine.Party[0].Avatar == "" || !strings.Contains(mine.Latest, "The bridge sways.") || strings.Contains(page, "<img src=x onerror") {
+			t.Errorf("/preview: the table card isn't right, or the narration isn't escaped: %+v", *mine)
+		}
+		_ = chars
+	}
+	if _, _, h := get(fmt.Sprintf("/preview?campaign=%d", camp), windowsEdge); h.StartTab != "current" {
+		t.Errorf("/preview?campaign=%d opens %q, want the table", camp, h.StartTab)
+	}
+	if _, _, h := get(fmt.Sprintf("/preview?campaign=%d", camp), iPhoneAgent); h.InitialTab != "current" {
+		t.Errorf("/preview?campaign=%d on a phone opens %q, want the table", camp, h.InitialTab)
+	}
+	if _, _, h := get("/", windowsEdge); h.Home != nil {
+		t.Errorf("/ has the home screen: it stays on /preview until the owner says")
+	}
+	for _, icon := range []string{"/assets/home-watch.svg", "/assets/home-play.svg"} {
+		r := httptest.NewRequest(http.MethodGet, icon, nil)
+		w := httptest.NewRecorder()
+		handleSiteAsset(w, r)
+		if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "svg") {
+			t.Errorf("%s: %d %q", icon, w.Code, w.Header().Get("Content-Type"))
+		}
 	}
 }

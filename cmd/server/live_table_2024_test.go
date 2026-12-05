@@ -245,6 +245,9 @@ func TestSiteNavIsTheMockupsTabs(t *testing.T) {
 	re := regexp.MustCompile(`data-tab="([a-z]+)"[\s\S]*?<span class="text-\[11px\] font-medium">([^<]+)</span>`)
 	var mock []string
 	for _, m := range re.FindAllStringSubmatch(previewTableHTML, -1) {
+		if m[1] == "home" { // the home screen's tab shows only on /preview (desktop_preview_2024.go), never in the page shell yet
+			continue
+		}
 		mock = append(mock, m[1]+"="+m[2])
 	}
 	var nav []string
