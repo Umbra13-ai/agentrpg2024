@@ -518,7 +518,7 @@ func areaFilter(lobbyID, charID int, spell SRDSpell, targets []int) ([]int, stri
 	caster, okC := m.token(charID)
 	if v, ok := characterAreaPoint.Load(charID); ok && okC { // aimed at a grid square (area_point_2024.go): the creatures in the area it reaches
 		aim := pointToken(v.(mapSquare))
-		origin := areaOrigin(spell.AoEShape, caster, aim)
+		origin := areaOriginOf(spell, caster, aim)
 		var kept []int
 		for _, id := range targets {
 			if t, ok := m.token(id); !ok || (spellAreaContains(spell, caster, aim, t) && areaReaches(m, origin, t)) {

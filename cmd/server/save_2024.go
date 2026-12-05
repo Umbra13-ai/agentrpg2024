@@ -86,8 +86,8 @@ func (c *saveCtx) roll() game.SaveResult {
 			r = r.Replace(re, fmt.Sprintf("Halfling Luck: %d → %d", was, re))
 		}
 	}
-	if !r.Success && c.inspiration { // Heroic Inspiration: reroll the die, and use the new roll
-		r = r.RollAgain("Heroic Inspiration")
+	if !r.Success && c.inspiration && spendHeroicInspiration(c.saver) { // Heroic Inspiration: one d20 rolled again (the lower of two), the new roll used; spent only then
+		r = r.RerollOne("Heroic Inspiration")
 		c.inspirationUsed = true
 	}
 	if !r.Success && luckReroll(c.saver, false) { // the Luck Blade's Luck, when its owner armed it: a failed D20 Test is rolled again

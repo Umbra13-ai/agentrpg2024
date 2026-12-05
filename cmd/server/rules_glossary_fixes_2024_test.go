@@ -680,3 +680,65 @@ func TestPostgresAreaAtAPointAndWallsBlockIt(t *testing.T) {
 		t.Errorf("Fireball aimed through the wall: %v at %v note %q refusal %q, want the near side (5, 0) holding the ally only (the hero is 25 ft away)", ids, at, note, why)
 	}
 }
+
+// SRD-GL-HeroicInspiration-1 (PHB p.11 and its sidebar, book check Dec 5): Heroic Inspiration rerolls a die right after it is rolled
+// and the new roll is used; with Advantage or Disadvantage "one of those dice, not both". use_inspiration rerolls only a failed d20 (the
+// lower of two) and is spent only then: a success keeps it, on a check and a save alike.
+func TestPostgresInspirationRerollsOneDieAndOnlyThenIsSpent(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, _ := pgFightWith(t, "inspone", 1)
+	hero := chars[0]
+	held := func() bool {
+		var v bool
+		db.QueryRow(`SELECT COALESCE(inspiration,false) FROM characters WHERE id = $1`, hero).Scan(&v)
+		return v
+	}
+	pgExec(t, `UPDATE characters SET inspiration = true WHERE id = $1`, hero)
+	cc := checkCtx{lobby: camp, who: hero, ability: "wis"}
+	if res := (checkRoll{Final: 18, R1: 18, Kind: "normal"}).resolve(cc, checkAfter{Bonus: 0, DC: 10, Inspiration: true}); res.InspirationSpent || !held() {
+		t.Errorf("a check that succeeded spent Heroic Inspiration: %+v, held %v", res, held())
+	}
+	res := (checkRoll{Final: 7, R1: 2, R2: 7, Kind: "advantage"}).resolve(cc, checkAfter{Bonus: 0, DC: 40, Inspiration: true})
+	if !res.InspirationRerolled || held() || res.D20 < 7 || !strings.Contains(strings.Join(res.Changes, " "), "lower die") {
+		t.Errorf("a failed check with Advantage (2 and 7): %+v, held %v; want the 2 rerolled, the 7 kept (d20 at least 7), and Inspiration spent", res, held())
+	}
+	pgExec(t, `UPDATE characters SET inspiration = true WHERE id = $1`, hero)
+	easy := saveCtx{lobby: camp, saver: hero, ability: "wis", dc: 1, inspiration: true}
+	if r := easy.roll(); !r.Success || easy.inspirationUsed || !held() {
+		t.Errorf("a saving throw against DC 1: success %v, Inspiration used %v, held %v; want it kept", r.Success, easy.inspirationUsed, held())
+	}
+	hard := saveCtx{lobby: camp, saver: hero, ability: "wis", dc: 60, inspiration: true}
+	if hard.roll(); !hard.inspirationUsed || held() {
+		t.Errorf("a failed saving throw: Inspiration used %v, held %v; want it spent on the reroll", hard.inspirationUsed, held())
+	}
+}
+
+// SRD-GL-Cube-1, -2 (PHB p.364, book check Dec 5): a Cube's point of origin lies on a face and its size is the side. A Cube aimed at a
+// square has that square on its near face and extends away from the caster; one "originating from you" sits beside the caster.
+// Before, a monster's Cube aimed at a square was a radius around it.
+func TestPostgresCubeAimedAtASquare(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, monsters := pgFightWith(t, "cubeat", 2)
+	hero, ally, m := chars[0], chars[1], monsters[0]
+	cube := SRDSpell{Name: "Test Cube", AoEShape: "cube", AoESize: 10, Range: "60 feet", Description: "a 10-foot Cube within range"}
+	pgLineMap(t, gm, camp, mapToken{ID: m, Name: "foe", Position: mapSquare{0, 0}, Size: 1}, mapToken{ID: hero, Name: "hero", Position: mapSquare{7, 0}, Size: 1},
+		mapToken{ID: ally, Name: "ally", Position: mapSquare{5, 0}, Size: 1})
+	all, _ := monsterSpellArea(camp, m, cube, pointToken(mapSquare{6, 0}), nil)
+	in := map[int]bool{}
+	for _, id := range all {
+		in[id] = true
+	}
+	if !in[hero] || in[ally] {
+		t.Errorf("a monster's 10-foot Cube aimed at (6, 0): %v, want the hero at (7, 0) in and the ally at (5, 0) (behind the near face) out", all)
+	}
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{2, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{4, 0}, Size: 1},
+		mapToken{ID: ally, Name: "ally", Position: mapSquare{1, 0}, Size: 1})
+	ids, _, _, why := characterAreaAtPoint(camp, hero, spellOf("thunderwave"), []int{5, 0})
+	got := map[int]bool{}
+	for _, id := range ids {
+		got[id] = true
+	}
+	if why != "" || !got[m] || got[ally] || got[hero] {
+		t.Errorf("Thunderwave toward (5, 0): %v %q, want the monster beside the hero in, the ally behind and the hero out", ids, why)
+	}
+}

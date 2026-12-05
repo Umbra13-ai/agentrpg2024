@@ -5,6 +5,7 @@ package main
 //   - SRD-GL-AreaOfEffect-5: each shape says where its point of origin goes. A Sphere's or Cylinder's is a point the spell's range
 //     reaches, not a creature: a character aims one at a grid square with the cast's "point": [x, y] (characterAreaAtPoint), as
 //     the GM aims a monster's with monster_action "point". A Cone's or Line's starts at the caster; the point gives its direction.
+//     A Cube aimed at a square has it on its near face (cubeAt, area_geometry_2024.go); naming creatures places it to hold them.
 //   - SRD-GL-AreaOfEffect-6, -7: a location isn't in the area when every straight line from the point of origin to it is blocked,
 //     and only Total Cover blocks a line. On the battle map that is a wall or a closed door, the map's line of sight (areaReaches),
 //     checked from the origin for every creature the area could hold: a character's cast (areaFilter) and a monster's
@@ -17,6 +18,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 )
 
@@ -36,6 +38,14 @@ func areaOrigin(shape string, caster, aim mapToken) mapToken {
 		return caster
 	}
 	return aim
+}
+
+// areaOriginOf: areaOrigin for a spell, where a Cube "originating from you" (Thunderwave) starts at the caster too.
+func areaOriginOf(sp SRDSpell, caster, aim mapToken) mapToken {
+	if sp.AoEShape == "cube" && strings.Contains(strings.ToLower(sp.Description), "originating from you") {
+		return caster
+	}
+	return areaOrigin(sp.AoEShape, caster, aim)
 }
 
 // nearSideOf: the last open square on the straight line from one square toward another before a wall or closed door (the other
@@ -89,8 +99,6 @@ func characterAreaAtPoint(lobbyID, charID int, sp SRDSpell, point []int) (ids []
 	switch sp.AoEShape {
 	case "":
 		return nil, at, "", fmt.Sprintf("%s has no area of effect: name its target with target_id. Nothing was spent.", sp.Name)
-	case "cube":
-		return nil, at, "", fmt.Sprintf("%s fills a Cube: name the creatures it covers with target_ids (the server places the Cube to hold them). Nothing was spent.", sp.Name)
 	case "emanation":
 		return nil, at, "", fmt.Sprintf("%s is an Emanation around you: it isn't aimed at a point. Nothing was spent.", sp.Name)
 	}
@@ -107,10 +115,11 @@ func characterAreaAtPoint(lobbyID, charID int, sp SRDSpell, point []int) (ids []
 		return nil, at, "", fmt.Sprintf("The square (%d, %d) is outside the battle map. Nothing was spent.", sq.X, sq.Y)
 	}
 	aim := pointToken(sq)
-	if tokenDistanceFeet(caster, aim) == 0 && (sp.AoEShape == "cone" || sp.AoEShape == "line") {
+	fromCaster := sp.AoEShape == "cone" || sp.AoEShape == "line" || sp.AoEShape == "cube" && spellRangeFeet(sp.Range) == 0
+	if tokenDistanceFeet(caster, aim) == 0 && fromCaster {
 		return nil, at, "", fmt.Sprintf("%s starts at you: aim it at another square to give its direction. Nothing was spent.", sp.Name)
 	}
-	if sp.AoEShape != "cone" && sp.AoEShape != "line" {
+	if !fromCaster {
 		limit := spellRangeFeet(sp.Range)
 		if limit == 0 {
 			return nil, at, "", fmt.Sprintf("%s has a range of Self: it isn't aimed at a point. Nothing was spent.", sp.Name)
@@ -124,7 +133,7 @@ func characterAreaAtPoint(lobbyID, charID int, sp SRDSpell, point []int) (ids []
 			aim = pointToken(near)
 		}
 	}
-	origin := areaOrigin(sp.AoEShape, caster, aim)
+	origin := areaOriginOf(sp, caster, aim)
 	for _, t := range m.Tokens {
 		if t.ID == 0 || !areaCreatureLiving(lobbyID, t.ID) {
 			continue

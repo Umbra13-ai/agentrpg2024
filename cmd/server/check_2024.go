@@ -338,8 +338,8 @@ type checkResult struct {
 	D20                 int      // the d20 that counts
 	Total               int      // D20 + Bonus - Penalty, then Indomitable Might
 	Changes             []string // what changed the d20 or the total, in order ("Halfling Luck: 1 → 14", "Reliable Talent: 7 → 10" ...)
-	InspirationSpent    bool     // Heroic Inspiration was spent (the request asked for it: spent either way, after the roll)
-	InspirationRerolled bool     // ... and the failed d20 was rolled again
+	InspirationSpent    bool     // Heroic Inspiration was spent: the request asked for it and a d20 was rolled again
+	InspirationRerolled bool     // ... the same: it is spent only on the reroll
 }
 
 // rollWith rolls the check and resolves it: the call of every route that rolls a character's (or any creature's) check with a bonus.
@@ -348,8 +348,8 @@ func (c checkCtx) rollWith(a checkAfter) checkResult {
 }
 
 // resolve is the one after-roll stage of an ability check, in the order saveCtx.roll applies a saving throw's (SRD 5.2.1): Halfling Luck
-// (a 1 on the d20 is rolled again), Reliable Talent (9 or lower counts as 10), Heroic Inspiration (spent once the roll is made, never
-// before a refusal; a failure is rolled again), the Luck Blade (an armed Luck rerolls a failure), then Indomitable Might last (a Strength check's total is at least the
+// (a 1 on the d20 is rolled again), Reliable Talent (9 or lower counts as 10), Heroic Inspiration (a failure's lower d20 is rolled
+// again, and only then is it spent), the Luck Blade (an armed Luck rerolls a failure), then Indomitable Might last (a Strength check's total is at least the
 // Strength score). Every d20 rolled again goes through Glibness's floor, Halfling Luck and Reliable Talent as the first did.
 func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
 	res := checkResult{checkRoll: cr}
@@ -376,11 +376,20 @@ func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
 	}
 	res.D20 = settle(cr.Final)
 	res.Total = total()
-	if c.who > 0 && a.Inspiration && spendHeroicInspiration(c.who) { // spent either way, once the roll is made (skill.md)
-		res.InspirationSpent = true
-		if failed() {
-			res.InspirationRerolled = true
-			reroll("Heroic Inspiration")
+	// Heroic Inspiration: one d20 is rolled again and the new roll is used (with two dice the lower one, game.RerollOneD20). It is
+	// spent only when the reroll is made: on a failure, or when the route doesn't know the DC (the player asked for it).
+	if c.who > 0 && a.Inspiration && (a.DC == 0 || failed()) && spendHeroicInspiration(c.who) {
+		res.InspirationSpent, res.InspirationRerolled = true, true
+		fresh, floor := cr.Why.floored(game.RollDie(20))
+		n, dice := game.RerollOneD20(cr.Kind, [2]int{cr.R1, cr.R2}, fresh)
+		n, _ = cr.Why.floored(n)
+		was := res.D20
+		res.D20 = settle(n)
+		res.Total = total()
+		if dice[1] != 0 {
+			res.Changes = append(res.Changes, fmt.Sprintf("Heroic Inspiration: the lower die is rolled again, %d%s; the d20 is now %d (was %d)", fresh, floor, res.D20, was))
+		} else {
+			res.Changes = append(res.Changes, fmt.Sprintf("Heroic Inspiration: the %d is rolled again, %d%s", was, fresh, floor))
 		}
 	}
 	if c.who > 0 && failed() && luckReroll(c.who, false) {

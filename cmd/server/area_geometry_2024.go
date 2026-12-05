@@ -146,8 +146,38 @@ func spellAreaContains(sp SRDSpell, caster, aim, t mapToken) bool {
 		return tokenInLineOrCone(sp.AoEShape, caster, aim, t, float64(sp.AoESize), lineWidthFeet(sp.Description))
 	case "emanation":
 		return tokenDistanceFeet(caster, t) <= sp.AoESize
+	case "cube":
+		x0, y0, side := cubeAt(sp, caster, aim)
+		s := max(t.Size, 1)
+		return t.Position.X <= x0+side-1 && x0 <= t.Position.X+s-1 && t.Position.Y <= y0+side-1 && y0 <= t.Position.Y+s-1
 	}
 	return tokenDistanceFeet(aim, t) <= sp.AoESize
+}
+
+// cubeAt places a Cube aimed at a square (SRD 5.2.1 Cube: its point of origin lies anywhere on a face, and its creator chooses where;
+// SRD-GL-Cube-1, -2): its top-left square and its side in squares. A Cube "originating from you" (Thunderwave) sits beside the caster
+// on the side the aim points to; any other has the aimed square on its near face and extends away from the caster. Along an axis the
+// aim doesn't move on, the Cube is centred on it. Naming the creatures instead places it to hold them (cubeKeep).
+func cubeAt(sp SRDSpell, caster, aim mapToken) (x0, y0, side int) {
+	side = max(sp.AoESize/battleMapStepFeet, 1)
+	cs := max(caster.Size, 1)
+	fromCaster := strings.Contains(strings.ToLower(sp.Description), "originating from you")
+	place := func(c, a int) int {
+		switch {
+		case fromCaster && a > c:
+			return c + cs
+		case fromCaster && a < c:
+			return c - side
+		case fromCaster:
+			return c - (side-cs)/2
+		case a > c:
+			return a
+		case a < c:
+			return a - side + 1
+		}
+		return a - (side-1)/2
+	}
+	return place(caster.Position.X, aim.Position.X), place(caster.Position.Y, aim.Position.Y), side
 }
 
 // monsterSpellArea: the characters in the area of a monster's spell aimed at aim (a GM's point), and the characters in it that weren't
@@ -165,7 +195,7 @@ func monsterSpellArea(lobbyID, monsterID int, sp SRDSpell, aim mapToken, listed 
 	for _, id := range listed {
 		seen[id] = true
 	}
-	origin := areaOrigin(sp.AoEShape, caster, aim)
+	origin := areaOriginOf(sp, caster, aim)
 	for _, t := range areaCharacters(lobbyID, m, func(t mapToken) bool { return spellAreaContains(sp, caster, aim, t) && areaReaches(m, origin, t) }) {
 		all = append(all, t.ID)
 		if !seen[t.ID] {

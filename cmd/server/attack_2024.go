@@ -668,7 +668,7 @@ func (c *attackCtx) roll() (game.AttackRoll, game.AttackOutcome, string) {
 	}
 	if c.attacker > 0 && !o.Hit && !o.AutoHit { // Heroic Inspiration (SRD 5.2.1: reroll any die right after rolling it): use_inspiration on the action
 		if _, asked := inspiredAttack.LoadAndDelete(c.attacker); asked && spendHeroicInspiration(c.attacker) {
-			o = a.Judge(game.RollDie(20))
+			o = a.RerollOne(o, game.RollDie(20)) // one d20, the lower of two (game.RerollOneD20)
 			note += " (Heroic Inspiration: the miss is rerolled)"
 		}
 	}

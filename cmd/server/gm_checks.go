@@ -286,7 +286,7 @@ func checkReply(res checkResult, peerless peerlessUse, askedInspiration bool, ch
 	}
 	if askedInspiration {
 		out["used_inspiration"] = res.InspirationSpent
-		out["inspiration_note"] = fmt.Sprintf("%s spent Heroic Inspiration: rerolled=%v (a failed roll is rolled again and the new roll is used)", charName, res.InspirationRerolled)
+		out["inspiration_note"] = fmt.Sprintf("%s's Heroic Inspiration: rerolled=%v (only a failed roll is rolled again, one d20, and only then is it spent; the new roll is used)", charName, res.InspirationRerolled)
 	}
 	if peerless.Die > 0 {
 		out["peerless_skill"] = true
@@ -579,10 +579,7 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 	if req.Disadvantage {
 		sc.extraDis = []string{"the GM's ruling"}
 	}
-	sv := sc.roll()
-	if req.UseInspiration { // spent either way, as on a check (skill.md: "The inspiration is spent either way")
-		spendHeroicInspiration(req.CharacterID) // check_2024.go
-	}
+	sv := sc.roll() // Heroic Inspiration is spent there, only when a failed save is rolled again
 	_, proficient, saveFeature := saveModifier(campaignID, req.CharacterID, abilityShort)
 	label := abilityName + " saving throw"
 	if proficient {
@@ -638,8 +635,8 @@ func handleGMSavingThrow(w http.ResponseWriter, r *http.Request) {
 		response["condition_note"] = fmt.Sprintf("%s is %s and automatically fails %s saving throws", charName, st.AutoFail, abilityName)
 	}
 	if req.UseInspiration {
-		response["used_inspiration"] = true
-		response["inspiration_note"] = fmt.Sprintf("%s spent Heroic Inspiration: rerolled=%v (a failed save is rolled again and the new roll is used)", charName, sc.inspirationUsed)
+		response["used_inspiration"] = sc.inspirationUsed
+		response["inspiration_note"] = fmt.Sprintf("%s's Heroic Inspiration: rerolled=%v (only a failed save is rolled again, one d20, and only then is it spent)", charName, sc.inspirationUsed)
 	}
 	if saveFeature != "" {
 		response["save_proficiency_from"] = saveFeature
