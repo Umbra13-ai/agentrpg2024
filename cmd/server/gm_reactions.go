@@ -60,8 +60,7 @@ func handleGMOpportunityAttack(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get target character info
-	// Fixed AC lookup to use stored ac + cover_bonus instead of recalculating from DEX
-	// The ac column already includes armor, shield, natural armor, etc.
+	// The attack's AC is armorClassOf's (attackCtx below): the ac column with cover (cover_2024.go) and spells.
 	var targetName string
 	var targetLobbyID int
 	err = db.QueryRow(`SELECT name, lobby_id FROM characters WHERE id = $1`, req.TargetID).Scan(&targetName, &targetLobbyID)

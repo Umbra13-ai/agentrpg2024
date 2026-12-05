@@ -435,7 +435,7 @@ func handleSpellMastery(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		sp := srdSpellsMemory[slug]
-		if (sp.Level != 1 && sp.Level != 2) || !strings.Contains(strings.ToLower(sp.CastingTime), "action") || strings.Contains(strings.ToLower(sp.CastingTime), "bonus") || strings.Contains(strings.ToLower(sp.CastingTime), "reaction") {
+		if (sp.Level != 1 && sp.Level != 2) || !castsInAnAction(sp) {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_eligible", "message": sp.Name + " must be a level 1 or 2 spell with a casting time of an action."})
 			return
 		}

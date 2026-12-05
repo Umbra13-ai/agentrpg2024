@@ -49,7 +49,7 @@ func TestPostgresAttachedReactions(t *testing.T) {
 	pgCall(t, "POST", cp+"/combat/start", gm, map[string]interface{}{})
 	pgCall(t, "POST", cp+"/combat/add", gm, map[string]interface{}{"combatants": []map[string]interface{}{{"name": "Test Reflex Duelist", "monster_key": key, "hp": 500, "ac": 15, "initiative": 1}}})
 	id := monsterIDsByKeyOrName(camp, "Test Reflex Duelist")[0]
-	pgExec(t, `UPDATE characters SET wild_shape_form='',weapon_interaction_used=false,hp=500,max_hp=500,wis=1 WHERE id=$1`, char)
+	pgExec(t, `UPDATE characters SET wild_shape_form='',turn_uses='{}'::jsonb,hp=500,max_hp=500,wis=1 WHERE id=$1`, char)
 	var equipped string
 	db.QueryRow(`SELECT COALESCE(equipped_main_hand,'') FROM characters WHERE id=$1`, char).Scan(&equipped)
 	if equipped == "" {

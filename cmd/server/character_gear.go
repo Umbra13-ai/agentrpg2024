@@ -1058,7 +1058,7 @@ func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Putting a weapon away is the one weapon interaction of the turn in combat (not an action).
+	// Putting a weapon away is a weapon interaction in combat (not an action): the free one, or one with an attack (hands.go).
 	// Dropping it is free and puts it on the ground.
 	if !req.Drop {
 		if _, fighting, _ := isCharacterInCombat(req.CharacterID); fighting {

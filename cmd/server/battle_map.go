@@ -337,7 +337,7 @@ func battleMapError(w http.ResponseWriter, status int, code string) {
 
 // handleBattleMap godoc
 // @Summary The battle map of a fight
-// @Description During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.
+// @Description During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). A creature the character grapples is dragged along, and each foot costs 2 unless it is Tiny or two or more sizes smaller; release it first to move freely. Any map change that leaves a Grappled creature farther from its grappler than the grapple's range (5 feet, or a monster's reach) ends the grapple. altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.
 // @Tags Campaigns
 // @Param id path int true "Campaign ID"
 // @Param character_id query int false "A player's character (GET)"
@@ -609,13 +609,19 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 
 	cost := 0
 	from := actor.Position
-	fears := frightenSourceTokens(campaignID, m, actor.ID) // SRD-GL-Frightened-3
+	fears := frightenSourceTokens(campaignID, m, actor.ID)         // SRD-GL-Frightened-3
+	dragged, dragDouble := grappledTokens(campaignID, actor.ID, m) // SRD-GL-Grappled-4: the creatures it grapples come along
+	dragFactor := 1
+	if dragDouble {
+		dragFactor = 2
+	}
 	for i, to := range req.Path {
 		if who := closerToFear(actor, from, to, fears); who != "" {
 			battleMapReply(w, 400, map[string]any{"error": "invalid_path_step", "reason": "you are Frightened of " + who + " and can't willingly move closer to it", "step": i + 1, "movement_remaining_ft": movement - cost})
 			return
 		}
 		step, ok := view.stepCost(actor, from, to, prone)
+		step *= dragFactor
 		if !ok || cost+step > movement {
 			reason := "not enough movement: this step costs " + strconv.Itoa(step) + " ft and you have " + strconv.Itoa(movement-cost) + " ft left"
 			if !ok {
@@ -655,6 +661,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	cost = 0
 	for _, to := range req.Path {
 		step, ok := m.stepCost(actor, actor.Position, to, prone)
+		step *= dragFactor
 		if !ok || cost+step > movement {
 			actor.Paused = true
 			break
@@ -688,7 +695,8 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	opportunity := opportunityTriggers(campaignID, m, startToken, traversed) // monsters whose reach the character leaves
 	m.Tokens[actorIndex] = actor
 	carried := carryAttachedTokens(tx, campaignID, &m, actor.ID, actor.Name, startToken.Position, actor.Position, actor.Altitude) // an attached monster moves with it
-	if err := writeBattleMapIn(tx, campaignID, &m); err != nil {                                                                  // the one map writer, in this locked transaction (battle_map_owner_2024.go)
+	carried = append(carried, dragGrappled(&m, dragged, actor.Position.X-startToken.Position.X, actor.Position.Y-startToken.Position.Y, actor.Name)...)
+	if err := writeBattleMapIn(tx, campaignID, &m); err != nil { // the one map writer, in this locked transaction (battle_map_owner_2024.go)
 		battleMapError(w, 500, "map_write_failed")
 		return
 	}

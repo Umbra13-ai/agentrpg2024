@@ -69,9 +69,12 @@ func cloneMap(m encounterMap) encounterMap {
 }
 
 // afterBattleMapChange: what a change of the map sets off, after its transaction committed: a creature that entered Spirit Guardians makes
-// its save (spirit_guardians_2024.go), whatever moved it.
+// its save (spirit_guardians_2024.go), and a grapple whose creatures are now beyond its range ends, whatever moved them.
 func afterBattleMapChange(lobbyID int, before, after encounterMap) {
 	for _, note := range spiritGuardiansEnter(lobbyID, before, after) {
+		recordGMAction(db, lobbyID, "condition", note, note)
+	}
+	for _, note := range endGrapplesOutOfRange(lobbyID, after) { // a grapple beyond its range ends (creature_movement_2024.go)
 		recordGMAction(db, lobbyID, "condition", note, note)
 	}
 }

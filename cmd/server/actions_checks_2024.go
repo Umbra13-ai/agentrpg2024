@@ -47,6 +47,21 @@ var influenceSkills = []skillChoice{
 	{"persuasion", "cha", []string{"persuasion", "persuade", "convince", " ask", "plead", "negotiate", "reason with"}},
 }
 
+// socialCheck: an ability check to interact socially (SRD 5.2.1 Charmed, "Social Advantage"): a skill of the Influence Checks table
+// (Animal Handling too), or a Charisma check with no skill.
+func socialCheck(ability, skill string) bool {
+	s := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(skill, "_", " ")))
+	if s == "" {
+		return checkIsCharisma(ability)
+	}
+	for _, c := range influenceSkills {
+		if c.skill == s {
+			return true
+		}
+	}
+	return false
+}
+
 // pickSkill takes the first skill named outright in the description, then the first whose keywords appear, then the default.
 // checkSkills: each check action's skills and its default (the SRD's Search and Areas of Knowledge tables, the Influence Checks table).
 var checkSkills = map[string]struct {

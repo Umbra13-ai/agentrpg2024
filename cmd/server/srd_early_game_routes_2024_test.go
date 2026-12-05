@@ -82,7 +82,7 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 		pgExec(t, `UPDATE characters SET inventory=$1::jsonb WHERE id=$2`, startInventory, char) // a corroded weapon or armor back as it was
 		pgExec(t, `DELETE FROM condition_records WHERE lobby_id=$1 AND target_id=$2`, camp, char)
 		// alive, with every score 1 (saves fail often enough to see what they do), nothing left from the run before
-		pgExec(t, `UPDATE characters SET hp=$1,max_hp=$2,ac=1,temp_hp=0,conditions='[]',wild_shape_form='',action_used=false,attacks_remaining=NULL,weapon_interaction_used=false,
+		pgExec(t, `UPDATE characters SET hp=$1,max_hp=$2,ac=1,temp_hp=0,conditions='[]',wild_shape_form='',action_used=false,attacks_remaining=NULL,turn_uses='{}'::jsonb,
 			is_dead=false,is_stable=false,death_save_successes=0,death_save_failures=0,str=1,dex=1,con=1,intl=1,wis=1,cha=1 WHERE id=$3`, hp, fullHP, char)
 		pgExec(t, `DELETE FROM combat_effects WHERE lobby_id=$1`, camp)
 		pgExec(t, `DELETE FROM spell_effects WHERE lobby_id=$1`, camp)
@@ -139,7 +139,7 @@ func TestPostgresEarlyGameEveryEntry(t *testing.T) {
 			forgetMonsterReaction(camp, id)
 			setMonsterTempHP(camp, id, 0)
 			setMonsterHP(camp, id, 1000)
-			pgExec(t, `UPDATE characters SET action_used=false,attacks_remaining=NULL,conditions='[]',weapon_interaction_used=false WHERE id=$1`, char)
+			pgExec(t, `UPDATE characters SET action_used=false,attacks_remaining=NULL,conditions='[]',turn_uses='{}'::jsonb WHERE id=$1`, char)
 			_, r := pgCall(t, "POST", "/api/action", player, map[string]interface{}{"action": "attack", "target_id": id, "description": map[bool]string{true: "I throw my " + equipped + " at it", false: "I attack with my " + equipped}[ranged]})
 			if am, _ := r["attack"].(map[string]interface{}); am != nil && am["hit"] == true {
 				return true

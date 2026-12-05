@@ -1508,6 +1508,11 @@ func resolveMonsterSpell(r *http.Request, lobbyID, monsterID int, monsterName, s
 	if why := monsterCastBlocked(lobbyID, monsterID); why != "" { // Antimagic Field (spells_more_2024.go)
 		return []string{fmt.Sprintf("%s tries to cast %s, but %s.", monsterName, spellName, why)}
 	}
+	if !selfCast { // Charmed: no magical effect aimed at the charmer (charm_2024.go, SRD-GL-Charmed-2)
+		if why := charmBlocksAny(lobbyID, monsterID, targets, "cast "+spellName+" at"); why != "" {
+			return blockedBeforeRoll(r, why+" Nothing was rolled.")
+		}
+	}
 	if _, aimed := monsterAreaPoint.Load(lobbyID); !selfCast && !aimed {
 		if sp, ok := spellNamed(spellName); ok {
 			if why := monsterSpellRangeProblem(lobbyID, monsterID, monsterName, sp, targets); why != "" { // as a character's cast (map_rules.go)
@@ -1517,7 +1522,10 @@ func resolveMonsterSpell(r *http.Request, lobbyID, monsterID int, monsterName, s
 	}
 	wardNote := ""
 	if apply {
-		wardNote = strings.TrimSpace(endWardsOnOffenseOf(lobbyID, monsterID)) // casting a spell ends its Invisibility and Sanctuary
+		wardNote = strings.TrimSpace(endWardsOnOffenseOf(lobbyID, monsterID))                           // casting a spell ends its Invisibility and Sanctuary
+		if sp, ok := spellNamed(spellName); ok && verbalCastEndsHidden(lobbyID, monsterID, sp, false) { // hide_2024.go (SRD-GL-Hide-5)
+			wardNote = strings.TrimSpace(wardNote + " " + monsterName + " is no longer hidden: " + sp.Name + " has a Verbal component.")
+		}
 	}
 	spellLevel := level
 	if sp, ok := spellNamed(spellName); ok && spellLevel < sp.Level {
@@ -1993,6 +2001,9 @@ func resolveMonsterEffectText(r *http.Request, lobbyID, monsterID int, meta *mon
 	if e, ok := parseSaveEffect(text); ok {
 		if issue := monsterSaveTargetIssue(r, lobbyID, monsterID, meta, text, targets); issue != "" {
 			return append(blockedBeforeRoll(r, "Nothing was rolled. [GM: "+issue+"]"), notes...)
+		}
+		if why := charmBlocksAny(lobbyID, monsterID, targets, "aim "+entryName+" at"); why != "" { // Charmed (charm_2024.go, SRD-GL-Charmed-2)
+			return append(blockedBeforeRoll(r, why+" Nothing was rolled."), notes...)
 		}
 		if len(targets) == 0 && e.Emanation > 0 {
 			targets = charactersInEmanation(lobbyID, monsterID, e.Emanation)

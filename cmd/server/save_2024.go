@@ -450,14 +450,10 @@ var saveAdjustRows = []func(c *saveCtx) (int, string){
 		return buffSaveBonus(c.saver), "Warding Bond +1"
 	},
 	func(c *saveCtx) (int, string) { // cover: its bonus to AC is also a bonus to Dexterity saves (the most protective source only)
-		if c.saver <= 0 || !c.is("dex") {
+		if c.saver == 0 || !c.is("dex") { // a monster's too (SRD-GL-Cover-2)
 			return 0, ""
 		}
-		var cover int
-		db.QueryRow(`SELECT COALESCE(cover_bonus,0) FROM characters WHERE id = $1`, c.saver).Scan(&cover)
-		if h := halfCoverBonus(c.lobby, c.saver); h > cover {
-			cover = h
-		}
+		cover := coverBonusOf(c.lobby, c.saver)
 		return cover, fmt.Sprintf("cover +%d", cover)
 	},
 	func(c *saveCtx) (int, string) { // Exhaustion: -2 per level on every D20 Test, whatever the saver's kind (exhaustion_any_2024.go)

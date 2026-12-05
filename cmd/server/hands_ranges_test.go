@@ -43,7 +43,9 @@ func TestIsTwoHandedWeapon(t *testing.T) {
 	}
 }
 
-func TestEquipRuleOncePerTurnAndDropToSwitch(t *testing.T) {
+// equipRule: an occupied hand is refused, and so is an equip with the turn's weapon interactions used (SRD-GL-Attack-2: the free
+// one and one with each attack; TestPostgresWeaponInteractionWithEachAttack counts them).
+func TestEquipRuleAndDropToSwitch(t *testing.T) {
 	if ok, _ := equipRule(false, false); !ok {
 		t.Error("an empty hand and no earlier interaction should be allowed")
 	}
@@ -51,10 +53,10 @@ func TestEquipRuleOncePerTurnAndDropToSwitch(t *testing.T) {
 		t.Errorf("an occupied hand must be refused (drop it first): %v %q", ok, code)
 	}
 	if ok, code := equipRule(false, true); ok || code != "already_equipped_or_unequipped_this_turn" {
-		t.Errorf("a second equip in a turn must be refused: %v %q", ok, code)
+		t.Errorf("an equip with the turn's weapon interactions used must be refused: %v %q", ok, code)
 	}
-	if !strings.Contains(msgHandNotEmpty, "drop the weapon in your hand first") || !strings.Contains(msgHandNotEmpty, "anyone can pick it up") {
-		t.Error("the message should explain dropping and what can happen to a dropped weapon")
+	if !strings.Contains(msgHandNotEmpty, "drop it") || !strings.Contains(msgHandNotEmpty, "anyone can pick it up") || !strings.Contains(msgHandNotEmpty, "one more with each attack") {
+		t.Error("the message should explain putting away or dropping, what can happen to a dropped weapon, and the interactions a turn has")
 	}
 }
 

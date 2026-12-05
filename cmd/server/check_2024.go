@@ -156,7 +156,7 @@ func (c checkCtx) sources() checkWhy {
 	case "hostile":
 		w.dis("a Hostile creature")
 	}
-	if c.targetID != 0 && checkIsCharisma(c.ability) && charmedBy(lobby, c.targetID, c.who) { // Charmed: the charmer's social checks at the charmed (a monster charmer too)
+	if c.targetID != 0 && socialCheck(c.ability, c.skill) && charmedBy(lobby, c.targetID, c.who) { // Charmed: the charmer's social checks at the charmed (a monster charmer too; SRD-GL-Charmed-3)
 		w.adv("Charmed target")
 	}
 	if c.who <= 0 || isCompanionCombatID(c.who) {

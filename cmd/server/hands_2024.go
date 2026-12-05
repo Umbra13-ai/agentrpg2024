@@ -205,7 +205,7 @@ func reactiveSpellProblem(charID int, slug string, targetID int, targetIDs []int
 	if !ok {
 		return fmt.Sprintf("Reactive Spell: no spell %q. Your Reaction was not used.", slug)
 	}
-	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(sp.CastingTime)), "action") {
+	if !castsInAnAction(sp) {
 		return fmt.Sprintf("Reactive Spell: %s has a casting time of %s; War Caster's spell must have a casting time of one action. Your Reaction was not used.", sp.Name, sp.CastingTime)
 	}
 	if sp.AoEShape != "" || len(targetIDs) > 1 || (len(targetIDs) == 1 && targetIDs[0] != targetID) {

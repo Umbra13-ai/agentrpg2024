@@ -138,6 +138,9 @@ func weaponReach(w SRDWeapon, hasWeapon, throwing bool) (reach, normal, long int
 
 // attackRangeProblem says why a weapon attack at targetID cannot be made ("" when it can or when there is no map).
 func attackRangeProblem(lobbyID, charID, targetID int, description string) string {
+	if why := totalCoverRefusal(lobbyID, targetID); why != "" { // declared Total Cover, with or without a map (cover_2024.go)
+		return why + " Your action was not used."
+	}
 	m, ok := activeEncounterMap(lobbyID)
 	if !ok {
 		return ""
@@ -284,6 +287,7 @@ type spellRangeMiss struct {
 	Target       string
 	Dist, Limit  int
 	Unseen, Self bool
+	TotalCover   bool // the target is behind declared Total Cover (cover_2024.go)
 }
 
 // spellRangeMissOf is the one range rule of a cast aimed at creatures (target_id and target_ids) on the battle map, for a character
@@ -291,6 +295,14 @@ type spellRangeMiss struct {
 // wall or a hidden token is not); an area spell is aimed at one point, checked on its first target. Nil without a map, without a
 // token for the caster, or when every target can be reached.
 func spellRangeMissOf(lobbyID, casterID int, spell SRDSpell, targets []int) *spellRangeMiss {
+	for i, id := range targets { // declared Total Cover, with or without a map: it can't be targeted directly (SRD-GL-Cover-2)
+		if i > 0 && spell.AoEShape != "" {
+			break
+		}
+		if id != casterID && totalCoverRefusal(lobbyID, id) != "" {
+			return &spellRangeMiss{Target: creatureName(lobbyID, id), TotalCover: true}
+		}
+	}
 	m, ok := activeEncounterMap(lobbyID)
 	if !ok {
 		return nil
@@ -336,6 +348,8 @@ func spellRangeProblem(lobbyID, charID int, spell SRDSpell, targets []int) strin
 	switch {
 	case x == nil:
 		return ""
+	case x.TotalCover:
+		return x.Target + " is behind Total Cover: it can't be targeted directly. Your action was not used."
 	case x.Unseen:
 		return "You can't see " + x.Target + " from where you stand (a wall is in the way, or it is hidden). Your action was not used."
 	case x.Self:
@@ -351,6 +365,8 @@ func monsterSpellRangeProblem(lobbyID, monsterID int, monsterName string, spell 
 	switch {
 	case x == nil:
 		return ""
+	case x.TotalCover:
+		return fmt.Sprintf("%s: %s is behind Total Cover and can't be targeted directly - no spell", spell.Name, x.Target)
 	case x.Unseen:
 		return fmt.Sprintf("%s: %s can't see %s on the battle map (a wall is in the way, or it is hidden) - no spell", spell.Name, monsterName, x.Target)
 	case x.Self:
@@ -491,23 +507,31 @@ func takeAreaNote(charID int) string {
 	return ""
 }
 
-// areaFilter keeps the targets that stand inside the spell's area on the battle map. A sphere, cube or cylinder is centered on the first
-// target (the point the caster aims at); a cone, line or emanation starts at the caster. It returns the kept ids and a note about the others.
+// areaFilter keeps the targets that stand inside the spell's area on the battle map and that a straight line from its point of origin
+// reaches (no wall). A sphere or cylinder is centered on the cast's grid square ("point", area_point_2024.go) or else on the first
+// target; a cube holds the targets (cubeKeep); a cone, line or emanation starts at the caster. It returns the kept ids and a note.
 func areaFilter(lobbyID, charID int, spell SRDSpell, targets []int) ([]int, string) {
 	m, ok := activeEncounterMap(lobbyID)
 	if !ok || spell.AoEShape == "" || spell.AoESize <= 0 || len(targets) == 0 {
 		return targets, ""
 	}
 	caster, okC := m.token(charID)
+	if v, ok := characterAreaPoint.Load(charID); ok && okC { // aimed at a grid square (area_point_2024.go): the creatures in the area it reaches
+		aim := pointToken(v.(mapSquare))
+		origin := areaOrigin(spell.AoEShape, caster, aim)
+		var kept []int
+		for _, id := range targets {
+			if t, ok := m.token(id); !ok || (spellAreaContains(spell, caster, aim, t) && areaReaches(m, origin, t)) {
+				kept = append(kept, id)
+			}
+		}
+		return kept, ""
+	}
 	center, okT := m.token(targets[0])
 	if !okC || !okT {
 		return targets, ""
 	}
-	origin := center
-	switch spell.AoEShape {
-	case "cone", "line", "emanation":
-		origin = caster
-	}
+	origin := areaOrigin(spell.AoEShape, caster, center)
 	var kept []int
 	var dropped []string
 	if spell.AoEShape == "cube" { // a real cube: one square of its side holds every creature in it (SRD-GL-Cube-1, -2, -3)
@@ -524,6 +548,7 @@ func areaFilter(lobbyID, charID int, spell SRDSpell, targets []int) ([]int, stri
 		if spell.AoEShape == "cone" || spell.AoEShape == "line" { // its direction and width count too (area_geometry_2024.go, F58)
 			in = tokenInLineOrCone(spell.AoEShape, caster, center, t, float64(spell.AoESize), lineWidthFeet(spell.Description))
 		}
+		in = in && areaReaches(m, origin, t) // a wall between the origin and the creature keeps it out (SRD-GL-AreaOfEffect-6, -7)
 		if in {
 			kept = append(kept, id)
 		} else {
@@ -568,5 +593,8 @@ func reactorSees(lobbyID, reactor, mover, distFeet int) bool {
 	if hasCond(creatureConditions(lobbyID, reactor), "blinded") && !blindsightReaches(lobbyID, reactor, distFeet) {
 		return false
 	}
-	return !invisibleTo(lobbyID, reactor, mover, distFeet)
+	if invisibleTo(lobbyID, reactor, mover, distFeet) {
+		return false
+	}
+	return !lightOrAreaHides(lobbyID, reactor, mover, distFeet) // darkness, Magical Darkness, a Heavily Obscured area (SRD-GL-OpportunityAttacks-1)
 }

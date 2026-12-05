@@ -121,11 +121,14 @@ func soundEndsHidden(lobbyID, charID int, action, slug, description string, feat
 			key = parseSpellFromDescription(description)
 		}
 		sp, ok := srdSpellsMemory[key]
-		if !ok || !strings.Contains(strings.ToUpper(sp.Components), "V") || hasWord(low, "subtle") || hasWord(strings.ToLower(strings.Join(features, " ")), "subtle") {
+		if !ok {
 			return ""
 		}
-		endHidden(lobbyID, charID)
-		return " You are no longer hidden: " + sp.Name + " has a Verbal component."
+		subtle := hasWord(low, "subtle") || hasWord(strings.ToLower(strings.Join(features, " ")), "subtle")
+		if verbalCastEndsHidden(lobbyID, charID, sp, subtle) {
+			return " You are no longer hidden: " + sp.Name + " has a Verbal component."
+		}
+		return ""
 	case "speak":
 		if strings.Contains(low, "whisper") {
 			return ""
@@ -134,6 +137,16 @@ func soundEndsHidden(lobbyID, charID int, action, slug, description string, feat
 		return " You are no longer hidden: you spoke louder than a whisper."
 	}
 	return ""
+}
+
+// verbalCastEndsHidden: a hidden creature (a character or a monster) that casts a spell with a Verbal component, not made Subtle,
+// is no longer hidden (SRD 5.2.1 Hide; SRD-GL-Hide-5). The one rule for both: it ends the hiding and says whether it did.
+func verbalCastEndsHidden(lobbyID, id int, sp SRDSpell, subtle bool) bool {
+	if subtle || !strings.Contains(strings.ToUpper(sp.Components), "V") || !hasCond(creatureConditions(lobbyID, id), "hidden") {
+		return false
+	}
+	endHidden(lobbyID, id)
+	return true
 }
 
 // @Summary Overrule a hide
@@ -147,21 +160,23 @@ func handleGMOverruleHide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CharacterID int    `json:"character_id"`
-		Reason      string `json:"reason"` // why the character is no longer hidden (shown in the log)
+		CharacterID int    `json:"character_id"` // the hidden creature: a character, or a monster's negative id in this fight
+		Reason      string `json:"reason"`       // why the character is no longer hidden (shown in the log)
 	}
 	_, lobby, ok := gmRead(w, r, &req, optionalBody(), targetsIn(&req.CharacterID))
 	if !ok {
 		return
 	}
-	var name string
-	var charLobby int
-	if req.CharacterID == 0 || db.QueryRow(`SELECT name, COALESCE(lobby_id,0) FROM characters WHERE id = $1`, req.CharacterID).Scan(&name, &charLobby) != nil {
-		dmBadRequest(w, "character_required", "Send the character_id of a character in this campaign.")
+	name := ""
+	if req.CharacterID != 0 {
+		name = creatureName(lobby, req.CharacterID)
+	}
+	if req.CharacterID == 0 || name == "" {
+		dmBadRequest(w, "character_required", "Send the character_id of a character in this campaign, or a monster's negative id in this fight.")
 		return
 	}
-	was := removeCondition(req.CharacterID, "hidden")
-	db.Exec(`UPDATE characters SET hide_dc = 0 WHERE id = $1`, req.CharacterID)
+	was := hasCond(creatureConditions(lobby, req.CharacterID), "hidden")
+	endHidden(lobby, req.CharacterID) // the one end of hiding, a character's or a monster's
 	reason := strings.TrimSpace(req.Reason)
 	if reason == "" {
 		reason = "there is nowhere to hide here"

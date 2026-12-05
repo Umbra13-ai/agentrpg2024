@@ -1112,6 +1112,7 @@ const baseSchema = `
 		
 		-- Cover tracking
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS cover_bonus INTEGER DEFAULT 0;
+		ALTER TABLE characters ADD COLUMN IF NOT EXISTS total_cover BOOLEAN DEFAULT FALSE; -- Total Cover declared (cover_2024.go)
 		
 		-- Last active tracking
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS last_active TIMESTAMP;
@@ -1224,7 +1225,7 @@ const baseSchema = `
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS divine_order VARCHAR(20);
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS primal_order VARCHAR(20);
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS starting_equipment VARCHAR(5);
-		ALTER TABLE characters ADD COLUMN IF NOT EXISTS weapon_interaction_used BOOLEAN DEFAULT false;
+		ALTER TABLE characters ADD COLUMN IF NOT EXISTS weapon_interaction_used BOOLEAN DEFAULT false; -- unused since Dec 5 2026: weapon interactions are turn uses (hands.go)
 		ALTER TABLE characters ADD COLUMN IF NOT EXISTS in_melee_range BOOLEAN DEFAULT false;
 		
 		-- Skill proficiencies (Phase 8 P1 - Proficiencies)

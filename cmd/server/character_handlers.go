@@ -980,7 +980,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	var level, hp, maxHP, ac, str, dex, con, intl, wis, cha int
 	var tempHP, deathSuccesses, deathFailures, coverBonus, xp, pendingASI int
 	var hitDiceSpent, exhaustionLevel int
-	var isStable, isDead, hasInspiration bool
+	var isStable, isDead, hasInspiration, totalCover bool
 	var conditionsJSON, slotsUsedJSON, knownSpellsJSON, preparedSpellsJSON, featsJSON []byte
 	var concentratingOn string
 	var gold, copper, silver, electrum, platinum int
@@ -1003,7 +1003,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			COALESCE(temp_hp, 0), COALESCE(death_save_successes, 0), COALESCE(death_save_failures, 0),
 			COALESCE(is_stable, false), COALESCE(is_dead, false),
 			COALESCE(conditions, '[]'), COALESCE(spell_slots_used, '{}'),
-			COALESCE(concentrating_on, ''), COALESCE(cover_bonus, 0), COALESCE(xp, 0),
+			COALESCE(concentrating_on, ''), COALESCE(cover_bonus, 0), COALESCE(total_cover, false), COALESCE(xp, 0),
 			COALESCE(gold, 0), COALESCE(copper, 0), COALESCE(silver, 0), 
 			COALESCE(electrum, 0), COALESCE(platinum, 0),
 			COALESCE(inventory, '[]'), COALESCE(pending_asi, 0),
@@ -1021,7 +1021,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	`, charID).Scan(&name, &class, &species, &background, &subclassRaw, &level, &hp, &maxHP, &ac,
 		&str, &dex, &con, &intl, &wis, &cha,
 		&tempHP, &deathSuccesses, &deathFailures, &isStable, &isDead,
-		&conditionsJSON, &slotsUsedJSON, &concentratingOn, &coverBonus, &xp,
+		&conditionsJSON, &slotsUsedJSON, &concentratingOn, &coverBonus, &totalCover, &xp,
 		&gold, &copper, &silver, &electrum, &platinum,
 		&inventoryJSON, &pendingASI, &hitDiceSpent, &exhaustionLevel, &skillProfsRaw, &hasInspiration, &toolProfsRaw,
 		&weaponProfsRaw, &armorProfsRaw, &expertiseRaw, &languageProfsRaw, &equippedArmor, &equippedShield,
@@ -1303,13 +1303,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if coverBonus > 0 {
-		coverType := "half"
-		if coverBonus >= 5 {
-			coverType = "three_quarters"
-		}
+	if coverType := characterCoverKind(coverBonus, totalCover); coverType != "none" { // the cover owner's reading (cover_2024.go): Total Cover shows too
 		response["cover"] = coverType
-		response["cover_bonus"] = coverBonus
+		response["cover_bonus"] = coverBonuses[coverType]
 	}
 
 	// Equipment (armor/shield/weapons)

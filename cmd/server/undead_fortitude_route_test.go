@@ -74,7 +74,7 @@ func TestPostgresUndeadFortitudeRoutes(t *testing.T) {
 	called := false
 	for n := 0; n < 40 && !called; n++ {
 		setMonsterHP(camp, z, 1)
-		pgExec(t, `UPDATE characters SET action_used=false,attacks_remaining=NULL,conditions='[]',wild_shape_form='',weapon_interaction_used=false WHERE id=$1`, charID)
+		pgExec(t, `UPDATE characters SET action_used=false,attacks_remaining=NULL,conditions='[]',wild_shape_form='',turn_uses='{}'::jsonb WHERE id=$1`, charID)
 		_, r := pgCall(t, "POST", "/api/action", player, map[string]interface{}{"action": "attack", "target_id": z, "description": "I attack with my " + equipped})
 		am, _ := r["attack"].(map[string]interface{})
 		if am == nil || am["hit"] != true || strings.Contains(strings.ToUpper(fmt.Sprint(r)), "CRITICAL") {

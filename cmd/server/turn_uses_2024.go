@@ -37,6 +37,10 @@ const (
 	useFleetStep      = "fleet_step"
 	useDisengaged     = "disengaged"
 	useResistance     = "resistance" // the creature benefits from Resistance once per turn, however many it has
+	// equipping or unequipping a weapon (hands.go, SRD-GL-Attack-2): the turn's free object interaction, then one with each attack
+	// made in the Attack action (useWeaponWithAttack + the attack's number)
+	useWeaponFree       = "weapon_interaction"
+	useWeaponWithAttack = "weapon_with_attack_"
 )
 
 // turnUseMarker is the turn of the character's fight now ("" out of a fight) and whether it is the character's own turn.

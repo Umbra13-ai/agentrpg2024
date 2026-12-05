@@ -103,6 +103,9 @@ func monsterSaveTargetIssue(r *http.Request, lobby, source int, meta *monsterMet
 	if len(targets) != 1 {
 		return "Select exactly one creature for this action."
 	}
+	if why := totalCoverRefusal(lobby, targets[0]); why != "" { // declared Total Cover (cover_2024.go)
+		return why
+	}
 	// what the target must be, read from the same header: a condition it has, or living at 0 Hit Points
 	if cond := strings.ToLower(parts[2]); cond != "" && !hasCondMarker(lobby, targets[0], cond) {
 		return fmt.Sprintf("%s doesn't have the %s condition: this action targets only a %s creature.", creatureName(lobby, targets[0]), titleCase(cond), titleCase(cond))

@@ -58,6 +58,17 @@ func charmBlocks(lobby, attacker, target int, what string) string {
 		what, creatureName(lobby, target), creatureName(lobby, attacker))
 }
 
+// charmBlocksAny: the refusal when any of targets is source's charmer ("" when none is): a spell or a damaging ability aimed at a
+// group is stopped whole, before anything is rolled.
+func charmBlocksAny(lobby, source int, targets []int, what string) string {
+	for _, t := range targets {
+		if why := charmBlocks(lobby, source, t, what); why != "" {
+			return why
+		}
+	}
+	return ""
+}
+
 // charmSpellRefusal: a spell aimed at the caster's charmer (a character named in the description or by target_id, or a creature of
 // the encounter) is refused before anything is spent.
 func charmSpellRefusal(charID int, spell SRDSpell, description string) string {
@@ -66,10 +77,8 @@ func charmSpellRefusal(charID int, spell SRDSpell, description string) string {
 	if t := aimedCharacter(description, charID); t > 0 {
 		targets = append(targets, t)
 	}
-	for _, t := range targets {
-		if why := charmBlocks(lobby, charID, t, "cast "+spell.Name+" at"); why != "" {
-			return why + " Nothing was spent."
-		}
+	if why := charmBlocksAny(lobby, charID, targets, "cast "+spell.Name+" at"); why != "" {
+		return why + " Nothing was spent."
 	}
 	return ""
 }

@@ -355,7 +355,7 @@ func spellbookOptions(charID, spellLevel int, actionOnly bool) ([]map[string]int
 	first := ""
 	for _, k := range jsonListOf(charID, "known_spells") {
 		sp, ok := srdSpellsMemory[k]
-		if !ok || sp.Level != spellLevel || (actionOnly && !strings.EqualFold(strings.TrimSpace(sp.CastingTime), "action") && !strings.HasPrefix(strings.ToLower(sp.CastingTime), "1 action")) {
+		if !ok || sp.Level != spellLevel || (actionOnly && !castsInAnAction(sp)) {
 			continue
 		}
 		opts = append(opts, spellOptionInfo(k, map[string]bool{}))

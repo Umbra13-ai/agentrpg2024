@@ -3,11 +3,12 @@ package main
 // A character has two hands. A two-handed weapon takes both; a shield takes
 // one; a main-hand weapon and an off-hand weapon take one each. Nothing may be
 // equipped that would need more than two hands.
-// In combat a character may equip or unequip one weapon per turn, and it is not
-// an action. Switching weapons and still attacking means dropping the weapon in
-// hand first (see dropped_items.go).
+// In combat equipping or unequipping a weapon is not an action: the turn's free
+// object interaction, and one with each attack in the Attack action
+// (weaponInteractionKeys). Dropping a weapon is free (dropped_items.go).
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 )
@@ -95,22 +96,61 @@ func shieldInHand(charID int) bool {
 	return shield
 }
 
-// weaponInteractionUsed reports whether the character already equipped or
-// unequipped a weapon this turn.
-func weaponInteractionUsed(charID int) bool {
-	var used bool
-	db.QueryRow(`SELECT COALESCE(weapon_interaction_used, false) FROM characters WHERE id = $1`, charID).Scan(&used)
-	return used
+// Equipping and unequipping weapons in a fight (SRD-GL-Attack-2; PHB p.361 and the free object interaction of p.25 agree): a
+// character can equip or unequip one weapon with each attack it makes as part of the Attack action, before or after that attack,
+// and it has one free object interaction on its turn (drawing a weapon is one). So the turn's weapon interactions are the free one
+// plus one per attack already made in the Attack action, kept as turn uses (turn_uses_2024.go: free again when the turn moves on).
+// An equip before the turn's first attack uses the free interaction: the server can't know an attack will follow.
+// Before Dec 5 it was one per turn (weapon_interaction_used), whatever the attacks; a fighter with Extra Attack could never switch
+// weapons between its attacks.
+
+// weaponInteractionKeys: the turn uses a weapon interaction can take this turn.
+func weaponInteractionKeys(charID int) []string {
+	keys := []string{useWeaponFree}
+	for i := 1; i <= attacksMadeInAttackAction(charID); i++ {
+		keys = append(keys, fmt.Sprintf("%s%d", useWeaponWithAttack, i))
+	}
+	return keys
 }
 
+// attacksMadeInAttackAction: the attacks the character has made as part of this turn's Attack action (0 before the first, or when
+// the action went to something else).
+func attacksMadeInAttackAction(charID int) int {
+	var left sql.NullInt32
+	var class string
+	var level int
+	if db.QueryRow(`SELECT attacks_remaining, class, level FROM characters WHERE id = $1`, charID).Scan(&left, &class, &level) != nil || !left.Valid {
+		return 0
+	}
+	if made := attacksPerAction(charID, class, level) - int(left.Int32); made > 0 {
+		return made
+	}
+	return 0
+}
+
+// weaponInteractionUsed reports whether every weapon interaction the character has this turn is used.
+func weaponInteractionUsed(charID int) bool {
+	for _, k := range weaponInteractionKeys(charID) {
+		if !turnUseTaken(charID, k) {
+			return false
+		}
+	}
+	return true
+}
+
+// markWeaponInteraction uses the turn's next free weapon interaction.
 func markWeaponInteraction(charID int) {
-	db.Exec(`UPDATE characters SET weapon_interaction_used = true WHERE id = $1`, charID)
+	for _, k := range weaponInteractionKeys(charID) {
+		if takeTurnUse(charID, k) {
+			return
+		}
+	}
 }
 
 // equipRule decides whether an equip may go ahead in combat.
 //
 //	handOccupied: the hand being filled already holds a different weapon
-//	interactionUsed: a weapon was already equipped or unequipped this turn
+//	interactionUsed: every weapon interaction of the turn is used (weaponInteractionUsed)
 func equipRule(handOccupied, interactionUsed bool) (ok bool, errCode string) {
 	if handOccupied {
 		return false, "hand_not_empty"
@@ -122,10 +162,9 @@ func equipRule(handOccupied, interactionUsed bool) (ok bool, errCode string) {
 }
 
 const (
-	msgHandNotEmpty = "That hand is already holding a weapon. You can equip or unequip only one weapon per turn, and it is not an action, so you cannot put the old one away and draw a new one and still attack. " +
-		"To switch weapons you must drop the weapon in your hand first (it falls to the ground where anyone can pick it up, or you may forget it), then equip the new one: " +
-		"POST /api/characters/{id}/equipment/drop, then POST /api/characters/equip-weapon."
-	msgAlreadyUsed = "You have already equipped or unequipped a weapon this turn. You may do that once per turn, and it is not an action. Wait for your next turn, or drop what you are holding (dropping is free)."
+	msgHandNotEmpty = "That hand is already holding a weapon. Put it away first (POST /api/characters/unequip-weapon) or drop it (POST /api/characters/{id}/equipment/drop: it falls to the ground where anyone can pick it up), then equip the new one with POST /api/characters/equip-weapon. " +
+		"In a fight, putting a weapon away and drawing one are each a weapon interaction: you have one free each turn, and one more with each attack you make in the Attack action."
+	msgAlreadyUsed = "You have used this turn's weapon interactions: one free, and one with each attack you have made in the Attack action. Make another attack first, wait for your next turn, or drop what you are holding (dropping is free)."
 )
 
 // heldInTwoHands: the weapon is held in two hands for this attack (R35): a Two-Handed weapon, or a Versatile one in the main hand with

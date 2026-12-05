@@ -52,7 +52,7 @@ func readyCast(charID int, hold *readiedHold) string {
 	if !ok {
 		return "" // the GM rules on a spell the server doesn't know
 	}
-	if ct := strings.ToLower(strings.TrimSpace(spell.CastingTime)); ct != "action" && ct != "1 action" {
+	if !castsInAnAction(spell) { // "Action or Ritual" too (SRD-GL-Ready-8)
 		return fmt.Sprintf("Cannot ready %s: a readied spell must have a casting time of an action (%s is %s). Nothing was spent.", spell.Name, spell.Name, spell.CastingTime)
 	}
 	if spell.Level > 0 {

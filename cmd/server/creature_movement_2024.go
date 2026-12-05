@@ -682,6 +682,101 @@ func withoutTeleports(after, before encounterMap, teleported map[int]bool) encou
 // "needn't spend extra movement to move a creature it is grappling" (Abduct) removes the cost.
 var noDragCostRe = regexp.MustCompile(`(?i)needn['’]t spend extra movement to move a creature it is grappling`)
 
+// sizeRank: a creature's size on the sizeOrder scale (Tiny 0 ... Gargantuan 5), from creatureSize's words ("Medium", "Large or Huge").
+func sizeRank(lobby, id int) (int, bool) {
+	n, ok := sizeOrder[strings.ToLower(strings.SplitN(strings.TrimSpace(creatureSize(lobby, id)), " ", 2)[0])]
+	return n, ok
+}
+
+// dragDoubles: dragging target costs grappler 1 extra foot per foot, unless target is Tiny or two or more sizes smaller, or the
+// grappler's trait says it needn't spend extra movement (Abduct). The one size rule for a monster's drag and a character's.
+func dragDoubles(lobby, grappler, target int) bool {
+	mine, okA := sizeRank(lobby, grappler)
+	theirs, okB := sizeRank(lobby, target)
+	if !okA || !okB || theirs == 0 || mine-theirs >= 2 {
+		return false
+	}
+	return grappler > 0 || monsterTraitText(lobby, grappler, noDragCostRe) == ""
+}
+
+// grappledTokens: the creatures grappler grapples that are on the map, and whether dragging any of them doubles its movement.
+func grappledTokens(lobby, grappler int, m encounterMap) (out []mapToken, double bool) {
+	for _, r := range findConditionRecords(`lobby_id = $1 AND condition = 'grappled'`, lobby) {
+		if !grappledBy(r, grappler) {
+			continue
+		}
+		if t, ok := m.token(r.TargetID); ok {
+			out = append(out, t)
+			double = double || dragDoubles(lobby, grappler, r.TargetID)
+		}
+	}
+	return out, double
+}
+
+// dragGrappled moves the creatures a character grapples by its own displacement (SRD-GL-Grappled-4). A creature whose new space is a
+// wall, off the map or another creature's stays put (and the range check may then end the grapple).
+func dragGrappled(m *encounterMap, dragged []mapToken, dx, dy int, grapplerName string) []string {
+	if dx == 0 && dy == 0 {
+		return nil
+	}
+	var notes []string
+	for _, d := range dragged {
+		for i, tk := range m.Tokens {
+			if tk.ID != d.ID {
+				continue
+			}
+			to := mapSquare{X: tk.Position.X + dx, Y: tk.Position.Y + dy}
+			free := m.endsInCreature(tk, to) == ""
+			for _, p := range tk.footprint(to) {
+				free = free && !blockedTile(m.tile(p))
+			}
+			if !free {
+				notes = append(notes, fmt.Sprintf("%s can't be dragged there: the space is blocked.", tk.Name))
+				continue
+			}
+			m.Tokens[i].Position = to
+			notes = append(notes, fmt.Sprintf("%s drags %s, whom it grapples.", grapplerName, tk.Name))
+		}
+	}
+	return notes
+}
+
+// grappleRangeFeet: how far a grapple reaches: a character's Unarmed Strike 5 feet; a monster's its melee reach (at least 5).
+func grappleRangeFeet(lobby, grappler int) int {
+	if grappler < 0 {
+		if _, reach := monsterMeleeAttack(lobby, grappler); reach > 5 {
+			return reach
+		}
+	}
+	return 5
+}
+
+// endGrapplesOutOfRange: a map change that leaves a Grappled creature farther from its grappler than the grapple's range ends the
+// condition (SRD 5.2.1 Grappling, "Ending a Grapple"; SRD-GL-Grappling-10). Both tokens must be on the map.
+func endGrapplesOutOfRange(lobby int, m encounterMap) []string {
+	var ended []conditionRecord
+	var notes []string
+	for _, r := range findConditionRecords(`lobby_id = $1 AND condition = 'grappled'`, lobby) {
+		g, ok := grapplerOf(lobby, r.TargetID)
+		if !ok || g == 0 || !grappledBy(r, g) {
+			continue
+		}
+		a, okA := m.token(g)
+		b, okB := m.token(r.TargetID)
+		if !okA || !okB {
+			continue
+		}
+		if d := tokenDistanceFeet(a, b); d > grappleRangeFeet(lobby, g) {
+			ended = append(ended, r)
+			notes = append(notes, fmt.Sprintf("%s is no longer Grappled: %s is %d feet away, beyond the grapple's range.", b.Name, a.Name, d))
+		}
+	}
+	if len(ended) > 0 {
+		endConditionRecords(ended)
+	}
+	return notes
+}
+
 // dragCost: the creatures the monster dragged in this map update (a creature it grapples whose token moved with it by the same
 // displacement) that make its movement cost double, and why ("" when none).
 func dragCost(lobby, id int, before, after encounterMap) (double bool, why string) {
@@ -691,7 +786,6 @@ func dragCost(lobby, id int, before, after encounterMap) (double bool, why strin
 		return false, ""
 	}
 	dx, dy := now.Position.X-old.Position.X, now.Position.Y-old.Position.Y
-	mine := sizeOrder[strings.SplitN(creatureSize(lobby, id), " ", 2)[0]]
 	for _, r := range findConditionRecords(`lobby_id = $1 AND condition = 'grappled'`, lobby) {
 		if !grappledBy(r, id) {
 			continue
@@ -701,14 +795,9 @@ func dragCost(lobby, id int, before, after encounterMap) (double bool, why strin
 		if !okA || !okB || tNew.Position.X-tOld.Position.X != dx || tNew.Position.Y-tOld.Position.Y != dy {
 			continue
 		}
-		theirs := sizeOrder[strings.SplitN(creatureSize(lobby, r.TargetID), " ", 2)[0]]
-		if theirs == 0 || mine-theirs >= 2 {
-			continue
+		if dragDoubles(lobby, id, r.TargetID) {
+			return true, fmt.Sprintf("it drags %s, whom it grapples (each foot costs 2)", tNew.Name)
 		}
-		if monsterTraitText(lobby, id, noDragCostRe) != "" {
-			return false, ""
-		}
-		return true, fmt.Sprintf("it drags %s, whom it grapples (each foot costs 2)", tNew.Name)
 	}
 	return false, ""
 }

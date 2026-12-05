@@ -425,3 +425,258 @@ func TestPostgresDodgeEndsAtSpeedZero(t *testing.T) {
 		t.Errorf("a Dodge at Speed 0 (a speed_zero rider) still gives its benefits")
 	}
 }
+
+// SRD-GL-Charmed-3 (PHB p.363, book check Dec 5): the charmer has Advantage on "any ability check to interact socially" with the
+// charmed creature: the Influence Checks table's skills (Animal Handling, a Wisdom skill, too) and a bare Charisma check, not a
+// check that isn't social (Insight).
+func TestPostgresCharmerSocialChecks(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, monsters := pgFightWith(t, "charmsocial", 1)
+	hero, m := chars[0], monsters[0]
+	addCondition(camp, m, condAdd{Condition: "charmed", Source: "Charm Person", SourceID: hero, Force: true})
+	has := func(ability, skill string) bool {
+		w := (checkCtx{lobby: camp, who: hero, ability: ability, skill: skill, targetID: m}).sources()
+		return strings.Contains(strings.Join(w.Adv, ";"), "Charmed target")
+	}
+	for _, c := range []struct {
+		ability, skill string
+		want           bool
+	}{{"cha", "persuasion", true}, {"cha", "deception", true}, {"wis", "animal handling", true}, {"cha", "", true}, {"wis", "insight", false}} {
+		if got := has(c.ability, c.skill); got != c.want {
+			t.Errorf("the charmer's %s (%s) check at the charmed: Advantage %v, want %v", c.ability, c.skill, got, c.want)
+		}
+	}
+}
+
+// SRD-GL-Charmed-2 (PHB p.363, book check Dec 5): a charmed creature "can't attack the charmer or target the charmer with damaging
+// abilities or magical effects": a charmed monster's save spell aimed at its charmer is stopped before anything is rolled, like its attack.
+func TestPostgresCharmedMonsterSpellAtCharmer(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, monsters := pgFightWith(t, "charmmon", 1)
+	hero, m := chars[0], monsters[0]
+	addCondition(camp, m, condAdd{Condition: "charmed", Source: "Charm Monster", SourceID: hero, Force: true})
+	before := characterHP(hero)
+	lines := resolveMonsterSpell(nil, camp, m, creatureName(camp, m), "Sacred Flame", 0, 13, 5, []int{hero}, false, true, "") // a save spell: the attack check doesn't see it
+	if !strings.Contains(strings.Join(lines, " "), "Charmed") {
+		t.Errorf("a charmed monster's Sacred Flame at its charmer: %v, want it stopped (Charmed)", lines)
+	}
+	if after := characterHP(hero); after != before {
+		t.Errorf("the charmer took damage: %d -> %d", before, after)
+	}
+}
+
+// SRD-GL-Hide-5 (PHB p.369, book check Dec 5): the Invisible condition from Hide ends when the creature casts a spell with a Verbal
+// component: a hidden monster's too. And the GM can end a hidden monster's hiding (overrule-hide with its negative id).
+func TestPostgresHiddenMonsterEndsOnVerbalAndOverrule(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, monsters := pgFightWith(t, "hidemon", 1)
+	hero, m := chars[0], monsters[0]
+	pgExec(t, `UPDATE characters SET hp = 200, max_hp = 200 WHERE id = $1`, hero)
+	hidden := func() bool { return hasCond(creatureConditions(camp, m), "hidden") }
+	addCondition(camp, m, condAdd{Condition: "hidden", Source: "Hide", Force: true})
+	resolveMonsterSpell(nil, camp, m, creatureName(camp, m), "Sacred Flame", 0, 13, 5, []int{hero}, false, true, "")
+	if hidden() {
+		t.Errorf("a hidden monster cast Sacred Flame (V) and is still hidden")
+	}
+	addCondition(camp, m, condAdd{Condition: "hidden", Source: "Hide", Force: true})
+	if c, r := pgCall(t, "POST", "/api/gm/overrule-hide", gm, map[string]interface{}{"campaign_id": camp, "character_id": m, "reason": "the guard spots it"}); c != 200 {
+		t.Fatalf("the GM's overrule of a monster's hiding: %d %v", c, r)
+	}
+	if hidden() {
+		t.Errorf("the GM overruled the monster's hiding and it is still hidden")
+	}
+}
+
+// SRD-GL-OpportunityAttacks-1 (PHB p.371, book check Dec 5): an Opportunity Attack needs "a creature that you can see" leaving your
+// reach: in darkness a reactor without Darkvision doesn't see the mover, the same reading as an attack roll's (lightOrAreaHides).
+func TestPostgresNoOpportunityAttackInDarkness(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, monsters := pgFightWith(t, "oadark", 1)
+	hero, m := chars[0], monsters[0]
+	pgExec(t, `UPDATE characters SET species = 'Human', darkvision_range = 0 WHERE id = $1`, hero) // the fixture's character has Darkvision 120
+	if !reactorSees(camp, hero, m, 5) {
+		t.Fatalf("in the default light the character doesn't see the monster beside it")
+	}
+	if c, r := pgCall(t, "POST", "/api/gm/set-lighting", gm, map[string]interface{}{"campaign_id": camp, "lighting": "darkness"}); c != 200 {
+		t.Fatalf("set lighting: %d %v", c, r)
+	}
+	if reactorSees(camp, hero, m, 5) {
+		t.Errorf("a Human in darkness sees the monster leaving its reach (an Opportunity Attack it can't make)")
+	}
+}
+
+// SRD-GL-Grappled-4, Grappling-10 (PHB p.367, book check Dec 5): a grappler "can drag or carry you when it moves, but every foot of
+// movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller"; and the condition ends "if the distance between
+// the Grappled target and the grappler exceeds the grapple's range". A character's move drags the creature it grapples (each foot
+// costs 2); a map change that leaves the two farther apart than the grapple's range ends it.
+func TestPostgresGrapplerDragsAndGrappleEndsOutOfRange(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, monsters := pgFightWith(t, "dragrange", 1)
+	hero, m := chars[0], monsters[0]
+	cp := fmt.Sprintf("/api/campaigns/%d", camp)
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{3, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{4, 0}, Size: 1})
+	addCondition(camp, m, condAdd{Condition: "grappled", Source: fmt.Sprintf("Grapple #%d", hero), SourceID: hero, Force: true})
+	f, _ := readFight(db, camp)
+	pgExec(t, `UPDATE combat_state SET current_turn_index=$1 WHERE lobby_id=$2`, idxOfID(f, hero), camp)
+	pgExec(t, `UPDATE characters SET movement_remaining = 30 WHERE id = $1`, hero)
+	body := map[string]interface{}{"character_id": hero, "path": []mapSquare{{2, 0}}}
+	c, pv := pgCall(t, "POST", cp+"/battle-map/preview", toks[0], body)
+	if c != 200 || asInt(pv["cost_ft"]) != 10 {
+		t.Errorf("a 5-foot step dragging a grappled creature: preview %d, cost %v ft, want 10", c, pv["cost_ft"])
+	}
+	body["confirmation"] = pv["confirmation"]
+	if c, r := pgCall(t, "POST", cp+"/battle-map/move", toks[0], body); c != 200 {
+		t.Fatalf("the move: %d %v", c, r)
+	}
+	mm, _ := activeEncounterMap(camp)
+	if tk, _ := mm.token(m); tk.Position != (mapSquare{3, 0}) {
+		t.Errorf("the grappled creature wasn't dragged: at %v, want {3 0}", tk.Position)
+	}
+	if len(recordsOf(camp, m, "grappled")) == 0 {
+		t.Fatalf("the grapple ended on a drag")
+	}
+	// the GM puts the grappled creature 20 feet away: the grapple ends
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{2, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{6, 0}, Size: 1})
+	if len(recordsOf(camp, m, "grappled")) != 0 {
+		t.Errorf("the grappled creature is 20 feet from its grappler and still Grappled")
+	}
+}
+
+// SRD-GL-Cover-2 (PHB p.364, book check Dec 5): Half Cover +2 to AC and Dexterity saves, Three-Quarters +5, Total Cover "can't be
+// targeted directly". A monster can have cover (the GM's POST /campaigns/{id}/cover), and declared Total Cover refuses attacks and
+// targeted spells, a character's and a monster's, before anything is spent.
+func TestPostgresCoverForMonstersAndTotalCover(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, monsters := pgFightWith(t, "cover", 1)
+	hero, m := chars[0], monsters[0]
+	cp := fmt.Sprintf("/api/campaigns/%d/cover", camp)
+	base := armorClassOf(camp, m)
+	if c, r := pgCall(t, "POST", cp, gm, map[string]interface{}{"creature_id": m, "cover": "three-quarters"}); c != 200 {
+		t.Fatalf("the GM gives a monster Three-Quarters Cover: %d %v", c, r)
+	}
+	if ac := armorClassOf(camp, m); ac != base+5 {
+		t.Errorf("a monster behind Three-Quarters Cover has AC %d, want %d", ac, base+5)
+	}
+	if c, _ := pgCall(t, "POST", cp, toks[0], map[string]interface{}{"creature_id": m, "cover": "none"}); c != 403 {
+		t.Errorf("a player set a monster's cover: %d, want 403", c)
+	}
+	if c, r := pgCall(t, "POST", cp, gm, map[string]interface{}{"creature_id": m, "cover": "full"}); c != 200 {
+		t.Fatalf("the GM gives a monster Total Cover: %d %v", c, r)
+	}
+	if why := attackRangeProblem(camp, hero, m, "attack with my longsword"); !strings.Contains(why, "Total Cover") {
+		t.Errorf("an attack at a monster behind Total Cover: %q, want it refused", why)
+	}
+	if why := spellRangeProblem(camp, hero, spellOf("fire bolt"), []int{m}); !strings.Contains(why, "Total Cover") {
+		t.Errorf("Fire Bolt at a monster behind Total Cover: %q, want it refused", why)
+	}
+	if c, r := pgCall(t, "POST", cp, gm, map[string]interface{}{"creature_id": m, "cover": "none"}); c != 200 {
+		t.Fatalf("the GM removes the monster's cover: %d %v", c, r)
+	}
+	if ac := armorClassOf(camp, m); ac != base {
+		t.Errorf("a monster with no cover has AC %d, want %d", ac, base)
+	}
+	if c, r := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/cover", hero), toks[0], map[string]interface{}{"cover": "full"}); c != 200 {
+		t.Fatalf("the player declares Total Cover: %d %v", c, r)
+	}
+	before := characterHP(hero)
+	lines := resolveMonsterSpell(nil, camp, m, creatureName(camp, m), "Sacred Flame", 0, 13, 5, []int{hero}, false, true, "")
+	if !strings.Contains(strings.Join(lines, " "), "Total Cover") {
+		t.Errorf("a monster's Sacred Flame at a character behind Total Cover: %v, want it refused", lines)
+	}
+	if after := characterHP(hero); after != before {
+		t.Errorf("the character behind Total Cover took damage: %d -> %d", before, after)
+	}
+}
+
+// SRD-GL-Attack-2 (PHB p.361 and p.25, book check Dec 5): "You can either equip or unequip one weapon when you make an attack as part
+// of this action", before or after it, besides the turn's one free object interaction. A fighter with Extra Attack has the free one
+// before attacking, and one more with each attack it has made.
+func TestPostgresWeaponInteractionWithEachAttack(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "equipatk", 1)
+	hero := chars[0]
+	f, _ := readFight(db, camp)
+	pgExec(t, `UPDATE combat_state SET current_turn_index=$1 WHERE lobby_id=$2`, idxOfID(f, hero), camp)
+	pgExec(t, `UPDATE characters SET class='Fighter', level=5, action_used=false, attacks_remaining=NULL, turn_uses='{}'::jsonb WHERE id=$1`, hero)
+	if weaponInteractionUsed(hero) {
+		t.Fatalf("a fresh turn has no weapon interaction left")
+	}
+	markWeaponInteraction(hero) // the free one: draws a weapon before attacking
+	if !weaponInteractionUsed(hero) {
+		t.Errorf("a second weapon interaction before any attack was allowed (only the free one is)")
+	}
+	pgExec(t, `UPDATE characters SET equipped_main_hand='dagger', equipped_off_hand=NULL, equipped_shield=false WHERE id=$1`, hero)
+	unequip := func() int {
+		c, _ := pgCall(t, "POST", "/api/characters/unequip-weapon", toks[0], map[string]interface{}{"character_id": hero, "slot": "main_hand"})
+		return c
+	}
+	if c := unequip(); c != 409 {
+		t.Errorf("putting the dagger away with the free interaction spent and no attack made: %d, want 409", c)
+	}
+	consumeAttackAction(hero) // the first attack of the Attack action (Extra Attack: two)
+	if c := unequip(); c != 200 {
+		t.Errorf("putting the dagger away after the first attack: %d, want 200 (one weapon interaction with each attack)", c)
+	}
+	if !weaponInteractionUsed(hero) {
+		t.Errorf("after the first attack's weapon interaction there is still one left")
+	}
+	consumeAttackAction(hero) // the second attack
+	if weaponInteractionUsed(hero) {
+		t.Errorf("the second attack gave no weapon interaction")
+	}
+}
+
+// SRD-GL-AreaOfEffect-5, -6, -7, -8 (PHB p.361-362 and the shape entries, book check Dec 5): a character aims a Sphere at a grid
+// square; a wall between the point of origin and a creature keeps that creature out of the area (a character's area and a monster's);
+// a point aimed through a wall the caster can't see past comes into being on the wall's near side.
+func TestPostgresAreaAtAPointAndWallsBlockIt(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, monsters := pgFightWith(t, "aoepoint", 2)
+	hero, ally, m := chars[0], chars[1], monsters[0]
+	fireball := spellOf("fireball")
+	if fireball.AoEShape != "sphere" || fireball.AoESize != 20 {
+		t.Fatalf("Fireball's area: %q %d", fireball.AoEShape, fireball.AoESize)
+	}
+	put := func(row string, heroX, allyX, mX int) {
+		t.Helper()
+		cp := fmt.Sprintf("/api/campaigns/%d", camp)
+		_, state := pgCall(t, "GET", cp+"/battle-map", gm, nil)
+		req := map[string]interface{}{"forced_movement": true, "map": encounterMap{Grid: []string{row}, Tokens: []mapToken{
+			{ID: hero, Name: "hero", Position: mapSquare{heroX, 0}, Size: 1}, {ID: ally, Name: "ally", Position: mapSquare{allyX, 0}, Size: 1},
+			{ID: m, Name: "foe", Position: mapSquare{mX, 0}, Size: 1}}}}
+		if rev, ok := state["revision"].(string); ok {
+			req["confirmation"] = rev
+		}
+		if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, req); c != 200 {
+			t.Fatalf("put map: %d %v", c, r)
+		}
+	}
+	has := func(ids []int, id int) bool {
+		for _, x := range ids {
+			if x == id {
+				return true
+			}
+		}
+		return false
+	}
+	// an open map: the Sphere at an empty square reaches the monster 5 ft away and not the hero 40 ft away
+	put("....................", 0, 19, 9)
+	ids, _, _, why := characterAreaAtPoint(camp, hero, fireball, []int{8, 0})
+	if why != "" || !has(ids, m) || has(ids, hero) || has(ids, ally) {
+		t.Errorf("Fireball at the empty square (8, 0): %v %q, want only the monster", ids, why)
+	}
+	// a wall at (6, 0): the ally at (5, 0) and the monster at (9, 0) are 15 ft from the origin (8, 0) and (5,0) is behind the wall
+	put("......#.............", 0, 5, 9)
+	if kept, _ := areaFilter(camp, hero, fireball, []int{m, ally}); has(kept, ally) || !has(kept, m) {
+		t.Errorf("a character's Fireball centred on the monster: kept %v, want the ally behind the wall left out", kept)
+	}
+	all, _ := monsterSpellArea(camp, m, fireball, pointToken(mapSquare{8, 0}), nil)
+	if has(all, ally) {
+		t.Errorf("a monster's Fireball at (8, 0): %v, want the ally behind the wall left out", all)
+	}
+	// the hero aims through the wall at (9, 0): the point is on the near side, (5, 0), and the monster beyond the wall is out
+	ids, at, note, why := characterAreaAtPoint(camp, hero, fireball, []int{9, 0})
+	if why != "" || at != (mapSquare{5, 0}) || !strings.Contains(note, "near side") || has(ids, m) || !has(ids, ally) || has(ids, hero) {
+		t.Errorf("Fireball aimed through the wall: %v at %v note %q refusal %q, want the near side (5, 0) holding the ally only (the hero is 25 ft away)", ids, at, note, why)
+	}
+}

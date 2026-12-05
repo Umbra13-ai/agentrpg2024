@@ -248,7 +248,7 @@ func battleMapTokens(lobbyID int) []mapToken {
 func resetTurnFlags(charID, speed int) {
 	endUntilNextTurn(charID) // Dodge and Reckless Attack last until the start of your next turn (dodge_2024.go)
 	// the basic resources first, so a database that lacks a newer column still gets its turn back
-	db.Exec(`UPDATE characters SET action_used = false, bonus_action_used = false, weapon_interaction_used = false,
+	db.Exec(`UPDATE characters SET action_used = false, bonus_action_used = false,
 		movement_remaining = $1, movement_speed_base = $1, reaction_used = false WHERE id = $2`, speed, charID)
 	grantFreshAction(db, charID) // the action and an Attack action's count, together (actions.go, R4)
 	// Champion level 10, Heroic Warrior: in combat you can give yourself Heroic Inspiration whenever you start your turn without it

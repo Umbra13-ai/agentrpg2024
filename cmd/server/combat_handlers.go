@@ -421,7 +421,7 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 
 	// Reset action economy for all characters (reactions, actions, bonus actions, movement)
-	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
+	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
 	if rows, err := db.Query(`SELECT id FROM characters WHERE lobby_id = $1`, campaignID); err == nil { // F124: once-per-turn flags too; resetTurnFlags also ends Dodge, Reckless Attack and a readied action
 		var ids []int
 		for rows.Next() {
@@ -537,7 +537,7 @@ func handleCombatEnd(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 
 	// Clear temporary combat conditions and reset action economy
-	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, weapon_interaction_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
+	db.Exec("UPDATE characters SET reaction_used = false, action_used = false, attacks_remaining = NULL, bonus_action_used = false, in_melee_range = false WHERE lobby_id = $1", campaignID)
 	if rows, err := db.Query(`SELECT id FROM characters WHERE lobby_id = $1`, campaignID); err == nil {
 		var ids []int
 		for rows.Next() {
@@ -1819,7 +1819,7 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 			hit_dice_spent = $2,
 			last_long_rest_story = CASE WHEN lobby_id IS NULL THEN NULL ELSE $3::bigint END, -- the party rest's start (restOnStoryClock)
 			action_used = false,
-			bonus_action_used = false, weapon_interaction_used = false,
+			bonus_action_used = false,
 			reaction_used = false,
 			movement_remaining = 30, movement_speed_base = NULL,
 			ammo_used_since_rest = 0,
@@ -1952,9 +1952,9 @@ func handleSetCover(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	coverType := strings.ToLower(strings.ReplaceAll(req.Cover, "-", "_"))
-	bonus, valid := coverBonuses[coverType]
-	if !valid {
+	coverType := coverKind(req.Cover) // the one owner of cover (cover_2024.go)
+	bonus := coverBonuses[coverType]
+	if coverType == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":       "invalid_cover_type",
@@ -1963,11 +1963,14 @@ func handleSetCover(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 
-	db.Exec("UPDATE characters SET cover_bonus = $1 WHERE id = $2", bonus, charID)
+	if err := setCover(0, charID, coverType); err != nil {
+		writeDBWriteError(w, err, "the cover")
+		return
+	}
 
-	message := fmt.Sprintf("Cover set to %s (+%d AC)", req.Cover, bonus)
+	message := fmt.Sprintf("Cover set to %s (+%d to AC and Dexterity saving throws)", req.Cover, bonus)
 	if coverType == "full" {
-		message = "Full cover - can't be directly targeted by attacks or most spells"
+		message = "Total Cover: you can't be targeted directly; attacks and targeted spells at you are refused until you change it"
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{

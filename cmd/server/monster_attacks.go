@@ -483,6 +483,11 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			return text, info, true
 		}
 	}
+	if found {
+		if why := totalCoverRefusal(campaignID, tid); why != "" { // declared Total Cover (cover_2024.go)
+			return stopAttack(r, why+" Nothing was rolled.", map[string]interface{}{"attacks": 0, "total_cover": true})
+		}
+	}
 	if found && attackerID != 0 {
 		if sees, onMap := monsterSeesTarget(campaignID, attackerID, tid); onMap && !sees {
 			return stopAttack(r, fmt.Sprintf("%s has Total Cover from %s (a wall or closed door is in the way): it can't be targeted. Move the monster first.", tname, attackerName),

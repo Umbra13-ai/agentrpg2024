@@ -1,10 +1,9 @@
 package main
 
 // Dropped items and the ground.
-// A player can equip or unequip one weapon per turn in combat, and that is not
-// an action. To switch weapons and still attack, they must drop the weapon in
-// their hand (dropping is free and does not count as that one equip or
-// unequip), then equip the new one. A dropped item is not gone: it lies on the
+// In combat equipping or unequipping a weapon is a weapon interaction (hands.go:
+// the turn's free one, and one with each attack in the Attack action); dropping
+// a weapon is free and doesn't count. A dropped item is not gone: it lies on the
 // ground of the campaign where anyone can pick it up, or it can be forgotten.
 //	POST /api/characters/{id}/equipment/drop      {"item": "scimitar", "quantity": 1}
 //	POST /api/characters/{id}/equipment/pick-up   {"dropped_id": 12}

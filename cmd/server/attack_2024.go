@@ -128,24 +128,21 @@ func creatureConditions(lobbyID, id int) []string {
 }
 
 // armorClassOf: a creature's Armor Class against an attack: its own, what spells change (Shield, Shield of Faith, Haste, Slow,
-// Warding Bond) and, for a character, cover (the most protective source only).
+// Warding Bond) and cover (coverBonusOf, cover_2024.go: the most protective source only).
 func armorClassOf(lobbyID, id int) int {
 	switch {
 	case id >= companionIDBase: // a companion: its own Armor Class (before this branch the characters table was read: AC 0, no row)
 		if c, ok := activeCompanionInCampaign(lobbyID, id); ok {
-			return c.AC + halfCoverBonus(lobbyID, id) + spellACAdjust(lobbyID, id)
+			return c.AC + coverBonusOf(lobbyID, id) + spellACAdjust(lobbyID, id)
 		}
 	case id > 0:
-		var ac, cover int
-		db.QueryRow(`SELECT COALESCE(ac,10), COALESCE(cover_bonus,0) FROM characters WHERE id = $1`, id).Scan(&ac, &cover)
-		if h := halfCoverBonus(lobbyID, id); h > cover {
-			cover = h
-		}
-		return ac + cover + spellACAdjust(lobbyID, id)
+		var ac int
+		db.QueryRow(`SELECT COALESCE(ac,10) FROM characters WHERE id = $1`, id).Scan(&ac)
+		return ac + coverBonusOf(lobbyID, id) + spellACAdjust(lobbyID, id)
 	case id < 0:
 		for _, e := range combatEntries(lobbyID) {
 			if asInt(e["id"]) == id {
-				return asInt(e["ac"]) + spellACAdjust(lobbyID, id)
+				return asInt(e["ac"]) + coverBonusOf(lobbyID, id) + spellACAdjust(lobbyID, id) // a monster's cover too (SRD-GL-Cover-2)
 			}
 		}
 	}
@@ -213,13 +210,20 @@ func (c *attackCtx) targetInvisibleToAttacker() bool {
 // lightOrAreaHidesTarget: an opaque area (Magical Darkness, fog, ink: either endpoint inside, or the line crossing it) or the light on
 // the target's square leaves the target unseen - for a monster attacker too, with its senses and the map distance.
 func (c *attackCtx) lightOrAreaHidesTarget() bool {
-	if c.attacker == 0 || c.lobby <= 0 {
+	return lightOrAreaHides(c.lobby, c.attacker, c.target, c.distanceFeet())
+}
+
+// lightOrAreaHides: viewer can't see target for the light on the target's square or an area that blocks sight (an opaque emanation,
+// Magical Darkness, a Heavily Obscured area), with the viewer's senses at that distance. The one reading for an attack roll and for
+// an Opportunity Attack's "a creature that you can see" (reactorSees).
+func lightOrAreaHides(lobby, viewer, target, distFeet int) bool {
+	if viewer == 0 || lobby <= 0 {
 		return false
 	}
-	if areaBlocksSight(c.lobby, c.attacker, c.target) { // obscured_areas_2024.go
+	if areaBlocksSight(lobby, viewer, target) { // obscured_areas_2024.go
 		return true
 	}
-	return !creatureSeesInLighting(c.lobby, c.attacker, monsterLightingAt(c.lobby, c.target), c.distanceFeet())
+	return !creatureSeesInLighting(lobby, viewer, monsterLightingAt(lobby, target), distFeet)
 }
 
 func (c *attackCtx) monsterKey(id int) string {
@@ -623,6 +627,9 @@ func (c *attackCtx) blocked() (lost bool, note string) {
 		return false, ""
 	}
 	if why := etherealBlock(c.lobby, c.target); why != "" {
+		return true, why
+	}
+	if why := totalCoverRefusal(c.lobby, c.target); why != "" { // declared Total Cover (cover_2024.go); the usual paths refuse it earlier
 		return true, why
 	}
 	if why := charmBlocks(c.lobby, c.attacker, c.target, "attack"); why != "" { // Charmed: can't attack the charmer (charm_2024.go)

@@ -165,7 +165,8 @@ func monsterSpellArea(lobbyID, monsterID int, sp SRDSpell, aim mapToken, listed 
 	for _, id := range listed {
 		seen[id] = true
 	}
-	for _, t := range areaCharacters(lobbyID, m, func(t mapToken) bool { return spellAreaContains(sp, caster, aim, t) }) {
+	origin := areaOrigin(sp.AoEShape, caster, aim)
+	for _, t := range areaCharacters(lobbyID, m, func(t mapToken) bool { return spellAreaContains(sp, caster, aim, t) && areaReaches(m, origin, t) }) {
 		all = append(all, t.ID)
 		if !seen[t.ID] {
 			added = append(added, t.Name)
@@ -202,18 +203,18 @@ func monsterAreaFilter(lobbyID, monsterID int, text string, targets []int) ([]in
 	} else {
 		return targets, ""
 	}
+	origin := areaOrigin(shape, src, aim)
+	inArea := func(t mapToken) bool { // the shape holds it and a line from the origin reaches it (SRD-GL-AreaOfEffect-6, -7)
+		if shape == "sphere" {
+			return tokenDistanceFeet(aim, t) <= int(length) && areaReaches(m, origin, t)
+		}
+		return tokenInLineOrCone(shape, src, aim, t, length, width) && areaReaches(m, origin, t)
+	}
 	var kept []int
 	var dropped []string
 	for _, id := range targets {
 		t, ok := m.token(id)
-		in := !ok // a creature not on the map stays the GM's call
-		if ok {
-			if shape == "sphere" {
-				in = tokenDistanceFeet(aim, t) <= int(length)
-			} else {
-				in = tokenInLineOrCone(shape, src, aim, t, length, width)
-			}
-		}
+		in := !ok || inArea(t) // a creature not on the map stays the GM's call
 		if in {
 			kept = append(kept, id)
 		} else {
@@ -225,12 +226,7 @@ func monsterAreaFilter(lobbyID, monsterID int, text string, targets []int) ([]in
 		listed[id] = true
 	}
 	var added []string
-	for _, t := range areaCharacters(lobbyID, m, func(t mapToken) bool {
-		if shape == "sphere" {
-			return tokenDistanceFeet(aim, t) <= int(length)
-		}
-		return tokenInLineOrCone(shape, src, aim, t, length, width)
-	}) {
+	for _, t := range areaCharacters(lobbyID, m, inArea) {
 		if !listed[t.ID] {
 			kept = append(kept, t.ID)
 			added = append(added, t.Name)

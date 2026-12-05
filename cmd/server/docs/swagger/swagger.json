@@ -2051,6 +2051,13 @@
           "type": "integer",
           "description": "attack: an object the GM created (POST /api/gm/object), such as a door"
          },
+         "point": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "cast: [x, y], the battle-map square an area spell is aimed at (a Sphere's or Cylinder's centre, a Cone's or Line's direction): every creature in the area is affected, target_ids aren't needed"
+         },
          "result": {
           "type": "string",
           "description": "Backward-compatible narrative alias used by earlier action clients."
@@ -14022,7 +14029,7 @@
      "Campaigns"
     ],
     "summary": "The battle map of a fight",
-    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
+    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). A creature the character grapples is dragged along, and each foot costs 2 unless it is Tiny or two or more sizes smaller; release it first to move freely. Any map change that leaves a Grappled creature farther from its grappler than the grapple's range (5 feet, or a monster's reach) ends the grapple. altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
     "responses": {
      "200": {
       "description": "Success",
@@ -14212,7 +14219,7 @@
      "Campaigns"
     ],
     "summary": "The battle map of a fight",
-    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). A creature the character grapples is dragged along, and each foot costs 2 unless it is Tiny or two or more sizes smaller; release it first to move freely. Any map change that leaves a Grappled creature farther from its grappler than the grapple's range (5 feet, or a monster's reach) ends the grapple. altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -14502,7 +14509,7 @@
      "Campaigns"
     ],
     "summary": "The battle map of a fight",
-    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
+    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). A creature the character grapples is dragged along, and each foot costs 2 unless it is Tiny or two or more sizes smaller; release it first to move freely. Any map change that leaves a Grappled creature farther from its grappler than the grapple's range (5 feet, or a monster's reach) ends the grapple. altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -14832,7 +14839,7 @@
      "Campaigns"
     ],
     "summary": "The battle map of a fight",
-    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
+    "description": "During combat. GET shows the map: the GM sees everything, a player adds ?character_id=N for that character's view. GM: POST /battle-map/preview with a map object checks it, PUT /battle-map publishes or updates it (forced_movement: the moves were forced or teleports, so no Opportunity Attacks; disengaged: monster ids that took Disengage; flying: monster combat ids that flew in this update, for Flyby; moving a monster into Spirit Guardians triggers its save; a creature a Magic Circle keeps out stays where it was; a token's altitude is its height in feet). Player: POST /battle-map/preview with character_id and the ordered path of adjacent squares returns the cost and a confirmation; POST /battle-map/move with the same path and that confirmation moves the token and spends the movement (Opportunity Attacks happen as the path leaves a monster's reach). A creature the character grapples is dragged along, and each foot costs 2 unless it is Tiny or two or more sizes smaller; release it first to move freely. Any map change that leaves a Grappled creature farther from its grappler than the grapple's range (5 feet, or a monster's reach) ends the grapple. altitude: the height in feet to end at, for a creature with a Fly Speed (Fly, Gaseous Form); the climb costs movement and the height counts in distances. The GM can set share_space_with on a token wholly inside another token's space and at the same altitude. To move that pair, submit both positions together.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -32474,6 +32481,112 @@
     ]
    }
   },
+  "/api/campaigns/{id}/cover": {
+   "post": {
+    "tags": [
+     "GM"
+    ],
+    "summary": "The GM sets any creature's cover in the fight: a monster's or a character's (GM only)",
+    "description": "SRD 5.2.1 Cover: Half Cover (+2 to AC and Dexterity saving throws), Three-Quarters Cover (+5), Total Cover (it can't be targeted directly: attacks and targeted spells at it are refused before anything is spent). A monster's cover lasts until the GM changes it or the fight ends; a character's is the same as POST /characters/{id}/cover. A wall on the battle map gives Total Cover on its own.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the cover set",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "ac_bonus": {
+           "type": "integer"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "cover": {
+           "type": "string"
+          },
+          "creature_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cover": {
+          "type": "string",
+          "description": "none, half, three_quarters or full (Total Cover)"
+         },
+         "creature_id": {
+          "type": "integer",
+          "description": "a monster's negative id in this fight, or a character's id"
+         }
+        }
+       },
+       "example": {
+        "cover": "...",
+        "creature_id": 1
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/gm/compendium/monsters/edit": {
    "post": {
     "tags": [
@@ -43804,7 +43917,7 @@
          },
          "character_id": {
           "type": "integer",
-          "description": "The id of the character this request is for"
+          "description": "the hidden creature: a character, or a monster's negative id in this fight"
          },
          "reason": {
           "type": "string",

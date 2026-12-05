@@ -47,7 +47,7 @@ func TestPostgresCharacterHitTakenBack(t *testing.T) {
 	}
 	id := ids[0]
 	hp := func() int { return monsterEntryVitals(camp, id).HP }
-	pgExec(t, `UPDATE characters SET wild_shape_form='',weapon_interaction_used=false WHERE id=$1`, char)
+	pgExec(t, `UPDATE characters SET wild_shape_form='',turn_uses='{}'::jsonb WHERE id=$1`, char)
 	var equipped string
 	db.QueryRow(`SELECT COALESCE(equipped_main_hand,'') FROM characters WHERE id=$1`, char).Scan(&equipped)
 	if equipped == "" {

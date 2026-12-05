@@ -548,6 +548,7 @@ type actionFields struct {
 	ObjectID               int    `json:"object_id"`                // attack: an object the GM created (POST /api/gm/object), such as a door
 	CleaveTargetID         int    `json:"cleave_target_id"`         // attack with a Cleave weapon: a second creature within 5 feet of target_id
 	TargetIDs              []int  `json:"target_ids"`               // cast: more creatures hit by an area or multi-target spell (monsters have negative ids; characters are healed)
+	Point                  []int  `json:"point"`                    // cast: [x, y], the battle-map square an area spell is aimed at (a Sphere's or Cylinder's centre, a Cone's or Line's direction): every creature in the area is affected, target_ids aren't needed
 
 	Item    string `json:"item"`    // cast: the magic item or Spell Scroll to cast from; use_item: the item (a potion ...)
 	Charges int    `json:"charges"` // cast from an item: the charges to spend (a higher version where the item allows it)
@@ -1115,7 +1116,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			req.TargetIDs = []int{req.TargetID}
 		}
 	}
-	if req.Action == "cast" && inCombat && !reactiveSpell && (req.TargetID != 0 || len(req.TargetIDs) > 0) {
+	if req.Action == "cast" && inCombat && !reactiveSpell && (req.TargetID != 0 || len(req.TargetIDs) > 0 || len(req.Point) > 0) {
 		key := req.SpellSlug
 		if key == "" {
 			key = parseSpellFromDescription(req.Description)
@@ -1130,6 +1131,21 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			}
 			if hasWord(strings.ToLower(req.Description), "distant") && hasMetamagic(charID, "distant") {
 				sp = distantRange(sp) // F194: Distant Spell doubles the range (Touch: 30 feet)
+			}
+			if len(req.Point) > 0 { // aimed at a grid square: every creature in the area (area_point_2024.go, SRD-GL-AreaOfEffect-5)
+				ids, at, note, why := characterAreaAtPoint(lobbyID, charID, sp, req.Point)
+				if why != "" {
+					w.WriteHeader(http.StatusBadRequest)
+					json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "area_point", "message": why})
+					return
+				}
+				characterAreaPoint.Store(charID, at)
+				defer characterAreaPoint.Delete(charID)
+				req.TargetIDs, req.TargetID, targets = ids, 0, nil
+				if note != "" {
+					areaNotes.Store(charID, note)
+					defer areaNotes.Delete(charID)
+				}
 			}
 			if why := spellRangeProblem(lobbyID, charID, sp, targets); why != "" {
 				w.WriteHeader(http.StatusBadRequest)

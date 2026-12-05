@@ -89,7 +89,7 @@ func TestPostgresEveryFeatureActionResolves(t *testing.T) {
 				stage := fmt.Sprintf("%s level %d", cl.class, L)
 				reset := func() {
 					pgExec(t, `UPDATE characters SET hp=max_hp, temp_hp=0, action_used=false, bonus_action_used=false, reaction_used=false, attacks_remaining=NULL,
-						weapon_interaction_used=false, movement_remaining=30, class_resources_used='{}'::jsonb, spell_slots_used='{}'::jsonb,
+						turn_uses='{}'::jsonb, movement_remaining=30, class_resources_used='{}'::jsonb, spell_slots_used='{}'::jsonb,
 						wild_shape_form='', concentrating_on=NULL, conditions='[]', slot_spent_turn='' WHERE id=$1`, id)
 					pgExec(t, `DELETE FROM condition_records WHERE lobby_id=$1`, camp)
 					pgExec(t, `DELETE FROM combat_effects WHERE lobby_id=$1`, camp)
