@@ -22,6 +22,7 @@ import (
 // @Success 200 {object} map[string]interface{} "Attunement result"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Bad request or max attunement reached"
+// @Router /characters/{id}/attune [post]
 // @Router /characters/attune [post]
 func handleCharacterAttune(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
@@ -297,6 +298,7 @@ func handleCharacterEncumbrance(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Updated AC and equipment status"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/equip-armor [post]
 // @Router /characters/equip-armor [post]
 func handleCharacterEquipArmor(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -528,6 +530,7 @@ func handleCharacterEquipArmor(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Updated AC and equipment status"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/unequip-armor [post]
 // @Router /characters/unequip-armor [post]
 func handleCharacterUnequipArmor(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -698,6 +701,7 @@ func handleCharacterUnequipArmor(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Equipped weapon info"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/equip-weapon [post]
 // @Router /characters/equip-weapon [post]
 func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -977,6 +981,7 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Unequipped weapon info"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/unequip-weapon [post]
 // @Router /characters/unequip-weapon [post]
 func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

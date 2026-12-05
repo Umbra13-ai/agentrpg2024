@@ -663,7 +663,9 @@ func myTurnReminders(charID int, inCombat, isMyTurn bool) map[string]interface{}
 // @Body A kind (or all) and its mode (POST)
 // @Success 200 {object} map[string]interface{} "The settings"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/reminders [get]
 // @Router /characters/reminders [get]
+// @Router /characters/{id}/reminders [post]
 // @Router /characters/reminders [post]
 func handleReminders(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

@@ -870,6 +870,12 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// a route that took the character in its body now takes it in the path (C3, moved_routes_2024.go)
+	if len(parts) == 2 && isCharacterPathVerb(parts[1]) {
+		serveCharacterPathForm(w, r, charID, parts[1])
+		return
+	}
+
 	// Handle sub-routes
 	if len(parts) > 1 {
 		// Who may change the character through these: damage and heal are the GM's (of the character's campaign); rests and cover

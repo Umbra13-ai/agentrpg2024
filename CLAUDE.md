@@ -98,6 +98,14 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   message all read that table. Remove the per-class code. Test every class that gets Expertise at each level it gets it.
 
 ### Rules that already have one owner
+- **A route that moved** (command structure review, Dec 5 2026: `docs/api/reviews/settled_plan_2026-12-05.md`): `movedRoute`
+  (`moved_routes_2024.go`) is the one alias wrapper. The old path runs the same handler; its reply adds `moved_to` (the new form, ids filled
+  in) and the headers `Deprecation: true` and `Link: <new>; rel="successor-version"`; each call is counted per account and day (`alias_hits`).
+  The character routes that took `character_id` in the body or query (`characterPathVerbs`, change C3) are served at
+  `/api/characters/{id}/<verb>` by `serveCharacterPathForm`, which runs the old route through the router with `character_id` from the path
+  (another id is `id_mismatch`); their round effects are derived from the old rows, and `tools/build_swagger.py` marks the old paths
+  deprecated with `x-moved-to`. An alias is removed only after 60 days and 30 days with no calls, and then answers 410 with `moved_to` for
+  good. Go: `TestMovedCharacterRoutesAreListedEverywhere`, `TestPostgresCharacterRoutesTakeTheCharacterInThePath`.
 - **A compendium monster that calls itself he or she** (owner, Nov 25, I-ALDENQA-1): `readAsIt` (`pronouns_2024.go`) reads its he, his, she and her
   as it and its, once, where the rules' two views are made from the GM's definition (`customMonsterStats`, `metaFromMonster`); the definition keeps the
   GM's words and the import report names the entries (`personalPronounWarning`). No sentence reader knows about pronouns. Go: `TestItsWording`,

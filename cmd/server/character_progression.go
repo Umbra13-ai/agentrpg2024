@@ -557,7 +557,9 @@ func handleCharacterFeat(w http.ResponseWriter, r *http.Request, charID int) {
 // @Success 200 {object} map[string]interface{} "Subclass info or confirmation"
 // @Failure 400 {object} map[string]interface{} "Invalid request or not eligible"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
+// @Router /characters/{id}/subclass [get]
 // @Router /characters/subclass [get]
+// @Router /characters/{id}/subclass [post]
 // @Router /characters/subclass [post]
 func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -928,6 +930,7 @@ func handleCharacterSubclass(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Choice confirmation"
 // @Failure 400 {object} map[string]interface{} "Invalid request"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
+// @Router /characters/{id}/subclass-choice [post]
 // @Router /characters/subclass-choice [post]
 func handleCharacterSubclassChoice(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {

@@ -350,6 +350,33 @@ if "/api/action" in paths and "post" in paths["/api/action"]:
     _schema["properties"]["action"]["description"] += ". The types: " + ", ".join(t["name"] for t in _sent) + "."
     _schema["properties"]["action"]["enum"] = sorted({n for t in _sent for n in [t["name"]] + t["aliases"]})
 
+# ---------------------------------------------------------------- moved routes (command structure review, Dec 5 2026)
+# The character routes that took character_id in the body or the query now take it in the path (C3, cmd/server/moved_routes_2024.go).
+# The old path is listed once, deprecated, naming its successor; the new path doesn't ask for character_id again.
+_moved_src = open(os.path.join(ROOT, "cmd", "server", "moved_routes_2024.go"), encoding="utf-8").read()
+_moved_verbs = re.findall(r'"([a-z-]+)"', re.search(r"var characterPathVerbs = \[\]string\{(.*?)\}", _moved_src, re.S).group(1))
+for _v in _moved_verbs:
+    _old, _new = "/api/characters/" + _v, "/api/characters/{id}/" + _v
+    if _old not in paths or _new not in paths:
+        raise SystemExit("moved route %s: both %s and %s need a godoc @Router line" % (_v, _old, _new))
+    for _m, _o in paths[_old].items():
+        _o["deprecated"] = True
+        _o["x-moved-to"] = "%s %s" % (_m.upper(), _new)
+        _o["description"] = ("**Moved to %s %s.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. " % (_m.upper(), _new)) + _o.get("description", "")
+    for _m, _o in paths[_new].items():
+        _o["parameters"] = [x for x in _o.get("parameters", []) if not (x.get("in") == "query" and x.get("name") == "character_id")]
+        _rb = _o.get("requestBody")
+        if _rb:
+            _c = _rb["content"]["application/json"]
+            _c["schema"].get("properties", {}).pop("character_id", None)
+            if "required" in _c["schema"]:
+                _c["schema"]["required"] = [x for x in _c["schema"]["required"] if x != "character_id"]
+                if not _c["schema"]["required"]:
+                    del _c["schema"]["required"]
+            if isinstance(_c.get("example"), dict):
+                _c["example"].pop("character_id", None)
+        _o["description"] = (_o.get("description", "") + " The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).").strip()
+
 # ---------------------------------------------------------------- one check for every operation
 
 

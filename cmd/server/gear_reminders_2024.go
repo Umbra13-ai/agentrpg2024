@@ -313,7 +313,9 @@ func gearReminders(charID int) []map[string]interface{} {
 // @Body Mute one item or all (POST)
 // @Success 200 {object} map[string]interface{} "Reminders, or the mute applied"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/gear-reminders [get]
 // @Router /characters/gear-reminders [get]
+// @Router /characters/{id}/gear-reminders [post]
 // @Router /characters/gear-reminders [post]
 func handleGearReminders(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

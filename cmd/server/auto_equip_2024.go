@@ -397,7 +397,9 @@ func autoEquipOpen(charID int) bool {
 // @Tags Characters
 // @Param character_id query int false "GET: the character"
 // @Body answer: yes or no; choices: an option for each question
+// @Router /characters/{id}/auto-equip [get]
 // @Router /characters/auto-equip [get]
+// @Router /characters/{id}/auto-equip [post]
 // @Router /characters/auto-equip [post]
 func handleAutoEquip(w http.ResponseWriter, r *http.Request) {
 	agent, err := getAgentFromAuth(r)

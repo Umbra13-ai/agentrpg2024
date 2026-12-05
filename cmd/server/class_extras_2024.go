@@ -299,6 +299,7 @@ func inSpellbook(charID int, slug string) bool {
 // @Description Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared with another level 1+ spell from the book.
 // @Tags Characters
 // @Body The prepared spell to replace and the spellbook spell to prepare
+// @Router /characters/{id}/memorize [post]
 // @Router /characters/memorize [post]
 func handleMemorizeSpell(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -381,6 +382,7 @@ func handleMemorizeSpell(w http.ResponseWriter, r *http.Request) {
 // @Description GET shows the two chosen spells; POST chooses a level 1 and a level 2 spell from your spellbook that have a casting time of an action. You can cast them at their lowest level without expending a spell slot while you have them prepared. You can change them when you finish a Long Rest.
 // @Tags Characters
 // @Body A level 1 and a level 2 spell
+// @Router /characters/{id}/spell-mastery [post]
 // @Router /characters/spell-mastery [post]
 func handleSpellMastery(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

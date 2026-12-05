@@ -304,6 +304,7 @@ func craftingInProgress(raw string) []map[string]interface{} {
 // @Body activity: craft (the default) or scribe
 // @Success 200 {object} map[string]interface{} "Crafting progress"
 // @Failure 400 {object} map[string]interface{} "Bad request"
+// @Router /characters/{id}/downtime [post]
 // @Router /characters/downtime [post]
 func handleCharacterDowntime(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {

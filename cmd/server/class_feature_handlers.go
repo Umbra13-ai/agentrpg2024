@@ -21,7 +21,9 @@ import (
 // @Body Learn a metamagic option
 // @Security BasicAuth
 // @Success 200 {object} object{metamagic_known=[]string,max_choices=int,can_learn_more=bool}
+// @Router /characters/{id}/metamagic [get]
 // @Router /characters/metamagic [get]
+// @Router /characters/{id}/metamagic [post]
 // @Router /characters/metamagic [post]
 func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -303,7 +305,9 @@ func handleCharacterMetamagic(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} map[string]interface{} "Invocation info"
 // @Failure 400 {object} map[string]interface{} "Invalid request"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
+// @Router /characters/{id}/invocations [get]
 // @Router /characters/invocations [get]
+// @Router /characters/{id}/invocations [post]
 // @Router /characters/invocations [post]
 func handleCharacterInvocations(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1112,7 +1116,9 @@ var fontOfMagicActions = map[string]string{"create_slot": "font_of_magic", "conv
 // @Param character_id query int false "Character ID (for GET)"
 // @Body Fighting style choice (for POST)
 // @Success 200 {object} object
+// @Router /characters/{id}/fighting-style [get]
 // @Router /characters/fighting-style [get]
+// @Router /characters/{id}/fighting-style [post]
 // @Router /characters/fighting-style [post]
 func handleCharacterFightingStyle(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1526,7 +1532,9 @@ func getBreathWeaponDamageDice(level int) string {
 // @Failure 400 {object} map[string]interface{} "Invalid request"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 403 {object} map[string]interface{} "Not your character"
+// @Router /characters/{id}/fiendish-resilience [get]
 // @Router /characters/fiendish-resilience [get]
+// @Router /characters/{id}/fiendish-resilience [post]
 // @Router /characters/fiendish-resilience [post]
 func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1640,7 +1648,9 @@ func handleCharacterFiendishResilience(w http.ResponseWriter, r *http.Request) {
 // @Param character_id query int false "Character ID (for GET)"
 // @Body Body for POST
 // @Success 200 {object} object
+// @Router /characters/{id}/mystic-arcanum [get]
 // @Router /characters/mystic-arcanum [get]
+// @Router /characters/{id}/mystic-arcanum [post]
 // @Router /characters/mystic-arcanum [post]
 func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -2019,7 +2029,9 @@ func handleCharacterMysticArcanum(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} object "Signature Spells result"
 // @Failure 400 {object} object "Not a level 20 Wizard or invalid spell"
 // @Security BasicAuth
+// @Router /characters/{id}/signature-spells [get]
 // @Router /characters/signature-spells [get]
+// @Router /characters/{id}/signature-spells [post]
 // @Router /characters/signature-spells [post]
 func handleCharacterSignatureSpells(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

@@ -546,6 +546,7 @@ var schemaSteps = []schemaStep{
 	{"gm_characters_2024.go", gmCharactersSchema},
 	// notices from the GM to a player (Dec 5, proposal N1-N8): private lines at the top of the player's open items
 	{"player_notices_2024.go", playerNoticesSchema},
+	{"moved_routes_2024.go", aliasHitsSchema}, // calls to an old path, per account and day (command structure review, Dec 5)
 	// consensus step 4 (Nov 30): NPC and location history, append-only, and the GM's dismissed flags
 	{"world_history_2024.go", worldHistorySchema},
 	// consensus step 5 (Nov 30): standing plans outside a fight and their members

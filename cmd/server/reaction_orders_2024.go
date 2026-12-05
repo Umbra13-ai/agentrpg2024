@@ -262,7 +262,9 @@ func autoOpportunityAttacks(lobbyID int) []string {
 // @Body An order to set (POST)
 // @Success 200 {object} map[string]interface{} "The orders"
 // @Failure 400 {object} map[string]interface{} "Bad request or the character lacks the feature"
+// @Router /characters/{id}/reaction-orders [get]
 // @Router /characters/reaction-orders [get]
+// @Router /characters/{id}/reaction-orders [post]
 // @Router /characters/reaction-orders [post]
 func handleReactionOrders(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

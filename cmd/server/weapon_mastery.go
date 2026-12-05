@@ -214,7 +214,9 @@ var masteryText = map[string]string{
 
 // handleWeaponMasteries godoc
 // The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
+// @Router /characters/{id}/weapon-masteries [get]
 // @Router /characters/weapon-masteries [get]
+// @Router /characters/{id}/weapon-masteries [post]
 // @Router /characters/weapon-masteries [post]
 func handleWeaponMasteries(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")

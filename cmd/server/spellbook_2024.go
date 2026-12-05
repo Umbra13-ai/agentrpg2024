@@ -24,6 +24,7 @@ import (
 // @Produce json
 // @Body The Wizard and the spell's slug
 // @Success 200 {object} map[string]interface{}
+// @Router /characters/{id}/copy-spell [post]
 // @Router /characters/copy-spell [post]
 func handleCopySpell2024(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {

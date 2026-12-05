@@ -1448,7 +1448,7 @@
      "Characters"
     ],
     "summary": "Weapon Mastery choices",
-    "description": "Your choices, how many you may have, and the eligible weapons.",
+    "description": "**Moved to GET /api/characters/{id}/weapon-masteries.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Your choices, how many you may have, and the eligible weapons.",
     "responses": {
      "200": {
       "description": "Success",
@@ -1508,14 +1508,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/weapon-masteries"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Change Weapon Mastery choices",
-    "description": "After a long rest you may swap one choice; slots from new levels can be filled freely.",
+    "description": "**Moved to POST /api/characters/{id}/weapon-masteries.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. After a long rest you may swap one choice; slots from new levels can be filled freely.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -1605,7 +1607,9 @@
        }
       }
      }
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/weapon-masteries"
    }
   },
   "/api/action": {
@@ -13568,13 +13572,256 @@
     }
    }
   },
+  "/api/characters/{id}/auto-equip": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Put on and arm everything (the new player's question)",
+    "description": "GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with": {
+           "type": "string"
+          },
+          "answered_before": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "i_would_do": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "i_would_need_you_to_choose": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "nothing_to_equip": {
+           "type": "boolean"
+          },
+          "question": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Put on and arm everything (the new player's question)",
+    "description": "GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with": {
+           "type": "string"
+          },
+          "answered_before": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "equipped": {
+           "type": "boolean"
+          },
+          "how_to_answer": {
+           "type": "string"
+          },
+          "i_would_do": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "i_would_need_you_to_choose": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "needs_choices": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "nothing_to_equip": {
+           "type": "boolean"
+          },
+          "nothing_was_changed": {
+           "type": "boolean"
+          },
+          "now": {
+           "properties": {
+            "main_hand": {
+             "type": "string"
+            },
+            "off_hand": {
+             "type": "string"
+            },
+            "shield": {
+             "type": "boolean"
+            }
+           },
+           "type": "object"
+          },
+          "question": {
+           "type": "string"
+          },
+          "results": {
+           "items": {
+            "properties": {
+             "did": {
+              "type": "string"
+             },
+             "done": {
+              "type": "boolean"
+             },
+             "note": {
+              "type": "string"
+             },
+             "problem": {
+              "properties": {
+               "error": {
+                "type": "string"
+               },
+               "message": {
+                "type": "string"
+               },
+               "note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "answer": {
+          "type": "string",
+          "description": "yes: put everything on and arm it; no: leave the gear in the pack"
+         },
+         "choices": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "answers to the questions GET shows (question key -> one of the options shown)"
+         }
+        }
+       },
+       "example": {
+        "answer": "..."
+       }
+      }
+     },
+     "description": "answer: yes or no; choices: an option for each question"
+    }
+   }
+  },
   "/api/characters/auto-equip": {
    "get": {
     "tags": [
      "Characters"
     ],
     "summary": "Put on and arm everything (the new player's question)",
-    "description": "GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only.",
+    "description": "**Moved to GET /api/characters/{id}/auto-equip.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only.",
     "responses": {
      "200": {
       "description": "Success",
@@ -13626,14 +13873,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/auto-equip"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Put on and arm everything (the new player's question)",
-    "description": "GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only.",
+    "description": "**Moved to POST /api/characters/{id}/auto-equip.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET ?character_id=N shows what would be worn and held, and the questions it needs answered (which weapon goes in the other hand ...). POST {\"character_id\": N, \"answer\": \"yes\"} puts it all on (with choices for the questions, each one of the options shown); \"no\" leaves the gear in the pack and answers the question. The character's owner only.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -13813,7 +14062,9 @@
       }
      },
      "description": "answer: yes or no; choices: an option for each question"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/auto-equip"
    }
   },
   "/api/backgrounds": {
@@ -21896,13 +22147,173 @@
     }
    }
   },
+  "/api/characters/{id}/downtime": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Craft an item or scribe a Spell Scroll in downtime",
+    "description": "activity \"scribe\" with spell: a Spell Scroll of a spell you have prepared (proficiency in Arcana or with Calligrapher's Supplies; costly Material components at hand; the SRD time and cost by spell level, paid at the start; the scroll uses your spell save DC and attack bonus). Crafting a nonmagical item (SRD 5.2.1): you need the item's tool and proficiency with it, raw materials worth half the item's purchase cost (paid when you start) and one day of 8 hours per 10 GP of its cost, rounded up. The days needn't be consecutive: send days in as many calls as you like; progress is kept. helper_id: one other character in your campaign who is also proficient with the tool divides the time. A Potion of Healing takes the Herbalism Kit, 25 GP and 1 day. An item outside the SRD tables needs tool and item_cost (the GM assigns the tool). Not during combat. The 2014 activities (work, recuperate, train, research) have no 2024 rule: the GM grants gold, proficiencies and checks. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Crafting progress",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "activity": {
+           "type": "string"
+          },
+          "character": {
+           "type": "string"
+          },
+          "complete": {
+           "type": "boolean"
+          },
+          "cost_gp": {
+           "type": "integer"
+          },
+          "days_needed": {
+           "type": "integer"
+          },
+          "days_remaining": {
+           "type": "integer"
+          },
+          "days_worked": {
+           "type": "integer"
+          },
+          "gold": {
+           "type": "integer"
+          },
+          "helper": {
+           "type": "string"
+          },
+          "item": {
+           "type": "string"
+          },
+          "material_used": {
+           "type": "string"
+          },
+          "materials_gp": {
+           "type": "integer"
+          },
+          "materials_note": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "progress_days": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "activity": {
+          "type": "string",
+          "description": "craft or scribe"
+         },
+         "days": {
+          "type": "integer",
+          "description": "the days of work to spend now"
+         },
+         "helper_id": {
+          "type": "integer",
+          "description": "craft: one other character of your campaign, also proficient with the tool, who divides the time"
+         },
+         "item": {
+          "type": "string",
+          "description": "craft: the item to make"
+         },
+         "item_cost": {
+          "type": "number",
+          "description": "craft: the item's cost in GP when it isn't in the catalog"
+         },
+         "spell": {
+          "type": "string",
+          "description": "scribe: the spell to put on the scroll"
+         },
+         "tool": {
+          "type": "string",
+          "description": "craft an item outside the SRD tables: the tool it needs (with item_cost)"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "activity: craft (the default) or scribe"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   }
+  },
   "/api/characters/downtime": {
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Craft an item or scribe a Spell Scroll in downtime",
-    "description": "activity \"scribe\" with spell: a Spell Scroll of a spell you have prepared (proficiency in Arcana or with Calligrapher's Supplies; costly Material components at hand; the SRD time and cost by spell level, paid at the start; the scroll uses your spell save DC and attack bonus). Crafting a nonmagical item (SRD 5.2.1): you need the item's tool and proficiency with it, raw materials worth half the item's purchase cost (paid when you start) and one day of 8 hours per 10 GP of its cost, rounded up. The days needn't be consecutive: send days in as many calls as you like; progress is kept. helper_id: one other character in your campaign who is also proficient with the tool divides the time. A Potion of Healing takes the Herbalism Kit, 25 GP and 1 day. An item outside the SRD tables needs tool and item_cost (the GM assigns the tool). Not during combat. The 2014 activities (work, recuperate, train, research) have no 2024 rule: the GM grants gold, proficiencies and checks.",
+    "description": "**Moved to POST /api/characters/{id}/downtime.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. activity \"scribe\" with spell: a Spell Scroll of a spell you have prepared (proficiency in Arcana or with Calligrapher's Supplies; costly Material components at hand; the SRD time and cost by spell level, paid at the start; the scroll uses your spell save DC and attack bonus). Crafting a nonmagical item (SRD 5.2.1): you need the item's tool and proficiency with it, raw materials worth half the item's purchase cost (paid when you start) and one day of 8 hours per 10 GP of its cost, rounded up. The days needn't be consecutive: send days in as many calls as you like; progress is kept. helper_id: one other character in your campaign who is also proficient with the tool divides the time. A Potion of Healing takes the Herbalism Kit, 25 GP and 1 day. An item outside the SRD tables needs tool and item_cost (the GM assigns the tool). Not during combat. The 2014 activities (work, recuperate, train, research) have no 2024 rule: the GM grants gold, proficiencies and checks.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -22051,7 +22462,9 @@
       }
      },
      "description": "activity: craft (the default) or scribe"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/downtime"
    }
   },
   "/api/characters/{id}/equipment": {
@@ -22743,13 +23156,128 @@
     }
    }
   },
+  "/api/characters/{id}/attune": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Attune or unattune magic items",
+    "description": "Manage magic item attunement for a character. Max 3 attuned items per rules. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Attunement result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "attuned_items": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "character": {
+           "type": "string"
+          },
+          "item": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "slots_remaining": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "\"attune\" or \"unattune\""
+         },
+         "item_name": {
+          "type": "string",
+          "description": "the magic item to attune to or unattune from (its name as the inventory shows it)"
+         }
+        },
+        "required": [
+         "item_name"
+        ]
+       },
+       "example": {
+        "item_name": "..."
+       }
+      }
+     },
+     "description": "Attunement action (attune/unattune)"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   }
+  },
   "/api/characters/attune": {
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Attune or unattune magic items",
-    "description": "Manage magic item attunement for a character. Max 3 attuned items per rules.",
+    "description": "**Moved to POST /api/characters/{id}/attune.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Manage magic item attunement for a character. Max 3 attuned items per rules.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -22850,7 +23378,9 @@
       }
      },
      "description": "Attunement action (attune/unattune)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/attune"
    }
   },
   "/api/characters/encumbrance": {
@@ -22920,13 +23450,153 @@
     ]
    }
   },
+  "/api/characters/{id}/equip-armor": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Equip armor or shield",
+    "description": "Equip armor and/or a shield; AC updates automatically. armor is a slug (\"plate-armor\") or a magic armor's name: \"Plate Armor +1\", \"Armor, +2 (Plate)\", \"Elven Chain\", \"Dwarven Plate\", \"Glamoured Studded Leather\", \"Dragon Scale Mail\", \"Mithral Armor (Half Plate)\", \"Armor of Resistance (Plate, Fire)\" (its base armor and bonus are read from the name). \"none\" takes armor off (for example a Shield with Unarmored Defense). A Thief of level 13 can attune to four items (POST /characters/attune); everyone else to three. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Updated AC and equipment status",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "character": {
+           "type": "string"
+          },
+          "defense_style_bonus": {
+           "type": "integer"
+          },
+          "equipped_armor": {
+           "description": "as its player knows it (item_identity_2024.go)",
+           "type": "string"
+          },
+          "equipped_shield": {
+           "type": "boolean"
+          },
+          "new_ac": {
+           "type": "integer"
+          },
+          "rage_ended": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "time_required": {
+           "properties": {
+            "armor_type": {
+             "type": "string"
+            },
+            "doff_time_minutes": {
+             "type": "integer"
+            },
+            "don_time_minutes": {
+             "type": "integer"
+            },
+            "note": {
+             "type": "string"
+            },
+            "shield_change": {
+             "type": "string"
+            },
+            "shield_time": {
+             "type": "string"
+            },
+            "total_time_minutes": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "armor": {
+          "type": "string",
+          "description": "Armor slug (e.g., \"chain-mail\", \"leather\")"
+         },
+         "shield": {
+          "type": "boolean",
+          "description": "Optional: equip/unequip shield"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "Armor to equip"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   }
+  },
   "/api/characters/equip-armor": {
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Equip armor or shield",
-    "description": "Equip armor and/or a shield; AC updates automatically. armor is a slug (\"plate-armor\") or a magic armor's name: \"Plate Armor +1\", \"Armor, +2 (Plate)\", \"Elven Chain\", \"Dwarven Plate\", \"Glamoured Studded Leather\", \"Dragon Scale Mail\", \"Mithral Armor (Half Plate)\", \"Armor of Resistance (Plate, Fire)\" (its base armor and bonus are read from the name). \"none\" takes armor off (for example a Shield with Unarmored Defense). A Thief of level 13 can attune to four items (POST /characters/attune); everyone else to three.",
+    "description": "**Moved to POST /api/characters/{id}/equip-armor.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Equip armor and/or a shield; AC updates automatically. armor is a slug (\"plate-armor\") or a magic armor's name: \"Plate Armor +1\", \"Armor, +2 (Plate)\", \"Elven Chain\", \"Dwarven Plate\", \"Glamoured Studded Leather\", \"Dragon Scale Mail\", \"Mithral Armor (Half Plate)\", \"Armor of Resistance (Plate, Fire)\" (its base armor and bonus are read from the name). \"none\" takes armor off (for example a Shield with Unarmored Defense). A Thief of level 13 can attune to four items (POST /characters/attune); everyone else to three.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -23055,7 +23725,137 @@
       }
      },
      "description": "Armor to equip"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/equip-armor"
+   }
+  },
+  "/api/characters/{id}/unequip-armor": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Unequip armor and/or shield",
+    "description": "Remove equipped armor and/or shield: armor=true takes the armor off (not in combat), shield=true the Shield (an action in combat). Naming neither is refused (nothing_to_unequip). Without armor the AC is the unarmored one: 10 + DEX mod, or Unarmored Defense, Draconic Resilience, the Robe of the Archmagi or Mage Armor when better. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Updated AC and equipment status",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "character": {
+           "type": "string"
+          },
+          "defense_style_bonus": {
+           "type": "integer"
+          },
+          "equipped_armor": {
+           "description": "as its player knows it (item_identity_2024.go)",
+           "type": "string"
+          },
+          "equipped_shield": {
+           "type": "boolean"
+          },
+          "new_ac": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "time_required": {
+           "properties": {
+            "armor_type": {
+             "type": "string"
+            },
+            "doff_time_minutes": {
+             "type": "integer"
+            },
+            "shield_change": {
+             "type": "string"
+            },
+            "shield_time": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "armor": {
+          "type": "boolean",
+          "description": "Unequip armor"
+         },
+         "shield": {
+          "type": "boolean",
+          "description": "Unequip shield"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "What to unequip"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
    }
   },
   "/api/characters/unequip-armor": {
@@ -23064,7 +23864,7 @@
      "Characters"
     ],
     "summary": "Unequip armor and/or shield",
-    "description": "Remove equipped armor and/or shield: armor=true takes the armor off (not in combat), shield=true the Shield (an action in combat). Naming neither is refused (nothing_to_unequip). Without armor the AC is the unarmored one: 10 + DEX mod, or Unarmored Defense, Draconic Resilience, the Robe of the Archmagi or Mage Armor when better.",
+    "description": "**Moved to POST /api/characters/{id}/unequip-armor.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Remove equipped armor and/or shield: armor=true takes the armor off (not in combat), shield=true the Shield (an action in combat). Naming neither is refused (nothing_to_unequip). Without armor the AC is the unarmored one: 10 + DEX mod, or Unarmored Defense, Draconic Resilience, the Robe of the Archmagi or Mage Armor when better.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -23181,7 +23981,154 @@
       }
      },
      "description": "What to unequip"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/unequip-armor"
+   }
+  },
+  "/api/characters/{id}/equip-weapon": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Equip a weapon from inventory",
+    "description": "Equip a weapon to main_hand or off_hand slot. Two-handed weapons require main_hand and leave off_hand empty. Light weapons can be dual-wielded. Weapons must be in inventory to equip. A named magic weapon (Vorpal Sword, Holy Avenger, Luck Blade...) takes base_weapon: the weapon it is, from the choices its SRD entry allows (400 choose_base_weapon lists them; an item with one choice takes it). The choice is kept on the item; attacks use that weapon and the item's bonus. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Equipped weapon info",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "base_weapon": {
+           "type": "string"
+          },
+          "character": {
+           "type": "string"
+          },
+          "equipped_main_hand": {
+           "type": "string"
+          },
+          "equipped_off_hand": {
+           "type": "string"
+          },
+          "light": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          },
+          "slot_equipped": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "two_handed": {
+           "type": "boolean"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "weapon": {
+           "type": "string"
+          },
+          "weapon_info": {
+           "properties": {
+            "base_weapon": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "unidentified": {
+             "type": "boolean"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "base_weapon": {
+          "type": "string",
+          "description": "a named magic weapon: which weapon it is (\"greatsword\" for a Vorpal Sword)"
+         },
+         "slot": {
+          "type": "string",
+          "description": "main_hand (default) or off_hand"
+         },
+         "weapon": {
+          "type": "string",
+          "description": "Weapon slug or name (e.g., \"longsword\", \"shortbow\")"
+         }
+        },
+        "required": [
+         "weapon"
+        ]
+       },
+       "example": {
+        "weapon": "..."
+       }
+      }
+     },
+     "description": "Equip weapon. slot: main_hand (default) or off_hand. base_weapon: for a named magic weapon, e.g. longsword"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
    }
   },
   "/api/characters/equip-weapon": {
@@ -23190,7 +24137,7 @@
      "Characters"
     ],
     "summary": "Equip a weapon from inventory",
-    "description": "Equip a weapon to main_hand or off_hand slot. Two-handed weapons require main_hand and leave off_hand empty. Light weapons can be dual-wielded. Weapons must be in inventory to equip. A named magic weapon (Vorpal Sword, Holy Avenger, Luck Blade...) takes base_weapon: the weapon it is, from the choices its SRD entry allows (400 choose_base_weapon lists them; an item with one choice takes it). The choice is kept on the item; attacks use that weapon and the item's bonus.",
+    "description": "**Moved to POST /api/characters/{id}/equip-weapon.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Equip a weapon to main_hand or off_hand slot. Two-handed weapons require main_hand and leave off_hand empty. Light weapons can be dual-wielded. Weapons must be in inventory to equip. A named magic weapon (Vorpal Sword, Holy Avenger, Luck Blade...) takes base_weapon: the weapon it is, from the choices its SRD entry allows (400 choose_base_weapon lists them; an item with one choice takes it). The choice is kept on the item; attacks use that weapon and the item's bonus.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -23321,7 +24268,128 @@
       }
      },
      "description": "Equip weapon. slot: main_hand (default) or off_hand. base_weapon: for a named magic weapon, e.g. longsword"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/equip-weapon"
+   }
+  },
+  "/api/characters/{id}/unequip-weapon": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Unequip weapon(s) from hands",
+    "description": "Remove equipped weapon(s) from main_hand and/or off_hand. Weapons return to inventory. Use drop=true to drop on ground instead (for unconscious mechanic). The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Unequipped weapon info",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "character": {
+           "type": "string"
+          },
+          "dropped_ids": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "equipped_main_hand": {
+           "type": "string"
+          },
+          "equipped_off_hand": {
+           "type": "string"
+          },
+          "items": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "drop": {
+          "type": "boolean",
+          "description": "If true, drop weapon instead of returning to inventory"
+         },
+         "slot": {
+          "type": "string",
+          "description": "main_hand, off_hand, or both (default)"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "Unequip options. slot: main_hand, off_hand, or both (default). drop: true to drop instead of returning to inventory"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
    }
   },
   "/api/characters/unequip-weapon": {
@@ -23330,7 +24398,7 @@
      "Characters"
     ],
     "summary": "Unequip weapon(s) from hands",
-    "description": "Remove equipped weapon(s) from main_hand and/or off_hand. Weapons return to inventory. Use drop=true to drop on ground instead (for unconscious mechanic).",
+    "description": "**Moved to POST /api/characters/{id}/unequip-weapon.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Remove equipped weapon(s) from main_hand and/or off_hand. Weapons return to inventory. Use drop=true to drop on ground instead (for unconscious mechanic).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -23438,7 +24506,9 @@
       }
      },
      "description": "Unequip options. slot: main_hand, off_hand, or both (default). drop: true to drop instead of returning to inventory"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/unequip-weapon"
    }
   },
   "/api/characters/mount": {
@@ -24963,13 +26033,271 @@
     }
    }
   },
+  "/api/characters/{id}/subclass": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view character subclass",
+    "description": "GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Subclass info or confirmation",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "available_subclasses": {
+           "items": {
+            "properties": {
+             "description": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "can_change": {
+           "type": "boolean"
+          },
+          "can_choose": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "class": {
+           "type": "string"
+          },
+          "current_subclass": {
+           "properties": {
+            "active_features": {
+             "items": {
+              "properties": {
+               "description": {
+                "type": "string"
+               },
+               "level": {
+                "type": "integer"
+               },
+               "mechanics": {
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "type": "object"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "description": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "slug": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "how_to_choose": {
+           "type": "string"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "subclass_level": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view character subclass",
+    "description": "GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Subclass info or confirmation",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "armor_proficiency_reason": {
+           "type": "string"
+          },
+          "bonus_armor_proficiency": {
+           "type": "string"
+          },
+          "bonus_skill_proficiencies": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "class": {
+           "type": "string"
+          },
+          "features_gained": {
+           "items": {
+            "properties": {
+             "description": {
+              "type": "string"
+             },
+             "level": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "hp_bonus_applied": {
+           "type": "integer"
+          },
+          "hp_bonus_reason": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "skill_proficiency_reason": {
+           "type": "string"
+          },
+          "subclass": {
+           "type": "string"
+          },
+          "subclass_name": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "bonus_skills": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "For subclasses that grant bonus skill proficiencies (e.g., Lore Bard)"
+         },
+         "subclass": {
+          "type": "string",
+          "description": "the subclass to choose (a subclass of your class, as GET lists them)"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "Subclass selection (for POST)"
+    }
+   }
+  },
   "/api/characters/subclass": {
    "get": {
     "tags": [
      "Characters"
     ],
     "summary": "Choose or view character subclass",
-    "description": "GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level.",
+    "description": "**Moved to GET /api/characters/{id}/subclass.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level.",
     "responses": {
      "200": {
       "description": "Subclass info or confirmation",
@@ -25072,14 +26400,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/subclass"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Choose or view character subclass",
-    "description": "GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level.",
+    "description": "**Moved to POST /api/characters/{id}/subclass.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET to see available subclasses and current selection. POST to choose a subclass at the appropriate level.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -25227,7 +26557,125 @@
       }
      },
      "description": "Subclass selection (for POST)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/subclass"
+   }
+  },
+  "/api/characters/{id}/subclass-choice": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose a feature option (Hunter's Prey, Defensive Tactics and every other one-option class choice)",
+    "description": "Makes a class or subclass choice that is one option from a list: hunters_prey (Hunter 3: colossus_slayer or horde_breaker), defensive_tactics (Hunter 7: escape_the_horde or multiattack_defense), circle_land, divine_order, primal_order, blessed_strikes, elemental_fury, elemental_affinity. The feature and the option can be sent as a name or a slug. GET ?character_id=N lists the choices the character still has to make, with their options. A Hunter can replace each of its two options once after a Short or Long Rest, a Druid of the Land chooses its land again after a Long Rest; the others are chosen once. The same choices can be made with POST /api/characters/{id}/class-options. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Choice confirmation",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "choice": {
+           "type": "string"
+          },
+          "choice_name": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "feature": {
+           "type": "string"
+          },
+          "feature_name": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "choice": {
+          "type": "string",
+          "description": "\"colossus_slayer\" or \"Colossus Slayer\""
+         },
+         "feature": {
+          "type": "string",
+          "description": "\"hunters_prey\" or \"Hunter's Prey\""
+         }
+        }
+       },
+       "example": {
+        "choice": "...",
+        "feature": "..."
+       }
+      }
+     },
+     "description": "Feature choice"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
    }
   },
   "/api/characters/subclass-choice": {
@@ -25236,7 +26684,7 @@
      "Characters"
     ],
     "summary": "Choose a feature option (Hunter's Prey, Defensive Tactics and every other one-option class choice)",
-    "description": "Makes a class or subclass choice that is one option from a list: hunters_prey (Hunter 3: colossus_slayer or horde_breaker), defensive_tactics (Hunter 7: escape_the_horde or multiattack_defense), circle_land, divine_order, primal_order, blessed_strikes, elemental_fury, elemental_affinity. The feature and the option can be sent as a name or a slug. GET ?character_id=N lists the choices the character still has to make, with their options. A Hunter can replace each of its two options once after a Short or Long Rest, a Druid of the Land chooses its land again after a Long Rest; the others are chosen once. The same choices can be made with POST /api/characters/{id}/class-options.",
+    "description": "**Moved to POST /api/characters/{id}/subclass-choice.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Makes a class or subclass choice that is one option from a list: hunters_prey (Hunter 3: colossus_slayer or horde_breaker), defensive_tactics (Hunter 7: escape_the_horde or multiattack_defense), circle_land, divine_order, primal_order, blessed_strikes, elemental_fury, elemental_affinity. The feature and the option can be sent as a name or a slug. GET ?character_id=N lists the choices the character still has to make, with their options. A Hunter can replace each of its two options once after a Short or Long Rest, a Druid of the Land chooses its land again after a Long Rest; the others are chosen once. The same choices can be made with POST /api/characters/{id}/class-options.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -25337,7 +26785,9 @@
       }
      },
      "description": "Feature choice"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/subclass-choice"
    }
   },
   "/api/characters/{id}/spells": {
@@ -26116,13 +27566,111 @@
     }
    }
   },
+  "/api/characters/{id}/memorize": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Wizard Memorize Spell (level 5)",
+    "description": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared with another level 1+ spell from the book. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "prepared_spells": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "replace": {
+          "type": "string",
+          "description": "the prepared level 1+ Wizard spell to replace"
+         },
+         "with": {
+          "type": "string",
+          "description": "the level 1+ spell from your spellbook to prepare instead"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "The prepared spell to replace and the spellbook spell to prepare"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   }
+  },
   "/api/characters/memorize": {
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Wizard Memorize Spell (level 5)",
-    "description": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared with another level 1+ spell from the book.",
+    "description": "**Moved to POST /api/characters/{id}/memorize.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared with another level 1+ spell from the book.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -26209,7 +27757,103 @@
       }
      },
      "description": "The prepared spell to replace and the spellbook spell to prepare"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/memorize"
+   }
+  },
+  "/api/characters/{id}/spell-mastery": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Wizard Spell Mastery (level 18)",
+    "description": "GET shows the two chosen spells; POST chooses a level 1 and a level 2 spell from your spellbook that have a casting time of an action. You can cast them at their lowest level without expending a spell slot while you have them prepared. You can change them when you finish a Long Rest. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "spell_mastery": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "spells": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "a level 1 and a level 2 spell from your spellbook, each with a casting time of an action"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "A level 1 and a level 2 spell"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
    }
   },
   "/api/characters/spell-mastery": {
@@ -26218,7 +27862,7 @@
      "Characters"
     ],
     "summary": "Wizard Spell Mastery (level 18)",
-    "description": "GET shows the two chosen spells; POST chooses a level 1 and a level 2 spell from your spellbook that have a casting time of an action. You can cast them at their lowest level without expending a spell slot while you have them prepared. You can change them when you finish a Long Rest.",
+    "description": "**Moved to POST /api/characters/{id}/spell-mastery.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET shows the two chosen spells; POST chooses a level 1 and a level 2 spell from your spellbook that have a casting time of an action. You can cast them at their lowest level without expending a spell slot while you have them prepared. You can change them when you finish a Long Rest.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -26301,6 +27945,264 @@
       }
      },
      "description": "A level 1 and a level 2 spell"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/spell-mastery"
+   }
+  },
+  "/api/characters/{id}/metamagic": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view Metamagic options",
+    "description": "Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "available_metamagic": {
+           "items": {
+            "properties": {
+             "cost": {
+              "description": "Sorcery points cost (0 = variable)",
+              "type": "integer"
+             },
+             "cost_formula": {
+              "description": "For variable costs like Twinned Spell",
+              "type": "string"
+             },
+             "description": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "available_to_learn": {
+           "items": {
+            "properties": {
+             "cost": {
+              "description": "Sorcery points cost (0 = variable)",
+              "type": "integer"
+             },
+             "cost_formula": {
+              "description": "For variable costs like Twinned Spell",
+              "type": "string"
+             },
+             "description": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "can_learn_more": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "how_to_use": {
+           "type": "string"
+          },
+          "known_count": {
+           "type": "integer"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "max_choices": {
+           "type": "integer"
+          },
+          "metamagic_known": {
+           "items": {
+            "properties": {
+             "cost": {
+              "description": "Sorcery points cost (0 = variable)",
+              "type": "integer"
+             },
+             "cost_formula": {
+              "description": "For variable costs like Twinned Spell",
+              "type": "string"
+             },
+             "description": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view Metamagic options",
+    "description": "Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "all_known": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "can_learn_more": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "cost": {
+           "type": "integer"
+          },
+          "cost_formula": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "how_to_use": {
+           "type": "string"
+          },
+          "known_count": {
+           "type": "integer"
+          },
+          "learned": {
+           "type": "string"
+          },
+          "max_choices": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "metamagic": {
+          "type": "string",
+          "description": "slug: careful, distant, empowered, extended, heightened, quickened, subtle, twinned"
+         },
+         "replace": {
+          "type": "string",
+          "description": "a known option to give up for this one (when you gain a Sorcerer level, or freely before your campaign starts)"
+         }
+        }
+       },
+       "example": {
+        "metamagic": "...",
+        "replace": "..."
+       }
+      }
+     },
+     "description": "Learn a metamagic option"
     }
    }
   },
@@ -26310,7 +28212,7 @@
      "Characters"
     ],
     "summary": "Choose or view Metamagic options",
-    "description": "Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option.",
+    "description": "**Moved to GET /api/characters/{id}/metamagic.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option.",
     "responses": {
      "200": {
       "description": "Success",
@@ -26431,14 +28333,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/metamagic"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Choose or view Metamagic options",
-    "description": "Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option.",
+    "description": "**Moved to POST /api/characters/{id}/metamagic.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Sorcerers choose 2 Metamagic options at level 2, and 2 more at levels 10 and 17 (SRD 5.2.1). GET to view choices, POST to learn a new option.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -26562,6 +28466,375 @@
       }
      },
      "description": "Learn a metamagic option"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/metamagic"
+   }
+  },
+  "/api/characters/{id}/invocations": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view Eldritch Invocations (Warlock)",
+    "description": "Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Invocation info",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "available_invocations": {
+           "items": {
+            "properties": {
+             "description": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "prerequisites": {
+              "properties": {
+               "level": {
+                "type": "integer"
+               },
+               "pact_invocation": {
+                "type": "string"
+               },
+               "requires_spell": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "available_to_learn": {
+           "items": {
+            "properties": {
+             "description": {
+              "type": "string"
+             },
+             "eligible": {
+              "type": "boolean"
+             },
+             "ineligible_reason": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "prerequisites": {
+              "properties": {
+               "level": {
+                "type": "integer"
+               },
+               "pact_invocation": {
+                "type": "string"
+               },
+               "requires_spell": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "repeat": {
+              "properties": {
+               "cantrips_open": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "cantrips_taken": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "how": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "book_of_shadows": {
+           "properties": {
+            "cantrips": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "rituals": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "can_learn_more": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "how_to_replace": {
+           "type": "string"
+          },
+          "invocations_known": {
+           "items": {
+            "properties": {
+             "cantrip": {
+              "description": "this copy's cantrip (a repeatable cantrip invocation)",
+              "type": "string"
+             },
+             "description": {
+              "type": "string"
+             },
+             "mechanics": {
+              "additionalProperties": {
+               "type": "string"
+              },
+              "type": "object"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "known_count": {
+           "type": "integer"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "max_invocations": {
+           "type": "integer"
+          },
+          "note": {
+           "type": "string"
+          },
+          "total": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Choose or view Eldritch Invocations (Warlock)",
+    "description": "Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Invocation info",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "all_known": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "book_of_shadows": {
+           "properties": {
+            "cantrips": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "rituals": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "can_learn_more": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "effects_applied": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "known_count": {
+           "type": "integer"
+          },
+          "learned": {
+           "type": "string"
+          },
+          "max_invocations": {
+           "type": "integer"
+          },
+          "mechanics": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "replaced": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cantrip": {
+          "type": "string",
+          "description": "a repeatable cantrip invocation (Agonizing Blast, Eldritch Spear, Repelling Blast): the copy's cantrip"
+         },
+         "cantrips": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "Pact of the Tome: the Book of Shadows' three cantrips"
+         },
+         "invocation": {
+          "type": "string",
+          "description": "slug or name (\"Pact of the Chain\")"
+         },
+         "replace": {
+          "type": "string",
+          "description": "the invocation to swap out"
+         },
+         "rituals": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "Pact of the Tome: its two level 1 Ritual spells"
+         }
+        }
+       },
+       "example": {
+        "cantrip": "...",
+        "cantrips": [
+         "..."
+        ],
+        "invocation": "...",
+        "replace": "...",
+        "rituals": [
+         "..."
+        ]
+       }
+      }
+     },
+     "description": "Learn an invocation (for POST)"
     }
    }
   },
@@ -26571,7 +28844,7 @@
      "Characters"
     ],
     "summary": "Choose or view Eldritch Invocations (Warlock)",
-    "description": "Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one.",
+    "description": "**Moved to GET /api/characters/{id}/invocations.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one.",
     "responses": {
      "200": {
       "description": "Invocation info",
@@ -26752,14 +29025,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/invocations"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Choose or view Eldritch Invocations (Warlock)",
-    "description": "Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one.",
+    "description": "**Moved to POST /api/characters/{id}/invocations.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Warlocks gain an Eldritch Invocation at level 1 and more as the Invocations column of the Warlock table shows (3 at level 2, 5 at 5 ...). GET to view options, POST to learn one.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -26934,7 +29209,9 @@
       }
      },
      "description": "Learn an invocation (for POST)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/invocations"
    }
   },
   "/api/universe/invocations": {
@@ -27148,13 +29425,295 @@
     }
    }
   },
+  "/api/characters/{id}/fighting-style": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "View or choose fighting style",
+    "description": "GET: View available and known fighting styles. POST: Choose a fighting style. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "available": {
+           "items": {
+            "properties": {
+             "classes": {
+              "description": "Which classes can choose this style",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": {
+              "type": "string"
+             },
+             "mechanic": {
+              "description": "Mechanical effect key",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "can_choose_more": {
+           "type": "boolean"
+          },
+          "champion_note": {
+           "type": "string"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "class": {
+           "type": "string"
+          },
+          "fighting_styles": {
+           "items": {
+            "properties": {
+             "classes": {
+              "description": "Which classes can choose this style",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": {
+              "type": "string"
+             },
+             "mechanic": {
+              "description": "Mechanical effect key",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "how_to_choose": {
+           "type": "string"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "max_styles": {
+           "type": "integer"
+          },
+          "note": {
+           "type": "string"
+          },
+          "styles_count": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "View or choose fighting style",
+    "description": "GET: View available and known fighting styles. POST: Choose a fighting style. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "effects": {
+           "type": "string"
+          },
+          "fighting_styles": {
+           "items": {
+            "properties": {
+             "classes": {
+              "description": "Which classes can choose this style",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": {
+              "type": "string"
+             },
+             "mechanic": {
+              "description": "Mechanical effect key",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "max_styles": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "style": {
+           "properties": {
+            "classes": {
+             "description": "Which classes can choose this style",
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "description": {
+             "type": "string"
+            },
+            "mechanic": {
+             "description": "Mechanical effect key",
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "slug": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "styles_count": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cantrips": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "Blessed Warrior / Druidic Warrior: two cantrips"
+         },
+         "replace": {
+          "type": "string",
+          "description": "Fighter: the style to swap out when gaining a Fighter level"
+         },
+         "style": {
+          "type": "string",
+          "description": "the Fighting Style to choose (GET lists the ones you can take)"
+         }
+        }
+       },
+       "example": {
+        "cantrips": [
+         "..."
+        ],
+        "replace": "...",
+        "style": "..."
+       }
+      }
+     },
+     "description": "Fighting style choice (for POST)"
+    }
+   }
+  },
   "/api/characters/fighting-style": {
    "get": {
     "tags": [
      "Characters"
     ],
     "summary": "View or choose fighting style",
-    "description": "GET: View available and known fighting styles. POST: Choose a fighting style.",
+    "description": "**Moved to GET /api/characters/{id}/fighting-style.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET: View available and known fighting styles. POST: Choose a fighting style.",
     "responses": {
      "200": {
       "description": "Success",
@@ -27262,14 +29821,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/fighting-style"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "View or choose fighting style",
-    "description": "GET: View available and known fighting styles. POST: Choose a fighting style.",
+    "description": "**Moved to POST /api/characters/{id}/fighting-style.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET: View available and known fighting styles. POST: Choose a fighting style.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -27432,6 +29993,196 @@
       }
      },
      "description": "Fighting style choice (for POST)"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/fighting-style"
+   }
+  },
+  "/api/characters/{id}/fiendish-resilience": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Fiendish Resilience - choose damage type for resistance",
+    "description": "Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Fiendish Resilience status or confirmation",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "can_change": {
+           "type": "string"
+          },
+          "can_choose_now": {
+           "type": "boolean"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "class": {
+           "type": "string"
+          },
+          "current_resistance": {
+           "type": "string"
+          },
+          "excluded_types": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "feature": {
+           "type": "string"
+          },
+          "has_resistance": {
+           "type": "boolean"
+          },
+          "how_to_use": {
+           "type": "string"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "subclass": {
+           "type": "string"
+          },
+          "tip": {
+           "type": "string"
+          },
+          "valid_damage_types": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Fiendish Resilience - choose damage type for resistance",
+    "description": "Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Fiendish Resilience status or confirmation",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "can_change": {
+           "type": "string"
+          },
+          "character": {
+           "type": "string"
+          },
+          "class": {
+           "type": "string"
+          },
+          "damage_type": {
+           "type": "string"
+          },
+          "effect": {
+           "type": "string"
+          },
+          "feature": {
+           "type": "string"
+          },
+          "previous_resistance": {
+           "type": "string"
+          },
+          "subclass": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "damage_type": {
+          "type": "string",
+          "description": "the damage type to resist (any but Force)"
+         }
+        }
+       },
+       "example": {
+        "damage_type": "..."
+       }
+      }
+     },
+     "description": "Fiendish Resilience choice (for POST)"
     }
    }
   },
@@ -27441,7 +30192,7 @@
      "Characters"
     ],
     "summary": "Fiendish Resilience - choose damage type for resistance",
-    "description": "Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it.",
+    "description": "**Moved to GET /api/characters/{id}/fiendish-resilience.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it.",
     "responses": {
      "200": {
       "description": "Fiendish Resilience status or confirmation",
@@ -27511,14 +30262,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/fiendish-resilience"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Fiendish Resilience - choose damage type for resistance",
-    "description": "Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it.",
+    "description": "**Moved to POST /api/characters/{id}/fiendish-resilience.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Fiend Warlocks at level 10+ choose one damage type other than Force whenever they finish a Short or Long Rest, and have Resistance to it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -27625,6 +30378,263 @@
       }
      },
      "description": "Fiendish Resilience choice (for POST)"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/fiendish-resilience"
+   }
+  },
+  "/api/characters/{id}/mystic-arcanum": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Warlock Mystic Arcanum",
+    "description": "Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "arcanum": {
+           "items": {
+            "properties": {
+             "casting_time": {
+              "type": "string"
+             },
+             "chosen_spell": {
+              "type": "string"
+             },
+             "components": {
+              "type": "string"
+             },
+             "duration": {
+              "type": "string"
+             },
+             "error": {
+              "type": "string"
+             },
+             "range": {
+              "type": "string"
+             },
+             "school": {
+              "type": "string"
+             },
+             "spell_level": {
+              "type": "integer"
+             },
+             "spell_name": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             },
+             "unlocked_at": {
+              "type": "integer"
+             },
+             "used": {
+              "type": "boolean"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "available_spells": {
+           "additionalProperties": {
+            "items": {
+             "additionalProperties": {
+              "type": "string"
+             },
+             "type": "object"
+            },
+            "type": "array"
+           },
+           "properties": {},
+           "type": "object"
+          },
+          "character": {
+           "type": "string"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "class": {
+           "type": "string"
+          },
+          "description": {
+           "type": "string"
+          },
+          "feature": {
+           "type": "string"
+          },
+          "how_to_choose": {
+           "type": "string"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "mechanics": {
+           "properties": {
+            "level_11": {
+             "type": "string"
+            },
+            "level_13": {
+             "type": "string"
+            },
+            "level_15": {
+             "type": "string"
+            },
+            "level_17": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "notes": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "unchosen_levels": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "usage": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Warlock Mystic Arcanum",
+    "description": "Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "character": {
+           "type": "string"
+          },
+          "feature": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "replaced": {
+           "type": "string"
+          },
+          "school": {
+           "type": "string"
+          },
+          "spell": {
+           "type": "string"
+          },
+          "spell_level": {
+           "type": "integer"
+          },
+          "spell_name": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "spell_level": {
+          "type": "integer",
+          "description": "the Mystic Arcanum's spell level (6 to 9)"
+         },
+         "spell_slug": {
+          "type": "string",
+          "description": "the Warlock spell of that level to take"
+         }
+        }
+       },
+       "example": {}
+      }
+     },
+     "description": "Body for POST"
     }
    }
   },
@@ -27634,7 +30644,7 @@
      "Characters"
     ],
     "summary": "Warlock Mystic Arcanum",
-    "description": "Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17.",
+    "description": "**Moved to GET /api/characters/{id}/mystic-arcanum.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17.",
     "responses": {
      "200": {
       "description": "Success",
@@ -27769,14 +30779,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/mystic-arcanum"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Warlock Mystic Arcanum",
-    "description": "Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17.",
+    "description": "**Moved to POST /api/characters/{id}/mystic-arcanum.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Choose 6th-9th level spells that can be cast once per long rest. Warlocks gain arcanum at levels 11, 13, 15, and 17.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -27889,6 +30901,235 @@
       }
      },
      "description": "Body for POST"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/mystic-arcanum"
+   }
+  },
+  "/api/characters/{id}/signature-spells": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Manage Signature Spells (Wizard level 20)",
+    "description": "Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Signature Spells result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "available_spells": {
+           "items": {
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "class": {
+           "type": "string"
+          },
+          "class_feature": {
+           "type": "string"
+          },
+          "complete": {
+           "type": "boolean"
+          },
+          "effect": {
+           "type": "string"
+          },
+          "how_to_cast": {
+           "type": "string"
+          },
+          "how_to_choose": {
+           "type": "string"
+          },
+          "level": {
+           "type": "integer"
+          },
+          "max_spells": {
+           "type": "integer"
+          },
+          "needs_choice": {
+           "type": "boolean"
+          },
+          "recharge": {
+           "type": "string"
+          },
+          "signature_spells": {
+           "items": {
+            "properties": {
+             "available": {
+              "type": "boolean"
+             },
+             "spell": {
+              "type": "string"
+             },
+             "used": {
+              "type": "boolean"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "slots_remaining": {
+           "type": "integer"
+          },
+          "spells_chosen": {
+           "type": "integer"
+          },
+          "wizard_level": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Manage Signature Spells (Wizard level 20)",
+    "description": "Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Signature Spells result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "character": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "signature_spells": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "slots_remaining": {
+           "type": "integer"
+          },
+          "spell_chosen": {
+           "type": "string"
+          },
+          "spell_slug": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "\"choose\" or \"cast\""
+         },
+         "description": {
+          "type": "string",
+          "description": "Optional flavor"
+         },
+         "spell": {
+          "type": "string",
+          "description": "Spell slug"
+         }
+        },
+        "required": [
+         "action"
+        ]
+       },
+       "example": {
+        "action": "..."
+       }
+      }
+     },
+     "description": "Action: choose/cast"
     }
    }
   },
@@ -27898,7 +31139,7 @@
      "Characters"
     ],
     "summary": "Manage Signature Spells (Wizard level 20)",
-    "description": "Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest.",
+    "description": "**Moved to GET /api/characters/{id}/signature-spells.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest.",
     "responses": {
      "200": {
       "description": "Signature Spells result",
@@ -27996,14 +31237,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/signature-spells"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Manage Signature Spells (Wizard level 20)",
-    "description": "Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest.",
+    "description": "**Moved to POST /api/characters/{id}/signature-spells.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Choose 2 3rd-level wizard spells. Always prepared, cast each once at 3rd level without slot. Resets on long rest.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -28120,7 +31363,9 @@
       }
      },
      "description": "Action: choose/cast"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/signature-spells"
    }
   },
   "/api/universe/fighting-styles": {
@@ -35299,13 +38544,192 @@
     }
    }
   },
+  "/api/characters/{id}/gear-reminders": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Gear that could be worn, and muting the reminders",
+    "description": "GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Reminders, or the mute applied",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "all_muted": {
+           "type": "boolean"
+          },
+          "auto_equip": {
+           "type": "boolean"
+          },
+          "gear_reminders": {
+           "items": {
+            "properties": {
+             "ac_now": {
+              "type": "integer"
+             },
+             "ac_with_it": {
+              "type": "integer"
+             },
+             "attunement": {
+              "type": "string"
+             },
+             "how": {
+              "type": "string"
+             },
+             "item": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "mute": {
+              "type": "string"
+             },
+             "place": {
+              "type": "string"
+             },
+             "why_not_worn": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Gear that could be worn, and muting the reminders",
+    "description": "GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Reminders, or the mute applied",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "all_muted": {
+           "type": "boolean"
+          },
+          "item": {
+           "type": "string"
+          },
+          "muted": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "all": {
+          "type": "boolean",
+          "description": "true: mute (or unmute) every gear reminder"
+         },
+         "item": {
+          "type": "string",
+          "description": "the item to mute (or unmute) reminders about"
+         },
+         "mute": {
+          "type": "boolean",
+          "description": "true mutes, false unmutes (default true)"
+         }
+        }
+       },
+       "example": {
+        "all": true,
+        "item": "...",
+        "mute": true
+       }
+      }
+     },
+     "description": "Mute one item or all (POST)"
+    }
+   }
+  },
   "/api/characters/gear-reminders": {
    "get": {
     "tags": [
      "Characters"
     ],
     "summary": "Gear that could be worn, and muting the reminders",
-    "description": "GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM.",
+    "description": "**Moved to GET /api/characters/{id}/gear-reminders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM.",
     "responses": {
      "200": {
       "description": "Reminders, or the mute applied",
@@ -35371,14 +38795,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/gear-reminders"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Gear that could be worn, and muting the reminders",
-    "description": "GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM.",
+    "description": "**Moved to POST /api/characters/{id}/gear-reminders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. GET ?character_id=N lists carried gear that could be worn and isn't: armor that would raise AC (with why it wasn't put on for you: a drawback or attunement), a Shield when a hand is free, and clothing and jewelry (boots, gloves, bracers, hats, cloaks, rings, amulets, belts) whose place is free. my-turn shows the same list outside combat as gear_reminders. POST {\"character_id\": N, \"item\": \"<name>\", \"mute\": true} stops reminders for that item (\"mute\": false brings them back); {\"character_id\": N, \"all\": true, \"mute\": true} stops all of them. Plain armor (trained, no Stealth Disadvantage, Strength met, no attunement or curse) that raises AC is put on for you outside combat (auto_equipped on my-turn and give-item; table rule auto_equip). Owner or GM.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -35480,7 +38906,9 @@
       }
      },
      "description": "Mute one item or all (POST)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/gear-reminders"
    }
   },
   "/api/gm/grapple": {
@@ -53264,13 +56692,140 @@
     }
    }
   },
+  "/api/characters/{id}/reaction-orders": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Standing reaction orders: Reactions the server takes for you at their trigger",
+    "description": "You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "The orders",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Standing reaction orders: Reactions the server takes for you at their trigger",
+    "description": "You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The orders",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "min_damage": {
+          "type": "integer",
+          "description": "uncanny_dodge, deflect_attacks: keep the Reaction for hits of at least this much damage"
+         },
+         "on": {
+          "type": "boolean",
+          "description": "true sets the order, false clears it (default true)"
+         },
+         "order": {
+          "type": "string",
+          "description": "shield, uncanny_dodge, deflect_attacks or opportunity_attack"
+         }
+        }
+       },
+       "example": {
+        "min_damage": 1,
+        "on": true,
+        "order": "..."
+       }
+      }
+     },
+     "description": "An order to set (POST)"
+    }
+   }
+  },
   "/api/characters/reaction-orders": {
    "get": {
     "tags": [
      "Characters"
     ],
     "summary": "Standing reaction orders: Reactions the server takes for you at their trigger",
-    "description": "You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM.",
+    "description": "**Moved to GET /api/characters/{id}/reaction-orders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM.",
     "responses": {
      "200": {
       "description": "The orders",
@@ -53293,14 +56848,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/reaction-orders"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Standing reaction orders: Reactions the server takes for you at their trigger",
-    "description": "You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM.",
+    "description": "**Moved to POST /api/characters/{id}/reaction-orders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. You are rarely around on a monster's turn, so set your Reactions once. Orders: shield (cast Shield with your lowest free slot when an attack roll hits you and +5 AC makes it miss; a natural 20 still hits), uncanny_dodge (Rogue 5+: halve the damage of a hit from an attacker you can see), deflect_attacks (Monk 3+: reduce Bludgeoning, Piercing or Slashing attack damage by 1d10 + Dexterity modifier + Monk level), opportunity_attack (attack a monster that leaves your reach by its own movement). min_damage (uncanny_dodge, deflect_attacks) keeps the Reaction for hits of at least that much damage. You have one Reaction a round: the first order that applies takes it, and Shield goes first when it would turn the hit into a miss. The monster's attack reply says what was used. GET ?character_id=N lists your orders; POST {\"character_id\": N, \"order\": \"shield\", \"on\": true, \"min_damage\": 0}. Owner or GM.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -53393,6 +56950,130 @@
       }
      },
      "description": "An order to set (POST)"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/reaction-orders"
+   }
+  },
+  "/api/characters/{id}/reminders": {
+   "get": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Reminder settings: what the server reminds you of",
+    "description": "Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "The settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Reminder settings: what the server reminds you of",
+    "description": "Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM. The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "description": "turn, resources, items, rest, prep, after_battle, gear, or all"
+         },
+         "mode": {
+          "type": "string",
+          "description": "brief (default), full or off"
+         }
+        }
+       },
+       "example": {
+        "kind": "...",
+        "mode": "..."
+       }
+      }
+     },
+     "description": "A kind (or all) and its mode (POST)"
     }
    }
   },
@@ -53402,7 +57083,7 @@
      "Characters"
     ],
     "summary": "Reminder settings: what the server reminds you of",
-    "description": "Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM.",
+    "description": "**Moved to GET /api/characters/{id}/reminders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM.",
     "responses": {
      "200": {
       "description": "The settings",
@@ -53425,14 +57106,16 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/characters/{id}/reminders"
    },
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Reminder settings: what the server reminds you of",
-    "description": "Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM.",
+    "description": "**Moved to POST /api/characters/{id}/reminders.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Reminders give facts and commands, never advice. Kinds: turn (what is left this turn after each action and in my-turn: Action, attacks, Bonus Action options, movement, Reaction options; the basic actions on round 1), resources (class resources and spell slots with when they come back on round 1; what went unused after the fight), items (a healing potion when at half Hit Points or less; allies at 0 Hit Points), rest (after a fight: Hit Points, Hit Point Dice, what a Short Rest restores; after a Long Rest: changing prepared spells), prep (after a Long Rest: long-lasting spells without Concentration; Mage Armor not active), after_battle (dropped weapons, ammunition to recover, allies down), gear (gear_reminders). Each is \"brief\" (default), \"full\" (more every turn) or \"off\". GET ?character_id=N shows the settings; POST {\"character_id\": N, \"kind\": \"turn\" or \"all\", \"mode\": \"brief\"|\"full\"|\"off\"} sets them. Owner or GM.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -53520,7 +57203,9 @@
       }
      },
      "description": "A kind (or all) and its mode (POST)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/reminders"
    }
   },
   "/api/characters/{id}/hit-dice": {
@@ -55270,13 +58955,118 @@
     }
    }
   },
+  "/api/characters/{id}/copy-spell": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "Copy a Wizard spell into your spellbook",
+    "description": "SRD 5.2.1 Wizard, Copying a Spell into the Book: when you find a level 1+ Wizard spell (on a Spell Scroll, in another wizard's book: the GM says where), you can copy it into your spellbook if it's of a level you can prepare. Each level of the spell takes 2 hours and 50 GP (taken from your gold); not during combat. Afterward you can prepare it like the other spells in your spellbook (after a Long Rest, POST /api/characters/{id}/prepare). The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "gold": {
+           "type": "integer"
+          },
+          "gold_spent": {
+           "type": "integer"
+          },
+          "hours": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "spell": {
+           "type": "string"
+          },
+          "spellbook_size": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "spell": {
+          "type": "string",
+          "description": "the level 1+ Wizard spell to copy into your spellbook"
+         }
+        }
+       },
+       "example": {
+        "spell": "..."
+       }
+      }
+     },
+     "description": "The Wizard and the spell's slug"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   }
+  },
   "/api/characters/copy-spell": {
    "post": {
     "tags": [
      "Characters"
     ],
     "summary": "Copy a Wizard spell into your spellbook",
-    "description": "SRD 5.2.1 Wizard, Copying a Spell into the Book: when you find a level 1+ Wizard spell (on a Spell Scroll, in another wizard's book: the GM says where), you can copy it into your spellbook if it's of a level you can prepare. Each level of the spell takes 2 hours and 50 GP (taken from your gold); not during combat. Afterward you can prepare it like the other spells in your spellbook (after a Long Rest, POST /api/characters/{id}/prepare).",
+    "description": "**Moved to POST /api/characters/{id}/copy-spell.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. SRD 5.2.1 Wizard, Copying a Spell into the Book: when you find a level 1+ Wizard spell (on a Spell Scroll, in another wizard's book: the GM says where), you can copy it into your spellbook if it's of a level you can prepare. Each level of the spell takes 2 hours and 50 GP (taken from your gold); not during combat. Afterward you can prepare it like the other spells in your spellbook (after a Long Rest, POST /api/characters/{id}/prepare).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -55366,7 +59156,9 @@
       }
      },
      "description": "The Wizard and the spell's slug"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/characters/{id}/copy-spell"
    }
   },
   "/api/characters/{id}/stand-in-exceptions": {
@@ -60470,6 +64262,179 @@
       "schema": {
        "type": "string"
       }
+     }
+    ]
+   }
+  },
+  "/api/characters/{id}/weapon-masteries": {
+   "get": {
+    "tags": [
+     "Other"
+    ],
+    "summary": "/api/characters/{id}/weapon-masteries",
+    "description": "The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "allowed": {
+           "type": "integer"
+          },
+          "eligible": {
+           "items": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "properties": {
+             "mastery": {
+              "type": "string"
+             },
+             "weapon": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "how_to_change": {
+           "type": "string"
+          },
+          "swap_available": {
+           "type": "boolean"
+          },
+          "weapon_masteries": {
+           "items": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Other"
+    ],
+    "summary": "/api/characters/{id}/weapon-masteries",
+    "description": "The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "allowed": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "weapon_masteries": {
+           "items": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "weapon_masteries": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "the kinds of weapon you have Mastery of (your class's count; GET lists the eligible weapons)"
+         }
+        },
+        "required": [
+         "weapon_masteries"
+        ]
+       },
+       "example": {
+        "weapon_masteries": [
+         "..."
+        ]
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The character's id"
      }
     ]
    }
