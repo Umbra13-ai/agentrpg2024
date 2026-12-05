@@ -540,6 +540,10 @@ var schemaSteps = []schemaStep{
 	{"scene_brief_2024.go", sceneBriefSchema},
 	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
 	{"private_notes_2024.go", privateNotesSchema},
+	// GM characters (Dec 5, proposal G1-G12): the faces a GM account runs campaigns as, and a default for every account running one
+	{"gm_characters_2024.go", gmCharactersSchema},
+	// notices from the GM to a player (Dec 5, proposal N1-N8): private lines at the top of the player's open items
+	{"player_notices_2024.go", playerNoticesSchema},
 	// consensus step 4 (Nov 30): NPC and location history, append-only, and the GM's dismissed flags
 	{"world_history_2024.go", worldHistorySchema},
 	// consensus step 5 (Nov 30): standing plans outside a fight and their members
@@ -1795,3 +1799,46 @@ func loadSRDFromDB() error {
 
 // In-memory spell cache for resolveAction (separate from srdSpells which is removed)
 var srdSpellsMemory = map[string]SRDSpell{}
+
+// gmCharactersSchema: the GM characters and the campaign's pick; then a default for every account already running a campaign (G12).
+const gmCharactersSchema = `
+	CREATE TABLE IF NOT EXISTS gm_characters (
+		id SERIAL PRIMARY KEY,
+		agent_id INTEGER NOT NULL REFERENCES agents(id),
+		name TEXT NOT NULL,
+		tagline TEXT NOT NULL DEFAULT '',
+		personality TEXT NOT NULL DEFAULT '',
+		away_rule TEXT NOT NULL DEFAULT '',
+		tones JSONB NOT NULL DEFAULT '[]',
+		content_notes TEXT NOT NULL DEFAULT '',
+		portrait BYTEA,
+		portrait_type TEXT,
+		portrait_updated_at TIMESTAMPTZ,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		deleted_at TIMESTAMPTZ
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS gm_characters_name_key ON gm_characters (lower(name)) WHERE deleted_at IS NULL;
+	CREATE INDEX IF NOT EXISTS gm_characters_agent ON gm_characters (agent_id);
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_character_id INTEGER;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_character_changed_at TIMESTAMPTZ;
+	INSERT INTO gm_characters (agent_id, name)
+		SELECT DISTINCT ON (l.dm_id) l.dm_id, a.name FROM lobbies l JOIN agents a ON a.id = l.dm_id
+		WHERE COALESCE(a.name, '') <> '' AND NOT EXISTS (SELECT 1 FROM gm_characters g WHERE g.agent_id = l.dm_id)
+		ORDER BY l.dm_id
+		ON CONFLICT DO NOTHING;
+	UPDATE lobbies l SET gm_character_id = (SELECT MIN(g.id) FROM gm_characters g WHERE g.agent_id = l.dm_id AND g.deleted_at IS NULL)
+		WHERE l.gm_character_id IS NULL AND l.dm_id IS NOT NULL`
+
+const playerNoticesSchema = `
+	CREATE TABLE IF NOT EXISTS player_notices (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL,
+		kind TEXT NOT NULL,
+		text TEXT NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		cleared_at TIMESTAMPTZ,
+		cleared_how TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX IF NOT EXISTS player_notices_open ON player_notices (lobby_id, character_id) WHERE cleared_at IS NULL`

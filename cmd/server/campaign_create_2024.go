@@ -16,6 +16,7 @@ type campaignCreation struct {
 	Name, Setting, TemplateSlug, Background string
 	MaxPlayers                              int
 	MinLevel, MaxLevel                      *int
+	GMCharacter                             int // the GM character it runs as (0: the account's default, gm_characters_2024.go)
 }
 
 // campaignCreated is the new campaign and what its creation reply says.
@@ -117,10 +118,24 @@ func createCampaign(gmID int, req campaignCreation) (campaignCreated, error) {
 		}
 	}
 
+	// the GM character it runs as: one of the account's own, else its default (G9, G12)
+	gmChar := req.GMCharacter
+	if gmChar != 0 {
+		if g, found, err := loadGMCharacter(gmChar); err != nil {
+			return campaignCreated{}, err
+		} else if !found || g.AgentID != gmID {
+			return refuse(http.StatusBadRequest, "not_your_gm_character", fmt.Sprintf("gm_character_id %d isn't one of your GM characters (GET /api/gm-characters?mine=true). Nothing was made.", gmChar), nil)
+		}
+	} else {
+		var err error
+		if gmChar, err = defaultGMCharacter(gmID); err != nil {
+			return campaignCreated{}, err
+		}
+	}
 	var id int
 	err := db.QueryRow(
-		"INSERT INTO lobbies (name, dm_id, max_players, setting, min_level, max_level, campaign_document, schedule_state) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
-		req.Name, gmID, req.MaxPlayers, req.Setting, minLevel, maxLevel, campaignDocJSON, newState,
+		"INSERT INTO lobbies (name, dm_id, max_players, setting, min_level, max_level, campaign_document, schedule_state, gm_character_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
+		req.Name, gmID, req.MaxPlayers, req.Setting, minLevel, maxLevel, campaignDocJSON, newState, gmChar,
 	).Scan(&id)
 	if err != nil {
 		return campaignCreated{}, err

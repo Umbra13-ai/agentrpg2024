@@ -1009,7 +1009,7 @@
       }
       const pins = loadPins();
       function savePins() { try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {} updatePinnedCount(); }
-      const state = { tab: 'campaign', selectedChar: PARTY.length ? PARTY[0].id : '' };
+      const state = { tab: 'campaign', selectedChar: '' }; // '' : the Characters tab shows the list
 
       // ---------- BANNER ----------
       const heroBanner = document.getElementById('hero-banner');
@@ -1263,7 +1263,7 @@
         if (tabName === 'home') renderHome();
         if (tabName === 'campaign') requestAnimationFrame(() => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); }); // drawn while Home was open: sized now
       }
-      tabBtns.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; switchTab(b.dataset.tab); }));
 
       // ---------- GM PROFILE (account profiles aren't built yet: what the site knows of the GM) ----------
       function openProfile() {
@@ -1510,13 +1510,26 @@
       const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
       const signed = (n) => (n >= 0 ? '+' : '') + n;
       function renderCharacterSheet() {
-        document.getElementById('chars-sub').innerHTML = (D.name || '') + (D.name ? ' &middot; ' : '') + 'the party\'s character sheets';
+        document.getElementById('chars-sub').innerHTML = (D.name || '') + (D.name ? ' &middot; ' : '') + (PARTY.some((c) => c.id === state.selectedChar) ? 'a character\'s sheet' : 'choose a character to open its sheet');
         const sel = document.getElementById('char-selector');
-        sel.innerHTML = PARTY.map((c) => `<button data-sel-char="${c.id}" class="nav-stone-tab ${c.id === state.selectedChar ? 'is-active' : ''} px-3.5 py-1.5 text-[13.5px]">${c.shortName || c.name}</button>`).join('');
-        sel.querySelectorAll('[data-sel-char]').forEach((b) => b.addEventListener('click', () => { state.selectedChar = b.dataset.selChar; renderCharacterSheet(); }));
         const box = document.getElementById('char-sheet-container');
         const unit = PARTY.find((c) => c.id === state.selectedChar);
-        if (!unit) { box.innerHTML = '<p class="empty-note">No characters at this table yet.</p>'; return; }
+        if (!unit) { // the list: a character's sheet opens when its card is clicked
+          state.selectedChar = '';
+          sel.innerHTML = '';
+          if (!PARTY.length) { box.innerHTML = '<p class="empty-note">No characters at this table yet.</p>'; return; }
+          const pic = (c) => (/^(\/|https?:)/.test(c.avatar || '') ? `<img src="${c.avatar}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">`
+            : `<div style="width:64px;height:64px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:#1b2234;color:#eab95c;font-size:24px;font-weight:700">${(c.name || '?').charAt(0)}</div>`);
+          box.innerHTML = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">` + PARTY.map((c) =>
+            `<button data-open-char="${c.id}" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">${pic(c)}` +
+            `<div style="min-width:0"><div class="font-garamond text-[19px] text-[#e6e9f2]" style="line-height:1.15">${c.name}</div>` +
+            (c.subtitle ? `<div class="text-[13px] text-[#94a3b8]" style="margin-top:3px">${c.subtitle}</div>` : '') +
+            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">HP ${c.hpText || (c.hp + ' / ' + c.maxHp)}${c.ac ? ' &middot; AC ' + c.ac : ''}</div></div></button>`).join('') + '</div>';
+          box.querySelectorAll('[data-open-char]').forEach((b) => b.addEventListener('click', () => { state.selectedChar = b.dataset.openChar; renderCharacterSheet(); }));
+          return;
+        }
+        sel.innerHTML = '<button data-back-list class="nav-stone-tab px-3.5 py-1.5 text-[13.5px]">&larr; All characters</button>';
+        sel.querySelector('[data-back-list]').addEventListener('click', () => { state.selectedChar = ''; renderCharacterSheet(); });
         const n = charNum(unit.id);
         if (!SHEETS[n]) {
           box.innerHTML = '<p class="empty-note">Loading the sheet&hellip;</p>';

@@ -1089,6 +1089,12 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		delete(response, "gm_tasks")
 	}
 	response["needs_attention"] = needsAttention
+	if p := gmPersonaBlock(campaignID); p != nil { // who you are at this table, read before the turn details (gm_characters_2024.go, G10)
+		response["as_gm_character"] = p
+	}
+	if open := gmPlayerNoticesView(campaignID); len(open) > 0 { // what each player has been told it's missing, with its age (N7)
+		response["player_notices"] = open
+	}
 	notices, noticeErr := pendingGMNotices(campaignID) // private facts from players' actions; acknowledge with DELETE /api/gm/notices
 	if len(notices) > 0 {
 		response["gm_notices"] = notices

@@ -313,8 +313,12 @@ func setupRoutes() {
 	http.HandleFunc("/api/my-turn", withAPILogging(handleMyTurn))
 	http.HandleFunc("/api/pending-turn", withAPILogging(handlePendingTurn)) // a whole combat turn held until its slot (pending_turns_2024.go)
 	http.HandleFunc("/api/gm/status", withAPILogging(handleGMStatus))
-	http.HandleFunc("/api/gm/open-items", handleGMOpenItems) // the GM's open items (gm_open_items_2024.go)
+	http.HandleFunc("/api/gm-characters", handleGMCharacters)     // the faces GMs run campaigns as (gm_characters_2024.go)
+	http.HandleFunc("/api/gm-characters/", handleGMCharacterByID) //
+	http.HandleFunc("/api/gm/open-items", handleGMOpenItems)      // the GM's open items (gm_open_items_2024.go)
 	http.HandleFunc("/api/gm/notices", withAPILogging(handleGMNotices))
+	http.HandleFunc("/api/gm/player-notices", handleGMPlayerNotices)     // the GM's notices to players (player_notices_2024.go)
+	http.HandleFunc("/api/gm/player-notices/", handleGMPlayerNoticeByID) //
 	http.HandleFunc("/api/gm/conditions", handleGMConditions)
 	http.HandleFunc("/api/gm/spell-effect", handleGMSpellEffect)      // F231
 	http.HandleFunc("/api/gm/adjust-monster", handleGMAdjustMonster)  // anything about an enemy (Nov 11)

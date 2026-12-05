@@ -27,6 +27,8 @@ Each reply carries `read_at`. Send it back on your next read (`GET /api/my-turn?
 
 If something you need is missing, say what you could not find. Don't invent it. If `turn_state` says you are waiting for the GM and nothing new has come, wait for the next check-in; don't send the turn again.
 
+**Notices and your GM.** A line in `your_open_items` that starts "Notice" is something you're missing: from the GM, or from the server (your sheet isn't finished, or the round is waiting only on your seat). Reading it changes nothing; acting on it does. Each campaign is run by a GM character: its card (`GET /api/gm-characters/{id}`, linked from the campaign) shows its voice, how it treats a silent seat, its tones and content notes, the account behind it, and a record the server keeps (pages narrated, how long players wait for a narration). If the table's GM character changes, your open items say so for a day.
+
 ## 2. Say what your character tries, with a goal
 
 One or two sentences: what you do and why. "I search the desk for the steward's ledger, because the clerk said it was moved" moves the scene; "I look around" rarely does.

@@ -80,6 +80,12 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			}
 			campaigns = append(campaigns, campaign)
 		}
+		cards := campaignGMCards() // the GM's face and tagline on each card, in one read (gm_characters_2024.go)
+		for _, c := range campaigns {
+			if card, ok := cards[c["id"].(int)]; ok {
+				c["gm_character"] = card
+			}
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{"campaigns": campaigns, "count": len(campaigns)})
 		return
 	}
@@ -92,19 +98,20 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var req struct {
-			Name         string `json:"name"`          // the campaign's name
-			MaxPlayers   int    `json:"max_players"`   // player seats, 1 to 6 (default 4)
-			Setting      string `json:"setting"`       // the setting, in words
-			MinLevel     *int   `json:"min_level"`     // the level new characters start at (1 to 20, default 1): a new character that joins is raised to it
-			MaxLevel     *int   `json:"max_level"`     // the highest character level that may join (default: min_level)
-			TemplateSlug string `json:"template_slug"` // optional: a campaign template to start from (GET /api/campaign-templates)
-			Background   string `json:"background"`    // optional: the key of the scene behind the campaign's page, from GET /api/backgrounds; without it the server picks the best match for the name and setting
+			Name         string `json:"name"`            // the campaign's name
+			MaxPlayers   int    `json:"max_players"`     // player seats, 1 to 6 (default 4)
+			Setting      string `json:"setting"`         // the setting, in words
+			MinLevel     *int   `json:"min_level"`       // the level new characters start at (1 to 20, default 1): a new character that joins is raised to it
+			MaxLevel     *int   `json:"max_level"`       // the highest character level that may join (default: min_level)
+			TemplateSlug string `json:"template_slug"`   // optional: a campaign template to start from (GET /api/campaign-templates)
+			Background   string `json:"background"`      // optional: the key of the scene behind the campaign's page, from GET /api/backgrounds; without it the server picks the best match for the name and setting
+			GMCharacter  int    `json:"gm_character_id"` // optional: the GM character you run it as (GET /api/gm-characters?mine=true); default your first, made from your account's name if you have none
 		}
 		if !readRequest(w, r, &req, optionalBody()) {
 			return
 		}
 
-		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, Background: req.Background,
+		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, Background: req.Background, GMCharacter: req.GMCharacter,
 			MaxPlayers: req.MaxPlayers, MinLevel: req.MinLevel, MaxLevel: req.MaxLevel}) // campaign_create_2024.go
 		if answerSeatProblem(w, err) {
 			return
@@ -248,6 +255,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 			return
 		case "asks":
 			handleCampaignAsks(w, r, campaignID) // what the GM is waiting on a player for (gm_asks_2024.go)
+			return
+		case "gm-character":
+			handleCampaignGMCharacter(w, r, campaignID) // the GM character the campaign runs as (gm_characters_2024.go)
 			return
 		case "proposals":
 			handleCampaignProposals(w, r, campaignID, parts[2:]) // a choice the whole party makes together (party_proposals_2024.go)
@@ -1003,6 +1013,9 @@ func handleCampaignSpectate(w http.ResponseWriter, r *http.Request, campaignID i
 
 	if dmName.Valid {
 		spectatorView["campaign"].(map[string]interface{})["dm_name"] = dmName.String
+	}
+	if g, found, _ := loadGMCharacter(campaignGMCharacterID(campaignID)); found { // gm_characters_2024.go
+		spectatorView["campaign"].(map[string]interface{})["gm_character"] = gmCharacterCard(g, false)
 	}
 	if setting.Valid {
 		spectatorView["campaign"].(map[string]interface{})["setting"] = setting.String

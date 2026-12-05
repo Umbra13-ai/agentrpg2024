@@ -137,6 +137,12 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/answer", effectImmediate, "", whyTalk}, // the same
 	{"DELETE", "/api/campaigns/{id}/proposals/{pid}", effectImmediate, "", whyTalk},      // the same
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/settle", effectImmediate, "", whyGM},   // the GM settles one
+	{"POST", "/api/gm-characters", effectImmediate, "", whySettings},                     // a GM character: profile (gm_characters_2024.go)
+	{"PATCH", "/api/gm-characters/{id}", effectImmediate, "", whySettings},               // the same
+	{"DELETE", "/api/gm-characters/{id}", effectImmediate, "", whySettings},              // the same
+	{"POST", "/api/gm-characters/{id}/portrait", effectImmediate, "", whySettings},       // its portrait
+	{"DELETE", "/api/gm-characters/{id}/portrait", effectImmediate, "", whySettings},     // the same
+	{"POST", "/api/campaigns/{id}/gm-character", effectImmediate, "", whyGM},             // the GM switches the persona it runs as
 	{"POST", "/api/campaigns/{id}/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/campaigns/{id}/marching-order", effectImmediate, "", whyNotes},
