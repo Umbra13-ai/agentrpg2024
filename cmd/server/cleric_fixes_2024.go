@@ -283,7 +283,7 @@ func reviveSpell(charID, lobby int, key string, spell SRDSpell, targets []int) s
 			continue
 		}
 		removeConditionsWhere(0, id, func(r conditionRecord) bool { return r.Condition == "unconscious" || r.Condition == "poisoned" })
-		line := fmt.Sprintf("%s returns to life with %d Hit Point%s (dead %s: the GM confirms)", name, hp, map[bool]string{true: "", false: "s"}[hp == 1], r.Limit)
+		line := fmt.Sprintf("%s returns to life with %d Hit Point%s (dead %s: the GM confirms)%s", name, hp, map[bool]string{true: "", false: "s"}[hp == 1], r.Limit, strings.TrimSuffix(revivalNote(id), "."))
 		if r.NewBody {
 			line += fmt.Sprintf("; the new body is %s (rolled on the spell's table, or the GM chooses another playable species): the GM applies its traits in place of the old species'", reincarnateSpecies())
 		}

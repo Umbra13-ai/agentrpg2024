@@ -301,6 +301,35 @@ func attunementEnded(charID int, ended []string) string {
 	return note
 }
 
+// endAllAttunement ends every attunement the character has (SRD-GL-Dead-7: a creature returned to life is no longer attuned to its
+// magic items) and undoes what they gave; it says what ended.
+func endAllAttunement(charID int) string {
+	var ended []string
+	done, err := changeInventory(charID, func(tx *sql.Tx, inv []invItem) ([]invItem, error) {
+		list, err := attunedListTx(tx, charID)
+		if err != nil || len(list) == 0 {
+			return nil, err
+		}
+		ended = list
+		return nil, writeAttunedTx(tx, charID, nil)
+	})
+	if err != nil {
+		logDBProblem("ending attunement", err)
+		return ""
+	}
+	note := done.Note // attunements to items no longer carried, which the inventory owner ends first
+	if len(ended) == 0 {
+		return note
+	}
+	note += " No longer attuned: " + strings.Join(ended, ", ") + "."
+	for _, name := range ended {
+		note += applyAttunementScore(charID, name, false)
+	}
+	refreshMightOfGiants(charID)
+	refreshStoredAC(charID)
+	return note
+}
+
 // syncAttunement ends the attunement to items the character no longer carries: after an editor wrote the inventory or the
 // attunement list directly (the admin page, the GM's set).
 func syncAttunement(charID int) string {

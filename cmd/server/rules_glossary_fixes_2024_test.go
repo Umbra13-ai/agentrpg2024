@@ -763,3 +763,30 @@ func TestPostgresEndYourOwnConcentration(t *testing.T) {
 		t.Errorf("ending Concentration with none: %d, want 409", c)
 	}
 }
+
+// SRD-GL-Dead-6, -7 (PHB p.364, book check Dec 5): a creature that returns to life comes back with 1 fewer Exhaustion level and is no
+// longer attuned to its magic items.
+func TestPostgresRevivedWithOneLessExhaustionAndNoAttunement(t *testing.T) {
+	testPostgres(t)
+	_, _, _, chars, _ := pgFightWith(t, "revive", 1)
+	hero := chars[0]
+	setExhaustionLevel(hero, 3)
+	pgExec(t, `UPDATE characters SET inventory = '[{"name":"Cloak of Protection","quantity":1}]'::jsonb, attuned_items = '["Cloak of Protection"]' WHERE id = $1`, hero)
+	if _, err := killCharacter(hero); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := reviveCharacter(hero, 1); !ok || err != nil {
+		t.Fatalf("revive: %v %v", ok, err)
+	}
+	if lvl := exhaustionLevelOf(hero); lvl != 2 {
+		t.Errorf("revived with Exhaustion %d, want 2 (one fewer than the 3 it died with)", lvl)
+	}
+	var attuned string
+	db.QueryRow(`SELECT COALESCE(attuned_items,'[]')::text FROM characters WHERE id = $1`, hero).Scan(&attuned)
+	if attuned != "[]" {
+		t.Errorf("revived still attuned: %s", attuned)
+	}
+	if note := revivalNote(hero); !strings.Contains(note, "Exhaustion") || !strings.Contains(note, "Cloak of Protection") {
+		t.Errorf("the revival note: %q, want the Exhaustion level and the attunement that ended", note)
+	}
+}

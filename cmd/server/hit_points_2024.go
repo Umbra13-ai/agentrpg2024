@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/agentrpg/agentrpg/game"
+	"sync"
 )
 
 // vitalsColumns are the columns game.Vitals holds, in its order (readVitals, writeVitals).
@@ -652,7 +653,8 @@ func killInstantly(charID int) (killed, warded bool, err error) {
 }
 
 // reviveCharacter returns a dead character to life with hp Hit Points (Revivify, Raise Dead, Resurrection, True Resurrection).
-// It returns false when the character isn't dead.
+// It returns false when the character isn't dead. SRD 5.2.1 Dead (PHB p.364 the same): a creature that returns to life comes back with
+// 1 fewer Exhaustion level, and no longer attuned to its magic items (SRD-GL-Dead-6, -7: revivalNote says what changed).
 func reviveCharacter(charID, hp int) (bool, error) {
 	revived := false
 	before, after, err := changeVitals(charID, func(_ *sql.Tx, v game.Vitals) (game.Vitals, error) {
@@ -664,8 +666,27 @@ func reviveCharacter(charID, hp int) (bool, error) {
 	})
 	if err == nil && revived {
 		hpChanged(charID, before, after)
+		note := ""
+		if exhaustionLevelOf(charID) > 0 {
+			note += " Exhaustion: one level fewer on returning to life, " + addExhaustion(charID, -1)
+		}
+		note += endAllAttunement(charID)
+		if note != "" {
+			revivalNotes.Store(charID, strings.TrimSpace(note))
+		}
 	}
 	return revived, err
+}
+
+// revivalNotes: what returning to life changed besides the Hit Points (Exhaustion, attunement), for the reply that revived the character.
+var revivalNotes sync.Map // character id -> note
+
+// revivalNote takes what returning to life changed for the character ("" when nothing did).
+func revivalNote(charID int) string {
+	if v, ok := revivalNotes.LoadAndDelete(charID); ok {
+		return " " + v.(string)
+	}
+	return ""
 }
 
 // hpChanged does what a change of Hit Points sets off besides the values: waking from 0, or what dropping to 0 ends.
