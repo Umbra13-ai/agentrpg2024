@@ -436,7 +436,7 @@ func handleGMRetaliation(w http.ResponseWriter, r *http.Request) {
 
 // handleGMUncannyDodge godoc
 // @Summary Use Uncanny Dodge to halve attack damage
-// @Description When a character with Uncanny Dodge (Rogue 5+, or Hunter Ranger 15+ with the choice) is hit by an attack from an attacker they can see, they can use their reaction to halve the damage. Player's side: the standing reaction order uncanny_dodge (POST /api/characters/{id}/reaction-orders {"order": "uncanny_dodge", "on": true}); with it set the server takes the Reaction by itself, so check the order before you send this.
+// @Description When a character with Uncanny Dodge (Rogue 5+, or Hunter Ranger 15+ with the choice) is hit by an attack from an attacker they can see, they can use their reaction to halve the damage. It applies no damage: send the hit's full damage, then apply the reply's halved_damage with POST /api/characters/{id}/damage. Player's side: the standing reaction order uncanny_dodge (POST /api/characters/{id}/reaction-orders {"order": "uncanny_dodge", "on": true}); with it set the server takes the Reaction by itself, so check the order before you send this.
 // @Tags GM
 // @Accept json
 // @Produce json
