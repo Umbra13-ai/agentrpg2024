@@ -1,0 +1,17 @@
+package main
+
+// Copy this file to cmd/server/zz_dump_review_test.go, run it, then delete it (it isn't kept in the package):
+//   DUMP_TO=/path/tables.json go test ./cmd/server -run TestZZDumpCommandTables
+// It writes the server's own command tables for inventory.py.
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+func TestZZDumpCommandTables(t *testing.T) {
+	out := map[string]interface{}{"action_types": actionTypes, "route_effects": routeEffects, "command_tasks": commandTasks, "action_sections": actionSections}
+	b, _ := json.MarshalIndent(out, "", " ")
+	os.WriteFile(os.Getenv("DUMP_TO"), b, 0o644)
+}
