@@ -332,6 +332,8 @@ var schemaSteps = []schemaStep{
 	{"campaign_ready_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_ready_at TIMESTAMP`}, // the GM's own ready before the start
 	// what the GM is waiting on a player for, one open ask per character (gm_asks_2024.go)
 	{"gm_asks_2024.go", gmAsksSchema},
+	// the GM's ruling on whether a Frightened creature's source of fear is in its line of sight (frightened_sight_2024.go)
+	{"frightened_sight_2024.go", frightenedSightSchema},
 	// party proposals and their answers (party_proposals_2024.go)
 	{"party_proposals_2024.go", partyProposalsSchema},
 	// the GM's open items: lasting mechanics the server can't run for the GM, listed until they end (gm_open_items_2024.go)
@@ -725,6 +727,17 @@ const gmOpenItemsSchema = `
 		snooze_round INTEGER NOT NULL DEFAULT 0,
 		resolved_at TIMESTAMP,
 		resolved_by TEXT NOT NULL DEFAULT ''
+	);`
+
+// frightenedSightSchema (frightened_sight_2024.go): the GM's ruling on whether a Frightened creature's source of fear is in its line of sight.
+const frightenedSightSchema = `
+	CREATE TABLE IF NOT EXISTS frightened_sight_rulings (
+		lobby_id INTEGER NOT NULL,
+		creature_id INTEGER NOT NULL,
+		record_ids TEXT NOT NULL DEFAULT '',
+		in_sight BOOLEAN NOT NULL,
+		ruled_at TIMESTAMP NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (lobby_id, creature_id)
 	);`
 
 // gmAsksSchema: what the GM is waiting on a player for, one open ask per character (gm_asks_2024.go).

@@ -152,13 +152,60 @@ func TestPostgresHiddenIsInvisibleAndEndsOnSound(t *testing.T) {
 // Disadvantage (they had none without a map).
 func TestPostgresFrightenedChecksWithoutAMap(t *testing.T) {
 	testPostgres(t)
-	_, _, camp, chars, monsters := pgFightWith(t, "frightchk", 1)
+	gm, toks, camp, chars, monsters := pgFightWith(t, "frightchk", 1)
 	addCondition(camp, chars[0], condAdd{Condition: "frightened", Source: "Dragon's Frightful Presence", SourceID: monsters[0], Force: true})
 	if _, onMap := activeEncounterMap(camp); onMap {
 		t.Skip("the fixture has a battle map")
 	}
-	if w := (checkCtx{lobby: camp, who: chars[0], ability: "wis", skill: "perception"}).sources(); !w.Disadvantage() {
-		t.Errorf("a Frightened character's check without a map: no Disadvantage (%v)", w.Dis)
+	check := func() checkWhy {
+		return (checkCtx{lobby: camp, who: chars[0], ability: "wis", skill: "perception"}).sources()
+	}
+	if w := check(); !w.Disadvantage() || !strings.Contains(strings.Join(w.Dis, ";"), "GM decides") {
+		t.Errorf("a Frightened character's check without a map: want Disadvantage assumed until the GM decides, got %v", w.Dis)
+	}
+	// Matt, Dec 5: the server can't tell, so it hands the question to the GM as an open item (GM status), like every other mechanic it can't run
+	asked := func() bool {
+		items, _, err := gmOpenItems(camp, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range items {
+			if e.Entry == frightenedSightEntry && len(e.Targets) == 1 {
+				return true
+			}
+		}
+		return false
+	}
+	if !asked() {
+		t.Fatalf("the GM's open items don't ask about the Frightened character's line of sight")
+	}
+	path := fmt.Sprintf("/api/campaigns/%d/frightened-sight", camp)
+	if c, _ := pgCall(t, "POST", path, toks[0], map[string]interface{}{"creature_id": chars[0], "in_sight": false}); c != 403 {
+		t.Errorf("a player ruled on line of sight: %d", c)
+	}
+	if c, r := pgCall(t, "POST", path, gm, map[string]interface{}{"creature_id": chars[0], "in_sight": false}); c != 200 {
+		t.Fatalf("the GM's ruling: %d %v", c, r)
+	}
+	if w := check(); w.Disadvantage() {
+		t.Errorf("the GM ruled the source out of sight, but the check still has Disadvantage: %v", w.Dis)
+	}
+	if asked() {
+		t.Errorf("the inbox still asks after the GM ruled")
+	}
+	if c, _ := pgCall(t, "POST", path, gm, map[string]interface{}{"creature_id": chars[0], "in_sight": true}); c != 200 {
+		t.Fatalf("the GM's second ruling: %d", c)
+	}
+	if w := check(); !w.Disadvantage() || strings.Contains(strings.Join(w.Dis, ";"), "GM decides") {
+		t.Errorf("the GM ruled the source in sight: %v", w.Dis)
+	}
+	// a new source of fear asks again
+	addCondition(camp, chars[0], condAdd{Condition: "frightened", Source: "Cause Fear", Force: true})
+	check() // the next roll that has to assume asks
+	if !asked() {
+		t.Errorf("a new source of fear didn't ask the GM again")
+	}
+	if c, _ := pgCall(t, "POST", path, gm, map[string]interface{}{"creature_id": chars[0]}); c != 400 {
+		t.Errorf("a ruling without in_sight: %d", c)
 	}
 }
 

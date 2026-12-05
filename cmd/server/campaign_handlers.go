@@ -256,6 +256,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		case "asks":
 			handleCampaignAsks(w, r, campaignID) // what the GM is waiting on a player for (gm_asks_2024.go)
 			return
+		case "frightened-sight":
+			handleFrightenedSight(w, r, campaignID) // the GM rules whether a Frightened creature's source of fear is in sight (frightened_sight_2024.go)
+			return
 		case "gm-character":
 			handleCampaignGMCharacter(w, r, campaignID) // the GM character the campaign runs as (gm_characters_2024.go)
 			return

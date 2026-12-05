@@ -152,6 +152,9 @@ func gmItemLive(lobby int, it gmItem, round int) bool {
 	if it.Source < 0 && it.Kind != "gm" && it.EndKind != endNever && !monsterAlive(lobby, it.Source) { // what it holds ends with it (it left the fight or was struck down); a lasting effect on others (Geas) stays
 		return false
 	}
+	if it.Entry == frightenedSightEntry { // open while the server can't tell and the GM hasn't ruled (frightened_sight_2024.go)
+		return len(it.Targets) == 1 && frightenSightOf(lobby, it.Targets[0]) == fearUnknown
+	}
 	switch it.EndKind {
 	case endConcentration:
 		return it.Source != 0 && concentratesOn(concentrationOf(lobby, it.Source), it.EndKey) // a monster's or a character's (code review N7)
@@ -167,6 +170,9 @@ func gmItemLive(lobby int, it gmItem, round int) bool {
 
 // gmItemEndsWhen: the end in words.
 func gmItemEndsWhen(it gmItem) string {
+	if it.Entry == frightenedSightEntry {
+		return "when you rule (POST /api/campaigns/{id}/frightened-sight), the fear ends, or the battle map can tell"
+	}
 	switch it.EndKind {
 	case endConcentration:
 		return "when its caster's Concentration on " + titleCase(strings.ReplaceAll(it.EndKey, "-", " ")) + " ends (the server tells you)"

@@ -373,9 +373,16 @@ var attackSources = []attackSource{
 	{false, "", func(c *attackCtx) (bool, string) { // Blinded, Frightened, Poisoned, Prone, Restrained
 		var why []string
 		for _, cond := range []string{"blinded", "frightened", "poisoned", "prone", "restrained"} {
-			if hasCond(c.attackerConds, cond) && (cond != "frightened" || frightenSourceInSight(c.lobby, c.attacker)) { // SRD 5.2.1: "while the source of fear is within line of sight"
-				why = append(why, titleCase(cond))
+			if !hasCond(c.attackerConds, cond) {
+				continue
 			}
+			if cond == "frightened" { // SRD 5.2.1: "while the source of fear is within line of sight" (frightened_sight_2024.go)
+				if f := frightenedReason(c.lobby, c.attacker); f != "" {
+					why = append(why, f)
+				}
+				continue
+			}
+			why = append(why, titleCase(cond))
 		}
 		return len(why) > 0, "the attacker is " + strings.Join(why, ", ")
 	}},

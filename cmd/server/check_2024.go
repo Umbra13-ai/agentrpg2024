@@ -112,8 +112,10 @@ func (c checkCtx) sources() checkWhy {
 	if game.HasCondition(conds, game.ConditionPoisoned) {
 		w.dis("Poisoned")
 	}
-	if game.HasCondition(conds, game.ConditionFrightened) && frightenSourceInSight(lobby, c.who) {
-		w.dis("Frightened (its source is in sight)")
+	if game.HasCondition(conds, game.ConditionFrightened) {
+		if why := frightenedReason(lobby, c.who); why != "" {
+			w.dis(why)
+		}
 	}
 	if w2 := grantedAdvantage(lobby, c.who, advChecksMarker); w2 != "" { // an ally's attached ally_grant (monster_mechanics_2024.go: allyGrant)
 		w.adv(w2)
@@ -279,36 +281,10 @@ func checkExhaustion(lobby, who int) int {
 }
 
 // frightenSourceInSight: a Frightened creature's source of fear is within line of sight (SRD 5.2.1 Frightened: Disadvantage on ability
-// checks and attack rolls "while the source of fear is within line of sight"): false only when the battle map shows every named
-// source out of its sight. Without a map, or with a source the server can't place, it is assumed in sight. The one reading for
-// checks and attacks.
+// checks and attack rolls "while the source of fear is within line of sight"). The battle map decides when it can; otherwise the GM's
+// ruling, and until the GM rules it is assumed in sight (frightened_sight_2024.go). The one reading for checks and attacks.
 func frightenSourceInSight(lobby, who int) bool {
-	if lobby == 0 {
-		return true
-	}
-	m, ok := activeEncounterMap(lobby)
-	if !ok {
-		return true // no battle map: the GM places the source; assumed in sight (ledger SRD-GL-Frightened-2: before Dec 5, never)
-	}
-	a, okA := m.token(who)
-	if !okA {
-		return true
-	}
-	sources := 0
-	for _, r := range loadConditionRecords(lobby, who) {
-		if r.Condition != "frightened" {
-			continue
-		}
-		sources++
-		if r.SourceID == 0 {
-			return true // a source the server doesn't know: assumed in sight
-		}
-		b, okB := m.token(r.SourceID)
-		if !okB || m.canSee(a, b) {
-			return true
-		}
-	}
-	return sources == 0 // an old list entry with no record: assumed in sight
+	return frightenSightOf(lobby, who) != fearOutOfSight
 }
 
 // holderMakesEscapeHarder: the creature that holds a grapple says escaping it has Disadvantage (read from its stat block's text).

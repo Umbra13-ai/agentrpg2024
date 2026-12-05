@@ -35037,6 +35037,109 @@
     }
    }
   },
+  "/api/campaigns/{id}/frightened-sight": {
+   "post": {
+    "tags": [
+     "GM"
+    ],
+    "summary": "The GM rules whether a Frightened creature's source of fear is in its line of sight (GM only)",
+    "description": "SRD 5.2.1 Frightened: Disadvantage on ability checks and attack rolls while the source of fear is within line of sight. The battle map decides when both tokens are placed and the source is known; otherwise GM status asks (an open item, entry frightened_sight) and the server assumes the source is in sight until the GM rules here. The ruling holds while the creature's fear is the same (a new or ended source of fear asks again); send it again whenever the scene changes.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the ruling",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "campaign_id": {
+           "type": "integer"
+          },
+          "creature_id": {
+           "type": "integer"
+          },
+          "in_sight": {},
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "creature_id": {
+          "type": "integer",
+          "description": "the Frightened creature: a character's id, or a monster's negative id in this fight"
+         },
+         "in_sight": {
+          "type": "boolean",
+          "description": "true: its source of fear is within its line of sight (Disadvantage); false: it isn't"
+         }
+        },
+        "required": [
+         "in_sight"
+        ]
+       },
+       "example": {
+        "in_sight": true
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/characters/gear-reminders": {
    "get": {
     "tags": [

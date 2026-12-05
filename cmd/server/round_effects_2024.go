@@ -132,6 +132,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/leave", effectImmediate, "", whyCampaign}, // the character leaves the campaign (campaign_leave_2024.go)
 	{"POST", "/api/campaigns/{id}/asks", effectImmediate, "", whyGM},        // what the GM is waiting on a player for (gm_asks_2024.go)
 	{"DELETE", "/api/campaigns/{id}/asks", effectImmediate, "", whyGM},
+	{"POST", "/api/campaigns/{id}/frightened-sight", effectImmediate, "", whyGM}, // the GM rules a Frightened creature's line of sight (frightened_sight_2024.go)
 	{"POST", "/api/campaigns/messages", effectImmediate, "", whyTalk},
 	{"POST", "/api/campaigns/{id}/proposals", effectImmediate, "", whyTalk},              // party proposals: table talk (party_proposals_2024.go)
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/answer", effectImmediate, "", whyTalk}, // the same

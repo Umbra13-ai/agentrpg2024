@@ -52,7 +52,7 @@ func TestPostgresCheckSourcesOnEveryRoute(t *testing.T) {
 	endConditionRecords(recordsOf(camp, hero, "poisoned"))
 	both("Poisoned ended", "normal")
 
-	// Frightened: while its source is in sight. No map: assumed in sight, as an attack roll always did (SRD-GL-Frightened-2, Dec 5);
+	// Frightened: while its source is in sight. No map: assumed in sight until the GM rules (frightened_sight_2024.go, Dec 5);
 	// the map below can show it out of sight
 	addCondition(camp, hero, condAdd{Condition: "frightened", Source: "test", SourceID: drake})
 	both("Frightened with no map", "disadvantage")

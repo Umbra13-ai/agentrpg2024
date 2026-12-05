@@ -63,6 +63,7 @@ var commandTasks = []commandTask{
 	{"The GM", "Give an item, or gold", "POST", "/api/gm/give-item", `{"character_id": 1, "item_name": "Potion of Healing"}`, "the campaign's GM", "Gold is POST /api/gm/gold. The reason is read by players in their log.", "gm"},
 	{"The GM", "Answer a player's question to an NPC", "POST", "/api/gm/narrate", `{"campaign_id": 1, "narration": "...", "answers": [{"character_id": 1, "npc": "Ulyeltin"}]}`, "the campaign's GM", "Closes the question in your open items (any answer counts, \"he ignores you\" too); {\"npc\": ...} alone closes everyone's to that NPC. A narration without answers leaves it open.", "gm"},
 	{"The GM", "Settle a party proposal", "POST", "/api/campaigns/{id}/proposals/{pid}/settle", `{"outcome": "carried", "note": "Camp under the canvas; Ann and Ben take the watch"}`, "the campaign's GM", "Outcome carried, changed or dropped; it goes to the log out of character. Settling before it is ready is allowed and noted as early.", "gm"},
+	{"The GM", "Rule whether a Frightened creature can see its source of fear", "POST", "/api/campaigns/{id}/frightened-sight", `{"creature_id": 1, "in_sight": false}`, "the campaign's GM", "Your open items ask when the battle map can't tell; until you rule, the source is assumed in sight.", "gm"},
 	{"The GM", "Ask a player for something", "POST", "/api/campaigns/{id}/asks", `{"character_id": 1, "need": "Choose the group patron"}`, "the campaign's GM", "It stays in front of the player until you clear it.", "gm"},
 }
 
