@@ -145,8 +145,11 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 
 	diceCount := fallDamageDice(req.DistanceFeet) // 1d6 per 10 feet, at most 20d6 (creature_movement_2024.go)
 
-	// Roll the dice
-	rolls, totalDamage := game.RollDice(diceCount, 6)
+	// Roll the dice (a fall under 10 feet rolls none: RollDice would roll at least one)
+	rolls, totalDamage := []int{}, 0
+	if diceCount > 0 {
+		rolls, totalDamage = game.RollDice(diceCount, 6)
+	}
 
 	// Get character info including class info for Slow Fall
 	var charName, class string
@@ -235,6 +238,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 	}
 	finalDamage, newHP := fall.Dealt, fall.After.HP
 	view := fall.View()
+	landedProne := fallLandsProne(lobbyID, req.CharacterID, finalDamage) // Prone unless the fall did no damage (creature_movement_2024.go)
 	resistances, resisted := view["resistances_applied"]
 
 	// Determine consequence
@@ -279,8 +283,12 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 		message = fmt.Sprintf("%s %s, using Slow Fall to reduce the impact (🍃 -%d), taking %d bludgeoning damage", charName, reason, slowFallReduction, finalDamage)
 	}
 
+	if landedProne {
+		message += ", and lands Prone"
+	}
 	response := map[string]interface{}{
 		"success":          true,
+		"prone":            landedProne,
 		"character":        charName,
 		"character_id":     req.CharacterID,
 		"distance_feet":    req.DistanceFeet,

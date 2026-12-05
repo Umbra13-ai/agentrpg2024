@@ -23,7 +23,7 @@ The files are tab-separated, UTF-8, with LF line endings. Cells never contain ta
 | `owner` | The Go function, table or file that owns the rule, separated by `; `. A bare name means `cmd/server`, and `game.Name` means the `game` package. |
 | `tests` | The test functions that exercise the rule, separated by `; `. |
 | `status` | One of the values below. |
-| `finding` | For `differs`, `partial` and `not-implemented`: what the code does compared with the clause, then the BUGS.md id once one is filed. |
+| `finding` | For `differs`, `partial` and `not-implemented`: what the code does compared with the clause. This is the bug record: there is no separate bug list for rules. A fix rewrites it as `fixed <date>: <what changed>. Was: <the old finding>`. |
 | `checked_on`, `checked_by` | The date of the check, and who made it (a person, or an agent and its pass). |
 
 ## Status values
@@ -45,7 +45,7 @@ The files are tab-separated, UTF-8, with LF line endings. Cells never contain ta
    `book_xref` and `finding`. Audit passes are merged with `merge_audit.py`.
 2. A second reviewer rechecks every `differs` and `partial` row and a random 10% of the `matches` rows. Disagreements go to the
    owner. So do rules the books leave open, and changes that would alter how players play (`PROJECT_STANDARDS.md` §6).
-3. A `differs` row gets a BUGS.md entry with its ledger id. The fix follows the CLAUDE.md method. Its test cites the ledger id
+3. A `differs` or `partial` row is its own bug record (the `finding` column). The fix follows the CLAUDE.md method. Its test cites the ledger id
    (`// SRD-GL-Grappled-2`) and is first seen to fail on the old code. The row becomes `matches` only when that test exists.
 4. `TestRulesLedgerIsTrue` (`cmd/server/rules_ledger_test.go`, data only, no database) fails when:
    - an id appears twice;
@@ -54,6 +54,23 @@ The files are tab-separated, UTF-8, with LF line endings. Cells never contain ta
    - a `differs` or `partial` row has no finding.
 
    It then rewrites `COVERAGE.md`.
+
+## Reviews
+
+`reviews/` keeps every review pass, so the reasoning behind a status is never lost. A file is the reviewer's verdict on each row it
+checked (`CONFIRMED`, `REJECTED`, `GM`), the evidence (file and line), and a hint for the fix. Two columns are added when the file is
+saved: `ledger_status_now` and `ledger_finding_now`, the ledger's row at that moment. The ledger is the current truth; a review file
+is the record of what was checked and why.
+
+- `rules_glossary_review_2026-12-05.tsv`: the second review of the Rules Glossary audit (66 rows: every `differs` and `partial` row
+  and a sample of `matches`).
+
+## The book check on every fix
+
+A fix to a rule reads the 2024 PHB (and the DMG where it covers the rule) before the change (`PROJECT_STANDARDS.md` §6). The row's
+`book_xref` names the page read and, in a paraphrase, whether the book's wording agrees with the SRD or adds to it, for example
+`PHB p.367: same wording as the SRD (read Dec 5 for the fix)`. The commit message says which wording the change follows. A question
+the books leave open goes to the owner, and the row says so.
 
 ## Regenerating
 

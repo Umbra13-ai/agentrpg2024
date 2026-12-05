@@ -766,14 +766,17 @@ func fallCharacter(charID, feet int, reason string) string {
 	if ok, note := featherFallLands(charID); ok {
 		return note
 	}
-	dice := minInt(20, feet/10)
+	dice := fallDamageDice(feet) // the one rule of a fall's dice (creature_movement_2024.go)
 	if dice <= 0 {
 		return ""
 	}
 	dmg := game.RollDamage(fmt.Sprintf("%dd6", dice), false)
-	text := fmt.Sprintf("%s falls %d feet (%s): %s", name, feet, reason, damageCharacter(charID, dmg, "bludgeoning"))
-	applyCondition(lobbyOfChar(charID), charID, "prone", "a fall", 0, "", 0)
-	return text + " and lands Prone."
+	took, dealt := damageCharacterDealt(charID, dmg, "bludgeoning")
+	text := fmt.Sprintf("%s falls %d feet (%s): %s", name, feet, reason, took)
+	if fallLandsProne(lobbyOfChar(charID), charID, dealt) {
+		return text + " and lands Prone."
+	}
+	return text + "."
 }
 
 // jumpSpellJump: the Jump spell's 30-foot jump for 10 feet of movement, once on each of the creature's turns.

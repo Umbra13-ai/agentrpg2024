@@ -5,8 +5,8 @@ package main
 // server sees it end. A resolved item is never listed (it is not put on the list, or it is removed). What the GM resolves in the same breath
 // (a one-shot) is not an open item: it stays in the reply that said it.
 //
-//   - handOverToGM is the one writer of a new item (idempotent on creature, entry and targets: a repeat refreshes it); resolveGMItems and
-//     snoozeGMItem are the other writers of gm_open_items. gmOpenItems is the one reader and a pure read (GET /api/gm/status only reads under
+//   - handOverToGM is the one writer of a new item (idempotent on creature, entry and targets: a repeat refreshes it); resolveGMItems,
+//     resolveGMItemsFor and snoozeGMItem are the other writers of gm_open_items (gmItemOpenFor asks whether one is open). gmOpenItems is the one reader and a pure read (GET /api/gm/status only reads under
 //     the turn schedule): an item is live while its end has not been seen, asked of the owners the game itself asks (monster Concentration, the
 //     creature in the fight, the fight, the round). The end hooks also resolve it at the moment of the event, so the table stays tidy; the reader
 //     never depends on them.
@@ -256,6 +256,28 @@ func resolveGMItems(lobby, item, creature int, all bool, why string) int {
 	res, err := db.Exec(q, args...)
 	if err != nil {
 		log.Printf("gm open items: couldn't resolve in campaign %d: %v", lobby, err)
+		return 0
+	}
+	n, _ := res.RowsAffected()
+	return int(n)
+}
+
+// gmItemOpenFor: an unresolved item with this entry on exactly these targets exists (snoozed or not).
+func gmItemOpenFor(lobby int, entry string, targets []int) bool {
+	var open bool
+	if db == nil || db.QueryRow(`SELECT EXISTS (SELECT 1 FROM gm_open_items WHERE lobby_id = $1 AND entry = $2 AND target_ids = $3 AND resolved_at IS NULL)`,
+		lobby, entry, targetKey(targets)).Scan(&open) != nil {
+		return false
+	}
+	return open
+}
+
+// resolveGMItemsFor resolves the open items with this entry on exactly these targets. why says by whom ("gm: ...", "server: ...").
+func resolveGMItemsFor(lobby int, entry string, targets []int, why string) int {
+	res, err := db.Exec(`UPDATE gm_open_items SET resolved_at = NOW(), resolved_by = $4 WHERE lobby_id = $1 AND entry = $2 AND target_ids = $3 AND resolved_at IS NULL`,
+		lobby, entry, targetKey(targets), why)
+	if err != nil {
+		log.Printf("gm open items: couldn't resolve %s in campaign %d: %v", entry, lobby, err)
 		return 0
 	}
 	n, _ := res.RowsAffected()

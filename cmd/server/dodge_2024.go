@@ -18,7 +18,11 @@ func dodgeActive(charID int) bool {
 	if charID <= 0 || db == nil || !hasCondition(charID, "dodging") || isIncapacitated(charID) {
 		return false
 	}
-	return !hasCondition(charID, "grappled") && !hasCondition(charID, "restrained") // Speed 0 ends the benefit
+	if hasCondition(charID, "grappled") || hasCondition(charID, "restrained") { // an old list entry with no record
+		return false
+	}
+	f := speedFactorsOf(lobbyOfChar(charID), charID) // the speed owner: every source of Speed 0 ends the benefit (SRD-GL-Dodge-2)
+	return !f.Zero && (f.Set == nil || *f.Set > 0)
 }
 
 // dodgeResult: what a Dodge answers: the whole rule (both halves: attacks and Dexterity saving throws), the words of the Dodge row

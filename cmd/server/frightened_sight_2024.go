@@ -102,9 +102,7 @@ func askGMFrightenedSight(lobby, who int) {
 	if db == nil || lobby == 0 || who == 0 {
 		return
 	}
-	var open bool
-	if db.QueryRow(`SELECT EXISTS (SELECT 1 FROM gm_open_items WHERE lobby_id = $1 AND entry = $2 AND target_ids = $3 AND resolved_at IS NULL)`,
-		lobby, frightenedSightEntry, targetKey([]int{who})).Scan(&open) != nil || open {
+	if gmItemOpenFor(lobby, frightenedSightEntry, []int{who}) {
 		return
 	}
 	var src []string
@@ -174,8 +172,7 @@ func handleFrightenedSight(w http.ResponseWriter, r *http.Request, lobby int) {
 		writeDBWriteError(w, err, "the ruling")
 		return
 	}
-	db.Exec(`UPDATE gm_open_items SET resolved_at = NOW(), resolved_by = 'gm: ruled' WHERE lobby_id = $1 AND entry = $2 AND target_ids = $3 AND resolved_at IS NULL`,
-		lobby, frightenedSightEntry, targetKey([]int{req.CreatureID}))
+	resolveGMItemsFor(lobby, frightenedSightEntry, []int{req.CreatureID}, "gm: ruled")
 	name := creatureName(lobby, req.CreatureID)
 	msg := fmt.Sprintf("%s's source of fear is within its line of sight: it has Disadvantage on ability checks and attack rolls.", name)
 	if !*req.InSight {

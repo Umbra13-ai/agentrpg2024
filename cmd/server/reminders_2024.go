@@ -107,6 +107,9 @@ func spellCandidates(charID int) []string {
 
 // castableSpellsWhere: names of the spells the character can cast now (a slot left for a leveled spell; one slot a turn) that match.
 func castableSpellsWhere(charID int, match func(SRDSpell) bool) []string {
+	if isWearingNonProficientArmor(charID) { // untrained armor: it can't cast spells (SRD-GL-ArmorTraining-2)
+		return nil
+	}
 	var out []string
 	for _, k := range spellCandidates(charID) {
 		sp, ok := srdSpellsMemory[k]

@@ -714,7 +714,17 @@ func dragCost(lobby, id int, before, after encounterMap) (double bool, why strin
 }
 
 // ---- falling damage: fallDamageDice d6 Bludgeoning, the one rule of a fall's dice (the GM's falling damage, gm_environment.go).
-// fallDamageDice: how many d6 a fall of this many feet deals (1d6 per 10 feet, at least 1 for any fall, at most 20).
+// fallDamageDice: how many d6 a fall of this many feet deals: 1d6 for every 10 feet, at most 20 (a fall under 10 feet deals none).
 func fallDamageDice(feet int) int {
-	return min(max(feet/10, 1), 20)
+	return min(max(feet/10, 0), 20)
+}
+
+// fallLandsProne: a creature that falls has the Prone condition when it lands "unless it avoids taking any damage from the fall"
+// (SRD-GL-Falling-2). dealt is the damage the fall did (Temporary Hit Points included). It gives the condition and says so.
+func fallLandsProne(lobby, id, dealt int) bool {
+	if dealt <= 0 {
+		return false
+	}
+	applyCondition(lobby, id, "prone", "a fall", 0, "", 0)
+	return true
 }

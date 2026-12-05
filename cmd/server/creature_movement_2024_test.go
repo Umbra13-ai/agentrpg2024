@@ -224,7 +224,7 @@ func TestShapeFormsLeapAbductAndFallDice(t *testing.T) {
 	if !noDragCostRe.MatchString(texts["Bugbear Warrior|Abduct"]) {
 		t.Errorf("Abduct's wording isn't read: %q", texts["Bugbear Warrior|Abduct"])
 	}
-	for feet, want := range map[int]int{5: 1, 10: 1, 25: 2, 200: 20, 400: 20} {
+	for feet, want := range map[int]int{5: 0, 10: 1, 25: 2, 200: 20, 400: 20} { // SRD-GL-Falling-1: 1d6 for every 10 feet (5 feet: none)
 		if got := fallDamageDice(feet); got != want {
 			t.Errorf("a fall of %d ft: %dd6, want %dd6", feet, got, want)
 		}

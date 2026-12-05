@@ -306,3 +306,122 @@ func TestPostgresReadiedSpellSpendsAndConcentrates(t *testing.T) {
 		t.Errorf("firing after the Concentration broke: %d %v", code, j)
 	}
 }
+
+// pgLineMap puts a one-row battle map with these tokens on the campaign (the GM's PUT, with the revision it needs).
+func pgLineMap(t *testing.T, gm string, camp int, toks ...mapToken) {
+	t.Helper()
+	cp := fmt.Sprintf("/api/campaigns/%d", camp)
+	_, state := pgCall(t, "GET", cp+"/battle-map", gm, nil)
+	req := map[string]interface{}{"map": encounterMap{Grid: []string{"............"}, Tokens: toks}, "forced_movement": true}
+	if rev, ok := state["revision"].(string); ok {
+		req["confirmation"] = rev
+	}
+	if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, req); c != 200 {
+		t.Fatalf("put map: %d %v", c, r)
+	}
+}
+
+// SRD-GL-Help-6 (PHB p.369: the same): Assist an Attack Roll distracts "an enemy within 5 feet of you". On a battle map an enemy
+// farther away is refused, and nothing is spent; without a map the GM places the creatures.
+func TestPostgresHelpNeedsTheEnemyWithin5Feet(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, monsters := pgFightWith(t, "help5", 1)
+	hero, m := chars[0], monsters[0]
+	help := func() actionOutcome {
+		helpTargets.Store(hero, helpReq{Enemy: m})
+		defer helpTargets.Delete(hero)
+		return helpAction(hero, "")
+	}
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{4, 0}, Size: 1})
+	if o := help(); !o.Refused() {
+		t.Errorf("Help against an enemy 20 feet away: %q, want a refusal", o.String())
+	}
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{1, 0}, Size: 1})
+	if o := help(); o.Refused() {
+		t.Errorf("Help against an enemy 5 feet away was refused: %q", o.String())
+	}
+}
+
+// SRD-GL-UnarmedStrike-9 (PHB p.377: the same): a grapple "is possible only if ... you have a hand free to grab it". A character with
+// a weapon in one hand and a Shield in the other can't grapple; a Shove needs no free hand.
+func TestPostgresGrappleNeedsAFreeHand(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, monsters := pgFightWith(t, "grabhand", 1)
+	hero, m := chars[0], monsters[0]
+	_ = camp
+	pgExec(t, `UPDATE characters SET equipped_main_hand = 'Longsword', equipped_off_hand = '', equipped_shield = true WHERE id = $1`, hero)
+	attackTargets.Store(hero, m)
+	defer attackTargets.Delete(hero)
+	if o := playerUnarmedOption(hero, "grapple", ""); !o.Refused() || !strings.Contains(o.String(), "hand free") {
+		t.Errorf("a grapple with a Longsword and a Shield in hand: %q, want a refusal that names the free hand", o.String())
+	}
+	if o := playerUnarmedOption(hero, "shove", ""); o.Refused() {
+		t.Errorf("a Shove with both hands full was refused: %q", o.String())
+	}
+}
+
+// SRD-GL-Falling-1/2 (PHB p.367, same as the SRD; DMG: nothing more): 1d6 per 10 feet fallen, at most 20d6 (a 5-foot fall deals none),
+// and the creature lands Prone unless it takes no damage from the fall: the GM's falling damage and a fall the server runs alike.
+func TestPostgresFallProneOnlyWithDamage(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, _ := pgFightWith(t, "fallprone", 1)
+	hero := chars[0]
+	pgExec(t, `UPDATE characters SET hp = 200, max_hp = 200 WHERE id = $1`, hero)
+	prone := func() bool { return len(recordsOf(camp, hero, "prone")) > 0 }
+	fall := func(feet int) map[string]interface{} {
+		t.Helper()
+		c, r := pgCall(t, "POST", "/api/gm/falling-damage", gm, map[string]interface{}{"campaign_id": camp, "character_id": hero, "distance_feet": feet})
+		if c != 200 {
+			t.Fatalf("falling damage %d ft: %d %v", feet, c, r)
+		}
+		return r
+	}
+	if r := fall(5); asInt(r["final_damage"]) != 0 || prone() {
+		t.Errorf("a 5-foot fall: %v damage, prone %v; want none and not Prone", r["final_damage"], prone())
+	}
+	if r := fall(30); asInt(r["final_damage"]) == 0 || !prone() {
+		t.Errorf("a 30-foot fall: %v damage, prone %v; want damage and Prone", r["final_damage"], prone())
+	}
+	endConditionRecords(recordsOf(camp, hero, "prone"))
+	if fallCharacter(hero, 5, "test"); prone() {
+		t.Errorf("a 5-foot fall the server runs left the character Prone")
+	}
+	if fallCharacter(hero, 30, "test"); !prone() {
+		t.Errorf("a 30-foot fall the server runs: not Prone")
+	}
+}
+
+// SRD-GL-ArmorTraining-2/3 (PHB p.361: the same): untrained Light, Medium or Heavy armor gives Disadvantage on Strength and Dexterity
+// D20 Tests and no spellcasting, including a Reaction order's spell; an untrained Shield only gives no AC bonus.
+func TestPostgresArmorTrainingShieldAndCasting(t *testing.T) {
+	testPostgres(t)
+	_, _, _, chars, _ := pgFightWith(t, "armortrain", 1)
+	hero := chars[0]
+	pgExec(t, `UPDATE characters SET equipped_armor = '', equipped_shield = true, armor_proficiencies = '' WHERE id = $1`, hero)
+	if isWearingNonProficientArmor(hero) {
+		t.Errorf("an untrained Shield counted as untrained armor (Disadvantage and no spells)")
+	}
+	pgExec(t, `UPDATE characters SET equipped_armor = 'Chain Mail', equipped_shield = false, armor_proficiencies = 'light' WHERE id = $1`, hero)
+	if !isWearingNonProficientArmor(hero) {
+		t.Fatalf("Chain Mail without Heavy armor training: not counted")
+	}
+	if got := castableSpellsWhere(hero, func(SRDSpell) bool { return true }); len(got) != 0 {
+		t.Errorf("a caster in untrained armor still lists spells to cast: %v", got)
+	}
+}
+
+// SRD-GL-Dodge-2 (PHB p.366-367: the same): the Dodge's benefits end "if your Speed is 0", from any source: a speed_zero rider
+// too, not only Grappled or Restrained.
+func TestPostgresDodgeEndsAtSpeedZero(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, _ := pgFightWith(t, "dodge0", 1)
+	hero := chars[0]
+	addCharacterCondition(hero, "dodging")
+	if !dodgeActive(hero) {
+		t.Fatalf("a Dodge with nothing else: not active")
+	}
+	addCondition(camp, hero, condAdd{Condition: "speed_zero", Source: "test rider", Force: true})
+	if dodgeActive(hero) {
+		t.Errorf("a Dodge at Speed 0 (a speed_zero rider) still gives its benefits")
+	}
+}

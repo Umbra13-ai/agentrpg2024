@@ -348,9 +348,8 @@ func isArmorProficient(armorProfsStr string, armorCategory string) bool {
 	return false
 }
 
-// isWearingNonProficientArmor checks if a character is wearing armor they're not proficient with
-// "If you wear armor that you lack proficiency with, you have disadvantage on any
-// ability check, saving throw, or attack roll that involves Strength or Dexterity, and you can't cast spells."
+// isWearingNonProficientArmor: the character wears Light, Medium or Heavy armor it lacks training with (SRD 5.2.1 Armor Training:
+// Disadvantage on any D20 Test that involves Strength or Dexterity, and it can't cast spells). A Shield isn't counted here.
 // Armor proficiency penalty enforcement
 func isWearingNonProficientArmor(charID int) bool {
 	var equippedArmor sql.NullString
@@ -373,11 +372,7 @@ func isWearingNonProficientArmor(charID int) bool {
 		}
 	}
 
-	// Check equipped shield
-	if equippedShield && !strings.Contains(strings.ToLower(armorProfs), "shield") {
-		return true
-	}
-
+	// An untrained Shield only gives no AC bonus (shieldCounts, SRD-GL-ArmorTraining-3): no Disadvantage, and spells are still cast.
 	return false
 }
 

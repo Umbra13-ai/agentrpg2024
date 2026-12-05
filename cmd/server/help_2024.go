@@ -51,6 +51,9 @@ func helpAction(charID int, description string) actionOutcome {
 		if name == "" {
 			return refusedUse("Help", "target_id must be an enemy in this fight (see situation.enemies in GET /api/my-turn).")
 		}
+		if d, known := creatureDistance(lobbyID, charID, req.Enemy); known && d > 5 { // "an enemy within 5 feet of you" (SRD-GL-Help-6)
+			return refusedUse("Help", fmt.Sprintf("%s is %d feet away: Assist an Attack Roll distracts an enemy within 5 feet of you.", name, d))
+		}
 		addCombatEffect(lobbyID, req.Enemy, charID, "assisted")
 		return actionDone(fmt.Sprintf("🤝 Help: you distract %s (it must be within 5 feet of you). The next attack roll by one of your allies against it has Advantage; the benefit ends at the start of your next turn.", name))
 	}

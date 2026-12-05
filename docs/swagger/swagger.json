@@ -39931,6 +39931,9 @@
           "previous_hp": {
            "type": "integer"
           },
+          "prone": {
+           "type": "boolean"
+          },
           "raw_damage": {
            "type": "integer"
           },

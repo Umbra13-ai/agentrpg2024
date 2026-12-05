@@ -290,6 +290,11 @@ func playerUnarmedOption(charID int, kind, description string) actionOutcome {
 	if !ok {
 		return actionDone(fmt.Sprintf("Name the creature to %s with target_id. Nothing was spent.", kind))
 	}
+	if kind == "grapple" && charID > 0 && !isCompanionCombatID(charID) {
+		if h := handsOf(charID); h.free() == 0 { // "only if ... you have a hand free to grab it" (SRD-GL-UnarmedStrike-9)
+			return refusedUse("Grapple", fmt.Sprintf("a grapple needs a hand free to grab the target, and yours hold %s: sheathe or drop one first.", h.describe()))
+		}
+	}
 	effect := "push"
 	if strings.Contains(strings.ToLower(description), "prone") {
 		effect = "prone"
