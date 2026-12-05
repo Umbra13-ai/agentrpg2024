@@ -879,8 +879,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			if _, ok := requireCharacterGM(w, r, charID, "deal it damage or heal it this way"); !ok {
 				return
 			}
-		case "rest", "short-rest", "hit-dice", "cover", "setup":
-			if _, ok := requireOwnerOrGM(w, r, charID, "rest it, give it cover or change its setup"); !ok {
+		case "rest", "short-rest", "hit-dice", "cover", "setup", "end-concentration":
+			if _, ok := requireOwnerOrGM(w, r, charID, "rest it, give it cover, end its Concentration or change its setup"); !ok {
 				return
 			}
 		}
@@ -917,6 +917,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			return
 		case "cover":
 			handleSetCover(w, r, charID)
+			return
+		case "end-concentration":
+			handleEndConcentration(w, r, charID) // no action required (concentration_end_2024.go)
 			return
 		case "observations":
 			handleCharacterObservations(w, r, charID)

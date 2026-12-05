@@ -742,3 +742,24 @@ func TestPostgresCubeAimedAtASquare(t *testing.T) {
 		t.Errorf("Thunderwave toward (5, 0): %v %q, want the monster beside the hero in, the ally behind and the hero out", ids, why)
 	}
 }
+
+// SRD-GL-Concentration-4 (PHB p.363, book check Dec 5): "The creator can end Concentration at any time (no action required)".
+func TestPostgresEndYourOwnConcentration(t *testing.T) {
+	testPostgres(t)
+	_, toks, _, chars, _ := pgFightWith(t, "endconc", 1)
+	hero := chars[0]
+	startConcentration(hero, "Bless")
+	pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, reaction_used = false WHERE id = $1`, hero)
+	path := fmt.Sprintf("/api/characters/%d/end-concentration", hero)
+	if c, r := pgCall(t, "POST", path, toks[0], nil); c != 200 || characterConcentration(hero) != "" {
+		t.Fatalf("ending Concentration on Bless: %d %v, still on %q", c, r, characterConcentration(hero))
+	}
+	var spent bool
+	db.QueryRow(`SELECT action_used OR bonus_action_used OR reaction_used FROM characters WHERE id = $1`, hero).Scan(&spent)
+	if spent {
+		t.Errorf("ending Concentration spent an action, Bonus Action or Reaction")
+	}
+	if c, _ := pgCall(t, "POST", path, toks[0], nil); c != 409 {
+		t.Errorf("ending Concentration with none: %d, want 409", c)
+	}
+}

@@ -31908,6 +31908,52 @@
     }
    }
   },
+  "/api/characters/{id}/end-concentration": {
+   "post": {
+    "tags": [
+     "Characters"
+    ],
+    "summary": "End your character's Concentration (no action required)",
+    "description": "The creator of a Concentration effect can end it at any time, no action required (SRD 5.2.1 Concentration): the spell or effect it holds ends now. Nothing is spent, in or out of a fight, on anyone's turn. Takes no request body.",
+    "responses": {
+     "200": {
+      "description": "what Concentration ended",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "character_id": {
+           "type": "integer"
+          },
+          "ended": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
   "/api/characters/{id}/conditions": {
    "post": {
     "tags": [

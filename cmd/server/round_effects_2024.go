@@ -90,6 +90,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/equipment/pick-up", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/recover", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/cover", effectSubmission, byPath, ""},
+	{"POST", "/api/characters/{id}/end-concentration", effectImmediate, "", whyChoice}, // no action required, at any time (concentration_end_2024.go)
 	{"POST", "/api/characters/breath-weapon", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/wholeness-of-body", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/holy-nimbus", effectSubmission, byBody, ""},
