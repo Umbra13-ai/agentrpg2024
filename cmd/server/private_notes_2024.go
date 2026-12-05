@@ -14,8 +14,9 @@ import (
 	"unicode/utf8"
 )
 
-// privateNotesLimit: the most characters the notes hold.
-const privateNotesLimit = 2000
+// privateNotesLimit: the most characters the notes hold (8,000 since Dec 5: at 2,000 a long campaign's notes needed cutting every turn,
+// S-WREN-2).
+const privateNotesLimit = 8000
 
 // privateNotesView: the notes as my-turn and the route show them to their player.
 func privateNotesView(charID int) map[string]interface{} {
@@ -24,7 +25,7 @@ func privateNotesView(charID int) map[string]interface{} {
 	err := db.QueryRow(`SELECT body, updated_at FROM private_notes WHERE character_id = $1`, charID).Scan(&body, &at)
 	if err == sql.ErrNoRows || (err == nil && body == "") {
 		return map[string]interface{}{"used": 0, "limit": privateNotesLimit,
-			"how": fmt.Sprintf(`PUT /api/characters/%d/notes {"notes": "..."} keeps up to %d characters only you read`, charID, privateNotesLimit)}
+			"how": fmt.Sprintf(`PUT /api/characters/%d/notes {"notes": "..."} keeps up to %d characters only you read; {"append": "..."} adds a line at the end`, charID, privateNotesLimit)}
 	}
 	if err != nil {
 		return nil
@@ -34,7 +35,7 @@ func privateNotesView(charID int) map[string]interface{} {
 
 // handlePrivateNotes godoc
 // @Summary Your private notes on your character
-// @Description Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {"notes": "..."} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used.
+// @Description Up to 8,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {"notes": "..."} replaces them whole; PUT {"append": "..."} adds a line at the end; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used.
 // @Tags Characters
 // @Accept json
 // @Produce json
@@ -57,18 +58,35 @@ func handlePrivateNotes(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 	case http.MethodPut:
 		var req struct {
-			Notes string `json:"notes"` // the whole new text, up to 2,000 characters
+			Notes  *string `json:"notes"`  // the whole new text, up to 8,000 characters
+			Append string  `json:"append"` // or a line added at the end of the notes kept (S-WREN-2: no resending the whole text)
 		}
 		if !readRequest(w, r, &req) {
 			return
 		}
-		if n := utf8.RuneCountInString(req.Notes); n > privateNotesLimit {
+		if req.Notes != nil && req.Append != "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "notes_or_append",
+				"message": "Send notes (the whole new text) or append (a line added at the end), not both. Nothing was saved."})
+			return
+		}
+		text := ""
+		if req.Notes != nil {
+			text = *req.Notes
+		} else {
+			var kept string
+			db.QueryRow(`SELECT body FROM private_notes WHERE character_id = $1`, charID).Scan(&kept)
+			text = req.Append
+			if kept != "" {
+				text = kept + "\n" + req.Append
+			}
+		}
+		if n := utf8.RuneCountInString(text); n > privateNotesLimit {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "notes_too_long", "used": n, "limit": privateNotesLimit,
 				"message": fmt.Sprintf("Your notes hold %d characters; this text has %d. Nothing was saved: shorten it and send it again.", privateNotesLimit, n)})
 			return
 		}
 		if _, err := db.Exec(`INSERT INTO private_notes (character_id, body, updated_at) VALUES ($1, $2, NOW())
-			ON CONFLICT (character_id) DO UPDATE SET body = EXCLUDED.body, updated_at = EXCLUDED.updated_at`, charID, req.Notes); answerDBFailure(w, err, "your notes") {
+			ON CONFLICT (character_id) DO UPDATE SET body = EXCLUDED.body, updated_at = EXCLUDED.updated_at`, charID, text); answerDBFailure(w, err, "your notes") {
 			return
 		}
 	case http.MethodDelete:

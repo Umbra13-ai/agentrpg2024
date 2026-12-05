@@ -203,7 +203,7 @@ var characterIDFields = map[string]bool{
 	"character_id": true, "character_ids": true, "target_id": true, "target_ids": true, "caster_id": true, "source_id": true,
 	"attacker_id": true, "defender_id": true, "initiator_id": true, "grappler_id": true, "combatant_id": true,
 	"redirect_target_id": true, "sculpt_targets": true, "paladin_id": true, "bard_id": true, "barbarian_id": true,
-	"owner_id": true, "give_to": true,
+	"owner_id": true, "give_to": true, "rest_character_ids": true,
 }
 
 // namedCharacters: the character ids (positive) in a decoded GM request's characterIDFields, found by their JSON names in the

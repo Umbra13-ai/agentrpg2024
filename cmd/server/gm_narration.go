@@ -1472,6 +1472,14 @@ type gmNarrateRequest struct {
 	AdvanceTurn  bool          `json:"advance_turn"`  // true: end the current turn after the narration (as POST .../combat/next)
 	ExpectedTurn *expectedTurn `json:"expected_turn"` // with advance_turn: the turn to end ({round, turn_index}); a retry after it ended is turn_already_moved
 	Answers      []npcAnswer   `json:"answers"`       // the players' questions this narration answers: [{"character_id": 3, "npc": "Ulyeltin"}] (character_id 0: everyone's to that NPC); GET /api/gm/status lists them under open_items
+	// Rest: "long" or "short": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one
+	// step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the
+	// GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only.
+	Rest             string `json:"rest"`               // "long" or "short": the rest this narration tells of, applied with it to every character present
+	RestCharacterIDs []int  `json:"rest_character_ids"` // with rest: only these characters rest (the others keep watch, say); empty is everyone present
+	// RoundWrap: the narration closes the round just resolved: it is filed under that round, before the next one opened, so the story
+	// reads in order (I-ALDEN-13). Only while the new round has no narration of its own.
+	RoundWrap bool `json:"round_wrap"` // true: file this narration under the round just resolved, before the open round began
 }
 
 // validateGMNarrateRequest keeps a successful narration response meaningful.
@@ -1695,6 +1703,29 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	restKindAsked := ""
+	if strings.TrimSpace(req.Rest) != "" {
+		if restKindAsked = restKind(req.Rest); restKindAsked == "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_rest_type", "narration_recorded": false,
+				"message": fmt.Sprintf("rest is \"long\" or \"short\", not %q. Nothing was recorded.", req.Rest)})
+			return
+		}
+		if campaignInFight(campaignID) {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "rest_in_fight", "narration_recorded": false,
+				"message": "A rest can't be taken during a fight: end the fight first, or narrate without rest. Nothing was recorded."})
+			return
+		}
+	}
+	var wrapBefore time.Time
+	if req.RoundWrap {
+		at, why := roundWrapTime(campaignID)
+		if why != "" {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "round_wrap_unavailable", "narration_recorded": false, "message": why + " Nothing was recorded."})
+			return
+		}
+		wrapBefore = at
+	}
+
 	// Record narration as an action from the GM
 	if req.Narration != "" {
 		err = writeActionShowing(db, campaignID, 0, "narration", req.Narration, "", appearing)
@@ -1704,6 +1735,15 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response["narration_recorded"] = true
+		if !wrapBefore.IsZero() { // filed under the round it closes (I-ALDEN-13)
+			db.Exec(`UPDATE actions SET created_at = $2 WHERE id = (SELECT MAX(id) FROM actions WHERE lobby_id = $1 AND action_type = 'narration')`, campaignID, wrapBefore)
+			response["round_wrap"] = "Filed under the round it closes, before the new round opened."
+		}
+		if restKindAsked != "" {
+			response["rest"] = narratedRest(r, campaignID, restKindAsked, req.RestCharacterIDs)
+		} else if mentionsRest(req.Narration) {
+			response["rest_tip"] = "Your narration tells of a rest, but no rest was applied to the sheets. Send the narration with \"rest\": \"long\" (or \"short\") to pass the time and give every character present its benefits in one step."
+		}
 		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)
 			response["questions_answered"] = answered
 		}

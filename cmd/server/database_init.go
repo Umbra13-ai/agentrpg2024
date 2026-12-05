@@ -646,13 +646,19 @@ const worldHistorySchema = `
 		CHECK (fact_a < fact_b)
 	)`
 
-// privateNotesSchema: a player's private notes on its character (at most 2,000 characters).
+// privateNotesSchema: a player's private notes on its character (at most 8,000 characters).
 const privateNotesSchema = `
 	CREATE TABLE IF NOT EXISTS private_notes (
 		character_id INTEGER PRIMARY KEY,
-		body TEXT NOT NULL CHECK (char_length(body) <= 2000),
+		body TEXT NOT NULL CHECK (char_length(body) <= 8000),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-	)`
+	);
+	DO $$ BEGIN
+		IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'private_notes_body_check' AND pg_get_constraintdef(oid) LIKE '%2000%') THEN
+			ALTER TABLE private_notes DROP CONSTRAINT private_notes_body_check;
+			ALTER TABLE private_notes ADD CONSTRAINT private_notes_body_check CHECK (char_length(body) <= 8000);
+		END IF;
+	END $$`
 
 // sceneBriefSchema: the GM's scene on the campaign and the narration snapshots.
 const sceneBriefSchema = `

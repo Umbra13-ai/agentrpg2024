@@ -347,6 +347,7 @@ type charTurn struct {
 	Acted       bool      // in a fight, the current turn's character has taken part of it through its own requests (turnSpent): not waiting for it
 	Resolved    bool      // outside a fight: its turn has resolved (in a fight the turn order says it)
 	How         string    // how its turn ended this round, from turn_results (own, fallback, stand_in, death_save, automatic, skipped)
+	Spoke       bool      // outside a fight: it spoke in character this round (free speech, never the round's turn: I-ALDEN-9)
 }
 
 // checkInInputs: everything checkInAt reads.
@@ -386,6 +387,9 @@ type charStatus struct {
 	WindowUntil *time.Time  `json:"window_until,omitempty"`
 	Window      *turnWindow `json:"window,omitempty"`
 	ResolvesAt  *time.Time  `json:"resolves_at,omitempty"`
+	// SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the
+	// seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).
+	SpokeOnly bool `json:"spoke_only,omitempty"`
 }
 
 // turnWindow: a seat's submission window this round, from the schedule (scheduleOf): its check-in (opens_at) to the GM's check-in
@@ -770,7 +774,12 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 		}
 	}
 	for _, s := range in.Seats {
-		out.Characters = append(out.Characters, *statusOf[s.CharacterID])
+		st := statusOf[s.CharacterID]
+		if t := in.Turns[s.CharacterID]; t.Spoke && st.Status == statusNotSubmitted {
+			st.SpokeOnly = true
+			st.Message += " It has spoken in character this round; speech is free and isn't the round's turn."
+		}
+		out.Characters = append(out.Characters, *st)
 	}
 	return out
 }
@@ -827,6 +836,23 @@ func loadCheckIn(lobby int) (checkInInputs, time.Time, error) {
 			t.How = how
 			in.Turns[id] = t
 		}
+	}
+	if in.Round.Kind == roundNoncombat { // who has spoken in character this round (I-ALDEN-9): free speech, never the round's turn
+		rows, err := db.Query(`SELECT DISTINCT a.character_id FROM actions a JOIN campaign_rounds r ON r.id = $2
+			WHERE a.lobby_id = $1 AND a.action_type = 'speak' AND a.created_at >= r.opened_at AND a.character_id IS NOT NULL`, lobby, in.Round.ID)
+		if err != nil {
+			return in, time.Time{}, err
+		}
+		for rows.Next() {
+			var id int
+			if rows.Scan(&id) == nil {
+				if t, ok := in.Turns[id]; ok {
+					t.Spoke = true
+					in.Turns[id] = t
+				}
+			}
+		}
+		rows.Close()
 	}
 	if in.Round.Kind == roundNoncombat { // a round outside a fight: a character has submitted while a step of it waits
 		steps, err := roundSteps(db, in.Round.ID, 0)
@@ -908,6 +934,10 @@ func roundAtTime(lobby int, at time.Time) (int, string, bool) {
 	return n, roundName(kind, n), true
 }
 
+// gmQuietAfter: how long past a GM check-in that could have resolved a turn before players are told the GM has gone quiet (about three
+// missed GM check-ins at a full table).
+const gmQuietAfter = time.Hour
+
 func roundNoteFor(lobby, charID int) (map[string]interface{}, error) {
 	state, err := scheduleStateOf(db, lobby)
 	if err != nil || !usesSchedule(state) {
@@ -945,6 +975,9 @@ func roundNoteFor(lobby, charID int) (map[string]interface{}, error) {
 		if ci.Round.FinalReached && c.Status == statusResolved && ci.Round.Kind != roundCombat { // feedback log 56
 			v["next_round"] = fmt.Sprintf("%s is over for you. The next round opens when the GM has resolved this round's last turns; the server says so in the party chat.", roundTitle(ci.Round.Kind, ci.Round.Number))
 		}
+	}
+	if o := ci.GMOverdue; o != nil && now.Sub(o.CheckIn) >= gmQuietAfter { // the GM missed its check-ins (Calla, Dec 5 item 8)
+		v["gm_quiet"] = fmt.Sprintf("The GM hasn't resolved the round since the %s check-in, over %d minutes ago: the table may be paused. It isn't anything you did; your turn stays saved.", clockText(o.CheckIn), int(now.Sub(o.CheckIn).Minutes()))
 	}
 	if next, ok := playerNextCheckIn(lobby, charID, in.Round, now); ok {
 		v["next_check_in"] = next

@@ -125,8 +125,8 @@ func TestPostgresTravelKeepsTheGMsNumbersOutOfTheLog(t *testing.T) {
 	}
 }
 
-// Staged test ON3.1: with the turn schedule on, a player's Long Rest is a submission the GM resolves, and resolving it is held to the 24
-// story hours like the player's own request (it used to skip the check every time); the GM's own request stays its ruling.
+// Staged test ON3.1: with the turn schedule on, a player's Long Rest is held to the 24 story hours like the player's own request (since
+// Dec 5, I-THISTLE-19, refused when sent rather than queued and refused at the round's end); the GM's own request stays its ruling.
 func TestPostgresResolvedRestKeepsTheStoryClock(t *testing.T) {
 	testPostgres(t)
 	_, gm := pgAgent(t, "pg sched rest gm")
@@ -144,13 +144,14 @@ func TestPostgresResolvedRestKeepsTheStoryClock(t *testing.T) {
 	}
 	// the character finished a Long Rest just now on the story clock
 	pgExec(t, `UPDATE characters c SET last_long_rest_story = COALESCE(l.story_rounds, 0) FROM lobbies l WHERE l.id = c.lobby_id AND c.id = $1`, char)
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", char), tok, nil); c != 202 || j["submitted"] != true {
-		t.Fatalf("a Long Rest with the schedule on is a submission: %d %v", c, j)
+	// I-THISTLE-19: a rest the story clock refuses is refused when sent, not queued for the GM to refuse at the round's end
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", char), tok, nil); c != 409 || j["error"] != "long_rest_too_soon" || j["submitted"] == true {
+		t.Fatalf("a too-soon Long Rest with the schedule on: %d %v", c, j)
 	}
-	c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/round/resolve", lobby), gm, map[string]interface{}{"character_id": char})
-	res, _ := j["resolved"].([]interface{})
-	if len(res) != 1 || res[0].(map[string]interface{})["resolved"] == true || !strings.Contains(fmt.Sprint(j), "long_rest_too_soon") {
-		t.Errorf("resolving a second rest with no story time passed: %d %v", c, j)
+	var queued int
+	db.QueryRow(`SELECT COUNT(*) FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = $1`, lobby).Scan(&queued)
+	if queued != 0 {
+		t.Errorf("the refused rest was queued as a submission")
 	}
 	var rests int
 	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE character_id = $1 AND action_type = 'long_rest'`, char).Scan(&rests)

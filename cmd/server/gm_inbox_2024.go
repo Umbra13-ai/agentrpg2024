@@ -13,19 +13,24 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 )
 
 // inboxEntry is one action waiting on the GM.
 type inboxEntry struct {
-	Kind        string    `json:"kind"`
-	CharacterID int       `json:"character_id,omitempty"`
-	Who         string    `json:"who"`
-	What        string    `json:"what"`
-	Status      string    `json:"status"`
-	Since       time.Time `json:"since"`
-	Age         string    `json:"age"`
-	Answer      string    `json:"answer_with"` // the request that resolves it
+	Kind        string `json:"kind"`
+	CharacterID int    `json:"character_id,omitempty"`
+	Who         string `json:"who"`
+	What        string `json:"what"`
+	// Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling
+	// made from the inbox answers the whole declaration, not a fragment of it (I-ALDEN-11).
+	Full   string    `json:"full,omitempty"`
+	Result string    `json:"result,omitempty"`
+	Status string    `json:"status"`
+	Since  time.Time `json:"since"`
+	Age    string    `json:"age"`
+	Answer string    `json:"answer_with"` // the request that resolves it
 }
 
 // gmRuledTypes: the action types the GM rules on, from the action table (never a list of its own).
@@ -46,6 +51,15 @@ const inboxPage = 200
 // stops at it again, so it is never the answer. The walk's own message and the inbox say this.
 func pausedTurnAnswer(lobby int) string {
 	return fmt.Sprintf("POST /api/campaigns/%d/combat/stand-in {\"steps\": [...]} to finish it, or POST /api/campaigns/%d/combat/next to end it", lobby, lobby)
+}
+
+// fullIfClipped: the whole text when its clip cut it ("" when nothing was cut).
+func fullIfClipped(whole, clip string) string {
+	whole = strings.Join(strings.Fields(whole), " ")
+	if whole == clip {
+		return ""
+	}
+	return whole
 }
 
 // gmInbox reads what waits on the GM in a campaign (reads only).
@@ -94,6 +108,7 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 			return nil, err
 		}
 		e.Kind, e.What, e.Status = "round_submission", previewClip(what, 160), fmt.Sprintf("%d step(s) waiting for you", steps)
+		e.Full = fullIfClipped(what, e.What)
 		e.Answer = fmt.Sprintf("POST /api/campaigns/%d/round/resolve", lobby)
 		add(e)
 	}
@@ -128,8 +143,9 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		if !ok || !ruled[t.Name] || !a.ByPlayer || a.CharacterID == 0 {
 			continue
 		}
-		add(inboxEntry{Kind: "gm_ruling", CharacterID: a.CharacterID, Who: a.Actor, What: t.Name + ": " + previewClip(a.Description, 160),
-			Status: "waiting for your ruling", Since: a.At, Answer: "POST /api/gm/narrate"})
+		clip := previewClip(a.Description, 160)
+		add(inboxEntry{Kind: "gm_ruling", CharacterID: a.CharacterID, Who: a.Actor, What: t.Name + ": " + clip, Full: fullIfClipped(a.Description, clip),
+			Result: strings.TrimSpace(a.Result), Status: "waiting for your ruling", Since: a.At, Answer: "POST /api/gm/narrate"})
 	}
 
 	asks, err := gmAsksIn(lobby, 0)

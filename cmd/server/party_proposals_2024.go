@@ -47,8 +47,14 @@ type proposalView struct {
 	NoAnswer    []string `json:"no_answer"`
 	Ready       bool     `json:"ready_to_settle"`
 	SettlesWhen string   `json:"settles_when"`
-	answered    map[int]bool
+	// SettlesHow: how the GM reads the answers, said before anyone proposes (Calla, Dec 5 item 4: a proposal sank on unanswered seats
+	// and nothing said so beforehand).
+	SettlesHow string `json:"settles_how"`
+	answered   map[int]bool
 }
+
+// proposalSettlesHow: how a proposal settles, in every proposal's view and in the reply that posts one.
+const proposalSettlesHow = "Silence isn't consent: a seat that doesn't answer hasn't agreed, and a stand-in never answers for anyone. The GM settles a proposal as agreed only by the seats that said agree; with seats unanswered the GM may drop it or narrate it for those who agreed. To be sure of your own part, also send your character's own action."
 
 // openProposals: the campaign's open proposals, oldest first, with who answered what.
 func openProposals(lobby int) ([]proposalView, error) {
@@ -140,6 +146,7 @@ func openProposals(lobby int) ([]proposalView, error) {
 		if v.Ready {
 			v.SettlesWhen = "ready: the GM settles it at the next check-in"
 		}
+		v.SettlesHow = proposalSettlesHow
 		out = append(out, v)
 	}
 	return out, nil
@@ -298,7 +305,7 @@ func propose(w http.ResponseWriter, r *http.Request, lobby int) {
 	name := characterNameOf(charID)
 	writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes: %s. Answer with POST /api/campaigns/%d/proposals/%d/answer; the GM settles it after one round of seats.", name, text, lobby, id)))
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "proposal_id": id,
-		"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer; the GM settles it after one full round of seats, or once everyone agrees. A new proposal replaces this one."})
+		"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer; the GM settles it after one full round of seats, or once everyone agrees. A new proposal replaces this one. It isn't your round's story action.", "settles_how": proposalSettlesHow})
 }
 
 // answerProposal: a player answers another's proposal.

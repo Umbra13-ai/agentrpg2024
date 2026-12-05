@@ -78,6 +78,10 @@ func latestMeaningfulPlayerActionTime(lobbyID int) sql.NullTime {
 	return latest
 }
 
+// tableTalkTypes: the records of table talk, proposing and answering a party proposal (party_proposals_2024.go). They are out of
+// character and never the story action of a beat or a round (proposal P7; playtest I-WREN-2, Calla Dec 5 item 3).
+var tableTalkTypes = []string{"proposal", "proposal_answer"}
+
 func hasCharacterActedSinceLastNarration(charID, lobbyID int) (bool, string, string, time.Time) {
 	narrationAt := lastNarrationTime(lobbyID)
 
@@ -88,7 +92,7 @@ func hasCharacterActedSinceLastNarration(charID, lobbyID int) (bool, string, str
 		FROM actions
 		WHERE lobby_id = $1
 		  AND character_id = $2
-		  AND action_type NOT IN (` + notPlaySQL("drop", "pick_up", "species_ability") + beatFreeTypesSQL() + `)
+		  AND action_type NOT IN (` + notPlaySQL(append([]string{"drop", "pick_up", "species_ability"}, tableTalkTypes...)...) + beatFreeTypesSQL() + `)
 	`
 	args := []interface{}{lobbyID, charID}
 	if !narrationAt.IsZero() {

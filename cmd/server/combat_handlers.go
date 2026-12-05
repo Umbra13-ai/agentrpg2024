@@ -1682,7 +1682,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 // @Accept json
 // @Produce json
 // @Param id path int true "Character ID"
-// @Body Optional: {\"type\": \"long\"} (default) or {\"type\": \"short\", \"hit_dice\": 2}
+// @Body Optional: {\"type\": \"long\"} (default) or {\"type\": \"short\", \"hit_dice\": 2}. The GM may add \"advance_time\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed.
 // @Success 200 {object} map[string]interface{} "Long rest results"
 // @Failure 409 {object} map[string]interface{} "long_rest_too_soon: less than 24 hours of story time (the campaign's clock, moved by the GM's POST /api/gm/pass-time) since the last Long Rest; a rest the GM applies isn't checked"
 // @Security BasicAuth
@@ -1691,7 +1691,10 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	w.Header().Set("Content-Type", "application/json")
 	// {"type": "short"} asks for a Short Rest (F47: it used to take a Long Rest whatever the type said); the Short Rest's fields
 	// are refused for a Long Rest
-	var kind shortRestRequest
+	var kind struct {
+		shortRestRequest
+		AdvanceTime *bool `json:"advance_time"` // the Long Rest's (below); a Short Rest refuses it as an unknown field
+	}
 	if !readRequest(w, r, &kind, optionalBody()) {
 		return
 	}
@@ -1706,6 +1709,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	var long struct {
 		Type string `json:"type"`
+		// AdvanceTime false: the GM finishes a Long Rest the story already spent (a character who slept in shifts round a watch): its
+		// benefits now, the story clock as it stands (Calla, Dec 5 item 2). Only the GM's own request; a player's rest always passes its hours.
+		AdvanceTime *bool `json:"advance_time"`
 	}
 	if !readRequest(w, r, &long, optionalBody(), bodyHint(`hit_dice, die and recover_slots are for a Short Rest: send them with {"type": "short"}.`)) {
 		return
@@ -1741,11 +1747,20 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	trance := restRounds < 4800
 	// SRD 5.2.1: no more than one Long Rest in 24 hours, counted on the campaign's story clock (the GM passes time), never the wall
 	// clock; a rest the GM applies is the GM's ruling and isn't checked (playtest I-CALLA-25)
+	if long.AdvanceTime != nil && !*long.AdvanceTime && !gmOwnRequest(r, charID) {
+		writeAccessProblem(w, http.StatusForbidden, "gm_only", "advance_time: false finishes a Long Rest the story already spent; only the campaign's GM sends it. Leave it out and the rest passes its 8 hours. Nothing was changed.")
+		return
+	}
 	if why := longRestTooSoon(charID); why != nil && !gmOwnRequest(r, charID) {
 		writeJSONStatus(w, http.StatusConflict, why)
 		return
 	}
-	restStart, err := restOnStoryClock(lobbyOfChar(charID), "long", restRounds) // the rest moves the campaign's story clock, once for the party (rests_2024.go)
+	var restStart int64
+	if long.AdvanceTime != nil && !*long.AdvanceTime { // the rest ended now, on the story clock as it stands
+		db.QueryRow(`SELECT GREATEST(COALESCE(l.story_rounds, 0) - $2, 0) FROM characters c LEFT JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, charID, restRounds).Scan(&restStart)
+	} else {
+		restStart, err = restOnStoryClock(lobbyOfChar(charID), "long", restRounds) // the rest moves the campaign's story clock, once for the party (rests_2024.go)
+	}
 	if errors.Is(err, errClockPaused) {
 		writeJSONStatus(w, http.StatusConflict, clockPausedReply)
 		return

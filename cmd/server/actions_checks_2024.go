@@ -231,7 +231,7 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	if action != "influence" {
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
 		icon := map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action]
-		return actionDone(fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). %s",
+		return actionDone(fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). No DC was applied: the GM sets it (SRD 5.2.1: Easy 10, Medium 15, Hard 20) and says what the total finds. %s",
 			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))
 	}
 	// Influence: when the GM has recorded the creature's attitude (attitudes_2024.go), it decides Advantage or Disadvantage.
@@ -242,8 +242,8 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	}
 	if att, who, ok := attitudeFor(lobby, tid, description); ok {
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
-		return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s: %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
-			titleSkill(c.skill), ab, profNote, who, titleCase(att), res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description))
+		return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s (the attitude the GM recorded for %s; Friendly gives Advantage, Hostile Disadvantage): %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
+			titleSkill(c.skill), ab, profNote, who, titleCase(att), who, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description))
 	}
 	// Attitude unknown to the server: the check is rolled for each attitude by the owner (check_2024.go) and the three totals reported;
 	// the GM uses the one that fits.

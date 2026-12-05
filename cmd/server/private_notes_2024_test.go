@@ -17,7 +17,7 @@ func TestPostgresPrivateNotesStayPrivate(t *testing.T) {
 	// empty first: the count and how
 	_, j := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d&view=short", chars[0]), toks[0], nil)
 	n, _ := j["your_notes"].(map[string]interface{})
-	if asInt(n["used"]) != 0 || asInt(n["limit"]) != 2000 || !strings.Contains(fmt.Sprint(n["how"]), "PUT "+path) {
+	if asInt(n["used"]) != 0 || asInt(n["limit"]) != privateNotesLimit || !strings.Contains(fmt.Sprint(n["how"]), "PUT "+path) {
 		t.Errorf("no notes yet: %v", n)
 	}
 	if c, j := pgCall(t, "PUT", path, toks[0], map[string]interface{}{"notes": secret}); c != 200 {
@@ -29,7 +29,7 @@ func TestPostgresPrivateNotesStayPrivate(t *testing.T) {
 		t.Errorf("the short view's your_notes: %v", n)
 	}
 	// over the limit: refused whole, the reply never echoes the text, nothing changes
-	long := strings.Repeat("é", 2001)
+	long := strings.Repeat("é", privateNotesLimit+1)
 	c, raw := 0, ""
 	{
 		code, j := pgCall(t, "PUT", path, toks[0], map[string]interface{}{"notes": long})
@@ -41,8 +41,8 @@ func TestPostgresPrivateNotesStayPrivate(t *testing.T) {
 	if _, j := pgCall(t, "GET", path, toks[0], nil); fmt.Sprint(j["your_notes"].(map[string]interface{})["text"]) != secret {
 		t.Errorf("a refused text changed the notes: %v", j)
 	}
-	if c, _ := pgCall(t, "PUT", path, toks[0], map[string]interface{}{"notes": strings.Repeat("é", 2000)}); c != 200 {
-		t.Errorf("exactly 2,000 characters (4,000 bytes) is within the limit: %d", c)
+	if c, _ := pgCall(t, "PUT", path, toks[0], map[string]interface{}{"notes": strings.Repeat("é", privateNotesLimit)}); c != 200 {
+		t.Errorf("exactly the limit in two-byte characters is within the limit: %d", c)
 	}
 	pgCall(t, "PUT", path, toks[0], map[string]interface{}{"notes": secret})
 	// the boundary: nobody else reads them, by any route

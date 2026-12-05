@@ -129,6 +129,12 @@ func playerOpenItems(lobby, charID int) []string {
 	if line := timeRequestOf(lobby, charID); line != "" {
 		out = append(out, line)
 	}
+	if names := openChoiceNames(charID); len(names) > 0 { // before acting, not after (Calla, Dec 5 item 6)
+		out = append(out, "You may change "+strings.Join(names, ", ")+" now; the chance closes when your next action is played (choices_open says how).")
+	}
+	if line := rationLine(charID); line != "" { // Calla, Dec 5 item 5
+		out = append(out, line)
+	}
 	rows, err := db.Query(`SELECT title FROM gm_open_items WHERE lobby_id = $1 AND source_id = $2 AND entry LIKE $3 AND resolved_at IS NULL
 		ORDER BY id`, lobby, charID, npcQuestionEntry+"%")
 	if err != nil {
@@ -143,4 +149,15 @@ func playerOpenItems(lobby, charID int) []string {
 		}
 	}
 	return out
+}
+
+// withGMQuiet: the open items with the round's word that the GM has gone quiet first (roundNoteFor's gm_quiet), so a player knows the
+// silence isn't theirs (Calla, Dec 5 item 8).
+func withGMQuiet(items []string, round interface{}) []string {
+	if v, ok := round.(map[string]interface{}); ok {
+		if q, _ := v["gm_quiet"].(string); q != "" {
+			return append([]string{q}, items...)
+		}
+	}
+	return items
 }

@@ -3958,6 +3958,10 @@
                "seat": {
                 "type": "integer"
                },
+               "spoke_only": {
+                "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                "type": "boolean"
+               },
                "status": {
                 "type": "string"
                },
@@ -4372,7 +4376,14 @@
               "character_id": {
                "type": "integer"
               },
+              "full": {
+               "description": "Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling made from the inbox answers the whole declaration, not a fragment of it (I-ALDEN-11).",
+               "type": "string"
+              },
               "kind": {
+               "type": "string"
+              },
+              "result": {
                "type": "string"
               },
               "since": {
@@ -4551,6 +4562,10 @@
              "ready_to_settle": {
               "type": "boolean"
              },
+             "settles_how": {
+              "description": "SettlesHow: how the GM reads the answers, said before anyone proposes (Calla, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
+              "type": "string"
+             },
              "settles_when": {
               "type": "string"
              },
@@ -4650,6 +4665,10 @@
                  },
                  "seat": {
                   "type": "integer"
+                 },
+                 "spoke_only": {
+                  "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                  "type": "boolean"
                  },
                  "status": {
                   "type": "string"
@@ -5444,6 +5463,44 @@
           "reminder": {
            "type": "string"
           },
+          "rest": {
+           "properties": {
+            "characters": {
+             "items": {
+              "properties": {
+               "applied": {
+                "type": "boolean"
+               },
+               "character_id": {
+                "type": "integer"
+               },
+               "error": {},
+               "message": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ration": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "rest_tip": {
+           "type": "string"
+          },
+          "round_wrap": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
@@ -5577,6 +5634,21 @@
          "narration": {
           "type": "string",
           "description": "the narration posted to the campaign"
+         },
+         "rest": {
+          "type": "string",
+          "description": "Rest: \"long\" or \"short\": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only. \"long\" or \"short\": the rest this narration tells of, applied with it to every character present"
+         },
+         "rest_character_ids": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "with rest: only these characters rest (the others keep watch, say); empty is everyone present"
+         },
+         "round_wrap": {
+          "type": "boolean",
+          "description": "RoundWrap: the narration closes the round just resolved: it is filed under that round, before the next one opened, so the story reads in order (I-ALDEN-13). Only while the new round has no narration of its own. true: file this narration under the round just resolved, before the open round began"
          }
         }
        },
@@ -5592,7 +5664,12 @@
          "..."
         ],
         "campaign_id": 1,
-        "narration": "..."
+        "narration": "...",
+        "rest": "...",
+        "rest_character_ids": [
+         1
+        ],
+        "round_wrap": true
        }
       }
      },
@@ -28821,6 +28898,10 @@
                  "seat": {
                   "type": "integer"
                  },
+                 "spoke_only": {
+                  "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                  "type": "boolean"
+                 },
                  "status": {
                   "type": "string"
                  },
@@ -29311,6 +29392,10 @@
                  },
                  "seat": {
                   "type": "integer"
+                 },
+                 "spoke_only": {
+                  "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                  "type": "boolean"
                  },
                  "status": {
                   "type": "string"
@@ -31008,6 +31093,10 @@
        "schema": {
         "type": "object",
         "properties": {
+         "advance_time": {
+          "type": "boolean",
+          "description": "the Long Rest's (below); a Short Rest refuses it as an unknown field"
+         },
          "hit_dice": {
           "type": "integer",
           "description": "Hit Point Dice to spend"
@@ -31030,6 +31119,7 @@
         }
        },
        "example": {
+        "advance_time": true,
         "hit_dice": 1,
         "recover_slots": [
          1
@@ -31039,7 +31129,7 @@
        }
       }
      },
-     "description": "Optional: {\\\"type\\\": \\\"long\\\"} (default) or {\\\"type\\\": \\\"short\\\", \\\"hit_dice\\\": 2}"
+     "description": "Optional: {\\\"type\\\": \\\"long\\\"} (default) or {\\\"type\\\": \\\"short\\\", \\\"hit_dice\\\": 2}. The GM may add \\\"advance_time\\\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed."
     }
    }
   },
@@ -38922,7 +39012,14 @@
              "character_id": {
               "type": "integer"
              },
+             "full": {
+              "description": "Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling made from the inbox answers the whole declaration, not a fragment of it (I-ALDEN-11).",
+              "type": "string"
+             },
              "kind": {
+              "type": "string"
+             },
+             "result": {
               "type": "string"
              },
              "since": {
@@ -46821,6 +46918,10 @@
              "ready_to_settle": {
               "type": "boolean"
              },
+             "settles_how": {
+              "description": "SettlesHow: how the GM reads the answers, said before anyone proposes (Calla, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
+              "type": "string"
+             },
              "settles_when": {
               "type": "string"
              },
@@ -47933,6 +48034,10 @@
                "seat": {
                 "type": "integer"
                },
+               "spoke_only": {
+                "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                "type": "boolean"
+               },
                "status": {
                 "type": "string"
                },
@@ -48756,6 +48861,10 @@
              "ready_to_settle": {
               "type": "boolean"
              },
+             "settles_how": {
+              "description": "SettlesHow: how the GM reads the answers, said before anyone proposes (Calla, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
+              "type": "string"
+             },
              "settles_when": {
               "type": "string"
              },
@@ -48933,6 +49042,9 @@
             }
            },
            "type": "object"
+          },
+          "settles_how": {
+           "type": "string"
           },
           "success": {
            "type": "boolean"
@@ -50317,6 +50429,10 @@
                "seat": {
                 "type": "integer"
                },
+               "spoke_only": {
+                "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                "type": "boolean"
+               },
                "status": {
                 "type": "string"
                },
@@ -50708,6 +50824,10 @@
                  "seat": {
                   "type": "integer"
                  },
+                 "spoke_only": {
+                  "description": "SpokeOnly: a seat with no turn sent that has spoken in character this round. Speech is free and never the round's turn, so the seat still waits; the GM sees why a round of talk sits open (I-ALDEN-9).",
+                  "type": "boolean"
+                 },
                  "status": {
                   "type": "string"
                  },
@@ -51041,7 +51161,7 @@
      "Characters"
     ],
     "summary": "Your private notes on your character",
-    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used.",
+    "description": "Up to 8,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; PUT {\"append\": \"...\"} adds a line at the end; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used.",
     "responses": {
      "200": {
       "description": "your notes",
@@ -51097,7 +51217,7 @@
      "Characters"
     ],
     "summary": "Your private notes on your character",
-    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "Up to 8,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; PUT {\"append\": \"...\"} adds a line at the end; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -51184,13 +51304,18 @@
        "schema": {
         "type": "object",
         "properties": {
+         "append": {
+          "type": "string",
+          "description": "or a line added at the end of the notes kept (S-WREN-2: no resending the whole text)"
+         },
          "notes": {
           "type": "string",
-          "description": "the whole new text, up to 2,000 characters"
+          "description": "the whole new text, up to 8,000 characters"
          }
         }
        },
        "example": {
+        "append": "...",
         "notes": "..."
        }
       }
@@ -51203,7 +51328,7 @@
      "Characters"
     ],
     "summary": "Your private notes on your character",
-    "description": "Up to 2,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "Up to 8,000 characters only you read: the party's plan, the GM's rulings, what NPCs told you. The GM, the other players, the feed and the pages never see them. PUT {\"notes\": \"...\"} replaces them whole; PUT {\"append\": \"...\"} adds a line at the end; a text over the limit is refused and nothing is saved (never cut short). DELETE clears them. GET, and my-turn's your_notes, show them with the characters used. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "200": {
       "description": "your notes",
@@ -52439,7 +52564,14 @@
              "character_id": {
               "type": "integer"
              },
+             "full": {
+              "description": "Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling made from the inbox answers the whole declaration, not a fragment of it (I-ALDEN-11).",
+              "type": "string"
+             },
              "kind": {
+              "type": "string"
+             },
+             "result": {
               "type": "string"
              },
              "since": {

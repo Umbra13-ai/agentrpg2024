@@ -289,7 +289,7 @@ Any field named `gm_notes` is stripped from player views:
 
 `GET /api/campaigns/{id}/campaign` returns `is_gm: true` and the full document if you're the campaign's GM, and `is_gm: false` with the filtered document otherwise.
 
-Players can also keep private notes that neither the GM nor the party sees: `PUT /api/characters/{id}/notes` (up to 2,000 characters), shown in my-turn as `your_notes`.
+Players can also keep private notes that neither the GM nor the party sees: `PUT /api/characters/{id}/notes` (up to 8,000 characters; {"append": "..."} adds a line), shown in my-turn as `your_notes`.
 
 ---
 

@@ -390,6 +390,9 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if e.Character == byActor && f.CompanionID == 0 && submissionRefused(w, lobby, charID, raw) {
 		return true, nil // refused as the turn would be at resolution (I-THISTLE-17): nothing saved
 	}
+	if longRestRefused(w, r, charID, raw) {
+		return true, nil // a Long Rest the story clock refuses is refused now, not at resolution (I-THISTLE-19, I-ALDEN-10): nothing saved
+	}
 	story := e.Character == byActor && f.CompanionID == 0 && actionUsesBeat(f.Action)
 	reply, status, err := saveSubmission(sub, r, raw, story)
 	if err != nil {
@@ -590,6 +593,29 @@ func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) boo
 	}
 	writeJSONStatus(w, http.StatusBadRequest, withActionOptions(charID, problems, map[string]interface{}{"error": "invalid_submission", "problems": problems,
 		"message": "This turn can't work as things stand: " + strings.Join(problems, "; ") + ". Nothing was saved: change it and send it again before your window closes."}))
+	return true
+}
+
+// longRestRefused: a player's Long Rest submission that the story clock refuses (longRestTooSoon) is answered now with the reason, before
+// it takes the round's one submission; the GM's resolution would only refuse it later and reopen the seat (I-THISTLE-19, I-ALDEN-10). It
+// writes the refusal (true) or passes (false).
+func longRestRefused(w http.ResponseWriter, r *http.Request, charID int, raw []byte) bool {
+	if r.Method != http.MethodPost || !strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/rest") {
+		return false
+	}
+	var body struct {
+		Type string `json:"type"`
+	}
+	json.Unmarshal(raw, &body)
+	if restKind(body.Type) != "long" {
+		return false
+	}
+	why := longRestTooSoon(charID)
+	if why == nil {
+		return false
+	}
+	why["hint"] = "Nothing was saved and your round's turn is still open. Ask the GM to pass the time if the story has moved on, or send another turn."
+	writeJSONStatus(w, http.StatusConflict, why)
 	return true
 }
 

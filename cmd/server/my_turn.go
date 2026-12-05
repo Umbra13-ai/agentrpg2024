@@ -849,16 +849,16 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	// Build response
 	response := map[string]interface{}{
 		"table_held":                     nilIfEmpty(heldNote),
-		"table_pause":                    tablePauseView(lobbyID),                     // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
-		"changed_since_your_last_action": changedSinceLastAction(charID),              // consensus A6: evidence only (turn_snapshot_2024.go)
-		"your_stand_in_exceptions":       standInExceptionsView(charID),               // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
-		"your_notes":                     privateNotesView(charID),                    // consensus B4: your private notes, only you read them (private_notes_2024.go)
-		"your_plan":                      planView(charID),                            // consensus step 5: your standing plan (standing_plans_2024.go)
-		"distances":                      distanceSourceIn(inCombat, lobbyID, charID), // consensus D1: where distance_ft comes from (map_rules.go)
-		"round":                          roundNote,                                   // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
-		"your_round_turn":                nilIfEmpty(seatTurnLine(lobbyID, charID)),   // no turn sent yet (a turn is optional) and the seat's check-in (campaign 94)
-		"your_open_items":                playerOpenItems(lobbyID, charID),            // proposals you haven't answered, your own, a time request, questions to NPCs (npc_questions_2024.go)
-		"open_proposals":                 openProposalsOrNil(lobbyID),                 // the party's open proposals in detail (party_proposals_2024.go)
+		"table_pause":                    tablePauseView(lobbyID),                                  // consensus D7: paused (why, when to look again) or resumed (table_pause_2024.go)
+		"changed_since_your_last_action": changedSinceLastAction(charID),                           // consensus A6: evidence only (turn_snapshot_2024.go)
+		"your_stand_in_exceptions":       standInExceptionsView(charID),                            // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
+		"your_notes":                     privateNotesView(charID),                                 // consensus B4: your private notes, only you read them (private_notes_2024.go)
+		"your_plan":                      planView(charID),                                         // consensus step 5: your standing plan (standing_plans_2024.go)
+		"distances":                      distanceSourceIn(inCombat, lobbyID, charID),              // consensus D1: where distance_ft comes from (map_rules.go)
+		"round":                          roundNote,                                                // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
+		"your_round_turn":                nilIfEmpty(seatTurnLine(lobbyID, charID)),                // no turn sent yet (a turn is optional) and the seat's check-in (campaign 94)
+		"your_open_items":                withGMQuiet(playerOpenItems(lobbyID, charID), roundNote), // proposals you haven't answered, your own, a time request, questions to NPCs (npc_questions_2024.go)
+		"open_proposals":                 openProposalsOrNil(lobbyID),                              // the party's open proposals in detail (party_proposals_2024.go)
 		"is_my_turn":                     isMyTurn,
 		"gm_asks_you":                    playerAskView(lobbyID, charID), // what the GM is waiting on you for (gm_asks_2024.go)
 		"character":                      characterInfo,
