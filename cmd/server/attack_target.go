@@ -148,6 +148,9 @@ func validateAttackTarget(lobbyID, targetID int) (bool, string) {
 	return false, "target_id must be the id of a living creature in the fight: " + strings.Join(ids, ", ") + ". See situation.enemies (and situation.others, the creatures that aren't hostile) in GET /api/my-turn."
 }
 
+// resistantVulnerable: adjustMonsterDamage's word for a creature with both Resistance and Vulnerability to the damage.
+const resistantVulnerable = "resistant_vulnerable"
+
 // adjustMonsterDamage applies a monster's resistances, immunities and vulnerabilities.
 // The attack is treated as nonmagical unless the text of the resistance says otherwise.
 func adjustMonsterDamage(at monsterAt, damageType string, dmg int) (int, string) {
@@ -161,12 +164,18 @@ func adjustMonsterDamage(at monsterAt, damageType string, dmg int) (int, string)
 	}
 	has := func(list string) bool { return defendsAgainst(list, damageType) } // the defenses reader (monster_defenses_2024.go, R14)
 	light := lightDefenseNow(at, damageType)                                  // a defense its trait gives it in some light (light_resistance, monster_mechanics_2024.go)
-	switch {
-	case has(immune) || light == "immunity":
+	// SRD 5.2.1 Rules Glossary, Resistance and Vulnerability: Immunity first; then Resistance, then Vulnerability, so a creature with
+	// both halves the damage (rounded down) and doubles the result (rules validation, Dec 5: it used to only double).
+	if has(immune) || light == "immunity" {
 		return 0, "immune"
-	case has(vuln) || light == "vulnerability":
+	}
+	res, vul := has(resist) || light == "resistance", has(vuln) || light == "vulnerability"
+	switch {
+	case res && vul:
+		return dmg / 2 * 2, resistantVulnerable
+	case vul:
 		return dmg * 2, "vulnerable"
-	case has(resist) || light == "resistance":
+	case res:
 		return dmg / 2, "resistant"
 	}
 	return dmg, ""
@@ -388,12 +397,18 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	if ignoreRes && how == "resistant" { // Overcome Defenses
 		dmg, how = base, ""
 	}
+	if ignoreRes && how == resistantVulnerable { // without its Resistance, only the Vulnerability is left
+		dmg, how = base*2, "vulnerable"
+	}
 	heldV, _ := attackHeldItem.LoadAndDelete(charID)
 	heldItem, _ := heldV.(string)
 	_, vorpalAttuned := attunedTo(charID, "vorpal sword")
 	vorpal := vorpalHeld(heldItem) && vorpalAttuned                 // without attunement, only its nonmagical benefits
 	if vorpal && how == "resistant" && o.DamageType == "slashing" { // the Vorpal Sword ignores Resistance to Slashing damage
 		dmg, how = base, ""
+	}
+	if vorpal && how == resistantVulnerable && o.DamageType == "slashing" {
+		dmg, how = base*2, "vulnerable"
 	}
 	extraDmg, riderText, damageAmounts := adjustRiders(monsterAt{lobbyID, targetID, fmt.Sprint(t["monster_key"])}, riders)
 	if extraDmg > 0 && monsterPetrified(lobbyID, targetID) {
@@ -532,6 +547,8 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 		text += " (it resists)"
 	case "vulnerable":
 		text += " (it is vulnerable)"
+	case resistantVulnerable:
+		text += " (it resists, then is vulnerable: halved, then doubled)"
 	}
 	text += hitRiderText + smiteNote
 	text += riderText + vorpalNote + hunterLore(charID, targetID, fmt.Sprint(t["monster_key"])) + wakeNote

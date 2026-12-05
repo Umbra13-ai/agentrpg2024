@@ -62,7 +62,7 @@ var buffSpells = map[string]buffSpell{
 	"foresight":                     {"foresight", 4800, false, nil},
 	"freedom-of-movement":           {"freedom_of_movement", 600, false, onePlusAbove(4)},
 	"greater-invisibility":          {"greater_invisibility", 10, false, nil},
-	"heroes-feast":                  {"heroes_feast", 14400, false, func(int) int { return 13 }}, // up to twelve creatures, and the caster
+	"heroes-feast":                  {"heroes_feast", 14400, false, func(int) int { return 12 }}, // "Up to twelve creatures can partake" (SRD 5.2.1; the caster is one of them)
 	"holy-aura":                     {"holy_aura", 10, true, nil},
 	"invisibility":                  {"invisibility", 600, false, onePlusAbove(2)},
 	"longstrider":                   {"longstrider", 600, false, onePlusAbove(1)},

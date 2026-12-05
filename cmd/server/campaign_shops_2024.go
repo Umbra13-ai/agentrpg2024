@@ -185,7 +185,10 @@ func tierOfLevel(l int) int {
 var tierRanges = map[int]string{1: "levels 1-4", 2: "levels 5-10", 3: "levels 11-16", 4: "levels 17-20"}
 var shopRarityOrder = []string{"Common", "Uncommon", "Rare", "Very Rare", "Legendary"}
 var rarityValueGP = map[string]int{"Common": 100, "Uncommon": 400, "Rare": 4000, "Very Rare": 40000, "Legendary": 200000}
-var maxScrollLevel = map[int]int{1: 1, 2: 3, 3: 5, 4: 7}
+
+// maxScrollLevel: the highest spell scroll a shop of the tier sells, from the SRD's Spell Scroll rarities (level 6-8 Very Rare): the
+// tier's rarities decide it (rules validation, Dec 5: tier 4 stopped at 7 though it sells Very Rare items).
+var maxScrollLevel = map[int]int{1: 1, 2: 3, 3: 5, 4: 8}
 
 func rarityAllowed(r string, tier int, legendary bool) bool {
 	i := map[string]int{"Common": 1, "Uncommon": 2, "Rare": 3, "Very Rare": 4, "Legendary": 5}[r]
