@@ -13,6 +13,7 @@ These are the reviews run under [the methodology](../../COMMAND_STRUCTURE_REVIEW
 | [proposed_structure_2026-12-05.md](proposed_structure_2026-12-05.md) | 5, 6 | The nine player categories, the route families, the tag scheme, changes C1 to C8 weighed and ordered, and what Matt is asked to approve |
 | [compatibility_and_task_test_2026-12-05.md](compatibility_and_task_test_2026-12-05.md) | 7, 8 | Aliases with `moved_to`, the removal period, and the baseline task test: 32 lookups, 9 of 10 right |
 | [review_responses_2026-12-05.md](review_responses_2026-12-05.md) | after review | The four agent reviews answered: what was adopted, what was already fixed, what goes to the bug list |
+| [settled_plan_2026-12-05.md](settled_plan_2026-12-05.md) | after review | What the reviewers settled in their follow-up answers: A15 to A22, the costs outside a fight, cover as an inbox request |
 | [scripts/](scripts/README.md) | 1 to 3, 8 | How to rebuild the inventory, and the task-test prompt with today's right answers |
 
 **In one paragraph:**
