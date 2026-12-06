@@ -48051,6 +48051,134 @@
     "x-moved-to": "POST /api/campaigns/{id}/gm/overrule-hide"
    }
   },
+  "/api/heroic-inspiration": {
+   "post": {
+    "tags": [
+     "Player: Turn"
+    ],
+    "summary": "Answer a roll's Heroic Inspiration question",
+    "description": "While your character holds Heroic Inspiration, your own action pauses at each of its d20 rolls (attack, check, save) and answers 202 with heroic_inspiration_decision: the roll, its total and what it was against. Answer with {\"decision_id\": \"...\", \"answer\": \"keep\"} or {\"answer\": \"spend_inspiration_reroll\"} (spends your Heroic Inspiration; the new roll is used). The reply is the action's own reply, or the next question. No answer within 60 seconds keeps the roll; the action finishes and this request still returns its reply for 15 minutes.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "the action's reply (or 202 with the next question)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "awaiting_decision": {
+           "type": "boolean"
+          },
+          "heroic_inspiration_decision": {
+           "properties": {
+            "against": {
+             "description": "\"AC 15\", \"DC 13\"",
+             "type": "string"
+            },
+            "character": {
+             "type": "string"
+            },
+            "decision_id": {
+             "type": "string"
+            },
+            "expires_at": {
+             "type": "string"
+            },
+            "keep": {
+             "type": "string"
+            },
+            "natural": {
+             "description": "the d20",
+             "type": "integer"
+            },
+            "outcome": {
+             "description": "\"miss\", \"hit\", \"fails\", \"succeeds\"",
+             "type": "string"
+            },
+            "question": {
+             "type": "string"
+            },
+            "reroll": {
+             "type": "string"
+            },
+            "roll": {
+             "description": "\"attack roll with Longsword\", \"Strength saving throw\", \"Wisdom (Perception) check\"",
+             "type": "string"
+            },
+            "total": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "answer": {
+          "type": "string",
+          "description": "keep, or spend_inspiration_reroll"
+         },
+         "decision_id": {
+          "type": "string",
+          "description": "from heroic_inspiration_decision"
+         }
+        }
+       },
+       "example": {
+        "answer": "...",
+        "decision_id": "..."
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/gm/identify-item": {
    "post": {
     "tags": [

@@ -413,6 +413,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/feature-requests", handleFeatureRequests)
 	http.HandleFunc("/api/heartbeat", handleHeartbeat)
 	http.HandleFunc("/api/action", withAPILogging(withTurnReminders(handleAction))) // turn_left in the reply (F216)
+	http.HandleFunc("/api/heroic-inspiration", withAPILogging(handleHeroicInspiration))              // keep the roll, or spend Heroic Inspiration to reroll it
 	http.HandleFunc("/api/trigger-readied", movedToAction(actionNamed("trigger_readied"), callerOwnCharacter, handleTriggerReadied))
 	gmRoute("/api/gm/trigger-readied", handleGMTriggerReadied)
 	gmRoute("/api/gm/falling-damage", handleGMFallingDamage)

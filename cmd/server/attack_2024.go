@@ -672,10 +672,20 @@ func (c *attackCtx) roll() (game.AttackRoll, game.AttackOutcome, string) {
 			note += " (Seeking Spell: the miss is rerolled)"
 		}
 	}
-	if c.attacker > 0 && !o.Hit && !o.AutoHit { // Heroic Inspiration (SRD 5.2.1: reroll any die right after rolling it): use_inspiration on the action
-		if _, asked := inspiredAttack.LoadAndDelete(c.attacker); asked && spendHeroicInspiration(c.attacker) {
+	if c.attacker > 0 && !o.AutoHit { // Heroic Inspiration (SRD 5.2.1: reroll any die right after rolling it)
+		outcome := "miss"
+		if o.Hit {
+			outcome = "hit"
+		}
+		asked, reroll := askInspiration(c.attacker, "attack roll with "+c.name, o.Natural, o.Total, fmt.Sprintf("AC %d", a.AC), outcome) // the player decides now (inspiration_prompt_2024.go)
+		_, standing := inspiredAttack.LoadAndDelete(c.attacker) // else use_inspiration on the action: a miss is rerolled
+		if !asked && standing && !o.Hit {
+			reroll = spendHeroicInspiration(c.attacker)
+		}
+		if reroll {
+			was := o.Natural
 			o = a.RerollOne(o, game.RollDie(20)) // one d20, the lower of two (game.RerollOneD20)
-			note += " (Heroic Inspiration: the miss is rerolled)"
+			note += fmt.Sprintf(" (Heroic Inspiration spent: the %d is rerolled, now %d)", was, o.Natural)
 		}
 	}
 	if c.attacker != 0 && hasCond(c.attackerConds, "hidden") { // the attack roll gave its Advantage; now the attacker is found (hide_2024.go)

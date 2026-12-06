@@ -1,5 +1,6 @@
 # The swagger tag of every operation (docs/api/reviews/scripts/tags.py). method<TAB>path<TAB>tag
 POST	/api/action	Player: Turn
+POST	/api/heroic-inspiration	Player: Turn
 POST	/api/attach/detach	Player: Turn
 DELETE	/api/campaigns/{id}/round	Player: Turn
 GET	/api/campaigns/{id}/round	Player: Turn

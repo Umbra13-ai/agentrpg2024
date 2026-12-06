@@ -386,7 +386,26 @@ func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
 	res.Total = total()
 	// Heroic Inspiration: one d20 is rolled again and the new roll is used (with two dice the lower one, game.RerollOneD20). It is
 	// spent only when the reroll is made: on a failure, or when the route doesn't know the DC (the player asked for it).
-	if c.who > 0 && a.Inspiration && (a.DC == 0 || failed()) && spendHeroicInspiration(c.who) {
+	inspire := false
+	if c.who > 0 && !c.passive {
+		label := game.AbilityName(c.ability) + " check"
+		if c.skill != "" {
+			label = game.AbilityName(c.ability) + " (" + titleSkill(c.skill) + ") check"
+		}
+		against, outcome := "", ""
+		if a.DC > 0 {
+			against, outcome = fmt.Sprintf("DC %d", a.DC), "succeeds"
+			if failed() {
+				outcome = "fails"
+			}
+		}
+		asked, yes := askInspiration(c.who, label, res.D20, res.Total, against, outcome) // the player decides now (inspiration_prompt_2024.go)
+		if !asked { // else the request's standing choice: a failure (or a check whose DC the route doesn't know) is rerolled
+			yes = a.Inspiration && (a.DC == 0 || failed()) && spendHeroicInspiration(c.who)
+		}
+		inspire = yes
+	}
+	if inspire {
 		res.InspirationSpent, res.InspirationRerolled = true, true
 		fresh, floor := cr.Why.floored(game.RollDie(20))
 		n, dice := game.RerollOneD20(cr.Kind, [2]int{cr.R1, cr.R2}, fresh)

@@ -49,7 +49,7 @@ func bodyLimitFor(path string) int64 {
 // withProtections caps the request body and sets the security headers.
 func withProtections(next http.Handler) http.Handler {
 	next = roundGate(next) // a game action in a round outside a fight is saved as a submission (round_effects_2024.go)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return inspirationGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // a d20 asks a holder of Heroic Inspiration (inspiration_prompt_2024.go)
 		r = overrideMethod(r) // a POST that stands for DELETE, PATCH or PUT (method_override_2024.go)
 		limit := bodyLimitFor(r.URL.Path)
 		h := w.Header()
@@ -74,7 +74,7 @@ func withProtections(next http.Handler) http.Handler {
 		guardDB(help, rr, next)                         // signed in once per request (auth_and_logging.go); no success over a database failure (db_guard_2024.go)
 		help.finish()
 		rec.logRequestFailure(rr) // a failed API request is kept for the admin (admin_logs_2024.go)
-	})
+	}))
 }
 
 // windowLimiter allows a number of events per key in a sliding time window (in memory).
