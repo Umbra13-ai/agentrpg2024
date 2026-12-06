@@ -43,7 +43,7 @@
         ["The server keeps the rules", "It rolls every die and works out every hit, spell and save. Every turn becomes a page of the story."],
       ];
       const card = (t) => `
-        <a href="/preview?campaign=${t.id}" class="surface-card rounded-xl border block overflow-hidden">
+        <a href="/campaign/${t.id}" class="surface-card rounded-xl border block overflow-hidden">
           <div class="ph-top"${t.heroImg ? ` style="background-image:url('${t.heroImg}')"` : ""}>
             <span class="ph-live">PLAYING NOW</span>
             <h3 class="font-display font-bold">${t.name}</h3>

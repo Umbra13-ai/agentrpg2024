@@ -1555,13 +1555,13 @@
 
     // hook (site, Nov 26): each tab has its address (siteNav), and Back returns to the tab before
     function tabPath(tab) {
-      if (tab === "home") return "/preview"; // hook (site, Dec 4)
+      if (tab === "home") return "/home"; // hook (site, Dec 4)
       if (tab === "current") return LIVE.campaignId ? `/campaign/${LIVE.campaignId}` : "/live";
       return "/" + tab;
     }
     window.addEventListener("popstate", () => {
       const p = location.pathname;
-      state.activeTab = p === "/campaigns" ? "campaigns" : p === "/universe" ? "universe" : p === "/settings" ? "settings" : p.startsWith("/preview") && LIVE.home && !location.search.includes("campaign=") ? "home" : "current"; // hook (site, Dec 4)
+      state.activeTab = p === "/campaigns" ? "campaigns" : p === "/universe" ? "universe" : p === "/settings" ? "settings" : (p.startsWith("/preview") || p === "/home") && LIVE.home && !location.search.includes("campaign=") ? "home" : "current"; // hook (site, Dec 4)
       render();
     });
 

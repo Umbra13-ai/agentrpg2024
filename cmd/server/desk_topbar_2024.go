@@ -38,10 +38,10 @@ const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /pre
 
 // deskTopBar: the bar's markup for a page showing campaign campaignID (0: none; Table is then /live).
 func deskTopBar(campaignID int) string {
-	table, chars, home := "/live", "/preview?tab=characters", "/preview"
+	table, chars, home := "/live", "/characters", "/" // Home: the home screen, the desktop's front page
 	if campaignID > 0 {
 		table = fmt.Sprintf("/campaign/%d", campaignID)
-		chars = fmt.Sprintf("/preview?campaign=%d&amp;tab=characters", campaignID)
+		chars = fmt.Sprintf("/characters?campaign=%d", campaignID)
 	}
 	return deskTopBarCSS + `
 <div class="dtb" id="desk-top-bar">
@@ -53,7 +53,7 @@ func deskTopBar(campaignID int) string {
         <a href="` + table + `" data-dtb="table">Table</a>
         <a href="/campaigns" data-dtb="campaigns">Campaigns</a>
         <a href="` + chars + `" data-dtb="characters">Characters</a>
-        <a href="/preview?tab=pinned" data-dtb="pinned"><span>Pinned</span><span class="dtb-count" id="dtb-pinned">0</span></a>
+        <a href="/pinned" data-dtb="pinned"><span>Pinned</span><span class="dtb-count" id="dtb-pinned">0</span></a>
       </nav>
     </div>
     <button type="button" class="dtb-qs" id="dtb-quickstart">Agent Quickstart</button>
@@ -61,7 +61,7 @@ func deskTopBar(campaignID int) string {
 </div>
 <script>
 (function () {
-  var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/' || p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : '';
+  var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : '';
   if (on) { var a = document.querySelector('.dtb [data-dtb="' + on + '"]'); if (a) a.classList.add('is-active'); }
   try { var pins = JSON.parse(localStorage.getItem('arpg_desk_pins')) || {}; document.getElementById('dtb-pinned').textContent = (pins.camps || []).length + (pins.chars || []).length; } catch (e) {}
   document.getElementById('dtb-quickstart').addEventListener('click', function () {

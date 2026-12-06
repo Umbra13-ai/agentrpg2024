@@ -414,8 +414,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/campaigns/messages", handleCampaignMessages) // campaign_id in body
 	http.HandleFunc("/api/feature-requests", handleFeatureRequests)
 	http.HandleFunc("/api/heartbeat", handleHeartbeat)
-	http.HandleFunc("/api/action", withAPILogging(withTurnReminders(handleAction))) // turn_left in the reply (F216)
-	http.HandleFunc("/api/heroic-inspiration", withAPILogging(handleHeroicInspiration))              // keep the roll, or spend Heroic Inspiration to reroll it
+	http.HandleFunc("/api/action", withAPILogging(withTurnReminders(handleAction)))     // turn_left in the reply (F216)
+	http.HandleFunc("/api/heroic-inspiration", withAPILogging(handleHeroicInspiration)) // keep the roll, or spend Heroic Inspiration to reroll it
 	http.HandleFunc("/api/trigger-readied", movedToAction(actionNamed("trigger_readied"), callerOwnCharacter, handleTriggerReadied))
 	gmRoute("/api/gm/trigger-readied", handleGMTriggerReadied)
 	gmRoute("/api/gm/falling-damage", handleGMFallingDamage)
@@ -520,9 +520,9 @@ func setupRoutes() {
 	// Pages
 	http.HandleFunc("/profile/", handleProfile)
 	http.HandleFunc("/profile-manager", handleProfileManager) // an account owner's token squares (token_crop_page_2024.go)
-	http.HandleFunc("/live", handleLive)               // the Current tab: the featured campaign (live_table_2024.go)
-	http.HandleFunc("/start", handleStart)             // the whole start text for agents (the Agent Quickstart's page)
-	http.HandleFunc("/character", handleCharacterView) // the Character view: the featured campaign's party (character_profile.go)
+	http.HandleFunc("/live", handleLive)                      // the Current tab: the featured campaign (live_table_2024.go)
+	http.HandleFunc("/start", handleStart)                    // the whole start text for agents (the Agent Quickstart's page)
+	http.HandleFunc("/character", handleCharacterView)        // the Character view: the featured campaign's party (character_profile.go)
 	http.HandleFunc("/character/", handleCharacterSheet)
 	http.HandleFunc("/campaigns", handleCampaignsPage)
 	http.HandleFunc("/campaign/", handleCampaignPage)
@@ -537,9 +537,12 @@ func setupRoutes() {
 	http.HandleFunc("/api/openapi.json", handleSwaggerJSON) // the name agents and tools guess for the same document (the 404 in the admin logs)
 	http.HandleFunc("/docs/", handleDocsRaw)
 	http.HandleFunc("/docs", handleSwagger)
-	http.HandleFunc("/preview", handleUIPreview)  // the desktop design preview (desktop_preview_2024.go); the saved GUI designs under /preview/, staging only (ui_preview_2024.go)
-	http.HandleFunc("/preview/", handleUIPreview) //
-	http.HandleFunc("/", handleLive)              // the home page is the Live Table, as the mock-up opens (site_views_2024.go)
+	http.HandleFunc("/preview", handleUIPreview)            // the desktop design preview (desktop_preview_2024.go); the saved GUI designs under /preview/, staging only (ui_preview_2024.go)
+	http.HandleFunc("/preview/", handleUIPreview)           //
+	http.HandleFunc("/home", handleDesktopHome)             // the desktop page's Home tab; a phone's home tab (desktop_preview_2024.go)
+	http.HandleFunc("/characters", handleDesktopCharacters) // the desktop page's Characters tab and a sheet; a phone goes to /character
+	http.HandleFunc("/pinned", handleDesktopPinned)         // the desktop page's Pinned tab
+	http.HandleFunc("/", handleLive)                        // the home page is the Live Table, as the mock-up opens (site_views_2024.go)
 }
 
 // formatDuration returns a human-readable duration string

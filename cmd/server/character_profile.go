@@ -428,7 +428,7 @@ func handleCharacterSheet(w http.ResponseWriter, r *http.Request) {
 	// a phone keeps this page
 	w.Header().Set("Vary", "User-Agent")
 	if lobby := lobbyOfChar(charID); lobby > 0 && !isPhoneBrowser(r) {
-		http.Redirect(w, r, fmt.Sprintf("/preview?campaign=%d&tab=characters&char=%d", lobby, charID), http.StatusFound)
+		http.Redirect(w, r, fmt.Sprintf("/characters?campaign=%d&char=%d", lobby, charID), http.StatusFound)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

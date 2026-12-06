@@ -133,8 +133,11 @@ func TestPostgresHomeScreen(t *testing.T) {
 	if _, _, h := get(fmt.Sprintf("/preview?campaign=%d", camp), iPhoneAgent); h.InitialTab != "current" {
 		t.Errorf("/preview?campaign=%d on a phone opens %q, want the table", camp, h.InitialTab)
 	}
-	if _, _, h := get("/", windowsEdge); h.Home != nil {
-		t.Errorf("/ has the home screen: it stays on /preview until the owner says")
+	if _, _, h := get("/", windowsEdge); h.Home == nil || h.StartTab != "home" { // owner, Dec 6: a desktop's front page is the home screen
+		t.Errorf("/ on a desktop: no home screen (%q)", h.StartTab)
+	}
+	if _, _, h := get("/", iPhoneAgent); h.Home != nil { // a phone's front page stays the Table
+		t.Errorf("/ on a phone has the home screen")
 	}
 	for _, icon := range []string{"/assets/home-watch.svg", "/assets/home-play.svg"} {
 		r := httptest.NewRequest(http.MethodGet, icon, nil)

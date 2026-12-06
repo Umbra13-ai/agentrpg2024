@@ -99,7 +99,7 @@ func TestPostgresAppShell(t *testing.T) {
 			t.Errorf("%s: %d, want 404", path, c)
 		}
 	}
-	for path, tab := range map[string]string{"/": "current", "/live": "current", "/campaigns": "campaigns", "/universe": "universe", "/settings": "settings",
+	for path, tab := range map[string]string{"/?view=mobile": "current", "/live": "current", // a desktop's / is the desktop page's Home (below) "/campaigns": "campaigns", "/universe": "universe", "/settings": "settings",
 		fmt.Sprintf("/campaign/%d", camp): "current"} {
 		c, page, _ := get(path)
 		if c != 200 {
@@ -117,6 +117,47 @@ func TestPostgresAppShell(t *testing.T) {
 		}
 		if d := appShellData(t, page); d.InitialTab != tab || d.ThemeKey != themeStoreKey {
 			t.Errorf("%s opens the tab %q (want %q), theme key %q", path, d.InitialTab, tab, d.ThemeKey)
+		}
+	}
+	// owner, Dec 6: the desktop page's own addresses, / (Home), /characters and /pinned, for a desktop; a phone keeps its pages. No top-bar or
+	// nav link points to /preview (an alias still served).
+	desk := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	fetch := func(path, agent string) (int, string, string, map[string]interface{}) {
+		r := httptest.NewRequest("GET", path, nil)
+		r.RemoteAddr = "10.9.1.2:1234"
+		r.Header.Set("User-Agent", agent)
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		var d map[string]interface{}
+		if i := strings.Index(w.Body.String(), "const LIVE = "); i >= 0 {
+			json.NewDecoder(strings.NewReader(w.Body.String()[i+len("const LIVE = "):])).Decode(&d)
+		}
+		return w.Code, w.Body.String(), w.Header().Get("Location"), d
+	}
+	for path, tab := range map[string]string{"/": "home", "/home": "home", fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]): "characters", "/pinned": "pinned"} {
+		if c, page, _, d := fetch(path, desk); c != 200 || !strings.Contains(page, `content="desktop"`) || d["startTab"] != tab {
+			t.Errorf("%s from a desktop: %d, start tab %v (want the desktop page on %s)", path, c, d["startTab"], tab)
+		}
+	}
+	if c, page, _, _ := fetch("/", iPhoneAgent); c != 200 || strings.Contains(page, `content="desktop"`) {
+		t.Errorf("/ from a phone: %d, not the phone page", c)
+	}
+	if c, page, _, _ := fetch("/pinned", iPhoneAgent); c != 200 || strings.Contains(page, `content="desktop"`) {
+		t.Errorf("/pinned from a phone: %d, not the phone page", c)
+	}
+	if c, _, loc, _ := fetch(fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]), iPhoneAgent); c != 302 || loc != fmt.Sprintf("/character/%d", chars[0]) {
+		t.Errorf("/characters from a phone: %d to %q, want the character's own page", c, loc)
+	}
+	if c, _, loc, _ := fetch(fmt.Sprintf("/character/%d", chars[0]), desk); c != 302 || loc != fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]) {
+		t.Errorf("/character/{id} from a desktop: %d to %q", c, loc)
+	}
+	for _, path := range []string{"/", "/live", "/campaigns", fmt.Sprintf("/campaign/%d", camp), "/about", "/settings"} {
+		_, page, _, _ := fetch(path, desk)
+		if strings.Contains(page, `href="/preview`) || strings.Contains(page, "/preview?") || strings.Contains(page, `return "/preview"`) {
+			t.Errorf("%s: a link points to /preview", path)
+		}
+		if path != "/" && !strings.Contains(page, `<a href="/" data-dtb="home">Home</a>`) {
+			t.Errorf("%s: the top bar's Home isn't /", path)
 		}
 	}
 	if c, _, _ := get("/campaign/999999999"); c != 404 {

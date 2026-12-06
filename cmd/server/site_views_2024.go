@@ -172,6 +172,13 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 		pageNotFound(w, r, "") // every address no route serves comes here (main.go's "/")
 		return
 	}
+	if r.URL.Path == "/" { // owner, Dec 6: a desktop's front page is the home screen, /preview's Home tab with its top bar; a phone keeps the Table
+		w.Header().Set("Vary", "User-Agent")
+		if !isPhoneBrowser(r) {
+			serveDesktopPage(w, r, "home")
+			return
+		}
+	}
 	serveAppShell(w, r, "current", featuredCampaign(w, r))
 }
 

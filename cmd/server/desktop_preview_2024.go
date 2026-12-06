@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -55,9 +56,33 @@ func isPhoneBrowser(r *http.Request) bool {
 	return phoneAgent.MatchString(r.Header.Get("User-Agent"))
 }
 
-// serveDesktopPreview answers /preview and /preview/: the desktop design on a real campaign, or the phone page to a phone.
-func serveDesktopPreview(w http.ResponseWriter, r *http.Request) {
+// serveDesktopPreview answers /preview and /preview/ (an alias now: nothing links to it): the desktop design on a real campaign, or the
+// phone page to a phone.
+func serveDesktopPreview(w http.ResponseWriter, r *http.Request) { serveDesktopPage(w, r, "") }
+
+// The desktop page's own addresses (owner, Dec 6: no link points to /preview): / and /home its Home tab (a phone's / stays the Table:
+// handleLive), /characters?campaign=N&char=M&sheet=... its Characters tab and a character's sheet, /pinned its Pinned tab.
+func handleDesktopHome(w http.ResponseWriter, r *http.Request) { serveDesktopPage(w, r, "home") }
+func handleDesktopCharacters(w http.ResponseWriter, r *http.Request) {
+	serveDesktopPage(w, r, "characters")
+}
+func handleDesktopPinned(w http.ResponseWriter, r *http.Request) { serveDesktopPage(w, r, "pinned") }
+
+// serveDesktopPage: the desktop page opening on startTab (home, characters, pinned; "": the campaign's table if the address names one,
+// else Home). A phone gets its own page: the app shell (Home on its home tab), a character's sheet page for /characters.
+func serveDesktopPage(w http.ResponseWriter, r *http.Request, startTab string) {
 	w.Header().Set("Vary", "User-Agent")
+	if startTab == "characters" && isPhoneBrowser(r) { // a phone's sheet is /character/{id}, its list /character
+		dest := "/character"
+		if c, err := strconv.Atoi(r.URL.Query().Get("char")); err == nil && c > 0 {
+			dest = fmt.Sprintf("/character/%d", c)
+		}
+		if v := r.URL.Query().Get("view"); v != "" {
+			dest += "?view=" + url.QueryEscape(v)
+		}
+		http.Redirect(w, r, dest, http.StatusFound)
+		return
+	}
 	w.Header().Set("X-Robots-Tag", "noindex")
 	campaignID := 0
 	if q := r.URL.Query().Get("campaign"); q != "" {
@@ -77,6 +102,9 @@ func serveDesktopPreview(w http.ResponseWriter, r *http.Request) {
 	tab := "current" // the address names a campaign: its table; else the home screen (owner, Dec 4: "combine the home screen into the preview")
 	if r.URL.Query().Get("campaign") == "" {
 		tab = "home"
+	}
+	if startTab != "" {
+		tab = startTab
 	}
 	data, title, t, ok := frontPageData(w, r, "current", campaignID)
 	if !ok {

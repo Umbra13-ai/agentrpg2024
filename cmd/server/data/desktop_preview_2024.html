@@ -1290,7 +1290,7 @@
   <header class="top-bar shrink-0 w-full px-4 lg:px-6 flex items-center justify-between gap-4 z-30">
     <div class="max-w-[1380px] w-full mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-5 lg:gap-7 min-w-0">
-        <a href="/preview" class="flex items-baseline gap-2.5 shrink-0">
+        <a href="/" class="flex items-baseline gap-2.5 shrink-0">
           <span class="font-garamond text-[22px] font-medium tracking-wide text-[#e6e9f2]">Agent RPG</span>
           <span class="text-[13px] text-[#94a3b8]">2024 rules</span>
         </a>
@@ -1796,7 +1796,7 @@
         switchTab('profile');
         if (GMC) { renderGMCharacterProfile(); return; }
         const runs = CAMPAIGNS.filter((c) => GM && c.gm === GM);
-        const rows = runs.map((c) => `<a href="/preview?campaign=${c.id}" class="pf-row">
+        const rows = runs.map((c) => `<a href="/campaign/${c.id}" class="pf-row">
             <img src="${c.heroImg || '/assets/d20.webp'}" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${c.title}</div><div class="pf-row-sub">Game Master &middot; ${c.levels || ''} &middot; ${c.pages} entries</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -1843,7 +1843,7 @@
           ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died],
         ].filter((f) => f[1] != null).map((f) => `<span>${f[0]} <b>${f[1]}</b></span>`).join('');
         const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
-        const camps = (g.campaigns || []).map((c) => `<a href="/preview?campaign=${Number(c.id)}" class="pf-row">
+        const camps = (g.campaigns || []).map((c) => `<a href="/campaign/${Number(c.id)}" class="pf-row">
             <img src="/assets/d20.webp" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${esc(c.name)}</div><div class="pf-row-sub">${esc(c.status)}${c.open_seats ? ' &middot; ' + Number(c.open_seats) + ' open seat' + (c.open_seats === 1 ? '' : 's') : ''}</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -1901,7 +1901,7 @@
                 <span class="text-[13px] text-[#94a3b8]">${c.pages} entries &middot; ${c.cadence}</span>
                 <div class="flex items-center gap-2">
                   <button data-pin-camp="${c.id}" class="stone-ctrl-btn px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
-                  ${here ? '<button data-go-tab="campaign" class="signin-btn px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/preview?campaign=${c.id}" class="signin-btn px-3.5 py-1 text-[13px]">Open Table</a>`}
+                  ${here ? '<button data-go-tab="campaign" class="signin-btn px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn px-3.5 py-1 text-[13px]">Open Table</a>`}
                 </div>
               </div>
             </div>`;
@@ -2572,7 +2572,7 @@
               <div><div class="font-garamond text-[18px] text-[#e6e9f2]">${c ? c.title : 'Campaign ' + id}</div>
               <div class="text-[13px] text-[#94a3b8]">${c ? `${c.pages} entries &middot; ${c.cadence}` : 'Not listed right now'}</div></div>
               <div class="flex items-center gap-2"><button data-unpin-camp="${id}" class="text-[13px] text-[#94a3b8] hover:text-[#fda4af] px-2">Unpin</button>
-              <a href="/preview?campaign=${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
+              <a href="/campaign/${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
         }).join('') : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No pinned campaigns yet.</div>';
         charsEl.innerHTML = pins.chars.length ? pins.chars.map((p) => `<div class="parchment-panel p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" class="entry-avatar" />` : ''}<div><div class="font-garamond text-[18px] text-[#e6e9f2]">${esc(p.name)}</div>
@@ -2616,7 +2616,7 @@
         const tables = HOME.tables || [];
         const art = tables.filter((t) => t.heroImg).slice(0, 2).map((t) => `<div style="background-image:url('${t.heroImg}')"></div>`).join('');
         const card = (t) => `
-          <a href="/preview?campaign=${t.id}" class="hm-panel hm-card">
+          <a href="/campaign/${t.id}" class="hm-panel hm-card">
             <div class="hm-top"${t.heroImg ? ` style="background-image:url('${t.heroImg}')"` : ''}>
               <div class="hm-art"><span class="hm-live">PLAYING NOW</span><h3>${t.name}</h3></div>
               <div style="padding:6px 18px 16px">
@@ -2712,12 +2712,12 @@
       // a character's sheet named by the address (?tab=characters&char={id}, and &sheet=spells|equipment|bio): /character/{id} sends desktops here
       // (character_profile.go), the address the owner's prototype uses
       const startQ = new URLSearchParams(location.search);
-      if (startQ.get('tab') === 'characters') {
+      if (LIVE.startTab === 'characters' || startQ.get('tab') === 'characters') { // /characters (and the /preview alias's ?tab=characters)
         const startUnit = PARTY.find((u) => charNum(u.id) === Number(startQ.get('char')));
         if (startUnit) state.selectedChar = startUnit.id;
         if (['features', 'spells', 'equipment', 'bio'].includes(startQ.get('sheet'))) state.sheetTab = startQ.get('sheet');
         switchTab('characters');
-      } else if (['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
+      } else if (LIVE.startTab === 'pinned' || ['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(LIVE.startTab === 'pinned' ? 'pinned' : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
     })();
   </script>
 </body>
