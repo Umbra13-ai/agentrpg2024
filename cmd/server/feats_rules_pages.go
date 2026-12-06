@@ -21,6 +21,10 @@ func allFeatsSRD() map[string]Feat {
 	return out
 }
 
+// srdApostrophes sets a text's apostrophes as the SRD prints them (’): the feat texts are stored with straight ones, which the rules
+// code reads, so the page converts them for display only.
+func srdApostrophes(s string) string { return strings.ReplaceAll(s, "'", "’") }
+
 func featsPage(rest string) string {
 	feats := allFeatsSRD()
 	if rest != "" {
@@ -38,9 +42,10 @@ func featsPage(rest string) string {
 		}
 		b.WriteString("</em></p>")
 		if f.Description != "" {
-			b.WriteString("<p>" + e(f.Description) + "</p>")
+			b.WriteString("<p>" + e(srdApostrophes(f.Description)) + "</p>")
 		}
 		for _, x := range f.Benefits {
+			x = srdApostrophes(x)
 			if i := strings.Index(x, ". "); i > 0 && i < 50 {
 				b.WriteString(fmt.Sprintf("<p><strong><em>%s.</em></strong> %s</p>", e(x[:i]), e(x[i+2:])))
 			} else {
@@ -78,8 +83,8 @@ func rulesPage(rest string) string {
 					kind = "Rule"
 				}
 				b.WriteString(fmt.Sprintf(`<p><a href="/universe/rules">← Rules Glossary</a></p><h1>%s</h1><p class="muted"><em>%s</em></p>`, e(en.Name), e(kind)))
-				for _, p := range en.Text {
-					b.WriteString("<p>" + e(p) + "</p>")
+				for i := range en.Text {
+					b.WriteString(en.paragraphHTML(i))
 				}
 				return b.String()
 			}

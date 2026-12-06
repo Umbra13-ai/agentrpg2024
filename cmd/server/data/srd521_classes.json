@@ -1787,23 +1787,6 @@
   "name": "Druid",
   "sections": [
    {
-    "heading": "Becoming a Druid …",
-    "level": 2,
-    "blocks": []
-   },
-   {
-    "heading": "As a Level 1 Character",
-    "level": 3,
-    "blocks": [
-     {
-      "bullet": "Gain all the traits in the Core Druid Traits table."
-     },
-     {
-      "bullet": "Gain the Druid’s level 1 features, which are listed in the Druid Features table."
-     }
-    ]
-   },
-   {
     "heading": "Core Druid Traits",
     "level": 4,
     "blocks": [
@@ -1842,6 +1825,23 @@
         "text": "Choose A or B: (A) Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer’s Pack, Herbalism Kit, and 9 GP; or (B) 50 GP"
        }
       ]
+     }
+    ]
+   },
+   {
+    "heading": "Becoming a Druid …",
+    "level": 2,
+    "blocks": []
+   },
+   {
+    "heading": "As a Level 1 Character",
+    "level": 3,
+    "blocks": [
+     {
+      "bullet": "Gain all the traits in the Core Druid Traits table."
+     },
+     {
+      "bullet": "Gain the Druid’s level 1 features, which are listed in the Druid Features table."
      }
     ]
    },
@@ -2634,23 +2634,6 @@
   "name": "Fighter",
   "sections": [
    {
-    "heading": "Becoming a Fighter …",
-    "level": 2,
-    "blocks": []
-   },
-   {
-    "heading": "As a Level 1 Character",
-    "level": 3,
-    "blocks": [
-     {
-      "bullet": "Gain all the traits in the Core Fighter Traits table."
-     },
-     {
-      "bullet": "Gain the Fighter’s level 1 features, which are listed in the Fighter Features table."
-     }
-    ]
-   },
-   {
     "heading": "Core Fighter Traits",
     "level": 4,
     "blocks": [
@@ -2682,9 +2665,26 @@
        },
        {
         "label": "Starting Equipment",
-        "text": "Choose A, B, or C: (A) Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer’s Pack, and 4 GP; (B) Studded Leather Armor, Scimitar, Short­sword, Longbow, 20 Arrows, Quiver, Dungeoneer’s Pack, and 11 GP; or (C) 155 GP"
+        "text": "Choose A, B, or C: (A) Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer’s Pack, and 4 GP; (B) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer’s Pack, and 11 GP; or (C) 155 GP"
        }
       ]
+     }
+    ]
+   },
+   {
+    "heading": "Becoming a Fighter …",
+    "level": 2,
+    "blocks": []
+   },
+   {
+    "heading": "As a Level 1 Character",
+    "level": 3,
+    "blocks": [
+     {
+      "bullet": "Gain all the traits in the Core Fighter Traits table."
+     },
+     {
+      "bullet": "Gain the Fighter’s level 1 features, which are listed in the Fighter Features table."
      }
     ]
    },
@@ -4787,7 +4787,7 @@
        },
        {
         "label": "Starting Equipment",
-        "text": "Choose A or B: (A) Leather Armor, 2 Daggers, Short­sword, Shortbow, 20 Arrows, Quiver, Thieves’ Tools, Burglar’s Pack, and 8 GP; or (B) 100 GP"
+        "text": "Choose A or B: (A) Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves’ Tools, Burglar’s Pack, and 8 GP; or (B) 100 GP"
        }
       ]
      }
@@ -5764,7 +5764,7 @@
     "heading": "Level 2: Metamagic",
     "level": 3,
     "blocks": [
-     "Because your magic flows from within, you can alter your spells to suit your needs; you gain two Metamagic options of your choice from “Meta­magic Options” later in this class’s description. You use the chosen options to temporarily modify spells you cast. To use an option, you must spend the number of Sorcery Points that it costs.",
+     "Because your magic flows from within, you can alter your spells to suit your needs; you gain two Metamagic options of your choice from “Metamagic Options” later in this class’s description. You use the chosen options to temporarily modify spells you cast. To use an option, you must spend the number of Sorcery Points that it costs.",
      "You can use only one Metamagic option on a spell when you cast it unless otherwise noted in one of those options.",
      "Whenever you gain a Sorcerer level, you can replace one of your Metamagic options with one you don’t know. You gain two more options at Sorcerer level 10 and two more at Sorcerer level 17."
     ]
@@ -5816,7 +5816,7 @@
     "heading": "Metamagic Options",
     "level": 2,
     "blocks": [
-     "The following options are available to your Meta­ magic feature. The options are presented in alphabetical order."
+     "The following options are available to your Metamagic feature. The options are presented in alphabetical order."
     ]
    },
    {

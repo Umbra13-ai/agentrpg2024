@@ -118,11 +118,13 @@ def join_lines(lines):
         ln = ln.strip()
         if not ln:
             continue
-        if out.endswith("-") and ln[:1].islower():
+        if out.endswith("\u00ad"):  # a soft hyphen where the line broke a word ("Meta-" "magic"): the word is whole again
+            out = out[:-1] + ln
+        elif out.endswith("-") and ln[:1].islower():
             out = out[:-1] + ln
         else:
             out = (out + " " + ln).strip()
-    return out
+    return out.replace("\u00ad", "")  # a soft hyphen inside a line ("Short-sword") is invisible: drop it
 
 
 def run_in(t, spans):
@@ -388,5 +390,12 @@ def repair(cls):
 
 for c in classes:
     repair(c)
+# the Core Traits table opens each class, as in most of the chapter; where the page put it lower (Druid, Fighter: between "As a Level 1
+# Character" and "As a Multiclass Character") it is moved up (after repair, which joins a line the table split)
+for c in classes:
+    core = [s for s in c["sections"] if re.match(r"^Core .* Traits$", s["heading"])]
+    if core and c["sections"][0] is not core[0]:
+        c["sections"].remove(core[0])
+        c["sections"].insert(0, core[0])
 json.dump(classes, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(len(classes), "classes;", sum(len(c["sections"]) for c in classes), "sections", file=sys.stderr)

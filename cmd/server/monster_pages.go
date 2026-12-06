@@ -129,7 +129,7 @@ func monstersPage(rest string) string {
 		} else {
 			b.WriteString("<h1>👹 " + e(name) + "</h1>")
 		}
-		line := strings.TrimSpace(titleWords(size) + " " + titleWords(typ))
+		line := strings.TrimSpace(srdWords(size) + " " + monsterTypeText(rest, typ))
 		if align != "" {
 			line += ", " + align
 		}
@@ -152,10 +152,10 @@ func monstersPage(rest string) string {
 			if rows.Scan(&slug, &name, &typ, &size, &cr) != nil {
 				continue
 			}
-			baseType := titleWords(strings.TrimSpace(strings.SplitN(typ, "(", 2)[0])) // "Humanoid (Goblinoid)" -> "Humanoid"
+			baseType := srdWords(strings.TrimSpace(strings.SplitN(typ, "(", 2)[0])) // "Humanoid (Goblinoid)" -> "Humanoid"
 			group := strings.ToUpper(name[:1])
-			items = append(items, browseItem{Href: "/universe/monsters/" + slug, Name: name, Meta: strings.TrimSpace(titleWords(size) + " " + titleWords(typ) + ", CR " + cr), Group: group,
-				Facets: map[string][]string{"type": {baseType}, "size": {titleWords(size)}, "cr": {crBand(cr)}}})
+			items = append(items, browseItem{Href: "/universe/monsters/" + slug, Name: name, Meta: strings.TrimSpace(srdWords(size) + " " + monsterTypeText(slug, typ) + ", CR " + cr), Group: group,
+				Facets: map[string][]string{"type": {baseType}, "size": {srdWords(size)}, "cr": {crBand(cr)}}})
 		}
 	}
 	return browseList("👹", "Monsters", items, []browseFacet{
@@ -163,4 +163,26 @@ func monstersPage(rest string) string {
 		{Key: "size", Label: "Size", Order: []string{"Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"}},
 		{Key: "cr", Label: "Challenge", Order: crBandOrder()},
 	}, nil)
+}
+
+// monsterTypeText: a creature's type as the SRD prints it, its tag included ("Fey (Goblinoid)"); the monsters table keeps only the base
+// type (the rules read it), so the tag comes from the stat block file. Another creature (a GM's) shows its table type.
+func monsterTypeText(slug, typ string) string {
+	ix := srdMonsterFile()
+	if i, ok := ix.slug[slug]; ok && ix.list[i].Type != "" {
+		return ix.list[i].Type
+	}
+	return srdWords(typ)
+}
+
+// srdWords title-cases a size or type as the SRD writes it: "swarm of tiny beasts" -> "Swarm of Tiny Beasts", "medium or small" ->
+// "Medium or Small" (the small words stay lower case).
+func srdWords(s string) string {
+	words := strings.Fields(titleWords(s))
+	for i, w := range words {
+		if i > 0 && (w == "Of" || w == "Or" || w == "And" || w == "The") {
+			words[i] = strings.ToLower(w)
+		}
+	}
+	return strings.Join(words, " ")
 }

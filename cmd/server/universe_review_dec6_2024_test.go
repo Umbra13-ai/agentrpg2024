@@ -179,3 +179,49 @@ func TestPostgresWeaponPropertiesAreExplained(t *testing.T) {
 		t.Errorf("the weapons JSON lacks the definitions: %v %v", j.Props["Reach"], j.Mastery["Topple"])
 	}
 }
+
+// The Universe review (Dec 6), the second pass: a creature's type keeps its SRD tag and the SRD's capitals; a glossary paragraph's
+// run-in label prints in bold italic; Druid and Fighter open with their Core Traits table like the other classes; the tools intro keeps
+// its labeled paragraphs; no soft hyphen is left in the class text; Wish lists no damage of its own.
+func TestUniverseReviewSecondPass(t *testing.T) {
+	if got := monsterTypeText(monsterSlug("Goblin Warrior"), "fey"); got != "Fey (Goblinoid)" {
+		t.Errorf("Goblin Warrior type: %q", got)
+	}
+	if got := srdWords("swarm of tiny beasts"); got != "Swarm of Tiny Beasts" {
+		t.Errorf("srdWords: %q", got)
+	}
+	labeled := false
+	for _, g := range srdGlossary() {
+		if g.Name == "Blinded" {
+			for i := range g.Text {
+				if strings.HasPrefix(g.paragraphHTML(i), "<p><strong><em>") {
+					labeled = true
+				}
+			}
+		}
+	}
+	if !labeled {
+		t.Errorf("Blinded: no paragraph prints its bold italic label")
+	}
+	for _, c := range srdClassTexts() {
+		if len(c.Sections) == 0 || !strings.HasPrefix(c.Sections[0].Heading, "Core ") {
+			t.Errorf("%s does not open with its Core Traits table", c.Name)
+		}
+	}
+	if string(srd521ClassesJSON) != strings.ReplaceAll(string(srd521ClassesJSON), "­", "") {
+		t.Errorf("a soft hyphen is left in the class text")
+	}
+	intro := strings.Join(srdEquipment().Tools.Intro, "\n")
+	for _, lead := range []string{"\nAbility.", "\nUtilize.", "\nCraft.", "\nVariants."} {
+		if !strings.Contains(intro, lead) {
+			t.Errorf("tools intro lacks the %q paragraph", lead[1:])
+		}
+	}
+	var spells []map[string]interface{}
+	json.Unmarshal(srd521SpellsJSON, &spells)
+	for _, s := range spells {
+		if s["name"] == "Wish" && (s["damage_dice"] != "" || s["damage_type"] != "") {
+			t.Errorf("Wish lists damage: %v %v", s["damage_dice"], s["damage_type"])
+		}
+	}
+}

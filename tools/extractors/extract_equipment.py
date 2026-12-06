@@ -104,6 +104,12 @@ def flush_table(target):
     table_rows = []
 
 
+
+def bold_lead(r):
+    """A line that opens with a bold name ("Ability." in the Tools intro): a paragraph of its own, though it has no tab."""
+    lead = next((sp for sp in r.get("spans", []) if sp["text"].strip()), None)
+    return lead is not None and "Bold" in lead["font"] and "Italic" not in lead["font"] and lead["text"].strip().endswith(".")
+
 def split_name(name):
     m = re.match(r"^(.*?)\s*\(([^()]*(?:\([^)]*\))?[^()]*)\)\s*$", name)
     if m:
@@ -194,7 +200,7 @@ for r in rows:
         continue
     # body text
     flush_table(target)
-    if t.startswith("\t") or t.startswith(" \t"):
+    if t.startswith("\t") or t.startswith(" \t") or bold_lead(r):
         flush_para(target)
     para.append(t)
 

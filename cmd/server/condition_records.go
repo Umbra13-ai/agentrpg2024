@@ -23,9 +23,19 @@ import (
 var srd521GlossaryJSON []byte
 
 type glossaryEntry struct {
-	Name string   `json:"name"`
-	Kind string   `json:"kind"`
-	Text []string `json:"text"`
+	Name   string   `json:"name"`
+	Kind   string   `json:"kind"`
+	Text   []string `json:"text"`
+	Labels []string `json:"labels,omitempty"` // each paragraph's run-in label as printed in bold italic ("Can't See"), "" for none
+}
+
+// paragraphHTML prints paragraph i of the entry, its run-in label in bold italic as the SRD sets it.
+func (g glossaryEntry) paragraphHTML(i int) string {
+	p := g.Text[i]
+	if i < len(g.Labels) && g.Labels[i] != "" && strings.HasPrefix(p, g.Labels[i]+".") {
+		return "<p><strong><em>" + e(g.Labels[i]) + ".</em></strong>" + e(strings.TrimPrefix(p, g.Labels[i]+".")) + "</p>"
+	}
+	return "<p>" + e(p) + "</p>"
 }
 
 func srdGlossary() []glossaryEntry {
@@ -653,8 +663,8 @@ func conditionsPage() string {
 	b.WriteString(`<h1>🩸 Conditions</h1>`)
 	for _, c := range srdConditions() {
 		b.WriteString(`<h2 id="` + e(strings.ToLower(c.Name)) + `">` + e(c.Name) + `</h2>`)
-		for _, p := range c.Text {
-			b.WriteString("<p>" + e(p) + "</p>")
+		for i := range c.Text {
+			b.WriteString(c.paragraphHTML(i))
 		}
 	}
 	return b.String()

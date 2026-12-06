@@ -78,6 +78,11 @@
    "When you take the Attack action, you can make one attack roll with a weapon or an Unarmed Strike.",
    "Equipping and Unequipping Weapons. You can either equip or unequip one weapon when you make an attack as part of this action. You do so either before or after the attack. If you equip a weapon before an attack, you don’t need to use it for that attack. Equipping a weapon includes drawing it from a sheath or picking it up. Unequipping a weapon includes sheathing, stowing, or dropping it.",
    "Moving between Attacks. If you move on your turn and have a feature, such as Extra Attack, that gives you more than one attack as part of the Attack action, you can use some or all of that movement to move between those attacks."
+  ],
+  "labels": [
+   "",
+   "Equipping and Unequipping Weapons",
+   "Moving between Attacks"
   ]
  },
  {
@@ -108,6 +113,11 @@
    "While you have the Blinded condition, you experience the following effects.",
    "Can’t See. You can’t see and automatically fail any ability check that requires sight.",
    "Attacks Affected. Attack rolls against you have Advantage, and your attack rolls have Disadvantage."
+  ],
+  "labels": [
+   "",
+   "Can’t See",
+   "Attacks Affected"
   ]
  },
  {
@@ -141,6 +151,14 @@
    "Damage Types and Objects. Objects have Immunity to Poison and Psychic damage. The GM might decide that some damage types are more or less effective against an object. For example, Bludgeoning damage works well for smashing things but not for cutting. Paper or cloth objects might have Vulnerability to Fire damage.",
    "Damage Threshold. Big objects, such as castle walls, often have extra resilience represented by a damage threshold. See also “Damage Threshold.”",
    "No Ability Scores. An object lacks ability scores unless a rule assigns scores to the object. Without ability scores, an object can’t make ability checks, and it fails all saving throws."
+  ],
+  "labels": [
+   "",
+   "Armor Class",
+   "Hit Points",
+   "Damage Types and Objects",
+   "Damage Threshold",
+   "No Ability Scores"
   ]
  },
  {
@@ -207,6 +225,11 @@
    "While you have the Charmed condition, you experience the following effects.",
    "Can’t Harm the Charmer. You can’t attack the charmer or target the charmer with damaging abilities or magical effects.",
    "Social Advantage. The charmer has Advantage on any ability check to interact with you socially."
+  ],
+  "labels": [
+   "",
+   "Can’t Harm the Charmer",
+   "Social Advantage"
   ]
  },
  {
@@ -232,6 +255,12 @@
    "Another Concentration Effect. You lose Concentration on an effect the moment you start casting a spell that requires Concentration or activate another effect that requires Concentration.",
    "Damage. If you take damage, you must succeed on a Constitution saving throw to maintain Concentration. The DC equals 10 or half the damage taken (round down), whichever number is higher, up to a maximum DC of 30.",
    "Incapacitated or Dead. Your Concentration ends if you have the Incapacitated condition or you die."
+  ],
+  "labels": [
+   "",
+   "Another Concentration Effect",
+   "Damage",
+   "Incapacitated or Dead"
   ]
  },
  {
@@ -378,6 +407,10 @@
   "text": [
    "While you have the Deafened condition, you experience the following effect.",
    "Can’t Hear. You can’t hear and automatically fail any ability check that requires hearing."
+  ],
+  "labels": [
+   "",
+   "Can’t Hear"
   ]
  },
  {
@@ -476,6 +509,13 @@
    "D20 Tests Affected. When you make a D20 Test, the roll is reduced by 2 times your Exhaustion level.",
    "Speed Reduced. Your Speed is reduced by a number of feet equal to 5 times your Exhaustion level.",
    "Removing Exhaustion Levels. Finishing a Long Rest removes 1 of your Exhaustion levels. When your Exhaustion level reaches 0, the condition ends."
+  ],
+  "labels": [
+   "",
+   "Exhaustion Levels",
+   "D20 Tests Affected",
+   "Speed Reduced",
+   "Removing Exhaustion Levels"
   ]
  },
  {
@@ -530,6 +570,11 @@
    "While you have the Frightened condition, you experience the following effects.",
    "Ability Checks and Attacks Affected. You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight.",
    "Can’t Approach. You can’t willingly move closer to the source of fear."
+  ],
+  "labels": [
+   "",
+   "Ability Checks and Attacks Affected",
+   "Can’t Approach"
   ]
  },
  {
@@ -540,6 +585,12 @@
    "Speed 0. Your Speed is 0 and can’t increase.",
    "Attacks Affected. You have Disadvantage on attack rolls against any target other than the grappler.",
    "Movable. The grappler can drag or carry you when it moves, but every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller than it."
+  ],
+  "labels": [
+   "",
+   "Speed 0",
+   "Attacks Affected",
+   "Movable"
   ]
  },
  {
@@ -550,6 +601,12 @@
    "Grappled Condition. Successfully grappling a creature gives it the Grappled condition.",
    "One Grapple per Hand. A creature must have a hand free to grapple another creature. Some stat blocks and game effects allow a creature to grapple using a tentacle, a maw, or another body part. Whatever part a grappler uses, it can grapple only one creature at a time with that part, and the grappler can’t use that part to target another creature unless it ends the grapple.",
    "Ending a Grapple. A Grappled creature can use its action to make a Strength (Athletics) or Dexterity (Acrobatics) check against the grapple’s escape DC, ending the condition on itself on a success. The condition also ends if the grappler has the Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple’s range. In addition, the grappler can release the target at any time (no action required)."
+  ],
+  "labels": [
+   "",
+   "Grappled Condition",
+   "One Grapple per Hand",
+   "Ending a Grapple"
   ]
  },
  {
@@ -580,6 +637,11 @@
    "When you take the Help action, you do one of the following.",
    "Assist an Ability Check. Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn’t use it before the start of your next turn. The GM has final say on whether your assistance is possible.",
    "Assist an Attack Roll. You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy. This benefit expires at the start of your next turn."
+  ],
+  "labels": [
+   "",
+   "Assist an Ability Check",
+   "Assist an Attack Roll"
   ]
  },
  {
@@ -659,6 +721,13 @@
    "Damage. On a hit, the weapon deals 1d4 damage of a type the GM thinks is appropriate for the object.",
    "Range. If you throw the weapon, it has a normal range of 20 feet and a long range of 60 feet.",
    "Weapon Equivalents. If an improvised weapon resembles a Simple or Martial weapon, the GM may say it functions as that weapon and uses that weapon’s rules. For example, the GM could treat a table leg as a Club."
+  ],
+  "labels": [
+   "",
+   "Proficiency",
+   "Damage",
+   "Range",
+   "Weapon Equivalents"
   ]
  },
  {
@@ -670,6 +739,13 @@
    "No Concentration. Your Concentration is broken.",
    "Speechless. You can’t speak.",
    "Surprised. If you’re Incapacitated when you roll Initiative, you have Disadvantage on the roll."
+  ],
+  "labels": [
+   "",
+   "Inactive",
+   "No Concentration",
+   "Speechless",
+   "Surprised"
   ]
  },
  {
@@ -687,6 +763,12 @@
    "Willing. If your urging aligns with the monster’s desires, no ability check is necessary; the monster fulfills your request in a way it prefers.",
    "Unwilling. If your urging is repugnant to the monster or counter to its alignment, no ability check is necessary; it doesn’t comply.",
    "Hesitant. If you urge the monster to do something that it is hesitant to do, you must make an ability check, which is affected by the monster’s attitude: Indifferent, Friendly, or Hostile, each of which is defined in this glossary. The Influence Checks table suggests which ability check to make based on how you’re interacting with the monster. The GM chooses the check, which has a default DC equal to 15 or the monster’s Intelligence score, whichever is higher. On a successful check, the monster does as urged. On a failed check, you must wait 24 hours (or a duration set by the GM) before urging it in the same way again. Influence Checks Ability Check Interaction Charisma (Deception) Deceiving a monster that understands you Charisma (Intimidation) Intimidating a monster Charisma (Performance) Amusing a monster Charisma (Persuasion) Persuading a monster that understands you Wisdom (Animal Handling) Gently coaxing a Beast or Monstrosity"
+  ],
+  "labels": [
+   "",
+   "Willing",
+   "Unwilling",
+   "Hesitant"
   ]
  },
  {
@@ -705,6 +787,12 @@
    "Surprise. If you’re Invisible when you roll Initiative, you have Advantage on the roll.",
    "Concealed. You aren’t affected by any effect that requires its target to be seen unless the effect’s creator can somehow see you. Any equipment you are wearing or carrying is also concealed.",
    "Attacks Affected. Attack rolls against you have Disadvantage, and your attack rolls have Advantage. If a creature can somehow see you, you don’t gain this benefit against that creature."
+  ],
+  "labels": [
+   "",
+   "Surprise",
+   "Concealed",
+   "Attacks Affected"
   ]
  },
  {
@@ -759,6 +847,17 @@
    "•  Taking any damage",
    "•  1 hour of walking or other physical exertion If you rested at least 1 hour before the interruption, you gain the benefits of a Short Rest. See also “Short Rest.”",
    "You can resume a Long Rest immediately after an interruption. If you do so, the rest requires 1 additional hour per interruption to finish."
+  ],
+  "labels": [
+   "",
+   "",
+   "Benefits of the Rest",
+   "Interrupting the Rest",
+   "",
+   "",
+   "",
+   "",
+   ""
   ]
  },
  {
@@ -829,6 +928,14 @@
    "Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.",
    "Attacks Affected. Attack rolls against you have Advantage.",
    "Automatic Critical Hits. Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you."
+  ],
+  "labels": [
+   "",
+   "Incapacitated",
+   "Speed 0",
+   "Saving Throws Affected",
+   "Attacks Affected",
+   "Automatic Critical Hits"
   ]
  },
  {
@@ -858,6 +965,16 @@
    "Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.",
    "Resist Damage. You have Resistance to all damage.",
    "Poison Immunity. You have Immunity to the Poisoned condition."
+  ],
+  "labels": [
+   "",
+   "Turned to Inanimate Substance",
+   "Incapacitated",
+   "Speed 0",
+   "Attacks Affected",
+   "Saving Throws Affected",
+   "Resist Damage",
+   "Poison Immunity"
   ]
  },
  {
@@ -873,6 +990,10 @@
   "text": [
    "While you have the Poisoned condition, you experience the following effect.",
    "Ability Checks and Attacks Affected. You have Disadvantage on attack rolls and ability checks."
+  ],
+  "labels": [
+   "",
+   "Ability Checks and Attacks Affected"
   ]
  },
  {
@@ -896,6 +1017,11 @@
    "While you have the Prone condition, you experience the following effects.",
    "Restricted Movement. Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can’t right yourself.",
    "Attacks Affected. You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage."
+  ],
+  "labels": [
+   "",
+   "Restricted Movement",
+   "Attacks Affected"
   ]
  },
  {
@@ -937,6 +1063,12 @@
    "Speed 0. Your Speed is 0 and can’t increase.",
    "Attacks Affected. Attack rolls against you have Advantage, and your attack rolls have Disadvantage.",
    "Saving Throws Affected. You have Disadvantage on Dexterity saving throws."
+  ],
+  "labels": [
+   "",
+   "Speed 0",
+   "Attacks Affected",
+   "Saving Throws Affected"
   ]
  },
  {
@@ -991,6 +1123,14 @@
    "•  Rolling Initiative",
    "•  Casting a spell other than a cantrip",
    "•  Taking any damage An interrupted Short Rest confers no benefits."
+  ],
+  "labels": [
+   "",
+   "Benefits of the Rest",
+   "Interrupting the Rest",
+   "",
+   "",
+   ""
   ]
  },
  {
@@ -1021,6 +1161,11 @@
    "A creature has a Speed, which is the distance in feet the creature can cover when it moves on its turn. See also “Climbing,” “Crawling,” “Flying,” “Jumping,” “Swimming” and “Playing the Game” (“Combat”).",
    "Special Speeds. Some creatures have special speeds, such as a Burrow Speed, Climb Speed, Fly Speed, or Swim Speed, each of which is defined in this glossary. If you have more than one speed, choose which one to use when you move; you can switch between the speeds during your move. Whenever you switch, subtract the distance already moved from the new speed. The result determines how much farther you can move. If the result is 0 or less, you can’t use the new speed during the current move. For example, if you have a Speed of 30 and a Fly Speed of 40, you could fly 10 feet, walk 10 feet, and leap into the air to fly 20 feet more.",
    "Changes to Your Speeds. If an effect increases or decreases your Speed for a time, any special speed you have increases or decreases by an equal amount for the same duration. For example, if your Speed is reduced to 0 and you have a Climb Speed, your Climb Speed is also reduced to 0. Similarly, if your Speed is halved and you have a Fly Speed, your Fly Speed is also halved."
+  ],
+  "labels": [
+   "",
+   "Special Speeds",
+   "Changes to Your Speeds"
   ]
  },
  {
@@ -1084,6 +1229,29 @@
    "Attack Notation. The entry for a monster’s attack starts by identifying whether the attack is a melee or a ranged attack and then provides the attack roll’s bonus, its reach or range, and what happens on a hit. An attack is against one target unless its entry says otherwise.",
    "Saving Throw Effect Notation. If an effect forces a saving throw, the effect’s entry starts by identifying the kind of saving throw required and then provides the save’s DC, a description of which creatures must make the save, and what happens on a failed or a successful save.",
    "Damage Notation. A stat block usually provides both a static number and a die expression for each instance of damage. For example, an attack might deal 4 (1d4 + 2) damage on a hit. The GM determines whether you use the static number or the die expression in parentheses; you don’t use both."
+  ],
+  "labels": [
+   "",
+   "Size",
+   "Creature Type",
+   "Alignment",
+   "AC, Initiative, and HP",
+   "Speed",
+   "Ability Scores",
+   "Skills",
+   "Resistances and Vulnerabilities",
+   "Immunities",
+   "Gear",
+   "Senses",
+   "Languages",
+   "CR",
+   "Traits",
+   "Actions",
+   "Bonus Actions",
+   "Reactions",
+   "Attack Notation",
+   "Saving Throw Effect Notation",
+   "Damage Notation"
   ]
  },
  {
@@ -1102,6 +1270,12 @@
    "Incapacitated. You have the Incapacitated condition.",
    "Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.",
    "Attacks Affected. Attack rolls against you have Advantage."
+  ],
+  "labels": [
+   "",
+   "Incapacitated",
+   "Saving Throws Affected",
+   "Attacks Affected"
   ]
  },
  {
@@ -1189,6 +1363,13 @@
    "Damage. You make an attack roll against the target. Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier.",
    "Grapple. The target must succeed on a Strength or Dexterity saving throw (it chooses which), or it has the Grappled condition. The DC for the saving throw and any escape attempts equals 8 plus your Strength modifier and Proficiency Bonus. This grapple is possible only if the target is no more than one size larger than you and if you have a hand free to grab it. See also “Grappling.”",
    "Shove. The target must succeed on a Strength or Dexterity saving throw (it chooses which), or you either push it 5 feet away or cause it to have the Prone condition. The DC for the saving throw equals 8 plus your Strength modifier and Proficiency Bonus. This shove is possible only if the target is no more than one size larger than you."
+  ],
+  "labels": [
+   "",
+   "",
+   "Damage",
+   "Grapple",
+   "Shove"
   ]
  },
  {
@@ -1202,6 +1383,15 @@
    "Saving Throws Affected. You automatically fail Strength and Dexterity saving throws.",
    "Automatic Critical Hits. Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.",
    "Unaware. You’re unaware of your surroundings."
+  ],
+  "labels": [
+   "",
+   "Inert",
+   "Speed 0",
+   "Attacks Affected",
+   "Saving Throws Affected",
+   "Automatic Critical Hits",
+   "Unaware"
   ]
  },
  {

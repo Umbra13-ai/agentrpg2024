@@ -335,6 +335,8 @@ if "finger-of-death" in by:  # 7d8 + 30 Necrotic
     by["finger-of-death"]["damage_dice"] = "7d8+30"
 if "regenerate" in by:  # the target regains 4d8 + 15 Hit Points
     by["regenerate"]["healing"] = "4d8+15"
+if "wish" in by:  # the 1d10 Necrotic per level in its text is the stress the caster takes, not damage the spell deals
+    by["wish"]["damage_dice"], by["wish"]["damage_type"] = "", ""
 if "true-strike" in by:  # extra Radiant damage at levels 5, 11 and 17
     by["true-strike"]["damage_type"] = "radiant"
     by["true-strike"]["damage_at_character_level"] = {"5": "1d6", "11": "2d6", "17": "3d6"}

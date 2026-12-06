@@ -242,5 +242,21 @@ flush()
 for key in ("backgrounds", "species"):
     result[key]["intro"] = [b for b in result[key]["intro"]]
 
+# a table sits where the page had room for it (the Fiendish Legacies table at the foot of the Tiefling's page, after Otherworldly
+# Presence); it belongs to the trait that names it ("Choose a legacy from the Fiendish Legacies table"): put it at the end of that
+# trait, before the next trait
+for sp in result["species"]["items"]:
+    blocks = sp["blocks"]
+    for tb in [b for b in blocks if isinstance(b, dict) and "table" in b]:
+        title = tb["table"].get("title", "")
+        owner = next((i for i, b in enumerate(blocks) if isinstance(b, dict) and "trait" in b and ("the %s table" % title) in b.get("text", "")), None)
+        if not title or owner is None:
+            continue
+        nxt = next((i for i in range(owner + 1, len(blocks)) if isinstance(blocks[i], dict) and "trait" in blocks[i]), len(blocks))
+        if blocks.index(tb) < nxt:
+            continue  # already inside its trait (the Elven Lineages table)
+        blocks.remove(tb)
+        blocks.insert(nxt, tb)
+
 json.dump(result, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(len(result["backgrounds"]["items"]), "backgrounds,", len(result["species"]["items"]), "species", file=sys.stderr)

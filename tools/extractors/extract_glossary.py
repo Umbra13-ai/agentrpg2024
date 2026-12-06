@@ -28,9 +28,24 @@ for pno in range(FIRST - 1, LAST):
             f, size = sp[0]["font"], round(sp[0]["size"], 1)
             if "GillSans" in f and size >= 11 and (text.strip().isdigit() or text.startswith("System Reference")):
                 continue  # running header
-            lines.append((f, size, text, l["bbox"]))
+            lines.append((f, size, text, l["bbox"], sp))
 
-entries, cur, para = [], None, []
+entries, cur, para, label = [], None, [], ""
+
+
+def lead_label(spans):
+    """The run-in label a paragraph opens with, set in bold italic ("Can't See." in Blinded), without its period; "" for none."""
+    out = ""
+    for s in spans:
+        if not s["text"].strip():
+            if out:
+                out += s["text"]
+            continue
+        if "BoldItalic" not in s["font"]:
+            break
+        out += s["text"]
+    out = clean(out)
+    return out[:-1] if out.endswith(".") else ""
 
 
 def clean(t):
@@ -51,13 +66,14 @@ def join(ls):
 
 
 def flush():
-    global para
+    global para, label
     if para and cur is not None:
         cur["text"].append(join(para))
-    para = []
+        cur["_labels"].append(label)
+    para, label = [], ""
 
 
-for f, size, text, bbox in lines:
+for f, size, text, bbox, spans in lines:
     if "SemiBold" in f and size >= 11.5:
         name = clean(text)
         if name in ("Rules Glossary", "Rules Definitions") or size > 13:
@@ -67,14 +83,21 @@ for f, size, text, bbox in lines:
             continue
         flush()
         m = re.match(r"^(.*?)\s*\[([^\]]+)\]\s*$", name)
-        cur = {"name": m.group(1) if m else name, "kind": m.group(2) if m else "", "text": []}
+        cur = {"name": m.group(1) if m else name, "kind": m.group(2) if m else "", "text": [], "_labels": []}
         entries.append(cur)
         continue
     if cur is None:
         continue
     if text.startswith("\t") or text.startswith(" \t") or text.lstrip().startswith("\u2022"):
         flush()
+    if not para:
+        label = lead_label(spans)
     para.append(text)
 flush()
+# labels: the run-in label of each paragraph ("" for none), only for an entry that has one
+for e in entries:
+    lb = e.pop("_labels")
+    if any(lb):
+        e["labels"] = lb
 json.dump(entries, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(len(entries), "entries;", sum(1 for e in entries if e["kind"] == "Condition"), "conditions", file=sys.stderr)
