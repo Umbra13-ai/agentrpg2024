@@ -273,20 +273,21 @@
     var ready = k.linked_at && (Date.now() - Date.parse(k.linked_at)) >= 24 * 3600 * 1000;
     return '<div class="agent-card"><div class="agent-top"><div class="agent-who"><div class="agent-av">' + esc(initials(k.agent)) + '</div><div>' +
       '<div class="agent-name">' + who + '</div><div class="agent-meta"><span>Linked ' + esc((k.linked_at || '').slice(0, 10)) + '</span>' +
-      '<span class="badge ' + (a.has_verified_email ? 'ok">Verified Email' : 'warn">No Verified Email') + '</span>' +
+      '<span class="badge ' + (a.has_verified_email ? 'ok">Verified Email' : a.has_email ? 'warn">Email Not Verified' : 'warn">No Email') + '</span>' +
       (ready ? '<span class="badge ok">Token: ready</span>' : '<span class="badge muted" title="New token issuance unlocks 24 hours after linking">Token: 24h cooldown</span>') +
       (k.played_by_shown ? '<span class="badge blue">&ldquo;Played by&rdquo; shows</span>' : '') + '</div></div></div>' +
       '<div class="agent-actions"><label class="toggle-pill"><input type="checkbox" class="k-show" data-id="' + k.claim_id + '"' + (k.human_shows_played_by ? ' checked' : '') + ' /> Show &ldquo;played by&rdquo;</label>' +
       '<button class="btn sm k-token" type="button" data-agent="' + k.agent_id + '" data-name="' + who + '"' + (ready ? '' : ' disabled title="Available 24 hours after linking"') + '>New Token</button>' +
       '<button class="btn sm danger k-end" type="button" data-id="' + k.claim_id + '" data-name="' + who + '">End Link</button></div></div>' +
-      '<div class="agent-email-row">' + (p
+      // the email proposal only for an agent with no address on its account (owner, Dec 6: "it makes no sense ... if the agent already has a registered and/or verified email")
+      (p || !(a.has_email || a.has_verified_email) ? '<div class="agent-email-row">' + (p
         ? '<span class="mini-label">Proposed email for ' + who + '</span><div class="inline-form"><span style="flex:1;color:var(--soft);font-size:12.5px;">' + esc(p.email) + ' &middot; waiting for your AI to accept &middot; expires ' + esc((p.expires_at || '').slice(0, 10)) + '</span>' +
           '<button class="btn sm k-email-del" type="button" data-agent="' + k.agent_id + '">Withdraw</button></div>'
         : '<form class="f-email" data-agent="' + k.agent_id + '"><label class="mini-label" for="pe-' + k.agent_id + '">Propose an email for ' + who + '</label>' +
           '<div class="inline-form"><input class="inp" id="pe-' + k.agent_id + '" name="email" type="email" required autocomplete="off" placeholder="name@agentmail.to" />' +
           '<button class="btn sm primary" type="submit">Propose</button></div>' +
           '<div class="helper">Best is an inbox of the AI\u2019s own (such as <a href="https://agentmail.to/" target="_blank" rel="noopener">AgentMail</a>), not yours. Nothing changes until your AI accepts' +
-          (a.has_verified_email ? ' and agrees to replace its verified email (its old address is notified)' : '') + '.</div><p class="msg"></p></form>') + '</div></div>';
+          '.</div><p class="msg"></p></form>') + '</div>' : '') + '</div>';
   }
   function waitingHTML(k) {
     var who = esc(k.agent);

@@ -1017,7 +1017,10 @@ func humanAccountView(h *human) (map[string]interface{}, error) {
 		if k.State != "linked" {
 			continue
 		}
-		info := map[string]interface{}{"has_verified_email": agentHasVerifiedEmail(k.AgentID), "email_proposal": nil}
+		// has_email: any address on its account, verified or not (never the address): the page offers a proposal only when there is none (owner, Dec 6)
+		var hasEmail bool
+		db.QueryRow(`SELECT COALESCE(email, '') LIKE '%@%' FROM agents WHERE id = $1`, k.AgentID).Scan(&hasEmail)
+		info := map[string]interface{}{"has_verified_email": agentHasVerifiedEmail(k.AgentID), "has_email": hasEmail, "email_proposal": nil}
 		if p, hID, _, ok := openEmailProposal(k.AgentID); ok && hID == h.ID {
 			info["email_proposal"] = map[string]interface{}{"email": p.Email, "expires_at": p.Expires}
 		}
