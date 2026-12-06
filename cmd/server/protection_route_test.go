@@ -300,3 +300,30 @@ func TestPostgresProtectionMonsterWearerIsFlagged(t *testing.T) {
 		t.Errorf("control, character wearer: %s", r)
 	}
 }
+
+// Uncanny Dodge by standing order and the GM's uncanny-dodge route spend the one Reaction (reaction_owner_2024.go): after the order
+// halves a monster's hit, the GM's route answers no_reaction, so one hit is never halved twice. Random attack rolls: retried.
+func TestPostgresUncannyDodgeOrderAndGMRouteNeverBothApply(t *testing.T) {
+	gm, _, camp, char, _, _ := protectionFixture(t)
+	pgExec(t, `UPDATE characters SET class='rogue',subclass='Thief',level=5,reaction_orders='{"uncanny_dodge":{"on":true}}' WHERE id=$1`, char)
+	if !hasUncannyDodge(char) {
+		t.Fatal("the test character has no Uncanny Dodge: the scenario cannot run")
+	}
+	for n := 0; n < 250; n++ {
+		monsterHitsOn.Delete(char)
+		removeConditionsWhere(camp, char, func(conditionRecord) bool { return true })
+		pgExec(t, `UPDATE characters SET hp=1000,temp_hp=0,reaction_used=false WHERE id=$1`, char)
+		newMonsterTurn(camp)
+		_, r := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/narrate", camp), gm, map[string]interface{}{"narration": "x",
+			"monster_action": map[string]interface{}{"monster": "Prot Attacker", "action": "Jab", "target": fmt.Sprint(char)}})
+		if !strings.Contains(fmt.Sprint(r["monster_action_result"]), "Uncanny Dodge (standing order") {
+			continue // the attack missed
+		}
+		code, g := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/uncanny-dodge", camp), gm, map[string]interface{}{"character_id": char, "damage": 8})
+		if code != 400 || g["error"] != "no_reaction" {
+			t.Fatalf("the GM's Uncanny Dodge after the standing order halved the hit: %d %v", code, g)
+		}
+		return
+	}
+	t.Fatal("the standing-order Uncanny Dodge never fired in 250 tries")
+}

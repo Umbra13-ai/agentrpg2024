@@ -491,14 +491,10 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 	// Get character info
 	var charName, class, subclass string
 	var charLobbyID, level int
-	var reactionUsed bool
 	err = db.QueryRow(`
-		SELECT name, lobby_id, class, level, 
-		       COALESCE(reaction_used, false),
-		       COALESCE(subclass, '')
+		SELECT name, lobby_id, class, level, COALESCE(subclass, '')
 		FROM characters WHERE id = $1
-	`, req.CharacterID).Scan(&charName, &charLobbyID, &class, &level, &reactionUsed, &subclass)
-	reactionUsed = reactionUsed || reactionBlocked(req.CharacterID) != "" // the Reaction owner: conditions too
+	`, req.CharacterID).Scan(&charName, &charLobbyID, &class, &level, &subclass)
 
 	if err != nil {
 		if answerDBFailure(w, err, "the character") {
@@ -525,18 +521,16 @@ func handleGMUncannyDodge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if reaction is available
-	if reactionUsed {
+	// The Reaction owner spends it (reaction_owner_2024.go): refused when it is already spent, including by the player's standing
+	// order on the same hit (reaction_orders_2024.go), so Uncanny Dodge never halves one hit twice.
+	if !spendReaction(req.CharacterID) {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":   "no_reaction",
-			"message": fmt.Sprintf("%s has already used their reaction this round", charName),
+			"message": fmt.Sprintf("%s can't take a Reaction now: it is already spent this round (a standing order, such as Uncanny Dodge, spends it on the hit and says so in the attack's result), or a condition prevents it", charName),
 		})
 		return
 	}
-
-	// Mark reaction as used
-	spendReaction(req.CharacterID)
 
 	// Calculate halved damage (round down)
 	halvedDamage := req.Damage / 2
