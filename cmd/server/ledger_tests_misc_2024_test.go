@@ -126,7 +126,8 @@ func TestPassivePerceptionIsTenPlusTheBonus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), "const passive = (k) => (sk[k] != null ? 10 + sk[k] : '—');") || !strings.Contains(string(b), "passive('perception')") {
+	// the Dec 6 sheet shows the server's passive score (10 + the bonus, with Advantage/Disadvantage's +5/-5), else 10 + the bonus
+	if !strings.Contains(string(b), "ps[k].score : sk[k] != null ? 10 + sk[k] : '—'") || !strings.Contains(string(b), "passive('perception')") {
 		t.Errorf("the sheet doesn't show Passive Perception as 10 + the Perception bonus")
 	}
 }
