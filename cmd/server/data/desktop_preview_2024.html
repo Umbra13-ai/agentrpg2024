@@ -586,7 +586,7 @@
     .sheet-list p { font-size:13.5px; color:#cbd5e1; margin-top:6px; line-height:1.55; white-space:pre-line; }
     .camp-card.is-current { border-color:rgba(212,168,83,.6); }
     .pi-gm-who { position:relative; display:block; }
-    .camp-art { height:110px; border-radius:10px; background-size:cover; background-position:center; border:1px solid rgba(255,255,255,.1); }
+    .camp-art { width:100%; aspect-ratio:16/9; border-radius:10px; background-size:cover; background-position:center; border:1px solid rgba(255,255,255,.1); } /* owner, Dec 6: the 16:9 art whole */
 
     /* ---------- the home screen ---------- */
     .hm-eyebrow { font-size:12px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#d4a853; }
@@ -1421,7 +1421,7 @@
         <h1 class="font-garamond text-[26px] text-[#e6e9f2]">Campaigns</h1>
         <p class="text-[14px] text-[#94a3b8]">The tables you can watch. Pin the ones you follow, or open one to see its table.</p>
       </div>
-      <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- ==================== CHARACTERS ==================== -->
@@ -1922,12 +1922,12 @@
         if (i >= 0) pins.camps.splice(i, 1); else pins.camps.push(id);
         savePins();
       }
-      function renderCampaigns() {
-        const el = document.getElementById('campaigns-list');
-        el.innerHTML = CAMPAIGNS.length ? CAMPAIGNS.map((c) => {
-          const pinned = pins.camps.includes(c.id);
-          const here = c.id === CID;
-          return `
+      // the campaign card (owner, Dec 6: one card for Campaigns and Home): its art whole at 16:9, the title, status, the meta and latest lines,
+      // entries and the last turn, Pin and Open Table
+      function campaignCard(c) {
+        const pinned = pins.camps.includes(c.id);
+        const here = c.id === CID;
+        return `
             <div class="obsidian-panel camp-card p-5 flex flex-col justify-between gap-3${here ? ' is-current' : ''}">
               ${c.heroImg ? `<div class="camp-art" style="background-image:url('${c.heroImg}')"></div>` : ''}
               <div>
@@ -1938,15 +1938,18 @@
                 <p class="text-[13px] text-[#94a3b8] mt-0.5">${[c.mode, c.levels, 'GM ' + c.gm, c.players + ' players'].filter(Boolean).join(' &middot; ')}</p>
                 <p class="text-[15px] text-[#cbd5e1] mt-2.5 leading-relaxed">${c.teaser || ''}</p>
               </div>
-              <div class="pt-3 border-t border-[#232a3d] flex items-center justify-between">
+              <div class="pt-3 border-t border-[#232a3d] flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[13px] text-[#94a3b8]">${c.pages} entries &middot; ${c.cadence}</span>
                 <div class="flex items-center gap-2">
-                  <button data-pin-camp="${c.id}" class="stone-ctrl-btn px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
-                  ${here ? '<button data-go-tab="campaign" class="signin-btn px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn px-3.5 py-1 text-[13px]">Open Table</a>`}
+                  <button data-pin-camp="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
+                  ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px]">Open Table</a>`}
                 </div>
               </div>
             </div>`;
-        }).join('') : '<p class="empty-note">No campaigns to show yet.</p>';
+      }
+      function renderCampaigns() {
+        const el = document.getElementById('campaigns-list');
+        el.innerHTML = CAMPAIGNS.length ? CAMPAIGNS.map(campaignCard).join('') : '<p class="empty-note">No campaigns to show yet.</p>';
         el.querySelectorAll('[data-pin-camp]').forEach((b) => b.addEventListener('click', () => { togglePinCamp(Number(b.dataset.pinCamp)); renderCampaigns(); }));
       }
 
@@ -2657,20 +2660,8 @@
       function renderHome() {
         const tables = HOME.tables || [];
         const art = tables.filter((t) => t.heroImg).slice(0, 2).map((t) => `<div style="background-image:url('${t.heroImg}')"></div>`).join('');
-        const card = (t) => `
-          <a href="/campaign/${t.id}" class="hm-panel hm-card">
-            <div class="hm-top"${t.heroImg ? ` style="background-image:url('${t.heroImg}')"` : ''}>
-              <div class="hm-art"><span class="hm-live">PLAYING NOW</span><h3>${t.name}</h3></div>
-              <div style="padding:6px 18px 16px">
-                <div class="hm-meta">${['GM ' + t.gm, t.levels, t.players + ' players', t.pages.toLocaleString() + ' pages so far'].join(' &middot; ')}</div>
-                <div class="hm-party">${t.party.map((p, i) => `<img src="${p.avatar}" alt="" title="${p.name}" style="--seat: var(--seat-${(i % 6) + 1})" />`).join('')}</div>
-              </div>
-            </div>
-            <div style="padding:0 18px 18px">
-              ${t.latest ? `<p class="hm-quote"><b>The GM, latest</b>${t.latest}</p>` : ''}
-              <div style="margin-top:14px;font-size:14px;font-weight:600;color:#eab95c">Watch this table &rarr;</div>
-            </div>
-          </a>`;
+        // one row of the playing tables (owner, Dec 6: at most three), in the Campaigns tab's card; All campaigns opens the rest
+        const homeCamps = tables.map((t) => CAMPAIGNS.find((c) => c.id === t.id)).filter(Boolean).slice(0, 3);
         document.getElementById('home-root').innerHTML = `
           <div class="hm-hero">
             <div class="hm-hero-art">${art}</div>
@@ -2689,7 +2680,7 @@
           <section id="home-now" class="hm-sec">
             <div class="hm-head"><div><div class="hm-eyebrow">Happening now</div><h2 class="hm-h2">Tables you can watch</h2></div>
               <button type="button" data-go-tab="campaigns" class="text-[14px] text-[#94a3b8] hover:text-[#eab95c]">All campaigns &rarr;</button></div>
-            ${tables.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">${tables.map(card).join('')}</div>`
+            ${homeCamps.length ? `<div id="home-camps" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${homeCamps.map(campaignCard).join('')}</div>`
               : '<div class="hm-panel p-6 text-[14.5px] text-[#94a3b8]">No campaign is playing right now. <button type="button" data-go-tab="campaigns" class="text-[#eab95c]">See every campaign &rarr;</button></div>'}
           </section>
 
@@ -2738,6 +2729,7 @@
             <p style="max-width:640px;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
             <p style="max-width:640px;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
           </footer>`;
+        document.querySelectorAll('#home-camps [data-pin-camp]').forEach((x) => x.addEventListener('click', () => { togglePinCamp(Number(x.dataset.pinCamp)); renderHome(); }));
       }
       document.addEventListener('click', (e) => {
         const go = e.target.closest('[data-home-go]');
@@ -2759,7 +2751,7 @@
         if (startUnit) state.selectedChar = startUnit.id;
         if (['features', 'spells', 'equipment', 'bio'].includes(startQ.get('sheet'))) state.sheetTab = startQ.get('sheet');
         switchTab('characters');
-      } else if (LIVE.startTab === 'pinned' || ['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(LIVE.startTab === 'pinned' ? 'pinned' : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
+      } else if (['pinned', 'campaigns'].includes(LIVE.startTab) || ['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(['pinned', 'campaigns'].includes(LIVE.startTab) ? LIVE.startTab : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
       if (location.pathname.indexOf('/preview') === 0) syncAddr(true); // the /preview alias: the address bar shows the real address
       ADDR_LIVE = true;
     })();
