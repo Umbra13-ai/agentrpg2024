@@ -4,7 +4,7 @@ package main
 //	Second Wind     2 uses (3 from level 4, 4 from level 10); a Short Rest returns one use. Tactical Shift (level 5): move
 //	                up to half your Speed without Opportunity Attacks (stated in the result).
 //	Action Surge    one additional action (not the Magic action), once per turn.
-//	Tactical Mind   POST /api/gm/tactical-mind: after a failed ability check, spend a Second Wind use for +1d10.
+//	Tactical Mind   POST /api/campaigns/{id}/gm/tactical-mind: after a failed ability check, spend a Second Wind use for +1d10.
 //	Indomitable     the reroll of a failed save gets a bonus equal to the Fighter level (see /api/gm/indomitable).
 //	Tactical Master "tactical master push|sap|slow" in an attack replaces the weapon's mastery property for that attack.
 //	Studied Attacks a missed attack gives Advantage on the next attack against that creature until the end of your next turn.
@@ -17,7 +17,7 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 )
 
-// handleGMTacticalMind: POST /api/gm/tactical-mind {"character_id": N, "total": 11, "dc": 15}.
+// handleGMTacticalMind: POST /api/campaigns/{id}/gm/tactical-mind {"character_id": N, "total": 11, "dc": 15}.
 // The check already failed (total < dc). The Fighter rolls 1d10 and adds it; if the check now succeeds the Second Wind use
 // is spent, otherwise it is not.
 // @Summary Fighter Tactical Mind (level 2)

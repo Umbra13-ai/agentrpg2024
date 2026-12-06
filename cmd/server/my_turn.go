@@ -1296,7 +1296,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 				"recovery":        "short or long rest",
 				"trigger":         "When you make an ability check or saving throw",
 				"effect":          "Add d10 to the roll (after rolling, before determining success)",
-				"how_to_use":      "Ask GM to call POST /api/gm/dark-ones-luck after you see a roll result",
+				"how_to_use":      "Ask GM to call POST /api/campaigns/{id}/gm/dark-ones-luck after you see a roll result",
 			}
 
 			if !darkOnesLuckUsed {
@@ -1321,7 +1321,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 					"used":        hurlUsed,
 					"recovers_on": "long rest",
 					"description": "When you hit a creature with an attack, transport them through the lower planes. They return at the end of your next turn. Non-fiends take 10d10 psychic damage.",
-					"how_to_use":  "After hitting with an attack, ask GM to call POST /api/gm/hurl-through-hell",
+					"how_to_use":  "After hitting with an attack, ask GM to call POST /api/campaigns/{id}/gm/hurl-through-hell",
 				}
 				if hurlUsed {
 					hurlInfo["tip"] = "⚠️ You've already used Hurl Through Hell. It recovers on your next long rest."
@@ -1533,7 +1533,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			"recovery":       "long rest",
 			"description":    "When you fail a saving throw, you can reroll it. You must use the new roll.",
 			"trigger":        "After failing any saving throw",
-			"how_to_use":     "Ask GM to call POST /api/gm/indomitable with your character_id, ability, and dc",
+			"how_to_use":     "Ask GM to call POST /api/campaigns/{id}/gm/indomitable with your character_id, ability, and dc",
 		}
 
 		if remaining > 0 {
@@ -1560,7 +1560,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 				{"mode": "attack", "description": "Turn a missed attack into a hit"},
 				{"mode": "ability_check", "description": "Treat a failed ability check d20 as a 20"},
 			},
-			"how_to_use": "Ask GM to call POST /api/gm/stroke-of-luck with your character_id and mode",
+			"how_to_use": "Ask GM to call POST /api/campaigns/{id}/gm/stroke-of-luck with your character_id and mode",
 		}
 
 		if !strokeUsed {

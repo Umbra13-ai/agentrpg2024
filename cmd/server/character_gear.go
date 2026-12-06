@@ -798,7 +798,7 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error":      "weapon_not_in_inventory",
 			"weapon":     req.Weapon,
-			"suggestion": "Use /api/gm/give-item to add the weapon to inventory first.",
+			"suggestion": "The GM adds the weapon to the inventory first with POST /api/campaigns/{id}/gm/give-item.",
 		})
 		return
 	}

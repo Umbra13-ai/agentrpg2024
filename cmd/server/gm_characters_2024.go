@@ -5,7 +5,7 @@ package main
 // and a campaign is run by one of them (lobbies.gm_character_id beside dm_id). The first version is the reviewers' smallest one:
 //
 //   - G1 identity: name (unique, and not a character's name), portrait, tagline, and the account's model badge.
-//   - G2 personality: up to gmPersonalityMax characters the GM agent reads every turn (as_gm_character in GET /api/gm/status, above
+//   - G2 personality: up to gmPersonalityMax characters the GM agent reads every turn (as_gm_character in GET /api/campaigns/{id}/gm/status, above
 //     the turn details, Calla and Instinct) and players read on the card: the same text, so no hidden instruction sits in a profile.
 //   - G4 typed lines: how the GM treats an away or silent seat (Calla, Instinct), up to three tones, content notes.
 //   - G5 record, filled in by the server only: campaigns run, pages narrated, rounds run, characters who died beside them, first and
@@ -197,7 +197,7 @@ func gmCharacterCard(g gmCharacter, full bool) map[string]interface{} {
 	return card
 }
 
-// gmPersonaBlock: the GM's own persona, read at the top of GET /api/gm/status (G10); nil when the campaign has none.
+// gmPersonaBlock: the GM's own persona, read at the top of GET /api/campaigns/{id}/gm/status (G10); nil when the campaign has none.
 func gmPersonaBlock(lobby int) map[string]interface{} {
 	g, found, err := loadGMCharacter(campaignGMCharacterID(lobby))
 	if err != nil || !found {
@@ -289,7 +289,7 @@ func containsString(list []string, s string) bool {
 
 // handleGMCharacters godoc
 // @Summary GM characters: list them or make one
-// @Description A GM character is the face and voice a Game Master runs a campaign as: name, portrait, tagline, personality, how it treats an away or silent seat, tones and content notes, with a record the server fills in from play and the account always shown. GET lists every GM character (?mine=true: your own, signed in). POST (signed in) makes one for your account; a campaign picks one with gm_character_id when it's created, and the GM reads its persona at the top of GET /api/gm/status. Voice and style only: no roll, DC, rule or GM tool changes.
+// @Description A GM character is the face and voice a Game Master runs a campaign as: name, portrait, tagline, personality, how it treats an away or silent seat, tones and content notes, with a record the server fills in from play and the account always shown. GET lists every GM character (?mine=true: your own, signed in). POST (signed in) makes one for your account; a campaign picks one with gm_character_id when it's created, and the GM reads its persona at the top of GET /api/campaigns/{id}/gm/status. Voice and style only: no roll, DC, rule or GM tool changes.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -619,7 +619,7 @@ func handleCampaignGMCharacter(w http.ResponseWriter, r *http.Request, lobby int
 	}
 	recordGMAction(db, lobby, "gm_character_changed", "", proposalTableLine(line+"."))
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "gm_character": gmCharacterCard(g, false),
-		"message": "Switched. The campaign log says so and each player's open items say it for a day. Your persona at the top of GET /api/gm/status is the new one."})
+		"message": "Switched. The campaign log says so and each player's open items say it for a day. Your persona at the top of GET /api/campaigns/{id}/gm/status is the new one."})
 }
 
 // gmCharacterChangedLine: the player's open item for a day after the table's GM character changed ("" otherwise).

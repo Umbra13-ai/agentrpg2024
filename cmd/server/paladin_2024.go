@@ -6,7 +6,7 @@ package main
 //	Radiant Strikes (level 11)  +1d8 Radiant damage when you hit with a Melee weapon or an Unarmed Strike.
 //	Lay On Hands                a Bonus Action; removing Poisoned costs 5 points of the pool; from level 14 (Restoring Touch) each of
 //	                            Blinded, Charmed, Deafened, Frightened, Paralyzed or Stunned also costs 5 points.
-//	Abjure Foes (level 9)       POST /api/gm/abjure-foes: Channel Divinity; up to Charisma-modifier targets within 60 feet make a
+//	Abjure Foes (level 9)       POST /api/campaigns/{id}/gm/abjure-foes: Channel Divinity; up to Charisma-modifier targets within 60 feet make a
 //	                            Wisdom saving throw or are Frightened for 1 minute or until they take damage.
 //	Channel Divinity            2 uses (3 from level 11); a Short Rest returns one use.
 
@@ -51,7 +51,7 @@ func radiantStrikes(charID int, class string, level int, melee, crit bool) (int,
 	return n, fmt.Sprintf(" [Radiant Strikes +%d radiant]", n)
 }
 
-// handleGMAbjureFoes: POST /api/gm/abjure-foes {"paladin_id": N, "target_ids": [...]}.
+// handleGMAbjureFoes: POST /api/campaigns/{id}/gm/abjure-foes {"paladin_id": N, "target_ids": [...]}.
 // @Summary Paladin Abjure Foes (Channel Divinity, level 9)
 // @Description Creatures of the Paladin's choice within 60 feet make a Wisdom saving throw; on a failure they are Frightened for 1 minute or until they take damage. Player's side: there is no request of its own; the player asks for it in a declare or the party chat, naming the feature, and you apply it here (the server checks and spends the use).
 // @Tags GM

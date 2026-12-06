@@ -28,7 +28,7 @@ func TestPostgresLegendaryResistanceAutoPromptsTheGM(t *testing.T) {
 		t.Fatal("auto spent Legendary Resistance on survivable damage")
 	}
 	got := notices()
-	if len(got) != had+1 || !strings.Contains(got[len(got)-1], "/api/gm/legendary-resistance") {
+	if len(got) != had+1 || !strings.Contains(got[len(got)-1], "/gm/legendary-resistance") {
 		t.Errorf("no GM prompt for the damage-only failure: %v", got)
 	}
 	legendaryResistance(f.camp, f.caster, saveStakes{})

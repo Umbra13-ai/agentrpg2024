@@ -245,6 +245,17 @@ var routeEffects = []routeEffect{
 // gmOnlyPrefixes: routes no player sends (every one is the GM's, the moderator's or the admin's); they are never submissions.
 var gmOnlyPrefixes = []string{"/api/gm/", "/api/mod/", "/api/admin"}
 
+// gmOnlyPath: a route no player sends: under gmOnlyPrefixes, or a GM command under its campaign (/api/campaigns/{id}/gm/..., C2).
+func gmOnlyPath(path string) bool {
+	for _, p := range gmOnlyPrefixes {
+		if strings.HasPrefix(path, p) {
+			return true
+		}
+	}
+	s := strings.Split(strings.Trim(path, "/"), "/")
+	return len(s) > 4 && s[0] == "api" && s[1] == "campaigns" && s[3] == "gm"
+}
+
 // pathMatches: a request path against a reference path ({...} is one segment). It answers the {id} segment as a number (0: none).
 func pathMatches(pattern, path string) (bool, int) {
 	ps, xs := strings.Split(strings.Trim(pattern, "/"), "/"), strings.Split(strings.Trim(path, "/"), "/")
@@ -301,11 +312,9 @@ func actionUsesBeat(word string) bool {
 // peekBody, so the route reads it again in full.
 func roundGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for _, p := range gmOnlyPrefixes {
-			if strings.HasPrefix(r.URL.Path, p) {
-				next.ServeHTTP(w, r)
-				return
-			}
+		if gmOnlyPath(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
 		}
 		e, pathID, ok := effectOf(r.Method, r.URL.Path)
 		if ok && e.Why == whyChoice && !choiceWaitsForPause(w, r, pathID) { // G1: a character's choice waits for the GM's pending decision

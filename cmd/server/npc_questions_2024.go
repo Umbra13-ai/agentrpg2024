@@ -11,7 +11,7 @@ package main
 //     again replaces it; at most maxOpenQuestions per player, the oldest closed first). The GM's status marks one waiting through two
 //     narrations or more (npcQuestionWaiting).
 //   - The GM closes it by player and NPC (narrate "answers": [{"character_id": 3, "npc": "Ulyeltin"}], or just {"npc": ...} for
-//     everyone's to that NPC), so a rephrased question is still the one answered, or dismisses it (DELETE /api/gm/open-items).
+//     everyone's to that NPC), so a rephrased question is still the one answered, or dismisses it (DELETE /api/campaigns/{id}/gm/open-items).
 //     "He ignores you" is an answer: the GM has the final word on what the NPC says.
 //   - The player sees its open ones in my-turn's your_open_items (playerOpenItems), with its time request.
 
@@ -76,7 +76,7 @@ func openNPCQuestion(lobby, charID int, npc, words string) int {
 	title := fmt.Sprintf("%s asked %s: %s", characterNameOf(charID), who, words)
 	id := handOverToGM(gmHandover{Lobby: lobby, Source: charID, Targets: []int{charID}, Kind: "gm", Entry: npcQuestionEntry + key,
 		Title: title, EndKind: endNever,
-		Detail: fmt.Sprintf(`A player's question, waiting on your answer. Answer it in a narration with "answers": [{"character_id": %d, "npc": %q}] (any answer counts, "he ignores you" too), or dismiss it with DELETE /api/gm/open-items {"item_id": ID}.`, charID, npc)})
+		Detail: fmt.Sprintf(`A player's question, waiting on your answer. Answer it in a narration with "answers": [{"character_id": %d, "npc": %q}] (any answer counts, "he ignores you" too), or dismiss it with DELETE /api/campaigns/{id}/gm/open-items {"item_id": ID}.`, charID, npc)})
 	if id != 0 {
 		db.Exec(`UPDATE gm_open_items SET resolved_at = NOW(), resolved_by = 'server: more than the open questions a player keeps'
 			WHERE id IN (SELECT id FROM gm_open_items WHERE lobby_id = $1 AND source_id = $2 AND entry LIKE $3 AND resolved_at IS NULL

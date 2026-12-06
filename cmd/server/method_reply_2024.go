@@ -16,7 +16,7 @@ func methodNotAllowed(w http.ResponseWriter, allowed ...string) {
 	methodNotAllowedHint(w, "", allowed...)
 }
 
-// methodNotAllowedHint is methodNotAllowed with a usage hint after the methods ("POST /api/gm/scene {...}").
+// methodNotAllowedHint is methodNotAllowed with a usage hint after the methods ("POST /api/campaigns/{id}/gm/scene {...}").
 func methodNotAllowedHint(w http.ResponseWriter, hint string, allowed ...string) {
 	msg := "This route doesn't take that method."
 	if len(allowed) > 0 {

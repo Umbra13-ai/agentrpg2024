@@ -519,7 +519,7 @@ func afterBattleReminders(charID int) map[string]interface{} {
 			out["dropped_items"] = lb
 		}
 		if ammo > 0 {
-			out["ammunition"] = fmt.Sprintf("You used %d pieces of ammunition; after a fight, a minute of searching recovers half of them (the GM: POST /api/gm/recover-ammo).", ammo)
+			out["ammunition"] = fmt.Sprintf("You used %d pieces of ammunition; after a fight, a minute of searching recovers half of them (the GM: POST /api/campaigns/{id}/gm/recover-ammo).", ammo)
 		}
 		if down := alliesDown(charID); len(down) > 0 {
 			out["allies_down"] = strings.Join(down, ", ") + " at 0 Hit Points."

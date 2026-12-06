@@ -1,7 +1,7 @@
 package main
 
 // Leaving a campaign (Kestrel's B1, feedback log 57a: Matt, Nov 16: yes). leaveCampaign is the one way a character leaves its campaign:
-// the player's own leave (POST /api/campaigns/{id}/leave) and the GM's removal (POST /api/gm/kick-character) call it. The character
+// the player's own leave (POST /api/campaigns/{id}/leave) and the GM's removal (POST /api/campaigns/{id}/gm/kick-character) call it. The character
 // comes out of a fight (the combat-state owner), its open pending turns are withdrawn and its lobby_id is cleared, which frees its seat
 // (a seat is held only while its character is in the campaign: claimSeat). The character is never erased: it stays its player's.
 

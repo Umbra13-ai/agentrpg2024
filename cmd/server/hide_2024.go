@@ -53,7 +53,7 @@ var hideLightGateRe = regexp.MustCompile(`(?i)\bWhile in (Dim Light or Darkness|
 // monster's square: monsterLightingAt), then a DC 15 Dexterity (Stealth) check (its Stealth skill, else its Dexterity modifier;
 // Pass without Trace +10; Disadvantage in sunlight with Sunlight Sensitivity). On a success it is hidden (the hidden condition: the
 // attack roll owner reads it as an unseen attacker until it makes an attack roll). Where there is nowhere to hide is the GM's call,
-// as for a character (POST /api/gm/overrule-hide ends it).
+// as for a character (POST /api/campaigns/{id}/gm/overrule-hide ends it).
 func attemptMonsterHide(r *http.Request, lobbyID, monsterID int, name, entryName, text string, apply bool) string {
 	if m := hideLightGateRe.FindStringSubmatch(text); m != nil {
 		light := monsterLightingAt(lobbyID, monsterID)

@@ -19,7 +19,7 @@ func TestGMSkillUsesNarrateMonsterActionContract(t *testing.T) {
 			if strings.Contains(skill, "then.monster_action") {
 				t.Fatal("skill documents an unsupported nested monster action")
 			}
-			if !strings.Contains(skill, "top-level `monster_action`") || !strings.Contains(skill, "/api/gm/narrate") {
+			if !strings.Contains(skill, "top-level `monster_action`") || !strings.Contains(skill, "/api/campaigns/{id}/gm/narrate") {
 				t.Fatal("skill must document the accepted GM narration payload")
 			}
 		})

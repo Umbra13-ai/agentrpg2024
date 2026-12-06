@@ -1,7 +1,7 @@
 package main
 
 // gm_pacing_2024.go: the GM's pacing check (owner, Nov 23: a GM played five in-game days of routine travel turns with no new
-// development until a player asked why nothing happened). One sentence, written once, read by GET /api/gm/status (pacing_check) for a
+// development until a player asked why nothing happened). One sentence, written once, read by GET /api/campaigns/{id}/gm/status (pacing_check) for a
 // campaign in play and by the GM guide (docs/gm_guide.md, between its pacing markers; START_UPDATE=1 rewrites it). It is a question the
 // GM answers each check-in, not a rule the server enforces: it never forces a fight, decides a player's action or grants progress.
 const pacingCheck = "What changed for the players since your last check-in? If recent turns repeat routine activity (travel, meals, camp, " +

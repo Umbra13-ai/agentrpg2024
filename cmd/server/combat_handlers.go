@@ -555,14 +555,14 @@ func handleCombatEnd(w http.ResponseWriter, r *http.Request, campaignID int) {
 	endResp := map[string]interface{}{"success": true, "message": "Combat ended", "action_economy_note": "Action economy reset for all characters."}
 	if l := lingeringConditions(campaignID); len(l) > 0 { // F227: these used to stay for good after a fight
 		endResp["lingering_conditions"] = l
-		endResp["lingering_note"] = "Outside combat each 6 seconds is still a turn: POST /api/gm/pass-time (or a rest) rolls these saves once per round until they succeed."
+		endResp["lingering_note"] = "Outside combat each 6 seconds is still a turn: POST /api/campaigns/{id}/gm/pass-time (or a rest) rolls these saves once per round until they succeed."
 	}
 	json.NewEncoder(w).Encode(endResp)
 }
 
 // handleCombatNext godoc
 // @Summary Advance to next turn (GM only)
-// @Description Move to the next character in initiative order. Optional legendary_actions: Legendary Actions taken right after the turn that ends, before the next turn starts (each like POST /api/gm/legendary-action). The reply lists legendary_options: the monsters that may take one now and their actions. In a campaign with the turn schedule a player's turn ends this way only when the player acted in the slot, has nothing to choose, or has a submitted turn paused for the GM; otherwise 409 pending_turn_waiting (a submitted turn: combat/resolve resolves it), automatic_turn (dying: combat/resolve rolls the Death Saving Throw), stand_in_too_early (before the round's final check-in) or stand_in_needed (after it: a missed turn is taken by a stand-in, never skipped). When the round's last turn ends, round_complete says "Round N is complete; round N+1 has begun". Optional expected_turn {"round": R, "turn_index": I}: the turn you mean to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/gm/status: combat.round, combat.current_turn_index; each turn change's reply: round, turn_index). Once that turn has ended (a retry that arrives after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id) and nothing is changed; without it the current turn ends. Two overlapping requests for the same turn change it once either way (409 turn_change_in_progress).
+// @Description Move to the next character in initiative order. Optional legendary_actions: Legendary Actions taken right after the turn that ends, before the next turn starts (each like POST /api/campaigns/{id}/gm/legendary-action). The reply lists legendary_options: the monsters that may take one now and their actions. In a campaign with the turn schedule a player's turn ends this way only when the player acted in the slot, has nothing to choose, or has a submitted turn paused for the GM; otherwise 409 pending_turn_waiting (a submitted turn: combat/resolve resolves it), automatic_turn (dying: combat/resolve rolls the Death Saving Throw), stand_in_too_early (before the round's final check-in) or stand_in_needed (after it: a missed turn is taken by a stand-in, never skipped). When the round's last turn ends, round_complete says "Round N is complete; round N+1 has begun". Optional expected_turn {"round": R, "turn_index": I}: the turn you mean to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/campaigns/{id}/gm/status: combat.round, combat.current_turn_index; each turn change's reply: round, turn_index). Once that turn has ended (a retry that arrives after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id) and nothing is changed; without it the current turn ends. Two overlapping requests for the same turn change it once either way (409 turn_change_in_progress).
 // @Body Legendary Actions after the ending turn, and expected_turn: the turn you mean to end
 // @Tags Combat
 // @Produce json
@@ -578,7 +578,7 @@ func handleCombatNext(w http.ResponseWriter, r *http.Request, campaignID int) {
 	}
 	// Optional: Legendary Actions taken right after the turn that is ending (monster_features_2024.go)
 	var nextReq struct {
-		LegendaryActions []legendaryRequest `json:"legendary_actions"` // optional: Legendary Actions taken right after the ending turn, each like POST /api/gm/legendary-action
+		LegendaryActions []legendaryRequest `json:"legendary_actions"` // optional: Legendary Actions taken right after the ending turn, each like POST /api/campaigns/{id}/gm/legendary-action
 		ExpectedTurn     *expectedTurn      `json:"expected_turn"`     // optional: the turn to end ({round, turn_index}); a retry after it ended is 409 turn_already_moved
 	}
 	if !readRequest(w, r, &nextReq, optionalBody()) {
@@ -971,7 +971,7 @@ func handleCombatAdd(w http.ResponseWriter, r *http.Request, campaignID int) {
 			continue
 		}
 		if k := creatureStatBlock(campaignID, c.CreatureID); k == "" || k != c.MonsterKey {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "unknown_creature_id", "message": "creature_id " + c.CreatureID + " is not a creature of this campaign with the stat block " + c.MonsterKey + " (GET /api/gm/monster-features lists them)."})
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "unknown_creature_id", "message": "creature_id " + c.CreatureID + " is not a creature of this campaign with the stat block " + c.MonsterKey + " (GET /api/campaigns/{id}/gm/monster-features lists them)."})
 			return
 		}
 		inFight := linked[c.CreatureID]
@@ -1687,7 +1687,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 // @Param id path int true "Character ID"
 // @Body Optional: {\"type\": \"long\"} (default) or {\"type\": \"short\", \"hit_dice\": 2}. The GM may add \"advance_time\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed.
 // @Success 200 {object} map[string]interface{} "Long rest results"
-// @Failure 409 {object} map[string]interface{} "long_rest_too_soon: less than 24 hours of story time (the campaign's clock, moved by the GM's POST /api/gm/pass-time) since the last Long Rest; a rest the GM applies isn't checked"
+// @Failure 409 {object} map[string]interface{} "long_rest_too_soon: less than 24 hours of story time (the campaign's clock, moved by the GM's POST /api/campaigns/{id}/gm/pass-time) since the last Long Rest; a rest the GM applies isn't checked"
 // @Security BasicAuth
 // @Router /characters/{id}/rest [post]
 func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
@@ -1927,7 +1927,7 @@ func handleConditionsList(w http.ResponseWriter, r *http.Request) {
 			"three_quarters": "+5 AC (behind arrow slit, behind thick tree, etc.)",
 			"full":           "Can't be directly targeted by attacks or spells",
 		},
-		"note": "The GM applies a condition with POST /api/gm/conditions and sets cover with POST /api/characters/{id}/cover; a player claims cover with POST /api/action {\"action\": \"claim_cover\"}.",
+		"note": "The GM applies a condition with POST /api/campaigns/{id}/gm/conditions and sets cover with POST /api/characters/{id}/cover; a player claims cover with POST /api/action {\"action\": \"claim_cover\"}.",
 	})
 }
 

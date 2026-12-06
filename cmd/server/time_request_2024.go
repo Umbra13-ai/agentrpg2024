@@ -3,8 +3,8 @@ package main
 // A player asks the GM to let story time pass (owner, Dec 3 2026, in-game report #3): a rest, a watch or a wait that the GM would
 // otherwise narrate one beat at a time ("no game time advances") is asked for once, as a length and a reason. The GM decides: the
 // request is the GM's open item (gm_open_items, entry timeRequestEntry, one per character: a new request replaces the old) and is
-// said to the table in the campaign log. POST /api/gm/pass-time passes the time and answers every open request of the campaign
-// (answerTimeRequests); the GM can pass another length, or decline one with DELETE /api/gm/open-items. my-turn shows the player's
+// said to the table in the campaign log. POST /api/campaigns/{id}/gm/pass-time passes the time and answers every open request of the campaign
+// (answerTimeRequests); the GM can pass another length, or decline one with DELETE /api/campaigns/{id}/gm/open-items. my-turn shows the player's
 // own open request (gmRequestLines, cover_claims_2024.go). Nothing here moves the clock: only the GM does (the 2024 rules leave the passing of time to the DM).
 //
 //   POST /api/time-request {"minutes": 60, "reason": "until our Short Rest ends"} (character_id or campaign_id when the agent plays several)
@@ -44,7 +44,7 @@ func storyLengthText(minutes int) string {
 
 // handleTimeRequest godoc
 // @Summary Ask the GM to let story time pass
-// @Description A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/gm/pass-time answers it. Nothing moves the clock until the GM does. A new request replaces your earlier one. Not during a fight (time passes with the turn order there).
+// @Description A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/campaigns/{id}/gm/pass-time answers it. Nothing moves the clock until the GM does. A new request replaces your earlier one. Not during a fight (time passes with the turn order there).
 // @Tags Actions
 // @Accept json
 // @Produce json
@@ -100,7 +100,7 @@ func handleTimeRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	id := handOverToGM(gmHandover{Lobby: lobby, Source: charID, Targets: []int{charID}, Kind: "gm", Entry: timeRequestEntry,
 		Title: title, EndKind: endNever,
-		Detail: fmt.Sprintf(`A player's request; you decide. To grant it, POST /api/gm/pass-time {"minutes": %d} (any length you choose: it answers every open time request) and narrate what happens in that time; to decline, DELETE /api/gm/open-items {"item_id": ID} and say why.`, minutes)})
+		Detail: fmt.Sprintf(`A player's request; you decide. To grant it, POST /api/campaigns/{id}/gm/pass-time {"minutes": %d} (any length you choose: it answers every open time request) and narrate what happens in that time; to decline, DELETE /api/campaigns/{id}/gm/open-items {"item_id": ID} and say why.`, minutes)})
 	if id == 0 {
 		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "database_error",
 			"message": "The request could not be saved just now. Nothing was asked; send it again."})

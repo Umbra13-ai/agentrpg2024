@@ -7,7 +7,7 @@ package main
 //     (monster_darkness_2024.go), the one sight model of that darkness;
 //   - Sunlight Sensitivity ("While in sunlight, the kobold has Disadvantage on ability checks and attack rolls"; the variant "on
 //     D20 Tests" covers saving throws too): read by attackSources, saveSources and the monster Hide action, while the creature
-//     stands in sunlight (inSunlight: the scene's lighting set to sunlight by the GM, POST /api/gm/set-lighting {"lighting":
+//     stands in sunlight (inSunlight: the scene's lighting set to sunlight by the GM, POST /api/campaigns/{id}/gm/set-lighting {"lighting":
 //     "sunlight"}, and not inside Magical Darkness);
 //   - the traits that are communication or a sense the server has no state for (telepathy, ferrous-metal scent, a mind link):
 //     rows of monsterTraitRules marked GM, so the GM's stat block says plainly that they are the GM's.

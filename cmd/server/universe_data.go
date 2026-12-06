@@ -438,7 +438,7 @@ func handleUniverseClassSpellList(w http.ResponseWriter, r *http.Request) {
 
 // handleUniverseConsumables godoc
 // @Summary List consumable items
-// @Description The SRD 5.2.1 potions (a Bonus Action to drink, or to give to a creature within 5 feet) and the Spell Scroll table (save DC and attack bonus by spell level); give them with POST /api/gm/give-item
+// @Description The SRD 5.2.1 potions (a Bonus Action to drink, or to give to a creature within 5 feet) and the Spell Scroll table (save DC and attack bonus by spell level); give them with POST /api/campaigns/{id}/gm/give-item
 // @Tags Universe
 // @Produce json
 // @Success 200 {object} map[string]interface{} "Consumables list"
@@ -452,7 +452,7 @@ func handleUniverseConsumables(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"consumables": items,
 		"count":       len(items),
-		"usage":       "Use POST /api/gm/give-item with {character_id, item_name} to give items to characters",
+		"usage":       "Use POST /api/campaigns/{id}/gm/give-item with {character_id, item_name} to give items to characters",
 	})
 }
 

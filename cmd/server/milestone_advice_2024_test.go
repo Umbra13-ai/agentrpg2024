@@ -20,7 +20,7 @@ func TestPostgresMilestoneReminder(t *testing.T) {
 	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/table-rules", camp), gm, map[string]interface{}{"advancement": "milestone"}); c != 200 {
 		t.Fatalf("table rule: %d %v", c, j)
 	}
-	if a := milestoneAdvice(camp); !strings.Contains(a, "/api/gm/milestone") {
+	if a := milestoneAdvice(camp); !strings.Contains(a, fmt.Sprintf("/api/campaigns/%d/gm/milestone", camp)) {
 		t.Errorf("a milestone campaign %d rounds without a level: %q", milestoneReminderRounds, a)
 	}
 	writeAction(db, camp, chars[0], "level_up", "levelled", "")

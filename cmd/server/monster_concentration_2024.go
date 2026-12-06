@@ -256,9 +256,9 @@ func settleConcentrationIn(tx *sql.Tx, lobby, id int, name string, s *monsterCon
 		if work != "" {
 			s.WorkID = work
 		}
-		notice := fmt.Sprintf("%s %s. Its Concentration on %s and what that spell put on others are KEPT until you decide: POST /api/gm/monster-concentration with decision \"legendary_resistance\" or \"end\", and decision_token \"%s\". Resolve this before dependent combat progression.", name, s.Pending, s.Spell, token)
+		notice := fmt.Sprintf("%s %s. Its Concentration on %s and what that spell put on others are KEPT until you decide: POST /api/campaigns/{id}/gm/monster-concentration with decision \"legendary_resistance\" or \"end\", and decision_token \"%s\". Resolve this before dependent combat progression.", name, s.Pending, s.Spell, token)
 		if s.WorkID != "" {
-			notice += fmt.Sprintf(" After adjudication, resume saved work %s with POST /api/gm/combat-resume and resume_id.", s.WorkID)
+			notice += fmt.Sprintf(" After adjudication, resume saved work %s with POST /api/campaigns/{id}/gm/combat-resume and resume_id.", s.WorkID)
 		}
 		return notice, nil
 	}

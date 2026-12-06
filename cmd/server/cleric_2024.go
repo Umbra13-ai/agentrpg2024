@@ -119,7 +119,7 @@ func divineSpark(charID int, description string) actionOutcome {
 	return actionDone(fmt.Sprintf("✨ Divine Spark (%s %s%s): %s. %s.", rolled, dtype, halved, sv.Line("the target"), strings.TrimSuffix(text, ".")))
 }
 
-// handleGMTurnUndead: POST /api/gm/turn-undead {"caster_id": N, "target_ids": [monster ids]} (Channel Divinity, level 2).
+// handleGMTurnUndead: POST /api/campaigns/{id}/gm/turn-undead {"caster_id": N, "target_ids": [monster ids]} (Channel Divinity, level 2).
 // Each Undead the Cleric chooses within 30 feet makes a Wisdom saving throw (spell save DC); on a failure it has the Frightened and
 // Incapacitated conditions for 1 minute (the effect ends early if it takes any damage or the Cleric is Incapacitated or dies).
 // Sear Undead (level 5): each Undead that fails also takes Radiant damage, a number of d8s equal to the Wisdom modifier (minimum 1).

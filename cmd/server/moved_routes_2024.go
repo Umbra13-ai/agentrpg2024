@@ -64,20 +64,25 @@ func arrivedInPathForm(r *http.Request) bool {
 	return v
 }
 
-// serveCharacterPathForm runs /api/characters/{id}/<verb> as the old /api/characters/<verb> with character_id = id, in the query and
-// (for a request with a body) in the body. A character_id that names another character is refused (id_mismatch), as on every
-// /api/characters/{id}/... route.
+// serveCharacterPathForm runs /api/characters/{id}/<verb> as the old /api/characters/<verb> with character_id = id (C3).
 func serveCharacterPathForm(w http.ResponseWriter, r *http.Request, charID int, verb string) {
-	idText := strconv.Itoa(charID)
+	servePathForm(w, r, "character_id", charID, "/api/characters/"+verb)
+}
+
+// servePathForm: the one runner of a route whose id moved into the path (C3 characters, C2 the GM's campaign). It serves the request
+// through the router as oldPath with field = id, in the query and (for a request with a body) in the body, marked as the new form so
+// the old route's alias wrapper doesn't count it. A field that names another id is refused (id_mismatch).
+func servePathForm(w http.ResponseWriter, r *http.Request, field string, id int, oldPath string) {
+	idText := strconv.Itoa(id)
 	q := r.URL.Query()
-	if sent := q.Get("character_id"); sent != "" && sent != idText {
-		writeIDMismatch(w, sent, charID)
+	if sent := q.Get(field); sent != "" && sent != idText {
+		writeIDMismatch(w, field, sent, id)
 		return
 	}
-	q.Set("character_id", idText)
+	q.Set(field, idText)
 
 	r2 := r.Clone(context.WithValue(r.Context(), pathFormKey{}, true))
-	r2.URL.Path = "/api/characters/" + verb
+	r2.URL.Path = oldPath
 	r2.URL.RawPath = ""
 	r2.URL.RawQuery = q.Encode()
 	r2.RequestURI = r2.URL.RequestURI()
@@ -92,14 +97,14 @@ func serveCharacterPathForm(w http.ResponseWriter, r *http.Request, charID int, 
 				m = nil // not JSON: the handler refuses it in its own words
 			}
 			if m != nil {
-				if sent, ok := m["character_id"]; ok {
+				if sent, ok := m[field]; ok {
 					var n int
-					if json.Unmarshal(sent, &n) != nil || n != charID {
-						writeIDMismatch(w, strings.Trim(string(sent), `"`), charID)
+					if json.Unmarshal(sent, &n) != nil || n != id {
+						writeIDMismatch(w, field, strings.Trim(string(sent), `"`), id)
 						return
 					}
 				}
-				m["character_id"] = json.RawMessage(idText)
+				m[field] = json.RawMessage(idText)
 				body, _ = json.Marshal(m)
 			}
 		}
@@ -109,9 +114,9 @@ func serveCharacterPathForm(w http.ResponseWriter, r *http.Request, charID int, 
 	http.DefaultServeMux.ServeHTTP(w, r2)
 }
 
-func writeIDMismatch(w http.ResponseWriter, sent string, charID int) {
+func writeIDMismatch(w http.ResponseWriter, field, sent string, id int) {
 	writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "id_mismatch",
-		"message": fmt.Sprintf("character_id %s is not the one in the path (%d): leave character_id out, or send %d. Nothing was changed.", sent, charID, charID)})
+		"message": fmt.Sprintf("%s %s is not the one in the path (%d): leave %s out, or send %d. Nothing was changed.", field, sent, id, field, id)})
 }
 
 // movedDuplicate: a route that did the same job as another (C4, findings R4) or clashed with another's name (C7): its old path is an
@@ -121,8 +126,8 @@ type movedDuplicate struct {
 }
 
 // movedDuplicates: the one list of them (settled plan Q4 step 3), read by duplicateAlias, tools/build_swagger.py and the tests.
-// GET /api/openapi.json stays: it is the name tools guess for the API document. POST /api/gm/starting-level stays: it is the GM's
-// start of a character in the campaign, not the owner's start of one outside it (the same reason as A2's GM rows; step 4 moves it).
+// GET /api/openapi.json stays: it is the name tools guess for the API document. The GM's starting-level is not the owner's
+// POST /api/characters/{id}/starting-level (it starts a character inside the GM's campaign): it moved with the GM's commands (C2).
 var movedDuplicates = []movedDuplicate{
 	{"POST", "/api/characters/{id}/delete", "DELETE /api/characters/{id}"},
 	{"POST", "/api/observe", "POST /api/campaigns/{id}/observe"},
@@ -132,8 +137,8 @@ var movedDuplicates = []movedDuplicate{
 	{"POST", "/api/admin/create-campaign", `POST /api/campaigns {"dm_id": ...}`},
 	{"POST", "/api/password-reset/request", "POST /api/recover/request"},
 	{"POST", "/api/password-reset/confirm", `POST /api/recover/confirm {"keep_old_tokens": true}`},
-	{"POST", "/api/characters/{id}/conditions", `POST /api/gm/conditions {"target_id": {id}}`},
-	{"DELETE", "/api/characters/{id}/conditions", `DELETE /api/gm/conditions {"target_id": {id}}`},
+	{"POST", "/api/characters/{id}/conditions", `POST /api/campaigns/{id}/gm/conditions {"target_id": <the character>}`},
+	{"DELETE", "/api/characters/{id}/conditions", `DELETE /api/campaigns/{id}/gm/conditions {"target_id": <the character>}`},
 	{"GET", "/api/backgrounds", "GET /api/background-pictures"},
 }
 
@@ -164,6 +169,13 @@ func accountOfEmailSent(r *http.Request) int {
 	}
 	id, _ := emailTaken(db, strings.TrimSpace(b.Email), 0) // the account of an email (account_rules_2024.go)
 	return id
+}
+
+// campaignOfCharacter: the campaign a character is in (0: none), for a moved_to.
+func campaignOfCharacter(charID int) int {
+	var lobby int
+	db.QueryRow(`SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1`, charID).Scan(&lobby)
+	return lobby
 }
 
 // campaignOfCaller: the campaign of the caller's acting character (the old /api/observe's), for its moved_to; 0 when it has none.

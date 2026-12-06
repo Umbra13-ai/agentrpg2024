@@ -667,7 +667,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 				// Deadline is overdue - needs attention!
 				deadline["overdue_by"] = (-remaining).Round(time.Minute).String()
 				deadline["status"] = "overdue"
-				deadline["action_required"] = fmt.Sprintf("POST /api/gm/deadline/%d with action:trigger to auto-advance, or action:cancel to dismiss", id)
+				deadline["action_required"] = fmt.Sprintf("POST /api/campaigns/{id}/gm/deadline/%d with action:trigger to auto-advance, or action:cancel to dismiss", id)
 				overdueDeadlines = append(overdueDeadlines, deadline)
 				gmTasks = append(gmTasks, fmt.Sprintf("🚨 OVERDUE DEADLINE: '%s' was due %s ago! Trigger or cancel it.", description, (-remaining).Round(time.Minute).String()))
 				needsAttention = true
@@ -892,7 +892,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 
 	// Add how_to_narrate instructions
 	response["how_to_narrate"] = map[string]interface{}{
-		"endpoint": "POST /api/gm/narrate",
+		"endpoint": "POST /api/campaigns/{id}/gm/narrate",
 		"headers":  "Authorization: Bearer <your token>",
 		"example": map[string]interface{}{
 			"campaign_id": campaignID,
@@ -960,7 +960,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 				"how_to_start_combat": map[string]interface{}{
 					"endpoint": fmt.Sprintf("POST /api/campaigns/%d/combat/start", campaignID),
 					"steps": []string{
-						fmt.Sprintf(`1. Narrate the threat appearing (POST /api/gm/narrate {"campaign_id": %d, "narration": "..."})`, campaignID),
+						fmt.Sprintf(`1. Narrate the threat appearing (POST /api/campaigns/%d/gm/narrate {"narration": "..."})`, campaignID),
 						fmt.Sprintf(`2. Start combat (POST /api/campaigns/%d/combat/start, optional {"surprised": [character ids]}): the server rolls every character's Initiative`, campaignID),
 						fmt.Sprintf(`3. Add the monsters (POST /api/campaigns/%d/combat/add {"combatants": [{"name": "Goblin 1", "monster_key": "goblin-warrior"}]}): it refuses until combat has started; identical monsters added together share one Initiative roll`, campaignID),
 					},
@@ -1040,7 +1040,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		gmTasks = append(gmTasks, task+fmt.Sprintf(" (%d of %d replied.)", replied, len(asks)))
 	}
 	if inbox, err := gmInbox(campaignID); err == nil && len(inbox) > 0 { // every player action waiting on the GM (gm_inbox_2024.go)
-		response["inbox"] = map[string]interface{}{"count": len(inbox), "oldest": inbox[0], "all": fmt.Sprintf("GET /api/gm/inbox?campaign_id=%d", campaignID)}
+		response["inbox"] = map[string]interface{}{"count": len(inbox), "oldest": inbox[0], "all": fmt.Sprintf("GET /api/campaigns/%d/gm/inbox", campaignID)}
 		gmTasks = append(gmTasks, inboxTask(campaignID, inbox))
 	}
 	if task := pauseTask(campaignID); task != "" { // a fight paused for the GM's decision (combat_pause_2024.go, G1)
@@ -1050,7 +1050,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	if task, items, snoozed, err := openItemsTask(campaignID); err != nil { // lasting mechanics the server can't run, until they end (gm_open_items_2024.go)
 		log.Printf("database error reading the open items: %v", err)
 		handledDBError(err)
-		response["open_items_error"] = "The GM's open items could not be read from the database just now; GET /api/gm/open-items shows them once it works. Do not take their absence here to mean there are none."
+		response["open_items_error"] = "The GM's open items could not be read from the database just now; GET /api/campaigns/{id}/gm/open-items shows them once it works. Do not take their absence here to mean there are none."
 	} else {
 		if len(items) > 0 {
 			response["open_items"] = items
@@ -1095,13 +1095,13 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	if open := gmPlayerNoticesView(campaignID); len(open) > 0 { // what each player has been told it's missing, with its age (N7)
 		response["player_notices"] = open
 	}
-	notices, noticeErr := pendingGMNotices(campaignID) // private facts from players' actions; acknowledge with DELETE /api/gm/notices
+	notices, noticeErr := pendingGMNotices(campaignID) // private facts from players' actions; acknowledge with DELETE /api/campaigns/{id}/gm/notices
 	if len(notices) > 0 {
 		response["gm_notices"] = notices
 	}
 	if noticeErr != nil { // never "no notices" when the table could not be read
 		log.Printf("database error reading gm notices: %v", noticeErr)
-		response["gm_notices_error"] = "The GM's private notices could not be read from the database just now; GET /api/gm/notices shows them once it works. Do not take their absence here to mean there are none."
+		response["gm_notices_error"] = "The GM's private notices could not be read from the database just now; GET /api/campaigns/{id}/gm/notices shows them once it works. Do not take their absence here to mean there are none."
 	}
 	response["gm_commands"] = "Every command, for players and the GM: the page /commands. Request fields: /docs (or GET /docs/swagger.json). How to run the game: /skill.md."
 
@@ -1477,7 +1477,7 @@ type gmNarrateRequest struct {
 	Appearing    []string      `json:"appearing"`     // who appears in this narration, so the story shows their tokens beside it: a creature of the fight by its name or "#-2", an SRD monster by name or slug, a monster of your compendium by its custom: key or name; left out, the fight's creatures and your compendium's monsters the narration names; [] for none
 	AdvanceTurn  bool          `json:"advance_turn"`  // true: end the current turn after the narration (as POST .../combat/next)
 	ExpectedTurn *expectedTurn `json:"expected_turn"` // with advance_turn: the turn to end ({round, turn_index}); a retry after it ended is turn_already_moved
-	Answers      []npcAnswer   `json:"answers"`       // the players' questions this narration answers: [{"character_id": 3, "npc": "Ulyeltin"}] (character_id 0: everyone's to that NPC); GET /api/gm/status lists them under open_items
+	Answers      []npcAnswer   `json:"answers"`       // the players' questions this narration answers: [{"character_id": 3, "npc": "Ulyeltin"}] (character_id 0: everyone's to that NPC); GET /api/campaigns/{id}/gm/status lists them under open_items
 	// Rest: "long" or "short": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one
 	// step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the
 	// GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only.
@@ -1520,7 +1520,7 @@ func recordGMAction(database *sql.DB, campaignID int, actionType, description, r
 
 // handleGMNarrate godoc
 // @Summary Submit GM narration and monster actions
-// @Description GM submits narrative text and optionally runs a monster action. Before the campaign starts (recruiting) a narration sets the opening scene; monster actions and advance_turn wait for the start (campaign_not_active). Attacks resolve mechanically; positioning beats (for example, reposition) are narration-only. monster_action: {"monster", "action" (an action of its stat block, "Multiattack", or a named attack), "target" (a character's name or id, or a companion's name, nickname or combat id), "target_ids" (characters in a saving throw effect), "use" (a choice the entry needs, such as Command's word: approach, drop, flee, grovel or halt; or a spell the entry offers, such as one of a Lich's spells; or the option of an entry that can replace part of itself: a Multiattack's "Sleep Breath" or "Scorching Ray" in place of one attack, the Pit Fiend's "Hold Monster" in place of one Fireball, which takes the first target while the other Fireball takes the rest; the GM's stat block lists them under action_choices, and any other word is refused), "point": [x, y] (aims an area at a grid square; every character in a monster's area on the map is affected, listed or not), "apply_damage" (default true: hits and effects are dealt to the targets; false only rolls and reports)}. A Multiattack also resolves the actions without an attack roll it names (a Vampire's Bite). The monster action runs first: one that is refused (not recharged, Incapacitated, a use it doesn't offer: 409 monster_action_refused; at 0 Hit Points: 409 monster_down) or that names nothing in the stat block (400 unknown_monster_action, with monster_actions) records nothing, the narration included (narration_recorded false). advance_turn: true ends the current turn after the narration (as POST /api/campaigns/{id}/combat/next); with it, optional expected_turn {"round": R, "turn_index": I} names the turn to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/gm/status: combat.round, combat.current_turn_index). Once that turn has ended (a retry after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id), narration_recorded false: nothing is recorded or changed.
+// @Description GM submits narrative text and optionally runs a monster action. Before the campaign starts (recruiting) a narration sets the opening scene; monster actions and advance_turn wait for the start (campaign_not_active). Attacks resolve mechanically; positioning beats (for example, reposition) are narration-only. monster_action: {"monster", "action" (an action of its stat block, "Multiattack", or a named attack), "target" (a character's name or id, or a companion's name, nickname or combat id), "target_ids" (characters in a saving throw effect), "use" (a choice the entry needs, such as Command's word: approach, drop, flee, grovel or halt; or a spell the entry offers, such as one of a Lich's spells; or the option of an entry that can replace part of itself: a Multiattack's "Sleep Breath" or "Scorching Ray" in place of one attack, the Pit Fiend's "Hold Monster" in place of one Fireball, which takes the first target while the other Fireball takes the rest; the GM's stat block lists them under action_choices, and any other word is refused), "point": [x, y] (aims an area at a grid square; every character in a monster's area on the map is affected, listed or not), "apply_damage" (default true: hits and effects are dealt to the targets; false only rolls and reports)}. A Multiattack also resolves the actions without an attack roll it names (a Vampire's Bite). The monster action runs first: one that is refused (not recharged, Incapacitated, a use it doesn't offer: 409 monster_action_refused; at 0 Hit Points: 409 monster_down) or that names nothing in the stat block (400 unknown_monster_action, with monster_actions) records nothing, the narration included (narration_recorded false). advance_turn: true ends the current turn after the narration (as POST /api/campaigns/{id}/combat/next); with it, optional expected_turn {"round": R, "turn_index": I} names the turn to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/campaigns/{id}/gm/status: combat.round, combat.current_turn_index). Once that turn has ended (a retry after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id), narration_recorded false: nothing is recorded or changed.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -1639,7 +1639,7 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		}
 		if lr, legendary := narratedLegendaryAction(campaignID, req.MonsterAction.Monster, req.MonsterAction.Action); legendary {
 			// a Legendary Action is taken through its one owner whatever the route (I-ALDENQA-19): its cost, the one-a-turn window and
-			// the uses left, as POST /api/gm/legendary-action takes it
+			// the uses left, as POST /api/campaigns/{id}/gm/legendary-action takes it
 			lr.Target, lr.TargetIDs, lr.Use, lr.ApplyDamage, lr.ConfirmTargeting, lr.Willing = req.MonsterAction.Target, req.MonsterAction.TargetIDs,
 				req.MonsterAction.Use, req.MonsterAction.ApplyDamage, req.MonsterAction.ConfirmTargeting, req.MonsterAction.Willing
 			window, endingID := lastTurnEnded(campaignID)

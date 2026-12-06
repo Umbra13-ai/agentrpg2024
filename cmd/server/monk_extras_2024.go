@@ -1,7 +1,7 @@
 package main
 
 // More Monk (SRD 5.2.1) and class choices.
-//	Deflect Attacks (level 3)      POST /api/gm/deflect-attacks (also /api/gm/deflect-missiles): Reaction, reduces the damage of an attack that
+//	Deflect Attacks (level 3)      POST /api/campaigns/{id}/gm/deflect-attacks (also /api/gm/deflect-missiles): Reaction, reduces the damage of an attack that
 //	                               hit by 1d10 + Dexterity modifier + Monk level; at 0 damage, 1 Focus Point redirects the force.
 //	Patient Defense / Step of the Wind  Disengage / Dash as a Bonus Action; 1 Focus Point for the stronger version; Heightened Focus (level 10).
 //	Self-Restoration (level 10)    action "self_restoration" removes Charmed, Frightened or Poisoned.

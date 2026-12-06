@@ -2,7 +2,7 @@ package main
 
 // The creatures a story line shows (owner, Nov 24): a log record carries the creatures in it, recorded when the line is written, never
 // guessed from its words (a "guard" or a "wolf" in the prose is not a creature the server knows). The GM names who appears with a
-// narration (POST /api/gm/narrate's appearing: a creature of the fight by its name or "#-2", an SRD monster by name or slug, a GM-built
+// narration (POST /api/campaigns/{id}/gm/narrate's appearing: a creature of the fight by its name or "#-2", an SRD monster by name or slug, a GM-built
 // monster by its custom: key or name); a monster's turn the server records carries its own creature. resolveShownCreatures is the one
 // reading of those names (refused before anything is recorded when one is unknown); the record keeps each {name, key}
 // (writeActionShowing, actions.creatures); storyCreaturesOf turns them into what a page shows: the name and its token (monsterTokenURL),

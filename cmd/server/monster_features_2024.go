@@ -8,14 +8,14 @@ package main
 // that says so can't be taken again until the start of its next turn. The GM chooses (the server never picks for the monster):
 //   - POST /api/campaigns/{id}/combat/next {"legendary_actions": [{"combatant_id": -2, "action": "Pounce", "target": "Mara"}]}
 //     takes them right after the turn that is ending, before the next creature's turn starts;
-//   - POST /api/gm/legendary-action {"combatant_id": -2, "action": "Cloud of Insects", "target_ids": [12]} takes one after the turn
+//   - POST /api/campaigns/{id}/gm/legendary-action {"combatant_id": -2, "action": "Cloud of Insects", "target_ids": [12]} takes one after the turn
 //     that ended last.
 //   The combat/next reply lists the legendary options open after the turn that just ended. The server resolves the action's text
 //   (monster_effects_2024.go): an attack, another action, a saving throw effect, a spell, damage; movement is left to the GM.
 // Legendary Resistance ("(3/Day, or 4/Day in Lair)"). When a monster fails a saving throw the server rolls, it can choose to succeed.
-//   Policy per monster (POST /api/gm/monster-features {"legendary_resistance": ...}): "auto" (default) uses it against an effect that
+//   Policy per monster (POST /api/campaigns/{id}/gm/monster-features {"legendary_resistance": ...}): "auto" (default) uses it against an effect that
 //   gives a condition, or damage that would drop the monster to 0 Hit Points; "always" on every failed save; "manual" never by itself
-//   (POST /api/gm/legendary-resistance counts a use, and the GM removes the effect).
+//   (POST /api/campaigns/{id}/gm/legendary-resistance counts a use, and the GM removes the effect).
 // Lairs. The SRD 5.2.1 has no Lair Actions: a monster in its lair has one more Legendary Action use and one more
 //   Legendary Resistance (the "in Lair" numbers) and is worth the lair XP. combat/add {"in_lair": true} or gm/monster-features.
 // Auras (traits):
@@ -233,7 +233,7 @@ func legendaryResistance(lobbyID, id int, st saveStakes) bool {
 	default: // auto
 		if !st.Condition && !(st.Damage > 0 && st.Damage >= asInt(e["hp"])) {
 			if st.Damage > 0 { // kept back from damage it survives: the choice is still the GM's, told privately
-				addGMNotice(lobbyID, fmt.Sprintf("%s (combatant %d) failed a saving throw against %d damage. The auto policy keeps Legendary Resistance for a condition or damage that would drop it to 0 Hit Points (%d of %d left today). To use one anyway: POST /api/gm/legendary-resistance {\"combatant_id\": %d}, then give back the damage a success would have saved.",
+				addGMNotice(lobbyID, fmt.Sprintf("%s (combatant %d) failed a saving throw against %d damage. The auto policy keeps Legendary Resistance for a condition or damage that would drop it to 0 Hit Points (%d of %d left today). To use one anyway: POST /api/campaigns/{id}/gm/legendary-resistance {\"combatant_id\": %d}, then give back the damage a success would have saved.",
 					sprintAny(e["name"]), id, st.Damage, total-s.LRUsed, total, id))
 			}
 			return false
@@ -441,7 +441,7 @@ func legendaryOptions(lobbyID int, window string, endingID int) []map[string]int
 			}
 		}
 		out = append(out, map[string]interface{}{"combatant_id": id, "name": e["name"], "uses_left": total - s.LAUsed, "actions": acts,
-			"how": fmt.Sprintf(`POST /api/gm/legendary-action {"combatant_id": %d, "action": "<name>", "target": "<character>"} (or in the next combat/next as legendary_actions)`, id)})
+			"how": fmt.Sprintf(`POST /api/campaigns/{id}/gm/legendary-action {"combatant_id": %d, "action": "<name>", "target": "<character>"} (or in the next combat/next as legendary_actions)`, id)})
 	}
 	return out
 }
@@ -466,7 +466,7 @@ func openLegendaryOptions(lobbyID int) ([]map[string]interface{}, string) {
 		}
 		parts = append(parts, fmt.Sprintf("%v (id %v, %v left: %s)", o["name"], o["combatant_id"], o["uses_left"], strings.Join(names, ", ")))
 	}
-	task := fmt.Sprintf("⚡ Legendary Action available (optional) after %s's turn: %s. Take it now, before the current creature acts: POST /api/gm/legendary-action {\"combatant_id\": N, \"action\": \"<name>\", \"target\": \"<character>\"}, or put it in the next combat/next as legendary_actions.", ended, strings.Join(parts, "; "))
+	task := fmt.Sprintf("⚡ Legendary Action available (optional) after %s's turn: %s. Take it now, before the current creature acts: POST /api/campaigns/{id}/gm/legendary-action {\"combatant_id\": N, \"action\": \"<name>\", \"target\": \"<character>\"}, or put it in the next combat/next as legendary_actions.", ended, strings.Join(parts, "; "))
 	return opts, task
 }
 

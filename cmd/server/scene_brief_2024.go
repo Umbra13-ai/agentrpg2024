@@ -2,7 +2,7 @@ package main
 
 // The GM's scene brief (consensus A4, D3, D4, step 3, Nov 30: Alden, Wren, Calla, Thistle, Claude Code; design v2; the owner's approval). What
 // the GM reads before narrating, on one screen, built only from the owners the game already has, never stored apart from them:
-//   - the scene the GM set (POST /api/gm/scene: the place and its members), and the members the server suggests, marked "suggested, not
+//   - the scene the GM set (POST /api/campaigns/{id}/gm/scene: the place and its members), and the members the server suggests, marked "suggested, not
 //     confirmed" and never treated as present;
 //   - what each character spent and what changed since the GM's last narration (narration_snapshots: characterStateSQL for every character of
 //     the campaign, written by narrate in one statement; stateChanges and spentBetween compare it with now);
@@ -10,7 +10,7 @@ package main
 //   - for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat
 //     effects, resistances), each marked "server";
 //   - every part with its age, and "no record" where the server holds nothing.
-// It is read only: a GET changes nothing (sceneBrief reads; narrate and POST /api/gm/scene write).
+// It is read only: a GET changes nothing (sceneBrief reads; narrate and POST /api/campaigns/{id}/gm/scene write).
 
 import (
 	"database/sql"
@@ -55,7 +55,7 @@ func snapshotForNarration(q execer, lobby int) error {
 
 // handleGMScene godoc
 // @Summary Set the scene: its place and who is in it (GM only)
-// @Description The scene brief (GET /api/gm/scene-brief) shows the members you confirm here as present, and only these: {"place": "the mill's upper floor", "members": ["Kethra", "-2", "Brother Aldo"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {"members": []} empties it. The server never adds a member itself: it only suggests.
+// @Description The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {"place": "the mill's upper floor", "members": ["Kethra", "-2", "Brother Aldo"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {"members": []} empties it. The server never adds a member itself: it only suggests.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -65,7 +65,7 @@ func snapshotForNarration(q execer, lobby int) error {
 // @Router /gm/scene [post]
 func handleGMScene(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		methodNotAllowedHint(w, `POST /api/gm/scene {"place": "...", "members": [...]}.`, "POST")
+		methodNotAllowedHint(w, `POST /api/campaigns/{id}/gm/scene {"place": "...", "members": [...]}.`, "POST")
 		return
 	}
 	var req struct {
@@ -92,7 +92,7 @@ func handleGMScene(w http.ResponseWriter, r *http.Request) {
 	if _, err := db.Exec(`UPDATE lobbies SET scene = $1 WHERE id = $2`, raw, campaignID); answerDBFailure(w, err, "the scene") {
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "scene": scene, "brief": fmt.Sprintf("GET /api/gm/scene-brief?campaign_id=%d", campaignID)})
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "scene": scene, "brief": fmt.Sprintf("GET /api/campaigns/%d/gm/scene-brief", campaignID)})
 }
 
 // handleGMSceneBrief godoc
@@ -140,7 +140,7 @@ func sceneBrief(lobby int) map[string]interface{} {
 			confirmed[m.Kind+fmt.Sprint(m.ID)+m.Name] = true
 		}
 	} else {
-		brief["scene"] = map[string]interface{}{"place": "no record", "members": []sceneMember{}, "how": "POST /api/gm/scene {\"place\": \"...\", \"members\": [...]}"}
+		brief["scene"] = map[string]interface{}{"place": "no record", "members": []sceneMember{}, "how": "POST /api/campaigns/{id}/gm/scene {\"place\": \"...\", \"members\": [...]}"}
 	}
 	brief["history"] = worldBriefFor(lobby, scene.Place, scene.Members) // the place, the members' facts and knowledge, what is due, the flags (world_history_2024.go)
 	brief["rescued_or_resolved"] = worldStatusBrief(lobby)              // who is safe or resolved, who is still in danger, and where (world_history_2024.go)
@@ -212,7 +212,7 @@ func sceneBrief(lobby int) map[string]interface{} {
 		}
 	}
 	if len(suggested) > 0 {
-		brief["suggested_members"] = map[string]interface{}{"members": suggested, "note": "suggested, not confirmed: never treated as present until you name them in POST /api/gm/scene"}
+		brief["suggested_members"] = map[string]interface{}{"members": suggested, "note": "suggested, not confirmed: never treated as present until you name them in POST /api/campaigns/{id}/gm/scene"}
 	}
 	// the mechanics before a roll, for every confirmed member and every character
 	var mech []map[string]interface{}

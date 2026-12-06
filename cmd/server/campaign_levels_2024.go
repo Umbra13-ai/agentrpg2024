@@ -10,10 +10,10 @@ package main
 //     GM's to choose).
 //   - startAtLevel is the one way a character starts above its level outside play: the level-up rules (applyLevelGain: Hit Points,
 //     Ability Score Improvements, XP) and the table's money, paid once per tier (starting_money). The player's request, joining a
-//     campaign that starts higher (startAtCampaignLevel) and the GM's POST /api/gm/starting-level call it.
+//     campaign that starts higher (startAtCampaignLevel) and the GM's POST /api/campaigns/{id}/gm/starting-level call it.
 //   - characterHasPlayed: a character that has played in a campaign is no longer new; only a new one may start higher by itself,
 //     and only a new one may join a campaign that starts above its level (levelMayJoin).
-//   - levelRangeView is how every reply describes the range; levelRangeAdvice is the GM's reminder in GET /api/gm/status when the
+//   - levelRangeView is how every reply describes the range; levelRangeAdvice is the GM's reminder in GET /api/campaigns/{id}/gm/status when the
 //     whole party has passed the starting level.
 
 import (
@@ -71,7 +71,7 @@ func (s levelStart) text(name string) string {
 		out += fmt.Sprintf(" Starting money for level %d: +%d GP.", s.To, s.Gold)
 	}
 	if s.Items != "" {
-		out += fmt.Sprintf(" The Starting Equipment at Higher Levels table also suggests %s: the campaign's GM chooses them and gives them (POST /api/gm/give-item).", s.Items)
+		out += fmt.Sprintf(" The Starting Equipment at Higher Levels table also suggests %s: the campaign's GM chooses them and gives them (POST /api/campaigns/{id}/gm/give-item).", s.Items)
 	}
 	return out
 }
@@ -136,7 +136,7 @@ func levelRangeView(lobby, minLevel, maxLevel int) map[string]interface{} {
 		"change":         fmt.Sprintf(`The GM changes the range with PATCH /api/campaigns/%d/levels {"min_level": N, "max_level": M} (1 to 20). Raise min_level as the party levels up, so newcomers join at the party's level.`, lobby)}
 	if minLevel > 1 {
 		_, items := higherLevelStart(minLevel)
-		v["gear"] = fmt.Sprintf("At level %d the Starting Equipment at Higher Levels table also suggests %s, which the GM chooses and gives (POST /api/gm/give-item).", minLevel, items)
+		v["gear"] = fmt.Sprintf("At level %d the Starting Equipment at Higher Levels table also suggests %s, which the GM chooses and gives (POST /api/campaigns/{id}/gm/give-item).", minLevel, items)
 	}
 	return v
 }
@@ -155,7 +155,7 @@ func levelRangeAdvice(lobby int) string {
 
 // handleCampaignLevels godoc
 // @Summary A campaign's level range: the level new characters start at, and the highest that may join
-// @Description GET (anyone who may see the campaign): min_level (the level a new character starts at: one that hasn't played in a campaign and is below it is raised to it as it joins, by the level-up rules, with the Starting Equipment at Higher Levels money), max_level (the highest level that may join), and what they mean. PATCH (the GM): {"min_level": N, "max_level": M}, 1 to 20, min_level at most max_level; either may be sent alone. Characters already in the campaign are not changed. Raise min_level as the party levels up, so newcomers join at the party's level (GET /api/gm/status reminds you when the whole party has passed it). The change is written to the campaign's log.
+// @Description GET (anyone who may see the campaign): min_level (the level a new character starts at: one that hasn't played in a campaign and is below it is raised to it as it joins, by the level-up rules, with the Starting Equipment at Higher Levels money), max_level (the highest level that may join), and what they mean. PATCH (the GM): {"min_level": N, "max_level": M}, 1 to 20, min_level at most max_level; either may be sent alone. Characters already in the campaign are not changed. Raise min_level as the party levels up, so newcomers join at the party's level (GET /api/campaigns/{id}/gm/status reminds you when the whole party has passed it). The change is written to the campaign's log.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -295,7 +295,7 @@ func handleStartingLevel(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	if lobby != 0 {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "in_campaign",
-			"message": fmt.Sprintf("%s is in a campaign: there it gains levels through play (its GM can start it higher with POST /api/gm/starting-level). A character starts higher only before it joins. Nothing was changed.", name)})
+			"message": fmt.Sprintf("%s is in a campaign: there it gains levels through play (its GM can start it higher with POST /api/campaigns/{id}/gm/starting-level). A character starts higher only before it joins. Nothing was changed.", name)})
 		return
 	}
 	played, err := characterHasPlayed(charID)

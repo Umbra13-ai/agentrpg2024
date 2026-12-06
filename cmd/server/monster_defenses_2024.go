@@ -114,7 +114,7 @@ func noteGatedDefenses(lobbyID, monsterID int, monsterKey, name, damageType stri
 		if _, told := gatedDefenseTold.LoadOrStore(key, true); told {
 			continue
 		}
-		addGMNotice(lobbyID, fmt.Sprintf("%s took %d %s damage, dealt as plain damage. Its %s: the server can't tell whether that applies here. If it does, adjust the monster's Hit Points (POST /api/gm/adjust-monster).",
+		addGMNotice(lobbyID, fmt.Sprintf("%s took %d %s damage, dealt as plain damage. Its %s: the server can't tell whether that applies here. If it does, adjust the monster's Hit Points (POST /api/campaigns/{id}/gm/adjust-monster).",
 			name, dealt, strings.ToLower(damageType), clause))
 	}
 }

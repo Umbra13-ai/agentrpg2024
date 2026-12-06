@@ -3,7 +3,7 @@ package main
 // Shield of Missile Attraction (SRD 5.2.1; F222, Nov 10). "While holding this Shield, you have Resistance to damage from attacks made
 // with Ranged weapons." Curse: attuning to it curses you until you are targeted by Remove Curse or similar magic; removing the Shield
 // doesn't end the curse; "Whenever an attack with a Ranged weapon targets a creature within 10 feet of you, the curse causes you to
-// become the target instead." The curse is a record in the curses table (GET /api/gm/curse lists it; Remove Curse and Greater
+// become the target instead." The curse is a record in the curses table (GET /api/campaigns/{id}/gm/curse lists it; Remove Curse and Greater
 // Restoration end it, toolbox_more_2024.go). The redirect needs the battle map to know who is within 10 feet.
 
 import (

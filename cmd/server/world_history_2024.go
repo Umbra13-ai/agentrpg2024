@@ -460,7 +460,7 @@ func worldBriefFor(lobby int, place string, members []sceneMember) map[string]in
 		out["place"] = placeMissNote(facts, place)
 	}
 	if storyRoundsOf(lobby) == 0 {
-		out["clock"] = "The story clock isn't running (round 0), so no fact's age is known and none is marked fresh or stale: an unmarked fact is not necessarily current. Pass time (POST /api/gm/pass-time) or rest to start it."
+		out["clock"] = "The story clock isn't running (round 0), so no fact's age is known and none is marked fresh or stale: an unmarked fact is not necessarily current. Pass time (POST /api/campaigns/{id}/gm/pass-time) or rest to start it."
 	}
 	var known []map[string]interface{}
 	var conflicts []string

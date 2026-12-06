@@ -3,7 +3,7 @@ package main
 // What a GM may see and a player may not: monster AC, hit points and stat blocks.
 // Players see a monster's name, type and a descriptive health ("wounded", "bloodied").
 // They never see its Armor Class, exact hit points, abilities, actions or resistances.
-// The GM gets all of it: GET /api/campaigns/{id}/combat and GET /api/gm/status list
+// The GM gets all of it: GET /api/campaigns/{id}/combat and GET /api/campaigns/{id}/gm/status list
 // every combatant with `ac`, `hp`, `max_hp` and a `stat_block`, and
 // GET /api/universe/monsters/{slug} returns the full stat block to a GM.
 
@@ -159,7 +159,7 @@ func recordNumberWarning(text string) string {
 	return ""
 }
 
-const statLeakStatsWarning = "Your narration seems to include an Armor Class, hit point number, DC or the module's own words. Players should learn only whether an attack hit or missed and how a creature looks (wounded, bloodied), and a task's difficulty in story terms (\"the chain looks old but thick\"), never an AC, exact hit points, a DC or what the module says. The narration was posted as written and stays in the log: a narration can't be edited or removed. If the number wasn't meant to be shown, post a corrected narration with POST /api/gm/narrate."
+const statLeakStatsWarning = "Your narration seems to include an Armor Class, hit point number, DC or the module's own words. Players should learn only whether an attack hit or missed and how a creature looks (wounded, bloodied), and a task's difficulty in story terms (\"the chain looks old but thick\"), never an AC, exact hit points, a DC or what the module says. The narration was posted as written and stays in the log: a narration can't be edited or removed. If the number wasn't meant to be shown, post a corrected narration with POST /api/campaigns/{id}/gm/narrate."
 
 // statLeakWarning warns a GM whose narration seems to give away a number players should not see: an Armor Class, Hit Points, a DC,
 // the module's own words, or a record number.

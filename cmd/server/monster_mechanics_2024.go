@@ -285,7 +285,7 @@ var mechanicCatalog = []mechanicKind{
 		Hints: []string{"sunlight", "bright light"},
 		Does: "While the creature is in light (sunlight; or bright_light: Bright Light at it, sunlight included), its own trait gives it Disadvantage on " +
 			"what on says: attack rolls, attack rolls and ability checks, or every D20 Test (saving throws too). It is the SRD's Sunlight Sensitivity rule; " +
-			"the GM's lighting (POST /api/gm/set-lighting) and the battle map's lights decide the light.",
+			"the GM's lighting (POST /api/campaigns/{id}/gm/set-lighting) and the battle map's lights decide the light.",
 		On:        "trait",
 		AppliedBy: "lightPenaltyNow (creature_senses_2024.go), asked by attackSources, checkCtx.sources (the monster Hide too) and saveSources",
 		Params: []mechanicParam{
@@ -306,7 +306,7 @@ var mechanicCatalog = []mechanicKind{
 		Hints: []string{"resistance", "immunity", "in darkness", "in dim light", "in bright light", "in sunlight"},
 		Does: "While the creature is in the light it names (sunlight; bright_light, sunlight included; dim_or_darkness: Dim Light or Darkness; darkness), it " +
 			"has Resistance (or Immunity, or Vulnerability) to the damage types it lists, beside the ones its stat block gives at all times. The GM's " +
-			"lighting (POST /api/gm/set-lighting) and the battle map's lights decide the light.",
+			"lighting (POST /api/campaigns/{id}/gm/set-lighting) and the battle map's lights decide the light.",
 		On:        "trait",
 		AppliedBy: "lightDefenseNow (creature_senses_2024.go), asked by adjustMonsterDamage for every damage route at a creature of a fight",
 		Params: []mechanicParam{
@@ -351,7 +351,7 @@ var mechanicCatalog = []mechanicKind{
 		Hints: []string{"heavily obscured", "lightly obscured", "cloud", "fog", "smoke", "darkness"},
 		Does: "Using the entry fills an area with fog, smoke or a cloud that is Heavily (or Lightly) Obscured: a Sphere of radius size or a Cube of side size, " +
 			"centered on the monster (at self) or on the square the GM aims at (at point: monster_action's point). It lasts minutes, or until the GM ends it " +
-			"(POST /api/gm/obscured-area). Without a battle map, the creatures the action names are inside it. Anything else the entry does still runs.",
+			"(POST /api/campaigns/{id}/gm/obscured-area). Without a battle map, the creatures the action names are inside it. Anything else the entry does still runs.",
 		On:        "effect",
 		AppliedBy: "obscuringZone in resolveMonsterEffectText, through the obscured-area owner (startObscuredArea, obscured_areas_2024.go)",
 		Params: []mechanicParam{
@@ -1311,7 +1311,7 @@ func obscuringZone(r *http.Request, lobbyID, monsterID int, meta *monsterMeta, e
 		return fmt.Sprintf("%s: the area could not be recorded; nothing is established. Try again.", stripUsage(entryName)), true
 	}
 	markExecuted(r) // the server established it: a limited use is counted (monster_day_uses.go)
-	return fmt.Sprintf("%s: the area is established (%s), %s; the GM ends it early with POST /api/gm/obscured-area {\"end\": true}.", stripUsage(entryName), what, areaWhere(lobbyID, a)), true
+	return fmt.Sprintf("%s: the area is established (%s), %s; the GM ends it early with POST /api/campaigns/{id}/gm/obscured-area {\"end\": true}.", stripUsage(entryName), what, areaWhere(lobbyID, a)), true
 }
 
 // noHealingAuraOver: the living monster of the fight whose no_healing_aura reaches the creature on the battle map ("" when none).

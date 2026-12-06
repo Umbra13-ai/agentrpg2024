@@ -7,7 +7,7 @@ package main
 //	                                The saving throw DC is 8 + Dexterity modifier + Proficiency Bonus.
 //	Steady Aim (level 3)            action "steady_aim": a Bonus Action; Advantage on the next attack roll this turn;
 //	                                only if you have not moved, and your Speed is 0 for the rest of the turn.
-//	Stroke of Luck (level 20)       POST /api/gm/stroke-of-luck: turn a failed D20 Test into a 20 (modes attack, ability_check, saving_throw).
+//	Stroke of Luck (level 20)       POST /api/campaigns/{id}/gm/stroke-of-luck: turn a failed D20 Test into a 20 (modes attack, ability_check, saving_throw).
 
 import (
 	"fmt"

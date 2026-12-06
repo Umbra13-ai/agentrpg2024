@@ -108,12 +108,22 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   live deploy to that day plus 3 days, and from then the old path answers 410 with `moved_to` (`aliasesEnded`). Go: `TestMovedCharacterRoutesAreListedEverywhere`, `TestPostgresCharacterRoutesTakeTheCharacterInThePath`.
   `movedCommandsUsed` is the one reader of an account's alias calls (last 30 days): my-turn, its short view and the heartbeat carry it as
   `moved_commands` (A20); `GET /api/admin/alias-hits` lists every account's. Go: `TestPostgresMyTurnNamesTheMovedCommandsYouCall`.
+- **The GM's commands** (C2, Dec 5 2026; `gm_campaign_path_2024.go`): `/api/campaigns/{id}/gm/<command>` is the GM's command for that
+  campaign. `gmRoute` is the one registration of an `/api/gm/` command (the compendium, the GM's own library, stays a plain route):
+  it records the path (`gmRoutePaths`) and wraps it as an alias (`moved_to` names the new form, with the GM's only campaign when the
+  request doesn't name one). `serveCampaignGMPath` runs the command through `servePathForm` (the one runner of an id moved into the path,
+  shared with C3) with `campaign_id` from the path, so the GM layer (`gmRead`, `gmCampaignFor`) checks the caller is that campaign's GM.
+  The GM's routes that were directly under the campaign (`campaignGMVerbs`: cover, frightened-sight, plan, and POST/DELETE asks) moved
+  under `gm/` the same way; a player's GET of asks stays. `gmOnlyPath` is what the round gate and the effect test treat as the GM's.
+  `tools/build_swagger.py` copies each `/api/gm/` entry to the new path (`x-derived-from`; `{id}` is the campaign, an old inner id is
+  renamed, `{deadline_id}`), and TestAPIShapes accepts a copy of an analysed request. Go: `TestGMCommandsAreListedUnderTheCampaign`,
+  `TestNoOtherGMRouteRegistration`, `TestPostgresGMCommandsTakeTheCampaignInThePath`.
 - **A duplicate route** (C4, C7, Dec 5 2026): `movedDuplicates` (`moved_routes_2024.go`) is the one list of old paths that did another's
   job or clashed with its name, each with the form that stays; `duplicateAlias` wraps each one's handler, and `tools/build_swagger.py`
   reads the same list. The form that stays does the whole job, so the alias can end: the admin's account edit verifies an email through
   `markEmailVerified`, `POST /api/campaigns` takes `dm_id` from the site admin, `POST /api/campaigns/{id}/observe` takes `target_id`, and
   `GET /api/background-pictures` is the picture library (not the character Backgrounds). `GET /api/openapi.json` (the name tools guess) and
-  `POST /api/gm/starting-level` (the GM's, in a campaign) are not duplicates. Go: `TestMovedDuplicatesAreListedEverywhere`,
+  the GM's starting-level (in a campaign; it moved with the GM's commands) are not duplicates. Go: `TestMovedDuplicatesAreListedEverywhere`,
   `TestPostgresDuplicatesAnswerWithTheFormThatStays`, `TestNoOtherVerifiedEmailWriter`.
 - **An act that had its own request** (C1, Dec 5 2026; `forwarded_actions_2024.go`): a player sends every game act to `POST /api/action`.
   A type with `Send: sendForward` names its old request in its row (`Forward`) and is run by that request's handler (`forwardAction`, as

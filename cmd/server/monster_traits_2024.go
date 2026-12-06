@@ -45,7 +45,7 @@ var monsterTraitRules = []monsterTraitRule{
 	{Match: damageDisadvantageRe, Does: "Taking the specified damage imposes Disadvantage on attack rolls until the end of its next turn. The GM is notified if ability checks also have Disadvantage.", Where: "monster_damage_traits_2024.go and the shared Hit Point and attack owners"},
 	{Match: monsterLightRe, Does: "Adds the listed Bright and Dim Light to mapped attack targets. For an unplaced creature or other checks, the GM resolves its lighting.", Where: "monsterLightingAt (monster_lighting_2024.go)"}, // gm-one-shot: a standing rule in the stat-block view
 	{Name: "Magic Resistance", Does: "Advantage on saving throws against spells and stat-block effects explicitly labeled magical", Where: "saveSources (save_2024.go)"},
-	{Name: "Legendary Resistance", Does: "a failed saving throw can succeed instead, a number of times a day (policy: POST /api/gm/monster-features)",
+	{Name: "Legendary Resistance", Does: "a failed saving throw can succeed instead, a number of times a day (policy: POST /api/campaigns/{id}/gm/monster-features)",
 		Where: "monster_features_2024.go, saveCtx.resist"},
 	{Name: "Undead Fortitude", Does: "damage that drops it to 0 Hit Points (not Radiant, not a Critical Hit) gets a Constitution save, DC 5 + the damage, to stay at 1 Hit Point",
 		Where: "undeadFortitude (dodge_2024.go)"},

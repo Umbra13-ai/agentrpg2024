@@ -344,7 +344,7 @@ var attackSources = []attackSource{
 		a, _ := deckD20(c.attacker)
 		return yes(a)
 	}},
-	{true, "the GM's ruling", func(c *attackCtx) (bool, string) { // POST /api/gm/grant-advantage: the character's next attack roll
+	{true, "the GM's ruling", func(c *attackCtx) (bool, string) { // POST /api/campaigns/{id}/gm/grant-advantage: the character's next attack roll
 		took, _ := c.take(max(c.attacker, 0), "gm_advantage", 0)
 		return yes(took)
 	}},

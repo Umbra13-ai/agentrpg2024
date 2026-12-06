@@ -290,7 +290,7 @@ func restOnStoryClock(lobby int, kind string, rounds int) (int64, error) {
 
 // longRestTooSoon: the refusal of a Long Rest started less than 16 hours of story time after the character's last one finished (SRD 5.2.1:
 // "After you finish a Long Rest, you must wait at least 16 hours before starting another one"; code review N9: it counted 24 hours from the
-// start, so an Elf's 4-hour Trance waited 4 hours too long), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/gm/pass-time, travel and the
+// start, so an Elf's 4-hour Trance waited 4 hours too long), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/campaigns/{id}/gm/pass-time, travel and the
 // rests themselves move it: restOnStoryClock), counted from one rest's start to the next. A character in no campaign, or with no Long
 // Rest on the story clock yet, may rest.
 func longRestTooSoon(charID int) map[string]interface{} {
@@ -306,7 +306,7 @@ func longRestTooSoon(charID int) map[string]interface{} {
 		left := (need - gone + 599) / 600
 		return map[string]interface{}{"success": false, "error": "long_rest_too_soon", "story_hours_left": left,
 			"message": fmt.Sprintf("After finishing a Long Rest, a creature must wait at least 16 hours before starting another one, and the story clock shows %d more hours to go for this character. "+
-				"If the story has moved on, the GM passes the time (POST /api/gm/pass-time {\"minutes\": %d}) or sends the rest itself (the GM's own request is its ruling; a submission it resolves is checked like the player's). Nothing was changed.", left, left*60)}
+				"If the story has moved on, the GM passes the time (POST /api/campaigns/{id}/gm/pass-time {\"minutes\": %d}) or sends the rest itself (the GM's own request is its ruling; a submission it resolves is checked like the player's). Nothing was changed.", left, left*60)}
 	}
 	return nil
 }

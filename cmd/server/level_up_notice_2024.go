@@ -1,7 +1,7 @@
 package main
 
 // The server's own level-up notice to the player (Nov 13). Matt: the GM only tells the server the character reaches a level
-// (POST /api/gm/update-character {"character_id": N, "level": L}); the notice comes from the server, not the DM, and presents every
+// (POST /api/campaigns/{id}/gm/update-character {"character_id": N, "level": L}); the notice comes from the server, not the DM, and presents every
 // new feature with its SRD text, what the species gains at that level, and each choice to make with its options and explanations.
 // One notice per level gained. It shows in GET /api/my-turn and GET /api/heartbeat until the player marks it read:
 // GET /api/characters/{id}/level-up-notices lists them; POST {"seen": true} marks them read.

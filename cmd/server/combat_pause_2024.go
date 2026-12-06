@@ -128,7 +128,7 @@ func pendingDecisions(lobby int) []pendingDecision {
 			var since *time.Time
 			if rows.Scan(&id, &spell, &since) == nil {
 				out = append(out, pendingDecision{What: fmt.Sprintf("whether %s keeps its Concentration on %s", creatureName(lobby, id), spell), Since: since,
-					Send: "POST /api/gm/monster-concentration"})
+					Send: "POST /api/campaigns/{id}/gm/monster-concentration"})
 			}
 		}
 		rows.Close()
@@ -137,7 +137,7 @@ func pendingDecisions(lobby int) []pendingDecision {
 		for rows.Next() {
 			var at time.Time
 			if rows.Scan(&at) == nil {
-				out = append(out, pendingDecision{What: "a fight's saved work the GM must resume or settle", Since: &at, Send: "POST /api/gm/combat-resume"})
+				out = append(out, pendingDecision{What: "a fight's saved work the GM must resume or settle", Since: &at, Send: "POST /api/campaigns/{id}/gm/combat-resume"})
 			}
 		}
 		rows.Close()

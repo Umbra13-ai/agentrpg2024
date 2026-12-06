@@ -7,7 +7,7 @@ package main
 // The state is set when the character makes a melee attack (they are next to the
 // target), cleared when they take the Disengage action or combat starts or ends,
 // and the GM can set or clear it:
-//	POST /api/gm/melee-range   {"character_id": 12, "in_melee": true}
+//	POST /api/campaigns/{id}/gm/melee-range   {"character_id": 12, "in_melee": true}
 
 import (
 	"fmt"

@@ -8,7 +8,7 @@ package main
 //	POST /api/characters/{id}/equipment/drop      {"item": "scimitar", "quantity": 1}
 //	POST /api/characters/{id}/equipment/pick-up   {"dropped_id": 12}
 //	POST /api/campaigns/{id}/ground/{id}/veto     GM: undo a pick-up that doesn't fit the story {"note": "you are too far away now"}
-//	POST /api/gm/take-item                        GM: the narration leaves a character's item somewhere {"character_id": 3, "item": "blanket", "where": "in the bedroll as a decoy"}
+//	POST /api/campaigns/{id}/gm/take-item                        GM: the narration leaves a character's item somewhere {"character_id": 3, "item": "blanket", "where": "in the bedroll as a decoy"}
 //	GET  /api/campaigns/{id}/ground               items on the ground (members and GM)
 //	POST /api/campaigns/{id}/ground/{id}/claim    GM: someone or something took it {"note": "..."}
 //	POST /api/campaigns/{id}/ground/{id}/return   GM: put a claimed item back on the ground

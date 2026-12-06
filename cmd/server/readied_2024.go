@@ -22,7 +22,7 @@ import (
 //   - firing it (fireReadied): the held request runs through POST /api/action itself, as the character's own action, so a readied
 //     Fire Bolt makes its attack roll against the target's Armor Class and deals damage only on a hit, a readied save spell rolls
 //     the save, exactly as a cast on the character's turn does; it takes the Reaction instead of the action. The player's
-//     POST /api/trigger-readied and the GM's POST /api/gm/trigger-readied both call it (playtest I-CALLA-10, I-CALLA-12);
+//     POST /api/trigger-readied and the GM's POST /api/campaigns/{id}/gm/trigger-readied both call it (playtest I-CALLA-10, I-CALLA-12);
 //   - its end: it lasts until the start of the character's next turn (endUntilNextTurn, dodge_2024.go) and ends with the fight
 //     (clearCombatInitiative); my-turn shows it only while it holds (I-CALLA-11).
 
@@ -135,7 +135,7 @@ func holdReadied(charID int, description string) actionOutcome {
 
 // readiedHowItFires: how a readied action happens, said by the Ready reply and my-turn.
 const readiedHowItFires = "When the trigger happens it takes your Reaction and runs as that action (attack rolls and saves are rolled then): " +
-	"the GM fires it (POST /api/gm/trigger-readied), or you can (POST /api/trigger-readied). It ends at the start of your next turn or when the fight ends."
+	"the GM fires it (POST /api/campaigns/{id}/gm/trigger-readied), or you can (POST /api/trigger-readied). It ends at the start of your next turn or when the fight ends."
 
 // readiedOf: the character's readied action, if one holds.
 func readiedOf(q rowQuerier, charID int) (readiedHold, bool, error) {

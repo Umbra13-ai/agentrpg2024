@@ -63,7 +63,7 @@ func wearingHeavyArmor(charID int) bool {
 	return err == nil && info != nil && strings.EqualFold(info.Type, "heavy")
 }
 
-// handleGMIntimidatingPresence: POST /api/gm/intimidating-presence (Berserker level 14).
+// handleGMIntimidatingPresence: POST /api/campaigns/{id}/gm/intimidating-presence (Berserker level 14).
 // As a Bonus Action the Barbarian frightens each creature of their choice in a 30-foot Emanation: a Wisdom save
 // (DC 8 + Strength modifier + Proficiency Bonus); on a failure the creature is Frightened for 1 minute and repeats
 // the save at the end of each of its turns. After one use it is unavailable until a Long Rest, unless the Barbarian

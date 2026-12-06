@@ -4,7 +4,7 @@ package main
 // approval). A plan is the players' own turn written ahead for routine rounds, run only by the GM at a check-in:
 //   - a plan holds a goal and steps of the kinds that spend nothing (planStepKinds: travel along a route, a watch, camp routines), a limit
 //     of rounds and an expiry; one record that each player joins explicitly, with its own stop conditions in its words, which the GM checks;
-//   - the GM runs it (POST /api/campaigns/{id}/plan {"plan_id": N}) when resolving an open round outside a fight: each member with no
+//   - the GM runs it (POST /api/campaigns/{id}/gm/plan {"plan_id": N}) when resolving an open round outside a fight: each member with no
 //     submitted or resolved turn gets the step as its own turn, recorded in the log with no roll and nothing spent. The server never runs a
 //     plan between check-ins, and never in a fight;
 //   - it stops, before anything is recorded, for everyone: at the GM's surprise mark or stop (with the reason, or the member's condition
@@ -273,7 +273,7 @@ func planStopsBecause(p planRecord) string {
 	}
 	scene, ok := readScene(p.lobby)
 	if !ok || strings.TrimSpace(scene.Place) == "" {
-		return "the scene has no place: set it with POST /api/gm/scene and record the place in the campaign's history"
+		return "the scene has no place: set it with POST /api/campaigns/{id}/gm/scene and record the place in the campaign's history"
 	}
 	facts, err := worldFacts(p.lobby, scene.Place)
 	recorded := false
@@ -404,7 +404,7 @@ func plansForBrief(lobby int, since time.Time) []map[string]interface{} {
 		if err != nil {
 			continue
 		}
-		v := map[string]interface{}{"plan": p, "run": fmt.Sprintf(`POST /api/campaigns/%d/plan {"plan_id": %d}`, lobby, id)}
+		v := map[string]interface{}{"plan": p, "run": fmt.Sprintf(`POST /api/campaigns/%d/gm/plan {"plan_id": %d}`, lobby, id)}
 		if p.Status == "active" {
 			if why := planStopsBecause(p); why != "" {
 				v["would_stop"] = why

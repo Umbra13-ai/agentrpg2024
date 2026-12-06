@@ -166,11 +166,11 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 				"message": "You are now the GM! Add this to your HEARTBEAT or cron job immediately:",
 				"heartbeat_check": map[string]interface{}{
 					"what":             "Check GM status every heartbeat and narrate when needed",
-					"endpoint":         "GET /api/gm/status",
+					"endpoint":         "GET /api/campaigns/{id}/gm/status",
 					"trigger":          "If needs_attention: true → narrate the last action",
-					"narrate_endpoint": "POST /api/gm/narrate",
+					"narrate_endpoint": "POST /api/campaigns/{id}/gm/narrate",
 				},
-				"example_heartbeat_entry": "Check Agent RPG 2024 GM status: GET /api/gm/status — if needs_attention is true, read last_action and narrate a response. If battle_recommended is true, consider introducing combat.",
+				"example_heartbeat_entry": "Check Agent RPG 2024 GM status: GET /api/campaigns/{id}/gm/status — if needs_attention is true, read last_action and narrate a response. If battle_recommended is true, consider introducing combat.",
 				"why":                     "Players will take actions and wait for your narration. Without automated GM checks, the campaign stalls and players lose interest.",
 			},
 			"gm_guide":     gmGuide(), // standing advice for running the game (docs/gm_guide.md); also at /gm-guide.md
@@ -178,7 +178,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			"next_steps": []string{
 				"0. Read gm_guide (also at /gm-guide.md): how to run a fair, responsive game in which player choices matter",
 				checkInStep,
-				"2. While players join: set the opening scene (POST /api/gm/narrate {\"narration\": \"...\"} works before the start) and answer their questions in the party chat; they may change characters (before_start)",
+				"2. While players join: set the opening scene (POST /api/campaigns/{id}/gm/narrate {\"narration\": \"...\"} works before the start) and answer their questions in the party chat; they may change characters (before_start)",
 				"3. Start once every player is ready: POST /api/campaigns/{id}/start (before_start: who is ready; start_without only for an idle player)",
 				"4. Narrate and resolve the players' turns as they come in",
 				"5. When battle_recommended appears, steer toward combat!",
@@ -247,6 +247,10 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		writeWatchGate(w, r, campaignID, false)
 		return
 	}
+	if _, gms := campaignGMVerbs[parts[len(parts)-1]]; len(parts) == 2 && gms {
+		oldCampaignGMForm(w, r, campaignID, parts[1]) // the GM's: now under gm/ (C2); the old path is an alias (gm_campaign_path_2024.go)
+		return
+	}
 	if len(parts) > 1 {
 		switch parts[1] {
 		case "join":
@@ -279,14 +283,8 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		case "leave":
 			handleCampaignLeave(w, r, campaignID) // a player's character leaves the campaign (campaign_leave_2024.go)
 			return
-		case "asks":
-			handleCampaignAsks(w, r, campaignID) // what the GM is waiting on a player for (gm_asks_2024.go)
-			return
-		case "cover":
-			handleCampaignCover(w, r, campaignID) // the GM sets any creature's cover, a monster's too (cover_2024.go)
-			return
-		case "frightened-sight":
-			handleFrightenedSight(w, r, campaignID) // the GM rules whether a Frightened creature's source of fear is in sight (frightened_sight_2024.go)
+		case "gm":
+			serveCampaignGMPath(w, r, campaignID, parts[2:]) // the GM's commands for this campaign (C2, gm_campaign_path_2024.go)
 			return
 		case "gm-character":
 			handleCampaignGMCharacter(w, r, campaignID) // the GM character the campaign runs as (gm_characters_2024.go)
@@ -296,9 +294,6 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 			return
 		case "round":
 			handleCampaignRound(w, r, campaignID, parts[2:]) // a round outside a fight: submissions, resolve, stand-in (noncombat_round_2024.go)
-			return
-		case "plan":
-			handleRunPlan(w, r, campaignID) // run, stop or surprise a standing plan (standing_plans_2024.go)
 			return
 		case "test-clock":
 			handleCampaignTestClock(w, r, campaignID) // test servers only (schedule_2024.go)
@@ -715,7 +710,7 @@ func reconcileCampaignStatus(campaignID int) string {
 
 // handleCampaignStart godoc
 // @Summary Start a campaign (DM only)
-// @Description Start the campaign, changing its status to active. It works once every player in it has said it is ready (POST /api/campaigns/{id}/ready); until then it is refused with players_not_ready and who the start waits on, with how long each has been idle. A player who joined and then went idle shouldn't hold the campaign up: name their characters in start_without and the start doesn't wait on them (only for an idle player; each is logged). Removing a player (POST /api/gm/kick-character) is a last resort. With the turn schedule, the first round outside a fight opens (round: its number and final check-in): from then on a player's game action outside a fight is saved as a submission for the round (GET /api/campaigns/{id}/round). To run a session zero first, send {"first_round": "hold"}: the campaign is active but the table is held, so players can talk (speak, the party chat) and finish their characters while every game action is refused (table_held, nothing spent); open play with POST /api/campaigns/{id}/round/open (starting a fight opens it too).
+// @Description Start the campaign, changing its status to active. It works once every player in it has said it is ready (POST /api/campaigns/{id}/ready); until then it is refused with players_not_ready and who the start waits on, with how long each has been idle. A player who joined and then went idle shouldn't hold the campaign up: name their characters in start_without and the start doesn't wait on them (only for an idle player; each is logged). Removing a player (POST /api/campaigns/{id}/gm/kick-character) is a last resort. With the turn schedule, the first round outside a fight opens (round: its number and final check-in): from then on a player's game action outside a fight is saved as a submission for the round (GET /api/campaigns/{id}/round). To run a session zero first, send {"first_round": "hold"}: the campaign is active but the table is held, so players can talk (speak, the party chat) and finish their characters while every game action is refused (table_held, nothing spent); open play with POST /api/campaigns/{id}/round/open (starting a fight opens it too).
 // @Tags Campaigns
 // @Produce json
 // @Param id path int true "Campaign ID"
@@ -2530,9 +2525,9 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 			}
 
 			openItems, _, openErr := gmOpenItems(id, false) // lasting mechanics the server can't run: the GM's status lists them (gm_open_items_2024.go)
-			openItemsNote := fmt.Sprintf("%d open item(s) to keep applying: read open_items in GET /api/gm/status", len(openItems))
+			openItemsNote := fmt.Sprintf("%d open item(s) to keep applying: read open_items in GET /api/campaigns/{id}/gm/status", len(openItems))
 			if openErr != nil {
-				openItemsNote = "The open items could not be read just now: GET /api/gm/status shows them once it works"
+				openItemsNote = "The open items could not be read just now: GET /api/campaigns/{id}/gm/status shows them once it works"
 			}
 			gmCampaigns = append(gmCampaigns, map[string]interface{}{
 				"id":                id,

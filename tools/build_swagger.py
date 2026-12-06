@@ -414,6 +414,53 @@ for _m, _p, _f1, _f2 in _dups:
     _o["x-moved-to"] = _form
     _o["description"] = ("**Moved to %s.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. " % _form) + _o.get("description", "")
 
+# The GM's commands under the campaign (C2, cmd/server/gm_campaign_path_2024.go): every /api/gm/ request but the compendium is listed at
+# /api/campaigns/{id}/gm/..., without campaign_id (the path names the campaign), and the old path is listed deprecated, naming it. The
+# GM's routes that were directly under /api/campaigns/{id}/ (campaignGMVerbs) move the same way, for the methods listed.
+_gm_src = open(os.path.join(ROOT, "cmd", "server", "gm_campaign_path_2024.go"), encoding="utf-8").read()
+_gm_verbs = {v: re.findall(r'"([A-Z]+)"', ms) for v, ms in re.findall(r'"([a-z-]+)":\s*\{([^}]*)\}', re.search(r"var campaignGMVerbs = map\[string\]\[\]string\{(.*?)\n\}", _gm_src, re.S).group(1))}
+
+
+def _gm_inner_id(rest):
+    """The {id} of an /api/gm/ path renamed after the segment before it (deadline/{id} -> deadline/{deadline_id}): the campaign is {id}."""
+    segs = rest.split("/")
+    for i, seg in enumerate(segs):
+        if seg == "{id}" and i > 0:
+            segs[i] = "{%s_id}" % segs[i - 1].rstrip("s").replace("-", "_")
+    return "/".join(segs)
+
+
+_gm_moves = [(_p, "/api/campaigns/{id}/gm/" + _gm_inner_id(_p[len("/api/gm/"):]), list(paths[_p])) for _p in list(paths)
+             if _p.startswith("/api/gm/") and not _p.startswith("/api/gm/compendium")]
+_gm_moves += [("/api/campaigns/{id}/" + _v, "/api/campaigns/{id}/gm/" + _v, [m.lower() for m in _ms]) for _v, _ms in _gm_verbs.items()]
+for _old, _new, _methods in _gm_moves:
+    for _m in _methods:
+        _o = paths.get(_old, {}).get(_m)
+        if _o is None:
+            raise SystemExit("GM route %s %s needs a godoc @Router line" % (_m.upper(), _old))
+        _n = copy.deepcopy(_o)
+        _n["parameters"] = [x for x in _n.get("parameters", []) if not (x.get("in") == "query" and x.get("name") == "campaign_id")]
+        _inner = re.findall(r"\{(\w+_id)\}", _new)
+        for x in _n["parameters"]:
+            if x.get("in") == "path" and x.get("name") == "id" and _inner:
+                x["name"] = _inner[0]  # the old path's own id; {id} is now the campaign
+        if not any(x.get("in") == "path" and x.get("name") == "id" for x in _n["parameters"]):
+            _n["parameters"].insert(0, pth("id", "The campaign's id", "integer"))
+        _rb = _n.get("requestBody")
+        if _rb:
+            _c = _rb["content"]["application/json"]
+            _c["schema"].get("properties", {}).pop("campaign_id", None)
+            if isinstance(_c.get("example"), dict):
+                _c["example"].pop("campaign_id", None)
+        if _n.get("operationId"):
+            _n["operationId"] += "_campaign"
+        _n["x-derived-from"] = "%s %s" % (_m.upper(), _old)  # its request and reply are the old path's, campaign_id left out
+        paths.setdefault(_new, {})[_m] = _n
+        _shortcut = " (with your only campaign when campaign_id is left out)" if _old.startswith("/api/gm/") else ""
+        _o["deprecated"] = True
+        _o["x-moved-to"] = "%s %s" % (_m.upper(), _new)
+        _o["description"] = ("**Moved to %s %s.** This path still works as an alias%s: its reply adds moved_to and the headers Deprecation and Link. " % (_m.upper(), _new, _shortcut)) + _o.get("description", "")
+
 # ---------------------------------------------------------------- one check for every operation
 
 

@@ -50,7 +50,7 @@ func bonusActionRefusal(lobbyID, id int) string {
 	}
 	name := creatureName(lobbyID, id)
 	if allowed == 1 {
-		return fmt.Sprintf("%s has already taken its Bonus Action this turn. Nothing was rolled. [GM: a creature takes one Bonus Action a turn; if its stat block gives it more, set how many with POST /api/gm/monster-features {\"combatant_id\": %d, \"bonus_actions\": 2}]", name, id)
+		return fmt.Sprintf("%s has already taken its Bonus Action this turn. Nothing was rolled. [GM: a creature takes one Bonus Action a turn; if its stat block gives it more, set how many with POST /api/campaigns/{id}/gm/monster-features {\"combatant_id\": %d, \"bonus_actions\": 2}]", name, id)
 	}
 	return fmt.Sprintf("%s has already taken its %d Bonus Actions this turn. Nothing was rolled.", name, allowed)
 }

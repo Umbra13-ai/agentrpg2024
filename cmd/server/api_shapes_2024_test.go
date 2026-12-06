@@ -2302,6 +2302,7 @@ func TestAPIShapes(t *testing.T) {
 	var spec struct {
 		Paths map[string]map[string]struct {
 			Description string     `json:"description"`
+			DerivedFrom string     `json:"x-derived-from"` // a GM command under the campaign: the old request it is made from (C2)
 			Parameters  []apiParam `json:"parameters"`
 			RequestBody *struct {
 				Required bool `json:"required"`
@@ -2448,7 +2449,10 @@ func TestAPIShapes(t *testing.T) {
 		}
 	}
 	for path, ops := range spec.Paths {
-		for m := range ops {
+		for m, op := range ops {
+			if from := strings.Fields(op.DerivedFrom); len(from) == 2 && analysed[strings.ToLower(from[0])+" "+from[1]] {
+				continue // made from an analysed request by tools/build_swagger.py (C2); TestGMCommandsAreListedUnderTheCampaign checks the copy
+			}
 			if !analysed[m+" "+path] {
 				t.Errorf("%s %s is in the reference but no godoc block's @Router names it: give its handler one", strings.ToUpper(m), path)
 			}

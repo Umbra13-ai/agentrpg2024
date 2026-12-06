@@ -1,7 +1,7 @@
 package main
 
 // Monster effects on characters, resolved from the text of the 2024 stat blocks (SRD 5.2.1). Used by Legendary Actions, auras and
-// POST /api/gm/narrate monster_action (breath weapons, gazes, spells and the like, which used to get a made-up attack roll).
+// POST /api/campaigns/{id}/gm/narrate monster_action (breath weapons, gazes, spells and the like, which used to get a made-up attack roll).
 //	saving throw effect  "Dexterity Saving Throw: DC 17, one creature ... Failure: 22 (4d10) Poison damage, and the target has the
 //	                     Frightened condition until the end of its next turn. Success: Half damage." Each target rolls its save
 //	                     (saveCtx, save_2024.go: proficiency, Aura of Protection, Bless, Exhaustion ...); the damage is rolled once; Evasion
@@ -714,7 +714,7 @@ var severePoisonText = regexp.MustCompile(`(?i)^The target has the Poisoned cond
 
 // severeSleepText: the same severe branch that adds only the Unconscious condition to the Failure's Poisoned (Pseudodragon Sting: "Failure
 // by 5 or More: While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage or a creature
-// within 5 feet of it takes an action to wake it."). The waking action is the GM's (a creature's action, then POST /api/gm/conditions).
+// within 5 feet of it takes an action to wake it."). The waking action is the GM's (a creature's action, then POST /api/campaigns/{id}/gm/conditions).
 var severeSleepText = regexp.MustCompile(`(?i)^While Poisoned, the target also has the Unconscious condition, which ends early if the target takes (?:any )?damage(?: or a creature within 5 feet of it takes an action to wake it)?\.$`)
 
 // secondFailureText: a monster effect's second stage after its one repeated save ("The target repeats the save at the end of its next
@@ -1660,7 +1660,7 @@ func resolveMonsterSpellRules(r *http.Request, lobbyID, monsterID int, monsterNa
 					name = companionDisplayName(c)
 				}
 				lines = append(lines, fmt.Sprintf("%s: %s is not resolved by the server for a companion - nothing was rolled or applied.", name, sp.Name))
-				addGMNotice(lobbyID, fmt.Sprintf("%s was the target of %s, but a spell attack roll or Command against a companion is not automated: nothing was rolled or applied. Resolve it by hand (POST /api/gm/companion for damage).", name, sp.Name))
+				addGMNotice(lobbyID, fmt.Sprintf("%s was the target of %s, but a spell attack roll or Command against a companion is not automated: nothing was rolled or applied. Resolve it by hand (POST /api/campaigns/{id}/gm/companion for damage).", name, sp.Name))
 				continue
 			}
 			rest = append(rest, tid)
@@ -1818,7 +1818,7 @@ func resolveMonsterSpellRules(r *http.Request, lobbyID, monsterID int, monsterNa
 			markExecuted(r) // the saves were rolled (a success, or an immune target, still uses it)
 		}
 		if apply && monsterHandoverSpell(lobbyID, monsterID, slug, targets) { // a lasting area the GM runs after the first saves (I-ALDENQA-39)
-			l = append(l, sp.Name+" lasts: the GM runs its area for each creature that enters it or ends its turn there (listed in GET /api/gm/open-items).")
+			l = append(l, sp.Name+" lasts: the GM runs its area for each creature that enters it or ends its turn there (listed in GET /api/campaigns/{id}/gm/open-items).")
 		}
 		return append(lines, l...)
 	}

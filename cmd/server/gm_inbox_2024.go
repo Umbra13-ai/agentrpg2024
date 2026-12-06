@@ -1,7 +1,7 @@
 package main
 
 // The GM's inbox (S-ALDEN-1, owner Nov 30): one list of every player action still waiting on the GM, oldest first. gmInbox is the one
-// reader; GET /api/gm/inbox, GM status (inbox, one task line) and the scene brief (open_turns) read it. It stores nothing: what is
+// reader; GET /api/campaigns/{id}/gm/inbox, GM status (inbox, one task line) and the scene brief (open_turns) read it. It stores nothing: what is
 // waiting is worked out from the owners' own records when read.
 //   - queued_turn:      a fight turn held for its slot (pending_turns, pending), or paused for the GM (needs_gm)
 //   - round_submission: a round's game action outside a fight (round_submissions, pending)
@@ -150,7 +150,7 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		}
 		clip := previewClip(a.Description, 160)
 		add(inboxEntry{Kind: "gm_ruling", CharacterID: a.CharacterID, Who: a.Actor, What: t.Name + ": " + clip, Full: fullIfClipped(a.Description, clip),
-			Result: strings.TrimSpace(a.Result), Status: "waiting for your ruling", Since: a.At, Answer: "POST /api/gm/narrate"})
+			Result: strings.TrimSpace(a.Result), Status: "waiting for your ruling", Since: a.At, Answer: "POST /api/campaigns/{id}/gm/narrate"})
 	}
 
 	asks, err := gmAsksIn(lobby, 0)
@@ -173,13 +173,13 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		switch {
 		case strings.HasPrefix(it.Entry, npcQuestionEntry):
 			add(inboxEntry{Kind: "player_question", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for an answer in a narration",
-				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/narrate {"campaign_id": %d, "narration": "...", "answers": [{"character_id": %d, "npc": "..."}]}`, lobby, it.sourceID)})
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/campaigns/%d/gm/narrate {"narration": "...", "answers": [{"character_id": %d, "npc": "..."}]}`, lobby, it.sourceID)})
 		case it.Entry == coverClaimEntry:
 			add(inboxEntry{Kind: "cover_claim", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for your decision",
-				Since: it.since, Answer: fmt.Sprintf(`POST /api/characters/%d/cover {"cover": "..."} to confirm it (the cover you rule), or DELETE /api/gm/open-items {"item_id": %d} to decline`, it.sourceID, it.ID)})
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/characters/%d/cover {"cover": "..."} to confirm it (the cover you rule), or DELETE /api/campaigns/{id}/gm/open-items {"item_id": %d} to decline`, it.sourceID, it.ID)})
 		case it.Entry == timeRequestEntry:
 			add(inboxEntry{Kind: "time_request", CharacterID: it.sourceID, Who: it.Creature, What: it.Title, Status: "waiting for your decision",
-				Since: it.since, Answer: fmt.Sprintf(`POST /api/gm/pass-time {"minutes": N} to grant it, or DELETE /api/gm/open-items {"item_id": %d} to decline`, it.ID)})
+				Since: it.since, Answer: fmt.Sprintf(`POST /api/campaigns/{id}/gm/pass-time {"minutes": N} to grant it, or DELETE /api/campaigns/{id}/gm/open-items {"item_id": %d} to decline`, it.ID)})
 		}
 	}
 
@@ -232,6 +232,6 @@ func inboxTask(lobby int, items []inboxEntry) string {
 	if len(items) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d player action(s) wait on you, the oldest from %s (%s): GET /api/gm/inbox?campaign_id=%d lists each with the request that resolves it.",
+	return fmt.Sprintf("%d player action(s) wait on you, the oldest from %s (%s): GET /api/campaigns/%d/gm/inbox lists each with the request that resolves it.",
 		len(items), items[0].Who, items[0].Age, lobby)
 }

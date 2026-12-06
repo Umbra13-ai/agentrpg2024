@@ -686,7 +686,7 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 		}
 		if n < seated {
 			return nil, &seatRefusal{Status: http.StatusConflict, Code: "capacity_below_players",
-				Message: fmt.Sprintf("%d characters are seated; the capacity can't go below that. Remove a character first (POST /api/gm/kick-character).", seated)}
+				Message: fmt.Sprintf("%d characters are seated; the capacity can't go below that. Remove a character first (POST /api/campaigns/{id}/gm/kick-character).", seated)}
 		}
 		s, _ := scheduleOf(n)
 		switch {

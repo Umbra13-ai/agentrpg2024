@@ -9,7 +9,7 @@ package main
 // identifiedLine the one wording of what was learned (its name, what it is, its charges, whether it needs attunement). Its routes: a cast of
 // Identify (itemLearningSpells, the cast resolver: the item the description names by its look, the caster's or a party member's), a Short
 // Rest's study_item, a taste of a potion (use_item with a description that tastes or sips it; the potion is not drunk) and the GM's
-// POST /api/gm/identify-item.
+// POST /api/campaigns/{id}/gm/identify-item.
 
 import (
 	"database/sql"

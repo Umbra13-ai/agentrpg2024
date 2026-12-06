@@ -278,7 +278,7 @@ func gmClearConditions(campaignID, targetID int, cond string) []string {
 	return removed
 }
 
-// gmConditionRequest: the body of POST/DELETE /api/gm/conditions, and of /api/characters/{id}/conditions (target_id from the path).
+// gmConditionRequest: the body of POST/DELETE /api/campaigns/{id}/gm/conditions, and of /api/characters/{id}/conditions (target_id from the path).
 type gmConditionRequest struct {
 	TargetID         int               `json:"target_id"`
 	Condition        string            `json:"condition"`          // one of the 15 conditions, or exhaustion (DELETE: a condition's name, or all)
@@ -299,7 +299,7 @@ type gmConditionRequest struct {
 }
 
 // handleGMConditions godoc
-// handleGMConditions: POST /api/gm/conditions applies a condition (exhaustion: one level, or "level" sets it); DELETE removes one by
+// handleGMConditions: POST /api/campaigns/{id}/gm/conditions applies a condition (exhaustion: one level, or "level" sets it); DELETE removes one by
 // record_id, or by target_id with a condition name, or every condition with "all" (F230).
 // The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
 // @Router /gm/conditions [post]
@@ -451,7 +451,7 @@ func handleGMConditions(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, 200, out)
 }
 
-// gmDeleteByName is DELETE /api/gm/conditions without a record_id: {"target_id": N, "condition": "poisoned"} ends that condition
+// gmDeleteByName is DELETE /api/campaigns/{id}/gm/conditions without a record_id: {"target_id": N, "condition": "poisoned"} ends that condition
 // (every record of it), {"target_id": N, "condition": "exhaustion"} removes one level (with "level", sets it), {"target_id": N,
 // "all": true} (or condition "all") ends every condition and Exhaustion.
 // Its callers have checked a character target is in the campaign (gmReadAs).
@@ -699,16 +699,16 @@ func endSaveJSON(s *conditionSave) interface{} {
 
 // handleCharacterConditions godoc
 // @Summary Apply or remove a condition on a character (GM)
-// @Description The same request as POST and DELETE /api/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape.
+// @Description The same request as POST and DELETE /api/campaigns/{id}/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape.
 // @Tags GM
 // @Param id path int true "Character ID"
-// @Body As POST /api/gm/conditions (apply) or DELETE /api/gm/conditions (remove: record_id, condition, or all)
+// @Body As POST /api/campaigns/{id}/gm/conditions (apply) or DELETE /api/campaigns/{id}/gm/conditions (remove: record_id, condition, or all)
 // @Router /characters/{id}/conditions [post]
 // @Router /characters/{id}/conditions [delete]
 //
 // handleCharacterConditions serves POST and DELETE /api/characters/{id}/conditions. Only the GM of the
 // character's campaign may apply or remove conditions; players end them with POST /api/conditions/escape.
-// The request is the same as POST /api/gm/conditions with target_id taken from the path.
+// The request is the same as POST /api/campaigns/{id}/gm/conditions with target_id taken from the path.
 func handleCharacterConditions(w http.ResponseWriter, r *http.Request, charID int) {
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
@@ -716,7 +716,7 @@ func handleCharacterConditions(w http.ResponseWriter, r *http.Request, charID in
 		writeAuthError(w, err)
 		return
 	}
-	// the same request as POST /api/gm/conditions, for this character (target_id is the path's). Only the GM of the
+	// the same request as POST /api/campaigns/{id}/gm/conditions, for this character (target_id is the path's). Only the GM of the
 	// character's campaign may send it (gm_campaign_2024.go); a player ends a condition with POST /api/conditions/escape.
 	var req gmConditionRequest
 	lobby, ok := gmReadAs(w, r, agentID, &req, optionalBody(), campaignFromTarget(&charID),

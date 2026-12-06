@@ -5,7 +5,7 @@ package main
 //
 // The item keeps its real name and fields in the inventory, so every rule that reads an item (its bonus, its charges, its spells) works as
 // it does for any item; it also carries "unidentified": true and "appears_as": what the character sees ("a plain silver ring"). The GM gives
-// it so (POST /api/gm/give-item's unidentified and appears_as). What a player reads of an item is this file's: playerItemName (the
+// it so (POST /api/campaigns/{id}/gm/give-item's unidentified and appears_as). What a player reads of an item is this file's: playerItemName (the
 // appearance while unidentified), playerItemView (the item as the player may read it: its appearance, how many, where it is, what it weighs;
 // no magic field) and shownItemName (a name the character's hand, armor or attunement columns hold, as the player sees the carried item).
 // The GM reads the item as it is. Every player view of an item asks these; what reads an item for a rule never does.

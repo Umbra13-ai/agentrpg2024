@@ -1,7 +1,7 @@
 package main
 
 // A rest told in a narration, applied with it (I-THISTLE-20: a Long Rest the GM narrated never reached the sheets; Calla, Dec 5 item 1:
-// a quiet night took hours of real time, one declare, ruling and pass_time a watch). POST /api/gm/narrate {"rest": "long"} passes the rest
+// a quiet night took hours of real time, one declare, ruling and pass_time a watch). POST /api/campaigns/{id}/gm/narrate {"rest": "long"} passes the rest
 // on the story clock once for the party and gives every character present its benefits, through the one rest owner (handleRest, run as the
 // GM's own request for each character), and a Long Rest eats one ration each (item 5). The GM's round_wrap files a narration under the
 // round it closes (I-ALDEN-13).

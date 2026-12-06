@@ -1,7 +1,7 @@
 package main
 
 // GM tools found missing by the rules review (Dungeon Master's Guide chapter 2 and the SRD 5.2.1 Rules Glossary hazards):
-// group checks, and the Dehydration and Malnutrition hazards (handled in POST /api/gm/environmental-hazard).
+// group checks, and the Dehydration and Malnutrition hazards (handled in POST /api/campaigns/{id}/gm/environmental-hazard).
 
 import (
 	"fmt"
@@ -129,7 +129,7 @@ func handleGMGroupCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "group_success": groupOK, "successes": successes, "characters": len(results), "results": results, "result": summary})
 }
 
-// hungerThirstHazard handles the Dehydration and Malnutrition hazards for POST /api/gm/environmental-hazard. water/food is how much the
+// hungerThirstHazard handles the Dehydration and Malnutrition hazards for POST /api/campaigns/{id}/gm/environmental-hazard. water/food is how much the
 // creature had that day: "full", "half" (at least half), "less_than_half" or "none". days_without_food counts whole days with no food.
 func hungerThirstHazard(lobby, id int, key, amount string, daysWithoutFood int) map[string]interface{} {
 	name := creatureName(lobby, id)

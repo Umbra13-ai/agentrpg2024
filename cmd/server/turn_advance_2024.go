@@ -47,7 +47,7 @@ func (e *turnRef) isCurrent(f *fight) bool {
 }
 
 // expectedTurn is the turn a request means to end (expected_turn on combat/next, combat/skip and narrate's advance_turn): the
-// round and the turn's place in the turn order, as GET /api/campaigns/{id}/combat (round, current_turn_index), GET /api/gm/status
+// round and the turn's place in the turn order, as GET /api/campaigns/{id}/combat (round, current_turn_index), GET /api/campaigns/{id}/gm/status
 // (combat.round, combat.current_turn_index) and every turn change's reply (round, turn_index) show them. A retry of a turn change
 // that already happened then answers turn_already_moved instead of ending the next creature's turn too.
 type expectedTurn struct {

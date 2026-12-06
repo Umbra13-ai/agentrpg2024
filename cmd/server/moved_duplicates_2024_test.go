@@ -69,7 +69,7 @@ func TestPostgresDuplicatesAnswerWithTheFormThatStays(t *testing.T) {
 		t.Errorf("GET /api/background-pictures: %d, %d pictures (the old path %d)", c, len(listOf(j["backgrounds"])), len(listOf(old["backgrounds"])))
 	}
 	moved("POST", fmt.Sprintf("/api/characters/%d/conditions", hero), gm, map[string]interface{}{"condition": "prone"},
-		fmt.Sprintf(`POST /api/gm/conditions {"target_id": %d}`, hero))
+		fmt.Sprintf(`POST /api/campaigns/%d/gm/conditions {"target_id": <the character>}`, camp))
 
 	// an observation: the old path names the campaign; the campaign's path takes target_id, a character of the campaign only
 	moved("POST", "/api/observe", player, map[string]interface{}{"content": "The bridge creaks."}, fmt.Sprintf("POST /api/campaigns/%d/observe", camp))

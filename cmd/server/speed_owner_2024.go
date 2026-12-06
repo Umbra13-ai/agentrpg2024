@@ -23,7 +23,7 @@ package main
 //     Speeds (a 10 ft reduction with a halving: (30-10)/2 = 10 but 30/2-10 = 5; Slow with Haste on 35 ft: 17*2 = 34 but 70/2 = 35) no text
 //     supplied says which comes first, and two halvings (or two doublings) have no text saying whether the second one stacks. Those are
 //     the only combinations left to the GM: the Speed is not computed, movement is refused with the effects named, and the GM rules with
-//     POST /api/gm/conditions {"condition":"speed_ruling","speed_ft":N,"duration_rounds":R} (DELETE removes it).
+//     POST /api/campaigns/{id}/gm/conditions {"condition":"speed_ruling","speed_ft":N,"duration_rounds":R} (DELETE removes it).
 //
 // A character's movement budget is movement_remaining, set from the Speed when its turn starts. movement_speed_base is the Speed that
 // budget was set from; settleMovement moves the budget by the difference when the Speed has changed since (an effect that arrives or
@@ -204,7 +204,7 @@ func (f speedFactors) apply(speed int) (int, bool) {
 // ambiguousNote says which effects need the GM's ruling.
 func (f speedFactors) ambiguousNote() string {
 	return "The Speed effects on this creature meet in a way the rules supplied do not settle (" + strings.Join(f.Why, "; ") +
-		"): the GM rules the Speed with POST /api/gm/conditions {\"condition\": \"speed_ruling\", \"target_id\": ID, \"speed_ft\": N, \"duration_rounds\": R}."
+		"): the GM rules the Speed with POST /api/campaigns/{id}/gm/conditions {\"condition\": \"speed_ruling\", \"target_id\": ID, \"speed_ft\": N, \"duration_rounds\": R}."
 }
 
 // effectiveSpeed is a creature's Speed with its effects, what changed it, and whether the GM must rule (ruling: the Speed is unchanged).

@@ -4,10 +4,10 @@ package main
 // an alchemist, a magic shop, a leatherworker ... and a level 10 character doesn't see the same stock as a level 1.
 //
 // DM:      GET  /api/gm/shops?campaign_id=N                       the shop types and the campaign's open shops
-//          POST /api/gm/shops {"campaign_id": N, "open": "blacksmith", "name": "Hammer and Tongs", "level_range": "auto"}
+//          POST /api/campaigns/{id}/gm/shops {"open": "blacksmith", "name": "Hammer and Tongs", "level_range": "auto"}
 //               options: price_percent (100 = SRD prices), firearms (true: muskets and pistols), legendary (magic shop),
 //               stock_per_rarity (magic shop: how many items of each rarity it has; 0 = all)
-//          POST /api/gm/shops {"campaign_id": N, "close": shop_id}
+//          POST /api/campaigns/{id}/gm/shops {"close": shop_id}
 // Players: GET  /api/campaigns/{id}/shops                           the open shops
 //          GET  /api/campaigns/{id}/shops/{shop_id}?character_id=C  what it sells to this character, with prices
 //          POST /api/campaigns/{id}/shops/{shop_id} {"character_id": C, "buy": [{"item": ..., "quantity": 1, "base": ..., "variant": ..., "spell": ...}]}
@@ -550,8 +550,8 @@ func handleGMShops(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out := map[string]interface{}{"shop_types": types, "stock_by_level": stockRule,
-			"open_a_shop":  "POST /api/gm/shops {\"campaign_id\": N, \"open\": \"blacksmith\", \"name\": \"Hammer and Tongs\"} (options: level_range \"auto\" or \"1-4\" ..., price_percent, firearms, legendary, stock_per_rarity)",
-			"close_a_shop": "POST /api/gm/shops {\"campaign_id\": N, \"close\": shop_id}"}
+			"open_a_shop":  "POST /api/campaigns/{id}/gm/shops {\"open\": \"blacksmith\", \"name\": \"Hammer and Tongs\"} (options: level_range \"auto\" or \"1-4\" ..., price_percent, firearms, legendary, stock_per_rarity)",
+			"close_a_shop": "POST /api/campaigns/{id}/gm/shops {\"close\": shop_id}"}
 		if cid > 0 {
 			var list []map[string]interface{}
 			for _, s := range openShops(cid) {

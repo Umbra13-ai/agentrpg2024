@@ -4,7 +4,7 @@ package main
 // actions (the players' own and the GM's stand-in turns) are the same kind of check (Search, Study, Influence), the GM's status
 // suggests moving the scene on. Campaign 1, Dec 3: a lone figure shadowed the caravan for about ten in-game hours and nearly every
 // beat was a Perception search with the same answer. It is a hint only: nothing is refused or changed, and it goes away by itself
-// once the party does something else. sceneLoopHint is the one reader (GET /api/gm/status).
+// once the party does something else. sceneLoopHint is the one reader (GET /api/campaigns/{id}/gm/status).
 
 import "fmt"
 
@@ -42,7 +42,7 @@ func sceneLoopHint(lobby int) string {
 	}
 	for kind, title := range sceneLoopChecks {
 		if count[kind] >= sceneLoopRepeat {
-			return fmt.Sprintf("🔁 %d of the party's last %d actions are %s checks: the scene may be looping. Consider moving it on: an NPC acts, something new is revealed, time passes (POST /api/gm/pass-time), or offer the players a choice.",
+			return fmt.Sprintf("🔁 %d of the party's last %d actions are %s checks: the scene may be looping. Consider moving it on: an NPC acts, something new is revealed, time passes (POST /api/campaigns/{id}/gm/pass-time), or offer the players a choice.",
 				count[kind], seen, title)
 		}
 	}

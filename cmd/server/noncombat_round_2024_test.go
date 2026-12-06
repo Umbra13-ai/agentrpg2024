@@ -25,10 +25,7 @@ func TestEveryPlayerWriteRouteHasAnEffect(t *testing.T) {
 	}
 	inRef := map[string]bool{}
 	for path, ops := range ref.Paths {
-		gmOnly := false
-		for _, p := range gmOnlyPrefixes {
-			gmOnly = gmOnly || strings.HasPrefix(path, p)
-		}
+		gmOnly := gmOnlyPath(path)
 		for m := range ops {
 			method := strings.ToUpper(m)
 			if gmOnly || (method != "POST" && method != "PUT" && method != "PATCH" && method != "DELETE") {

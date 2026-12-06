@@ -7,7 +7,7 @@ package main
 //   - A pending turn is for the round now open only (pendingRoundFor): a turn for another round, or for a character whose turn
 //     in the open round has already resolved, is refused and changes nothing. Sending one only saves it.
 //   - Only the GM's POSTs run the walk (resolvePendingTurns, pending_turns_2024.go): combat/resolve, combat/stand-in,
-//     combat/next and combat/skip. GET /api/gm/status only reports (it runs the walk only for a campaign whose schedule is off).
+//     combat/next and combat/skip. GET /api/campaigns/{id}/gm/status only reports (it runs the walk only for a campaign whose schedule is off).
 //   - The walk goes forward through Initiative: a submitted turn resolves (checked again, its fallbacks, never dropped: a turn
 //     that no longer works is paused for the GM, needs_gm); an automatic turn (turnNeeds: a dying character's Death Saving
 //     Throw, a stable or unconscious character's turn with nothing to choose) is processed once at its place and never waits;
@@ -292,7 +292,7 @@ func roundCompleteText(endedKind string, ended int, next *roundRecord) string {
 	return s + " (the schedule is paused: no deadline until the GM resumes it)."
 }
 
-// scheduleTasks: what GET /api/gm/status asks of the GM in a campaign with the turn schedule, from the status (checkInAt): only
+// scheduleTasks: what GET /api/campaigns/{id}/gm/status asks of the GM in a campaign with the turn schedule, from the status (checkInAt): only
 // work that can be done now, and the delay told as the GM's when it is (GM overdue).
 func scheduleTasks(ci checkIn, lobby int) []string {
 	var out []string

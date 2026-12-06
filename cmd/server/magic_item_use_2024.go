@@ -8,7 +8,7 @@ package main
 //	          charges for a property that isn't a spell (Winged Boots, Wand of Paralysis ...); the GM sets a count with
 //	          POST /api/characters/{id}/equipment/charges.
 //	Dawn      Items regain charges at dawn. A Long Rest counts as the next dawn (table rule "dawn": "long_rest", the default), or
-//	          only the GM's POST /api/gm/dawn does ("gm"); gm/pass-time of 24 hours or more is a dawn too.
+//	          only the GM's POST /api/campaigns/{id}/gm/dawn does ("gm"); gm/pass-time of 24 hours or more is a dawn too.
 //	Spells    "Spells Cast from Items": the spell is cast at the level the charges pay for, uses no spell slot and no components, and
 //	          uses the item's save DC when the item gives one (otherwise the caster's); Concentration as usual. The cast action
 //	          takes "item" (and "charges" or slot_level to cast a higher version where the item allows it). A spell that only an

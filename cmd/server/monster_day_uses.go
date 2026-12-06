@@ -472,7 +472,7 @@ func releaseDayUse(lobbyID, id int, key string) {
 	}()
 	if err != nil {
 		log.Printf("releaseDayUse %d/%s: %v", id, key, err)
-		addGMNotice(lobbyID, fmt.Sprintf("%s: a day use (%s) that ran nothing could not be given back; adjust it with POST /api/gm/monster-features if it should be.", monsterName(lobbyID, id), key))
+		addGMNotice(lobbyID, fmt.Sprintf("%s: a day use (%s) that ran nothing could not be given back; adjust it with POST /api/campaigns/{id}/gm/monster-features if it should be.", monsterName(lobbyID, id), key))
 	}
 }
 

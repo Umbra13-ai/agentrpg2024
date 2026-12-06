@@ -8,7 +8,7 @@ package main
 //     old POST /api/characters/{id}/cover. The claim is the GM's open item (gm_open_items, entry coverClaimEntry, one per character:
 //     a new claim replaces the old) and is said to the table in the campaign log. Nothing changes on the sheet yet.
 //   - The GM confirms it with POST /api/characters/{id}/cover (any cover the GM rules), which sets the cover and answers the claim, or
-//     declines it with DELETE /api/gm/open-items. The GM's inbox lists open claims (cover_claim).
+//     declines it with DELETE /api/campaigns/{id}/gm/open-items. The GM's inbox lists open claims (cover_claim).
 //   - The player's my-turn shows the open claim, then the GM's answer until the player acts again (gmRequestLines).
 //   - Leaving cover ("none") never helps the player, so it applies at once and withdraws an open claim.
 //   - A claim made in a fight ends with the fight (endFight); one made outside waits for the GM (endNever).
@@ -50,7 +50,7 @@ func claimCover(lobby, charID int, kind string) (int, string) {
 	}
 	id := handOverToGM(gmHandover{Lobby: lobby, Source: charID, Targets: []int{charID}, Kind: "gm", Entry: coverClaimEntry,
 		Title: title, EndKind: end, EndKey: kind,
-		Detail: fmt.Sprintf(`A player's claim; you decide from the scene. To confirm it, POST /api/characters/%d/cover {"cover": "%s"} (or the cover you rule); to decline, DELETE /api/gm/open-items {"item_id": ID} and say why.`, charID, kind)})
+		Detail: fmt.Sprintf(`A player's claim; you decide from the scene. To confirm it, POST /api/characters/%d/cover {"cover": "%s"} (or the cover you rule); to decline, DELETE /api/campaigns/{id}/gm/open-items {"item_id": ID} and say why.`, charID, kind)})
 	if id == 0 {
 		return 0, "The claim could not be saved just now. Nothing was asked; send it again."
 	}

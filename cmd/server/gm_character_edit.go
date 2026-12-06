@@ -1,7 +1,7 @@
 package main
 
-// The GM can change any of a character's data in their campaign. POST /api/gm/update-character {"character_id": 5, "set": {"column": value, ...}} writes any
-// column of the characters table except the identity columns; GET /api/gm/update-character?character_id=5 shows every field.
+// The GM can change any of a character's data in their campaign. POST /api/campaigns/{id}/gm/update-character {"character_id": 5, "set": {"column": value, ...}} writes any
+// column of the characters table except the identity columns; GET /api/campaigns/{id}/gm/update-character?character_id=5 shows every field.
 
 import (
 	"crypto/rand"
@@ -163,7 +163,7 @@ func gmSetCharacterFields(charID int, set map[string]json.RawMessage) ([]string,
 	return keys, nil
 }
 
-// gmCharacterRecord is every field of the character (binary columns left out), for GET /api/gm/update-character.
+// gmCharacterRecord is every field of the character (binary columns left out), for GET /api/campaigns/{id}/gm/update-character.
 func gmCharacterRecord(charID int) map[string]interface{} {
 	cols := characterColumns()
 	var names []string

@@ -313,7 +313,7 @@ func autoAdvanceCombat(campaignID int, campaignName string, f *fight) int {
 	}
 	skippedName, skippedID := sprintAny(cur["name"]), asInt(cur["id"])
 	// A player's slot is never skipped (Matt, Nov 14, pending-action turns): a character with no turn in when its slot comes up
-	// has its turn taken by the GM as stand-in (GET /api/gm/status says so; POST .../combat/stand-in). A monster's or NPC's slot
+	// has its turn taken by the GM as stand-in (GET /api/campaigns/{id}/gm/status says so; POST .../combat/stand-in). A monster's or NPC's slot
 	// is still skipped as before.
 	if _, isPC := ptOwner(ptEntry{ID: skippedID, Name: skippedName}); isPC {
 		return 0

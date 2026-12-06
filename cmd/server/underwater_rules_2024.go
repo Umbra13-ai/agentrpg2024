@@ -1,6 +1,6 @@
 package main
 
-// What a stat block does only underwater, read from the one underwater state (owner, Dec 1): the GM's POST /api/gm/underwater for the
+// What a stat block does only underwater, read from the one underwater state (owner, Dec 1): the GM's POST /api/campaigns/{id}/gm/underwater for the
 // campaign's scene (combat_state.underwater, isUnderwaterCombat), the same answer the SRD 5.2.1 Underwater Combat rules read (Fire
 // Resistance, the attack rolls: attack_2024.go, attack_target.go). On it:
 //   - an entry that works only underwater ("While underwater, the seahorse moves ...", "... originating from the kraken while it is
@@ -44,7 +44,7 @@ func underwaterRefusal(lobbyID, id int, entry srdMonsterEntry) string {
 	if !underwaterOnlyRe.MatchString(entry.Text) || isUnderwaterCombat(lobbyID) {
 		return ""
 	}
-	return fmt.Sprintf("%s's %s works only underwater, and the scene isn't (the GM sets it: POST /api/gm/underwater).", creatureName(lobbyID, id), stripUsage(entry.Name))
+	return fmt.Sprintf("%s's %s works only underwater, and the scene isn't (the GM sets it: POST /api/campaigns/{id}/gm/underwater).", creatureName(lobbyID, id), stripUsage(entry.Name))
 }
 
 // auraTextNow: a trait as the aura owner reads it now; on is false for a trait that works only underwater while the scene isn't.

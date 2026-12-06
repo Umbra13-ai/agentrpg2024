@@ -150,7 +150,7 @@ func takeMonsterAction(lobbyID, id int, meta *monsterMeta, entry string, apply b
 // monsterActionRefusal: why the monster can take no more of its Action this turn.
 func monsterActionRefusal(lobbyID, id int, made []string, part bool, allowed int) string {
 	name := creatureName(lobbyID, id)
-	how := fmt.Sprintf("[GM: a creature takes one Action a turn. A Multiattack is that one Action, sent whole or as its attacks one by one; its next turn gives it back. If its stat block gives it more Actions, POST /api/gm/monster-features {\"combatant_id\": %d, \"actions\": 2}.]", id)
+	how := fmt.Sprintf("[GM: a creature takes one Action a turn. A Multiattack is that one Action, sent whole or as its attacks one by one; its next turn gives it back. If its stat block gives it more Actions, POST /api/campaigns/{id}/gm/monster-features {\"combatant_id\": %d, \"actions\": 2}.]", id)
 	switch {
 	case len(made) > 0 && part:
 		return fmt.Sprintf("%s's Multiattack has no room for that this turn (it has made %s of it). Nothing was rolled. %s", name, titleCaseList(made), how)

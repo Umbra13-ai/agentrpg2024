@@ -14,8 +14,8 @@ import (
 // action log may carry). The one owner:
 //
 //   - addGMNotice stores a notice for the campaign. Nothing about it enters a player's reply or the action log.
-//   - The GM reads them in GET /api/gm/status ("gm_notices", unacknowledged ones) and GET /api/gm/notices, and acknowledges them with
-//     DELETE /api/gm/notices ({"ids":[...]} or {"all":true}). They stay until acknowledged, so a missed read does not lose one.
+//   - The GM reads them in GET /api/campaigns/{id}/gm/status ("gm_notices", unacknowledged ones) and GET /api/campaigns/{id}/gm/notices, and acknowledges them with
+//     DELETE /api/campaigns/{id}/gm/notices ({"ids":[...]} or {"all":true}). They stay until acknowledged, so a missed read does not lose one.
 //
 // A reply the GM itself receives (the GM conditions route, a turn change) may still carry its own notice inline; those never reach a player.
 // A notice is stored only while the campaign exists; there is no push to the GM: the GM sees it at its next status check.
@@ -23,8 +23,8 @@ import (
 // Persistence failures are explicit, never silent. A notice that cannot be written to the table is logged as an error and kept in memory
 // (heldGMNotices, at most 200 per campaign, lost on a restart), and the GM still receives it, marked "held_in_memory": true, in the same
 // places. The action that produced it (a hit, a condition) has already been saved and is not undone: the notice is a reminder and the
-// game state does not depend on it. A failure to READ the table is answered as a database error by GET /api/gm/notices and reported in
-// GET /api/gm/status as "gm_notices_error"; it is never reported as "no notices".
+// game state does not depend on it. A failure to READ the table is answered as a database error by GET /api/campaigns/{id}/gm/notices and reported in
+// GET /api/campaigns/{id}/gm/status as "gm_notices_error"; it is never reported as "no notices".
 func addGMNotice(lobbyID int, text string) {
 	text = strings.TrimSpace(text)
 	if lobbyID == 0 || text == "" {
@@ -113,7 +113,7 @@ func pendingGMNotices(lobbyID int) ([]gmNotice, error) {
 	return out, rows.Err()
 }
 
-// gmNoticesRequest: the body of DELETE /api/gm/notices (GET takes none).
+// gmNoticesRequest: the body of DELETE /api/campaigns/{id}/gm/notices (GET takes none).
 type gmNoticesRequest struct {
 	IDs []int `json:"ids"` // the notice ids to acknowledge
 	All bool  `json:"all"` // true: acknowledge every unacknowledged notice of the campaign
@@ -121,7 +121,7 @@ type gmNoticesRequest struct {
 
 // handleGMNotices godoc
 // @Summary List or acknowledge the GM's private notices
-// @Description GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {"ids":[1,2]} or {"all":true}. GM only; GET /api/gm/status also carries the unacknowledged ones as gm_notices.
+// @Description GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {"ids":[1,2]} or {"all":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.
 // @Tags GM
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
@@ -207,7 +207,7 @@ func handleGMNotices(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Printf("database error reading gm notices after an acknowledgment: %v", err)
 			handledDBError(err)
-			out["gm_notices_error"] = "The acknowledgment was saved, but the remaining notices could not be read just now; GET /api/gm/notices shows them."
+			out["gm_notices_error"] = "The acknowledgment was saved, but the remaining notices could not be read just now; GET /api/campaigns/{id}/gm/notices shows them."
 		}
 		if len(unmatched) > 0 {
 			out["unmatched_ids"] = unmatched // not this campaign's, already acknowledged, or unknown: nothing was changed for them

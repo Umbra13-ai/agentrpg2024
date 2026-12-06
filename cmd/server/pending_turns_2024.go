@@ -8,7 +8,7 @@ package main
 //	          {"action": "map_move", "path": [...]} on a battle map). Checked at once (the action is one the character can take,
 //	          the spell is prepared and a slot is left, the target exists, the range fits the map); nothing is rolled or spent.
 //	          Sending again replaces it; DELETE withdraws it; GET shows the table's queue (pending turns are open to the table).
-//	resolve   when the GM checks in (GET /api/gm/status, a turn the GM advances, POST .../combat/resolve) the server walks the
+//	resolve   when the GM checks in (GET /api/campaigns/{id}/gm/status, a turn the GM advances, POST .../combat/resolve) the server walks the
 //	          initiative order from the current slot: a player's slot with a pending turn is checked again against the state as
 //	          it is now and resolved (the steps run as the player's own actions, then the turn ends); the walk stops at the first
 //	          slot it can't resolve: a monster or NPC (the GM's to play), a player with no pending turn (the GM takes it as stand-in), or a turn that no longer
@@ -661,7 +661,7 @@ func attemptLabel(i int) string {
 
 // resolvePendingTurns walks the initiative order from the current slot and resolves every pending turn it can, in order. It stops
 // at the first slot it can't resolve and says why (stopped_at). nil when there is no fight. Only the GM's requests run it
-// (combat/resolve, combat/stand-in, combat/next, combat/skip; GET /api/gm/status only for a campaign without the turn schedule).
+// (combat/resolve, combat/stand-in, combat/next, combat/skip; GET /api/campaigns/{id}/gm/status only for a campaign without the turn schedule).
 // In a campaign with the turn schedule (schedule_walk_2024.go) a turn that has ended is never run again, an automatic turn
 // (turnNeeds) is processed at its place, and a character with no submission is stood in for only once standInAllowed says so;
 // before that the walk stops there with awaiting_submission.
@@ -1272,7 +1272,7 @@ func handlePendingTurn(w http.ResponseWriter, r *http.Request) {
 
 // handleCombatResolve godoc
 // @Summary Resolve the pending turns (GM only)
-// @Description Walks the initiative order from the current slot and resolves every pending player turn it can, in order; stops at the first slot it can't resolve and says why (stopped_at: gm_turn, stand_in, player_acted, needs_gm, enemies_down, awaiting_submission). A character at 0 Hit Points has its Death Saving Throw rolled by the server. POST .../combat/next, .../combat/skip and .../combat/stand-in do the same walk after their change; GET /api/gm/status does it only in a campaign without the turn schedule. With the turn schedule: a turn that has ended is never run again (a second resolve re-runs nothing); a stable or unconscious character's turn passes automatically at its place; a monster's turn stops the walk for the GM; a player with no submission stops it with awaiting_submission until the round's final check-in (final_check_in), then with stand_in. When the round's last turn ends the next round opens and round_complete says "Round N is complete; round N+1 has begun"; check_in is where the round stands now (the GM's next check-in, the final check-in, each character's status).
+// @Description Walks the initiative order from the current slot and resolves every pending player turn it can, in order; stops at the first slot it can't resolve and says why (stopped_at: gm_turn, stand_in, player_acted, needs_gm, enemies_down, awaiting_submission). A character at 0 Hit Points has its Death Saving Throw rolled by the server. POST .../combat/next, .../combat/skip and .../combat/stand-in do the same walk after their change; GET /api/campaigns/{id}/gm/status does it only in a campaign without the turn schedule. With the turn schedule: a turn that has ended is never run again (a second resolve re-runs nothing); a stable or unconscious character's turn passes automatically at its place; a monster's turn stops the walk for the GM; a player with no submission stops it with awaiting_submission until the round's final check-in (final_check_in), then with stand_in. When the round's last turn ends the next round opens and round_complete says "Round N is complete; round N+1 has begun"; check_in is where the round stands now (the GM's next check-in, the final check-in, each character's status).
 // @Tags Combat
 // @Produce json
 // @Param id path int true "Campaign ID"

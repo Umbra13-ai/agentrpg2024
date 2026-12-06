@@ -3,7 +3,7 @@ package main
 // 2024 spell preparation (SRD 5.2.1): every spellcaster prepares spells, as many level 1+ spells as the Prepared Spells column of its
 // class's Features table, plus the cantrips of the Cantrips column. When the list may change is each class's row of spellChanges.
 // Filling empty places (a new level gives more prepared spells) is always allowed; replacing a spell uses up one of the changes. The GM
-// can grant changes with POST /api/gm/update-character {"set": {"spell_swaps": 1, "cantrip_swaps": 1, "prepare_ready": true}}.
+// can grant changes with POST /api/campaigns/{id}/gm/update-character {"set": {"spell_swaps": 1, "cantrip_swaps": 1, "prepare_ready": true}}.
 // Bard, Ranger, Sorcerer and Warlock lists are kept in known_spells as before (the cast code reads them) and mirrored in prepared_spells.
 
 import (

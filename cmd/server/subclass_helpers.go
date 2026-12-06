@@ -327,7 +327,7 @@ func applyOpenHandEffect(charID int, effect string, level int) string {
 	case "addle":
 		return "[Open Hand: Addle: the target can't make Opportunity Attacks until the start of its next turn]"
 	case "push":
-		return fmt.Sprintf("[Open Hand: Push: Strength save DC %d or the target is pushed up to 15 feet away. If pushed, call POST /api/gm/forced-movement to break any grapples]", dc)
+		return fmt.Sprintf("[Open Hand: Push: Strength save DC %d or the target is pushed up to 15 feet away. If pushed, call POST /api/campaigns/{id}/gm/forced-movement to break any grapples]", dc)
 	case "topple":
 		return fmt.Sprintf("[Open Hand: Topple: Dexterity save DC %d or the target has the Prone condition]", dc)
 	default:

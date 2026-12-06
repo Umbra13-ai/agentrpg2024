@@ -1,11 +1,11 @@
 package main
 
 // The GM corrects a spell already in play (F231, Nov 10). Bless, Bane, Shield of Faith and the other lasting spell effects are not
-// conditions (the 15 conditions are in POST /api/gm/conditions); they live in spell_effects. When a cast reached fewer creatures than
+// conditions (the 15 conditions are in POST /api/campaigns/{id}/gm/conditions); they live in spell_effects. When a cast reached fewer creatures than
 // it should have (Calla's Bless named three characters and the server blessed one, F229), the GM adds the effect to the creatures it
 // missed, or removes it from one:
 //	POST   /api/gm/spell-effect {"caster_id": 3, "spell": "bless", "target_ids": [4, 3]}
-//	DELETE /api/gm/spell-effect {"target_id": 4, "spell": "bless"}
+//	DELETE /api/campaigns/{id}/gm/spell-effect {"target_id": 4, "spell": "bless"}
 // With the spell in play, the new targets get a copy of the caster's effect (same kind, same rounds left), so it still ends with the
 // caster's Concentration or its duration. With no one's spell in play the GM grants it (spell "Bless (GM)": its own duration, counted
 // on the target's turns, no Concentration). The GM is the final word (the project owner): past the spell's target limit the reply only notes it.
@@ -17,7 +17,7 @@ import (
 )
 
 // spellConditionWords are the words a GM uses for the state a spell puts a creature in (the project owner, Nov 10: "blessed is a condition set
-// by a spell"). They are not among the 15 conditions of the rules, so POST /api/gm/conditions passes them to the spell's effect.
+// by a spell"). They are not among the 15 conditions of the rules, so POST /api/campaigns/{id}/gm/conditions passes them to the spell's effect.
 var spellConditionWords = map[string]string{
 	"blessed": "bless", "bless": "bless", "baned": "bane", "bane": "bane", "shield of faith": "shield-of-faith",
 	"shield_of_faith": "shield-of-faith", "hasted": "haste", "haste": "haste", "slowed": "slow", "heroism": "heroism",

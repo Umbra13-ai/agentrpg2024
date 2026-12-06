@@ -514,7 +514,7 @@ func handleGMVoluntaryDetach2024(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if tid := currentTurnID(lobby); tid != req.AttacherID {
-		writeJSONStatus(w, 409, map[string]interface{}{"error": "not_its_turn", "message": fmt.Sprintf("The voluntary detach happens on the attached creature's own turn; the current turn is %s. The GM's ruling route (/api/gm/detach) carries no cost.", creatureName(lobby, tid))})
+		writeJSONStatus(w, 409, map[string]interface{}{"error": "not_its_turn", "message": fmt.Sprintf("The voluntary detach happens on the attached creature's own turn; the current turn is %s. The GM's ruling route (POST /api/campaigns/{id}/gm/detach) carries no cost.", creatureName(lobby, tid))})
 		return
 	}
 	tx, err := beginAttachWrite(lobby)

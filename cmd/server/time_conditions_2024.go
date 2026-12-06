@@ -8,7 +8,7 @@ package main
 // or travel moves the clock, each round of that time rolls the save once until it succeeds (repeatSavesOverTime). combat/end lists the
 // conditions still waiting (lingeringConditions) and my-turn tells the player.
 //
-// F228: POST /api/gm/roll lets the GM roll any dice for the story ("2d6+3", "1d20" with advantage), recorded in the campaign feed for
+// F228: POST /api/campaigns/{id}/gm/roll lets the GM roll any dice for the story ("2d6+3", "1d20" with advantage), recorded in the campaign feed for
 // the players, or secret (only the GM sees it).
 
 import (
@@ -125,14 +125,14 @@ func conditionTimeNote(charID int) string {
 	if n == 0 {
 		return ""
 	}
-	return "A condition on you ends on a repeated save at the end of each of your turns. Outside combat each 6 seconds is a turn: the save is rolled when the GM lets time pass (POST /api/gm/pass-time) or you rest."
+	return "A condition on you ends on a repeated save at the end of each of your turns. Outside combat each 6 seconds is a turn: the save is rolled when the GM lets time pass (POST /api/campaigns/{id}/gm/pass-time) or you rest."
 }
 
 var gmDiceRe = regexp.MustCompile(`^(\d{0,3})d(\d{1,3})\s*([+-]\s*\d{1,4})?$`)
 
 // handleGMRoll godoc
 // @Summary The GM rolls dice for the story
-// @Description Roll any dice the GM chooses to decide something in the story: {"campaign_id": N, "dice": "2d6+3", "label": "Does the bridge hold?", "advantage": true, "secret": false}. Advantage or disadvantage apply to a single d20. The roll is recorded in the campaign feed for the players unless secret is true (then only the GM sees the reply). For a character's ability check or saving throw use POST /api/gm/skill-check instead (it adds the character's bonuses).
+// @Description Roll any dice the GM chooses to decide something in the story: {"campaign_id": N, "dice": "2d6+3", "label": "Does the bridge hold?", "advantage": true, "secret": false}. Advantage or disadvantage apply to a single d20. The roll is recorded in the campaign feed for the players unless secret is true (then only the GM sees the reply). For a character's ability check or saving throw use POST /api/campaigns/{id}/gm/skill-check instead (it adds the character's bonuses).
 // @Tags GM
 // @Accept json
 // @Produce json

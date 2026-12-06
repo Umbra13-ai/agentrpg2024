@@ -8,7 +8,7 @@ package main
 //	                                        and Blinds the creatures the GM names in target_ids): the character's hit this turn that
 //	                                        doesn't beat the new AC becomes a miss and its damage is undone; a natural 20 still hits
 //	"casts Counterspell or Shield"          Protective Magic (Mage, Archmage, Lich): Shield (+5 AC, the hit undone if it misses now, +5
-//	                                        until the start of its next turn); Counterspell goes through POST /api/gm/counterspell
+//	                                        until the start of its next turn); Counterspell goes through POST /api/campaigns/{id}/gm/counterspell
 //	"reduces the damage it takes ... by"    Deflect Missile (Stone Giant): a ranged hit's Bludgeoning, Piercing or Slashing damage
 //	"splits into two new"                   Split (Black Pudding, Ochre Jelly): two creatures, the Hit Points shared
 //	"swap places ... becomes the target"    Redirect Attack (Goblin Boss): the hit goes to the ally the GM names (target)
@@ -196,7 +196,7 @@ func resolveMonsterReaction(r *http.Request, lobbyID, id int, meta *monsterMeta,
 		}
 	case strings.Contains(low, "casts counterspell or shield"):
 		if !haveHit {
-			return fmt.Sprintf("%s's %s: no character hit it this turn, so Shield has no trigger. For Counterspell use POST /api/gm/counterspell.", name, base), true, ""
+			return fmt.Sprintf("%s's %s: no character hit it this turn, so Shield has no trigger. For Counterspell use POST /api/campaigns/{id}/gm/counterspell.", name, base), true, ""
 		}
 		addSpellEffect(lobbyID, id, id, "Shield", "shield_spell", "", 2, "", 0)
 		out = name + " casts Shield (" + base + ")." + undoIfMiss(5, "Shield") + " +5 AC until the start of its next turn."

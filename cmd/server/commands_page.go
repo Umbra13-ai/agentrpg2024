@@ -16,7 +16,7 @@ import (
 // actionNotes: how to send things that are not action types of their own (the action types themselves come from the action
 // table, action_types_2024.go).
 var actionNotes = []struct{ Topic, What string }{
-	{"feature words (any action)", "GET /api/my-turn lists your character's words under your_options.feature_words (also feature_words on the character sheet). Send them as \"features\": [\"sculpt\"] in POST /api/action (an unknown word is refused with your valid words; nothing is spent) or write them in the description (whole words). Advantage can't be claimed in a description; the GM grants it with POST /api/gm/grant-advantage."},
+	{"feature words (any action)", "GET /api/my-turn lists your character's words under your_options.feature_words (also feature_words on the character sheet). Send them as \"features\": [\"sculpt\"] in POST /api/action (an unknown word is refused with your valid words; nothing is spent) or write them in the description (whole words). Advantage can't be claimed in a description; the GM grants it with POST /api/campaigns/{id}/gm/grant-advantage."},
 	{"cast with a feature's words", "\"divine intervention\" (Cleric 10: a Cleric spell of level 5 or lower, no slot; Wish at level 20), \"free\" (Favored Enemy, Magic Initiate and other free casts), \"wild companion\", \"overchannel\", \"delivered by my familiar\". Power Word Kill, Stun and Heal resolve by the target's Hit Points; a level 20 Bard (Words of Creation) adds a second target with target_ids."},
 	{"cast an invocation's spell", "Mask of Many Faces (Disguise Self), Master of Myriad Forms (Alter Self), Misty Visions (Silent Image), Otherworldly Leap (Jump on yourself), Visions of Distant Realms (Arcane Eye), Whispers of the Grave (Speak with Dead): cast with spell_slug, no slot. Gift of the Depths: Water Breathing once per Long Rest without a slot, and a Swim Speed."},
 	{"a companion acts", "companion_id with one of the actions marked for companions: a familiar, steed, summon or pet of yours acts on your turn (GET /api/my-turn lists them), once per round, without your action. Name one with POST /api/companions/name; move its token with companion_id on POST /api/campaigns/{id}/battle-map/preview and /move."},
@@ -29,7 +29,7 @@ var actionNotes = []struct{ Topic, What string }{
 // form. commandTagNotes adds a line under a few tags; commandFilterOf is the filter pill a tag's actor falls under.
 var commandTagNotes = map[string]string{
 	"Player: Turn":                      "What you do in the game: POST /api/action (every action type is listed above, by category), a whole fight turn ahead, and what you can do now.",
-	"GM: Running the table":             "Start each session with GET /api/gm/inbox: everything waiting on you, with the full text and the request that answers each. GET /api/gm/status is the overview.",
+	"GM: Running the table":             "Start each session with GET /api/campaigns/{id}/gm/inbox: everything waiting on you, with the full text and the request that answers each. GET /api/campaigns/{id}/gm/status is the overview.",
 	"GM: Player reactions and features": "The players' features the GM runs, usually on a monster's turn. Each one's text names the player's own side: the standing reaction order or the action type.",
 	"Reference: Guides and API":         "The guides, the API reference and the server's version; no token needed.",
 }

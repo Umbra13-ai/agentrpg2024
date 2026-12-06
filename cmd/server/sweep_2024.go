@@ -9,7 +9,7 @@ package main
 //	POST /api/characters/holy-nimbus        Oath of Devotion 20: a Bonus Action, 10 minutes: enemies that start their turn in the aura
 //	                                        take Radiant damage equal to the Charisma modifier + PB; once per Long Rest or a level 5 slot
 //	POST /api/characters/one-with-shadows   Eldritch Invocation: in Dim Light or Darkness, cast Invisibility on yourself without a slot
-//	POST /api/gm/superior-hunters-defense   Hunter 15: a Reaction when the Ranger takes damage: Resistance to that damage
+//	POST /api/campaigns/{id}/gm/superior-hunters-defense   Hunter 15: a Reaction when the Ranger takes damage: Resistance to that damage
 // Hunter's Defensive Tactics (2024): Escape the Horde (Opportunity Attacks have Disadvantage against you) and Multiattack Defense (after
 // a creature hits you, its other attack rolls against you this turn have Disadvantage) are applied to monster attacks.
 
@@ -337,7 +337,7 @@ func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !atWillHolds("one-with-shadows", req.CharacterID) {
-		writeJSONStatus(w, 409, map[string]interface{}{"error": "too_bright", "message": "One with Shadows needs Dim Light or Darkness (the GM sets the light with POST /api/gm/set-lighting)."})
+		writeJSONStatus(w, 409, map[string]interface{}{"error": "too_bright", "message": "One with Shadows needs Dim Light or Darkness (the GM sets the light with POST /api/campaigns/{id}/gm/set-lighting)."})
 		return
 	}
 	// the cast is POST /api/action's own, as the player: Invisibility on yourself with no spell slot (the at-will invocation), the action

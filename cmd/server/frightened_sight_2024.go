@@ -5,7 +5,7 @@ package main
 //
 // The battle map answers that when it can: both tokens placed and the source named on the condition's record. When it can't (no
 // map, a token not placed, a source the server doesn't know) the GM decides (Matt, Dec 5): GM status lists the creature
-// (an open item, "frightened_sight", from the first roll that had to assume) until the GM rules with POST /api/campaigns/{id}/frightened-sight {"creature_id": N, "in_sight": true|false}.
+// (an open item, "frightened_sight", from the first roll that had to assume) until the GM rules with POST /api/campaigns/{id}/gm/frightened-sight {"creature_id": N, "in_sight": true|false}.
 // Until then the server assumes the source is in sight, and the roll's note says it was assumed. A ruling holds for the fear it was
 // made about: a new or ended source of fear (a different set of Frightened records) asks the GM again.
 
@@ -124,7 +124,7 @@ func askGMFrightenedSight(lobby, who int) {
 	name := creatureName(lobby, who)
 	handOverToGM(gmHandover{Lobby: lobby, Source: who, Targets: []int{who}, Kind: "gm", Entry: frightenedSightEntry, EndKind: endNever,
 		Title:  fmt.Sprintf("Is %s within %s's line of sight? (Frightened)", of, name),
-		Detail: fmt.Sprintf(`Frightened: Disadvantage on ability checks and attack rolls while the source of fear is within line of sight. The battle map can't tell, so the server assumes it is in sight. Rule with POST /api/campaigns/%d/frightened-sight {"creature_id": %d, "in_sight": true or false}; the item ends when you rule, when the fear ends, or when the map can tell.`, lobby, who)})
+		Detail: fmt.Sprintf(`Frightened: Disadvantage on ability checks and attack rolls while the source of fear is within line of sight. The battle map can't tell, so the server assumes it is in sight. Rule with POST /api/campaigns/%d/gm/frightened-sight {"creature_id": %d, "in_sight": true or false}; the item ends when you rule, when the fear ends, or when the map can tell.`, lobby, who)})
 }
 
 // handleFrightenedSight godoc

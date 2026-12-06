@@ -140,7 +140,7 @@ func (e saveEffect) giveCurse(lobbyID, tid int, source string) []string {
 		if cid := lastingCreatureID(lobbyID, e.SourceID); cid != "" {
 			flags = append(flags, curseUntilDies+"="+cid)
 		} else {
-			gmNote = fmt.Sprintf(" [GM: it also ends %s: the server can't follow that creature after this fight, so end the curse then (POST /api/gm/conditions).]", e.Curse.Until) // gm-one-shot: told once, with the curse
+			gmNote = fmt.Sprintf(" [GM: it also ends %s: the server can't follow that creature after this fight, so end the curse then (POST /api/campaigns/{id}/gm/conditions).]", e.Curse.Until) // gm-one-shot: told once, with the curse
 		}
 	}
 	a := condAdd{Condition: condCursed + ":" + strings.Join(flags, "+"), Source: source, SourceID: e.SourceID, Magical: e.IsSpell, Rounds: e.Curse.Rounds}

@@ -147,7 +147,7 @@ func gmAsksTask(lobby int) (string, []gmAsk) {
 
 // handleCampaignAsks godoc
 // @Summary What the GM is waiting on a player for (set, clear, or see it)
-// @Description The GM pins one ask per character, for something it is waiting on the player for (a session zero question, a missing choice): POST {"character_id": N, "need": "Choose the group patron and name the soul you seek"} (replaces that character's open ask). It shows in that player's GET /api/my-turn (before and after the start) and GET /api/heartbeat until the GM clears it; the player answers in the party chat (or by saying it is ready), and its reply is noted (you_replied_at). The GM's GET /api/gm/status lists the open asks with whether each player has replied; the GM decides when an ask is settled and clears it with DELETE {"character_id": N}. GET: the GM sees every open ask in the campaign, a player its own.
+// @Description The GM pins one ask per character, for something it is waiting on the player for (a session zero question, a missing choice): POST {"character_id": N, "need": "Choose the group patron and name the soul you seek"} (replaces that character's open ask). It shows in that player's GET /api/my-turn (before and after the start) and GET /api/heartbeat until the GM clears it; the player answers in the party chat (or by saying it is ready), and its reply is noted (you_replied_at). The GM's GET /api/campaigns/{id}/gm/status lists the open asks with whether each player has replied; the GM decides when an ask is settled and clears it with DELETE {"character_id": N}. GET: the GM sees every open ask in the campaign, a player its own.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -230,7 +230,7 @@ func handleCampaignAsks(w http.ResponseWriter, r *http.Request, lobby int) {
 			return
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": lobby, "character_id": req.CharacterID, "need": need,
-			"message": fmt.Sprintf("%s's player sees this in my-turn and the heartbeat until you clear it; GET /api/gm/status shows when they have replied (in the party chat, or by saying they are ready). You decide when it is settled: clear it with %s.", name, deleteHow(fmt.Sprintf("/api/campaigns/%d/asks", lobby), fmt.Sprintf(`{"character_id": %d}`, req.CharacterID)))})
+			"message": fmt.Sprintf("%s's player sees this in my-turn and the heartbeat until you clear it; GET /api/campaigns/{id}/gm/status shows when they have replied (in the party chat, or by saying they are ready). You decide when it is settled: clear it with %s.", name, deleteHow(fmt.Sprintf("/api/campaigns/%d/asks", lobby), fmt.Sprintf(`{"character_id": %d}`, req.CharacterID)))})
 	default:
 		methodNotAllowed(w, "GET", "POST", "DELETE")
 	}

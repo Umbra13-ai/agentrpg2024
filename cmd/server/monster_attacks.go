@@ -1,7 +1,7 @@
 package main
 
 // A monster's attack on a character, resolved by the server from the monster's own stat block (2024 data).
-// POST /api/gm/narrate with "monster_action": {"monster": "goblin-warrior" (or its name in the fight), "action":
+// POST /api/campaigns/{id}/gm/narrate with "monster_action": {"monster": "goblin-warrior" (or its name in the fight), "action":
 // "Scimitar" (an action of the stat block, or "Multiattack"), "target": "<character name or id>"}.
 // The server rolls the attack bonus printed in the stat block against the target's Armor Class, with Advantage and
 // Disadvantage from the conditions of both sides (Prone, Restrained, Paralyzed, Poisoned, Sap, ...), doubles the damage

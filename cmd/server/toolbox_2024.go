@@ -1,13 +1,13 @@
 package main
 
 // The GM's tools from the SRD 5.2.1 "Gameplay Toolbox":
-//	POST /api/gm/apply-poison      the 14 sample poisons: the saving throw, damage and conditions
-//	POST /api/gm/apply-contagion   Cackle Fever, Sewer Plague, Sight Rot: infection
-//	POST /api/gm/contagion-save    the contagion's onset, its "Fighting the Contagion" save, or a cure
-//	POST /api/gm/mental-stress     Psychic damage and a prolonged effect
-//	POST /api/gm/trap              the 8 example traps, scaled by level
-//	POST /api/gm/environmental-hazard  deep water, extreme cold and heat, frigid water, slippery ice (the others are text)
-//	POST /api/gm/morale-check      "Fight or Flight": a DC 10 Wisdom save before Initiative
+//	POST /api/campaigns/{id}/gm/apply-poison      the 14 sample poisons: the saving throw, damage and conditions
+//	POST /api/campaigns/{id}/gm/apply-contagion   Cackle Fever, Sewer Plague, Sight Rot: infection
+//	POST /api/campaigns/{id}/gm/contagion-save    the contagion's onset, its "Fighting the Contagion" save, or a cure
+//	POST /api/campaigns/{id}/gm/mental-stress     Psychic damage and a prolonged effect
+//	POST /api/campaigns/{id}/gm/trap              the 8 example traps, scaled by level
+//	POST /api/campaigns/{id}/gm/environmental-hazard  deep water, extreme cold and heat, frigid water, slippery ice (the others are text)
+//	POST /api/campaigns/{id}/gm/morale-check      "Fight or Flight": a DC 10 Wisdom save before Initiative
 // The rule text comes word for word from data/srd521_toolbox.json (tools/extractors/extract_toolbox.py); the numbers are coded here.
 
 import (
@@ -201,7 +201,7 @@ func handleGMApplyPoison2024(w http.ResponseWriter, r *http.Request) {
 var contagionInfectDC = map[string]int{"cackle_fever": 10, "sewer_plague": 11, "sight_rot": 15}
 
 // @Summary Expose a creature to a magical contagion
-// @Description Cackle Fever (DC 10), Sewer Plague (DC 11) or Sight Rot (DC 15): the target makes the Constitution save (dc overrides it) or becomes infected. Sight Rot blinds at once; the others take effect 1d4 days later (POST /api/gm/contagion-save with onset=true).
+// @Description Cackle Fever (DC 10), Sewer Plague (DC 11) or Sight Rot (DC 15): the target makes the Constitution save (dc overrides it) or becomes infected. Sight Rot blinds at once; the others take effect 1d4 days later (POST /api/campaigns/{id}/gm/contagion-save with onset=true).
 // @Tags GM
 // @Body Contagion and target
 // @Router /gm/apply-contagion [post]
@@ -248,7 +248,7 @@ func handleGMApplyContagion(w http.ResponseWriter, r *http.Request) {
 			applyCondition(lobby, req.TargetID, "blinded", "Sight Rot", 0, "", 0)
 			res += " It has the Blinded condition until the contagion ends."
 		} else {
-			res += fmt.Sprintf(" The effects begin %d days from now (1d4): then POST /api/gm/contagion-save with onset=true.", game.RollDie(4))
+			res += fmt.Sprintf(" The effects begin %d days from now (1d4): then POST /api/campaigns/{id}/gm/contagion-save with onset=true.", game.RollDie(4))
 		}
 		out["result"] = res
 	}
@@ -284,7 +284,7 @@ func handleGMContagionSave(w http.ResponseWriter, r *http.Request) {
 	var id, successes int
 	var onset bool
 	if db.QueryRow(`SELECT id, successes, onset FROM contagions WHERE lobby_id = $1 AND target_id = $2 AND contagion = $3 ORDER BY id DESC LIMIT 1`, lobby, req.TargetID, key).Scan(&id, &successes, &onset) != nil {
-		writeJSONStatus(w, 404, map[string]interface{}{"error": "not_infected", "message": "That creature has no record of this contagion (POST /api/gm/apply-contagion first)."})
+		writeJSONStatus(w, 404, map[string]interface{}{"error": "not_infected", "message": "That creature has no record of this contagion (POST /api/campaigns/{id}/gm/apply-contagion first)."})
 		return
 	}
 	name := creatureName(lobby, req.TargetID)
@@ -345,7 +345,7 @@ func handleGMContagionSave(w http.ResponseWriter, r *http.Request) {
 // ---- fear and mental stress
 
 // @Summary Mental stress: Psychic damage and a prolonged effect
-// @Description SRD 5.2.1 Fear and Mental Stress. Each target makes a saving throw (ability wis by default, or int or cha) against dc, taking the Psychic damage on a failure (half on a success if half_on_success). A failure can add a prolonged effect: short (condition frightened, incapacitated or stunned for 1d10 minutes), long (Disadvantage on some or all ability checks for 1d10 x 10 hours) or indefinite (until Greater Restoration). Plain fear is the Frightened condition through POST /api/gm/conditions with an end_save.
+// @Description SRD 5.2.1 Fear and Mental Stress. Each target makes a saving throw (ability wis by default, or int or cha) against dc, taking the Psychic damage on a failure (half on a success if half_on_success). A failure can add a prolonged effect: short (condition frightened, incapacitated or stunned for 1d10 minutes), long (Disadvantage on some or all ability checks for 1d10 x 10 hours) or indefinite (until Greater Restoration). Plain fear is the Frightened condition through POST /api/campaigns/{id}/gm/conditions with an end_save.
 // @Tags GM
 // @Body Mental stress
 // @Router /gm/mental-stress [post]

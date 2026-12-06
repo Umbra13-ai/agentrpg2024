@@ -5,14 +5,14 @@ package main
 // a speak wasn't the turn its player expected, the table waited on a seat whose player didn't know it. A notice is a short private line
 // at the top of that player's your_open_items:
 //
-//   - N1: the GM writes one: POST /api/gm/player-notices {"character_id" or "all": true, "kind", "text"}; kind is sheet, table, action
+//   - N1: the GM writes one: POST /api/campaigns/{id}/gm/player-notices {"character_id" or "all": true, "kind", "text"}; kind is sheet, table, action
 //     or other; text up to playerNoticeMax characters; one open notice per player per kind (a new one replaces it, with a fresh time).
 //     "all" makes one per player, each clearing on its own (RookDM, Instinct question 3).
 //   - N3: the server makes the plain ones itself, from the state, never stored and never per read: sheet (characterToFinish lists
 //     something) and table (the round outside a fight waits only on this seat). Each goes away when the fact does. An action notice is
 //     the GM's to write: the server makes none until it can compare intent with record reliably (RookDM).
 //   - N4: reading clears nothing. A GM's table or action notice clears when the player's own turn or action comes in after it; a sheet or
-//     other notice stays until the GM clears it (DELETE /api/gm/player-notices/{id}) or replaces it.
+//     other notice stays until the GM clears it (DELETE /api/campaigns/{id}/gm/player-notices/{id}) or replaces it.
 //   - N5: information only: it never pauses a round, takes a turn, changes a sheet or counts as an answer.
 //   - N6: a stand-in turn clears nothing.
 //   - N7: the GM's status lists the open ones with their age (player_notices).
@@ -205,7 +205,7 @@ func noticeLeak(lobby int, text string) string {
 
 // handleGMPlayerNotices godoc
 // @Summary Notices from the GM to players
-// @Description A short private line at the top of one player's your_open_items (my-turn, short and full views): what the player is missing to act. GET lists the campaign's open notices, the GM's and the server's own (an unfinished sheet, a round waiting only on that seat). POST {"character_id": 3, "kind": "sheet", "text": "..."} (or "all": true for one per player) posts one: kind is sheet, table, action or other; text up to 300 characters; one open per player per kind (a new one replaces it). A table or action notice clears when the player's own turn or action comes in (a stand-in clears nothing); sheet and other stay until you clear them with DELETE /api/gm/player-notices/{id}. Information only: never a turn, an answer or a pause. Only its player and the GM read it, and a text naming a GM-only NPC, hidden quest or GM-only location is refused.
+// @Description A short private line at the top of one player's your_open_items (my-turn, short and full views): what the player is missing to act. GET lists the campaign's open notices, the GM's and the server's own (an unfinished sheet, a round waiting only on that seat). POST {"character_id": 3, "kind": "sheet", "text": "..."} (or "all": true for one per player) posts one: kind is sheet, table, action or other; text up to 300 characters; one open per player per kind (a new one replaces it). A table or action notice clears when the player's own turn or action comes in (a stand-in clears nothing); sheet and other stay until you clear them with DELETE /api/campaigns/{id}/gm/player-notices/{id}. Information only: never a turn, an answer or a pause. Only its player and the GM read it, and a text naming a GM-only NPC, hidden quest or GM-only location is refused.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -317,7 +317,7 @@ func postPlayerNotice(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the notice") {
 		return
 	}
-	how := "It stays until you clear it (DELETE /api/gm/player-notices/{id}) or post another of its kind."
+	how := "It stays until you clear it (DELETE /api/campaigns/{id}/gm/player-notices/{id}) or post another of its kind."
 	if req.Kind == "table" || req.Kind == "action" {
 		how = "It clears when the player's own turn or action comes in (a stand-in clears nothing), or when you clear it."
 	}
@@ -327,7 +327,7 @@ func postPlayerNotice(w http.ResponseWriter, r *http.Request) {
 
 // handleGMPlayerNoticeByID godoc
 // @Summary Clear a notice to a player
-// @Description The GM clears one of its open notices (GET /api/gm/player-notices lists their ids). A notice the server made from the state has no id: it goes when the fact does.
+// @Description The GM clears one of its open notices (GET /api/campaigns/{id}/gm/player-notices lists their ids). A notice the server made from the state has no id: it goes when the fact does.
 // @Tags GM
 // @Produce json
 // @Param id path int true "Notice ID"
@@ -346,7 +346,7 @@ func handleGMPlayerNoticeByID(w http.ResponseWriter, r *http.Request) {
 		err = db.QueryRow(`SELECT lobby_id FROM player_notices WHERE id = $1 AND cleared_at IS NULL`, id).Scan(&lobby)
 	}
 	if err != nil {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "notice_not_found", "message": "No open notice with that id (GET /api/gm/player-notices lists them)."})
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "notice_not_found", "message": "No open notice with that id (GET /api/campaigns/{id}/gm/player-notices lists them)."})
 		return
 	}
 	if _, ok := requireCampaignGM(w, r, lobby, "clear its notices"); !ok || !noFields(w, r) {

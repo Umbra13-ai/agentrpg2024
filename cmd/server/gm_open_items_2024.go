@@ -6,12 +6,12 @@ package main
 // (a one-shot) is not an open item: it stays in the reply that said it.
 //
 //   - handOverToGM is the one writer of a new item (idempotent on creature, entry and targets: a repeat refreshes it); resolveGMItems,
-//     resolveGMItemsFor and snoozeGMItem are the other writers of gm_open_items (gmItemOpenFor asks whether one is open). gmOpenItems is the one reader and a pure read (GET /api/gm/status only reads under
+//     resolveGMItemsFor and snoozeGMItem are the other writers of gm_open_items (gmItemOpenFor asks whether one is open). gmOpenItems is the one reader and a pure read (GET /api/campaigns/{id}/gm/status only reads under
 //     the turn schedule): an item is live while its end has not been seen, asked of the owners the game itself asks (monster Concentration, the
 //     creature in the fight, the fight, the round). The end hooks also resolve it at the moment of the event, so the table stays tidy; the reader
 //     never depends on them.
 //   - Snooze, not intervals: the GM can hide an item until the next round or for N GM check-ins; it comes back by itself.
-//   - Routes: GET, POST and DELETE /api/gm/open-items; status carries open_items and one task line, the heartbeat's GM block the count.
+//   - Routes: GET, POST and DELETE /api/campaigns/{id}/gm/open-items; status carries open_items and one task line, the heartbeat's GM block the count.
 
 import (
 	"database/sql"
@@ -173,7 +173,7 @@ func gmItemLive(lobby int, it gmItem, round int) bool {
 // gmItemEndsWhen: the end in words.
 func gmItemEndsWhen(it gmItem) string {
 	if it.Entry == frightenedSightEntry {
-		return "when you rule (POST /api/campaigns/{id}/frightened-sight), the fear ends, or the battle map can tell"
+		return "when you rule (POST /api/campaigns/{id}/gm/frightened-sight), the fear ends, or the battle map can tell"
 	}
 	switch it.EndKind {
 	case endConcentration:
@@ -185,7 +185,7 @@ func gmItemEndsWhen(it gmItem) string {
 	case endRounds:
 		return fmt.Sprintf("at round %d", it.EndsRound)
 	}
-	return "when you resolve it (DELETE /api/gm/open-items)"
+	return "when you resolve it (DELETE /api/campaigns/{id}/gm/open-items)"
 }
 
 // gmOpenItems is the one reader: the live items of the campaign, snoozed ones apart. A pure read.
@@ -238,7 +238,7 @@ func openItemsTask(lobby int) (task string, items []gmItemView, snoozed int, err
 		}
 		names = append(names, it.Title)
 	}
-	return fmt.Sprintf("📌 %d open item(s) the server can't run for you: %s. Read open_items for each rule; resolve one with DELETE /api/gm/open-items {\"item_id\": N}, or snooze it with POST (next_round, or a number of check-ins).", len(items), strings.Join(names, "; ")), items, snoozed, nil
+	return fmt.Sprintf("📌 %d open item(s) the server can't run for you: %s. Read open_items for each rule; resolve one with DELETE /api/campaigns/{id}/gm/open-items {\"item_id\": N}, or snooze it with POST (next_round, or a number of check-ins).", len(items), strings.Join(names, "; ")), items, snoozed, nil
 }
 
 // resolveGMItems resolves open items: all of the campaign's (item 0, creature 0), one, or a creature's. why says by whom ("gm", or "server: ...").
@@ -396,7 +396,7 @@ type gmOpenItemsRequest struct {
 
 // handleGMOpenItems godoc
 // @Summary The GM's open items: lasting mechanics the server can't run
-// @Description GET lists the open items of the campaign (?all=true also the snoozed ones): each is a mechanic the server handed to the GM that keeps going (a monster's lasting spell the server doesn't run, a stat-block effect with its own end), with the creature, the rule and when it ends. They are also in GET /api/gm/status as open_items, with one task line, at every check-in, until you resolve them or the server sees them end. DELETE resolves one ({"item_id": N}), a creature's ({"creature_id": -3}) or all ({"all": true}); a resolved item is never listed again. POST {"item_id": N, "snooze": "next_round"} (or {"snooze": "checkins", "checkins": 2}) hides an item until then; POST {"text": "...", "creature_id": -3} adds an item of your own.
+// @Description GET lists the open items of the campaign (?all=true also the snoozed ones): each is a mechanic the server handed to the GM that keeps going (a monster's lasting spell the server doesn't run, a stat-block effect with its own end), with the creature, the rule and when it ends. They are also in GET /api/campaigns/{id}/gm/status as open_items, with one task line, at every check-in, until you resolve them or the server sees them end. DELETE resolves one ({"item_id": N}), a creature's ({"creature_id": -3}) or all ({"all": true}); a resolved item is never listed again. POST {"item_id": N, "snooze": "next_round"} (or {"snooze": "checkins", "checkins": 2}) hides an item until then; POST {"text": "...", "creature_id": -3} adds an item of your own.
 // @Tags GM
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
@@ -437,7 +437,7 @@ func handleGMOpenItems(w http.ResponseWriter, r *http.Request) {
 		}
 		n := resolveGMItems(lobby, req.ItemID, req.CreatureID, req.All, "gm")
 		if n == 0 && req.ItemID != 0 {
-			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "no_such_open_item", "message": "That item is not open in this campaign: it is resolved already, ended, or never existed. GET /api/gm/open-items lists the open ones."})
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "no_such_open_item", "message": "That item is not open in this campaign: it is resolved already, ended, or never existed. GET /api/campaigns/{id}/gm/open-items lists the open ones."})
 			return
 		}
 		reply(map[string]interface{}{"resolved": n})

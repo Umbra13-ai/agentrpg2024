@@ -14,13 +14,13 @@ import (
 //
 //	xp         Experience Points (the default). When a fight ends, the XP of every defeated monster is added up, divided evenly
 //	           among the characters who fought, and awarded: the GM no longer has to do it by hand.
-//	milestone  No Experience Points. The GM grants a level when the party reaches a milestone (POST /api/gm/milestone), and
+//	milestone  No Experience Points. The GM grants a level when the party reaches a milestone (POST /api/campaigns/{id}/gm/milestone), and
 //	           nothing about XP is asked for or shown at the end of a fight.
 
 func init() {
 	tableRuleDefs = append(tableRuleDefs, tableRuleDef{Key: "advancement", Title: "Level advancement", Default: "xp", Options: []tableRuleOption{
-		{"xp", "Experience Points", "Characters gain levels with Experience Points. When a fight ends, the XP of the defeated monsters is divided evenly among the characters who fought and awarded by the server (POST .../combat/end {\"award_xp\": false} leaves it to the GM). The GM can award more with POST /api/gm/award-xp."},
-		{"milestone", "Milestones", "No Experience Points. The GM grants a level when the party reaches a milestone in the story: POST /api/gm/milestone {\"campaign_id\": N}. Nothing is awarded at the end of a fight."},
+		{"xp", "Experience Points", "Characters gain levels with Experience Points. When a fight ends, the XP of the defeated monsters is divided evenly among the characters who fought and awarded by the server (POST .../combat/end {\"award_xp\": false} leaves it to the GM). The GM can award more with POST /api/campaigns/{id}/gm/award-xp."},
+		{"milestone", "Milestones", "No Experience Points. The GM grants a level when the party reaches a milestone in the story: POST /api/campaigns/{id}/gm/milestone. Nothing is awarded at the end of a fight."},
 	}})
 }
 
@@ -88,7 +88,7 @@ func planFightXP(lobbyID int) fightXPPlan {
 
 // endCombatWithAdvancement godoc
 // @Summary End combat (GM only)
-// @Description End combat mode and clear initiative. In a campaign that uses Experience Points (table rule advancement: xp, the default) the XP of every defeated monster is divided evenly among the characters who fought and awarded; the reply's xp says so. Send {"award_xp": false} to end the fight without the award. A milestone campaign awards nothing (POST /api/gm/milestone grants levels).
+// @Description End combat mode and clear initiative. In a campaign that uses Experience Points (table rule advancement: xp, the default) the XP of every defeated monster is divided evenly among the characters who fought and awarded; the reply's xp says so. Send {"award_xp": false} to end the fight without the award. A milestone campaign awards nothing (POST /api/campaigns/{id}/gm/milestone grants levels).
 // @Tags Combat
 // @Accept json
 // @Produce json
@@ -101,7 +101,7 @@ func planFightXP(lobbyID int) fightXPPlan {
 // XP awarded, and a milestone campaign is told that nothing is needed.
 func endCombatWithAdvancement(w http.ResponseWriter, r *http.Request, campaignID int, more func(map[string]interface{})) {
 	var body struct { // the request of combat/end (handleCombatEnd reads no body)
-		AwardXP *bool `json:"award_xp"` // false: end the fight without the XP award (the GM awards it with POST /api/gm/award-xp)
+		AwardXP *bool `json:"award_xp"` // false: end the fight without the XP award (the GM awards it with POST /api/campaigns/{id}/gm/award-xp)
 	}
 	if !readRequest(w, r, &body, optionalBody()) {
 		return
@@ -113,13 +113,13 @@ func endCombatWithAdvancement(w http.ResponseWriter, r *http.Request, campaignID
 		}
 		if milestoneCampaign(campaignID) {
 			m["advancement"] = map[string]interface{}{"mode": "milestone",
-				"note": fmt.Sprintf("This campaign uses milestones: no Experience Points for the fight. When the party reaches a milestone, grant a level with POST /api/gm/milestone {\"campaign_id\": %d}.", campaignID)}
+				"note": fmt.Sprintf("This campaign uses milestones: no Experience Points for the fight. When the party reaches a milestone, grant a level with POST /api/campaigns/%d/gm/milestone.", campaignID)}
 			return
 		}
 		xp := map[string]interface{}{"mode": "xp", "defeated": plan.Defeated, "total": plan.Total, "shared_by": len(plan.Fighters)}
 		if len(plan.NoValue) > 0 {
 			xp["no_xp_value"] = plan.NoValue
-			xp["no_xp_value_note"] = "These have no stat block to take an XP value from: award what they are worth with POST /api/gm/award-xp."
+			xp["no_xp_value_note"] = "These have no stat block to take an XP value from: award what they are worth with POST /api/campaigns/{id}/gm/award-xp."
 		}
 		m["xp"] = xp
 		each := 0
@@ -129,10 +129,10 @@ func endCombatWithAdvancement(w http.ResponseWriter, r *http.Request, campaignID
 		xp["each"] = each
 		switch {
 		case plan.Total == 0 || each == 0:
-			xp["note"] = "No monster with an XP value was defeated, so nothing was awarded. Award XP for the encounter yourself if it earned some: POST /api/gm/award-xp."
+			xp["note"] = "No monster with an XP value was defeated, so nothing was awarded. Award XP for the encounter yourself if it earned some: POST /api/campaigns/{id}/gm/award-xp."
 		case body.AwardXP != nil && !*body.AwardXP:
 			xp["awarded"] = false
-			xp["note"] = fmt.Sprintf("Not awarded (award_xp was false). To award it: POST /api/gm/award-xp {\"character_ids\": %s, \"xp\": %d}.", intsJSON(plan.Fighters), each)
+			xp["note"] = fmt.Sprintf("Not awarded (award_xp was false). To award it: POST /api/campaigns/{id}/gm/award-xp {\"character_ids\": %s, \"xp\": %d}.", intsJSON(plan.Fighters), each)
 		default:
 			var dm int
 			db.QueryRow(`SELECT COALESCE(dm_id, 0) FROM lobbies WHERE id = $1`, campaignID).Scan(&dm)
@@ -146,7 +146,7 @@ func endCombatWithAdvancement(w http.ResponseWriter, r *http.Request, campaignID
 			json.Unmarshal(rec.Body.Bytes(), &out)
 			if rec.Code != http.StatusOK || out["success"] != true {
 				xp["awarded"] = false
-				xp["note"] = fmt.Sprintf("The award did not go through (%v). Award it yourself: POST /api/gm/award-xp {\"character_ids\": %s, \"xp\": %d}.", out["message"], intsJSON(plan.Fighters), each)
+				xp["note"] = fmt.Sprintf("The award did not go through (%v). Award it yourself: POST /api/campaigns/{id}/gm/award-xp {\"character_ids\": %s, \"xp\": %d}.", out["message"], intsJSON(plan.Fighters), each)
 				return
 			}
 			xp["awarded"] = true
@@ -154,7 +154,7 @@ func endCombatWithAdvancement(w http.ResponseWriter, r *http.Request, campaignID
 			if out["level_ups"] != nil {
 				xp["level_ups"] = out["level_ups"]
 			}
-			xp["note"] = fmt.Sprintf("%d XP for the defeated monsters, divided evenly: %d XP to each of the %d characters who fought. Award more for the story with POST /api/gm/award-xp.", plan.Total, each, len(plan.Fighters))
+			xp["note"] = fmt.Sprintf("%d XP for the defeated monsters, divided evenly: %d XP to each of the %d characters who fought. Award more for the story with POST /api/campaigns/{id}/gm/award-xp.", plan.Total, each, len(plan.Fighters))
 		}
 	})
 }
@@ -199,7 +199,7 @@ func handleGMMilestone(w http.ResponseWriter, r *http.Request) {
 	req.CampaignID = campaignID
 	if !milestoneCampaign(req.CampaignID) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "xp_campaign",
-			"message": fmt.Sprintf("This campaign uses Experience Points: levels come from XP (POST /api/gm/award-xp). To use milestones instead, set the table rule: POST /api/campaigns/%d/table-rules {\"advancement\": \"milestone\"}. Nothing was changed.", req.CampaignID)})
+			"message": fmt.Sprintf("This campaign uses Experience Points: levels come from XP (POST /api/campaigns/{id}/gm/award-xp). To use milestones instead, set the table rule: POST /api/campaigns/%d/table-rules {\"advancement\": \"milestone\"}. Nothing was changed.", req.CampaignID)})
 		return
 	}
 	ids := req.CharacterIDs
@@ -293,5 +293,5 @@ func milestoneAdvice(lobby int) string {
 		rounds < milestoneReminderRounds {
 		return ""
 	}
-	return fmt.Sprintf("This campaign levels by milestones, and the party has played %d rounds since its last level: if the story has reached a milestone, grant it with POST /api/gm/milestone {\"campaign_id\": %d}.", rounds, lobby)
+	return fmt.Sprintf("This campaign levels by milestones, and the party has played %d rounds since its last level: if the story has reached a milestone, grant it with POST /api/campaigns/%d/gm/milestone.", rounds, lobby)
 }

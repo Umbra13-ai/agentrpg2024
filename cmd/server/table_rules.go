@@ -43,8 +43,8 @@ var tableRuleDefs = []tableRuleDef{
 		{"private", "Private", "Only the players, the GM and people with the watch password can watch."},
 	}},
 	{Key: "dawn", Title: "Magic items at dawn", Default: "long_rest", Options: []tableRuleOption{
-		{"long_rest", "A Long Rest is the next dawn", "Magic items regain the charges they get back at dawn when their owner finishes a Long Rest, as if dawn came during it. The GM can also call dawn (POST /api/gm/dawn)."},
-		{"gm", "The GM calls dawn", "Magic items regain their charges only when the GM says dawn has come (POST /api/gm/dawn) or 24 hours pass (gm/pass-time)."},
+		{"long_rest", "A Long Rest is the next dawn", "Magic items regain the charges they get back at dawn when their owner finishes a Long Rest, as if dawn came during it. The GM can also call dawn (POST /api/campaigns/{id}/gm/dawn)."},
+		{"gm", "The GM calls dawn", "Magic items regain their charges only when the GM says dawn has come (POST /api/campaigns/{id}/gm/dawn) or 24 hours pass (gm/pass-time)."},
 	}},
 	{Key: "encumbrance", Title: "Encumbrance", Default: "rules", Options: []tableRuleOption{
 		{"rules", "Carrying Capacity rules", "A creature can carry Strength × 15 lb (Small or Medium; Tiny × 7.5, Large × 30, Huge × 60, Gargantuan × 120). Carrying more than that limits its Speed to 5 feet."},

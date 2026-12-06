@@ -5,11 +5,11 @@ package main
 // 'obscured_area', its text the JSON of obscuredArea) per area: where it is, how big, how long it lasts and what ends it.
 //   - where: a fixed point on the battle map (a Sphere centered on a point: Fog Cloud), a Cube centered on the creature that made it
 //     (an octopus's Ink Cloud: the cube stays where the creature was), or, without a battle map, the creatures the GM or the caster
-//     names as inside it (inside: the cast's target_ids, or POST /api/gm/obscured-area). Never assumed: an area the server can't place
+//     names as inside it (inside: the cast's target_ids, or POST /api/campaigns/{id}/gm/obscured-area). Never assumed: an area the server can't place
 //     and that names nobody inside blocks nothing.
 //   - how long: rounds from the round it was made (10 a minute), and with its source's Concentration (a character's concentrating_on,
 //     a monster's Concentration: endMonsterConcentrationIn deletes it in the ending's transaction). A strong wind or current ends it
-//     early: the GM's POST /api/gm/obscured-area {"end": true}.
+//     early: the GM's POST /api/campaigns/{id}/gm/obscured-area {"end": true}.
 //   - what it does: areaBlocksSight is the one answer to "an area keeps the viewer from seeing the target" for every reader (the
 //     attack roll's unseen-attacker and unseen-target rows in attackSources, a monster action that needs a target it can see): a
 //     Heavily Obscured area blocks sight when the viewer or the target is in it or the line between them crosses it, unless the viewer
@@ -288,7 +288,7 @@ func areaWhere(lobbyID int, a obscuredArea) string {
 		return fmt.Sprintf("centered on the square (%d, %d)", a.Center.X, a.Center.Y)
 	}
 	if len(a.Inside) == 0 {
-		return "with no battle map and nobody named inside it: it blocks no one's sight until the GM names who is in it (POST /api/gm/obscured-area {\"area_id\": N, \"inside\": [ids]})"
+		return "with no battle map and nobody named inside it: it blocks no one's sight until the GM names who is in it (POST /api/campaigns/{id}/gm/obscured-area {\"area_id\": N, \"inside\": [ids]})"
 	}
 	var names []string
 	for _, id := range a.Inside {
@@ -327,7 +327,7 @@ func castObscuringSpell(lobbyID, casterID int, slug, spellName string, level int
 		log.Printf("obscured area: couldn't record %s for %d in campaign %d: %v", spellName, casterID, lobbyID, err)
 		return fmt.Sprintf("%s: the area could not be recorded; nothing is established. Try again.", spellName), true
 	}
-	return fmt.Sprintf("%s fills %s. Creatures in it, or looking through it, can't see what is on the other side (Blindsight still perceives); it lasts while the caster concentrates, or until %s disperses it (the GM: POST /api/gm/obscured-area {\"end\": true}).",
+	return fmt.Sprintf("%s fills %s. Creatures in it, or looking through it, can't see what is on the other side (Blindsight still perceives); it lasts while the caster concentrates, or until %s disperses it (the GM: POST /api/campaigns/{id}/gm/obscured-area {\"end\": true}).",
 		spellName, what, sp.DispersedBy), true
 }
 
@@ -364,7 +364,7 @@ func resolveObscuringText(r *http.Request, lobbyID, monsterID int, entryName, te
 		return []string{fmt.Sprintf("%s: the area could not be recorded; nothing is established. Try again.", entryName)}
 	}
 	markExecuted(r) // the server established it: a limited use is counted (monster_day_uses.go)
-	line := fmt.Sprintf("%s: %s releases %s, or until %s (the GM ends it then: POST /api/gm/obscured-area {\"end\": true}).", entryName, name, what, dispersal)
+	line := fmt.Sprintf("%s: %s releases %s, or until %s (the GM ends it then: POST /api/campaigns/{id}/gm/obscured-area {\"end\": true}).", entryName, name, what, dispersal)
 	if strings.Contains(strings.ToLower(text), "moves up to") {
 		line += " Its movement is the GM's to make on the battle map."
 	}

@@ -3292,7 +3292,7 @@ func setupView(charID int) (map[string]interface{}, bool) {
 	// warnings
 	var warnings []string
 	if w := primaryAbilityWarning(cl, map[string]int{"str": str, "dex": dex, "con": con, "int": intl, "wis": wis, "cha": cha}); w != "" {
-		warnings = append(warnings, w+" The GM can correct scores with POST /api/gm/update-character.")
+		warnings = append(warnings, w+" The GM can correct scores with POST /api/campaigns/{id}/gm/update-character.")
 	}
 	left, optLeft, askedLeft := 0, 0, 0
 	var next, nextOpt, nextAsked *setupStep

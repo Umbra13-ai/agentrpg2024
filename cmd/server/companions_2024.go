@@ -13,7 +13,7 @@ package main
 //   steed     Find Steed: the Otherworldly Steed at the slot level. A new casting replaces it; it disappears at 0 HP or if its owner dies.
 //   summon    Summon Dragon (Draconic Spirit), Giant Insect, Animate Objects: the spell's stat block at the slot level. It ends when the
 //             owner's Concentration on the spell ends, or at 0 HP.
-//   pet       A creature from the monster list that the GM gives a character (POST /api/gm/companion). It stays until it dies or is let go.
+//   pet       A creature from the monster list that the GM gives a character (POST /api/campaigns/{id}/gm/companion). It stays until it dies or is let go.
 // The owner's player commands them: POST /api/action with "companion_id" and attack (target_id: a monster), dodge, dash, disengage,
 // help (target_id: a monster the next ally attack against has Advantage), hide, search or move. A companion acts once per round.
 //
@@ -895,7 +895,7 @@ func companionOpportunityAttack(w http.ResponseWriter, targetID int, flewOut boo
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "provoked": false, "result": companionDisplayName(c) + " has Flyby: it doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."})
 		return true
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "provoked": true, "result": fmt.Sprintf("%s provokes an Opportunity Attack (AC %d). Roll the monster's attack and apply a hit with POST /api/gm/companion {\"companion_id\": %d, \"damage\": N}.", companionDisplayName(c), c.AC, c.ID)})
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "provoked": true, "result": fmt.Sprintf("%s provokes an Opportunity Attack (AC %d). Roll the monster's attack and apply a hit with POST /api/campaigns/{id}/gm/companion {\"companion_id\": %d, \"damage\": N}.", companionDisplayName(c), c.AC, c.ID)})
 	return true
 }
 

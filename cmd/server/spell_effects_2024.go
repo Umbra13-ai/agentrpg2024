@@ -1016,7 +1016,7 @@ func stableRecovery(lobbyID, rounds int) []string {
 	return out
 }
 
-// handleGMPassTime: POST /api/gm/pass-time {"minutes": 10} (or "rounds") tells the server that game time passes outside combat, so
+// handleGMPassTime: POST /api/campaigns/{id}/gm/pass-time {"minutes": 10} (or "rounds") tells the server that game time passes outside combat, so
 // spells such as Bless (1 minute) or Shield of Faith (10 minutes) end when their time is up. Rests do this by themselves.
 // @Summary Let game time pass outside combat
 // @Description Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours).

@@ -1,6 +1,6 @@
 package main
 
-// POST /api/gm/adjust-monster (Nov 11, the project owner): one GM command to change anything about an enemy in the current encounter. A DM who plays
+// POST /api/campaigns/{id}/gm/adjust-monster (Nov 11, the project owner): one GM command to change anything about an enemy in the current encounter. A DM who plays
 // a missed player turn (or rolls dice at the table) had no way to record exact damage, healing or a rider on a surviving monster:
 // /api/gm/aoe-cast rerolls and drops riders. The GM is the final word: nothing here is refused on rules limits (no resistances or
 // immunities are applied unless asked, conditions are set even on a creature immune to them, HP can exceed the maximum).
@@ -95,7 +95,7 @@ func handleGMAdjustMonster(w http.ResponseWriter, r *http.Request) {
 	}
 	if entry == nil || tid >= 0 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "monster_not_found",
-			"message": "target is a monster of the encounter, by name or negative id (characters: POST /api/gm/update-character).", "monsters": monsters})
+			"message": "target is a monster of the encounter, by name or negative id (characters: POST /api/campaigns/{id}/gm/update-character).", "monsters": monsters})
 		return
 	}
 	name := fmt.Sprint(entry["name"])
