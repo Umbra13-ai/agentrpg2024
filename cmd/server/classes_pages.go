@@ -104,6 +104,8 @@ func renderClassBlocks(blocks []interface{}) string {
 			if s, ok := x.(string); ok {
 				b.WriteString("<p>" + e(s) + "</p>")
 			}
+		case m["lead"] != nil: // a section's italic opening line: an invocation's prerequisite, a Metamagic cost, a subclass's tagline
+			b.WriteString(`<p class="lead"><em>` + e(fmt.Sprint(m["lead"])) + "</em></p>")
 		case m["trait"] != nil:
 			b.WriteString("<p><strong><em>" + e(fmt.Sprint(m["trait"])) + ".</em></strong> " + e(fmt.Sprint(m["text"])) + "</p>")
 		case m["table"] != nil:
@@ -118,6 +120,9 @@ func renderClassBlocks(blocks []interface{}) string {
 			b.WriteString("</table>")
 		case m["sidebar"] != nil:
 			b.WriteString(`<div class="note">`)
+			if t, _ := m["title"].(string); t != "" { // the box's own heading ("Breaking Your Oath")
+				b.WriteString("<h4>" + e(t) + "</h4>")
+			}
 			for _, p := range m["sidebar"].([]interface{}) {
 				b.WriteString("<p>" + e(fmt.Sprint(p)) + "</p>")
 			}

@@ -31,6 +31,7 @@ def clean(t):
 
 
 stream = []  # entries: (kind, text, spans, x, y, col, size, bold, raw)
+BOX_TITLES = set()  # a boxed note's title (GillSans Bold small caps, 11 pt): read with the box's lines, shown as its heading
 for pno in range(FIRST - 1, LAST):
     cols = {0: [], 1: []}
     for b in doc[pno].get_text("dict")["blocks"]:
@@ -56,6 +57,9 @@ for pno in range(FIRST - 1, LAST):
                 kind = "name"
             elif "GillSans" in f0 and size <= 10.6:
                 kind = "table"
+            elif "GillSans-Bold" in f0 and size <= 11.5:
+                kind = "table"  # a boxed note's title ("Expanding and Replacing a Spellbook"), not part of the text beside it
+                BOX_TITLES.add(raw.strip())
             elif "BoldItalic" in f0:
                 kind = "trait"
             elif "Cambria" in f0 and "Bold" not in f0 and "Italic" not in f0:
@@ -213,6 +217,25 @@ def paragraphs_from(items):
     return blocks_of(lines, join_text)
 
 
+def all_italic(entry):
+    """A line set wholly in Cambria Italic: an invocation's "Prerequisite: ..." line, a subclass's tagline."""
+    spans = [sp for sp in entry[2] if sp["text"].strip()]
+    return entry[0] == "text" and spans and all("Italic" in sp["font"] and "Bold" not in sp["font"] for sp in spans)
+
+
+def lead_of(items):
+    """The italic lines a section opens with, as their own block ({"lead": text}), then the rest."""
+    k = 0  # a table the column order put first (the Oath of Devotion's spells) doesn't hide the lead after it
+    while k < len(items) and items[k][0] == "table":
+        k += 1
+    n = k
+    while n < len(items) and all_italic(items[n]):
+        n += 1
+    if n == k:
+        return [], items
+    return [{"lead": join_lines([e[1] for e in items[k:n]])}], items[:k] + items[n:]
+
+
 def flush():
     global pending
     if cur_section is not None:
@@ -225,7 +248,8 @@ def flush():
                 n += 1
             cur_section["blocks"] = [{"keyvalue": core_traits(pending[:n])}] + paragraphs_from(pending[n:])
         else:
-            cur_section["blocks"] = paragraphs_from(pending)
+            lead, rest = lead_of(pending)
+            cur_section["blocks"] = lead + paragraphs_from(rest)
     pending = []
 
 
@@ -292,8 +316,10 @@ for c in classes:
                 if is_spell_list_table(tb):
                     s["spell_list"] = True
                     continue
-                if len(tb["rows"][0]) == 1 and not tb["title"]:
-                    out.append({"sidebar": [r[0] for r in tb["rows"]]})  # a boxed note
+                if len(tb["rows"][0]) == 1 and tb["title"] in BOX_TITLES | {""}:
+                    rows = [r[0] for r in tb["rows"]]
+                    title = tb["title"] or (rows.pop(0) if rows and rows[0] in BOX_TITLES else "")
+                    out.append({"sidebar": rows, "title": title} if title else {"sidebar": rows})  # a boxed note
                     continue
             out.append(b)
         s["blocks"] = out

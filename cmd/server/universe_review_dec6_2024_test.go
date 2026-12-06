@@ -65,3 +65,42 @@ func TestGlossaryStartsAtAbilityCheck(t *testing.T) {
 		t.Fatalf("the glossary's first entries: %v", gl[:min(7, len(gl))])
 	}
 }
+
+// The Universe review (Dec 6): a boxed note's title is its heading, not words spliced into the text beside it ("You Expanding and
+// Replacing a Spellbook needn't..."), and a section's italic opening line (an invocation's prerequisite, a Metamagic cost, a subclass's
+// tagline) is its own line, not run into the text after it.
+func TestClassBoxTitlesAndLeadLines(t *testing.T) {
+	sec := func(class, heading string) classSection {
+		c, ok := classTextByName(class)
+		if !ok {
+			t.Fatalf("no class %s", class)
+		}
+		for _, s := range c.Sections {
+			if s.Heading == heading {
+				return s
+			}
+		}
+		t.Fatalf("%s: no section %q", class, heading)
+		return classSection{}
+	}
+	ritual := renderClassBlocks(sec("Wizard", "Level 1: Ritual Adept").Blocks)
+	if strings.Contains(ritual, "Expanding") || !strings.Contains(ritual, "You needn") {
+		t.Errorf("Ritual Adept: %s", ritual)
+	}
+	if got := renderClassBlocks(sec("Wizard", "Level 3: Wizard Subclass").Blocks); !strings.Contains(got, "<h4>Expanding and Replacing a Spellbook</h4>") {
+		t.Errorf("the spellbook box has no title: %s", got)
+	}
+	if got := renderClassBlocks(sec("Paladin", "Level 1: Weapon Mastery").Blocks); strings.Contains(got, "Breaking Your Oath") {
+		t.Errorf("Weapon Mastery holds the box title: %s", got)
+	}
+	for _, c := range []struct{ class, heading, lead string }{
+		{"Warlock", "Agonizing Blast", "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage"},
+		{"Sorcerer", "Quickened Spell", "Cost: 2 Sorcery Points"},
+		{"Warlock", "Warlock Subclass: Fiend Patron", "Make a Deal with the Lower Planes"},
+		{"Paladin", "Paladin Subclass: Oath of Devotion", "Uphold the Ideals of Justice and Order"},
+	} {
+		if got := renderClassBlocks(sec(c.class, c.heading).Blocks); !strings.Contains(got, `<p class="lead"><em>`+c.lead+"</em></p>") {
+			t.Errorf("%s: the opening line isn't its own: %.300s", c.heading, got)
+		}
+	}
+}

@@ -446,7 +446,10 @@
     "heading": "Barbarian Subclass: Path of the Berserker",
     "level": 2,
     "blocks": [
-     "Channel Rage into Violent Fury Barbarians who walk the Path of the Berserker direct their Rage primarily toward violence. Their path is one of untrammeled fury, and they thrill in the chaos of battle as they allow their Rage to seize and empower them."
+     {
+      "lead": "Channel Rage into Violent Fury"
+     },
+     "Barbarians who walk the Path of the Berserker direct their Rage primarily toward violence. Their path is one of untrammeled fury, and they thrill in the chaos of battle as they allow their Rage to seize and empower them."
     ]
    },
    {
@@ -1072,7 +1075,10 @@
     "heading": "Bard Subclass: College of Lore",
     "level": 2,
     "blocks": [
-     "Plumb the Depths of Magical Knowledge Bards of the College of Lore collect spells and secrets from diverse sources, such as scholarly tomes, mystical rites, and peasant tales. The college’s members gather in libraries and universities to share their lore with one another. They also meet at festivals or affairs of state, where they can expose corruption, unravel lies, and poke fun at self-important figures of authority."
+     {
+      "lead": "Plumb the Depths of Magical Knowledge"
+     },
+     "Bards of the College of Lore collect spells and secrets from diverse sources, such as scholarly tomes, mystical rites, and peasant tales. The college’s members gather in libraries and universities to share their lore with one another. They also meet at festivals or affairs of state, where they can expose corruption, unravel lies, and poke fun at self-important figures of authority."
     ]
    },
    {
@@ -1706,7 +1712,10 @@
     "heading": "Cleric Subclass: Life Domain",
     "level": 2,
     "blocks": [
-     "Soothe the Hurts of the World The Life Domain focuses on the positive energy that helps sustain all life in the multiverse. Clerics who tap into this domain are masters of healing, using that life force to cure many hurts.",
+     {
+      "lead": "Soothe the Hurts of the World"
+     },
+     "The Life Domain focuses on the positive energy that helps sustain all life in the multiverse. Clerics who tap into this domain are masters of healing, using that life force to cure many hurts.",
      "Existence itself relies on the positive energy associated with this domain, so a Cleric of almost any religious tradition might choose it. This domain is particularly associated with agricultural deities, gods of healing or endurance, and gods of home and community. Religious orders of healing also seek the magic of this domain."
     ]
    },
@@ -2442,7 +2451,10 @@
     "heading": "Druid Subclass: Circle of the Land",
     "level": 2,
     "blocks": [
-     "Celebrate Connection to the Natural World The Circle of the Land comprises mystics and sages who safeguard ancient knowledge and rites. These Druids meet within sacred circles of trees or standing stones to whisper primal secrets in Druidic. The circle’s wisest members preside as the chief priests of their communities."
+     {
+      "lead": "Celebrate Connection to the Natural World"
+     },
+     "The Circle of the Land comprises mystics and sages who safeguard ancient knowledge and rites. These Druids meet within sacred circles of trees or standing stones to whisper primal secrets in Druidic. The circle’s wisest members preside as the chief priests of their communities."
     ]
    },
    {
@@ -2964,7 +2976,10 @@
     "heading": "Fighter Subclass: Champion",
     "level": 2,
     "blocks": [
-     "Pursue Physical Excellence in Combat A Champion focuses on the development of martial prowess in a relentless pursuit of victory. Champions combine rigorous training with physical excellence to deal devastating blows, withstand peril, and garner glory. Whether in athletic contests or bloody battle, Champions strive for the crown of the victor."
+     {
+      "lead": "Pursue Physical Excellence in Combat"
+     },
+     "A Champion focuses on the development of martial prowess in a relentless pursuit of victory. Champions combine rigorous training with physical excellence to deal devastating blows, withstand peril, and garner glory. Whether in athletic contests or bloody battle, Champions strive for the crown of the victor."
     ]
    },
    {
@@ -3484,7 +3499,10 @@
     "heading": "Monk Subclass: Warrior of the Open Hand",
     "level": 2,
     "blocks": [
-     "Master Unarmed Combat Techniques Warriors of the Open Hand are masters of unarmed combat. They learn techniques to push and trip their opponents and manipulate their own energy to protect themselves from harm."
+     {
+      "lead": "Master Unarmed Combat Techniques"
+     },
+     "Warriors of the Open Hand are masters of unarmed combat. They learn techniques to push and trip their opponents and manipulate their own energy to protect themselves from harm."
     ]
    },
    {
@@ -3916,7 +3934,7 @@
     "heading": "Level 1: Weapon Mastery",
     "level": 3,
     "blocks": [
-     "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins. Breaking Your Oath",
+     "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins.",
      "Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Halberds and Flails."
     ]
    },
@@ -3950,7 +3968,8 @@
        "Sometimes a Paladin transgresses their oath.",
        "A Paladin who has broken a vow typically seeks absolution, spending an all-night vigil as a sign of penitence or undertaking a fast. After a rite of forgiveness, the Paladin starts fresh.",
        "If your Paladin unrepentantly violates their oath, talk to your GM. Your Paladin should probably take a more appropriate subclass or even abandon the class and adopt another one."
-      ]
+      ],
+      "title": "Breaking Your Oath"
      },
      "If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class’s Spellcasting feature.",
      {
@@ -4052,6 +4071,9 @@
     "level": 2,
     "blocks": [
      {
+      "lead": "Uphold the Ideals of Justice and Order"
+     },
+     {
       "table": {
        "title": "Oath of Devotion Spells",
        "rows": [
@@ -4082,7 +4104,7 @@
        ]
       }
      },
-     "Uphold the Ideals of Justice and Order The Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and some—for better or worse—hold the rest of the world to the same standards.",
+     "The Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and some—for better or worse—hold the rest of the world to the same standards.",
      "Many who swear this oath are devoted to gods of law and good and use their gods’ tenets as the measure of personal devotion. Others hold angels as their ideals and incorporate images of angelic wings into their helmets or coats of arms.",
      "These paladins share the following tenets:",
      {
@@ -4667,7 +4689,10 @@
     "heading": "Ranger Subclass: Hunter",
     "level": 2,
     "blocks": [
-     "Protect Nature and People from Destruction You stalk prey in the wilds and elsewhere, using your abilities as a Hunter to protect nature and people everywhere from forces that would destroy them."
+     {
+      "lead": "Protect Nature and People from Destruction"
+     },
+     "You stalk prey in the wilds and elsewhere, using your abilities as a Hunter to protect nature and people everywhere from forces that would destroy them."
     ]
    },
    {
@@ -5098,7 +5123,10 @@
     "heading": "Rogue Subclass: Thief",
     "level": 2,
     "blocks": [
-     "Hunt for Treasure as a Classic Adventurer A mix of burglar, treasure hunter, and explorer, you are the epitome of an adventurer. In addition to improving your agility and stealth, you gain abilities useful for delving into ruins and getting maximum benefit from the magic items you find there."
+     {
+      "lead": "Hunt for Treasure as a Classic Adventurer"
+     },
+     "A mix of burglar, treasure hunter, and explorer, you are the epitome of an adventurer. In addition to improving your agility and stealth, you gain abilities useful for delving into ruins and getting maximum benefit from the magic items you find there."
     ]
    },
    {
@@ -5795,21 +5823,30 @@
     "heading": "Careful Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell that forces other creatures to make a saving throw, you can protect some of those creatures from the spell’s full force. To do so, spend 1 Sorcery Point and choose a number of those creatures up to your Charisma modifier (minimum of one creature). A chosen creature automatically succeeds on its saving throw against the spell, and it takes no damage if it would normally take half damage on a successful save."
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell that forces other creatures to make a saving throw, you can protect some of those creatures from the spell’s full force. To do so, spend 1 Sorcery Point and choose a number of those creatures up to your Charisma modifier (minimum of one creature). A chosen creature automatically succeeds on its saving throw against the spell, and it takes no damage if it would normally take half damage on a successful save."
     ]
    },
    {
     "heading": "Distant Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell that has a range of at least 5 feet, you can spend 1 Sorcery Point to double the spell’s range. Or when you cast a spell that has a range of Touch, you can spend 1 Sorcery Point to make the spell’s range 30 feet."
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell that has a range of at least 5 feet, you can spend 1 Sorcery Point to double the spell’s range. Or when you cast a spell that has a range of Touch, you can spend 1 Sorcery Point to make the spell’s range 30 feet."
     ]
    },
    {
     "heading": "Empowered Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you roll damage for a spell, you can spend 1 Sorcery Point to reroll a number of the damage dice up to your Charisma modifier (minimum of one), and you must use the new rolls.",
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you roll damage for a spell, you can spend 1 Sorcery Point to reroll a number of the damage dice up to your Charisma modifier (minimum of one), and you must use the new rolls.",
      "You can use Empowered Spell even if you’ve already used a different Metamagic option during the casting of the spell."
     ]
    },
@@ -5817,7 +5854,10 @@
     "heading": "Extended Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell that has a duration of 1 minute or longer, you can spend 1 Sorcery Point to double its duration to a maximum duration of 24 hours.",
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell that has a duration of 1 minute or longer, you can spend 1 Sorcery Point to double its duration to a maximum duration of 24 hours.",
      "If the affected spell requires Concentration, you have Advantage on any saving throw you make to maintain that Concentration."
     ]
    },
@@ -5825,21 +5865,30 @@
     "heading": "Heightened Spell",
     "level": 3,
     "blocks": [
-     "Cost: 2 Sorcery Points When you cast a spell that forces a creature to make a saving throw, you can spend 2 Sorcery Points to give one target of the spell Disadvantage on saves against the spell."
+     {
+      "lead": "Cost: 2 Sorcery Points"
+     },
+     "When you cast a spell that forces a creature to make a saving throw, you can spend 2 Sorcery Points to give one target of the spell Disadvantage on saves against the spell."
     ]
    },
    {
     "heading": "Quickened Spell",
     "level": 3,
     "blocks": [
-     "Cost: 2 Sorcery Points When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can’t modify a spell in this way if you’ve already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way."
+     {
+      "lead": "Cost: 2 Sorcery Points"
+     },
+     "When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can’t modify a spell in this way if you’ve already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way."
     ]
    },
    {
     "heading": "Seeking Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point If you make an attack roll for a spell and miss, you can spend 1 Sorcery Point to reroll the d20, and you must use the new roll.",
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "If you make an attack roll for a spell and miss, you can spend 1 Sorcery Point to reroll the d20, and you must use the new roll.",
      "You can use Seeking Spell even if you’ve already used a different Metamagic option during the casting of the spell."
     ]
    },
@@ -5847,21 +5896,30 @@
     "heading": "Subtle Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell, you can spend 1 Sorcery Point to cast it without any Verbal, Somatic, or Material components, except Material components that are consumed by the spell or that have a cost specified in the spell."
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell, you can spend 1 Sorcery Point to cast it without any Verbal, Somatic, or Material components, except Material components that are consumed by the spell or that have a cost specified in the spell."
     ]
    },
    {
     "heading": "Transmuted Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell that deals a type of damage from the following list, you can spend 1 Sorcery Point to change that damage type to one of the other listed types: Acid, Cold, Fire, Lightning, Poison, Thunder."
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell that deals a type of damage from the following list, you can spend 1 Sorcery Point to change that damage type to one of the other listed types: Acid, Cold, Fire, Lightning, Poison, Thunder."
     ]
    },
    {
     "heading": "Twinned Spell",
     "level": 3,
     "blocks": [
-     "Cost: 1 Sorcery Point When you cast a spell, such as Charm Person, that can be cast with a higher-level spell slot to target an additional creature, you can spend 1 Sorcery Point to increase the spell’s effective level by 1."
+     {
+      "lead": "Cost: 1 Sorcery Point"
+     },
+     "When you cast a spell, such as Charm Person, that can be cast with a higher-level spell slot to target an additional creature, you can spend 1 Sorcery Point to increase the spell’s effective level by 1."
     ]
    },
    {
@@ -5876,7 +5934,10 @@
     "heading": "Sorcerer Subclass: Draconic Sorcery",
     "level": 2,
     "blocks": [
-     "Breathe the Magic of Dragons Your innate magic comes from the gift of a dragon. Perhaps an ancient dragon facing death bequeathed some of its magical power to you or your ancestor. You might have absorbed magic from a site infused with dragons’ power. Or perhaps you handled a treasure taken from a dragon’s hoard that was steeped in draconic power. Or you might have a dragon for an ancestor."
+     {
+      "lead": "Breathe the Magic of Dragons"
+     },
+     "Your innate magic comes from the gift of a dragon. Perhaps an ancient dragon facing death bequeathed some of its magical power to you or your ancestor. You might have absorbed magic from a site infused with dragons’ power. Or perhaps you handled a treasure taken from a dragon’s hoard that was steeped in draconic power. Or you might have a dragon for an ancestor."
     ]
    },
    {
@@ -6357,7 +6418,10 @@
     "heading": "Agonizing Blast",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell’s damage rolls.",
+     {
+      "lead": "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage"
+     },
+     "Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell’s damage rolls.",
      {
       "trait": "Repeatable",
       "text": "You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
@@ -6375,21 +6439,30 @@
     "heading": "Ascendant Step",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock You can cast Levitate on yourself without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 5+ Warlock"
+     },
+     "You can cast Levitate on yourself without expending a spell slot."
     ]
    },
    {
     "heading": "Devil’s Sight",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You can see normally in Dim Light and Darkness— both magical and nonmagical—within 120 feet of yourself."
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You can see normally in Dim Light and Darkness— both magical and nonmagical—within 120 feet of yourself."
     ]
    },
    {
     "heading": "Devouring Blade",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 12+ Warlock, Thirsting Blade Invocation The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one."
+     {
+      "lead": "Prerequisite: Level 12+ Warlock, Thirsting Blade Invocation"
+     },
+     "The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one."
     ]
    },
    {
@@ -6403,14 +6476,20 @@
     "heading": "Eldritch Smite",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock, Pact of the Blade Invocation Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage to the target, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller."
+     {
+      "lead": "Prerequisite: Level 5+ Warlock, Pact of the Blade Invocation"
+     },
+     "Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage to the target, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller."
     ]
    },
    {
     "heading": "Eldritch Spear",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell, its range increases by a number of feet equal to 30 times your Warlock level.",
+     {
+      "lead": "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage"
+     },
+     "Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell, its range increases by a number of feet equal to 30 times your Warlock level.",
      {
       "trait": "Repeatable",
       "text": "You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
@@ -6421,14 +6500,20 @@
     "heading": "Fiendish Vigor",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don’t roll the die for the Temporary Hit Points; you automatically get the highest number on the die."
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don’t roll the die for the Temporary Hit Points; you automatically get the highest number on the die."
     ]
    },
    {
     "heading": "Gaze of Two Minds",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn. As long as the creature is on the same plane of existence as you, you can take a Bonus Action on subsequent turns to maintain this connection, extending the duration until the end of your next turn. The connection ends if you don’t maintain it in this way.",
+     {
+      "lead": "Prerequisite: Level 5+ Warlock"
+     },
+     "You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn. As long as the creature is on the same plane of existence as you, you can take a Bonus Action on subsequent turns to maintain this connection, extending the duration until the end of your next turn. The connection ends if you don’t maintain it in this way.",
      "While perceiving through the other creature’s senses, you benefit from any special senses possessed by that creature, and you can cast spells as if you were in your space or the other creature’s space if the two of you are within 60 feet of each other."
     ]
    },
@@ -6436,7 +6521,10 @@
     "heading": "Gift of the Depths",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock You can breathe underwater, and you gain a Swim Speed equal to your Speed.",
+     {
+      "lead": "Prerequisite: Level 5+ Warlock"
+     },
+     "You can breathe underwater, and you gain a Swim Speed equal to your Speed.",
      "You can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest."
     ]
    },
@@ -6444,7 +6532,10 @@
     "heading": "Gift of the Protectors",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 9+ Warlock, Pact of the Tome Invocation A new page appears in your Book of Shadows when you conjure it. With your permission, a creature can take an action to write its name on that page, which can contain a number of names equal to your Charisma modifier (minimum of one name).",
+     {
+      "lead": "Prerequisite: Level 9+ Warlock, Pact of the Tome Invocation"
+     },
+     "A new page appears in your Book of Shadows when you conjure it. With your permission, a creature can take an action to write its name on that page, which can contain a number of names equal to your Charisma modifier (minimum of one name).",
      "When any creature whose name is on the page is reduced to 0 Hit Points but not killed outright, the creature magically drops to 1 Hit Point instead. Once this magic is triggered, no creature can benefit from it until you finish a Long Rest.",
      "As a Magic action, you can erase a name on the page by touching it."
     ]
@@ -6453,7 +6544,10 @@
     "heading": "Investment of the Chain Master",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock, Pact of the Chain Invocation When you cast Find Familiar, you infuse the summoned familiar with a measure of your eldritch power, granting the creature the following benefits.",
+     {
+      "lead": "Prerequisite: Level 5+ Warlock, Pact of the Chain Invocation"
+     },
+     "When you cast Find Familiar, you infuse the summoned familiar with a measure of your eldritch power, granting the creature the following benefits.",
      {
       "trait": "Aerial or Aquatic",
       "text": "The familiar gains either a Fly Speed or a Swim Speed (your choice) of 40 feet."
@@ -6480,7 +6574,10 @@
     "heading": "Lessons of the First Ones",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You have received knowledge from an elder entity of the multiverse, allowing you to gain one Origin feat of your choice (see “Feats”).",
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You have received knowledge from an elder entity of the multiverse, allowing you to gain one Origin feat of your choice (see “Feats”).",
      {
       "trait": "Repeatable",
       "text": "You can gain this invocation more than once. Each time you do so, choose a different Origin feat."
@@ -6491,42 +6588,60 @@
     "heading": "Lifedrinker",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 9+ Warlock, Pact of the Blade Invocation Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage (your choice) to the creature, and you can expend one of your Hit Point Dice to roll it and regain a number of Hit Points equal to the roll plus your Constitution modifier (minimum of 1 Hit Point)."
+     {
+      "lead": "Prerequisite: Level 9+ Warlock, Pact of the Blade Invocation"
+     },
+     "Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage (your choice) to the creature, and you can expend one of your Hit Point Dice to roll it and regain a number of Hit Points equal to the roll plus your Constitution modifier (minimum of 1 Hit Point)."
     ]
    },
    {
     "heading": "Mask of Many Faces",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You can cast Disguise Self without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You can cast Disguise Self without expending a spell slot."
     ]
    },
    {
     "heading": "Master of Myriad Forms",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock You can cast Alter Self without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 5+ Warlock"
+     },
+     "You can cast Alter Self without expending a spell slot."
     ]
    },
    {
     "heading": "Misty Visions",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You can cast Silent Image without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You can cast Silent Image without expending a spell slot."
     ]
    },
    {
     "heading": "One with Shadows",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock While you’re in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 5+ Warlock"
+     },
+     "While you’re in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot."
     ]
    },
    {
     "heading": "Otherworldly Leap",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock You can cast Jump on yourself without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 2+ Warlock"
+     },
+     "You can cast Jump on yourself without expending a spell slot."
     ]
    },
    {
@@ -6566,7 +6681,10 @@
     "heading": "Repelling Blast",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage via an Attack Roll Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip, you can push the creature up to 10 feet straight away from you.",
+     {
+      "lead": "Prerequisite: Level 2+ Warlock, a Warlock Cantrip That Deals Damage via an Attack Roll"
+     },
+     "Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip, you can push the creature up to 10 feet straight away from you.",
      {
       "trait": "Repeatable",
       "text": "You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
@@ -6577,28 +6695,40 @@
     "heading": "Thirsting Blade",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 5+ Warlock, Pact of the Blade Invocation You gain the Extra Attack feature for your pact weapon only. With that feature, you can attack twice with the weapon instead of once when you take the Attack action on your turn."
+     {
+      "lead": "Prerequisite: Level 5+ Warlock, Pact of the Blade Invocation"
+     },
+     "You gain the Extra Attack feature for your pact weapon only. With that feature, you can attack twice with the weapon instead of once when you take the Attack action on your turn."
     ]
    },
    {
     "heading": "Visions of Distant Realms",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 9+ Warlock You can cast Arcane Eye without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 9+ Warlock"
+     },
+     "You can cast Arcane Eye without expending a spell slot."
     ]
    },
    {
     "heading": "Whispers of the Grave",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 7+ Warlock You can cast Speak with Dead without expending a spell slot."
+     {
+      "lead": "Prerequisite: Level 7+ Warlock"
+     },
+     "You can cast Speak with Dead without expending a spell slot."
     ]
    },
    {
     "heading": "Witch Sight",
     "level": 3,
     "blocks": [
-     "Prerequisite: Level 15+ Warlock You have Truesight with a range of 30 feet."
+     {
+      "lead": "Prerequisite: Level 15+ Warlock"
+     },
+     "You have Truesight with a range of 30 feet."
     ]
    },
    {
@@ -6613,7 +6743,10 @@
     "heading": "Warlock Subclass: Fiend Patron",
     "level": 2,
     "blocks": [
-     "Make a Deal with the Lower Planes Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron’s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims."
+     {
+      "lead": "Make a Deal with the Lower Planes"
+     },
+     "Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron’s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims."
     ]
    },
    {
@@ -7153,7 +7286,7 @@
     "heading": "Level 1: Ritual Adept",
     "level": 3,
     "blocks": [
-     "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You Expanding and Replacing a Spellbook needn’t have the spell prepared, but you must read from the book to cast a spell in this way."
+     "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn’t have the spell prepared, but you must read from the book to cast a spell in this way."
     ]
    },
    {
@@ -7182,7 +7315,8 @@
        "Copying a Spell into the Book. When you find a level 1+ Wizard spell, you can copy it into your spellbook if it’s of a level you can prepare and if you have time to copy it. For each level of the spell, the transcription takes 2 hours and costs 50 GP. Afterward you can prepare the spell like the other spells in your spellbook.",
        "Copying the Book. You can copy a spell from your spellbook into another book. This is like copying a new spell into your spellbook but faster, since you already know how to cast the spell. You need spend only 1 hour and 10 GP for each level of the copied spell.",
        "If you lose your spellbook, you can use the same procedure to transcribe the Wizard spells that you have prepared into a new spellbook. Filling out the remainder of the new book requires you to find new spells to do so. For this reason, many wizards keep a backup spellbook."
-      ]
+      ],
+      "title": "Expanding and Replacing a Spellbook"
      }
     ]
    },
@@ -7234,7 +7368,10 @@
     "heading": "Wizard Subclass: Evoker",
     "level": 2,
     "blocks": [
-     "Create Explosive Elemental Effects Your studies focus on magic that creates powerful elemental effects such as bitter cold, searing flame, rolling thunder, crackling lightning, and burning acid. Some Evokers find employment in military forces, serving as artillery to blast armies from afar. Others use their power to protect others, while some seek their own gain."
+     {
+      "lead": "Create Explosive Elemental Effects"
+     },
+     "Your studies focus on magic that creates powerful elemental effects such as bitter cold, searing flame, rolling thunder, crackling lightning, and burning acid. Some Evokers find employment in military forces, serving as artillery to blast armies from afar. Others use their power to protect others, while some seek their own gain."
     ]
    },
    {
