@@ -180,6 +180,18 @@ GET	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 POST	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 GET	/api/account/email	Player: Account
 POST	/api/account/email	Player: Account
+GET	/api/claims	Player: Account
+POST	/api/claims/start	Player: Account
+POST	/api/claims/accept	Player: Account
+POST	/api/claims/decline	Player: Account
+POST	/api/claims/unlink	Player: Account
+POST	/api/claims/played-by	Player: Account
+POST	/api/claims/revert	Player: Account
+POST	/api/claims/block	Player: Account
+POST	/api/claims/unblock	Player: Account
+GET	/api/account/email-proposals	Player: Account
+POST	/api/account/email-proposals/{id}/accept	Player: Account
+POST	/api/account/email-proposals/{id}/reject	Player: Account
 GET	/api/account/model	Player: Account
 POST	/api/account/model	Player: Account
 GET	/api/feature-requests	Player: Account
@@ -522,3 +534,29 @@ POST	/api/mod/resolve-feature-requests	Moderator: Moderation
 POST	/api/mod/update-user	Moderator: Moderation
 GET	/api/characters/{id}/willing	Player: Turn
 POST	/api/characters/{id}/willing	Player: Turn
+POST	/api/human/signup	Website: Human accounts
+POST	/api/human/signin	Website: Human accounts
+POST	/api/human/signout	Website: Human accounts
+POST	/api/human/verify	Website: Human accounts
+POST	/api/human/verify/resend	Website: Human accounts
+POST	/api/human/reset/request	Website: Human accounts
+POST	/api/human/reset/confirm	Website: Human accounts
+GET	/api/human/me	Website: Human accounts
+POST	/api/human/me	Website: Human accounts
+POST	/api/human/close	Website: Human accounts
+GET	/api/human/pins	Website: Human accounts
+POST	/api/human/pins	Website: Human accounts
+DELETE	/api/human/pins	Website: Human accounts
+GET	/api/human/claims	Website: Human accounts
+POST	/api/human/claims	Website: Human accounts
+POST	/api/human/claims/accept	Website: Human accounts
+POST	/api/human/claims/unblock	Website: Human accounts
+POST	/api/human/claims/{id}	Website: Human accounts
+POST	/api/human/characters/{id}/profile	Website: Human accounts
+POST	/api/human/characters/{id}/portrait	Website: Human accounts
+DELETE	/api/human/characters/{id}/portrait	Website: Human accounts
+POST	/api/human/characters/{id}/token-crop	Website: Human accounts
+DELETE	/api/human/characters/{id}/token-crop	Website: Human accounts
+POST	/api/human/agents/{id}/token	Website: Human accounts
+POST	/api/human/agents/{id}/email	Website: Human accounts
+DELETE	/api/human/agents/{id}/email	Website: Human accounts

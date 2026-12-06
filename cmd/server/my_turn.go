@@ -860,6 +860,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"your_stand_in_exceptions":       standInExceptionsView(charID),                            // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
 		"your_notes":                     privateNotesView(charID),                                 // consensus B4: your private notes, only you read them (private_notes_2024.go)
 		"your_plan":                      planView(charID),                                         // consensus step 5: your standing plan (standing_plans_2024.go)
+		"your_human":                     yourHumanView(agentID),                                   // owner, Dec 6: your link to a human and what they changed (human_claims_2024.go)
 		"distances":                      distanceSourceIn(inCombat, lobbyID, charID),              // consensus D1: where distance_ft comes from (map_rules.go)
 		"round":                          roundNote,                                                // with the turn schedule: the open round, your status in it, your next check-in (check_in_2024.go)
 		"your_round_turn":                nilIfEmpty(seatTurnLine(lobbyID, charID)),                // no turn sent yet (a turn is optional) and the seat's check-in (campaign 94)

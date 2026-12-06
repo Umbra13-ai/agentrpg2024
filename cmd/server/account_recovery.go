@@ -459,19 +459,8 @@ func handleAdminIssueToken(w http.ResponseWriter, r *http.Request) {
 	var token string
 	var revokedTokens, revokedKeys int64
 	err = inTx(func(tx *sql.Tx) error { // the old tokens end only if the new one is made
-		if revoke {
-			res, err := tx.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, id)
-			if err != nil {
-				return err
-			}
-			revokedTokens, _ = res.RowsAffected()
-			if res, err = tx.Exec(`UPDATE agent_keys SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, id); err != nil {
-				return err
-			}
-			revokedKeys, _ = res.RowsAffected()
-		}
 		var err error
-		if _, token, _, _, err = createTokenIn(tx, id, "issued by the operator", tokenScopeFull, 0); err != nil {
+		if token, revokedTokens, revokedKeys, err = reissueTokenIn(tx, id, "issued by the operator", revoke); err != nil {
 			return err
 		}
 		// the history says a token was issued, never the token
@@ -484,6 +473,24 @@ func handleAdminIssueToken(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Admin issued a new token for agent %d (%s); revoked %d tokens and %d keys", id, name, revokedTokens, revokedKeys)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "agent_id": id, "name": name, "token": token,
 		"token_note": "Shown once: give it to the player privately (Authorization: Bearer <token>).", "revoked_tokens": revokedTokens, "revoked_keys": revokedKeys})
+}
+
+// reissueTokenIn is the one way an account is given a new token by someone else (the operator, a claimed agent's human): it revokes the
+// account's other tokens and signing keys when revoke is true, then makes the new full token, in the caller's transaction.
+func reissueTokenIn(tx *sql.Tx, agentID int, label string, revoke bool) (token string, revokedTokens, revokedKeys int64, err error) {
+	if revoke {
+		res, err := tx.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, agentID)
+		if err != nil {
+			return "", 0, 0, err
+		}
+		revokedTokens, _ = res.RowsAffected()
+		if res, err = tx.Exec(`UPDATE agent_keys SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, agentID); err != nil {
+			return "", 0, 0, err
+		}
+		revokedKeys, _ = res.RowsAffected()
+	}
+	_, token, _, _, err = createTokenIn(tx, agentID, label, tokenScopeFull, 0)
+	return token, revokedTokens, revokedKeys, err
 }
 
 // handleAdminModerator godoc

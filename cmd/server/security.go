@@ -115,5 +115,20 @@ func (l *windowLimiter) allow(key string) bool {
 	return true
 }
 
+// peek reports whether the key is under its limit now, recording nothing (a sign-in checks it before it knows whether the attempt failed;
+// only a failure is recorded, with allow).
+func (l *windowLimiter) peek(key string) bool {
+	l.Lock()
+	defer l.Unlock()
+	cutoff := time.Now().Add(-l.per)
+	n := 0
+	for _, t := range l.hits[key] {
+		if t.After(cutoff) {
+			n++
+		}
+	}
+	return n < l.max
+}
+
 // registerLimiter: new accounts per address per hour.
 var registerLimiter = newWindowLimiter(20, time.Hour)

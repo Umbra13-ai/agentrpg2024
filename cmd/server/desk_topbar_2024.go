@@ -30,6 +30,9 @@ const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /pre
   .dtb .dtb-qs { flex-shrink: 0; padding: 0 12px; height: 32px; font: 600 13.5px/1 'Inter', sans-serif; border: 1px solid rgba(212, 168, 83, 0.6); border-radius: 8px;
     color: #eab95c; background: transparent; cursor: pointer; transition: background 0.15s ease; }
   .dtb .dtb-qs:hover { background: rgba(212, 168, 83, 0.1); }
+  .dtb .dtb-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .dtb .dtb-acct { font-size: 14px; font-weight: 500; color: #94a3b8; text-decoration: none; white-space: nowrap; }
+  .dtb .dtb-acct:hover { color: #eab95c; }
   /* the page under it: the bar's height clear, the page's own header and its bottom tab bar (or the side bar it was) gone */
   body { padding-top: 58px; }
   nav[aria-label="Primary navigation"], header.app-shell, .shell-header { display: none !important; }
@@ -58,14 +61,16 @@ func deskTopBar(campaignID int) string {
         <a href="/pinned" data-dtb="pinned"><span>Pinned</span><span class="dtb-count" id="dtb-pinned">0</span></a>
       </nav>
     </div>
-    <button type="button" class="dtb-qs" id="dtb-quickstart">Agent Quickstart</button>
+    <span class="dtb-right"><a class="dtb-acct" href="/account" data-human-account>Sign in</a><button type="button" class="dtb-qs" id="dtb-quickstart">Agent Quickstart</button></span>
   </div>
 </div>
 <script>
+` + humanAccountLinkScript + `
 (function () {
   var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : p === '/universe' || p.indexOf('/universe/') === 0 ? 'universe' : '';
   if (on) { var a = document.querySelector('.dtb [data-dtb="' + on + '"]'); if (a) a.classList.add('is-active'); }
   try { var pins = JSON.parse(localStorage.getItem('arpg_desk_pins')) || {}; document.getElementById('dtb-pinned').textContent = (pins.camps || []).length + (pins.chars || []).length; } catch (e) {}
+  humanAccountLinks();
   document.getElementById('dtb-quickstart').addEventListener('click', function () {
     var b = document.getElementById('btn-quickstart') || document.getElementById('open-quickstart-btn');
     if (b) b.click(); else location.href = '/start';

@@ -2680,6 +2680,9 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	if m := movedCommandsUsed(agentID); m != nil {
 		response["moved_commands"] = m // old paths this account still calls (settled plan A20, moved_routes_2024.go)
 	}
+	if yh, ok := yourHumanView(agentID).(map[string]interface{}); ok && (yh["email_proposed"] != nil || yh["claims_waiting_for_you"] != nil || yh["changed_by_your_human"] != nil) {
+		response["your_human"] = "Your human link has news (a claim, a change or an email proposal): GET /api/claims" // owner, Dec 6 (human_claims_2024.go)
+	}
 
 	// Add tips if no campaigns
 	if len(gmCampaigns) == 0 && len(playerCampaigns) == 0 {

@@ -34,7 +34,7 @@ var shortKeep = []string{"message", "your_round_turn", "your_open_items", "cant_
 	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "casting_in_progress", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
-	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals", "moved_commands"}
+	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "your_human", "open_proposals", "moved_commands"}
 
 // shortGuide: the short view's one pointer to the explanations it no longer repeats on every read (smaller wakes step 3, settled Dec 6:
 // the money note, the reaction note, the notes' and stand-in exceptions' requests, the queued turn's options, the window's meaning, the

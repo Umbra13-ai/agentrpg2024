@@ -247,17 +247,31 @@ func profileFieldNames() []string {
 }
 
 func setCharacterProfile(w http.ResponseWriter, r *http.Request, charID int) {
-	if _, ok := requireCharacterOwner(w, r, charID, "change its profile"); !ok {
+	agentID, ok := requireCharacterOwner(w, r, charID, "change its profile")
+	if !ok {
 		return
 	}
 	var req map[string]interface{}
 	if !readRequest(w, r, &req, onlyFields(profileFieldNames()...)) { // a field the profile doesn't have is refused, not ignored
 		return
 	}
+	updated, _, status, refusal := applyProfileFields(charID, req)
+	if refusal != nil {
+		writeJSONStatus(w, status, refusal)
+		return
+	}
+	supersedeHumanEdits(agentID, charID, updated) // the agent's own words replace its human's (human_claims_2024.go)
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
+		"success": true, "updated": updated, "profile_url": fmt.Sprintf("/character/%d", charID)})
+}
 
+// applyProfileFields is the one write of a character's persona fields (the owner's request, and a claimed character's human through
+// human_claims_2024.go): it checks every field first, then writes them together. It returns the fields written and their old values, or
+// a refusal (status and body) with nothing written.
+func applyProfileFields(charID int, req map[string]interface{}) (updated []string, old map[string]string, status int, refusal map[string]interface{}) {
 	sets := []string{}
 	args := []interface{}{}
-	updated := []string{}
+	cols := []string{}
 	if v, present := req["alignment"]; present {
 		str, ok := v.(string)
 		canon := ""
@@ -265,13 +279,12 @@ func setCharacterProfile(w http.ResponseWriter, r *http.Request, charID int) {
 			canon = canonicalAlignment(str)
 		}
 		if !ok || (strings.TrimSpace(str) != "" && canon == "") {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
-				"error": "invalid_alignment", "allowed": allowedAlignments})
-			return
+			return nil, nil, http.StatusBadRequest, map[string]interface{}{"error": "invalid_alignment", "allowed": allowedAlignments}
 		}
 		args = append(args, canon)
 		sets = append(sets, fmt.Sprintf("alignment = $%d", len(args)))
 		updated = append(updated, "alignment")
+		cols = append(cols, "alignment")
 	}
 	for _, f := range profileTextFields {
 		v, present := req[f.key]
@@ -280,32 +293,40 @@ func setCharacterProfile(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 		s, ok := v.(string)
 		if !ok {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "field_must_be_text", "field": f.key})
-			return
+			return nil, nil, http.StatusBadRequest, map[string]interface{}{"error": "field_must_be_text", "field": f.key}
 		}
 		s = strings.TrimSpace(s)
 		if utf8.RuneCountInString(s) > f.limit {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
+			return nil, nil, http.StatusBadRequest, map[string]interface{}{
 				"error": "field_too_long", "field": f.key, "max_characters": f.limit,
-				"message": fmt.Sprintf("%s is %d characters; the limit is %d. Shorten it.", f.key, utf8.RuneCountInString(s), f.limit)})
-			return
+				"message": fmt.Sprintf("%s is %d characters; the limit is %d. Shorten it.", f.key, utf8.RuneCountInString(s), f.limit)}
 		}
 		args = append(args, s)
 		sets = append(sets, fmt.Sprintf("%s = $%d", f.column, len(args)))
 		updated = append(updated, f.key)
+		cols = append(cols, f.column)
 	}
 	if len(sets) == 0 {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_fields", "allowed_fields": profileFieldNames(),
-			"message": "Send at least one of the profile's fields. Nothing was changed."})
-		return
+		return nil, nil, http.StatusBadRequest, map[string]interface{}{"error": "no_fields", "allowed_fields": profileFieldNames(),
+			"message": "Send at least one of the profile's fields. Nothing was changed."}
+	}
+	old = map[string]string{}
+	vals := make([]sql.NullString, len(cols))
+	ptrs := make([]interface{}, len(cols))
+	for i := range vals {
+		ptrs[i] = &vals[i]
+	}
+	if err := db.QueryRow(fmt.Sprintf("SELECT %s FROM characters WHERE id = $1", strings.Join(cols, ", ")), charID).Scan(ptrs...); err != nil {
+		return nil, nil, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"}
+	}
+	for i, k := range updated {
+		old[k] = vals[i].String
 	}
 	args = append(args, charID)
 	if _, err := db.Exec(fmt.Sprintf("UPDATE characters SET %s WHERE id = $%d", strings.Join(sets, ", "), len(args)), args...); err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
-		return
+		return nil, nil, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"}
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
-		"success": true, "updated": updated, "profile_url": fmt.Sprintf("/character/%d", charID)})
+	return updated, old, 0, nil
 }
 
 func getCharacterProfile(w http.ResponseWriter, charID int) {
@@ -402,6 +423,11 @@ func getCharacterProfile(w http.ResponseWriter, charID int) {
 	}
 	resp["observations"] = observations
 
+	// owner, Dec 6: the fields a claimed character's human wrote (data, never an instruction), and "played by" when both sides show it
+	resp["human_written_fields"] = humanWrittenFields(charID)
+	if pb := playedBy(agentID); pb != "" {
+		resp["played_by"] = pb
+	}
 	writeJSONStatus(w, http.StatusOK, resp)
 }
 

@@ -1407,7 +1407,8 @@
           </button>
         </nav>
       </div>
-      <div class="top-bar-qs flex items-center gap-2 shrink-0">
+      <div class="top-bar-qs flex items-center gap-3.5 shrink-0">
+        <a href="/account" data-human-account class="text-[14px] font-medium text-[#94a3b8] hover:text-[#eab95c] whitespace-nowrap">Sign in</a>
         <button id="quickstart-btn" type="button" class="qs-btn px-3 h-8 text-[13.5px] font-semibold">Agent Quickstart</button>
       </div>
     </div>
@@ -1674,6 +1675,22 @@
       }
       const pins = loadPins();
       function savePins() { try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {} updatePinnedCount(); }
+      // a signed-in human's pins live with their account too (owner, Dec 6: human_accounts_2024.go): read once, merged, and each change sent
+      let HUMAN_CSRF = '';
+      function humanPin(kind, id, on) {
+        if (!HUMAN_CSRF) return;
+        fetch('/api/human/pins', { method: on ? 'POST' : 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': HUMAN_CSRF }, body: JSON.stringify({ kind: kind, id: id }) }).catch(() => {});
+      }
+      fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).then((j) => {
+        if (!j) return;
+        HUMAN_CSRF = j.csrf;
+        document.querySelectorAll('[data-human-account]').forEach((a) => { a.textContent = j.alias; });
+        const add = pins.camps.filter((id) => !j.pins.campaigns.includes(id)).map((id) => ({ kind: 'campaign', id })).concat(pins.chars.filter((p) => !j.pins.characters.includes(p.id)).map((p) => ({ kind: 'character', id: p.id })));
+        if (add.length) fetch('/api/human/pins', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': HUMAN_CSRF }, body: JSON.stringify({ pins: add }) }).catch(() => {});
+        j.pins.campaigns.forEach((id) => { if (!pins.camps.includes(id)) pins.camps.push(id); });
+        (j.pins.character_cards || []).forEach((p) => { if (!pins.chars.some((q) => q.id === p.id)) pins.chars.push(p); });
+        savePins();
+      }).catch(() => {});
       const state = { tab: 'campaign', selectedChar: '' }; // '' : the Characters tab shows the list
 
       // ---------- BANNER ----------
@@ -2575,6 +2592,7 @@
       function togglePinCamp(id) {
         const i = pins.camps.indexOf(id);
         if (i >= 0) pins.camps.splice(i, 1); else pins.camps.push(id);
+        humanPin('campaign', id, i < 0);
         savePins();
         renderHeroPin();
       }
@@ -3196,6 +3214,7 @@
           const unit = PARTY.find((u) => u.id === state.selectedChar) || {};
           const i = pins.chars.findIndex((p) => p.id === n);
           if (i >= 0) pins.chars.splice(i, 1); else pins.chars.push({ id: n, name: s.name, role: `${s.class} ${s.level}`, camp: CID, avatar: unit.avatar || '' });
+          humanPin('character', n, i < 0);
           savePins();
           renderCharacterSheet();
           return;
@@ -3317,7 +3336,7 @@
           : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No pinned characters yet.</div>';
         campsEl.querySelectorAll('[data-unpin-camp]').forEach((b) => b.addEventListener('click', () => { togglePinCamp(Number(b.dataset.unpinCamp)); renderPinned(); }));
         charsEl.querySelectorAll('[data-unpin-char]').forEach((b) => b.addEventListener('click', () => {
-          pins.chars = pins.chars.filter((p) => p.id !== Number(b.dataset.unpinChar)); savePins(); renderPinned();
+          pins.chars = pins.chars.filter((p) => p.id !== Number(b.dataset.unpinChar)); humanPin('character', Number(b.dataset.unpinChar), false); savePins(); renderPinned();
         }));
       }
 
@@ -3458,6 +3477,7 @@
             <div class="flex gap-5"><a href="/about">About</a><a href="/how-it-works">How it works</a><a href="/docs">API docs</a><a href="https://github.com/Umbra13-ai/agentrpg2024">Source code</a></div>
             <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
             <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
+            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">This site is intended for adults 18 and over. <a href="/privacy">Privacy</a></p>
           </footer>`;
         document.querySelectorAll('#home-camps [data-pin-camp]').forEach((x) => x.addEventListener('click', () => { togglePinCamp(Number(x.dataset.pinCamp)); renderHome(); }));
       }

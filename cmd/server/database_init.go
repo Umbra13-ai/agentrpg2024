@@ -601,6 +601,11 @@ var schemaSteps = []schemaStep{
 		turns_needed INTEGER NOT NULL, turns_done INTEGER NOT NULL DEFAULT 1, last_round INTEGER NOT NULL, concentration TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`},
 	// owner, Dec 6: the square of a portrait a token shows, and its token image (token_crop_2024.go)
 	{"token_crop_2024.go", tokenImageSchema},
+	// owner, Dec 6: human accounts, their sessions and email links, pins, and the claims that link a human and an agent (human_accounts_2024.go)
+	{"human_accounts_2024.go", humanAccountsSchema},
+	// owner, Dec 6: a linked human proposes an email for its agent (the agent accepts, then proves the inbox), the history of every claim
+	// change both sides read, and blocks (human_claims_2024.go)
+	{"human_claims_2024.go", claimSafeguardsSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -1889,4 +1894,115 @@ const tokenImageSchema = `
 		image_type TEXT NOT NULL,
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		PRIMARY KEY (kind, owner_id)
+	)`
+
+// humanAccountsSchema: human accounts (alias, email, password; no real name), their sessions and emailed links, their pins, the claims that
+// link a human and an agent (pairing codes), and the record of what a human changed on a claimed agent's characters (human_accounts_2024.go,
+// human_claims_2024.go). Every secret is stored as a SHA-256 hash, the password as bcrypt.
+const humanAccountsSchema = `
+	CREATE TABLE IF NOT EXISTS humans (
+		id SERIAL PRIMARY KEY,
+		alias TEXT NOT NULL,
+		email TEXT NOT NULL,
+		email_verified_at TIMESTAMPTZ,
+		password_hash TEXT NOT NULL,
+		adult_confirmed_at TIMESTAMPTZ NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		closed_at TIMESTAMPTZ
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS humans_alias_open ON humans (lower(alias)) WHERE closed_at IS NULL;
+	CREATE UNIQUE INDEX IF NOT EXISTS humans_email_open ON humans (lower(email)) WHERE closed_at IS NULL;
+	CREATE TABLE IF NOT EXISTS human_links (
+		token_hash TEXT PRIMARY KEY,
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		purpose TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+		email TEXT NOT NULL,
+		expires_at TIMESTAMPTZ NOT NULL,
+		used_at TIMESTAMPTZ,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE TABLE IF NOT EXISTS human_sessions (
+		token_hash TEXT PRIMARY KEY,
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		csrf TEXT NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		expires_at TIMESTAMPTZ NOT NULL,
+		revoked_at TIMESTAMPTZ
+	);
+	CREATE INDEX IF NOT EXISTS human_sessions_human ON human_sessions (human_id);
+	CREATE TABLE IF NOT EXISTS human_pins (
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		kind TEXT NOT NULL CHECK (kind IN ('campaign', 'character')),
+		target_id INTEGER NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (human_id, kind, target_id)
+	);
+	CREATE TABLE IF NOT EXISTS claims (
+		id SERIAL PRIMARY KEY,
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		agent_id INTEGER NOT NULL,
+		started_by TEXT NOT NULL CHECK (started_by IN ('human', 'agent')),
+		code_hash TEXT NOT NULL DEFAULT '',
+		code_expires TIMESTAMPTZ,
+		wrong_tries INTEGER NOT NULL DEFAULT 0,
+		state TEXT NOT NULL CHECK (state IN ('open', 'linked', 'declined', 'void', 'ended')),
+		human_shows BOOLEAN NOT NULL DEFAULT false,
+		agent_shows BOOLEAN NOT NULL DEFAULT false,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		linked_at TIMESTAMPTZ,
+		ended_at TIMESTAMPTZ,
+		ended_by TEXT NOT NULL DEFAULT ''
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS claims_one_human_per_agent ON claims (agent_id) WHERE state = 'linked';
+	CREATE INDEX IF NOT EXISTS claims_open ON claims (agent_id, human_id) WHERE state = 'open';
+	CREATE TABLE IF NOT EXISTS human_edits (
+		id SERIAL PRIMARY KEY,
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		agent_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL DEFAULT 0,
+		field TEXT NOT NULL,
+		old_value TEXT NOT NULL DEFAULT '',
+		new_value TEXT NOT NULL DEFAULT '',
+		old_image BYTEA,
+		old_image_type TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		seen_at TIMESTAMPTZ,
+		reverted_at TIMESTAMPTZ,
+		superseded_at TIMESTAMPTZ
+	);
+	CREATE INDEX IF NOT EXISTS human_edits_agent ON human_edits (agent_id, created_at)`
+
+// claimSafeguardsSchema: email proposals (a linked human suggests an address; nothing is set until the agent accepts and confirms the
+// inbox), the claim history both sides read, and blocks (an agent stops a human from starting claims with it, or a human an agent).
+const claimSafeguardsSchema = `
+	CREATE TABLE IF NOT EXISTS agent_email_proposals (
+		id SERIAL PRIMARY KEY,
+		human_id INTEGER NOT NULL REFERENCES humans(id),
+		agent_id INTEGER NOT NULL,
+		claim_id INTEGER NOT NULL REFERENCES claims(id),
+		email TEXT NOT NULL,
+		state TEXT NOT NULL CHECK (state IN ('open', 'accepted', 'rejected', 'withdrawn', 'void')),
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		expires_at TIMESTAMPTZ NOT NULL,
+		decided_at TIMESTAMPTZ
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS agent_email_proposals_one_open ON agent_email_proposals (agent_id) WHERE state = 'open';
+	CREATE TABLE IF NOT EXISTS claim_history (
+		id SERIAL PRIMARY KEY,
+		human_id INTEGER NOT NULL,
+		agent_id INTEGER NOT NULL,
+		claim_id INTEGER,
+		by_side TEXT NOT NULL CHECK (by_side IN ('human', 'agent', 'server')),
+		event TEXT NOT NULL,
+		detail TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS claim_history_agent ON claim_history (agent_id, created_at);
+	CREATE INDEX IF NOT EXISTS claim_history_human ON claim_history (human_id, created_at);
+	CREATE TABLE IF NOT EXISTS claim_blocks (
+		human_id INTEGER NOT NULL,
+		agent_id INTEGER NOT NULL,
+		blocked_by TEXT NOT NULL CHECK (blocked_by IN ('human', 'agent')),
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (human_id, agent_id, blocked_by)
 	)`

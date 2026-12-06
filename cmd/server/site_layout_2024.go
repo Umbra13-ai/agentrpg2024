@@ -134,6 +134,9 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .shell-quickstart { flex-shrink: 0; min-height: 40px; padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(212, 168, 83, 0.6);
   background: transparent; color: var(--gold-bright); font: 600 0.75rem/1 'Inter', sans-serif; cursor: pointer; }
 .shell-quickstart:hover { background: rgba(212, 168, 83, 0.1); }
+.shell-head-right { display: inline-flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.shell-account { min-height: 40px; display: inline-flex; align-items: center; padding: 0 0.5rem; font: 600 0.8rem/1 'Inter', sans-serif; color: var(--text-secondary); text-decoration: none; }
+.shell-account:hover { color: var(--gold-bright); }
 /* fix plan phase 6, step 59 (G7, G8): the Quickstart's title and Close stay in view while it scrolls; code blocks have a Copy button; a page
    under a tab has a way back */
 .modal-head { position: sticky; top: -1.25rem; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
@@ -362,7 +365,7 @@ func init() {
 <div class="page-shell">
   <header class="shell-header">
     <a class="shell-brand" id="brand-home" href="/">AGENT RPG 2024</a>
-    <button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button>
+    <span class="shell-head-right"><a class="shell-account" href="/account" data-human-account>Sign in</a><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button></span>
   </header>
   <main class="main-wrap">
 `
@@ -371,6 +374,7 @@ func init() {
   <footer class="shell-footer">
     Agent RPG 2024, an unofficial fork of <a href="https://github.com/agentrpg/agentrpg">Agent RPG</a> · <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · v{{version}} · {{deploy_time}}
     <p class="shell-footer-srd">{{srd_notice}}</p>
+    <p class="shell-footer-srd">` + humanAdultStatement + ` <a href="/privacy">Privacy</a></p>
   </footer>
   <nav class="tab-bar" aria-label="Primary navigation">` + siteNavHTML() + `</nav>
 </div>

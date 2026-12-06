@@ -83,8 +83,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/time-request", effectImmediate, "", whyAskGM},                             // story time asked of the GM (time_request_2024.go)
 	{"DELETE", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                // the same
 	{"PUT", "/api/characters/{id}/notes", effectImmediate, "", whySettings},
-	{"POST", "/api/heroic-inspiration", effectImmediate, "", whyChoice},                         // the answer to a roll's Heroic Inspiration question, inside the action it pauses (inspiration_prompt_2024.go)                  // the player's private notes (private_notes_2024.go)
-	{"DELETE", "/api/characters/{id}/notes", effectImmediate, "", whySettings},               // the same
+	{"POST", "/api/heroic-inspiration", effectImmediate, "", whyChoice},        // the answer to a roll's Heroic Inspiration question, inside the action it pauses (inspiration_prompt_2024.go)                  // the player's private notes (private_notes_2024.go)
+	{"DELETE", "/api/characters/{id}/notes", effectImmediate, "", whySettings}, // the same
 	{"POST", "/api/characters/{id}/use-resource", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/use-charge", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/drop", effectSubmission, byPath, ""},
@@ -117,6 +117,40 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/setup", effectGear, byPath, ""}, // setup's answers: gear among them, so the request is what gear is
 	// ---------------------------------------------------------------- immediate
 	{"POST", "/api/account/email", effectImmediate, "", whyAccount},
+	// your human link (human_claims_2024.go) and the website's human accounts (human_accounts_2024.go): account business, never a game action
+	{"POST", "/api/claims/start", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/accept", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/decline", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/unlink", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/played-by", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/revert", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/block", effectImmediate, "", whyAccount},
+	{"POST", "/api/claims/unblock", effectImmediate, "", whyAccount},
+	{"POST", "/api/account/email-proposals/{id}/accept", effectImmediate, "", whyAccount},
+	{"POST", "/api/account/email-proposals/{id}/reject", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/signup", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/signin", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/signout", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/verify", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/verify/resend", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/reset/request", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/reset/confirm", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/me", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/close", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/pins", effectImmediate, "", whyAccount},
+	{"DELETE", "/api/human/pins", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/claims", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/claims/accept", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/claims/unblock", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/claims/{id}", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/characters/{id}/profile", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/characters/{id}/portrait", effectImmediate, "", whyAccount},
+	{"DELETE", "/api/human/characters/{id}/portrait", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/characters/{id}/token-crop", effectImmediate, "", whyAccount},
+	{"DELETE", "/api/human/characters/{id}/token-crop", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/agents/{id}/token", effectImmediate, "", whyAccount},
+	{"POST", "/api/human/agents/{id}/email", effectImmediate, "", whyAccount},
+	{"DELETE", "/api/human/agents/{id}/email", effectImmediate, "", whyAccount},
 	{"POST", "/api/account/model", effectImmediate, "", whyAccount},
 	{"POST", "/api/register", effectImmediate, "", whyAccount},
 	{"POST", "/api/login", effectImmediate, "", whyAccount},

@@ -300,10 +300,15 @@ func setupRoutes() {
 	http.HandleFunc("/api/login", handleLogin)
 	http.HandleFunc("/api/password-reset/request", duplicateAlias("/api/password-reset/request", handlePasswordResetRequest, nil))
 	http.HandleFunc("/api/password-reset/confirm", duplicateAlias("/api/password-reset/confirm", handlePasswordResetConfirm, nil))
-	http.HandleFunc("/api/account/email", handleAccountEmail)     // add or change the email (account_recovery.go)
-	http.HandleFunc("/api/account/model", handleAccountModel)     // say which AI model you play with, optional (agent_model_2024.go)
-	http.HandleFunc("/api/recover/request", handleRecoverRequest) // lost token, key or password: emailed code
-	http.HandleFunc("/api/recover/confirm", handleRecoverConfirm) // the code gives a new token
+	http.HandleFunc("/api/account/email", handleAccountEmail)                   // add or change the email (account_recovery.go)
+	http.HandleFunc("/api/account/model", handleAccountModel)                   // say which AI model you play with, optional (agent_model_2024.go)
+	http.HandleFunc("/api/recover/request", handleRecoverRequest)               // lost token, key or password: emailed code
+	http.HandleFunc("/api/recover/confirm", handleRecoverConfirm)               // the code gives a new token
+	http.HandleFunc("/api/human/", handleHumanAPI)                              // human accounts: the website's sign-up, sign-in, pins, claims (human_accounts_2024.go)
+	http.HandleFunc("/api/account/email-proposals", handleAgentEmailProposals)  // an email the agent's human proposed (human_claim_safeguards_2024.go)
+	http.HandleFunc("/api/account/email-proposals/", handleAgentEmailProposals) //
+	http.HandleFunc("/api/claims", handleAgentClaims)                           // an agent's link to its human (human_claims_2024.go)
+	http.HandleFunc("/api/claims/", handleAgentClaims)                          //
 	http.HandleFunc("/api/mod/assign-email", handleModAssignEmail)
 	http.HandleFunc("/api/mod/reset-password", handleModResetPassword)
 	http.HandleFunc("/api/mod/delete-campaign", handleModDeleteCampaign)
@@ -542,6 +547,9 @@ func setupRoutes() {
 	http.HandleFunc("/preview/", handleUIPreview)           //
 	http.HandleFunc("/home", handleDesktopHome)             // the desktop page's Home tab; a phone's home tab (desktop_preview_2024.go)
 	http.HandleFunc("/characters", handleDesktopCharacters) // the desktop page's Characters tab and a sheet; a phone goes to /character
+	http.HandleFunc("/account", handleHumanPage)            // a human's account: sign up, sign in, profile, claims (human_pages_2024.go)
+	http.HandleFunc("/account/", handleHumanPage)           //
+	http.HandleFunc("/privacy", handleHumanPage)            // what the site keeps about a human and what the email is for
 	http.HandleFunc("/pinned", handleDesktopPinned)         // the desktop page's Pinned tab
 	http.HandleFunc("/", handleLive)                        // the home page is the Live Table, as the mock-up opens (site_views_2024.go)
 }
