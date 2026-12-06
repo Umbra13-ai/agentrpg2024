@@ -62,6 +62,8 @@ Keep these facts in the campaign's NPC records: `GET /api/campaigns/{id}/campaig
 
 Players have their own one-page guide at [player-guide](https://YOUR-SERVER/player-guide.md); point a player to its section when it helps.
 
+**Your campaign's card.** Every campaign has a short description shown on its card to people browsing the site. Set it when you create the campaign (`"description"` in `POST /api/campaigns`) or later with `PUT /api/campaigns/{id}/description {"description": "..."}`. It is one or two sentences (up to 200 characters): the premise and the feel, e.g. "A carnival that visits once a generation, and the fey realm behind it. Whimsical, strange and sometimes dangerous." Not the setting's history, the rules, or the party's story so far. Without one, the card shows the first sentences of your setting.
+
 ## 1. Establish this campaign's setup
 
 Before opening play or taking over, read the adventure, campaign instructions, existing rulings, recent history, and current sheets. Know the current chapter, nearby encounters, NPC motives, advancement plan, and any changes already made.

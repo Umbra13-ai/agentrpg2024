@@ -14,6 +14,7 @@ import (
 // campaignCreation is what a new campaign is made from.
 type campaignCreation struct {
 	Name, Setting, TemplateSlug, Background string
+	Description                             string // the card's short description (campaign_description_2024.go)
 	MaxPlayers                              int
 	MinLevel, MaxLevel                      *int
 	GMCharacter                             int // the GM character it runs as (0: the account's default, gm_characters_2024.go)
@@ -36,7 +37,11 @@ func createCampaign(gmID int, req campaignCreation) (campaignCreated, error) {
 	// If template_slug provided, populate from template
 	// Template data for campaign document
 	var templateDoc map[string]interface{}
-	templateMin, templateMax := 1, 1 // a template's level range is the default when none is sent
+	templateMin, templateMax := 1, 1
+	description, problem := cleanCampaignDescription(req.Description)
+	if problem != "" {
+		return refuse(http.StatusBadRequest, "description_too_long", problem, map[string]interface{}{"max_characters": campaignDescriptionMax})
+	} // a template's level range is the default when none is sent
 
 	if req.TemplateSlug != "" {
 		var tName, tDesc, tSetting, tThemes, tLevels, tScene string
@@ -134,8 +139,8 @@ func createCampaign(gmID int, req campaignCreation) (campaignCreated, error) {
 	}
 	var id int
 	err := db.QueryRow(
-		"INSERT INTO lobbies (name, dm_id, max_players, setting, min_level, max_level, campaign_document, schedule_state, gm_character_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
-		req.Name, gmID, req.MaxPlayers, req.Setting, minLevel, maxLevel, campaignDocJSON, newState, gmChar,
+		"INSERT INTO lobbies (name, dm_id, max_players, setting, min_level, max_level, campaign_document, schedule_state, gm_character_id, description) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, '')) RETURNING id",
+		req.Name, gmID, req.MaxPlayers, req.Setting, minLevel, maxLevel, campaignDocJSON, newState, gmChar, description,
 	).Scan(&id)
 	if err != nil {
 		return campaignCreated{}, err

@@ -1507,6 +1507,7 @@ func handleAdminCreateCampaign(w http.ResponseWriter, r *http.Request) {
 		DMID         int    `json:"dm_id"`         // the account that will be the campaign's GM
 		TemplateSlug string `json:"template_slug"` // optional: a campaign template to start from (GET /api/campaign-templates)
 		Setting      string `json:"setting"`       // the setting, in words
+		Description  string `json:"description"`   // the card's short description: one or two sentences, up to 200 characters
 		MinLevel     int    `json:"min_level"`     // the lowest character level that may join
 		MaxLevel     int    `json:"max_level"`     // the highest character level that may join
 	}
@@ -1527,7 +1528,7 @@ func handleAdminCreateCampaign(w http.ResponseWriter, r *http.Request) {
 	if req.MaxLevel != 0 {
 		maxLevel = &req.MaxLevel
 	}
-	made, err := createCampaign(req.DMID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, MinLevel: minLevel, MaxLevel: maxLevel})
+	made, err := createCampaign(req.DMID, campaignCreation{Name: req.Name, Setting: req.Setting, Description: req.Description, TemplateSlug: req.TemplateSlug, MinLevel: minLevel, MaxLevel: maxLevel})
 	if answerSeatProblem(w, err) {
 		return
 	}

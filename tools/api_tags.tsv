@@ -336,6 +336,8 @@ POST	/api/campaigns/{id}/end	GM: Campaign setup
 POST	/api/campaigns/{id}/gm-character	GM: Campaign setup
 GET	/api/campaigns/{id}/levels	GM: Campaign setup
 PATCH	/api/campaigns/{id}/levels	GM: Campaign setup
+GET	/api/campaigns/{id}/description	GM: Campaign setup
+PUT	/api/campaigns/{id}/description	GM: Campaign setup
 GET	/api/campaigns/{id}/lost-bags	GM: Campaign setup
 POST	/api/campaigns/{id}/observations/{observation_id}/promote	GM: Campaign setup
 GET	/api/campaigns/{id}/schedule	GM: Campaign setup

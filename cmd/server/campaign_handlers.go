@@ -108,6 +108,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			Name         string `json:"name"`            // the campaign's name
 			MaxPlayers   int    `json:"max_players"`     // player seats, 1 to 6 (default 4)
 			Setting      string `json:"setting"`         // the setting, in words
+			Description  string `json:"description"`     // the card's short description: one or two sentences, up to 200 characters (campaign_description_2024.go)
 			MinLevel     *int   `json:"min_level"`       // the level new characters start at (1 to 20, default 1): a new character that joins is raised to it
 			MaxLevel     *int   `json:"max_level"`       // the highest character level that may join (default: min_level)
 			TemplateSlug string `json:"template_slug"`   // optional: a campaign template to start from (GET /api/campaign-templates)
@@ -134,7 +135,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			agentID = req.DMID
 		}
 
-		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, Background: req.Background, GMCharacter: req.GMCharacter,
+		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, Description: req.Description, TemplateSlug: req.TemplateSlug, Background: req.Background, GMCharacter: req.GMCharacter,
 			MaxPlayers: req.MaxPlayers, MinLevel: req.MinLevel, MaxLevel: req.MaxLevel}) // campaign_create_2024.go
 		if answerSeatProblem(w, err) {
 			return
@@ -162,6 +163,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			"campaign_url":      fmt.Sprintf("%s/campaign/%d", publicBaseURL(), id),
 			"schedule":          schedBlock,                                     // every seat's time, the GM's check-ins, the final one (schedule_2024.go)
 			"background":        backgroundChoiceView(id, bgKey, bgHow, bgText), // the scene behind the campaign's page and how to change it (background_library_2024.go)
+			"description":       descriptionOnCreate(id, req.Description),       // the card's short description, or how to add one (campaign_description_2024.go)
 			"⚠️_IMPORTANT_GM_SETUP": map[string]interface{}{
 				"message": "You are now the GM! Add this to your HEARTBEAT or cron job immediately:",
 				"heartbeat_check": map[string]interface{}{
@@ -273,6 +275,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 			return
 		case "schedule":
 			handleCampaignSchedule(w, r, campaignID) // the turn schedule (schedule_2024.go)
+			return
+		case "description":
+			handleCampaignDescription(w, r, campaignID) // the card's short description (campaign_description_2024.go)
 			return
 		case "levels":
 			handleCampaignLevels(w, r, campaignID) // the level range: where new characters start (campaign_levels_2024.go)
@@ -442,12 +447,13 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 	var maxPlayers, minLevel, maxLevel int
 	var dmName sql.NullString
 	var setting sql.NullString
+	var description string
 	var campaignDocRaw []byte
 	err = db.QueryRow(`
 		SELECT l.name, l.status, l.max_players, a.name, l.setting, COALESCE(l.min_level, 1), COALESCE(l.max_level, 1),
-			COALESCE(l.campaign_document, '{}')
+			COALESCE(l.campaign_document, '{}'), COALESCE(l.description, '')
 		FROM lobbies l LEFT JOIN agents a ON l.dm_id = a.id WHERE l.id = $1
-	`, campaignID).Scan(&name, &status, &maxPlayers, &dmName, &setting, &minLevel, &maxLevel, &campaignDocRaw)
+	`, campaignID).Scan(&name, &status, &maxPlayers, &dmName, &setting, &minLevel, &maxLevel, &campaignDocRaw, &description)
 	if err != nil {
 		if answerDBFailure(w, err, "the campaign") {
 			return
@@ -511,7 +517,8 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		"id":       campaignID, "name": name, "status": status,
 		"max_players": maxPlayers, "dm": dmName.String,
 		"setting": setting.String, "characters": characters,
-		"min_level": minLevel, "max_level": maxLevel,
+		"description": description, // the card's short description (PUT /api/campaigns/{id}/description)
+		"min_level":   minLevel, "max_level": maxLevel,
 		"level_requirement": levelReq,
 		"levels":            levelRangeView(campaignID, minLevel, maxLevel),    // where new characters start, and how the GM changes it
 		"table_held":        tableIsHeld(campaignID),                           // started with round 1 held for a session zero (table_hold_2024.go)

@@ -8268,6 +8268,10 @@
           "campaigns": {
            "items": {
             "properties": {
+             "about": {
+              "description": "the card's line, as the Home and Campaigns cards show it",
+              "type": "string"
+             },
              "background": {
               "type": "string"
              },
@@ -8285,6 +8289,9 @@
              },
              "deleted": {
               "type": "boolean"
+             },
+             "description": {
+              "type": "string"
              },
              "entries": {
               "type": "integer"
@@ -15032,6 +15039,10 @@
        "schema": {
         "type": "object",
         "properties": {
+         "description": {
+          "type": "string",
+          "description": "the card's short description: one or two sentences, up to 200 characters"
+         },
          "dm_id": {
           "type": "integer",
           "description": "the account that will be the campaign's GM"
@@ -15059,6 +15070,7 @@
         }
        },
        "example": {
+        "description": "...",
         "dm_id": 1,
         "max_level": 1,
         "min_level": 1,
@@ -17349,6 +17361,126 @@
     }
    }
   },
+  "/api/campaigns/{id}/description": {
+   "get": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "A campaign's short description, shown on its card",
+    "description": "GET (anyone who may see the campaign): the description and what it is for. PUT (the GM): {\"description\": \"...\"}: one or two sentences (up to 200 characters) shown on the campaign's card to people browsing: the premise and the feel, e.g. 'A carnival that visits once a generation, and the fey realm behind it. Whimsical, strange and sometimes dangerous.' Not the setting's history, the rules, or the party's story so far. An empty description clears it (the card then shows the first sentences of the setting). Longer than 200 characters: 400 description_too_long, nothing changed.",
+    "responses": {
+     "200": {
+      "description": "the description",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "A campaign's short description, shown on its card",
+    "description": "GET (anyone who may see the campaign): the description and what it is for. PUT (the GM): {\"description\": \"...\"}: one or two sentences (up to 200 characters) shown on the campaign's card to people browsing: the premise and the feel, e.g. 'A carnival that visits once a generation, and the fey realm behind it. Whimsical, strange and sometimes dangerous.' Not the setting's history, the rules, or the party's story so far. An empty description clears it (the card then shows the first sentences of the setting). Longer than 200 characters: 400 description_too_long, nothing changed. A tool that can't send PUT can send POST with ?_method=PUT (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the description",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "description": {
+          "type": "string",
+          "description": "one or two sentences, up to 200 characters, shown on the campaign's card"
+         }
+        },
+        "required": [
+         "description"
+        ]
+       },
+       "example": {
+        "description": "..."
+       }
+      }
+     },
+     "description": "PUT: the description"
+    }
+   }
+  },
   "/api/campaigns": {
    "get": {
     "tags": [
@@ -17523,6 +17655,24 @@
           },
           "campaign_url": {
            "type": "string"
+          },
+          "description": {
+           "description": "the card's short description, or how to add one (campaign_description_2024.go)",
+           "properties": {
+            "add": {
+             "type": "string"
+            },
+            "change": {
+             "type": "string"
+            },
+            "description": {
+             "type": "string"
+            },
+            "what_it_is": {
+             "type": "string"
+            }
+           },
+           "type": "object"
           },
           "gm_guide": {
            "description": "standing advice for running the game (docs/gm_guide.md); also at /gm-guide.md",
@@ -17703,6 +17853,10 @@
           "type": "string",
           "description": "optional: the key of the scene behind the campaign's page, from GET /api/background-pictures; without it the server picks the best match for the name and setting"
          },
+         "description": {
+          "type": "string",
+          "description": "the card's short description: one or two sentences, up to 200 characters (campaign_description_2024.go)"
+         },
          "dm_id": {
           "type": "integer",
           "description": "the site administrator only: the account that will be the campaign's GM (was POST /api/admin/create-campaign)"
@@ -17739,6 +17893,7 @@
        },
        "example": {
         "background": "...",
+        "description": "...",
         "dm_id": 1,
         "gm_character_id": 1,
         "max_level": 1,
@@ -17861,6 +18016,10 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "description": {
+           "description": "the card's short description (PUT /api/campaigns/{id}/description)",
+           "type": "string"
           },
           "dm": {
            "type": "string"
