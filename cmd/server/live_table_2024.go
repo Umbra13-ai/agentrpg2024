@@ -174,7 +174,8 @@ type previewEntry struct {
 	Kind        string              `json:"kind"` // "narration", "monster" or "pc": what the reader's filter chooses by (step: the Chronicle filter, owner Nov 30)
 	RoundTag    string              `json:"roundTag"`
 	Roll        string              `json:"roll"`
-	Rolls       []rollPart          `json:"rolls"` // each d20 its roll line rolled, with its label (Attack, Save, Check), or one Cast or Roll part (d20_face_2024.go)
+	Rolls       []rollPart          `json:"rolls"`         // each d20 its roll line rolled, with its label (Attack, Save, Check), or one Cast or Roll part (d20_face_2024.go)
+	Box         *rollBox            `json:"box,omitempty"` // the Server Roll box (roll_box_2024.go); absent when the line isn't one it reads for certain
 	Starred     bool                `json:"starred"`
 	Featured    *previewCreatureRef `json:"featuredCreature,omitempty"`
 	Text        string              `json:"text"`
@@ -407,7 +408,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 	for _, ch := range chapters {
 		chapter := e(ch.Num + " — " + ch.Title)
 		for _, p := range ch.Entries {
-			pg := previewEntry{ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice)}
+			pg := previewEntry{ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice), Box: readRollBox(p.Dice).escaped()}
 			switch {
 			case p.Type == "gm" && p.Speaker == "":
 				pg.SpeakerID, pg.SpeakerName, pg.Kind = "narrator", e(gmNarrationName(t.GM.Name)), "narration"

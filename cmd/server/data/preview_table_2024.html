@@ -745,13 +745,34 @@
         `;
       };
 
-      const renderRollCard = (item) => !(state.showRolls && item.roll) ? "" : `
-          <div class="pl-3.5"><!-- owner, Dec 6: the server's roll card has no colour edge; hook (site, Dec 6b): the roll card: the roll box as it was in the card, on its own after the card that rolled it; owner, Dec 6: "the narrative card for rolls looks like the player processed it": a neutral edge, not the player's colour, and a "Server roll" header -->
-                <div class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold text-theme-muted mb-1"><img src="/assets/d20.webp" alt="" aria-hidden="true" class="w-3.5 h-3.5 object-contain" />Server roll</div>
-                <div class="elevated-card inline-flex items-start gap-1.5 px-2 py-0.5 rounded-md border text-[11px] text-theme-main mb-2"><!-- hook (site, Nov 26): each roll's label at the top of the roll (Attack, Save, Check; Cast for a spell that rolled no d20, else Roll), the owner's d20 under it showing the face rolled (Dec 6: larger, 40px, to be readable) (no die for a line with no d20), both dice for Advantage or Disadvantage, the same size, a soft gold glow around the one that counted (only when two were rolled, in the order rolled), one label and die for each d20 the line rolled (item.rolls) -->
-                  <span class="flex flex-col items-center gap-1.5 shrink-0">${(item.rolls || [{label: "Roll"}]).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span>${(r.dice || []).length ? `<span class="flex items-center gap-0.5 mt-1">${r.dice.map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" class="w-10 h-10 object-contain ${d.kept && all.length > 1 ? 'drop-shadow-[0_0_3px_rgba(234,185,92,0.5)]' : ''}" />`).join("")}</span>` : ""}</span>`).join("")}</span> <span>${item.roll}</span>
-                </div>
+      const rollDiceHTML = (dice) => (dice || []).map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" style="width:40px;height:40px;object-fit:contain;${d.kept && all.length > 1 ? 'filter:drop-shadow(0 0 3px rgba(234,185,92,0.5));' : ''}" />`).join(""); // inline: the compiled stylesheet (preview_table_2024.css) has no rule for these sizes
+      // owner, Dec 6: the Server Roll box: "Server Roll: Survival Check", no icon, then a row per d20, its die (both in the order rolled with
+      // Advantage or Disadvantage, the one that counted glowing) and "Roll 11 + 2 (prof) = 13", the DC and outcome when there is one; a
+      // contest has a row per side and who won (item.box, roll_box_2024.go). A line the server can't read for certain shows its dice and line.
+      // The box has no colour edge: the server rolled, not the player.
+      const renderRollCard = (item) => {
+        if (!(state.showRolls && item.roll)) return "";
+        const box = item.box;
+        if (box && (box.rows || []).length) {
+          return `
+          <div style="padding-left:14px;">
+            <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
+              <div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">Server Roll: ${box.title}</div>
+              ${box.rows.map(r => `<div class="flex items-center" style="gap:10px;margin-bottom:6px;"><span class="flex items-center shrink-0" style="gap:2px;">${rollDiceHTML(r.dice)}</span><span class="min-w-0">${r.who ? `<span class="block text-theme-muted" style="font-size:12px;">${r.who}</span>` : ""}<span class="block text-theme-main" style="font-size:14px;font-variant-numeric:tabular-nums;">${r.math}</span>${r.result ? `<span class="block text-theme-muted" style="font-size:12px;">${r.result}</span>` : ""}</span></div>`).join("")}
+              ${box.result ? `<div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">${box.result}</div>` : ""}
+            </div>
           </div>`;
+        }
+        return `
+          <div style="padding-left:14px;">
+            <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
+              <div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">Server Roll</div>
+              <div class="flex items-start text-theme-main" style="gap:6px;font-size:11px;">
+                <span class="flex flex-col items-center shrink-0" style="gap:6px;">${(item.rolls || []).filter(r => (r.dice || []).length).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span><span class="flex items-center" style="gap:2px;margin-top:4px;">${rollDiceHTML(r.dice)}</span></span>`).join("")}</span> <span>${item.roll}</span>
+              </div>
+            </div>
+          </div>`;
+      };
       const renderPage = (pg) => (pg.entries || []).filter(entryShown).map(e => renderEntry(e) + renderRollCard(e)).join(""); // hook (site, Dec 6b): one round a page: each player's intention, its roll, the GM's resolution, in the round's order
 
       const progressPct = Math.round((entry.page / CHRONICLE_TOTAL) * 100); // hook (site, Nov 29)
