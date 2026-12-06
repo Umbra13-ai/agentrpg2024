@@ -69,6 +69,7 @@ details.card>summary::after{content:"\25B8";color:var(--muted)}details.card[open
 details.card>summary::-webkit-details-marker{display:none}details.card[open]>summary{margin-bottom:12px}
 .f{margin-bottom:12px}.f label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .f.changed input,.f.changed select,.f.changed textarea,.f.changed .box{background:var(--chg)}
+.ferr{color:var(--warn);font-size:14px;font-weight:600;margin-top:4px}.f.bad input,.f.bad textarea,.f.bad .box{border-color:var(--warn)}.count{font-size:13px;color:var(--muted);text-align:right;margin-top:2px}.count.over{color:var(--warn);font-weight:700}
 .bggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bgpick{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px;font-size:13px;text-align:left;min-height:44px}.bgpick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.bgpick b{font-weight:600}.bgpick .small{font-size:13px;line-height:1.35}
 .tagchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.tagchip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 12px;font-size:14px;min-height:40px}.tagchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @media (min-width:600px){.bggrid{grid-template-columns:repeat(4,1fr)}}
@@ -106,13 +107,13 @@ main a[target=_blank]{padding:9px 0;min-height:40px}.toggle{min-height:40px}.tog
 <div class="savebar" id="savebar"><div class="row"><input id="reason" placeholder="Reason (optional)"><button class="btn" id="discard">Undo</button><button class="btn primary" id="save">Save</button></div></div>
 <script>
 (function(){
-var tab='characters',pending={},orig={},curId=0,campaignsCache=null,spellsCache=null;
+var tab='characters',pending={},orig={},curId=0,gmCur=0,gmBack=null,campaignsCache=null,spellsCache=null;
 var M=document.getElementById('main');
 function el(t,a,txt){var e=document.createElement(t);if(a)for(var k in a){if(k==='class')e.className=a[k];else e.setAttribute(k,a[k])}if(txt!==undefined&&txt!==null)e.textContent=String(txt);return e}
 function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i])p.appendChild(arguments[i]);return p}
 var toastT;function toast(t,err){var b=document.getElementById('toast');b.textContent=t;b.className=err?'err':'';b.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){b.style.display='none'},err?6000:3000)}
 function api(m,p,body){return fetch(p,{method:m,credentials:'same-origin',headers:{'X-Admin-Page':'1','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){
-  if(r.status===401||r.status===429){showSignedOut();toast(j.message||'Please sign in again',true);throw new Error('auth')}if(!r.ok)throw new Error(j.message||j.error||('Error '+r.status));return j})})}
+  if(r.status===401||r.status===429){showSignedOut();toast(j.message||'Please sign in again',true);throw new Error('auth')}if(!r.ok){var er=new Error(j.message||j.error||('Error '+r.status));er.body=j;throw er}return j})})}
 function fail(e){if(e.message!=='auth')toast(e.message,true)}
 function showSignedOut(){document.getElementById('tabs').hidden=true;document.getElementById('logout').hidden=true;pending={};hideSave();login()}
 function signOut(){fetch('/api/admin/session',{method:'DELETE',credentials:'same-origin'}).then(showSignedOut,showSignedOut)}
@@ -127,13 +128,13 @@ Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(
 
 // ---------- lists
 var q='',which='';
-function showList(){hideSave();pending={};M.textContent='';window.scrollTo(0,0);
+function showList(){gmCur=0;hideSave();pending={};M.textContent='';window.scrollTo(0,0);
   if(tab==='logs')return showLogs();
   if(tab==='monsters')return showMonsters();
   if(tab==='settings')return showSettings();
   var s=el('div',{'class':'search'});var i=el('input',{type:'search',placeholder:tab==='characters'?'Search name, player or id':(tab==='accounts'?'Name, email or id':'Search name, GM or id')});i.value=q;
   var sel=el('select');[['','Active'],['only','Deleted'],['include','All']].forEach(function(o){var op=el('option',{value:o[0]},o[1]);if(o[0]===which)op.selected=true;sel.appendChild(op)});
-  add(s,i,sel);M.appendChild(s);if(tab==='campaigns'){var lb=el('button',{'class':'btn'},'Background library');lb.style.cssText='width:100%;margin:-2px 0 12px';lb.onclick=showBackgrounds;M.appendChild(lb)}var box=el('div');M.appendChild(box);
+  add(s,i,sel);M.appendChild(s);if(tab==='campaigns'){var lb=el('button',{'class':'btn'},'Background library');lb.style.cssText='width:100%;margin:-2px 0 12px';lb.onclick=showBackgrounds;M.appendChild(lb)}if(tab==='characters'){var gb=el('button',{'class':'btn'},'GM characters');gb.style.cssText='width:100%;margin:-2px 0 12px';gb.onclick=showGMCharacters;M.appendChild(gb)}var box=el('div');M.appendChild(box);
   var t;i.oninput=function(){clearTimeout(t);t=setTimeout(function(){q=i.value;load()},300)};sel.onchange=function(){which=sel.value;load()};
   function load(){api('GET','/api/admin/'+tab+'?q='+encodeURIComponent(q)+'&deleted='+which).then(function(j){var list=j[tab];box.textContent='';
     if(!list.length){box.appendChild(el('p',{'class':'muted'},'Nothing found.'));return}
@@ -197,9 +198,9 @@ function setField(f,v){if(same(v,orig[f]))delete pending[f];else pending[f]=v;va
   Array.prototype.forEach.call(document.querySelectorAll('[data-f]'),function(w){w.classList.toggle('changed',w.getAttribute('data-f') in pending)})}
 function hideSave(){document.getElementById('savebar').classList.remove('show');document.getElementById('reason').value=''}
 document.getElementById('discard').onclick=function(){pending={};hideSave();reopen()};
-document.getElementById('save').onclick=function(){if(!dirty())return;var path='/api/admin/'+tab+'/';
+document.getElementById('save').onclick=function(){if(!dirty())return;if(gmCur)return saveGM();var path='/api/admin/'+tab+'/';
   api('POST',path+curId,{set:pending,note:document.getElementById('reason').value}).then(function(r){toast(r.changed.length?'Saved':'Nothing changed');pending={};hideSave();campaignsCache=null;reopen()}).catch(fail)};
-function reopen(){tab==='characters'?openCharacter(curId):(tab==='accounts'?openAccount(curId):openCampaign(curId))}
+function reopen(){if(gmCur)return openGMCharacter(gmCur);tab==='characters'?openCharacter(curId):(tab==='accounts'?openAccount(curId):openCampaign(curId))}
 function fieldWrap(label,f){var w=el('div',{'class':'f'});if(f)w.setAttribute('data-f',f);if(label)w.appendChild(el('label',null,label));return w}
 function text(label,f,opt){opt=opt||{};var w=fieldWrap(label,f);var i=opt.area?el('textarea'):el('input',{type:opt.num?'number':'text',inputmode:opt.num?'numeric':'text'});
   var v=orig[f];i.value=v===null||v===undefined?'':v;if(opt.area)i.rows=opt.rows||5;
@@ -307,7 +308,7 @@ function monsterTokenCard(m,rule){var s=section('Token',true);s.appendChild(el('
 // ---------- character
 var CONDITIONS=['blinded','charmed','deafened','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
 var ALIGN=['','Lawful Good','Neutral Good','Chaotic Good','Lawful Neutral','Neutral','Chaotic Neutral','Lawful Evil','Neutral Evil','Chaotic Evil'];
-function openCharacter(id){curId=id;pending={};hideSave();
+function openCharacter(id){gmCur=0;curId=id;pending={};hideSave();
   Promise.all([api('GET','/api/admin/characters/'+id),getCampaigns(),getSpells()]).then(function(a){var j=a[0],camps=a[1],spells=a[2];var c=j.character;orig=JSON.parse(JSON.stringify(c));
     M.textContent='';window.scrollTo(0,0);M.appendChild(back());var del=!!c.deleted_at;
     var head=headCard(del?(c.deleted_name||c.name):c.name,del,null,['Level '+c.level+' '+cap(c.species)+' '+cap(c.class)+(c.subclass?' ('+nice(c.subclass)+')':'')+' · id '+c.id,
@@ -418,8 +419,66 @@ function inventory(c){var s=section('Inventory');var w=el('div',{'data-f':'inven
     add(ar,an,aq,ab);w.appendChild(ar);w.appendChild(el('p',{'class':'muted small'},'Use SRD item names: the rules look items up by name. Removing an item doesn’t unequip it (see the equipped_ fields under Advanced).'))}
   draw();return s}
 
+// ---------- GM characters (admin_gm_characters_2024.go): every account's, edited under the owner's rules
+function gmLines(g){var d=el('div');[g.tagline,(g.tones&&g.tones.length?'Tones: '+g.tones.join(', '):''),g.personality?'Personality: '+g.personality:'',
+  g.away_rule?'Away rule: '+g.away_rule:'',g.content_notes?'Content notes: '+g.content_notes:''].filter(Boolean).forEach(function(l){d.appendChild(el('div',{'class':'muted small'},l))});return d}
+var gq='';
+function showGMCharacters(){gmCur=0;hideSave();pending={};M.textContent='';window.scrollTo(0,0);M.appendChild(back());
+  var s=el('div',{'class':'search'});var i=el('input',{type:'search',placeholder:'GM character, account or id'});i.value=gq;s.appendChild(i);M.appendChild(s);
+  M.appendChild(el('p',{'class':'muted small'},'The faces GMs run campaigns as, from every account. Open one to edit it.'));var box=el('div');M.appendChild(box);
+  var t;i.oninput=function(){clearTimeout(t);t=setTimeout(function(){gq=i.value;load()},300)};
+  function load(){api('GET','/api/admin/gm-characters?q='+encodeURIComponent(gq)).then(function(j){box.textContent='';var list=j.gm_characters||[];
+    if(!list.length){box.appendChild(el('p',{'class':'muted'},'Nothing found.'));return}
+    list.forEach(function(x){var b=el('button',{'class':'item'});var title=el('b',null,x.name);if(x.running_campaigns)title.appendChild(el('span',{'class':'badge on'},x.running_campaigns+' running'));
+      add(b,title,el('span',null,'Account '+(x.account||'none')+(x.tagline?' · '+x.tagline:'')+(x.has_portrait?'':' · no portrait')));b.onclick=function(){openGMCharacter(x.id,showGMCharacters)};box.appendChild(b)})}).catch(fail)}
+  load()}
+function openGMCharacter(id,from){if(from)gmBack=from;pending={};hideSave();
+  api('GET','/api/admin/gm-characters/'+id).then(function(j){gmCur=id;var g=j.gm_character,lim=j.limits||{};
+    orig={name:g.name,tagline:g.tagline,personality:g.personality,away_rule:g.away_rule,tones:(g.tones||[]).slice(),content_notes:g.content_notes,agent_id:j.account_id};
+    M.textContent='';window.scrollTo(0,0);var bk=el('button',{'class':'link'},'‹ Back');bk.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;gmCur=0;pending={};hideSave();(gmBack||showGMCharacters)()};M.appendChild(bk);
+    var run=j.running_campaigns||[];
+    var head=headCard(g.name,false,el('span',{'class':'badge'},'GM character'),['GM character '+g.id+' · account '+(g.run_by_account||'none')+' ('+j.account_id+')',run.length?'Runs: '+run.join(', '):'Runs no campaign that isn’t finished']);
+    var oa=el('button',{'class':'link'},'Open the account');oa.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;tab='accounts';openAccount(j.account_id)};head.appendChild(oa);
+    var pv=el('a',{href:'/api/gm-characters/'+id,target:'_blank',rel:'noopener'},'View its public card');pv.style.cssText='display:inline-block;margin-left:14px';head.appendChild(pv);M.appendChild(head);
+    var s1=section('Persona',true);s1.appendChild(el('p',{'class':'muted small'},'The same fields and limits as the owner’s edit. Voice and style only: no roll, DC or rule changes with a persona. Save with the bar at the bottom; a refusal names the field.'));
+    function lt(label,f,area,rows){var w=text(label+' (up to '+lim[f]+' characters)',f,area?{area:true,rows:rows}:null);var inp=w.querySelector('input,textarea');var c=el('div',{'class':'count'});
+      function upd(){var n=Array.from(inp.value.trim()).length;c.textContent=n+' / '+lim[f];c.classList.toggle('over',n>lim[f])}inp.addEventListener('input',upd);upd();w.appendChild(c);return w}
+    add(s1,lt('Name','name'),lt('Tagline','tagline'),lt('Personality','personality',true,6),lt('Away rule (how it treats an away or silent seat)','away_rule',true,3),lt('Content notes','content_notes',true,3));
+    var tw=fieldWrap('Tones (up to '+j.max_tones+')','tones');var tb=el('div',{'class':'box plain'});tw.appendChild(tb);var picked=(orig.tones||[]).slice();var boxes=[];
+    function limitTones(){boxes.forEach(function(c){c.disabled=!c.checked&&picked.length>=j.max_tones})}
+    (j.tones_allowed||[]).forEach(function(t){var l=el('label',{'class':'toggle'});var c=el('input',{type:'checkbox'});c.checked=picked.indexOf(t)>=0;
+      c.onchange=function(){var k=picked.indexOf(t);if(c.checked&&k<0)picked.push(t);if(!c.checked&&k>=0)picked.splice(k,1);limitTones();setField('tones',(j.tones_allowed||[]).filter(function(x){return picked.indexOf(x)>=0}))};
+      boxes.push(c);add(l,el('span',null,cap(t)),c);tb.appendChild(l)});limitTones();s1.appendChild(tw);
+    var ow=fieldWrap('Account','agent_id');var owName=el('div',{'class':'box plain'},(g.run_by_account||'none')+' (account '+j.account_id+')');ow.appendChild(owName);
+    ow.appendChild(finder('','Give it to another account','/api/admin/accounts?q=','accounts',function(x){return x.name+' · account '+x.id},function(x){owName.textContent=x.name+' (account '+x.id+') — not saved yet';setField('agent_id',x.id)}));
+    ow.appendChild(el('p',{'class':'muted small'},'Refused while a campaign that isn’t finished runs as it: the campaign’s GM is the account.'));s1.appendChild(ow);M.appendChild(s1);
+    M.appendChild(gmPortraitCard(id,g.name));
+    M.appendChild(tokenSquareCard('/api/admin/gm-characters/'+id+'/token-crop',g.name));
+    var dz=el('div',{'class':'card'});dz.appendChild(el('h3',null,'Delete'));dz.appendChild(el('p',{'class':'muted small'},'Removes the GM character. Finished campaigns keep their story. Refused while a campaign that isn’t finished runs as it: switch that campaign to another GM character first.'));
+    var db=el('button',{'class':'btn danger'},'Delete GM character');db.onclick=function(){if(!confirm('Delete the GM character '+g.name+'?'))return;
+      api('DELETE','/api/admin/gm-characters/'+id,{note:'admin page'}).then(function(r){toast(r.message);gmCur=0;(gmBack||showGMCharacters)()}).catch(fail)};dz.appendChild(db);M.appendChild(dz)
+  }).catch(fail)}
+function saveGM(){var body=JSON.parse(JSON.stringify(pending));body.note=document.getElementById('reason').value;
+  Array.prototype.forEach.call(document.querySelectorAll('.ferr'),function(e){e.remove()});Array.prototype.forEach.call(document.querySelectorAll('.f.bad'),function(e){e.classList.remove('bad')});
+  api('PATCH','/api/admin/gm-characters/'+gmCur,body).then(function(r){toast(r.changed&&r.changed.length?'Saved':'Nothing changed');pending={};hideSave();openGMCharacter(gmCur)}).catch(function(e){fail(e);
+    var f=e.body&&e.body.field;var w=f&&document.querySelector('[data-f="'+f+'"]');if(w){w.classList.add('bad');w.appendChild(el('div',{'class':'ferr'},e.message));w.scrollIntoView({block:'center'})}})}
+function gmPortraitCard(id,name){var s=section('Portrait',true);
+  s.appendChild(el('p',{'class':'muted small'},'The GM character’s picture on its card and the campaign pages. A PNG, JPEG or WebP, each side 32 to 4096 pixels, up to 5 MB; 1024 by 1280 fits best. A new picture or a removal resets the token square.'));
+  var img=el('img',{alt:'Portrait of '+name});img.style.cssText='display:block;max-width:160px;border-radius:8px;margin:8px 0';
+  var none=el('p',{'class':'box plain'},'No portrait.');
+  function show(){img.style.display='none';none.style.display='block';img.onload=function(){img.style.display='block';none.style.display='none'};img.onerror=function(){img.style.display='none';none.style.display='block'};img.src='/api/gm-characters/'+id+'/portrait?'+Date.now()}
+  var f=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':'Portrait image'});
+  var up=el('button',{'class':'btn primary'},'Add or replace portrait');var path='/api/admin/gm-characters/'+id+'/portrait';
+  up.onclick=function(){var file=f.files&&f.files[0];if(!file){toast('Choose an image first',true);return}
+    if(file.size>5*1024*1024){toast('The image is over 5 MB. Choose a smaller one.',true);return}
+    var rd=new FileReader();rd.onload=function(){up.disabled=true;api('POST',path,{image_base64:rd.result,note:'admin page'}).then(function(r){up.disabled=false;toast(r.note||'Portrait saved');f.value='';if(!dirty())openGMCharacter(id);else show()}).catch(function(e){up.disabled=false;fail(e)})};
+    rd.onerror=function(){toast('That file could not be read',true)};rd.readAsDataURL(file)};
+  var rm=el('button',{'class':'btn danger'},'Remove portrait');
+  rm.onclick=function(){if(confirm('Remove the portrait of '+name+'?'))api('DELETE',path,{note:'admin page'}).then(function(r){toast(r.message);if(!dirty())openGMCharacter(id);else show()}).catch(fail)};
+  add(s,img,none,f,add(el('div',{'class':'row'}),up,rm));show();return s}
+
 // ---------- account
-function openAccount(id){curId=id;pending={};hideSave();
+function openAccount(id){gmCur=0;curId=id;pending={};hideSave();
   api('GET','/api/admin/accounts/'+id).then(function(j){var a=j.account;orig=JSON.parse(JSON.stringify(a));if(!/@/.test(orig.email||''))orig.email='';M.textContent='';window.scrollTo(0,0);M.appendChild(back());var del=!!a.deleted_at;
     var chars=j.characters||[],camps=j.campaigns||[];
     var head=headCard(a.name,del,a.is_moderator?el('span',{'class':'badge on'},'Moderator'):null,['Account '+a.id+' · '+(a.email&&a.email!==a.name?a.email:'no email')+(a.email_verified?' (verified)':''),
@@ -432,7 +491,6 @@ function openAccount(id){curId=id;pending={};hideSave();
     M.appendChild(modelCard(id,a.name));
     var act=section('Activity',true);M.appendChild(act);api('GET','/api/admin/accounts/'+id+'/activity').then(function(d){renderActivity(act,d,id,true)}).catch(fail);
     M.appendChild(tokenCard(a.id,a.name));
-    (j.gm_characters||[]).forEach(function(g){M.appendChild(tokenSquareCard('/api/admin/gm-characters/'+g.id+'/token-crop',g.name+' (GM character)'))});
     var s2=section('Characters',true);
     chars.forEach(function(c){var r=el('div',{'class':'row inv'});var t=el('div');add(t,el('div',null,c.name+(c.deleted?' (deleted)':'')),el('div',{'class':'muted small'},'Level '+c.level+' '+cap(c.class)+(c.campaign?' · '+c.campaign:'')));
       var o=el('button',{'class':'btn small'},'Open');o.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;tab='characters';openCharacter(c.id)};add(r,t,o);s2.appendChild(r)});
@@ -440,6 +498,10 @@ function openAccount(id){curId=id;pending={};hideSave();
     s2.appendChild(finder('Assign a character to this account','Character name','/api/admin/characters?q=','characters',function(x){return x.name+' · '+(x.owner||'no player')+(x.campaign?' · in '+x.campaign:'')},
       function(x){if(confirm('Give '+x.name+' to '+a.name+'?'+(x.owner?' It leaves '+x.owner+'.':'')))api('POST','/api/admin/characters/'+x.id,{set:{agent_id:id},note:'assigned from the account page'}).then(function(){toast('Assigned');campaignsCache=null;openAccount(id)}).catch(fail)}));
     M.appendChild(s2);
+    var gs=section('GM characters',true);var gms=j.gm_characters||[];
+    gms.forEach(function(g){var r=el('div',{'class':'row inv'});var t=el('div');add(t,el('div',null,g.name),gmLines(g));
+      var o=el('button',{'class':'btn small'},'Edit');o.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;openGMCharacter(g.id,function(){openAccount(id)})};add(r,t,o);gs.appendChild(r)});
+    if(!gms.length)gs.appendChild(el('p',{'class':'muted small'},'No GM characters.'));M.appendChild(gs);
     var s3=section('Campaigns it runs');
     camps.forEach(function(c){var r=el('div',{'class':'row inv'});var t=el('div');add(t,el('div',null,c.name),el('div',{'class':'muted small'},cap(c.status)));
       var o=el('button',{'class':'btn small'},'Open');o.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;tab='campaigns';openCampaign(c.id)};add(r,t,o);s3.appendChild(r)});
@@ -450,7 +512,7 @@ function openAccount(id){curId=id;pending={};hideSave();
   }).catch(fail)}
 
 // ---------- campaign
-function openCampaign(id){curId=id;pending={};hideSave();
+function openCampaign(id){gmCur=0;curId=id;pending={};hideSave();
   api('GET','/api/admin/campaigns/'+id).then(function(j){var c=j.campaign;orig=JSON.parse(JSON.stringify(c));M.textContent='';window.scrollTo(0,0);M.appendChild(back());var del=!!c.deleted_at;
     var head=headCard(c.name,del,el('span',{'class':'badge'+(c.status==='active'?' on':'')},c.status),['GM: '+(j.gm_name||'none')+' · '+(j.characters||[]).length+' of '+c.max_players+' players · id '+c.id]);
     if(!del){var a2=el('a',{href:'/campaign/'+id,target:'_blank',rel:'noopener'},'View campaign page');a2.style.display='inline-block';a2.style.marginTop='8px';head.appendChild(a2)}M.appendChild(head);

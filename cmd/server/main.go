@@ -278,7 +278,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/moderator", handleAdminModerator)    // make an account a moderator
 	http.HandleFunc("/api/admin/characters", handleAdminCharacters)  // the admin page's API (admin_2024.go)
 	http.HandleFunc("/api/admin/characters/", handleAdminCharacters)
-	http.HandleFunc("/api/admin/gm-characters/", handleAdminGMCharacters) // a GM character's token square (token_crop_2024.go)
+	http.HandleFunc("/api/admin/gm-characters", handleAdminGMCharacters) // the administrator edits GM characters (admin_gm_characters_2024.go)
+	http.HandleFunc("/api/admin/gm-characters/", handleAdminGMCharacters)
 	http.HandleFunc("/api/admin/campaigns", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/campaigns/", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/changes", handleAdminChanges)

@@ -494,17 +494,3 @@ func handleAdminTokenCrop(w http.ResponseWriter, r *http.Request, o tokenOwner, 
 	}
 	changeTokenCrop(w, r, o, id, tokenCropRequest{req.X, req.Y, req.Size}, true, req.Note)
 }
-
-// handleAdminGMCharacters: /api/admin/gm-characters/{id}/token-crop (the administrator's GM character routes).
-func handleAdminGMCharacters(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
-		return
-	}
-	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/gm-characters"), "/"), "/")
-	id, err := strconv.Atoi(parts[0])
-	if err != nil || len(parts) != 2 || parts[1] != "token-crop" {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "The administrator's GM character route is /api/admin/gm-characters/{id}/token-crop."})
-		return
-	}
-	handleAdminTokenCrop(w, r, tokenOfGMCharacter, id)
-}

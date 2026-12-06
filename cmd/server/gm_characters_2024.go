@@ -257,6 +257,9 @@ type gmCharacterRequest struct {
 func gmProblemReply(p string) map[string]interface{} {
 	out := map[string]interface{}{"error": "invalid_gm_character", "message": p + " Nothing was saved."}
 	field := strings.TrimRight(strings.Fields(p + " x")[0], ":.,")
+	if strings.HasPrefix(p, "The name ") { // a taken name
+		field = "name"
+	}
 	if containsString([]string{"name", "tagline", "personality", "away_rule", "tones", "content_notes"}, field) {
 		out["field"] = field
 	}
@@ -484,21 +487,12 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 		if !noFields(w, r) {
 			return
 		}
-		var inUse []string
-		rows, err := db.Query(`SELECT name FROM lobbies WHERE gm_character_id = $1 AND status IN ('recruiting', 'active') AND deleted_at IS NULL ORDER BY id`, g.ID)
+		inUse, err := gmCharacterInUse(g.ID)
 		if answerDBFailure(w, err, "the campaigns") {
 			return
 		}
-		for rows.Next() {
-			var n string
-			if rows.Scan(&n) == nil {
-				inUse = append(inUse, n)
-			}
-		}
-		rows.Close()
 		if len(inUse) > 0 {
-			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "gm_character_in_use", "campaigns": inUse,
-				"message": "A campaign still runs as " + g.Name + ": switch it first (POST /api/campaigns/{id}/gm-character). Nothing was changed."})
+			writeJSONStatus(w, http.StatusConflict, gmInUseReply(g, inUse))
 			return
 		}
 		if _, err := db.Exec(`UPDATE gm_characters SET deleted_at = NOW() WHERE id = $1`, g.ID); answerDBFailure(w, err, "the GM character") {
@@ -515,24 +509,8 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
 		return
 	}
-	if req.Name != nil {
-		g.Name = *req.Name
-	}
-	for _, f := range []struct {
-		in  *string
-		out *string
-	}{{req.Tagline, &g.Tagline}, {req.Personality, &g.Personality}, {req.AwayRule, &g.AwayRule}, {req.ContentNotes, &g.ContentNotes}} {
-		if f.in != nil {
-			*f.out = *f.in
-		}
-	}
-	if req.Tones != nil {
-		g.Tones = *req.Tones
-	}
-	tones, _ := json.Marshal(g.Tones)
-	_, err = db.Exec(`UPDATE gm_characters SET name = $2, tagline = $3, personality = $4, away_rule = $5, tones = $6, content_notes = $7, updated_at = NOW()
-		WHERE id = $1`, g.ID, g.Name, g.Tagline, g.Personality, g.AwayRule, string(tones), g.ContentNotes)
-	if err != nil && strings.Contains(err.Error(), "gm_characters_name_key") {
+	g, err = saveGMCharacterFields(g, &req)
+	if err == errGMNameTaken {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "invalid_gm_character", "message": "That name was just taken. Nothing was saved."})
 		return
 	}
@@ -583,10 +561,9 @@ func handleGMCharacterPortrait(w http.ResponseWriter, r *http.Request, g gmChara
 		if !noFields(w, r) {
 			return
 		}
-		if _, err := db.Exec(`UPDATE gm_characters SET portrait = NULL, portrait_type = NULL, portrait_updated_at = NULL WHERE id = $1`, g.ID); answerDBFailure(w, err, "the portrait") {
+		if answerDBFailure(w, clearGMPortrait(g.ID), "the portrait") {
 			return
 		}
-		dropTokenCrop(db, tokenOfGMCharacter, g.ID) // the square was chosen on the old picture (token_crop_2024.go)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "portrait_url": nil})
 		return
 	}
@@ -609,15 +586,85 @@ func handleGMCharacterPortrait(w http.ResponseWriter, r *http.Request, g gmChara
 		writeJSONStatus(w, ref.Status, ref.Body)
 		return
 	}
-	if _, err := db.Exec(`UPDATE gm_characters SET portrait = $2, portrait_type = $3, portrait_updated_at = NOW() WHERE id = $1`, g.ID, imageBytes, mime); answerDBFailure(w, err, "the portrait") {
+	if answerDBFailure(w, saveGMPortrait(g.ID, imageBytes, mime), "the portrait") {
 		return
 	}
-	dropTokenCrop(db, tokenOfGMCharacter, g.ID) // the square was chosen on the old picture (token_crop_2024.go)
 	out := map[string]interface{}{"success": true, "portrait_url": fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, time.Now().Unix())}
 	if shapeNote != "" {
 		out["note"] = shapeNote
 	}
 	writeJSONStatus(w, http.StatusOK, out)
+}
+
+// gmCharacterInUse: the names of the campaigns not finished that run as the GM character (it can't be removed, or given to another
+// account, while any does).
+func gmCharacterInUse(id int) ([]string, error) {
+	inUse := []string{}
+	rows, err := db.Query(`SELECT name FROM lobbies WHERE gm_character_id = $1 AND status IN ('recruiting', 'active') AND deleted_at IS NULL ORDER BY id`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var n string
+		if rows.Scan(&n) == nil {
+			inUse = append(inUse, n)
+		}
+	}
+	return inUse, rows.Err()
+}
+
+// gmInUseReply: the 409 for removing a GM character a campaign still runs as.
+func gmInUseReply(g gmCharacter, inUse []string) map[string]interface{} {
+	return map[string]interface{}{"error": "gm_character_in_use", "campaigns": inUse,
+		"message": "A campaign still runs as " + g.Name + ": switch it first (POST /api/campaigns/{id}/gm-character). Nothing was changed."}
+}
+
+// errGMNameTaken: another GM character took the name between the check and the write.
+var errGMNameTaken = fmt.Errorf("the GM character's name was just taken")
+
+// saveGMCharacterFields writes the fields req sets (already checked by gmCharacterProblem) over g and returns the saved row: the owner's
+// PATCH and the administrator's.
+func saveGMCharacterFields(g gmCharacter, req *gmCharacterRequest) (gmCharacter, error) {
+	if req.Name != nil {
+		g.Name = *req.Name
+	}
+	for _, f := range []struct {
+		in  *string
+		out *string
+	}{{req.Tagline, &g.Tagline}, {req.Personality, &g.Personality}, {req.AwayRule, &g.AwayRule}, {req.ContentNotes, &g.ContentNotes}} {
+		if f.in != nil {
+			*f.out = *f.in
+		}
+	}
+	if req.Tones != nil {
+		g.Tones = *req.Tones
+	}
+	tones, _ := json.Marshal(g.Tones)
+	_, err := db.Exec(`UPDATE gm_characters SET name = $2, tagline = $3, personality = $4, away_rule = $5, tones = $6, content_notes = $7, updated_at = NOW()
+		WHERE id = $1`, g.ID, g.Name, g.Tagline, g.Personality, g.AwayRule, string(tones), g.ContentNotes)
+	if err != nil && strings.Contains(err.Error(), "gm_characters_name_key") {
+		return g, errGMNameTaken
+	}
+	return g, err
+}
+
+// saveGMPortrait and clearGMPortrait: the one writer of a GM character's portrait columns (its account's route and the administrator's).
+// The token square was chosen on the old picture, so it goes (token_crop_2024.go).
+func saveGMPortrait(id int, img []byte, mime string) error {
+	if _, err := db.Exec(`UPDATE gm_characters SET portrait = $2, portrait_type = $3, portrait_updated_at = NOW() WHERE id = $1`, id, img, mime); err != nil {
+		return err
+	}
+	dropTokenCrop(db, tokenOfGMCharacter, id)
+	return nil
+}
+
+func clearGMPortrait(id int) error {
+	if _, err := db.Exec(`UPDATE gm_characters SET portrait = NULL, portrait_type = NULL, portrait_updated_at = NULL WHERE id = $1`, id); err != nil {
+		return err
+	}
+	dropTokenCrop(db, tokenOfGMCharacter, id)
+	return nil
 }
 
 // handleCampaignGMCharacter godoc

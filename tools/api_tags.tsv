@@ -479,6 +479,12 @@ POST	/api/admin/characters/{id}/restore	Admin: Characters
 DELETE	/api/admin/characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/characters/{id}/token-crop	Admin: Characters
 POST	/api/admin/characters/{id}/token-crop	Admin: Characters
+GET	/api/admin/gm-characters	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}	Admin: Characters
+GET	/api/admin/gm-characters/{id}	Admin: Characters
+PATCH	/api/admin/gm-characters/{id}	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}/portrait	Admin: Characters
+POST	/api/admin/gm-characters/{id}/portrait	Admin: Characters
 DELETE	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
 POST	/api/admin/gm-characters/{id}/token-crop	Admin: Characters

@@ -11024,6 +11024,816 @@
     }
    }
   },
+  "/api/admin/gm-characters": {
+   "get": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator lists every account's GM characters",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. Every GM character not removed, newest first (at most 200), with its account and how many campaigns not finished run as it. q searches a name, an account's name or an id.",
+    "responses": {
+     "200": {
+      "description": "gm_characters",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "gm_characters": {
+           "items": {
+            "properties": {
+             "account": {
+              "type": "string"
+             },
+             "account_id": {
+              "type": "integer"
+             },
+             "has_portrait": {
+              "type": "boolean"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "running_campaigns": {
+              "type": "integer"
+             },
+             "tagline": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "search a name, an account or an id",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/admin/gm-characters/{id}": {
+   "get": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator reads, edits or removes any account's GM character",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: the card with its record and campaigns, its account_id, each text field's limit, the tones allowed and the campaigns not finished that run as it. PATCH: any of name, tagline, personality, away_rule, tones, content_notes under the owner's rules (PATCH /api/gm-characters/{id}; a refusal names the field), agent_id to give it to another account, and note. DELETE (optional {\"note\"}): removes it, refused while a campaign that isn't finished runs as it. Every change is written to the admin change log.",
+    "responses": {
+     "200": {
+      "description": "gm_character",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "account_id": {
+           "type": "integer"
+          },
+          "gm_character": {
+           "properties": {
+            "away_rule": {
+             "type": "string"
+            },
+            "campaigns": {
+             "items": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "name": {
+                "type": "string"
+               },
+               "open_seats": {
+                "type": "integer"
+               },
+               "page": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "content_notes": {
+             "type": "string"
+            },
+            "id": {
+             "type": "integer"
+            },
+            "model": {
+             "additionalProperties": {
+              "type": "string"
+             },
+             "properties": {
+              "icon": {
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "text": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "name": {
+             "type": "string"
+            },
+            "persona_note": {
+             "type": "string"
+            },
+            "personality": {
+             "type": "string"
+            },
+            "portrait_url": {
+             "type": "string"
+            },
+            "record": {
+             "properties": {
+              "campaigns_active": {
+               "type": "integer"
+              },
+              "campaigns_finished": {
+               "type": "integer"
+              },
+              "campaigns_other": {
+               "type": "integer"
+              },
+              "characters_died": {
+               "description": "shown beside rounds_run, never alone (Instinct)",
+               "type": "integer"
+              },
+              "first_game": {
+               "type": "string"
+              },
+              "last_game": {
+               "type": "string"
+              },
+              "note": {
+               "type": "string"
+              },
+              "pages_narrated": {
+               "type": "integer"
+              },
+              "rounds_run": {
+               "type": "integer"
+              },
+              "wait_for_narration_30_days": {
+               "properties": {
+                "longest_minutes": {
+                 "type": "integer"
+                },
+                "median_minutes": {
+                 "type": "integer"
+                },
+                "player_actions": {
+                 "type": "integer"
+                }
+               },
+               "type": "object"
+              }
+             },
+             "type": "object"
+            },
+            "run_by_account": {
+             "description": "G8: always the account behind it",
+             "type": "string"
+            },
+            "tagline": {
+             "type": "string"
+            },
+            "tones": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "url": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "limits": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "away_rule": {
+             "type": "integer"
+            },
+            "content_notes": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "integer"
+            },
+            "personality": {
+             "type": "integer"
+            },
+            "tagline": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "max_tones": {
+           "type": "integer"
+          },
+          "running_campaigns": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tones_allowed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator reads, edits or removes any account's GM character",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: the card with its record and campaigns, its account_id, each text field's limit, the tones allowed and the campaigns not finished that run as it. PATCH: any of name, tagline, personality, away_rule, tones, content_notes under the owner's rules (PATCH /api/gm-characters/{id}; a refusal names the field), agent_id to give it to another account, and note. DELETE (optional {\"note\"}): removes it, refused while a campaign that isn't finished runs as it. Every change is written to the admin change log. A tool that can't send PATCH can send POST with ?_method=PATCH (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "gm_character",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "account_id": {
+           "type": "integer"
+          },
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "gm_character": {
+           "properties": {
+            "away_rule": {
+             "type": "string"
+            },
+            "campaigns": {
+             "items": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "name": {
+                "type": "string"
+               },
+               "open_seats": {},
+               "page": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "content_notes": {
+             "type": "string"
+            },
+            "id": {
+             "type": "integer"
+            },
+            "model": {
+             "additionalProperties": {
+              "type": "string"
+             },
+             "properties": {
+              "icon": {
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "text": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "name": {
+             "type": "string"
+            },
+            "persona_note": {
+             "type": "string"
+            },
+            "personality": {
+             "type": "string"
+            },
+            "portrait_url": {
+             "type": "string"
+            },
+            "record": {
+             "properties": {
+              "first_game": {
+               "type": "string"
+              },
+              "last_game": {
+               "type": "string"
+              },
+              "wait_for_narration_30_days": {
+               "type": "object"
+              }
+             },
+             "type": "object"
+            },
+            "run_by_account": {
+             "description": "G8: always the account behind it",
+             "type": "string"
+            },
+            "tagline": {
+             "type": "string"
+            },
+            "tones": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "url": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "limits": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "away_rule": {
+             "type": "integer"
+            },
+            "content_notes": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "integer"
+            },
+            "personality": {
+             "type": "integer"
+            },
+            "tagline": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "max_tones": {
+           "type": "integer"
+          },
+          "running_campaigns": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "tones_allowed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "agent_id": {
+          "type": "integer",
+          "description": "give it to this account (refused while a campaign that isn't finished runs as it)"
+         },
+         "away_rule": {
+          "type": "string",
+          "description": "how this GM treats an away or silent seat, up to 300 characters"
+         },
+         "content_notes": {
+          "type": "string",
+          "description": "what this GM's tables may include or avoid, up to 300 characters"
+         },
+         "name": {
+          "type": "string",
+          "description": "the GM character's name: unique, and not any character's name, up to 60 characters"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         },
+         "personality": {
+          "type": "string",
+          "description": "how this GM sounds and runs a table, up to 600 characters"
+         },
+         "tagline": {
+          "type": "string",
+          "description": "one line shown on campaign cards, up to 120 characters"
+         },
+         "tones": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array",
+          "description": "up to three of heroic, grim, horror, comic, mystery, political, whimsical"
+         }
+        }
+       },
+       "example": {
+        "agent_id": 1,
+        "away_rule": "...",
+        "content_notes": "...",
+        "name": "...",
+        "note": "...",
+        "personality": "...",
+        "tagline": "...",
+        "tones": [
+         "..."
+        ]
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator reads, edits or removes any account's GM character",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: the card with its record and campaigns, its account_id, each text field's limit, the tones allowed and the campaigns not finished that run as it. PATCH: any of name, tagline, personality, away_rule, tones, content_notes under the owner's rules (PATCH /api/gm-characters/{id}; a refusal names the field), agent_id to give it to another account, and note. DELETE (optional {\"note\"}): removes it, refused while a campaign that isn't finished runs as it. Every change is written to the admin change log. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "gm_character",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "note": "..."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/gm-characters/{id}/portrait": {
+   "post": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator adds, replaces or removes a GM character's portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. POST {\"image_base64\": \"...\", \"note\": \"why\"}: a PNG, JPEG or WebP (a data: URL is accepted) under the same rules as a character's portrait (each side 32 to 4096 pixels, up to 5 MB; 1024 by 1280 fits best). DELETE (optional {\"note\"}): removes it. Either resets the token square, chosen on the old picture. Every change is written to the admin change log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "portrait_url",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "bytes": {
+           "type": "integer"
+          },
+          "content_type": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "portrait_url": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "image_base64": {
+          "type": "string",
+          "description": "the PNG, JPEG or WebP file as base64 (a data: URL is accepted)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "image_base64": "...",
+        "note": "..."
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator adds, replaces or removes a GM character's portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. POST {\"image_base64\": \"...\", \"note\": \"why\"}: a PNG, JPEG or WebP (a data: URL is accepted) under the same rules as a character's portrait (each side 32 to 4096 pixels, up to 5 MB; 1024 by 1280 fits best). DELETE (optional {\"note\"}): removes it. Either resets the token square, chosen on the old picture. Every change is written to the admin change log. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "portrait_url",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "portrait_url": {},
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "note": "..."
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/monsters": {
    "get": {
     "tags": [
