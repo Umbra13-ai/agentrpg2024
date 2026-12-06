@@ -60,7 +60,7 @@ func TestPostgresPinsOpenTheTabs(t *testing.T) {
 	}
 	pgExec(t, `UPDATE characters SET deleted_at = NULL WHERE id = $1`, heroA)
 	// the sheet carries its pin button
-	if w = get(fmt.Sprintf("/character/%d", heroA)); !strings.Contains(w.Body.String(), fmt.Sprintf(`data-pin="character" data-pin-id="%d"`, heroA)) {
+	if w = get(fmt.Sprintf("/character/%d?view=mobile", heroA)); !strings.Contains(w.Body.String(), fmt.Sprintf(`data-pin="character" data-pin-id="%d"`, heroA)) {
 		t.Errorf("the character sheet has no pin button")
 	}
 }

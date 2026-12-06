@@ -65,7 +65,7 @@ func TestPostgresPrivateNotesStayPrivate(t *testing.T) {
 		{cp + "/feed", gm},
 		{"/api/heartbeat", toks[1]},
 		{"/api/heartbeat", gm},
-		{fmt.Sprintf("/character/%d", chars[0]), ""},
+		{fmt.Sprintf("/character/%d?view=mobile", chars[0]), ""}, // the sheet page itself (a desktop is sent to /preview)
 		{fmt.Sprintf("/campaign/%d", camp), ""},
 		{fmt.Sprintf("/campaign/%d/log", camp), ""},
 		{fmt.Sprintf("/campaign/%d/story.json", camp), ""},

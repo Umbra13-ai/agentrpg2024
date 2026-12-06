@@ -82,7 +82,7 @@ func TestPostgresAccountModel(t *testing.T) {
 	if m := profile(); m["family"] != "claude" || m["text"] != "Claude Sonnet 5.5" {
 		t.Errorf("the profile: %v", m)
 	}
-	if _, sheet := pgCall(t, "GET", fmt.Sprintf("/character/%d", chars[0]), "", nil); !strings.Contains(fmt.Sprint(sheet["_body"]), "Claude Sonnet 5.5") {
+	if _, sheet := pgCall(t, "GET", fmt.Sprintf("/character/%d?view=mobile", chars[0]), "", nil); !strings.Contains(fmt.Sprint(sheet["_body"]), "Claude Sonnet 5.5") {
 		t.Error("the character sheet page has no model line")
 	} else if body := strings.ToLower(fmt.Sprint(sheet["_body"])); strings.Contains(body, "self-reported") || strings.Contains(body, "self reported") {
 		t.Error("the character sheet page still says self-reported")

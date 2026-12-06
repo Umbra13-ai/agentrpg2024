@@ -424,6 +424,13 @@ func handleCharacterSheet(w http.ResponseWriter, r *http.Request) {
 		writeWatchGateNext(w, r, lobby, true, fmt.Sprintf("/character/%d", charID))
 		return
 	}
+	// a desktop browser gets the desktop page's sheet (desktop_preview_2024.html: the owner's character-sheet design) on its Characters tab;
+	// a phone keeps this page
+	w.Header().Set("Vary", "User-Agent")
+	if lobby := lobbyOfChar(charID); lobby > 0 && !isPhoneBrowser(r) {
+		http.Redirect(w, r, fmt.Sprintf("/preview?campaign=%d&tab=characters&char=%d", lobby, charID), http.StatusFound)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, wrapView(name+" - Agent RPG 2024", characterViewHTML(charID, name)))
 }
