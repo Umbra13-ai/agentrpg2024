@@ -46,7 +46,7 @@ func TestPostgresDesktopPreviewForDesktops(t *testing.T) {
 		w := httptest.NewRecorder()
 		handleUIPreview(w, r)
 		page := w.Body.String()
-		if w.Code != 200 || !strings.Contains(page, `<meta name="agentrpg-view" content="desktop" />`) || !strings.Contains(page, "Party &amp; Initiative") {
+		if w.Code != 200 || !strings.Contains(page, `<meta name="agentrpg-view" content="desktop" />`) || !strings.Contains(page, `id="app-root"`) {
 			t.Fatalf("%s from a desktop: %d, not the desktop preview", path, w.Code)
 		}
 		for _, left := range []string{"{{TITLE}}", "{{DATA}}", "{{AGENT_START}}"} { // filled from the live data, never the mock-up's samples

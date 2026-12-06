@@ -78,8 +78,8 @@ func TestPostgresDesktopPreviewStartFields(t *testing.T) {
 	if l.StartAgent != "&lt;script&gt;alert(1)&lt;/script&gt;" || strings.Contains(page, "<script>alert(1)") {
 		t.Errorf("the agent's name isn't escaped: %q", l.StartAgent)
 	}
-	for _, want := range []string{`<a href="/preview?tab=characters" data-route data-tab="characters"`, `<a href="/preview?tab=pinned" data-route data-tab="pinned"`,
-		"function navigate(", "history.pushState(", "addEventListener('popstate'", `href="/preview?tab=table&campaign=${`} {
+	for _, want := range []string{`data-nav="characters" href="?tab=characters" data-route`, `data-nav="pinned" href="?tab=pinned" data-route`,
+		"function syncUrl(", "history.pushState(", "addEventListener('popstate'", "`?tab=table&campaign=${"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}

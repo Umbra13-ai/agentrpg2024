@@ -6714,6 +6714,27 @@
           "id": {
            "type": "integer"
           },
+          "immunities": {
+           "description": "damage types and conditions it is immune to right now, and from what",
+           "items": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "properties": {
+             "from": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "in_melee_range": {
            "type": "boolean"
           },
@@ -6772,6 +6793,10 @@
           "initiative": {
            "description": "the quick sheet's number too (combat_handlers.go)",
            "type": "integer"
+          },
+          "initiative_advantage": {
+           "description": "what gives it Advantage on Initiative (initiative_advantage_2024.go)",
+           "type": "string"
           },
           "inspiration": {
            "type": "boolean"
@@ -7182,6 +7207,11 @@
              "type": "integer"
             }
            },
+           "type": "object"
+          },
+          "skill_advantages": {
+           "description": "skills whose checks have Advantage or Disadvantage right now, and why",
+           "properties": {},
            "type": "object"
           },
           "skill_bonuses": {

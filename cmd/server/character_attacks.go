@@ -190,11 +190,17 @@ func weaponAttackEntry(in combatInput, key string, w SRDWeapon, qty int) sbEntry
 	if qty > 1 {
 		name += " (" + strconv.Itoa(qty) + ")"
 	}
+	rng := strings.NewReplacer("reach ", "", "range ", "").Replace(reach) // "5 ft.", "80/320 ft.", "5 ft. or 20/60 ft."
+	mastery := ""
+	if in.CharID > 0 && characterHasMastery(in.CharID, key, w) { // Weapon Mastery of this kind of weapon (weapon_mastery_effects.go)
+		mastery = w.Mastery
+	}
 	return sbEntry{
 		Name:        name,
 		Description: kind + ": " + mods.toHit() + ", " + reach + ", one target. Hit: " + hit + ".",
 		Kind:        "attack",
-		line:        &attackLine{signedBonus(mods.Attack), strings.Join(mods.Parts, ", ") + " · " + reach, dmg + " " + w.DamageType},
+		line: &attackLine{Hit: signedBonus(mods.Attack), Detail: strings.Join(mods.Parts, ", ") + " · " + reach, Damage: dmg + " " + w.DamageType,
+			Range: rng, Notes: strings.Join(w.Properties, ", "), Mastery: mastery},
 	}
 }
 
@@ -211,7 +217,7 @@ func unarmedStrikeEntry(in combatInput) sbEntry {
 		Name:        "Unarmed Strike",
 		Description: "Melee Weapon Attack: " + mods.toHit() + ", reach 5 ft., one target. Hit: " + hit + ".",
 		Kind:        "attack",
-		line:        &attackLine{signedBonus(mods.Attack), strings.Join(mods.Parts, ", ") + " · reach 5 ft.", strings.TrimSuffix(hit, " damage")},
+		line:        &attackLine{Hit: signedBonus(mods.Attack), Detail: strings.Join(mods.Parts, ", ") + " · reach 5 ft.", Damage: strings.TrimSuffix(hit, " damage"), Range: "5 ft."},
 	}
 }
 

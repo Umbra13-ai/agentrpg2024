@@ -71,6 +71,10 @@ type previewAction struct {
 	Detail string `json:"detail"`
 	Dmg    string `json:"dmg"`
 	Cut    bool   `json:"cut,omitempty"` // Detail is the start of a longer entry (previewClip); the unit's FullURL reads the whole of it
+	// a character's weapon attack (cardActions): its reach or range, its properties, and its mastery when the character has Weapon Mastery of it
+	Range   string `json:"range,omitempty"`
+	Notes   string `json:"notes,omitempty"`
+	Mastery string `json:"mastery,omitempty"`
 }
 
 // previewUnit is one PARTY, ENEMIES or CREATURES entry of the mock-up. HPText and Pct are the Hit Points as the page may show them: a
@@ -837,7 +841,8 @@ func cardActions(charID int) []previewAction {
 		if attacks, ok := sb["attacks"].([]sbEntry); ok {
 			for _, a := range attacks {
 				if a.line != nil {
-					out = append(out, previewAction{Name: e(a.Name), Hit: e(a.line.Hit), Detail: e(a.line.Detail), Dmg: e(a.line.Damage)})
+					out = append(out, previewAction{Name: e(a.Name), Hit: e(a.line.Hit), Detail: e(a.line.Detail), Dmg: e(a.line.Damage),
+						Range: e(a.line.Range), Notes: e(a.line.Notes), Mastery: e(a.line.Mastery)})
 				}
 			}
 		}

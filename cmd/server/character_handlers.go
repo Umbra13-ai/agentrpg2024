@@ -1275,6 +1275,11 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	addSpeciesView(response, charID, species, origin, hasOrigin)
 	response["resistances"] = resistancesView(charID, species, origin, hasOrigin)
 	response["resistances_note"] = "Resistances you always have (and Rage's while you rage); spells, potions and magic items add theirs when they apply."
+	response["immunities"] = immunitiesView(charID)            // damage types and conditions it is immune to right now, and from what
+	response["skill_advantages"] = skillAdvantagesView(charID) // skills whose checks have Advantage or Disadvantage right now, and why
+	if why := initiativeAdvantage(lobbyOfChar(charID), charID, class, level, subclassSlug); why != "" {
+		response["initiative_advantage"] = why // what gives it Advantage on Initiative (initiative_advantage_2024.go)
+	}
 
 	// Add background feature from game package
 	if background != "" {

@@ -275,3 +275,52 @@ func invocationSpellsView(charID int) []map[string]interface{} {
 	}
 	return out
 }
+
+// skillAdvantagesView: each skill whose checks have Advantage or Disadvantage right now, and why, as the checks read their sources
+// (checkCtx.sources, passive: nothing is used up): {"stealth": {"disadvantage": ["Chain Mail"]}}. The desktop sheet marks those skills.
+func skillAdvantagesView(charID int) map[string]interface{} {
+	out := map[string]interface{}{}
+	for _, name := range game.SkillNames() {
+		sk, _ := game.LookupSkill(name)
+		w := checkCtx{who: charID, ability: sk.Ability, skill: game.SkillSlug(sk.Name), passive: true}.sources()
+		if len(w.Adv) == 0 && len(w.Dis) == 0 {
+			continue
+		}
+		row := map[string]interface{}{}
+		if len(w.Adv) > 0 {
+			row["advantage"] = w.Adv
+		}
+		if len(w.Dis) > 0 {
+			row["disadvantage"] = w.Dis
+		}
+		out[game.SkillSlug(sk.Name)] = row
+	}
+	return out
+}
+
+// immunitiesView: the damage types and conditions the character has Immunity to right now, and from what, as the damage and condition
+// owners read them (applyDamageResistance; the conditionImmunities table): [{"kind": "damage", "name": "poison", "from": "..."}].
+func immunitiesView(charID int) []map[string]string {
+	out := []map[string]string{}
+	types := make([]string, 0, len(attackDamageTypes))
+	for t := range attackDamageTypes {
+		types = append(types, t)
+	}
+	sort.Strings(types)
+	for _, t := range types {
+		if r := applyDamageResistance(charID, 10, t); len(r.Immunities) > 0 {
+			from := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(r.Immunities[0], t), " ("), ")")
+			out = append(out, map[string]string{"kind": "damage", "name": t, "from": from})
+		}
+	}
+	lobby := lobbyOfChar(charID)
+	for _, c := range game.AllConditions {
+		for _, row := range conditionImmunities {
+			if why := row(lobby, charID, c, condAdd{Condition: c}); why != "" {
+				out = append(out, map[string]string{"kind": "condition", "name": c, "from": why})
+				break
+			}
+		}
+	}
+	return out
+}

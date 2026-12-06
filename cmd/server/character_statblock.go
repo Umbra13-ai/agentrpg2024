@@ -78,7 +78,12 @@ type sbEntry struct {
 
 // attackLine: an attack entry's to-hit bonus, what makes it up with the reach or range, and its damage ("+5", "Dexterity +3, proficiency +2 ·
 // reach 5 ft.", "1d6 + 3 piercing"), written by the same code as the entry's description.
-type attackLine struct{ Hit, Detail, Damage string }
+type attackLine struct {
+	Hit, Detail, Damage string
+	Range               string // "5 ft.", "80/320 ft.", "5 ft. or 20/60 ft." (the desktop sheet's Range column)
+	Notes               string // the weapon's properties ("Heavy, Two-Handed")
+	Mastery             string // the weapon's mastery property when the character has Weapon Mastery of it ("Graze"), else ""
+}
 
 // classifyActionType reads a feature description and reports which heading it
 // belongs under: "action", "bonus_action", "reaction", or "" for a trait.

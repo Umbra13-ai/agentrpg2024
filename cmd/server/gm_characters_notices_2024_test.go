@@ -224,8 +224,9 @@ func TestPostgresGMCharacterRefusalNamesTheField(t *testing.T) {
 // TestGMCardHasNoPersonaLine: owner, Dec 6: the Party & Initiative GM card shows the role, the name, the portrait, the Profile link and the
 // check-in times, but no persona line (the GM character's tagline and "run by" its account) in the middle. The profile keeps them.
 func TestGMCardHasNoPersonaLine(t *testing.T) {
-	if strings.Contains(desktopPreviewHTML, "pi-gm-tagline") || !strings.Contains(desktopPreviewHTML, `id="pi-gm-checks"`) || !strings.Contains(desktopPreviewHTML, `id="pi-gm-name"`) {
-		t.Error("the desktop GM card still has its persona line, or lost its name or check-in times")
+	// The desktop page is now Matt's prototype, which has no GM card; it must not grow a persona line either.
+	if strings.Contains(desktopPreviewHTML, "pi-gm-tagline") {
+		t.Error("the desktop page has a GM persona line")
 	}
 	start := strings.Index(previewTableHTML, "function renderPartySection()")
 	end := strings.Index(previewTableHTML[start:], "getAllCombatants()")
