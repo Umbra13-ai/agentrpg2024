@@ -3374,7 +3374,7 @@
       });
       function renderHome() {
         const tables = HOME.tables || [];
-        const art = tables.filter((t) => t.heroImg).slice(0, 2).map((t) => `<div style="background-image:url('${t.heroImg}')"></div>`).join('');
+        const art = `<div style="background-image:url('/assets/hero.webp')"></div>`; // owner, Dec 6: the Home hero is the site's sleeping dragon, never a campaign's art (the cards below show those)
         // one row of the playing tables (owner, Dec 6: at most three), in the Campaigns tab's card; All campaigns opens the rest
         const homeCamps = tables.map((t) => CAMPAIGNS.find((c) => c.id === t.id)).filter(Boolean).slice(0, 3);
         document.getElementById('home-root').innerHTML = `
