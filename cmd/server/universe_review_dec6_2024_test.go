@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -102,5 +103,44 @@ func TestClassBoxTitlesAndLeadLines(t *testing.T) {
 		if got := renderClassBlocks(sec(c.class, c.heading).Blocks); !strings.Contains(got, `<p class="lead"><em>`+c.lead+"</em></p>") {
 			t.Errorf("%s: the opening line isn't its own: %.300s", c.heading, got)
 		}
+	}
+}
+
+// The Universe review (Dec 6): a spell's list of options (Wish's effects, Hallow's extra effects, Command's commands) is one paragraph
+// per option, as printed, not one run-on paragraph.
+func TestSpellOptionsArePrintedOnePerParagraph(t *testing.T) {
+	var spells []struct {
+		Name   string            `json:"name"`
+		Blocks []json.RawMessage `json:"description_blocks"`
+	}
+	if err := json.Unmarshal(srd521SpellsJSON, &spells); err != nil {
+		t.Fatal(err)
+	}
+	opens := map[string][]string{
+		"Wish":    {"Object Creation.", "Instant Health.", "Sudden Learning."},
+		"Hallow":  {"Courage.", "Darkness.", "Vulnerability."},
+		"Command": {"Approach.", "Drop.", "Halt."},
+	}
+	for _, sp := range spells {
+		want, ok := opens[sp.Name]
+		if !ok {
+			continue
+		}
+		starts := map[string]bool{}
+		for _, b := range sp.Blocks {
+			var p string
+			if json.Unmarshal(b, &p) == nil {
+				starts[strings.SplitAfter(p, ".")[0]] = true
+			}
+		}
+		for _, w := range want {
+			if !starts[w] {
+				t.Errorf("%s: no paragraph opens with %q", sp.Name, w)
+			}
+		}
+		delete(opens, sp.Name)
+	}
+	if len(opens) > 0 {
+		t.Errorf("spells not found: %v", opens)
 	}
 }

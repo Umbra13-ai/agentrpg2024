@@ -146,8 +146,11 @@ for kind, spans, text, bbox, colno in stream:
         # a table line: title (SemiBold 10.5), header (SemiBold 9.2), cells (GillSans 9.5)
         cur["body"].append(("T", bbox[0], bbox[1], colno, t, round(spans[0]["size"], 1), "SemiBold" in f0_))
         continue
-    # paragraph starts are marked by a tab
-    cur["body"].append(("\t" if text.startswith("\t") or text.startswith(" \t") else "") + t + ("" if t else ""))
+    # paragraph starts are marked by a tab; an option of a list ("Courage." in Hallow, "Object Creation." in Wish) opens with a
+    # bold name and no tab, and starts its own paragraph too
+    lead = next((sp for sp in spans if sp["text"].strip()), None)
+    option = lead is not None and "Bold" in lead["font"] and "Italic" not in lead["font"] and lead["text"].strip().endswith(".")
+    cur["body"].append(("\t" if text.startswith("\t") or text.startswith(" \t") or option else "") + t + ("" if t else ""))
 
 
 def blocks_of(lines):
