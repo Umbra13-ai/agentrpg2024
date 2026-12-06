@@ -7644,6 +7644,7 @@
              "owner_id": {
               "type": "integer"
              },
+             "picture_url": {},
              "seat": {
               "type": "integer"
              },
@@ -11621,6 +11622,9 @@
               "type": "integer"
              },
              "name": {
+              "type": "string"
+             },
+             "picture_url": {
               "type": "string"
              },
              "running_campaigns": {

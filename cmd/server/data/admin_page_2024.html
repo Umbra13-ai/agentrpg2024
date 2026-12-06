@@ -977,10 +977,12 @@
       }
 
       // ==================== CHARACTERS ====================
+      // the list's picture (owner, Dec 6: "i saved the profile photos ... but they aren't being used in the character listing"): the token square, else the portrait, else the initials
+      const listPic = (c) => c.picture_url ? `<img src="${esc(c.picture_url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:7px;" />` : esc(initials(c.name));
       function charListRows(list) {
         return list.length ? list.map((c) => c.gm ? `
           <tr class="row-click" data-open-gm="${c.id}">
-            <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${SEAT_NONE}">${esc(initials(c.name))}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">GM #${c.id}</div></div></div></td>
+            <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${SEAT_NONE}">${listPic(c)}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">GM #${c.id}</div></div></div></td>
             <td>GM character${c.tagline ? ` <span style="color:var(--muted)">(${esc(c.tagline)})</span>` : ''}</td>
             <td>${c.running_campaigns ? `${esc(c.running_campaigns)} running` : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.account || 'no account')}</td>
@@ -991,7 +993,7 @@
             </div></td>
           </tr>` : `
           <tr class="row-click" data-open-char="${c.id}">
-            <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${seatColor(c.seat)}">${esc(initials(c.name))}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">ID #${c.id}</div></div></div></td>
+            <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${seatColor(c.seat)}">${listPic(c)}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">ID #${c.id}</div></div></div></td>
             <td>Level ${esc(c.level)} ${esc(c.species)} ${esc(titleCase(c.class))}${c.subclass ? ` <span style="color:var(--muted)">(${esc(titleCase(c.subclass))})</span>` : ''}</td>
             <td>${c.campaign ? esc(c.campaign) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.owner || 'no player')}</td>

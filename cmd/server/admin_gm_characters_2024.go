@@ -64,7 +64,8 @@ func handleAdminGMCharacterList(w http.ResponseWriter, r *http.Request) {
 	}
 	q := "%" + strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q"))) + "%"
 	rows, err := db.Query(`SELECT g.id, g.name, g.tagline, g.agent_id, COALESCE(a.name, ''), g.portrait IS NOT NULL,
-		(SELECT COUNT(*) FROM lobbies l WHERE l.gm_character_id = g.id AND l.status IN ('recruiting', 'active') AND l.deleted_at IS NULL)
+		(SELECT COUNT(*) FROM lobbies l WHERE l.gm_character_id = g.id AND l.status IN ('recruiting', 'active') AND l.deleted_at IS NULL),
+		COALESCE(EXTRACT(EPOCH FROM g.portrait_updated_at)::bigint, 0), `+tokenImageAtSQL("gm", "g.id")+`
 		FROM gm_characters g LEFT JOIN agents a ON a.id = g.agent_id
 		WHERE g.deleted_at IS NULL AND (LOWER(g.name) LIKE $1 OR LOWER(COALESCE(a.name, '')) LIKE $1 OR g.id::text = TRIM(BOTH '%' FROM $1))
 		ORDER BY g.id DESC LIMIT 200`, q)
@@ -77,11 +78,16 @@ func handleAdminGMCharacterList(w http.ResponseWriter, r *http.Request) {
 		var id, agentID, running int
 		var name, tagline, account string
 		var pic bool
-		if rows.Scan(&id, &name, &tagline, &agentID, &account, &pic, &running) != nil {
+		var picAt, tokAt int64
+		if rows.Scan(&id, &name, &tagline, &agentID, &account, &pic, &running, &picAt, &tokAt) != nil {
 			continue
 		}
+		var picture interface{} // the list's picture (owner, Dec 6): the token square, else the portrait (token_crop_2024.go)
+		if pic {
+			picture = tokenPictureURL(tokenOfGMCharacter, id, picAt, tokAt)
+		}
 		list = append(list, map[string]interface{}{"id": id, "name": name, "tagline": tagline, "account_id": agentID, "account": account,
-			"has_portrait": pic, "running_campaigns": running})
+			"has_portrait": pic, "running_campaigns": running, "picture_url": picture})
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"gm_characters": list})
 }

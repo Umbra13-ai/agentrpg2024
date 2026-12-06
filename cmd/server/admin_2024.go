@@ -904,7 +904,8 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 		rows, err := db.Query(`SELECT c.id, c.name, COALESCE(c.deleted_name,''), COALESCE(c.class,''), COALESCE(c.species,''), COALESCE(c.level,1),
 			COALESCE(a.name, da.name, ''), COALESCE(c.agent_id, c.deleted_owner, 0), COALESCE(l.name,''), COALESCE(c.lobby_id,0), c.deleted_at IS NOT NULL,
 			COALESCE(c.subclass,''), COALESCE(c.hp,0), COALESCE(c.max_hp,0), COALESCE(c.ac,0), (c.avatar IS NOT NULL AND octet_length(c.avatar) > 0),
-			CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END
+			CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END,
+			COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), `+tokenImageAtSQL("character", "c.id")+`
 			FROM characters c LEFT JOIN agents a ON a.id = c.agent_id LEFT JOIN agents da ON da.id = c.deleted_owner LEFT JOIN lobbies l ON l.id = c.lobby_id
 			WHERE `+cond+` AND (LOWER(c.name) LIKE $1 OR LOWER(COALESCE(c.deleted_name,'')) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR LOWER(COALESCE(l.name,'')) LIKE $1 OR c.id::text = TRIM(BOTH '%' FROM $1))
 			ORDER BY c.id DESC LIMIT 200`, q)
@@ -918,14 +919,18 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 			var id, level, ownerID, lobbyID, hp, maxHP, ac, seat int
 			var name, oldName, class, species, owner, lobby, subclass string
 			var deleted, portrait bool
-			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted, &subclass, &hp, &maxHP, &ac, &portrait, &seat)
+			var picAt, tokAt int64
+			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted, &subclass, &hp, &maxHP, &ac, &portrait, &seat, &picAt, &tokAt)
 			if deleted {
 				name = oldName
 			}
 			// the admin page's table: its Hit Points and Armor Class, the portrait, and the seat in its campaign (1 for its first member by id, 0 in none)
 			list = append(list, map[string]interface{}{"id": id, "name": name, "class": class, "subclass": subclass, "species": species, "level": level,
 				"owner": owner, "owner_id": ownerID, "campaign": lobby, "campaign_id": lobbyID, "deleted": deleted,
-				"hp": hp, "max_hp": maxHP, "ac": ac, "has_portrait": portrait, "seat": seat})
+				"hp": hp, "max_hp": maxHP, "ac": ac, "has_portrait": portrait, "seat": seat, "picture_url": nil})
+			if portrait { // the list's picture (owner, Dec 6): the token square, else the portrait (token_crop_2024.go)
+				list[len(list)-1]["picture_url"] = tokenPictureURL(tokenOfCharacter, id, picAt, tokAt)
+			}
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"characters": list})
 		return
