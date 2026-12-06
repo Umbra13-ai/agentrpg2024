@@ -77,17 +77,17 @@ async function audit(page) {
       for (const t of r.target) bad.push(`admin ${what}: target: ${t}`);
     };
     await look('characters');
-    const first = page.locator('#main a, #main [role=button], #main li, #main .item').first();
+    const first = page.locator('main#app [data-open-char]').first();
     if (await first.count()) { await first.click().catch(() => {}); await page.waitForTimeout(800); await look('character card'); }
-    await page.click('button[data-tab=accounts]').catch(() => {}); await page.waitForTimeout(600);
-    const acc = page.locator('#main .item').first();
+    await page.click('a[data-nav=accounts]').catch(() => {}); await page.waitForTimeout(600);
+    const acc = page.locator('main#app [data-open-acct]').first();
     if (await acc.count()) { await acc.click().catch(() => {}); await page.waitForTimeout(800); await look('account card'); }
-    await page.click('button[data-tab=accounts]').catch(() => {}); await page.waitForTimeout(500);
-    const chev = page.locator('#main .chev').first();
+    await page.click('a[data-nav=accounts]').catch(() => {}); await page.waitForTimeout(500);
+    const chev = page.locator('main#app [data-expand-acct]').first();
     if (await chev.count()) { await chev.click().catch(() => {}); await page.waitForTimeout(700); await look('account expanded'); }
-    for (const tab of ['accounts', 'campaigns', 'logs', 'settings', 'characters']) {
-      await page.click(`button[data-tab=${tab}]`).catch(() => {}); await page.waitForTimeout(600); await look(tab);
-      if (tab === 'logs') for (const sub of ['Reports', 'Errors']) { await page.locator('.sub button', { hasText: sub }).click().catch(() => {}); await page.waitForTimeout(600); await look('logs ' + sub); }
+    for (const tab of ['accounts', 'campaigns', 'monsters', 'logs', 'settings', 'characters']) {
+      await page.click(`a[data-nav=${tab}]`).catch(() => {}); await page.waitForTimeout(600); await look(tab);
+      if (tab === 'logs') for (const sub of ['reports', 'errors']) { await page.locator(`a.pill-btn[href*="sub=${sub}"]`).click().catch(() => {}); await page.waitForTimeout(600); await look('logs ' + sub); }
     }
     n++;
   }

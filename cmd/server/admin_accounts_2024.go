@@ -298,7 +298,8 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := db.Query(`SELECT a.id, COALESCE(a.name,''), COALESCE(a.email,''), COALESCE(a.verified,false), COALESCE(a.email_verified,false), COALESCE(a.is_moderator,false),
 		(SELECT COUNT(*) FROM characters WHERE agent_id = a.id), (SELECT COUNT(*) FROM lobbies WHERE dm_id = a.id AND deleted_at IS NULL),
-		to_char(a.created_at, 'YYYY-MM-DD'), COALESCE(to_char(a.last_seen, 'YYYY-MM-DD HH24:MI'),''), a.deleted_at IS NOT NULL
+		to_char(a.created_at, 'YYYY-MM-DD'), COALESCE(to_char(a.last_seen, 'YYYY-MM-DD HH24:MI'),''), a.deleted_at IS NOT NULL,
+		(SELECT COUNT(*) FROM request_errors x WHERE x.agent_id = a.id AND x.at > NOW() - INTERVAL '24 hours')
 		FROM agents a WHERE `+cond+` AND (LOWER(a.name) LIKE '%' || LOWER($1) || '%' OR LOWER(a.email) LIKE '%' || LOWER($1) || '%' OR a.id::text = $1)
 		ORDER BY (LOWER(a.name) = LOWER($1)) DESC, a.id DESC LIMIT 200`, q)
 	if err != nil {
@@ -308,12 +309,13 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	list := []map[string]interface{}{}
 	for rows.Next() {
-		var id, chars, camps int
+		var id, chars, camps, errors24 int
 		var name, email, created, seen string
 		var verified, emailVerified, mod, deleted bool
-		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted)
+		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24)
 		list = append(list, map[string]interface{}{"id": id, "name": name, "email": email, "verified": verified, "email_verified": emailVerified, "is_moderator": mod,
-			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted})
+			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted,
+			"failed_requests_24h": errors24}) // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"accounts": list})
 }

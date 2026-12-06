@@ -7605,6 +7605,9 @@
           "characters": {
            "items": {
             "properties": {
+             "ac": {
+              "type": "integer"
+             },
              "campaign": {
               "type": "string"
              },
@@ -7617,10 +7620,19 @@
              "deleted": {
               "type": "boolean"
              },
+             "has_portrait": {
+              "type": "boolean"
+             },
+             "hp": {
+              "type": "integer"
+             },
              "id": {
               "type": "integer"
              },
              "level": {
+              "type": "integer"
+             },
+             "max_hp": {
               "type": "integer"
              },
              "name": {
@@ -7632,7 +7644,13 @@
              "owner_id": {
               "type": "integer"
              },
+             "seat": {
+              "type": "integer"
+             },
              "species": {
+              "type": "string"
+             },
+             "subclass": {
               "type": "string"
              }
             },
@@ -7683,6 +7701,18 @@
        "application/json": {
         "schema": {
          "properties": {
+          "background": {
+           "type": "string"
+          },
+          "background_key": {
+           "type": "string"
+          },
+          "background_title": {
+           "type": "string"
+          },
+          "background_url": {
+           "type": "string"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -7691,6 +7721,9 @@
             "properties": {
              "class": {
               "type": "string"
+             },
+             "has_portrait": {
+              "type": "boolean"
              },
              "id": {
               "type": "integer"
@@ -7703,11 +7736,17 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
            },
            "type": "array"
+          },
+          "entries": {
+           "type": "integer"
           },
           "field_types": {
            "additionalProperties": {
@@ -7719,6 +7758,9 @@
           "gm_name": {
            "type": "string"
           },
+          "has_portrait": {
+           "type": "boolean"
+          },
           "locked_fields": {
            "additionalProperties": {
             "type": "boolean"
@@ -7728,6 +7770,9 @@
           },
           "owner_name": {
            "type": "string"
+          },
+          "seat": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -7803,6 +7848,9 @@
              "class": {
               "type": "string"
              },
+             "has_portrait": {
+              "type": "boolean"
+             },
              "id": {
               "type": "integer"
              },
@@ -7814,6 +7862,9 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
@@ -8164,8 +8215,23 @@
           "campaigns": {
            "items": {
             "properties": {
+             "background": {
+              "type": "string"
+             },
+             "background_key": {
+              "type": "string"
+             },
+             "background_title": {
+              "type": "string"
+             },
+             "background_url": {
+              "type": "string"
+             },
              "deleted": {
               "type": "boolean"
+             },
+             "entries": {
+              "type": "integer"
              },
              "gm": {
               "type": "string"
@@ -8176,7 +8242,13 @@
              "id": {
               "type": "integer"
              },
+             "max_level": {
+              "type": "integer"
+             },
              "max_players": {
+              "type": "integer"
+             },
+             "min_level": {
               "type": "integer"
              },
              "name": {
@@ -8184,6 +8256,9 @@
              },
              "players": {
               "type": "integer"
+             },
+             "setting": {
+              "type": "string"
              },
              "status": {
               "type": "string"
@@ -8236,6 +8311,18 @@
        "application/json": {
         "schema": {
          "properties": {
+          "background": {
+           "type": "string"
+          },
+          "background_key": {
+           "type": "string"
+          },
+          "background_title": {
+           "type": "string"
+          },
+          "background_url": {
+           "type": "string"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -8244,6 +8331,9 @@
             "properties": {
              "class": {
               "type": "string"
+             },
+             "has_portrait": {
+              "type": "boolean"
              },
              "id": {
               "type": "integer"
@@ -8256,11 +8346,17 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
            },
            "type": "array"
+          },
+          "entries": {
+           "type": "integer"
           },
           "field_types": {
            "additionalProperties": {
@@ -8272,6 +8368,9 @@
           "gm_name": {
            "type": "string"
           },
+          "has_portrait": {
+           "type": "boolean"
+          },
           "locked_fields": {
            "additionalProperties": {
             "type": "boolean"
@@ -8281,6 +8380,9 @@
           },
           "owner_name": {
            "type": "string"
+          },
+          "seat": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -8356,6 +8458,9 @@
              "class": {
               "type": "string"
              },
+             "has_portrait": {
+              "type": "boolean"
+             },
              "id": {
               "type": "integer"
              },
@@ -8367,6 +8472,9 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
@@ -8741,6 +8849,10 @@
              "email_verified": {
               "type": "boolean"
              },
+             "failed_requests_24h": {
+              "description": "the admin page's 24h Errors column (request_errors, as the account's activity counts them)",
+              "type": "integer"
+             },
              "id": {
               "type": "integer"
              },
@@ -8804,6 +8916,18 @@
        "application/json": {
         "schema": {
          "properties": {
+          "background": {
+           "type": "string"
+          },
+          "background_key": {
+           "type": "string"
+          },
+          "background_title": {
+           "type": "string"
+          },
+          "background_url": {
+           "type": "string"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -8812,6 +8936,9 @@
             "properties": {
              "class": {
               "type": "string"
+             },
+             "has_portrait": {
+              "type": "boolean"
              },
              "id": {
               "type": "integer"
@@ -8824,11 +8951,17 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
            },
            "type": "array"
+          },
+          "entries": {
+           "type": "integer"
           },
           "field_types": {
            "additionalProperties": {
@@ -8840,6 +8973,9 @@
           "gm_name": {
            "type": "string"
           },
+          "has_portrait": {
+           "type": "boolean"
+          },
           "locked_fields": {
            "additionalProperties": {
             "type": "boolean"
@@ -8849,6 +8985,9 @@
           },
           "owner_name": {
            "type": "string"
+          },
+          "seat": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -8924,6 +9063,9 @@
              "class": {
               "type": "string"
              },
+             "has_portrait": {
+              "type": "boolean"
+             },
              "id": {
               "type": "integer"
              },
@@ -8935,6 +9077,9 @@
              },
              "owner": {
               "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
              }
             },
             "type": "object"
@@ -10014,11 +10159,17 @@
             "characters": {
              "type": "integer"
             },
+            "characters_deleted": {
+             "type": "integer"
+            },
             "errors_24h": {
              "description": "the failures of every route (request_errors), not the six routes api_logs records (database review E8)",
              "type": "integer"
             },
             "failed_sign_ins_24h": {
+             "type": "integer"
+            },
+            "monsters": {
              "type": "integer"
             },
             "open_reports": {
@@ -11916,6 +12067,9 @@
              },
              "type": {
               "type": "string"
+             },
+             "version": {
+              "type": "integer"
              }
             },
             "type": "object"
@@ -11994,10 +12148,16 @@
             "shared": {
              "type": "boolean"
             },
+            "size": {
+             "type": "string"
+            },
             "source_note": {
              "type": "string"
             },
             "token_url": {
+             "type": "string"
+            },
+            "type": {
              "type": "string"
             }
            },
@@ -12104,10 +12264,16 @@
             "shared": {
              "type": "boolean"
             },
+            "size": {
+             "type": "string"
+            },
             "source_note": {
              "type": "string"
             },
             "token_url": {
+             "type": "string"
+            },
+            "type": {
              "type": "string"
             }
            },

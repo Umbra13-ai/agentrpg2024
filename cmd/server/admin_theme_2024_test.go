@@ -20,3 +20,25 @@ func TestAdminPageFollowsTheSiteTheme(t *testing.T) {
 		t.Error("the page has no place for the themes or doesn't read the saved choice")
 	}
 }
+
+// The admin console (the Dec 6 design) names its colors from a palette per site theme; every theme has a block and every
+// palette sets the same colors, so no theme leaves one of the design's colors unset.
+func TestAdminConsoleThemePalettes(t *testing.T) {
+	css := adminPageThemeCSS()
+	for _, th := range siteThemes {
+		if !strings.Contains(css, `html[data-theme="`+th.Key+`"]`) {
+			t.Errorf("the console has no block for the theme %s", th.Key)
+		}
+	}
+	base := adminPagePalettes[defaultTheme]
+	if len(base) == 0 {
+		t.Fatal("no palette for the default theme")
+	}
+	for key, p := range adminPagePalettes {
+		for v := range base {
+			if _, ok := p[v]; !ok {
+				t.Errorf("the %s palette doesn't set %s", key, v)
+			}
+		}
+	}
+}

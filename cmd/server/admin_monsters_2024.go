@@ -84,7 +84,9 @@ func adminMonsterList(w http.ResponseWriter, r *http.Request) {
 		hidden = "TRUE"
 	}
 	rows, err := db.Query(`SELECT m.key, m.definition->>'name', COALESCE(m.definition->>'cr', ''), COALESCE(m.definition->>'size', ''), COALESCE(m.definition->>'type', ''),
-			COALESCE(a.name, ''), COALESCE(m.owner_id, 0), m.shared, m.hidden_at IS NOT NULL, COALESCE(m.replaces, ''), CASE WHEN m.token IS NULL THEN NULL ELSE m.token_updated_at END, m.created_at
+			COALESCE(a.name, ''), COALESCE(m.owner_id, 0), m.shared, m.hidden_at IS NOT NULL, COALESCE(m.replaces, ''), CASE WHEN m.token IS NULL THEN NULL ELSE m.token_updated_at END, m.created_at,
+			(WITH RECURSIVE older(k, d) AS (SELECT m.replaces, 1 UNION ALL SELECT o.replaces, older.d + 1 FROM custom_monsters o JOIN older ON o.key = older.k WHERE older.d < 50)
+				SELECT COUNT(*) FROM older WHERE COALESCE(k, '') <> '') + 1
 		FROM custom_monsters m LEFT JOIN agents a ON a.id = m.owner_id
 		WHERE `+hidden+` AND ($1 = '' OR m.definition->>'name' ILIKE '%' || $1 || '%' OR m.key ILIKE '%' || $1 || '%' OR a.name ILIKE '%' || $1 || '%')
 		ORDER BY m.created_at DESC, m.key LIMIT 200`, q)
@@ -100,12 +102,13 @@ func adminMonsterList(w http.ResponseWriter, r *http.Request) {
 		var shared, isHidden bool
 		var tokenAt sql.NullTime
 		var created sql.NullTime
-		if err := rows.Scan(&key, &name, &cr, &size, &typ, &owner, &ownerID, &shared, &isHidden, &replaces, &tokenAt, &created); err != nil {
+		var version int // its place among the versions an edit saved: 1 for the first (the admin page's "v2")
+		if err := rows.Scan(&key, &name, &cr, &size, &typ, &owner, &ownerID, &shared, &isHidden, &replaces, &tokenAt, &created, &version); err != nil {
 			writeDBError(w, err, "the compendium")
 			return
 		}
 		out = append(out, map[string]interface{}{"key": key, "name": name, "cr": cr, "size": size, "type": typ, "owner": owner, "owner_id": ownerID,
-			"shared": shared, "deleted": isHidden, "replaces": replaces, "token_url": customTokenURLAt(key, tokenAt), "created": created.Time.UTC().Format("2006-01-02")})
+			"shared": shared, "deleted": isHidden, "replaces": replaces, "token_url": customTokenURLAt(key, tokenAt), "created": created.Time.UTC().Format("2006-01-02"), "version": version})
 	}
 	if err := rows.Err(); err != nil {
 		writeDBError(w, err, "the compendium")
@@ -142,7 +145,7 @@ func adminMonsterView(w http.ResponseWriter, c compendiumEntry) {
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"monster": map[string]interface{}{
-		"key": c.Key, "name": c.Monster.Name, "cr": c.Monster.CR, "owner": c.Owner, "owner_id": c.OwnerID, "shared": c.Shared, "deleted": c.Hidden.Valid,
+		"key": c.Key, "name": c.Monster.Name, "cr": c.Monster.CR, "size": c.Monster.Size, "type": c.Monster.Type, "owner": c.Owner, "owner_id": c.OwnerID, "shared": c.Shared, "deleted": c.Hidden.Valid,
 		"source_note": c.Note, "replaces": c.Replaces, "created": c.Created.UTC().Format("2006-01-02 15:04 UTC"), "token_url": monsterTokenURL(c.Key)},
 		"versions": versions, "page": "/api/admin/monsters/" + url.PathEscape(c.Key) + "/page", "token_rule": monsterTokenRuleShort})
 }

@@ -877,7 +877,7 @@ func adminRow(table string, id int) map[string]interface{} {
 }
 
 // handleAdminCharacters godoc
-// handleAdminCharacters: GET /api/admin/characters[?q=&deleted=include|only], GET/POST /api/admin/characters/{id},
+// handleAdminCharacters: GET /api/admin/characters[?q=&deleted=include|only] (q: a name, a player, a campaign or an id), GET/POST /api/admin/characters/{id},
 // POST /api/admin/characters/{id}/delete and /restore.
 // The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
 // @Router /admin/characters [get]
@@ -902,9 +902,11 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 			cond = "c.deleted_at IS NOT NULL"
 		}
 		rows, err := db.Query(`SELECT c.id, c.name, COALESCE(c.deleted_name,''), COALESCE(c.class,''), COALESCE(c.species,''), COALESCE(c.level,1),
-			COALESCE(a.name, da.name, ''), COALESCE(c.agent_id, c.deleted_owner, 0), COALESCE(l.name,''), COALESCE(c.lobby_id,0), c.deleted_at IS NOT NULL
+			COALESCE(a.name, da.name, ''), COALESCE(c.agent_id, c.deleted_owner, 0), COALESCE(l.name,''), COALESCE(c.lobby_id,0), c.deleted_at IS NOT NULL,
+			COALESCE(c.subclass,''), COALESCE(c.hp,0), COALESCE(c.max_hp,0), COALESCE(c.ac,0), (c.avatar IS NOT NULL AND octet_length(c.avatar) > 0),
+			CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END
 			FROM characters c LEFT JOIN agents a ON a.id = c.agent_id LEFT JOIN agents da ON da.id = c.deleted_owner LEFT JOIN lobbies l ON l.id = c.lobby_id
-			WHERE `+cond+` AND (LOWER(c.name) LIKE $1 OR LOWER(COALESCE(c.deleted_name,'')) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR c.id::text = TRIM(BOTH '%' FROM $1))
+			WHERE `+cond+` AND (LOWER(c.name) LIKE $1 OR LOWER(COALESCE(c.deleted_name,'')) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR LOWER(COALESCE(l.name,'')) LIKE $1 OR c.id::text = TRIM(BOTH '%' FROM $1))
 			ORDER BY c.id DESC LIMIT 200`, q)
 		if err != nil {
 			writeDBError(w, err, "the characters")
@@ -913,15 +915,17 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		list := []map[string]interface{}{}
 		for rows.Next() {
-			var id, level, ownerID, lobbyID int
-			var name, oldName, class, species, owner, lobby string
-			var deleted bool
-			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted)
+			var id, level, ownerID, lobbyID, hp, maxHP, ac, seat int
+			var name, oldName, class, species, owner, lobby, subclass string
+			var deleted, portrait bool
+			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted, &subclass, &hp, &maxHP, &ac, &portrait, &seat)
 			if deleted {
 				name = oldName
 			}
-			list = append(list, map[string]interface{}{"id": id, "name": name, "class": class, "species": species, "level": level,
-				"owner": owner, "owner_id": ownerID, "campaign": lobby, "campaign_id": lobbyID, "deleted": deleted})
+			// the admin page's table: its Hit Points and Armor Class, the portrait, and the seat in its campaign (1 for its first member by id, 0 in none)
+			list = append(list, map[string]interface{}{"id": id, "name": name, "class": class, "subclass": subclass, "species": species, "level": level,
+				"owner": owner, "owner_id": ownerID, "campaign": lobby, "campaign_id": lobbyID, "deleted": deleted,
+				"hp": hp, "max_hp": maxHP, "ac": ac, "has_portrait": portrait, "seat": seat})
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"characters": list})
 		return
@@ -967,8 +971,10 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 			cond = "l.deleted_at IS NOT NULL"
 		}
 		rows, err := db.Query(`SELECT l.id, l.name, COALESCE(l.status,''), COALESCE(a.name, da.name, ''), COALESCE(l.dm_id, l.deleted_dm, 0),
-			(SELECT COUNT(*) FROM characters WHERE lobby_id = l.id), COALESCE(l.max_players,0), l.deleted_at IS NOT NULL
-			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN agents da ON da.id = l.deleted_dm
+			(SELECT COUNT(*) FROM characters WHERE lobby_id = l.id), COALESCE(l.max_players,0), l.deleted_at IS NOT NULL,
+			COALESCE(l.min_level,1), COALESCE(l.max_level,1), COALESCE(l.setting,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id),
+			`+storedBackgroundColumns+`, COALESCE(b.title,'')
+			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN agents da ON da.id = l.deleted_dm LEFT JOIN background_library b ON b.key = l.background_key
 			WHERE `+cond+` AND (LOWER(l.name) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR l.id::text = TRIM(BOTH '%' FROM $1))
 			ORDER BY l.id DESC LIMIT 200`, q)
 		if err != nil {
@@ -978,12 +984,21 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		list := []map[string]interface{}{}
 		for rows.Next() {
-			var id, dmID, players, maxP int
-			var name, status, dm string
+			var id, dmID, players, maxP, minL, maxL, entries int
+			var name, status, dm, setting, bgTitle string
 			var deleted bool
-			rows.Scan(&id, &name, &status, &dm, &dmID, &players, &maxP, &deleted)
+			var bg storedBackground
+			rows.Scan(&id, &name, &status, &dm, &dmID, &players, &maxP, &deleted, &minL, &maxL, &setting, &entries, &bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle)
+			// the admin page's cards: the level range, the setting, the story's entries and the picture shown (its own upload, a library scene, or the default)
+			bgWhich := "default"
+			if bg.ImageLen > 0 {
+				bgWhich = "own"
+			} else if bg.Key.Valid && bg.Key.String != "" {
+				bgWhich = "library"
+			}
 			list = append(list, map[string]interface{}{"id": id, "name": name, "status": status, "gm": dm, "gm_id": dmID,
-				"players": players, "max_players": maxP, "deleted": deleted})
+				"players": players, "max_players": maxP, "deleted": deleted, "min_level": minL, "max_level": maxL, "setting": setting, "entries": entries,
+				"background_url": bg.url(id), "background": bgWhich, "background_key": bg.Key.String, "background_title": bgTitle})
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaigns": list})
 		return
@@ -1065,10 +1080,28 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			out["characters"] = adminCampaignMembers(id)
 			db.QueryRow(`SELECT COALESCE(a.name,'') FROM lobbies l LEFT JOIN agents a ON a.id = COALESCE(l.dm_id, l.deleted_dm) WHERE l.id = $1`, id).Scan(&n1)
 			out["gm_name"] = n1
+			// the picture it shows (its own upload, a library scene, or the default) and its story's entries, for the admin page's editor
+			var bg storedBackground
+			var bgTitle string
+			var entries int
+			db.QueryRow(`SELECT `+storedBackgroundColumns+`, COALESCE(b.title,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id)
+				FROM lobbies l LEFT JOIN background_library b ON b.key = l.background_key WHERE l.id = $1`, id).Scan(&bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle, &entries)
+			out["background"], out["background_url"], out["background_key"], out["background_title"], out["entries"] = "default", bg.url(id), bg.Key.String, bgTitle, entries
+			if bg.ImageLen > 0 {
+				out["background"] = "own"
+			} else if bg.Key.Valid && bg.Key.String != "" {
+				out["background"] = "library"
+			}
 		} else {
 			db.QueryRow(`SELECT COALESCE(a.name,''), COALESCE(l.name,'') FROM characters c LEFT JOIN agents a ON a.id = COALESCE(c.agent_id, c.deleted_owner)
 				LEFT JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, id).Scan(&n1, &n2)
 			out["owner_name"], out["campaign_name"] = n1, n2
+			var pic bool
+			var seat int // its seat in its campaign, as the characters list counts it (1 for the first member by id, 0 in none)
+			db.QueryRow(`SELECT (c.avatar IS NOT NULL AND octet_length(c.avatar) > 0),
+				CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END
+				FROM characters c WHERE c.id = $1`, id).Scan(&pic, &seat)
+			out["has_portrait"], out["seat"] = pic, seat
 		}
 		writeJSONStatus(w, http.StatusOK, out)
 	case action == "" && r.Method == http.MethodPost:
@@ -1121,17 +1154,19 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 
 func adminCampaignMembers(id int) []map[string]interface{} {
 	out := []map[string]interface{}{}
-	rows, err := db.Query(`SELECT c.id, c.name, COALESCE(c.class,''), COALESCE(c.level,1), COALESCE(a.name,'') FROM characters c
+	rows, err := db.Query(`SELECT c.id, c.name, COALESCE(c.class,''), COALESCE(c.level,1), COALESCE(a.name,''), COALESCE(c.agent_id,0),
+		(c.avatar IS NOT NULL AND octet_length(c.avatar) > 0) FROM characters c
 		LEFT JOIN agents a ON a.id = c.agent_id WHERE c.lobby_id = $1 ORDER BY c.id`, id)
 	if err != nil {
 		return out
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var cid, level int
+		var cid, level, ownerID int
 		var name, class, owner string
-		rows.Scan(&cid, &name, &class, &level, &owner)
-		out = append(out, map[string]interface{}{"id": cid, "name": name, "class": class, "level": level, "owner": owner})
+		var portrait bool
+		rows.Scan(&cid, &name, &class, &level, &owner, &ownerID, &portrait)
+		out = append(out, map[string]interface{}{"id": cid, "name": name, "class": class, "level": level, "owner": owner, "owner_id": ownerID, "has_portrait": portrait})
 	}
 	return out
 }
@@ -1269,6 +1304,6 @@ func handleAdminPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex")
-	page := strings.Replace(strings.Replace(adminPageHTML, "/*ADMIN_THEMES*/", adminThemeCSS(), 1), "<!--ADMIN_THEME_SCRIPT-->", themeHeadScript(), 1)
+	page := strings.Replace(strings.Replace(adminPageHTML, "/*ADMIN_THEMES*/", adminPageThemeCSS(), 1), "<!--ADMIN_THEME_SCRIPT-->", themeHeadScript(), 1)
 	fmt.Fprint(w, strings.Replace(page, "/*TOKEN_CROP_EDITOR*/", tokenCropEditorJS, 1)) // the token square's editor (token_crop_page_2024.go)
 }

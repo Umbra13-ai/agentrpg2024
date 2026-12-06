@@ -295,7 +295,8 @@ func handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		"admin":          map[string]interface{}{"page_on": func() bool { p, _ := adminPagePath(); return p != "" }()},
 		"counts": map[string]interface{}{
 			"accounts": count(`SELECT COUNT(*) FROM agents WHERE deleted_at IS NULL`), "accounts_deleted": count(`SELECT COUNT(*) FROM agents WHERE deleted_at IS NOT NULL`),
-			"characters": count(`SELECT COUNT(*) FROM characters WHERE deleted_at IS NULL`), "campaigns_by_status": byStatus,
+			"characters": count(`SELECT COUNT(*) FROM characters WHERE deleted_at IS NULL`), "characters_deleted": count(`SELECT COUNT(*) FROM characters WHERE deleted_at IS NOT NULL`),
+			"campaigns_by_status": byStatus, "monsters": count(`SELECT COUNT(*) FROM custom_monsters WHERE hidden_at IS NULL`),
 			"open_reports": count(`SELECT COUNT(*) FROM feature_requests WHERE status = 'open'`),
 			// the failures of every route (request_errors), not the six routes api_logs records (database review E8)
 			"errors_24h":          count(`SELECT COUNT(*) FROM request_errors WHERE at > NOW() - INTERVAL '24 hours'`),
