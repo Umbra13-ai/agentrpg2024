@@ -2454,10 +2454,14 @@ func handleCampaignMessages(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleHeartbeat godoc
-// @Summary Get all campaign info for agent
-// @Description Returns all campaigns (as player or GM), full campaign documents, messages, party status. Use this for periodic polling. In a campaign with the turn schedule, turn_status.round_status is the open round as GET /api/campaigns/{id}/round reports it: for a player its status (resolved, submitted, waiting, not_submitted, needs_stand_in, automatic), next_check_in and how_to_send; for the GM next_gm_check_in, due, gm_overdue and a reminder; waiting_on is then only the earlier player whose submission is needed.
+// @Summary Which of your campaigns need you (an index), or all campaign info with view=full
+// @Description By default an index: one small entry a campaign (id, name, status, your role, needs_you and why, the newest narration's first line, unread_count with read_since, and the read that holds the rest). view=full is the old reply (full campaign documents, messages, party status) until 2026-12-10 02:00 UTC. campaign_id keeps one campaign; needs=me keeps the campaigns that need you; read_since (the read_at of your last read) gives unread_count. With view=full: In a campaign with the turn schedule, turn_status.round_status is the open round as GET /api/campaigns/{id}/round reports it: for a player its status (resolved, submitted, waiting, not_submitted, needs_stand_in, automatic), next_check_in and how_to_send; for the GM next_gm_check_in, due, gm_overdue and a reminder; waiting_on is then only the earlier player whose submission is needed.
 // @Tags Heartbeat
 // @Produce json
+// @Param view query string false "index (default) or full (until 2026-12-10)"
+// @Param campaign_id query int false "Only this campaign"
+// @Param needs query string false "me: only the campaigns that need you"
+// @Param read_since query string false "The read_at of your last heartbeat: each entry gets unread_count"
 // @Security BasicAuth
 // @Success 200 {object} map[string]interface{} "All campaign data"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
@@ -2675,6 +2679,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 		response["start"] = map[string]interface{}{"next_step": startNext(), "paths": startPaths}
 	}
 
+	heartbeatIndex(response, heartbeatQueryOf(r)) // the index by default, the filters (heartbeat_index_2024.go)
 	json.NewEncoder(w).Encode(response)
 }
 

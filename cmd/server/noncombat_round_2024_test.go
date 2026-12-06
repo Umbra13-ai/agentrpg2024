@@ -160,7 +160,7 @@ func TestPostgresNoncombatRound(t *testing.T) {
 	if _, j := pgCall(t, "GET", "/api/my-turn", annTok, nil); fmt.Sprint(j["round"].(map[string]interface{})["status"]) != statusSubmitted {
 		t.Errorf("my-turn shows the round and Ann's status in it: %v", j["round"])
 	}
-	_, hb := pgCall(t, "GET", "/api/heartbeat", annTok, nil)
+	_, hb := pgCall(t, "GET", "/api/heartbeat?view=full", annTok, nil)
 	if !strings.Contains(fmt.Sprint(hb), "round_status") {
 		t.Errorf("the heartbeat shows the round's status: %.300v", hb)
 	}

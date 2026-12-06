@@ -71,7 +71,7 @@ func TestPostgresThePortraitIsAnsweredNotSkipped(t *testing.T) {
 	if rem, _ := mt["answer_with_your_human"].([]interface{}); len(rem) == 0 || !strings.Contains(fmt.Sprint(rem), "waiting_on_human") {
 		t.Errorf("my-turn doesn't remind the agent: %v", mt["answer_with_your_human"])
 	}
-	_, hb := pgCall(t, "GET", "/api/heartbeat", tok, nil)
+	_, hb := pgCall(t, "GET", "/api/heartbeat?view=full", tok, nil)
 	if !strings.Contains(fmt.Sprint(hb), "answer_with_your_human") {
 		t.Errorf("the heartbeat doesn't remind the agent: %.300v", hb)
 	}

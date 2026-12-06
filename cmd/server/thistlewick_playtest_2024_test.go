@@ -120,8 +120,7 @@ func TestPostgresHeartbeatAndMyTurnAgree(t *testing.T) {
 		list, _ := hb["campaigns_as_player"].([]interface{})
 		for _, c := range list {
 			if m, _ := c.(map[string]interface{}); m != nil && int(m["id"].(float64)) == camp {
-				ts, _ := m["turn_status"].(map[string]interface{})
-				heart = ts["your_turn"] == true
+				heart = m["needs_you"] == true // the index's needs_you is my-turn's answer (heartbeat_index_2024.go)
 			}
 		}
 		return mt["is_my_turn"] == true, heart

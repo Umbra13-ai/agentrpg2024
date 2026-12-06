@@ -283,7 +283,7 @@ func TestPostgresHeartbeatIsADigest(t *testing.T) {
 		t.Errorf("the start text (%d chars): %s", len(s), s)
 	}
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("GET", "/api/heartbeat", nil)
+	r := httptest.NewRequest("GET", "/api/heartbeat?view=full", nil)
 	r.Header.Set("Authorization", "Bearer "+tok)
 	newServer("").Handler.ServeHTTP(w, r)
 	var hb map[string]interface{}

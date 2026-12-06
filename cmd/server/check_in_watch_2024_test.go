@@ -63,7 +63,7 @@ func TestPostgresPlayOpenedAndCheckInWatch(t *testing.T) {
 
 	// entry 34: the heartbeat shows the check-in; nothing missed yet (my-turn just checked the campaign)
 	watch := func() map[string]interface{} {
-		_, j := pgCall(t, "GET", "/api/heartbeat", plTok, nil)
+		_, j := pgCall(t, "GET", "/api/heartbeat?view=full", plTok, nil)
 		for _, x := range asList(j["campaigns_as_player"]) {
 			if m, _ := x.(map[string]interface{}); m != nil && asInt(m["id"]) == camp {
 				w, _ := m["your_check_in"].(map[string]interface{})

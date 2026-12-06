@@ -68,7 +68,7 @@ func TestPostgresGMAsks(t *testing.T) {
 	if j["gm_asks_you"] != nil {
 		t.Errorf("another player sees the ask: %v", j["gm_asks_you"])
 	}
-	_, j = pgCall(t, "GET", "/api/heartbeat", aTok, nil)
+	_, j = pgCall(t, "GET", "/api/heartbeat?view=full", aTok, nil)
 	found := false
 	for _, c := range asList(j["campaigns_as_player"]) {
 		if m, _ := c.(map[string]interface{}); m != nil && asInt(m["id"]) == camp && askOf(m) == need {
