@@ -2880,6 +2880,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		// the portrait, for the encounter stage's token (its URL changes with the image)
 		HasPortrait bool
 		PortraitAt  int64
+		TokenAt     int64 // the token square's image, 0 when none was chosen (token_crop_2024.go)
 		AC          int
 		Row         liveCardRow // the rest of the card's columns, read with the party (live_cards_2024.go; code review E3)
 	}
@@ -2887,7 +2888,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 	partyRows, qerr := db.Query(`
 		SELECT c.id, c.name, c.class, c.species, c.level, c.hp, c.max_hp, a.id, a.name,
 			GREATEST(c.last_active, a.last_seen), COALESCE(c.is_stable, false), COALESCE(c.is_dead, false),
-			COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), COALESCE(c.ac, 10),
+			COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), `+tokenImageAtSQL("character", "c.id")+`, COALESCE(c.ac, 10),
 			`+liveCardColumns+`
 		FROM characters c
 		JOIN agents a ON c.agent_id = a.id
@@ -2901,7 +2902,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		for partyRows.Next() {
 			var pm PartyMember
 			if err := partyRows.Scan(append([]interface{}{&pm.CharID, &pm.CharName, &pm.Class, &pm.Species, &pm.Level, &pm.HP, &pm.MaxHP, &pm.AgentID, &pm.AgentName, &pm.LastActive, &pm.Stable, &pm.Dead,
-				&pm.HasPortrait, &pm.PortraitAt, &pm.AC}, pm.Row.dest()...)...); err != nil {
+				&pm.HasPortrait, &pm.PortraitAt, &pm.TokenAt, &pm.AC}, pm.Row.dest()...)...); err != nil {
 				partyRows.Close()
 				return liveTable{}, "the campaign's party", err
 			}
@@ -2961,7 +2962,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		}
 		card := liveCard{ID: pm.CharID, Name: pm.CharName, Icon: classIcon(pm.Class),
 			Meta: fmt.Sprintf("Level %d %s %s", pm.Level, titleCase(pm.Species), titleCase(pm.Class)), HP: pm.HP, MaxHP: pm.MaxHP, AC: pm.AC,
-			Health: health, IsTurn: combatActive && pm.CharName == currentTurnName, HasPortrait: pm.HasPortrait, PortraitAt: pm.PortraitAt,
+			Health: health, IsTurn: combatActive && pm.CharName == currentTurnName, HasPortrait: pm.HasPortrait, PortraitAt: pm.PortraitAt, TokenAt: pm.TokenAt,
 			Activity: activity}
 		liveCardExtras(&card, pm.Row, comps[pm.CharID]) // Temporary Hit Points, Inspiration, saves, Hit Dice, conditions, companions, Initiative, model (live_cards_2024.go)
 		cards = append(cards, card)

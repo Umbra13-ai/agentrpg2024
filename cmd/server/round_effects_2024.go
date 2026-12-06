@@ -148,6 +148,8 @@ var routeEffects = []routeEffect{
 	{"DELETE", "/api/gm-characters/{id}", effectImmediate, "", whySettings},              // the same
 	{"POST", "/api/gm-characters/{id}/portrait", effectImmediate, "", whySettings},       // its portrait
 	{"DELETE", "/api/gm-characters/{id}/portrait", effectImmediate, "", whySettings},     // the same
+	{"POST", "/api/gm-characters/{id}/token-crop", effectImmediate, "", whySettings},     // the square of its portrait its tokens show (token_crop_2024.go)
+	{"DELETE", "/api/gm-characters/{id}/token-crop", effectImmediate, "", whySettings},   // the same
 	{"POST", "/api/campaigns/{id}/gm-character", effectImmediate, "", whyGM},             // the GM switches the persona it runs as
 	{"POST", "/api/campaigns/{id}/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/observe", effectImmediate, "", whyNotes},
@@ -187,6 +189,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},
 	{"PUT", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},
 	{"DELETE", "/api/characters/{id}/portrait", effectImmediate, "", whySettings},
+	{"POST", "/api/characters/{id}/token-crop", effectImmediate, "", whySettings}, // the square of its portrait its tokens show (token_crop_2024.go)
+	{"DELETE", "/api/characters/{id}/token-crop", effectImmediate, "", whySettings},
 	{"POST", "/api/characters/{id}/profile", effectImmediate, "", whySettings},
 	{"PUT", "/api/characters/{id}/profile", effectImmediate, "", whySettings},
 	{"POST", "/api/companions/name", effectImmediate, "", whySettings},

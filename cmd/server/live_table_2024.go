@@ -284,7 +284,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		u := previewUnit{ID: fmt.Sprintf("c%d", c.ID), Name: e(c.Name), ShortName: e(shortName(c.Name)), Role: e(c.Meta), HP: c.HP, MaxHP: c.MaxHP,
 			HPText: fmt.Sprintf("%d/%d", c.HP, c.MaxHP), Pct: pct(c.HP, c.MaxHP), HD: e(c.HitDice), AC: strconv.Itoa(c.AC), Actions: []previewAction{}, Pills: []livePill{}}
 		if c.HasPortrait {
-			u.Avatar = fmt.Sprintf("/api/characters/%d/portrait?v=%d", c.ID, c.PortraitAt)
+			u.Avatar = tokenPictureURL(tokenOfCharacter, c.ID, c.PortraitAt, c.TokenAt) // the token square its player chose, else the portrait
 		} else {
 			u.Avatar = previewIconAvatar(c.Icon)
 		}

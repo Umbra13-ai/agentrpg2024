@@ -127,12 +127,18 @@ func webpSize(b []byte) (w, h int, ok bool) {
 // savePortrait writes a checked image as the character's portrait.
 func savePortrait(charID int, imageBytes []byte, mime string) error {
 	_, err := db.Exec(`UPDATE characters SET avatar = $1, avatar_type = $2, avatar_updated_at = NOW() WHERE id = $3`, imageBytes, mime, charID)
+	if err == nil {
+		err = dropTokenCrop(db, tokenOfCharacter, charID) // the token square was chosen on the old picture (token_crop_2024.go)
+	}
 	return err
 }
 
 // clearPortrait removes the character's portrait.
 func clearPortrait(charID int) error {
 	_, err := db.Exec(`UPDATE characters SET avatar = NULL, avatar_type = NULL, avatar_updated_at = NULL WHERE id = $1`, charID)
+	if err == nil {
+		err = dropTokenCrop(db, tokenOfCharacter, charID)
+	}
 	return err
 }
 

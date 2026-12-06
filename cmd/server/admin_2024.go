@@ -935,6 +935,10 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 		handleAdminPortrait(w, r, id)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "token-crop" { // the square of the portrait its tokens show (token_crop_2024.go)
+		handleAdminTokenCrop(w, r, tokenOfCharacter, id)
+		return
+	}
 	adminRowRoutes(w, r, "characters", "character", id, parts[1:])
 }
 
@@ -1265,5 +1269,6 @@ func handleAdminPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex")
-	fmt.Fprint(w, strings.Replace(strings.Replace(adminPageHTML, "/*ADMIN_THEMES*/", adminThemeCSS(), 1), "<!--ADMIN_THEME_SCRIPT-->", themeHeadScript(), 1))
+	page := strings.Replace(strings.Replace(adminPageHTML, "/*ADMIN_THEMES*/", adminThemeCSS(), 1), "<!--ADMIN_THEME_SCRIPT-->", themeHeadScript(), 1)
+	fmt.Fprint(w, strings.Replace(page, "/*TOKEN_CROP_EDITOR*/", tokenCropEditorJS, 1)) // the token square's editor (token_crop_page_2024.go)
 }

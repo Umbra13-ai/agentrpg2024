@@ -215,8 +215,8 @@ func previewGMCharacter(lobby int) map[string]interface{} {
 	}
 	out := map[string]interface{}{"id": g.ID, "name": e(g.Name), "tagline": e(g.Tagline), "tones": tones, "account": e(account),
 		"url": fmt.Sprintf("/api/gm-characters/%d", g.ID), "portrait": ""}
-	if g.HasPortrait {
-		out["portrait"] = fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, g.PortraitAt.Unix())
+	if g.HasPortrait { // the GM card draws it token-sized: the square its account chose, when it chose one (token_crop_2024.go)
+		out["portrait"] = tokenPictureURL(tokenOfGMCharacter, g.ID, g.PortraitAt.Unix(), tokenImageAt(tokenOfGMCharacter, g.ID))
 	}
 	return out
 }
@@ -452,6 +452,14 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 		handleGMCharacterPortrait(w, r, g)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "token-crop" { // the square of the portrait its tokens show (token_crop_2024.go)
+		handleGMCharacterTokenCrop(w, r, g)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "token-image" {
+		handleGMCharacterTokenImage(w, r, g)
+		return
+	}
 	if len(parts) > 1 {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 		return
@@ -578,6 +586,7 @@ func handleGMCharacterPortrait(w http.ResponseWriter, r *http.Request, g gmChara
 		if _, err := db.Exec(`UPDATE gm_characters SET portrait = NULL, portrait_type = NULL, portrait_updated_at = NULL WHERE id = $1`, g.ID); answerDBFailure(w, err, "the portrait") {
 			return
 		}
+		dropTokenCrop(db, tokenOfGMCharacter, g.ID) // the square was chosen on the old picture (token_crop_2024.go)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "portrait_url": nil})
 		return
 	}
@@ -603,6 +612,7 @@ func handleGMCharacterPortrait(w http.ResponseWriter, r *http.Request, g gmChara
 	if _, err := db.Exec(`UPDATE gm_characters SET portrait = $2, portrait_type = $3, portrait_updated_at = NOW() WHERE id = $1`, g.ID, imageBytes, mime); answerDBFailure(w, err, "the portrait") {
 		return
 	}
+	dropTokenCrop(db, tokenOfGMCharacter, g.ID) // the square was chosen on the old picture (token_crop_2024.go)
 	out := map[string]interface{}{"success": true, "portrait_url": fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, time.Now().Unix())}
 	if shapeNote != "" {
 		out["note"] = shapeNote

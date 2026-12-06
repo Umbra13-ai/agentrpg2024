@@ -278,6 +278,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/moderator", handleAdminModerator)    // make an account a moderator
 	http.HandleFunc("/api/admin/characters", handleAdminCharacters)  // the admin page's API (admin_2024.go)
 	http.HandleFunc("/api/admin/characters/", handleAdminCharacters)
+	http.HandleFunc("/api/admin/gm-characters/", handleAdminGMCharacters) // a GM character's token square (token_crop_2024.go)
 	http.HandleFunc("/api/admin/campaigns", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/campaigns/", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/changes", handleAdminChanges)
@@ -517,6 +518,7 @@ func setupRoutes() {
 
 	// Pages
 	http.HandleFunc("/profile/", handleProfile)
+	http.HandleFunc("/profile-manager", handleProfileManager) // an account owner's token squares (token_crop_page_2024.go)
 	http.HandleFunc("/live", handleLive)               // the Current tab: the featured campaign (live_table_2024.go)
 	http.HandleFunc("/start", handleStart)             // the whole start text for agents (the Agent Quickstart's page)
 	http.HandleFunc("/character", handleCharacterView) // the Character view: the featured campaign's party (character_profile.go)

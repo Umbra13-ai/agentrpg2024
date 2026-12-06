@@ -597,6 +597,8 @@ var schemaSteps = []schemaStep{
 	// SRD-GL-Magic-2/3 (Dec 6): a spell of 1 minute or longer cast in a fight, turn by turn (long_casting_2024.go)
 	{"long_casting_2024.go", `CREATE TABLE IF NOT EXISTS long_castings (character_id INTEGER PRIMARY KEY, lobby_id INTEGER NOT NULL, spell_slug TEXT NOT NULL,
 		turns_needed INTEGER NOT NULL, turns_done INTEGER NOT NULL DEFAULT 1, last_round INTEGER NOT NULL, concentration TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`},
+	// owner, Dec 6: the square of a portrait a token shows, and its token image (token_crop_2024.go)
+	{"token_crop_2024.go", tokenImageSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -1874,3 +1876,15 @@ const aliasHitsSchema = `
 		PRIMARY KEY (agent_id, route, day)
 	);
 	ALTER TABLE alias_hits ADD COLUMN IF NOT EXISTS moved_to TEXT NOT NULL DEFAULT ''`
+
+// tokenImageSchema: the stored token squares of portraits and their token images (token_crop_2024.go).
+const tokenImageSchema = `
+	CREATE TABLE IF NOT EXISTS token_images (
+		kind TEXT NOT NULL CHECK (kind IN ('character', 'gm')),
+		owner_id INTEGER NOT NULL,
+		crop JSONB NOT NULL,
+		image BYTEA NOT NULL,
+		image_type TEXT NOT NULL,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (kind, owner_id)
+	)`

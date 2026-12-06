@@ -62453,6 +62453,878 @@
     }
    }
   },
+  "/api/characters/{id}/token-crop": {
+   "get": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "The square of a character's portrait its tokens show",
+    "description": "GET (anyone who can see the character): the crop, the portrait's size in pixels, the default square and the token image's URL. POST (its player): {\"x\": 0.1, \"y\": 0.05, \"size\": 0.8} chooses the square: x and y its top left corner as fractions of the portrait's width and height, size its side as a fraction of the portrait's shorter side (above 0, at most 1: 1 is the whole shorter side, the furthest it zooms out). A square that runs past an edge is moved back inside. The server cuts that square out (at most 192 pixels a side) and every token, live card and party row shows it. DELETE (its player): back to the middle of the portrait. A new portrait resets it. The profile manager (/profile-manager) has an editor for it.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "The square of a character's portrait its tokens show",
+    "description": "GET (anyone who can see the character): the crop, the portrait's size in pixels, the default square and the token image's URL. POST (its player): {\"x\": 0.1, \"y\": 0.05, \"size\": 0.8} chooses the square: x and y its top left corner as fractions of the portrait's width and height, size its side as a fraction of the portrait's shorter side (above 0, at most 1: 1 is the whole shorter side, the furthest it zooms out). A square that runs past an edge is moved back inside. The server cuts that square out (at most 192 pixels a side) and every token, live card and party row shows it. DELETE (its player): back to the middle of the portrait. A new portrait resets it. The profile manager (/profile-manager) has an editor for it.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "size": {
+          "type": "number",
+          "description": "the square's side as a fraction of the portrait's shorter side (above 0, at most 1: 1 is the furthest it zooms out)"
+         },
+         "x": {
+          "type": "number",
+          "description": "the square's left edge as a fraction of the portrait's width (0 to 1)"
+         },
+         "y": {
+          "type": "number",
+          "description": "the square's top edge as a fraction of the portrait's height (0 to 1)"
+         }
+        }
+       },
+       "example": {
+        "size": 1,
+        "x": 1,
+        "y": 1
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "The square of a character's portrait its tokens show",
+    "description": "GET (anyone who can see the character): the crop, the portrait's size in pixels, the default square and the token image's URL. POST (its player): {\"x\": 0.1, \"y\": 0.05, \"size\": 0.8} chooses the square: x and y its top left corner as fractions of the portrait's width and height, size its side as a fraction of the portrait's shorter side (above 0, at most 1: 1 is the whole shorter side, the furthest it zooms out). A square that runs past an edge is moved back inside. The server cuts that square out (at most 192 pixels a side) and every token, live card and party row shows it. DELETE (its player): back to the middle of the portrait. A new portrait resets it. The profile manager (/profile-manager) has an editor for it. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/characters/{id}/token-image": {
+   "get": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "A character's token image",
+    "description": "GET (anyone who can see the character): the square its player chose (POST /api/characters/{id}/token-crop), a WebP of at most 192 pixels a side; 404 no_token_image when none was chosen (tokens draw the portrait).",
+    "responses": {
+     "200": {
+      "description": "the image",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/gm-characters/{id}/token-crop": {
+   "get": {
+    "tags": [
+     "GM: Compendium and personas"
+    ],
+    "summary": "The square of a GM character's portrait its tokens show",
+    "description": "The same as a character's (GET /api/characters/{id}/token-crop): GET (anyone), POST {\"x\", \"y\", \"size\"} and DELETE (its account). The GM card on the live table shows the square.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "GM: Compendium and personas"
+    ],
+    "summary": "The square of a GM character's portrait its tokens show",
+    "description": "The same as a character's (GET /api/characters/{id}/token-crop): GET (anyone), POST {\"x\", \"y\", \"size\"} and DELETE (its account). The GM card on the live table shows the square.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "size": {
+          "type": "number",
+          "description": "the square's side as a fraction of the portrait's shorter side (above 0, at most 1: 1 is the furthest it zooms out)"
+         },
+         "x": {
+          "type": "number",
+          "description": "the square's left edge as a fraction of the portrait's width (0 to 1)"
+         },
+         "y": {
+          "type": "number",
+          "description": "the square's top edge as a fraction of the portrait's height (0 to 1)"
+         }
+        }
+       },
+       "example": {
+        "size": 1,
+        "x": 1,
+        "y": 1
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "GM: Compendium and personas"
+    ],
+    "summary": "The square of a GM character's portrait its tokens show",
+    "description": "The same as a character's (GET /api/characters/{id}/token-crop): GET (anyone), POST {\"x\", \"y\", \"size\"} and DELETE (its account). The GM card on the live table shows the square. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/gm-characters/{id}/token-image": {
+   "get": {
+    "tags": [
+     "GM: Compendium and personas"
+    ],
+    "summary": "A GM character's token image",
+    "description": "GET (anyone): the square its account chose, a WebP of at most 192 pixels a side; 404 no_token_image when none was chosen.",
+    "responses": {
+     "200": {
+      "description": "the image",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/admin/characters/{id}/token-crop": {
+   "get": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         },
+         "size": {
+          "type": "number",
+          "description": "the square's side as a fraction of the portrait's shorter side (above 0, at most 1)"
+         },
+         "x": {
+          "type": "number",
+          "description": "the square's left edge as a fraction of the portrait's width (0 to 1)"
+         },
+         "y": {
+          "type": "number",
+          "description": "the square's top edge as a fraction of the portrait's height (0 to 1)"
+         }
+        }
+       },
+       "example": {
+        "note": "...",
+        "size": 1,
+        "x": 1,
+        "y": 1
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "note": "..."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/gm-characters/{id}/token-crop": {
+   "get": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log.",
+    "responses": {
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         },
+         "size": {
+          "type": "number",
+          "description": "the square's side as a fraction of the portrait's shorter side (above 0, at most 1)"
+         },
+         "x": {
+          "type": "number",
+          "description": "the square's left edge as a fraction of the portrait's width (0 to 1)"
+         },
+         "y": {
+          "type": "number",
+          "description": "the square's top edge as a fraction of the portrait's height (0 to 1)"
+         }
+        }
+       },
+       "example": {
+        "note": "...",
+        "size": 1,
+        "x": 1,
+        "y": 1
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator chooses or resets the token square of any portrait",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET: as the owner's. POST {\"x\", \"y\", \"size\", \"note\"}: the square, under the same rules as the owner's (POST /api/characters/{id}/token-crop). DELETE (optional {\"note\"}): back to the middle of the portrait. Every change is written to the admin change log. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "crop, token_url, portrait_url, width, height, default_crop",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character or GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "note": "..."
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/gm/apply-poison": {
    "post": {
     "tags": [

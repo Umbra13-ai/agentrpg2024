@@ -438,10 +438,11 @@ func loadStory(w http.ResponseWriter, r *http.Request, campaignID int) (name, gm
 		if _, seen := speakers[a.CharacterID]; a.CharacterID > 0 && !seen {
 			var class string
 			var at sql.NullTime
-			db.QueryRow(`SELECT COALESCE(class, ''), CASE WHEN octet_length(avatar) > 0 THEN avatar_updated_at END FROM characters WHERE id = $1`, a.CharacterID).Scan(&class, &at)
+			var tokAt int64
+			db.QueryRow(`SELECT COALESCE(class, ''), CASE WHEN octet_length(avatar) > 0 THEN avatar_updated_at END, `+tokenImageAtSQL("character", "characters.id")+` FROM characters WHERE id = $1`, a.CharacterID).Scan(&class, &at, &tokAt)
 			sp := storySpeaker{Icon: classIcon(class)}
-			if at.Valid {
-				sp.Portrait = fmt.Sprintf("/api/characters/%d/portrait?v=%d", a.CharacterID, at.Time.Unix())
+			if at.Valid { // its token: the square its player chose, else the portrait (token_crop_2024.go)
+				sp.Portrait = tokenPictureURL(tokenOfCharacter, a.CharacterID, at.Time.Unix(), tokAt)
 			}
 			speakers[a.CharacterID] = sp
 		}

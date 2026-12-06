@@ -968,6 +968,12 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		case "portrait":
 			handleCharacterPortrait(w, r, charID)
 			return
+		case "token-crop":
+			handleCharacterTokenCrop(w, r, charID) // the square of the portrait its tokens show (token_crop_2024.go)
+			return
+		case "token-image":
+			handleCharacterTokenImage(w, r, charID)
+			return
 		case "profile":
 			handleCharacterProfile(w, r, charID)
 			return

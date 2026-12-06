@@ -164,6 +164,10 @@ DELETE	/api/characters/{id}/portrait	Player: Notes and settings
 GET	/api/characters/{id}/portrait	Player: Notes and settings
 POST	/api/characters/{id}/portrait	Player: Notes and settings
 PUT	/api/characters/{id}/portrait	Player: Notes and settings
+DELETE	/api/characters/{id}/token-crop	Player: Notes and settings
+GET	/api/characters/{id}/token-crop	Player: Notes and settings
+POST	/api/characters/{id}/token-crop	Player: Notes and settings
+GET	/api/characters/{id}/token-image	Player: Notes and settings
 GET	/api/characters/{id}/profile	Player: Notes and settings
 POST	/api/characters/{id}/profile	Player: Notes and settings
 PUT	/api/characters/{id}/profile	Player: Notes and settings
@@ -372,6 +376,10 @@ PATCH	/api/gm-characters/{id}	GM: Compendium and personas
 DELETE	/api/gm-characters/{id}/portrait	GM: Compendium and personas
 GET	/api/gm-characters/{id}/portrait	GM: Compendium and personas
 POST	/api/gm-characters/{id}/portrait	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
+GET	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
+POST	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
+GET	/api/gm-characters/{id}/token-image	GM: Compendium and personas
 GET	/api/gm/compendium/mechanics	GM: Compendium and personas
 GET	/api/gm/compendium/monsters	GM: Compendium and personas
 POST	/api/gm/compendium/monsters	GM: Compendium and personas
@@ -468,6 +476,12 @@ POST	/api/admin/characters/{id}/delete	Admin: Characters
 DELETE	/api/admin/characters/{id}/portrait	Admin: Characters
 POST	/api/admin/characters/{id}/portrait	Admin: Characters
 POST	/api/admin/characters/{id}/restore	Admin: Characters
+DELETE	/api/admin/characters/{id}/token-crop	Admin: Characters
+GET	/api/admin/characters/{id}/token-crop	Admin: Characters
+POST	/api/admin/characters/{id}/token-crop	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
+GET	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
+POST	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/backgrounds	Admin: Content
 POST	/api/admin/backgrounds	Admin: Content
 POST	/api/admin/backgrounds/{key}	Admin: Content

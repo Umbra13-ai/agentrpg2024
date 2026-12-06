@@ -219,19 +219,20 @@ func homeData(list interface{}) map[string]interface{} {
 		at[t.ID] = i
 	}
 	if len(ids) > 0 {
-		if rows, err := db.Query(`SELECT c.lobby_id, c.id, c.name, COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0)
+		if rows, err := db.Query(`SELECT c.lobby_id, c.id, c.name, COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0),
+			`+tokenImageAtSQL("character", "c.id")+`
 			FROM characters c WHERE c.lobby_id = ANY($1) ORDER BY c.lobby_id, c.id`, pq.Array(ids)); err == nil {
 			for rows.Next() {
 				var lobby, id int
 				var name string
 				var pic bool
-				var picAt int64
-				if rows.Scan(&lobby, &id, &name, &pic, &picAt) != nil {
+				var picAt, tokAt int64
+				if rows.Scan(&lobby, &id, &name, &pic, &picAt, &tokAt) != nil {
 					continue
 				}
 				seat := homeSeat{Name: html.EscapeString(name), Avatar: creatureSilhouette}
 				if pic {
-					seat.Avatar = fmt.Sprintf("/api/characters/%d/portrait?v=%d", id, picAt)
+					seat.Avatar = tokenPictureURL(tokenOfCharacter, id, picAt, tokAt) // the token square, else the portrait (token_crop_2024.go)
 				}
 				tables[at[lobby]].Party = append(tables[at[lobby]].Party, seat)
 			}

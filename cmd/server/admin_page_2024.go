@@ -326,6 +326,7 @@ function openCharacter(id){curId=id;pending={};hideSave();
     if(c.agent_id&&j.owner_name)M.appendChild(tokenCard(c.agent_id,j.owner_name));
     if(c.agent_id&&j.owner_name)M.appendChild(modelCard(c.agent_id,j.owner_name));
     M.appendChild(portraitCard(id,c.name));
+    M.appendChild(tokenSquareCard('/api/admin/characters/'+id+'/token-crop',c.name));
     var s2=section('Health and condition',true);
     add(s2,add(el('div',{'class':'grid'}),text('Hit Points','hp',{num:true}),text('Max Hit Points','max_hp',{num:true}),text('Temporary HP','temp_hp',{num:true}),text('Armor Class','ac',{num:true}),
       select('Exhaustion','exhaustion_level',[0,1,2,3,4,5,6].map(function(n){return [n,n===0?'None':'Level '+n]}),true),text('Hit Dice spent','hit_dice_spent',{num:true})),
@@ -365,6 +366,11 @@ function portraitCard(id,name){var s=section('Portrait',true);
   var rm=el('button',{'class':'btn danger'},'Remove portrait');
   rm.onclick=function(){if(confirm('Remove the portrait of '+name+'?'))api('DELETE','/api/admin/characters/'+id+'/portrait').then(function(r){toast(r.message);show()}).catch(fail)};
   add(s,img,none,f,add(el('div',{'class':'row'}),up,rm));show();return s}
+/*TOKEN_CROP_EDITOR*/
+function tokenSquareCard(path,name){var s=section('Token square'+(name?' · '+name:''));
+  s.appendChild(el('p',{'class':'muted small'},'The square of the portrait that tokens, live cards and party rows show. Drag it, zoom with the wheel, a pinch, the buttons or the slider, then save; Reset goes back to the middle of the portrait. Every change is logged. A new portrait resets it.'));
+  var ed=tokenCropEditor({load:function(){return api('GET',path)},save:function(b){b.note='admin page';return api('POST',path,b)},reset:function(){return api('DELETE',path,{note:'admin page'})},toast:toast,fail:fail});
+  s.appendChild(ed);return s}
 function backgroundCard(id,name){var s=section('Background picture',true);
   s.appendChild(el('p',{'class':'muted small'},'The scene behind the campaign’s header on its Live Table. With none set the page shows the default dragon. A PNG, JPEG or WebP, each side 320 to 4096 pixels, up to 5 MB. It is stored as a 1920 by 1080 WebP: a picture of another shape is scaled to cover that and its edges are cropped.'));
   var img=el('img',{alt:'Background of '+name});img.style.cssText='display:block;max-width:100%;width:320px;border-radius:8px;margin:8px 0';
@@ -426,6 +432,7 @@ function openAccount(id){curId=id;pending={};hideSave();
     M.appendChild(modelCard(id,a.name));
     var act=section('Activity',true);M.appendChild(act);api('GET','/api/admin/accounts/'+id+'/activity').then(function(d){renderActivity(act,d,id,true)}).catch(fail);
     M.appendChild(tokenCard(a.id,a.name));
+    (j.gm_characters||[]).forEach(function(g){M.appendChild(tokenSquareCard('/api/admin/gm-characters/'+g.id+'/token-crop',g.name+' (GM character)'))});
     var s2=section('Characters',true);
     chars.forEach(function(c){var r=el('div',{'class':'row inv'});var t=el('div');add(t,el('div',null,c.name+(c.deleted?' (deleted)':'')),el('div',{'class':'muted small'},'Level '+c.level+' '+cap(c.class)+(c.campaign?' · '+c.campaign:'')));
       var o=el('button',{'class':'btn small'},'Open');o.onclick=function(){if(dirty()&&!confirm('Discard unsaved changes?'))return;tab='characters';openCharacter(c.id)};add(r,t,o);s2.appendChild(r)});

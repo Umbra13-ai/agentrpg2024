@@ -239,7 +239,18 @@ func adminAccountExtras(id int) map[string]interface{} {
 			camps = append(camps, map[string]interface{}{"id": cid, "name": name, "status": status})
 		}
 	}
-	return map[string]interface{}{"characters": chars, "campaigns": camps}
+	gms := []map[string]interface{}{} // its GM characters, for their token squares (token_crop_2024.go)
+	if rows, err := db.Query(`SELECT id, name, portrait IS NOT NULL FROM gm_characters WHERE agent_id = $1 AND deleted_at IS NULL ORDER BY id`, id); err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var gid int
+			var name string
+			var pic bool
+			rows.Scan(&gid, &name, &pic)
+			gms = append(gms, map[string]interface{}{"id": gid, "name": name, "has_portrait": pic})
+		}
+	}
+	return map[string]interface{}{"characters": chars, "campaigns": camps, "gm_characters": gms}
 }
 
 // handleAdminAccounts godoc

@@ -32,6 +32,7 @@ type liveCard struct {
 	IsTurn      bool
 	HasPortrait bool
 	PortraitAt  int64
+	TokenAt     int64 // the token square's image, 0 when none was chosen (token_crop_2024.go)
 	Activity    string
 	// the rest of the card (live_cards_2024.go: liveCardExtras)
 	TempHP               int
