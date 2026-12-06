@@ -15092,6 +15092,9 @@
           "revision": {
            "type": "string"
           },
+          "speed_used": {
+           "type": "string"
+          },
           "start": {
            "properties": {
             "x": {
@@ -51242,6 +51245,26 @@
           "cant_act": {
            "type": "string"
           },
+          "casting_in_progress": {
+           "properties": {
+            "continue": {
+             "type": "string"
+            },
+            "failed": {
+             "type": "string"
+            },
+            "of": {
+             "type": "integer"
+            },
+            "spell": {
+             "type": "string"
+            },
+            "turn": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
           "changed_since_your_last_action": {
            "description": "consensus A6: evidence only (turn_snapshot_2024.go)",
            "properties": {
@@ -53492,10 +53515,17 @@
               "extra_attack_note": {
                "type": "string"
               },
+              "fly_remaining_ft": {
+               "type": "integer"
+              },
+              "fly_speed_ft": {
+               "type": "integer"
+              },
               "is_prone": {
                "type": "boolean"
               },
               "movement_remaining_ft": {
+               "description": "below 0 after a flight longer than the Speed (battle_map.go)",
                "type": "integer"
               },
               "movement_speed_ft": {
@@ -56351,6 +56381,30 @@
              "type": "object"
             },
             "state": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "last_resolved": {
+           "properties": {
+            "character_id": {
+             "type": "integer"
+            },
+            "message": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "resolved_at": {
+             "type": "string"
+            },
+            "round": {
+             "type": "integer"
+            },
+            "steps": {},
+            "used": {
              "type": "string"
             }
            },

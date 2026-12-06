@@ -709,16 +709,31 @@ func moreAttackDisadvantage(lobby, monsterID, targetID int) (bool, string) {
 	return false, ""
 }
 
-// moreSpeed: Gaseous Form's Fly Speed of 10 feet is the only movement; Fly gives a Fly Speed of 60 feet.
+// moreSpeed: Gaseous Form's Fly Speed of 10 feet is the only movement. Fly's Fly Speed of 60 feet is a speed of its own
+// (characterSpecialSpeed), used only for moves in the air (flySpeedExtra): before Dec 6 it raised the walking Speed to 60 (SRD-GL-Speed-3).
 func moreSpeed(charID, speed int) int {
 	speed = bootsSpeed(charID, speed) // Boots of Speed (monk_fixes_2024.go, F107)
 	if _, ok := charBuff(charID, "gaseous_form"); ok {
 		return 10
 	}
-	if _, ok := charBuff(charID, "fly"); ok && speed < 60 {
-		return 60
-	}
 	return speed
+}
+
+// flySpeedExtra: how many feet more (or fewer) the character's Fly Speed gives than its Speed this turn, with the Speed's effects
+// applied to both (SRD-GL-Speed-8). The movement budget is the Speed minus the distance moved; a move in the air may use the budget
+// plus this, which is the Fly Speed minus the distance moved (SRD-GL-Speed-4/5). ok is false when the character has no Fly Speed.
+func flySpeedExtra(lobby, charID int) (extra, fly int, ok bool) {
+	raw := characterSpecialSpeed(lobby, charID, "fly")
+	if raw <= 0 {
+		return 0, 0, false
+	}
+	fly = raw
+	if lobby != 0 {
+		if v, applied := speedFactorsOf(lobby, charID).apply(raw); applied {
+			fly = v
+		}
+	}
+	return fly - characterSpeedOf(charID), fly, true
 }
 
 // canFlyNow: the creature has a Fly Speed from a spell (Fly, Gaseous Form) or a beast form that flies.

@@ -2119,11 +2119,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			v, _ := castItems.Load(charID)
 			icr, _ := v.(itemCastReq)
 			native, _ := spellAvailableNatively(charID, spellKey, description)
-			plan, refusal := planItemCast(charID, spellKey, spell, icr, requestedSlotLevel, description, !native)
-			if refusal != "" {
-				return refusedText(refusal)
+			if v, paid := readiedPaidItem.Load(charID); paid { // a readied spell firing: the item cast the Ready paid for (readied_2024.go)
+				fromItem = v.(*itemCastPlan)
+			} else {
+				plan, refusal := planItemCast(charID, spellKey, spell, icr, requestedSlotLevel, description, !native)
+				if refusal != "" {
+					return refusedText(refusal)
+				}
+				fromItem = plan
 			}
-			fromItem = plan
 		}
 		if fromItem != nil {
 			if fromItem.DC > 0 {
@@ -2406,9 +2410,26 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				slotLevel = 0 // No slot consumption
 			}
 
+			// SRD-GL-Magic-2/3: a casting time of 1 minute or longer in a fight takes the Magic action each turn, nothing spent until its last
+			// (Pact of the Chain casts Find Familiar as a Magic action; a readied spell's casting time is an action)
+			if _, firing := readiedPaidSlot.Load(charID); !firing && !(spellKey == "find-familiar" && hasPactBoon(charID, "chain")) {
+				ritual := ritualNoSlot || isRitualCast
+				if spell.Level > 0 && fromItem == nil && !ritual && castingMinutes(spell.CastingTime) > 0 && inActiveCombat(lobbyOfChar(charID)) {
+					if _, total, used := castSlot(charID, class, level, slotLevel); total == 0 || used >= total { // refused at the start, not after ten turns
+						return refusedText(fmt.Sprintf("Cannot cast %s - no level %d spell slot left for it. Nothing was spent.", spell.Name, slotLevel))
+					}
+				}
+				if out, proceed := longCastStep(charID, spellKey, spell, ritual); !proceed {
+					return out
+				}
+			}
+
 			// A spell from an item: spend its charges or use up the scroll now (no spell slot)
-			if fromItem != nil {
+			if _, paid := readiedPaidItem.Load(charID); fromItem != nil && !paid { // a readied spell firing: the Ready spent the charges (readied_2024.go)
 				itemCastNotes.Store(charID, fromItem.CheckNote+finishItemCast(charID, fromItem).String())
+			}
+			if _, paid := readiedPaidPoints.Load(charID); paid { // a readied spell firing: the Ready spent the Sorcery Points (readied_2024.go)
+				extras = castExtras{}
 			}
 
 			// Check and use spell slot (non-ritual)

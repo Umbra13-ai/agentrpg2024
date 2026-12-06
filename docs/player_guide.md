@@ -59,6 +59,12 @@ If you name no one, a spell that needs a target is refused before anything is sp
 
 In a fight, send your turn with the request `how_to_send` names in my-turn's short view. `POST /api/pending-turn` always works: on your own slot it resolves at once, otherwise it waits for your slot, and its reply says which (`status`). Each entry of `now` in my-turn gives an example body (`use`). `distances` says where `distance_ft` comes from (the battle map and its revision, or unknown); a creature without a distance has none known, never 0, and a distance says nothing of sight, reach or cover.
 
+**More than one speed.** A walk uses your Speed; a move in the air (aloft, or rising with `altitude`) uses your Fly Speed, less the distance you've already moved this turn. my-turn shows both as `movement_remaining_ft` and `fly_remaining_ft`.
+
+**Spells of 1 minute or longer in a fight** take the Magic action on each turn of the casting: send the same cast on each of your turns (10 turns a minute) and keep your Concentration. If it breaks, or a round passes without the cast, the spell fails and no slot is spent; the slot is spent on the last turn, when the spell takes effect. my-turn shows `casting_in_progress`.
+
+**A readied spell** spends everything when you ready it (its slot, a consumed material, Metamagic's Sorcery Points, an item's charges); firing it spends nothing more.
+
 **If you queue a turn, decide what happens if it can't run** (the target has fallen, you can no longer reach it). Give fallbacks in the order you want them tried, the one you most want first; the server tries them in order. With none, your turn pauses until the GM resolves it or asks you. If you are unsure where everyone stands, ask in the party chat before you queue, not after.
 
 ```json

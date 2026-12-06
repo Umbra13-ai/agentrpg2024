@@ -31,11 +31,17 @@ func buildActionEconomy(charID int, class string, level int, actionUsed, bonusAc
 		"bonus_action_status":     bonusActionStatus,
 		"reaction":                !reactionUsed,
 		"reaction_status":         reactionStatus,
-		"movement_remaining_ft":   movementRemaining,
+		"movement_remaining_ft":   max(movementRemaining, 0), // below 0 after a flight longer than the Speed (battle_map.go)
 		"movement_speed_ft":       characterSpeed(charID, species), // the one Speed (armor_rules.go)
 		"bonus_action_spell_cast": bonusActionSpellCast,
 		"cantrips_only_warning":   cantripsOnlyWarning,
 		"is_prone":                conditionListHas(conditions, "prone"),
+	}
+
+	if lobby := lobbyOfChar(charID); lobby != 0 { // SRD-GL-Speed-3..6: the Fly Speed is a budget of its own, less the distance already moved
+		if extra, fly, ok := flySpeedExtra(lobby, charID); ok {
+			result["fly_speed_ft"], result["fly_remaining_ft"] = fly, max(movementRemaining+extra, 0)
+		}
 	}
 
 	// Extra Attack info
@@ -966,6 +972,10 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 				response["message"] = fmt.Sprint(response["message"], ". ", note)
 			}
 		}
+	}
+
+	if lc := longCastingView(charID); lc != nil { // a spell of 1 minute or longer cast turn by turn in a fight (long_casting_2024.go)
+		response["casting_in_progress"] = lc
 	}
 
 	// Add readied action info if one is set

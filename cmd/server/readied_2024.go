@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // The Ready action (SRD 5.2.1): "you take the Ready action on your turn, which lets you act by taking a Reaction before the start
@@ -35,6 +37,8 @@ type readiedHold struct {
 	SlotPaid     int                    `json:"slot_paid,omitempty"`     // a readied spell's slot level, spent at the Ready (SRD-GL-Ready-7)
 	MaterialPaid string                 `json:"material_paid,omitempty"` // the consumed costly material, used up at the Ready (SRD-GL-Ready-7)
 	HeldBy       string                 `json:"held_by,omitempty"`       // the Concentration that holds the readied spell ("Readied Fireball": SRD-GL-Ready-8)
+	PointsPaid   int                    `json:"points_paid,omitempty"`   // the Sorcery Points its Metamagic cost, spent at the Ready (SRD-GL-Ready-7)
+	ItemPlan     *itemCastPlan          `json:"item_plan,omitempty"`     // the item cast whose charges (or scroll) the Ready spent, used as it fires (SRD-GL-Ready-7)
 }
 
 // readiedPaidSlot: a readied spell firing whose slot the Ready already spent (the cast path spends none).
@@ -42,6 +46,33 @@ var readiedPaidSlot sync.Map // charID -> true
 
 // readiedPaidMaterial: a readied spell firing whose consumed material the Ready already used up (the cast path consumes none).
 var readiedPaidMaterial sync.Map // charID -> true
+
+// readiedPaidPoints: a readied spell firing whose Metamagic Sorcery Points the Ready already spent (the cast path spends none).
+var readiedPaidPoints sync.Map // charID -> true
+
+// readiedPaidItem: a readied spell firing whose item charges (or scroll) the Ready already spent: the cast uses this plan and spends none.
+var readiedPaidItem sync.Map // charID -> *itemCastPlan
+
+// readyMetamagic: the Metamagic options a readied spell's words name that the sorcerer knows, and their Sorcery Points (the cast path's
+// parse: whole words, level 2 and up).
+func readyMetamagic(charID int, description string) ([]string, int) {
+	var class string
+	var level int
+	db.QueryRow(`SELECT COALESCE(class, ''), COALESCE(level, 1) FROM characters WHERE id = $1`, charID).Scan(&class, &level)
+	if !strings.EqualFold(class, "sorcerer") || level < 2 {
+		return nil, 0
+	}
+	var used []string
+	cost := 0
+	low := strings.ToLower(description)
+	for _, mm := range []string{"careful", "distant", "empowered", "extended", "heightened", "quickened", "seeking", "subtle", "transmuted", "twinned"} {
+		if hasWord(low, mm) && hasMetamagic(charID, mm) {
+			used = append(used, mm)
+			cost += metamagicOptions[mm].Cost
+		}
+	}
+	return used, cost
+}
 
 // readyCast (SRD 5.2.1 Ready: "you can ready a spell ... The spell must have a casting time of an action, and holding onto the spell's
 // energy requires Concentration ... When you ready a spell, you cast it as normal (expending any resources) but hold its energy"): the
@@ -72,6 +103,29 @@ func readyCast(charID int, hold *readiedHold) string {
 	}
 	item, _ := hold.Request["item"].(string)
 	freeCast := item != "" || (key == "find-familiar" && hasPactBoon(charID, "chain")) // an item's charges or Pact of the Chain: no slot
+	var fromItem *itemCastPlan
+	if item != "" { // the item's charges are spent at the Ready, as the slot is (SRD-GL-Ready-7)
+		charges, _ := hold.Request["charges"].(int)
+		want, _ := hold.Request["slot_level"].(int)
+		plan, why := planItemCast(charID, key, spell, itemCastReq{Item: item, Charges: charges}, want, hold.Description, true)
+		if why != "" {
+			return why
+		}
+		if plan != nil && plan.Failed { // a scroll's check failed: the scroll is wiped and nothing is cast, so nothing is readied
+			finishItemCast(charID, plan)
+			return strings.TrimSpace(plan.CheckNote) + " The spell disappears from the scroll: nothing is readied."
+		}
+		fromItem = plan
+	}
+	mm, points := readyMetamagic(charID, hold.Description)
+	if points > 0 { // the Metamagic's Sorcery Points are spent at the Ready (SRD-GL-Ready-7)
+		if okMM, why := metamagicAllowed(mm, false); !okMM {
+			return why
+		}
+		if left := getCurrentClassResources(charID)["sorcery_points"]; left < points {
+			return fmt.Sprintf("Cannot ready %s with %v: it costs %d Sorcery Points and you have %d. Nothing was spent.", spell.Name, mm, points, left)
+		}
+	}
 	if spell.Level > 0 && !freeCast {
 		var class string
 		var level int
@@ -100,6 +154,20 @@ func readyCast(charID int, hold *readiedHold) string {
 	}
 	if hold.MaterialPaid != "" {
 		consumeSpellMaterial(charID, hold.MaterialPaid)
+	}
+	if points > 0 {
+		var class string
+		var level, cha int
+		db.QueryRow(`SELECT COALESCE(class, ''), COALESCE(level, 1), COALESCE(cha, 10) FROM characters WHERE id = $1`, charID).Scan(&class, &level, &cha)
+		extras := castExtras{points: points, max: classResourceMax(charID, class, level, "sorcery_points", game.Modifier(cha))}
+		if _, _, err := changeSpent(charID, extras.spendIn); err != nil {
+			return spendText(err, "Sorcery Points")
+		}
+		hold.PointsPaid = points
+	}
+	if fromItem != nil {
+		finishItemCast(charID, fromItem)
+		hold.ItemPlan = fromItem
 	}
 	hold.HeldBy = "Readied " + spell.Name
 	startConcentration(charID, hold.HeldBy) // ends what an earlier Concentration held
@@ -214,6 +282,12 @@ func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
 	}
 	if hold.MaterialPaid != "" {
 		defer scopedStore(&readiedPaidMaterial, charID, true)()
+	}
+	if hold.PointsPaid > 0 {
+		defer scopedStore(&readiedPaidPoints, charID, true)()
+	}
+	if hold.ItemPlan != nil {
+		defer scopedStore(&readiedPaidItem, charID, hold.ItemPlan)()
 	}
 	var agentID int
 	db.QueryRow("SELECT COALESCE(agent_id, 0) FROM characters WHERE id = $1", charID).Scan(&agentID)

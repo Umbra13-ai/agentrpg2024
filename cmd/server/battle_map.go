@@ -618,6 +618,20 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	actor.FreeClimb = characterSpecialSpeed(campaignID, actor.ID, "climb") > 0
 	actor.Passable = passableTokens(campaignID, m, actor) // F115 (map_spaces_2024.go)
 	actor.EasySpace = easySpaces(campaignID, m, actor)    // SRD-GL-DifficultTerrain-5
+	// SRD-GL-Speed-3..6: a move in the air (aloft, or rising) uses the Fly Speed: the Fly Speed minus the distance already moved this
+	// turn, which is the budget (the Speed minus the distance moved) plus what the Fly Speed adds; a walk uses the Speed. walkLeft is
+	// what is written back, so the distance moved counts against both.
+	walkLeft, speedUsed := movement, "speed"
+	if actor.Altitude > 0 || (req.Altitude != nil && *req.Altitude > 0) {
+		if extra, fly, ok := flySpeedExtra(campaignID, actor.ID); ok {
+			if movement+extra <= 0 {
+				moved := characterSpeedOf(actor.ID) - movement
+				battleMapReply(w, 409, map[string]any{"error": "speed_used_up", "reason": fmt.Sprintf("You have moved %d ft this turn, which is all of your Fly Speed of %d ft: a speed you switch to is that speed minus the distance already moved.", max(moved, 0), fly), "movement_remaining_ft": max(movement, 0)})
+				return
+			}
+			movement, speedUsed = movement+extra, "fly"
+		}
+	}
 	confirmation := mapPathConfirmation(m.Revision, started, actor.ID, movement, conditions, req.Path)
 	if operation == "move" && req.Confirmation != confirmation {
 		battleMapError(w, 409, "stale_path_preview")
@@ -670,7 +684,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		cost += climb
 	}
 	if operation == "preview" {
-		battleMapReply(w, 200, map[string]any{"confirmation": confirmation, "start": actor.Position, "path": req.Path, "distance_ft": len(req.Path) * battleMapStepFeet, "cost_ft": cost, "movement_remaining_ft": movement - cost})
+		battleMapReply(w, 200, map[string]any{"confirmation": confirmation, "start": actor.Position, "path": req.Path, "distance_ft": len(req.Path) * battleMapStepFeet, "cost_ft": cost, "movement_remaining_ft": movement - cost, "speed_used": speedUsed})
 		return
 	}
 
@@ -718,7 +732,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		return
 	}
 	if cost > 0 {
-		if _, err := tx.Exec("UPDATE characters SET movement_remaining=$1 WHERE id=$2", movement-cost, actor.ID); err != nil {
+		if _, err := tx.Exec("UPDATE characters SET movement_remaining=$1 WHERE id=$2", walkLeft-cost, actor.ID); err != nil { // may go below 0 after a flight: the Speed is used up, the Fly Speed may not be
 			battleMapError(w, 500, "map_write_failed")
 			return
 		}

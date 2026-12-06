@@ -1294,7 +1294,34 @@ func handleCombatResolve(w http.ResponseWriter, r *http.Request, campaignID int)
 		return
 	}
 	rep["success"] = true
+	if done, _ := rep["resolved_now"].([]map[string]interface{}); len(done) == 0 {
+		if last := lastResolvedTurn(campaignID); last != nil { // nothing to resolve now: say which turn resolved last and where its result is (B1, Alden Dec 6)
+			rep["last_resolved"] = last
+		}
+	}
 	writeJSONStatus(w, http.StatusOK, rep)
+}
+
+// lastResolvedTurn: the campaign's most recently resolved pending turn in the last hour (who, its round, when, what it used, its steps' results),
+// nil when none: a resolve with nothing left to resolve (a turn resolved on its own slot, a retried request) still shows the GM the result.
+func lastResolvedTurn(lobby int) map[string]interface{} {
+	var charID, round int
+	var note string
+	var raw []byte
+	var at time.Time
+	err := db.QueryRow(`SELECT character_id, round, note, COALESCE(result, '{}'), resolved_at FROM pending_turns
+		WHERE lobby_id = $1 AND status = 'resolved' AND resolved_at > NOW() - INTERVAL '1 hour' ORDER BY resolved_at DESC, id DESC LIMIT 1`, lobby).
+		Scan(&charID, &round, &note, &raw, &at)
+	if err != nil {
+		return nil
+	}
+	out := map[string]interface{}{"character_id": charID, "name": getCharacterName(charID), "round": round, "resolved_at": cursorTime(at), "used": note,
+		"message": "Nothing was waiting to resolve now. This is the turn that resolved last; the feed has it too."}
+	var res map[string]interface{}
+	if json.Unmarshal(raw, &res) == nil && res["steps"] != nil {
+		out["steps"] = res["steps"]
+	}
+	return out
 }
 
 // ptRequireGM: the GM's POST (the access rule is requireCampaignGM's).

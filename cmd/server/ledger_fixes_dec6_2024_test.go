@@ -664,3 +664,102 @@ func TestSwimmingAndClimbingCost(t *testing.T) {
 		}
 	}
 }
+
+// SRD-GL-Speed-3..6: with more than one speed, a move uses one of them: a walk the Speed, a move in the air the Fly Speed, and a switch
+// gives the new speed minus the distance already moved, refused at 0 or less. The Fly spell no longer makes the walking Speed 60.
+func TestPostgresEachSpeedIsItsOwnBudget(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, mons := pgFightWith(t, "speeds", 1)
+	hero, tok, cp := chars[0], toks[0], fmt.Sprintf("/api/campaigns/%d", camp)
+	_, state := pgCall(t, "GET", cp+"/battle-map", gm, nil)
+	put := map[string]interface{}{"map": encounterMap{Grid: []string{"....................", "...................."},
+		Tokens: []mapToken{{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1}, {ID: mons[0], Name: "foe", Position: mapSquare{19, 1}, Size: 1}}}, "forced_movement": true}
+	if rev, ok := state["revision"].(string); ok {
+		put["confirmation"] = rev
+	}
+	if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, put); c != 200 {
+		t.Fatalf("put map: %d %v", c, r)
+	}
+	addSpellEffect(camp, hero, hero, "Fly", "fly", "", 600, "", 0)
+	pgExec(t, `UPDATE characters SET concentrating_on = 'Fly' WHERE id = $1`, hero)
+	if !canFlyNow(camp, hero) {
+		t.Fatal("the Fly spell gives no Fly Speed: the scenario cannot run")
+	}
+	walk := characterSpeedOf(hero)
+	pgExec(t, `UPDATE characters SET movement_remaining = $1, movement_speed_base = $1 WHERE id = $2`, walk, hero)
+	pgTurnTo(t, camp, hero)
+	if walk >= 60 {
+		t.Fatalf("the Fly spell still raises the walking Speed: %d", walk)
+	}
+	move := func(path []mapSquare, altitude *int) (int, map[string]interface{}) {
+		t.Helper()
+		body := map[string]interface{}{"character_id": hero, "path": path}
+		if altitude != nil {
+			body["altitude"] = *altitude
+		}
+		c, pv := pgCall(t, "POST", cp+"/battle-map/preview", tok, body)
+		if c != 200 {
+			return c, pv
+		}
+		body["confirmation"] = pv["confirmation"]
+		return pgCall(t, "POST", cp+"/battle-map/move", tok, body)
+	}
+	line := func(from, n int) []mapSquare {
+		var p []mapSquare
+		for i := 1; i <= n; i++ {
+			p = append(p, mapSquare{from + i, 0})
+		}
+		return p
+	}
+	// a walk longer than the Speed is refused, though the Fly Speed is 60
+	if c, j := move(line(0, walk/5+1), nil); c == 200 {
+		t.Errorf("walked %d ft on a Speed of %d: %v", walk+5, walk, j)
+	}
+	// walk 10 ft, then rise 10 ft and fly 10 ft: 30 ft moved, within the Fly Speed of 60
+	if c, j := move(line(0, 2), nil); c != 200 {
+		t.Fatalf("walk 10 ft: %d %v", c, j)
+	}
+	ten := 10
+	if c, j := move(line(2, 2), &ten); c != 200 {
+		t.Fatalf("rise and fly: %d %v", c, j)
+	}
+	// 30 ft moved: the Fly Speed leaves 30; flying 30 more is allowed, then nothing is left of either speed
+	if c, j := move(line(4, 6), nil); c != 200 {
+		t.Fatalf("fly 30 more (60 in all): %d %v", c, j)
+	}
+	c, j := move(line(10, 1), nil)
+	if c != 409 || j["error"] != "speed_used_up" {
+		t.Errorf("a fifth move after 60 ft on a Fly Speed of 60: %d %v", c, j)
+	}
+	_, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?character_id=%d&view=short", hero), tok, nil)
+	this, _ := mt["you"].(map[string]interface{})["this_turn"].(map[string]interface{})
+	if this["movement_remaining_ft"] != float64(0) || this["fly_remaining_ft"] != float64(0) {
+		t.Errorf("my-turn after the flight: %v", this)
+	}
+}
+
+// SRD-GL-Ready-7: a readied spell spends everything at the Ready: Metamagic's Sorcery Points too, and the firing spends nothing more.
+func TestPostgresReadySpendsSorceryPointsAtTheReady(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, mons := pgFightWith(t, "readysp", 1)
+	tok, c, m := toks[0], chars[0], mons[0]
+	setMonsterHP(camp, m, 500)
+	pgExec(t, `UPDATE characters SET class = 'sorcerer', subclass = NULL, level = 5, cha = 18, class_resources_used = '{}'::jsonb, metamagic_choices = '["distant"]'::jsonb,
+		known_spells = '["fire-bolt"]'::jsonb, concentrating_on = NULL, action_used = false, reaction_used = false WHERE id = $1`, c)
+	pgTurnTo(t, camp, c)
+	before := getCurrentClassResources(c)["sorcery_points"]
+	code, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"character_id": c, "action": "ready", "spell_slug": "fire-bolt", "target_id": m,
+		"description": "trigger: the goblin moves; action: cast a distant fire bolt at it"})
+	if code != 200 || j["success"] == false {
+		t.Fatalf("ready a distant Fire Bolt: %d %v", code, j)
+	}
+	if left := getCurrentClassResources(c)["sorcery_points"]; left != before-1 {
+		t.Fatalf("the Ready didn't spend Distant Spell's Sorcery Point: %d of %d left", left, before)
+	}
+	if code, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/trigger-readied", camp), gm, map[string]interface{}{"character_id": c}); code != 200 {
+		t.Fatalf("fire it: %d %v", code, j)
+	}
+	if left := getCurrentClassResources(c)["sorcery_points"]; left != before-1 {
+		t.Errorf("the firing spent Sorcery Points again: %d of %d left", left, before)
+	}
+}

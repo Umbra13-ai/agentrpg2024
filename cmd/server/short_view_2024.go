@@ -31,7 +31,7 @@ const (
 // shortKeep: the full reply's keys the short view keeps as they are, in this order (after is_my_turn and the scene): whose turn it is and why,
 // the round, the fight and the people in it, the menu, what the turn has pending, what waits on the player.
 var shortKeep = []string{"message", "your_round_turn", "your_open_items", "cant_act", "turn_state", "turn_state_message", "awaiting_narration", "action_blocked_reason", "table_held", "table_pause", "fight_over",
-	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "reminders",
+	"companion_turn", "round", "situation", "combat", "now", "pending_turn", "readied_action", "casting_in_progress", "reminders",
 	"active_condition_effects", "burning", "frightened_warning", "armor_penalty_warning", "battle_map_url", "battle_map_unavailable",
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
 	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals", "moved_commands"}
@@ -45,7 +45,7 @@ const shortGuide = "player guide section 9 (/player-guide.md, v1.5.0): what mone
 const queuedTurnOptions = "A queued turn may add fallbacks and if_target_gone (player guide section 9)."
 
 // shortDropped: the explanations shortTurn leaves out, as a path of keys: they are in the guide (shortGuide).
-var shortDropped = [][]string{{"you", "money", "note"}, {"reminders", "turn_left", "reaction", "note"}, {"your_notes", "how"},
+var shortDropped = [][]string{{"you", "money", "note"}, {"reminders", "turn_left", "reaction", "note"},
 	{"pending_turn", "how"}, {"pending_turn", "if_you_send_nothing"}, {"round", "window", "means"}}
 
 // ownLineChars: how much of the character's own entry the short view repeats (its first line, at most this many characters).
@@ -166,6 +166,9 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 	}
 	if exc, ok := out["your_stand_in_exceptions"].(map[string]interface{}); ok && exc["how"] != nil { // the request by name, its example in the guide (owner, Nov 30)
 		exc["how"] = fmt.Sprintf("POST /api/characters/%d/stand-in-exceptions (player guide section 9)", charID)
+	}
+	if notes, ok := out["your_notes"].(map[string]interface{}); ok && notes["how"] != nil { // the request by name, its bodies in the guide
+		notes["how"] = fmt.Sprintf("PUT /api/characters/%d/notes (player guide section 9)", charID)
 	}
 	out["guide"] = shortGuide
 	if nothingForYou(out) { // first, so a scheduled check that finds nothing can stop at one line (Calla, smaller wakes)
@@ -292,7 +295,7 @@ func shortYou(full map[string]interface{}, charID int) map[string]interface{} {
 	}
 	if opts, ok := full["your_options"].(map[string]interface{}); ok {
 		if e, ok := opts["action_economy"].(map[string]interface{}); ok {
-			you["this_turn"] = pick(e, "action", "bonus_action", "reaction", "movement_remaining_ft")
+			you["this_turn"] = pick(e, "action", "bonus_action", "reaction", "movement_remaining_ft", "fly_remaining_ft")
 		}
 	}
 	return you

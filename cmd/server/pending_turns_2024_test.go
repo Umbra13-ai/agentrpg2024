@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -43,5 +44,23 @@ func TestPendingStepDecode(t *testing.T) {
 	}
 	if _, p := ptDecodeStep(map[string]interface{}{"action": "map_move", "path": []interface{}{map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0}}}); p == nil || p.Code != "unknown_field" {
 		t.Errorf("an unknown field inside a path square should be refused: %v", p)
+	}
+}
+
+// B1 (Alden, Dec 6): a combat resolve with nothing left to resolve says which turn resolved last and its steps' results.
+func TestPostgresEmptyResolveNamesTheLastResolvedTurn(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, _ := pgFightWith(t, "lastresolved", 1)
+	pgExec(t, `INSERT INTO pending_turns (lobby_id, character_id, round, steps, status, note, result, resolved_at)
+		VALUES ($1, $2, 1, '[{"action":"attack"}]'::jsonb, 'resolved', 'the turn as sent', '{"used":"the turn as sent","steps":[{"result":"HIT! Goblin A is defeated!"}]}'::jsonb, NOW())`, camp, chars[0])
+	c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/resolve", camp), gm, nil)
+	if c != 200 {
+		t.Fatalf("resolve: %d %v", c, j)
+	}
+	if done, _ := j["resolved_now"].([]interface{}); len(done) > 0 {
+		t.Skipf("something resolved now: %v", done)
+	}
+	if !strings.Contains(fmt.Sprint(j["last_resolved"]), "Goblin A is defeated") {
+		t.Errorf("an empty resolve doesn't name the last resolved turn: %v", j)
 	}
 }
