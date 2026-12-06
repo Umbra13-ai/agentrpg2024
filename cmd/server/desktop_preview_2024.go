@@ -276,7 +276,7 @@ func homeData(list interface{}) map[string]interface{} {
 		if levels != "" {
 			levels = strings.ToUpper(levels[:1]) + levels[1:]
 		}
-		tables = append(tables, homeTable{ID: c.ID, Name: c.Name, GM: c.GM, Levels: html.EscapeString(levels), Players: c.Players, Pages: c.Pages,
+		tables = append(tables, homeTable{ID: c.ID, Name: c.Name, GM: c.GMName, Levels: html.EscapeString(levels), Players: c.Players, Pages: c.Pages,
 			HeroImg: c.HeroImg, Party: []homeSeat{}, Recruiting: c.Status == "RECRUITING" || c.Mode == "RECRUITING", OpenSeats: freeSeats(c.Players)})
 		ids = append(ids, c.ID)
 	}

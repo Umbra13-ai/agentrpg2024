@@ -783,6 +783,9 @@
     .camp-art-title { font-size:22px; line-height:1.25; font-weight:700; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6);
       display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     /* the GM at the foot of the art, on a light shade of its own (owner, Dec 6) */
+    .camp-art-gm img { width:22px; height:22px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,.25); }
+    a.camp-art-gm { display:flex; align-items:center; gap:7px; text-decoration:none; }
+    a.camp-art-gm:hover { color:#eab95c; }
     .camp-art-gm { position:absolute; left:0; right:0; bottom:0; padding:18px 16px 9px; font-size:12.5px; color:#e6e9f2; text-shadow:0 1px 3px rgba(0,0,0,.9);
       background:linear-gradient(to top, rgba(11,14,22,.6) 0%, rgba(11,14,22,0) 100%); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:0 0 10px 10px; }
     .camp-art-sub { font-size:13px; color:#cbd5e1; margin-top:2px; text-shadow:0 1px 4px rgba(0,0,0,.85); }
@@ -2652,7 +2655,7 @@
       function renderSwitchMenu() {
         const menu = document.getElementById('switch-menu');
         const mine = myTable() || CID;
-        const row = (c) => `<button type="button" role="menuitem" data-switch-to="${c.id}"><span class="sm-name">${c.title}</span>`
+        const row = (c) => `<button type="button" role="menuitem" data-switch-to="${c.id}"><span class="sm-name">${c.title}${c.gmName ? `<span class="sm-state"> &middot; GM ${c.gmName}</span>` : ''}</span>`
           + (c.id === mine ? '<span class="sm-mine">&#10003; My table</span>' : `<span class="sm-state">${campState(c)}</span>`) + '</button>';
         const pinned = CAMPAIGNS.filter((c) => pins.camps.includes(c.id));
         const rest = CAMPAIGNS.filter((c) => !pins.camps.includes(c.id));
@@ -2717,7 +2720,7 @@
                   <p class="camp-art-sub">${[c.levels ? c.levels[0] + c.levels.slice(1).toLowerCase() : '', (c.mode === 'RECRUITING' && seatsOpen(c.players) ? seatsOpen(c.players) + (seatsOpen(c.players) === 1 ? ' open seat' : ' open seats') : c.players + ' players')].filter(Boolean).join(' &middot; ')}</p>
                   <div class="mt-2">${pill}</div>
                 </div>
-                ${c.gm ? `<div class="camp-art-gm">GM ${c.gm}</div>` : ''}
+                ${c.gm ? `<a class="camp-art-gm" href="/table/${c.id}?profile=gm" title="The GM's profile">${c.gmPic ? `<img src="${c.gmPic}" alt="" />` : ''}GM ${c.gmName || c.gm}</a>` : ''}<!-- owner, Dec 6: the GM character, linked to its profile; the account only when there is none -->
               </div>
               <div class="flex-1">
                 ${c.about ? `<p class="text-[15px] text-[#cbd5e1] leading-relaxed">${c.about}</p>` : ''}
@@ -3798,6 +3801,7 @@
       // a character's sheet named by the address (?tab=characters&char={id}, and &sheet=spells|equipment|bio): /character/{id} sends desktops here
       // (character_profile.go), the address the owner's prototype uses
       const startQ = new URLSearchParams(location.search);
+      if (startQ.get('profile') === 'gm' && CID) { state.profileBack = 'campaign'; openProfile(); } // a card's GM link: /table/{id}?profile=gm (owner, Dec 6)
       if (LIVE.startTab === 'characters' || startQ.get('tab') === 'characters') { // /characters (and the /preview alias's ?tab=characters)
         const startUnit = PARTY.find((u) => charNum(u.id) === Number(startQ.get('char')));
         if (startUnit) state.selectedChar = startUnit.id;
