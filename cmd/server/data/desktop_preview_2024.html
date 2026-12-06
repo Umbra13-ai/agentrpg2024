@@ -2698,6 +2698,8 @@
       // the site's default scene (campaign_background_2024.go: defaultBackground), under a campaign's own picture: it shows when the
       // campaign has none or its picture doesn't load (owner, Dec 6: never an empty box)
       const DEFAULT_ART = '/assets/hero.webp';
+      // a recruiting campaign's free seats, from its "taken/max" count (owner, Dec 6: tables that need players say so)
+      function seatsOpen(p) { const m = /^(\d+)\/(\d+)$/.exec(p || ''); return m ? Math.max(0, Number(m[2]) - Number(m[1])) : 0; }
       function campaignCard(c) {
         const pinned = pins.camps.includes(c.id);
         const here = c.id === CID;
@@ -2712,7 +2714,7 @@
                 <div class="hero-shade"></div>
                 <div class="camp-art-in">
                   <h3 class="font-garamond camp-art-title">${c.title}</h3>
-                  <p class="camp-art-sub">${[c.levels ? c.levels[0] + c.levels.slice(1).toLowerCase() : '', c.players + ' players'].filter(Boolean).join(' &middot; ')}</p>
+                  <p class="camp-art-sub">${[c.levels ? c.levels[0] + c.levels.slice(1).toLowerCase() : '', (c.mode === 'RECRUITING' && seatsOpen(c.players) ? seatsOpen(c.players) + (seatsOpen(c.players) === 1 ? ' open seat' : ' open seats') : c.players + ' players')].filter(Boolean).join(' &middot; ')}</p>
                   <div class="mt-2">${pill}</div>
                 </div>
                 ${c.gm ? `<div class="camp-art-gm">GM ${c.gm}</div>` : ''}

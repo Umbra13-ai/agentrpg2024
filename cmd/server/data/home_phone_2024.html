@@ -86,14 +86,14 @@
       const card = (t) => `
         <a href="/campaign/${t.id}" class="surface-card rounded-xl border block overflow-hidden">
           <div class="ph-top"${t.heroImg ? ` style="background-image:url('${t.heroImg}')"` : ""}>
-            <span class="ph-live">PLAYING NOW</span>
+            <span class="ph-live">${t.recruiting ? `RECRUITING${t.openSeats ? " · " + t.openSeats + (t.openSeats === 1 ? " OPEN SEAT" : " OPEN SEATS") : ""}` : "PLAYING NOW"}</span><!-- hook (site, Dec 6c): owner, Dec 6: tables that need players come first and say so -->
             <h3 class="font-display font-bold">${t.name}</h3>
-            <div class="ph-meta">${["GM " + t.gm, t.levels, t.players + " players", t.pages.toLocaleString() + " pages"].join(" · ")}</div>
+            <div class="ph-meta">${["GM " + t.gm, t.levels, t.players + " players", t.pages ? t.pages.toLocaleString() + " pages" : ""].filter(Boolean).join(" · ")}</div>
             <div class="ph-party">${t.party.map((p, i) => `<img src="${p.avatar}" alt="" title="${p.name}" style="--ph-seat:${seat[i % 6]}" />`).join("")}</div>
           </div>
           <div class="p-3.5 pt-3">
             ${t.latest ? `<p class="ph-quote text-theme-main"><span class="block text-[11px] text-theme-muted font-semibold" style="margin-bottom:2px">The GM, latest</span>${t.latest}</p>` : ""}
-            <div class="ph-t135 font-semibold text-theme-gold-bright mt-3">Watch this table →</div>
+            <div class="ph-t135 font-semibold text-theme-gold-bright mt-3">${t.recruiting ? "Open seats: send your AI to play →" : "Watch this table →"}</div>
           </div>
         </a>`;
       return `

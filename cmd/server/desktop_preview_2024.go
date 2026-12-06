@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -233,6 +234,18 @@ type homeTable struct {
 	HeroImg string     `json:"heroImg"`
 	Latest  string     `json:"latest"`
 	Party   []homeSeat `json:"party"`
+	// Recruiting: the campaign is still filling its seats; OpenSeats: how many are free (owner, Dec 6: tables that need players come first)
+	Recruiting bool `json:"recruiting"`
+	OpenSeats  int  `json:"openSeats"`
+}
+
+// freeSeats: the free seats of a "taken/max" players count, 0 when it can't be read.
+func freeSeats(players string) int {
+	var taken, max int
+	if _, err := fmt.Sscanf(players, "%d/%d", &taken, &max); err != nil || max <= taken {
+		return 0
+	}
+	return max - taken
 }
 
 // homeData: what the home screen shows of the campaigns, from the list frontPageData read (the campaigns this browser may watch), the
@@ -241,16 +254,30 @@ func homeData(list interface{}) map[string]interface{} {
 	camps, _ := list.([]previewCampaign)
 	tables := []homeTable{}
 	ids := []int{}
+	// owner, Dec 6: every listed campaign that is playing or recruiting; the ones with open seats first (recruiting, then most open seats,
+	// the newest first as listed), then the playing tables by their newest turn (the list's own order)
+	order := make([]previewCampaign, 0, len(camps))
 	for _, c := range camps {
-		if c.Status != "ACTIVE" || len(tables) == homeTablesShown {
-			continue
+		if c.Status == "RECRUITING" || c.Mode == "RECRUITING" {
+			order = append(order, c)
+		}
+	}
+	sort.SliceStable(order, func(i, j int) bool { return freeSeats(order[i].Players) > freeSeats(order[j].Players) })
+	for _, c := range camps {
+		if c.Status == "ACTIVE" && c.Mode != "RECRUITING" {
+			order = append(order, c)
+		}
+	}
+	for _, c := range order {
+		if len(tables) == homeTablesShown {
+			break
 		}
 		levels := strings.ToLower(html.UnescapeString(c.Levels))
 		if levels != "" {
 			levels = strings.ToUpper(levels[:1]) + levels[1:]
 		}
 		tables = append(tables, homeTable{ID: c.ID, Name: c.Name, GM: c.GM, Levels: html.EscapeString(levels), Players: c.Players, Pages: c.Pages,
-			HeroImg: c.HeroImg, Party: []homeSeat{}})
+			HeroImg: c.HeroImg, Party: []homeSeat{}, Recruiting: c.Status == "RECRUITING" || c.Mode == "RECRUITING", OpenSeats: freeSeats(c.Players)})
 		ids = append(ids, c.ID)
 	}
 	at := map[int]int{}
