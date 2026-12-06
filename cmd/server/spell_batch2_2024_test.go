@@ -204,6 +204,7 @@ func TestPostgresReincarnateRevives(t *testing.T) {
 	if _, err := killCharacter(ally); err != nil {
 		t.Fatal(err)
 	}
+	pgLongCastingNearlyDone(t, camp, druid, "reincarnate") // 1 hour in a fight: the casting's last turn (SRD-GL-Magic-2, long_casting_2024.go)
 	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "reincarnate", "target_id": ally, "slot_level": 5})
 	res := fmt.Sprint(j["result"]) + fmt.Sprint(j["message"])
 	var dead bool

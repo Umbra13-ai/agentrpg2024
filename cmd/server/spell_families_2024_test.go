@@ -16,7 +16,8 @@ func spellFightFixture(t *testing.T, name string) (tok string, char int, camp in
 	tok, char, target = toks[0], chars[0], mons[0]
 	cast = func(slug string, body map[string]interface{}) string {
 		t.Helper()
-		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, slot_spent_turn = '', spell_slots_used = '{}'::jsonb, concentrating_on = NULL WHERE id = $1`, char)
+		pgExec(t, `UPDATE characters SET action_used = false, bonus_action_used = false, attacks_remaining = NULL, slot_spent_turn = '', spell_slots_used = '{}'::jsonb,
+			concentrating_on = CASE WHEN EXISTS (SELECT 1 FROM long_castings WHERE character_id = $1) THEN concentrating_on END WHERE id = $1`, char) // a casting in progress keeps its Concentration (pgLongCastingNearlyDone)
 		pgTurnTo(t, camp, char)
 		body["action"], body["spell_slug"] = "cast", slug
 		c, j := pgCall(t, "POST", "/api/action", tok, body)
@@ -117,6 +118,7 @@ func TestPostgresRegenerateAndVampiricTouch(t *testing.T) {
 	_, char, camp, target, cast := spellFightFixture(t, "regenvamp")
 	pgExec(t, `UPDATE characters SET class = 'cleric', subclass = 'life', level = 20, wis = 20, hp = 10, max_hp = 200,
 		known_spells = '["regenerate"]'::jsonb, prepared_spells = '["regenerate"]'::jsonb, inventory = $2::jsonb WHERE id = $1`, char, focusInventory)
+	pgLongCastingNearlyDone(t, camp, char, "regenerate") // 1 minute in a fight: the casting's last turn (SRD-GL-Magic-2, long_casting_2024.go)
 	res := cast("regenerate", map[string]interface{}{"slot_level": 7, "target_id": char})
 	if !strings.Contains(res, "regains 56 Hit Points") || !strings.Contains(res, "Supreme Healing + Disciple of Life: +9") {
 		t.Errorf("Regenerate for a level 20 Life Cleric with a level 7 slot should heal 32 + 15 + 9 = 56: %q", res)

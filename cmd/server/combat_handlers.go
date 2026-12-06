@@ -1907,7 +1907,11 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	if scoresRestored != "" {
 		response["ability_scores_restored"] = scoresRestored
 	}
-	logRest(charID, "long", fmt.Sprint(response["message"]))
+	// the day's ration, eaten by every Long Rest whichever route applied it (Calla, Dec 6: the GM's long_rest after pass_time ate none;
+	// before, only a narration's "rest": "long" did): the reply and the feed line say so
+	ration := longRestRation(charID)
+	response["ration"] = ration
+	logRest(charID, "long", fmt.Sprint(response["message"])+" "+ration)
 	json.NewEncoder(w).Encode(response)
 }
 

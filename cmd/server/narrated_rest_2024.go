@@ -81,16 +81,21 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 		if rec.Code != http.StatusOK {
 			one["error"] = res["error"]
 		}
-		if kind == "long" && rec.Code == http.StatusOK {
-			if consumeInventoryItem(id, "Rations", "Ration") {
-				one["ration"] = fmt.Sprintf("ate one ration (%d left)", rationsLeft(id))
-			} else {
-				one["ration"] = "no rations carried: the GM says what " + name + " ate"
-			}
+		if kind == "long" && rec.Code == http.StatusOK { // the Long Rest itself ate the ration (longRestRation)
+			one["ration"] = res["ration"]
 		}
 		out = append(out, one)
 	}
 	return map[string]interface{}{"kind": kind, "characters": out}
+}
+
+// longRestRation: a Long Rest eats one ration (Calla, Dec 5 item 5; one rule: a meal told in the story eats none). Every finished Long Rest
+// calls it (handleRest), so the narration's rest, the GM's rest request and a player's own all eat the day's food. It answers the line said.
+func longRestRation(charID int) string {
+	if consumeInventoryItem(charID, "Rations", "Ration") {
+		return fmt.Sprintf("Ate one ration (%d left).", rationsLeft(charID))
+	}
+	return "No rations carried: the GM says what " + getCharacterName(charID) + " ate."
 }
 
 // rationsLeft: how many rations a character carries (not in a lost bag).

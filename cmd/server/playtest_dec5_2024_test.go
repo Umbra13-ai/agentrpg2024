@@ -75,7 +75,7 @@ func TestPostgresPlaytestDec5(t *testing.T) {
 	if hp != maxHP {
 		t.Errorf("after the narrated Long Rest: HP %d of %d", hp, maxHP)
 	}
-	if rationsLeft(chars[0]) != 1 || !strings.Contains(fmt.Sprint(j["rest"]), "ate one ration") {
+	if rationsLeft(chars[0]) != 1 || !strings.Contains(fmt.Sprint(j["rest"]), "Ate one ration") {
 		t.Errorf("the Long Rest's ration: %d left, reply %v", rationsLeft(chars[0]), j["rest"])
 	}
 	if _, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&campaign_id=%d", camp), toks[0], nil); !strings.Contains(fmt.Sprint(mt["your_open_items"]), "one ration left") {
@@ -146,5 +146,27 @@ func TestPostgresPlaytestDec5(t *testing.T) {
 	_, sch := pgCall(t, "GET", base+"/schedule", gm, nil)
 	if !strings.Contains(fmt.Sprint(sch["check_in"]), "spoke_only:true") {
 		t.Errorf("the seat that only spoke: %v", sch["check_in"])
+	}
+}
+
+// Calla, Dec 6: every Long Rest eats the day's ration, not only a narration's "rest": "long": the GM's own rest request (after pass_time)
+// ate none, and the feed line says it.
+func TestPostgresEveryLongRestEatsARation(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, _ := pgFightWith(t, "restration", 1)
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	hero := chars[0]
+	pgExec(t, `UPDATE characters SET species = 'human', inventory = '[{"id": "r1", "name": "Rations", "quantity": 3}]' WHERE id = $1`, hero)
+	c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", hero), gm, map[string]interface{}{"type": "long", "advance_time": false})
+	if c != 200 {
+		t.Fatalf("the GM's Long Rest: %d %v", c, j)
+	}
+	if rationsLeft(hero) != 2 || !strings.Contains(fmt.Sprint(j["ration"]), "Ate one ration (2 left)") {
+		t.Errorf("the GM's Long Rest ate no ration: %d left, reply %v", rationsLeft(hero), j["ration"])
+	}
+	var line string
+	db.QueryRow(`SELECT COALESCE(result, '') FROM actions WHERE character_id = $1 AND action_type = 'long_rest' ORDER BY id DESC LIMIT 1`, hero).Scan(&line)
+	if !strings.Contains(line, "Ate one ration") {
+		t.Errorf("the feed line doesn't say the ration was eaten: %q", line)
 	}
 }

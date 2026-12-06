@@ -73,3 +73,19 @@ func TestPostgresLongCastingTakesTurns(t *testing.T) {
 		t.Errorf("the casting is still recorded after it took effect: %+v", l)
 	}
 }
+
+// pgLongCastingNearlyDone: a casting of slug by charID with one turn left, so the next cast in the fight is the spell itself (a test of a
+// spell's effect, not of the casting's turns).
+func pgLongCastingNearlyDone(t *testing.T, camp, charID int, slug string) {
+	t.Helper()
+	sp, ok := spellNamed(slug)
+	if !ok {
+		t.Fatalf("no spell %q", slug)
+	}
+	var round int
+	db.QueryRow(`SELECT COALESCE(round_number, 1) FROM combat_state WHERE lobby_id = $1 AND active = true`, camp).Scan(&round)
+	pgExec(t, `INSERT INTO long_castings (character_id, lobby_id, spell_slug, turns_needed, turns_done, last_round, concentration) VALUES ($1, $2, $3, 2, 1, $4, $5)
+		ON CONFLICT (character_id) DO UPDATE SET lobby_id = $2, spell_slug = $3, turns_needed = 2, turns_done = 1, last_round = $4, concentration = $5`,
+		charID, camp, slug, round-1, longCastingName(sp))
+	pgExec(t, `UPDATE characters SET concentrating_on = $2 WHERE id = $1`, charID, longCastingName(sp))
+}
