@@ -1543,11 +1543,33 @@
 
       // ---------- BANNER ----------
       const heroBanner = document.getElementById('hero-banner');
+      // The banner framing (banner_framing_2024.go): the part of the picture the administrator chose for the widest banner (ratio 1330/233) and
+      // the narrowest desktop one (974/233). At the banner's ratio now, its centre and width are put between the two (the nearer end's outside
+      // them), its height follows from the ratio, it is kept inside the picture, and the picture is scaled and placed so that part fills the
+      // banner. Without a framing the picture is centred (object-fit: cover), as before.
+      function frameHero() {
+        const art = document.getElementById('hero-art'), f = HERE && HERE.bannerFraming;
+        const bw = heroBanner.clientWidth, bh = heroBanner.clientHeight;
+        if (!f || !art.naturalWidth || !bw || !bh) { art.style.cssText = ''; return; }
+        const A = art.naturalWidth / art.naturalHeight, r = bw / bh, rn = f.ratios.narrow, rw = f.ratios.wide;
+        const t = Math.max(0, Math.min(1, (r - rn) / (rw - rn)));
+        const end = (q, rr) => { const h = q.w * A / rr; return { cx: q.x + q.w / 2, cy: q.y + h / 2, w: q.w }; };
+        const n = end(f.narrow, rn), wd = end(f.wide, rw);
+        let w = n.w + (wd.w - n.w) * t, h = w * A / r;
+        if (h > 1) { w = w / h; h = 1; }
+        if (w > 1) { h = h / w; w = 1; }
+        const cx = n.cx + (wd.cx - n.cx) * t, cy = n.cy + (wd.cy - n.cy) * t;
+        const x = Math.max(0, Math.min(1 - w, cx - w / 2)), y = Math.max(0, Math.min(1 - h, cy - h / 2));
+        const iw = bw / w, ih = iw / A;
+        art.style.cssText = `inset:auto;left:${-x * iw}px;top:${-y * ih}px;width:${iw}px;height:${ih}px;max-width:none;object-fit:fill;`;
+      }
+      window.addEventListener('resize', frameHero);
+      if (window.ResizeObserver) new ResizeObserver(frameHero).observe(heroBanner);
       function renderBanner() {
         const title = D.name || (HERE ? HERE.title : '') || 'No campaign yet';
         document.getElementById('hero-title').innerHTML = title;
         const art = document.getElementById('hero-art');
-        if (HERE && HERE.heroImg) { art.src = HERE.heroImg; art.alt = ''; art.classList.remove('hidden'); }
+        if (HERE && HERE.heroImg) { art.src = HERE.heroImg; art.alt = ''; art.classList.remove('hidden'); art.onload = frameHero; frameHero(); }
         const sub = [D.location, D.levels, COMBAT && LIVE.round ? 'round ' + LIVE.round : ''].filter(Boolean);
         document.getElementById('hero-sub').innerHTML = sub.join(' &middot; ');
         const pill = document.getElementById('status-pill');

@@ -7713,6 +7713,58 @@
           "background_url": {
            "type": "string"
           },
+          "banner_framing": {
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "for": {
+             "type": "string"
+            },
+            "narrow": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            },
+            "wide": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "banner_ratios": {
+           "additionalProperties": {
+            "type": "number"
+           },
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "narrow": {
+             "type": "number"
+            },
+            "wide": {
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -8323,6 +8375,58 @@
           "background_url": {
            "type": "string"
           },
+          "banner_framing": {
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "for": {
+             "type": "string"
+            },
+            "narrow": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            },
+            "wide": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "banner_ratios": {
+           "additionalProperties": {
+            "type": "number"
+           },
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "narrow": {
+             "type": "number"
+            },
+            "wide": {
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -8734,6 +8838,236 @@
     }
    }
   },
+  "/api/admin/campaigns/{id}/banner-framing": {
+   "get": {
+    "tags": [
+     "Admin: Campaigns"
+    ],
+    "summary": "A campaign's banner framing",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Which part of its background picture the banner at the top of the desktop Table page shows at the widest window (ratio 1330/233, the picture inside its border) and the narrowest (974/233): banner_framing {wide, narrow} with x, y, w as fractions of the picture, or null when it shows the picture centred; banner_ratios; background_url, the picture it is for.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Admin: Campaigns"
+    ],
+    "summary": "Set a campaign's banner framing",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Send {\"wide\": {\"x\", \"y\", \"w\"}, \"narrow\": {\"x\", \"y\", \"w\"}, \"note\": \"why\"}: fractions of the width (x, w) of the picture and height (y), the height following from the ratio. The page puts between the two by the width of the window. It is kept with the picture it was made for: a new background shows centred until it is framed again. Written to the admin change log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "narrow": {
+          "properties": {
+           "w": {
+            "type": "number"
+           },
+           "x": {
+            "type": "number"
+           },
+           "y": {
+            "type": "number"
+           }
+          },
+          "type": "object",
+          "description": "the part shown at the narrowest desktop window"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         },
+         "wide": {
+          "properties": {
+           "w": {
+            "type": "number"
+           },
+           "x": {
+            "type": "number"
+           },
+           "y": {
+            "type": "number"
+           }
+          },
+          "type": "object",
+          "description": "the part shown at the widest window: x, y, w as fractions of the picture's width and height"
+         }
+        }
+       },
+       "example": {
+        "wide": {
+         "x": 0,
+         "y": 0.3,
+         "w": 1
+        },
+        "narrow": {
+         "x": 0.1,
+         "y": 0.25,
+         "w": 0.8
+        },
+        "note": "keep the dragon in view"
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Campaigns"
+    ],
+    "summary": "Reset a campaign's banner framing",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Optional {\"note\": \"why\"}; the banner shows the picture centred again. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why: written to the admin change log"
+         }
+        }
+       },
+       "example": {
+        "note": "back to centred"
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/campaigns/{id}/delete": {
    "post": {
     "tags": [
@@ -8927,6 +9261,58 @@
           },
           "background_url": {
            "type": "string"
+          },
+          "banner_framing": {
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "for": {
+             "type": "string"
+            },
+            "narrow": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            },
+            "wide": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "banner_ratios": {
+           "additionalProperties": {
+            "type": "number"
+           },
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "narrow": {
+             "type": "number"
+            },
+            "wide": {
+             "type": "number"
+            }
+           },
+           "type": "object"
           },
           "campaign_name": {
            "type": "string"

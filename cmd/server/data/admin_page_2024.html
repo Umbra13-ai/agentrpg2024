@@ -566,6 +566,16 @@
     .tc-stage { margin-top: 4px; }
     .stat-frame { width: 100%; border: 0; border-radius: 10px; min-height: 600px; background: transparent; display: block; }
     code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .bf-ed { margin-top: 12px; }
+    .bf-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--soft); }
+    .bf-label span { font-size: 11.5px; color: var(--muted); }
+    .bf-stage { position: relative; overflow: hidden; border-radius: 10px; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+    .bf-stage.grabbing { cursor: grabbing; }
+    .bf-stage:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .bf-stage img { position: absolute; max-width: none; pointer-events: none; }
+    .bf-hole { position: absolute; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); pointer-events: none; }
+    .bf-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .bf-tools input[type=range] { flex: 1; min-width: 0; }
 
     /* the site's themes (adminPageThemeCSS) */
 /*ADMIN_THEMES*/
@@ -1435,6 +1445,16 @@
                   </div>
                 </div>
                 <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);">
+                  <div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);">Banner Framing</div>
+                  <p style="margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45;">The banner at the top of the desktop Table page changes shape with the window. Choose the part of the picture it shows at each end: drag the picture under the frame and zoom it with the wheel, a pinch, the buttons or the slider. Between the two the page blends from one to the other.</p>
+                  <div id="bf-host"></div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                    <button class="btn sm primary" id="bf-save-btn" type="button">Save Framing</button>
+                    <button class="btn sm" id="bf-reset-btn" type="button">Reset</button>
+                  </div>
+                  <p class="muted small" id="bf-status" style="margin:8px 0 0;"></p>
+                </div>
+                <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);">
                   <div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);">Or Choose from the Scene Library</div>
                   <div class="bg-lib-grid">
                     ${lib.map((b) => `
@@ -1448,7 +1468,111 @@
               </section>
             </div>
           </div>`;
+          mountFraming(j);
           updateSaveBar();
+        }).catch(fail);
+      }
+
+      // ==================== BANNER FRAMING ====================
+      // Which part of the campaign's background the desktop Table page's banner shows at its widest and narrowest (banner_framing_2024.go).
+      // Each end is a fixed frame of the banner's shape, a hole, with the picture under it, as the token square's editor: dragging moves the
+      // picture, zooming makes it bigger or smaller, and it always fills the frame. The rects are x, y, w as fractions of the picture.
+      let framing = null; // {wide, narrow, saved, A}
+      function frameEditor(label, ratio, A, url, start, onChange) {
+        const box = document.createElement('div'); box.className = 'bf-ed';
+        box.innerHTML = '<div class="bf-label"><b></b><span></span></div><div class="bf-stage" tabindex="0" role="group"><img alt="" draggable="false" /><div class="bf-hole"></div></div>' +
+          '<div class="bf-tools"><button class="btn sm" type="button" aria-label="Zoom out">−</button><input type="range" min="0" max="1000" step="1" aria-label="Zoom" /><button class="btn sm" type="button" aria-label="Zoom in">+</button></div>';
+        box.querySelector('.bf-label b').textContent = label;
+        box.querySelector('.bf-label span').textContent = 'banner ' + ratio.toFixed(2) + ' : 1';
+        const stage = box.querySelector('.bf-stage'), img = box.querySelector('img'), hole = box.querySelector('.bf-hole'), rng = box.querySelector('input');
+        const [out, inn] = box.querySelectorAll('.bf-tools button');
+        stage.setAttribute('aria-label', label + ': drag the picture under the frame, or use the arrow keys to move it and + or - to zoom');
+        img.src = url;
+        const maxW = Math.min(1, ratio / A), minW = Math.min(maxW, 0.05);
+        const centred = () => { const w = maxW, h = w * A / ratio; return { x: (1 - w) / 2, y: (1 - h) / 2, w }; };
+        let r = start ? { x: start.x, y: start.y, w: start.w } : centred();
+        const PAD = 18; let hw = 0, hh = 0;
+        function clamp() { r.w = Math.max(minW, Math.min(maxW, r.w)); const h = r.w * A / ratio; r.x = Math.max(0, Math.min(1 - r.w, r.x)); r.y = Math.max(0, Math.min(1 - h, r.y)); }
+        function draw() {
+          clamp(); const sw = stage.clientWidth || 480; hw = sw - 2 * PAD; hh = hw / ratio;
+          stage.style.height = (hh + 2 * PAD) + 'px';
+          hole.style.cssText = `left:${PAD}px;top:${PAD}px;width:${hw}px;height:${hh}px;`;
+          const iw = hw / r.w, ih = iw / A;
+          img.style.cssText = `left:${PAD - r.x * iw}px;top:${PAD - r.y * ih}px;width:${iw}px;height:${ih}px;`;
+          rng.value = String(Math.round(maxW > minW ? (maxW - r.w) / (maxW - minW) * 1000 : 0));
+        }
+        function changed() { draw(); onChange(); }
+        function zoomTo(w) { const h0 = r.w * A / ratio, cx = r.x + r.w / 2, cy = r.y + h0 / 2; r.w = Math.max(minW, Math.min(maxW, w)); const h = r.w * A / ratio; r.x = cx - r.w / 2; r.y = cy - h / 2; changed(); }
+        out.onclick = () => zoomTo(r.w * 1.12); inn.onclick = () => zoomTo(r.w / 1.12);
+        rng.oninput = () => zoomTo(maxW - Number(rng.value) / 1000 * (maxW - minW));
+        stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(r.w * (e.deltaY > 0 ? 1.06 : 1 / 1.06)); }, { passive: false });
+        stage.onkeydown = (e) => { const st = (e.shiftKey ? 0.25 : 0.05) * r.w, k = e.key, h = r.w * A / ratio;
+          if (k === 'ArrowLeft') r.x += st; else if (k === 'ArrowRight') r.x -= st; else if (k === 'ArrowUp') r.y += st * h / r.w; else if (k === 'ArrowDown') r.y -= st * h / r.w;
+          else if (k === '+' || k === '=') { e.preventDefault(); return zoomTo(r.w / 1.1); } else if (k === '-' || k === '_') { e.preventDefault(); return zoomTo(r.w * 1.1); } else return;
+          e.preventDefault(); changed(); };
+        const pts = {}; let drag = null, pinch = null;
+        const dist = () => { const a = Object.values(pts); return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+        stage.addEventListener('pointerdown', (e) => { e.preventDefault(); stage.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          const n = Object.keys(pts).length;
+          if (n === 1) { drag = { x: e.clientX, y: e.clientY, rx: r.x, ry: r.y }; pinch = null; stage.classList.add('grabbing'); }
+          else if (n === 2) { drag = null; pinch = { d: dist(), w: r.w }; } });
+        stage.addEventListener('pointermove', (e) => { if (!pts[e.pointerId]) return; pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          if (pinch && pinch.d > 0) { const d = dist(); if (d > 0) zoomTo(pinch.w * pinch.d / d); return; }
+          if (drag) { const iw = hw / r.w, ih = iw / A; r.x = drag.rx - (e.clientX - drag.x) / iw; r.y = drag.ry - (e.clientY - drag.y) / ih; changed(); } });
+        const up = (e) => { delete pts[e.pointerId]; pinch = null; const k = Object.keys(pts);
+          if (k.length === 1) drag = { x: pts[k[0]].x, y: pts[k[0]].y, rx: r.x, ry: r.y }; else { drag = null; stage.classList.remove('grabbing'); } };
+        stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+        if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(stage);
+        box.get = () => ({ x: Math.round(r.x * 1e6) / 1e6, y: Math.round(r.y * 1e6) / 1e6, w: Math.round(r.w * 1e6) / 1e6 });
+        box.set = (q) => { r = q ? { x: q.x, y: q.y, w: q.w } : centred(); draw(); };
+        box.draw = draw;
+        requestAnimationFrame(draw);
+        return box;
+      }
+      function mountFraming(j) {
+        const host = document.getElementById('bf-host'); if (!host) return;
+        const ratios = j.banner_ratios || { wide: 1330 / 233, narrow: 974 / 233 };
+        const probe = new Image();
+        probe.onload = () => {
+          if (!document.body.contains(host)) return;
+          const A = probe.naturalWidth / probe.naturalHeight, f = j.banner_framing;
+          framing = { saved: f ? JSON.stringify({ wide: f.wide, narrow: f.narrow }) : null };
+          const upd = () => {
+            const now = JSON.stringify({ wide: framing.wide.get(), narrow: framing.narrow.get() }), el = document.getElementById('bf-status'); if (!el) return;
+            el.textContent = framing.saved === null ? (now === framing.centred ? 'No framing saved: the banner shows the picture centred.' : 'Not saved yet.')
+              : (now === JSON.stringify(JSON.parse(framing.saved), (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)) ? 'Saved: the banner shows these parts.' : 'Not saved yet.');
+          };
+          framing.wide = frameEditor('Widest window', ratios.wide, A, j.background_url, f && f.wide, upd);
+          framing.narrow = frameEditor('Narrowest window', ratios.narrow, A, j.background_url, f && f.narrow, upd);
+          host.textContent = ''; host.appendChild(framing.wide); host.appendChild(framing.narrow);
+          requestAnimationFrame(() => {
+            framing.wide.draw(); framing.narrow.draw();
+            if (!f) framing.centred = JSON.stringify({ wide: framing.wide.get(), narrow: framing.narrow.get() });
+            upd();
+          });
+        };
+        probe.onerror = () => { host.innerHTML = '<p class="box plain">The background picture could not be loaded, so it can’t be framed.</p>'; };
+        probe.src = j.background_url;
+      }
+      function saveFraming() {
+        if (!framing || !framing.wide) return;
+        const note = (document.getElementById('save-reason') || {}).value || 'admin page';
+        const body = { wide: framing.wide.get(), narrow: framing.narrow.get(), note };
+        api('POST', '/api/admin/campaigns/' + state.campId + '/banner-framing', body).then((r) => {
+          const f = r.banner_framing; framing.saved = f ? JSON.stringify({ wide: f.wide, narrow: f.narrow }) : null;
+          framing.wide.set(f && f.wide); framing.narrow.set(f && f.narrow);
+          const el = document.getElementById('bf-status'); if (el) el.textContent = 'Saved: the banner shows these parts.';
+          showToast(r.message || 'Banner framing saved.');
+        }).catch(fail);
+      }
+      function resetFraming() {
+        if (!framing || !framing.wide) return;
+        const note = (document.getElementById('save-reason') || {}).value || 'admin page';
+        api('DELETE', '/api/admin/campaigns/' + state.campId + '/banner-framing', { note }).then((r) => {
+          framing.saved = null; framing.wide.set(null); framing.narrow.set(null);
+          framing.centred = JSON.stringify({ wide: framing.wide.get(), narrow: framing.narrow.get() });
+          const el = document.getElementById('bf-status'); if (el) el.textContent = 'No framing saved: the banner shows the picture centred.';
+          showToast(r.message || 'Banner framing reset.');
         }).catch(fail);
       }
 
@@ -2100,6 +2224,8 @@
           api('POST', '/api/admin/campaigns/' + state.campId + '/background', { library: pickBg.dataset.pickBg }).then((r) => { showToast(r.message || 'Campaign scene updated from library.'); if (!dirty()) render(); }).catch(fail);
           return;
         }
+        if (e.target.closest('#bf-save-btn')) { saveFraming(); return; }
+        if (e.target.closest('#bf-reset-btn')) { resetFraming(); return; }
         if (e.target.closest('#camp-bg-upload-btn')) {
           const inp = document.getElementById('camp-bg-file');
           readFile(inp.files && inp.files[0], 5, (data) => api('POST', '/api/admin/campaigns/' + state.campId + '/background', { image_base64: data }).then((r) => { showToast(r.note || 'Campaign background updated.'); if (!dirty()) render(); }).catch(fail));

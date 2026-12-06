@@ -132,6 +132,9 @@ type previewCampaign struct {
 	Teaser     string `json:"teaser"`
 	Pinned     bool   `json:"pinned"`
 	HeroImg    string `json:"heroImg"`
+	// BannerFraming: which part of HeroImg the desktop banner shows at its widest and narrowest (banner_framing_2024.go), with the two
+	// ratios; absent when the picture has none and the banner shows it centred
+	BannerFraming map[string]interface{} `json:"bannerFraming,omitempty"`
 }
 
 type previewCreatureRef struct {
@@ -615,6 +618,7 @@ type watchedCampaign struct {
 	Combat                                                    bool
 	Latest                                                    *time.Time // its newest story record
 	Background                                                storedBackground
+	Framing                                                   sql.NullString // its banner framing as stored (banner_framing_2024.go)
 }
 
 // watchableCampaigns is the one reader of the campaigns a browser may watch (code review R48, E4): the active ones first, then the
@@ -624,7 +628,7 @@ type watchedCampaign struct {
 // the Chronicle's own rule (storyRecordSQL).
 func watchableCampaigns(r *http.Request, show int) []watchedCampaign {
 	rows, err := db.Query(`SELECT id, name, status, min_level, max_level, gm, players, max_players, combat, round, latest, pages, schedule, narration,
-			image_len, image_at, bg_key, bg_at, rules, hash
+			image_len, image_at, bg_key, bg_at, rules, hash, framing
 		FROM (SELECT l.id, l.name, COALESCE(l.status, '') AS status, COALESCE(l.min_level, 1) AS min_level, COALESCE(l.max_level, 1) AS max_level,
 				COALESCE(a.name, '') AS gm, (SELECT COUNT(*) FROM characters c WHERE c.lobby_id = l.id) AS players, COALESCE(l.max_players, 0) AS max_players,
 				COALESCE(cs.active, false) AS combat, COALESCE(cs.round_number, 0) AS round,
@@ -633,7 +637,7 @@ func watchableCampaigns(r *http.Request, show int) []watchedCampaign {
 				COALESCE(l.schedule_state, 'off') AS schedule,
 				COALESCE((SELECT x.description FROM actions x WHERE x.lobby_id = l.id AND x.action_type = '`+actionNarration+`' ORDER BY x.created_at DESC, x.id DESC LIMIT 1), '') AS narration,
 				COALESCE(length(l.background_image), 0) AS image_len, l.background_updated_at AS image_at, l.background_key AS bg_key, b.updated_at AS bg_at,
-				COALESCE(l.table_rules, '{}') AS rules, COALESCE(l.watch_password_hash, '') AS hash,
+				COALESCE(l.table_rules, '{}') AS rules, COALESCE(l.watch_password_hash, '') AS hash, l.banner_framing::text AS framing,
 				row_number() OVER (ORDER BY CASE WHEN COALESCE(l.status, '') = 'active' THEN 0 WHEN COALESCE(l.status, '') = 'recruiting' THEN 1 ELSE 2 END,
 					(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) DESC NULLS LAST, l.created_at DESC, l.id) AS place
 			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN combat_state cs ON cs.lobby_id = l.id
@@ -651,7 +655,7 @@ func watchableCampaigns(r *http.Request, show int) []watchedCampaign {
 		var rules []byte
 		var hash string
 		if rows.Scan(&c.ID, &c.Name, &c.Status, &c.MinLevel, &c.MaxLevel, &c.GM, &c.Players, &c.MaxPlayers, &c.Combat, &c.Round, &c.Latest, &c.Pages,
-			&c.Schedule, &c.Narration, &c.Background.ImageLen, &c.Background.ImageAt, &c.Background.Key, &c.Background.KeyAt, &rules, &hash) != nil {
+			&c.Schedule, &c.Narration, &c.Background.ImageLen, &c.Background.ImageAt, &c.Background.Key, &c.Background.KeyAt, &rules, &hash, &c.Framing) != nil {
 			continue
 		}
 		if privateFrom(rules, hash) && !mayWatchPrivate(r, c.ID, hash) { // the watch rule (private_campaigns.go) on what the row read
@@ -670,6 +674,9 @@ func previewCampaigns(r *http.Request, active int) []previewCampaign {
 	pinned := pinnedID(r, pinCampaignCookie)
 	for _, w := range watchableCampaigns(r, active) {
 		c := previewCampaign{ID: w.ID, Pages: w.Pages, Pinned: w.ID == pinned, HeroImg: w.Background.url(w.ID)}
+		if f := currentBannerFraming(parseBannerFraming(w.Framing), c.HeroImg); f != nil {
+			c.BannerFraming = map[string]interface{}{"wide": f.Wide, "narrow": f.Narrow, "ratios": bannerRatios()}
+		}
 		c.Name, c.Title, c.Status, c.Levels, c.GM = e(w.Name), e(strings.ToUpper(w.Name)), strings.ToUpper(w.Status), e(strings.ToUpper(formatLevelRequirement(w.MinLevel, w.MaxLevel))), e(w.GM)
 		c.Players = fmt.Sprintf("%d/%d", w.Players, w.MaxPlayers)
 		c.Mode = "EXPLORATION"

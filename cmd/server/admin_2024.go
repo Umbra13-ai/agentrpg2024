@@ -457,7 +457,7 @@ func tableColumns(table string) map[string]string {
 // conditions ...). Before Nov 15 2026 the GM's list protected only four columns: a GM could write the soft-delete record or a
 // second class (audit E-11, D-3).
 var editorColumns = map[string]string{
-	"id": "never", "created_at": "never", "avatar": "never", "background_image": "never", "background_type": "never", "background_updated_at": "never", "password_hash": "never", "watch_password_hash": "never",
+	"id": "never", "created_at": "never", "avatar": "never", "background_image": "never", "banner_framing": "never", "background_type": "never", "background_updated_at": "never", "password_hash": "never", "watch_password_hash": "never",
 	"deleted_at": "never", "deleted_owner": "never", "deleted_name": "never", "deleted_lobby": "never", "deleted_by": "never",
 	"deleted_dm": "never", "deleted_status": "never", "deleted_members": "never", "deleted_characters": "never",
 	"salt": "never", "verification_code": "never", "verification_expires": "never", "last_seen": "never", // an account's secrets and the server's own record
@@ -956,6 +956,9 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 // @Router /admin/campaigns/{id}/restore [post]
 // @Router /admin/campaigns/{id}/background [post]
 // @Router /admin/campaigns/{id}/background [delete]
+// @Router /admin/campaigns/{id}/banner-framing [get]
+// @Router /admin/campaigns/{id}/banner-framing [post]
+// @Router /admin/campaigns/{id}/banner-framing [delete]
 func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 	if !requireAdmin(w, r) {
 		return
@@ -1010,6 +1013,10 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 2 && parts[1] == "background" { // set or remove the campaign's background (campaign_background_2024.go)
 		handleAdminBackground(w, r, id)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "banner-framing" { // which part of the background the desktop banner shows (banner_framing_2024.go)
+		handleAdminBannerFraming(w, r, id)
 		return
 	}
 	adminRowRoutes(w, r, "lobbies", "campaign", id, parts[1:])
@@ -1087,6 +1094,7 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			db.QueryRow(`SELECT `+storedBackgroundColumns+`, COALESCE(b.title,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id)
 				FROM lobbies l LEFT JOIN background_library b ON b.key = l.background_key WHERE l.id = $1`, id).Scan(&bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle, &entries)
 			out["background"], out["background_url"], out["background_key"], out["background_title"], out["entries"] = "default", bg.url(id), bg.Key.String, bgTitle, entries
+			out["banner_framing"], out["banner_ratios"] = currentBannerFraming(storedBannerFraming(id), bg.url(id)), bannerRatios() // banner_framing_2024.go
 			if bg.ImageLen > 0 {
 				out["background"] = "own"
 			} else if bg.Key.Valid && bg.Key.String != "" {

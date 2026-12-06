@@ -466,6 +466,9 @@ GET	/api/admin/campaigns/{id}	Admin: Campaigns
 POST	/api/admin/campaigns/{id}	Admin: Campaigns
 DELETE	/api/admin/campaigns/{id}/background	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/background	Admin: Campaigns
+DELETE	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
+GET	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
+POST	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/delete	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/restore	Admin: Campaigns
 POST	/api/admin/create-campaign	Admin: Campaigns
