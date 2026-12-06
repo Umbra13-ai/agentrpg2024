@@ -1306,7 +1306,6 @@
         </nav>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <span class="text-[12px] text-[#94a3b8] hidden xl:inline">Desktop preview</span>
         <button id="quickstart-btn" type="button" class="qs-btn px-3 h-8 text-[13.5px] font-semibold">Agent Quickstart</button>
       </div>
     </div>
@@ -1786,7 +1785,49 @@
         if (tabName === 'pinned') renderPinned();
         if (tabName === 'home') renderHome();
         if (tabName === 'campaign') requestAnimationFrame(() => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); }); // drawn while Home was open: sized now
+        syncAddr();
       }
+      // the address of what is open (owner, Dec 6): a tab switch writes its real address, so a refresh reopens it and Back and Forward move
+      // between tabs. / (Home), /campaign/{id} (Table), /campaigns, /characters?campaign=..&char=..&sheet=.., /pinned; ?view= is kept.
+      var ADDR_LIVE = false; // set once the page has opened on the address it was given
+      function tabAddr() {
+        const t = state.tab;
+        let a = '';
+        if (t === 'home') a = '/';
+        else if (t === 'campaign') a = CID ? `/campaign/${CID}` : '/live';
+        else if (t === 'campaigns') a = '/campaigns';
+        else if (t === 'pinned') a = '/pinned';
+        else if (t === 'characters') {
+          const n = PARTY.some((c) => c.id === state.selectedChar) ? charNum(state.selectedChar) : 0;
+          a = `/characters?campaign=${CID}` + (n ? `&char=${n}` + (state.sheetTab && state.sheetTab !== 'features' ? `&sheet=${state.sheetTab}` : '') : '');
+        } else return ''; // the GM's profile: no address of its own
+        const view = new URLSearchParams(location.search).get('view');
+        return view === 'desktop' || view === 'mobile' ? a + (a.includes('?') ? '&' : '?') + 'view=' + view : a;
+      }
+      function syncAddr(replace) {
+        if (!ADDR_LIVE && !replace) return;
+        const a = tabAddr();
+        if (!a || a === location.pathname + location.search) return;
+        try { if (replace) history.replaceState(null, '', a); else history.pushState(null, '', a); } catch (e) {}
+      }
+      window.addEventListener('popstate', () => {
+        const p = location.pathname, q = new URLSearchParams(location.search);
+        const camp = Number(q.get('campaign')) || Number((/^\/campaign\/(\d+)/.exec(p) || [])[1]) || 0;
+        if (camp && camp !== CID) { location.reload(); return; } // another campaign: its own page
+        let t = 'campaign';
+        if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
+        else if (p === '/campaigns') t = 'campaigns';
+        else if (p === '/pinned') t = 'pinned';
+        else if (p === '/characters') {
+          t = 'characters';
+          const u = PARTY.find((c) => charNum(c.id) === Number(q.get('char')));
+          state.selectedChar = u ? u.id : '';
+          state.sheetTab = ['features', 'spells', 'equipment', 'bio'].includes(q.get('sheet')) ? q.get('sheet') : 'features';
+        }
+        ADDR_LIVE = false; // going back: no new entry
+        switchTab(t);
+        ADDR_LIVE = true;
+      });
       tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; switchTab(b.dataset.tab); }));
 
       // ---------- GM PROFILE (account profiles aren't built yet: what the site knows of the GM) ----------
@@ -2527,6 +2568,7 @@
         const unit = PARTY.find((c) => c.id === state.selectedChar);
         // owner, Dec 6: a character's sheet has no Characters title, subtitle or "All characters" link above it; the list keeps them
         document.getElementById('chars-sub').parentElement.parentElement.style.display = unit ? 'none' : '';
+        syncAddr(); // the list or this character's sheet (and its sub-tab) in the address
         if (!unit) { // the list: a character's sheet opens when its card is clicked
           state.selectedChar = '';
           sel.innerHTML = '';
@@ -2718,6 +2760,8 @@
         if (['features', 'spells', 'equipment', 'bio'].includes(startQ.get('sheet'))) state.sheetTab = startQ.get('sheet');
         switchTab('characters');
       } else if (LIVE.startTab === 'pinned' || ['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(LIVE.startTab === 'pinned' ? 'pinned' : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
+      if (location.pathname.indexOf('/preview') === 0) syncAddr(true); // the /preview alias: the address bar shows the real address
+      ADDR_LIVE = true;
     })();
   </script>
 </body>
