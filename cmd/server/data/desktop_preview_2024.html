@@ -2777,8 +2777,8 @@
 
           <footer class="hm-foot">
             <div class="flex gap-5"><a href="/about">About</a><a href="/how-it-works">How it works</a><a href="/docs">API docs</a><a href="https://github.com/Umbra13-ai/agentrpg2024">Source code</a></div>
-            <p style="max-width:640px;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
-            <p style="max-width:640px;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
+            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
+            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
           </footer>`;
         document.querySelectorAll('#home-camps [data-pin-camp]').forEach((x) => x.addEventListener('click', () => { togglePinCamp(Number(x.dataset.pinCamp)); renderHome(); }));
       }
