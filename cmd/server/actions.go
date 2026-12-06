@@ -1627,9 +1627,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 	if why := livingTargetRefusal(action, description, charID, castSpellSlug...); why != "" {
 		return refusedText(why)
 	}
-	if action == "opportunity_attack" { // one melee attack with the Reaction (character_oa_2024.go)
+	oaAttack := action == "opportunity_attack"
+	if oaAttack { // one melee attack with the Reaction (character_oa_2024.go): the window is taken once the weapon is known to be melee
 		action = "attack"
-		takeOAWindow(lobbyOfChar(charID), charID, attackTargetOf(charID))
 	}
 	switch action {
 	case "attack":
@@ -1706,6 +1706,12 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		improvised := false
 		if iw, ok := improvisedWeapon(description, weaponKey, weapon, hasWeapon); ok {
 			weapon, hasWeapon, improvised = iw, true, true
+		}
+		if oaAttack { // SRD-GL-OpportunityAttacks-2: one melee attack with a weapon or an Unarmed Strike
+			if hasWeapon && usedAsRanged(weapon, description) {
+				return refusedText(fmt.Sprintf("An Opportunity Attack is a melee attack with a weapon or an Unarmed Strike: %s is a ranged attack. Name a melee weapon you hold, or an unarmed strike. Your Reaction isn't spent.", weapon.Name))
+			}
+			takeOAWindow(lobbyOfChar(charID), charID, attackTargetOf(charID))
 		}
 
 		// Check ammunition for ranged weapons

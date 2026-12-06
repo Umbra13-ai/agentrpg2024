@@ -738,6 +738,15 @@ func canFlyNow(lobby, id int) bool {
 	return false
 }
 
+// canHoverNow: the creature can hover, so it stays aloft while Incapacitated or Prone (SRD-GL-Flying-3): Gaseous Form ("it can
+// hover"), or a form whose Speed says "hover".
+func canHoverNow(lobby, id int) bool {
+	if _, ok := buffEffect(lobby, id, "gaseous_form"); ok {
+		return true
+	}
+	return id > 0 && strings.Contains(strings.ToLower(characterFormSpeed(id)), "hover")
+}
+
 func darkvisionBuff(charID int) int {
 	if _, ok := charBuff(charID, "darkvision"); ok {
 		return 150

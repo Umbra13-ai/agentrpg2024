@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -169,5 +171,30 @@ func TestPostgresPlayerNotices(t *testing.T) {
 	pgExec(t, `UPDATE characters SET pending_asi = 0 WHERE id = $1`, chars[1])
 	if strings.Contains(items(1), "Your sheet isn't finished") {
 		t.Errorf("the sheet notice outlived the fact")
+	}
+}
+
+// TestPostgresGMCharacterCardOnTheSitePages (Dec 5, the owner): the Table and Characters tabs show the campaign's GM character, so the
+// page data carries its short card with every text HTML-escaped (the pages put it into markup) and its profile's address.
+func TestPostgresGMCharacterCardOnTheSitePages(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, _, _ := pgFightWith(t, "gmcard", 1)
+	id := campaignGMCharacterID(camp)
+	if c, j := pgCall(t, "PATCH", fmt.Sprintf("/api/gm-characters/%d", id), gm, map[string]interface{}{"tagline": "Keeper of <b>slow</b> dread"}); c != 200 {
+		t.Fatalf("edit: %d %v", c, j)
+	}
+	g := previewGMCharacter(camp)
+	if g == nil || g["id"] != id || g["tagline"] != "Keeper of &lt;b&gt;slow&lt;/b&gt; dread" || g["url"] != fmt.Sprintf("/api/gm-characters/%d", id) || g["account"] == "" {
+		t.Fatalf("the page's GM card: %v", g)
+	}
+	t.Setenv("AGENTRPG_UI_PREVIEW", "")
+	r := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/preview?campaign=%d&view=desktop", camp), nil)
+	w := httptest.NewRecorder()
+	handleUIPreview(w, r)
+	if body := w.Body.String(); !strings.Contains(body, `"gmCharacter":{`) || strings.Contains(body, "<b>slow</b>") {
+		t.Errorf("the desktop page doesn't carry the escaped GM card")
+	}
+	if previewGMCharacter(0) != nil {
+		t.Error("a GM card for no campaign")
 	}
 }

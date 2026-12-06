@@ -203,6 +203,14 @@ func (c *attackCtx) attackerSeesTarget() bool {
 
 // targetInvisibleToAttacker: the target is Invisible (or hidden: SRD 5.2.1 Hide, "While hidden, you have the Invisible condition";
 // ledger SRD-GL-Hide-3) and the attacker has no sense that perceives it.
+// targetCantSeeAttacker: the target can't see the attacker - an Invisible or hidden attacker its senses don't pierce, or one an area
+// or the dark hides. The one reading for the Advantage of an unseen attacker and for the Dodge's "if you can see the attacker".
+func (c *attackCtx) targetCantSeeAttacker() bool {
+	return (hasCond(c.attackerConds, "invisible") || hasCond(c.attackerConds, "hidden")) && !seesUnseen(c.lobby, c.target, c.distanceFeet()) ||
+		c.target != 0 && c.lobby > 0 && (areaBlocksSight(c.lobby, c.target, c.attacker) ||
+			!creatureSeesInLighting(c.lobby, c.target, monsterLightingAt(c.lobby, c.attacker), c.distanceFeet()))
+}
+
 func (c *attackCtx) targetInvisibleToAttacker() bool {
 	return (hasCond(c.targetConds, "invisible") || hasCond(c.targetConds, "hidden")) && !seesUnseen(c.lobby, c.attacker, c.distanceFeet())
 }
@@ -309,11 +317,7 @@ var attackSources = []attackSource{
 		return took, effectReason(origin, "the target is exposed")
 	}},
 	// ---- Advantage: the attacker's state
-	{true, "the target can't see the attacker", func(c *attackCtx) (bool, string) { // an Invisible or hidden attacker, or one the dark hides
-		return yes((hasCond(c.attackerConds, "invisible") || hasCond(c.attackerConds, "hidden")) && !seesUnseen(c.lobby, c.target, c.distanceFeet()) ||
-			c.target != 0 && c.lobby > 0 && (areaBlocksSight(c.lobby, c.target, c.attacker) ||
-				!creatureSeesInLighting(c.lobby, c.target, monsterLightingAt(c.lobby, c.attacker), c.distanceFeet())))
-	}},
+	{true, "the target can't see the attacker", func(c *attackCtx) (bool, string) { return yes(c.targetCantSeeAttacker()) }},
 	{true, "a granted Advantage", func(c *attackCtx) (bool, string) { // an ally's attached ally_grant (monster_mechanics_2024.go: allyGrant)
 		w := grantedAdvantage(c.lobby, c.attacker, advAttacksMarker)
 		return w != "", w
@@ -466,7 +470,9 @@ var attackSources = []attackSource{
 	{false, "the target is Prone and more than 5 feet away", func(c *attackCtx) (bool, string) {
 		return yes(hasCond(c.targetConds, "prone") && !c.withinFive())
 	}},
-	{false, "the target is Dodging", func(c *attackCtx) (bool, string) { return yes(c.target > 0 && dodgeActive(c.target)) }}, // the Dodge action (dodge_2024.go)
+	{false, "the target is Dodging", func(c *attackCtx) (bool, string) { // the Dodge action (dodge_2024.go): only against an attacker the dodger can see (SRD-GL-Dodge-1)
+		return yes(c.target > 0 && dodgeActive(c.target) && !c.targetCantSeeAttacker())
+	}},
 	{false, "", func(c *attackCtx) (bool, string) { // Blurred Form: the target's own trait (attackedWithDisadvantage)
 		if c.lobby <= 0 || c.target == 0 {
 			return false, ""

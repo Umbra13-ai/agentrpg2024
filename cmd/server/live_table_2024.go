@@ -262,6 +262,9 @@ func handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []storyChapter) {
 	e := html.EscapeString
 	data["campaignId"], data["gm"], data["combat"], data["round"] = t.ID, e(t.GM.Name), t.Combat, t.Round
+	if g := previewGMCharacter(t.ID); g != nil {
+		data["gmCharacter"] = g // the GM's card on the Table and Characters tabs (gm_characters_2024.go)
+	}
 	if t.Combat {
 		data["roundLabel"] = fmt.Sprintf("Round %d", t.Round)
 	}

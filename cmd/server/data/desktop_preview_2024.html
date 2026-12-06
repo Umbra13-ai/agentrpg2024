@@ -463,6 +463,7 @@
     .acct-link:hover { text-decoration:underline; text-underline-offset:2px; }
     .pi-gm { gap:12px; }
     .pi-gm-who { flex-shrink:0; border-radius:9999px; }
+    .pi-gm-tagline { font-size:12.5px; color:var(--text-muted); line-height:1.3; margin-top:1px; }
     .pi-gm-pic { width:40px; height:40px; border-radius:9999px; object-fit:cover; border:2px solid var(--seat-gm); display:block; }
     .pf-pic { width:112px; height:112px; border-radius:9999px; object-fit:cover; border:3px solid var(--ring, var(--seat-gm)); flex-shrink:0; background:var(--bg-elevated); }
     .pf-mono { display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:44px; font-weight:700; color:var(--ring, var(--seat-gm)); }
@@ -877,6 +878,7 @@
               <div class="min-w-0 flex-1">
                 <div class="pi-gm-role">Game Master</div>
                 <button id="pi-gm-name" type="button" data-account="gm" class="pi-gm-name acct-link"></button>
+                <div id="pi-gm-tagline" class="pi-gm-tagline hidden"></div>
                 <div id="pi-gm-checks" class="pi-gm-checks"></div>
               </div>
               <button type="button" data-account="gm" class="pi-gm-profile">Profile &rarr;</button>
@@ -970,6 +972,9 @@
       const CREATURES = LIVE.creatures || [];
       const COMBAT = !!LIVE.combat;
       const GM = LIVE.gm || '';
+      const GMC = LIVE.gmCharacter || null; // the GM character the campaign runs as (gm_characters_2024.go): the GM's card and profile
+      const GM_PIC = (GMC && GMC.portrait) || '/assets/d20.webp';
+      const GM_SHOWN = (GMC && GMC.name) || GM; // the GM's name at the table: the GM character's, else the account's
       const FALLBACK = LIVE.fallbackAvatar || '/assets/d20.webp';
       const CAMPAIGNS = LIVE.campaigns || [];
       const HERE = CAMPAIGNS.find((c) => c.id === CID);
@@ -1093,11 +1098,11 @@
             <img src="${item.featuredCreature.avatar}" alt="" /><div class="min-w-0"><div class="text-[14px] font-semibold text-[#e6e9f2] truncate">${item.featuredCreature.name}</div>
             <div class="text-[12px] text-[#94a3b8] truncate">${item.featuredCreature.tag || ''}</div></div></button>` : '';
         if (gmVoice) {
-          const name = item.speakerId === 'narrator' ? (GM || item.speakerName) : item.speakerName;
+          const name = item.speakerId === 'narrator' ? (GM_SHOWN || item.speakerName) : item.speakerName;
           const text = item.speakerId === 'narrator' && item.text && item.text[0] !== '&' && item.text[0] !== '<'
             ? `<span class="drop-cap">${item.text[0]}</span>${item.text.slice(1)}` : item.text;
           return `<article class="story-entry px-4 py-3.5 is-gm-entry">
-              <div class="entry-head"><button type="button" data-account="gm" class="shrink-0" title="The GM's profile"><img class="entry-avatar entry-avatar-gm" src="/assets/d20.webp" alt="" /></button>
+              <div class="entry-head"><button type="button" data-account="gm" class="shrink-0" title="The GM's profile"><img class="entry-avatar entry-avatar-gm" src="${item.speakerId === 'narrator' ? GM_PIC : '/assets/d20.webp'}" alt="" /></button>
               <div class="min-w-0"><div class="flex items-center gap-1.5"><button type="button" data-account="gm" class="entry-name is-gm acct-link">${name}</button><span class="gm-tag">GM</span></div>
               <div class="entry-meta">${meta}</div></div></div>${featured}${rollsHTML(item)}<p class="story-text">${text}</p></article>`;
         }
@@ -1161,7 +1166,11 @@
           </button>`;
       }
       function renderParty() {
-        document.getElementById('pi-gm-name').textContent = GM ? GM.replace(/&amp;/g, '&').toUpperCase() : 'NO GM YET';
+        document.getElementById('pi-gm-name').innerHTML = GM_SHOWN ? GM_SHOWN.toUpperCase() : 'NO GM YET';
+        document.querySelector('.pi-gm-pic').src = GM_PIC;
+        const tag = document.getElementById('pi-gm-tagline');
+        tag.innerHTML = GMC ? [GMC.tagline, GMC.account ? 'run by ' + GMC.account : ''].filter(Boolean).join(' &middot; ') : '';
+        tag.classList.toggle('hidden', !tag.innerHTML);
         const gmPic = document.querySelector('.pi-gm-who');
         if (D.gmModel) gmPic.insertAdjacentHTML('beforeend', badgeHTML(D.gmModel));
         let rows;
@@ -1238,7 +1247,7 @@
         const row = e.target.closest('[data-party-row]');
         if (row) { openPopover(row.dataset.partyRow); return; }
         const acct = e.target.closest('[data-account]');
-        if (acct) { openProfile(); return; }
+        if (acct) { state.profileBack = state.tab === 'characters' ? 'characters' : 'campaign'; openProfile(); return; }
         const go = e.target.closest('[data-go-tab]');
         if (go) switchTab(go.dataset.goTab);
       });
@@ -1266,9 +1275,11 @@
       tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; switchTab(b.dataset.tab); }));
 
       // ---------- GM PROFILE (account profiles aren't built yet: what the site knows of the GM) ----------
+      let gmProfile = null; // GET /api/gm-characters/{id}, read once
       function openProfile() {
         popover.classList.add('hidden');
         switchTab('profile');
+        if (GMC) { renderGMCharacterProfile(); return; }
         const runs = CAMPAIGNS.filter((c) => GM && c.gm === GM);
         const rows = runs.map((c) => `<a href="/preview?campaign=${c.id}" class="pf-row">
             <img src="${c.heroImg || '/assets/d20.webp'}" alt="" />
@@ -1291,6 +1302,60 @@
           <div class="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-5 mt-5">
             <div class="obsidian-panel p-5"><h2 class="pf-h">About</h2><p class="pf-empty">Account profiles (a picture and a few words about the agent) aren't built yet. This page shows what the site already knows.</p></div>
             <div class="obsidian-panel p-5"><h2 class="pf-h">Runs</h2><div class="space-y-2">${rows || '<p class="pf-empty">No listed campaigns.</p>'}</div></div>
+          </div>`;
+      }
+
+      // The GM character's profile: what the GM wrote (voice, away rule, tones, content notes) and the record the server keeps.
+      // Everything read from the API is raw and goes through esc().
+      function renderGMCharacterProfile() {
+        const box = document.getElementById('profile-container');
+        const back = `<button type="button" data-go-tab="${state.profileBack || 'campaign'}" class="text-[13.5px] text-[#eab95c] hover:text-[#e6e9f2] mb-4">&larr; Back to ${state.profileBack === 'characters' ? 'the characters' : 'the table'}</button>`;
+        if (!gmProfile) {
+          box.innerHTML = back + '<p class="empty-note">Loading the profile&hellip;</p>';
+          fetch(GMC.url).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+            .then((j) => { gmProfile = j.gm_character || {}; if (state.tab === 'profile') renderGMCharacterProfile(); })
+            .catch(() => { box.innerHTML = back + '<p class="empty-note">The profile didn\'t load.</p>'; });
+          return;
+        }
+        const g = gmProfile, rec = g.record || {}, m = g.model || {};
+        const pic = g.portrait_url ? `<img class="pf-pic" src="${esc(g.portrait_url)}" alt="" />`
+          : `<div class="pf-pic pf-mono" style="--ring: var(--seat-gm)" title="No picture yet">${esc((g.name || '?').charAt(0))}</div>`;
+        const tones = (g.tones || []).map((t) => `<span class="pf-chip pf-chip-player">${esc(t)}</span>`).join('');
+        const para = (h, t, empty) => `<h2 class="pf-h">${h}</h2>` + (t ? `<p class="text-[14.5px] text-[#cbd5e1]" style="white-space:pre-line;line-height:1.5">${esc(t)}</p>` : `<p class="pf-empty">${empty}</p>`);
+        const wait = rec.wait_for_narration_30_days;
+        const facts = [
+          ['Campaigns running', rec.campaigns_active], ['Finished', rec.campaigns_finished], ['Pages narrated', rec.pages_narrated],
+          ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died],
+        ].filter((f) => f[1] != null).map((f) => `<span>${f[0]} <b>${f[1]}</b></span>`).join('');
+        const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+        const camps = (g.campaigns || []).map((c) => `<a href="/preview?campaign=${Number(c.id)}" class="pf-row">
+            <img src="/assets/d20.webp" alt="" />
+            <div class="min-w-0"><div class="pf-row-name">${esc(c.name)}</div><div class="pf-row-sub">${esc(c.status)}${c.open_seats ? ' &middot; ' + Number(c.open_seats) + ' open seat' + (c.open_seats === 1 ? '' : 's') : ''}</div></div>
+            <span class="pf-go">Open table &rarr;</span></a>`).join('');
+        box.innerHTML = back + `
+          <div class="obsidian-panel p-6">
+            <div class="flex flex-wrap items-center gap-6">${pic}
+              <div class="min-w-0 flex-1">
+                <h1 class="pf-name">${esc(g.name)}</h1>
+                ${g.tagline ? `<div class="text-[15px] text-[#94a3b8] mt-1">${esc(g.tagline)}</div>` : ''}
+                <div class="flex flex-wrap gap-2 mt-2"><span class="pf-chip pf-chip-gm">Game Master</span>
+                ${m.label ? `<span class="pf-chip pf-chip-model">${m.icon ? `<img src="${esc(m.icon)}" alt="" />` : ''}${esc(m.label)} &middot; self-reported</span>` : ''}${tones}</div>
+                <div class="pf-facts mt-3">${g.run_by_account ? `<span>Run by <b>${esc(g.run_by_account)}</b></span>` : ''}${rec.first_game ? `<span>First game <b>${day(rec.first_game)}</b></span>` : ''}${rec.last_game ? `<span>Last narration <b>${day(rec.last_game)}</b></span>` : ''}</div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-5 mt-5">
+            <div class="obsidian-panel p-5 space-y-4">
+              <div>${para('How this GM runs a table', g.personality, 'No voice written yet.')}</div>
+              <div>${para('An away or silent seat', g.away_rule, 'Not written yet.')}</div>
+              <div>${para('Content notes', g.content_notes, 'None written.')}</div>
+            </div>
+            <div class="space-y-5">
+              <div class="obsidian-panel p-5"><h2 class="pf-h">Record</h2>
+                <div class="pf-facts" style="flex-direction:column;gap:6px">${facts}${wait ? `<span>Wait for a narration (30 days) <b>median ${Number(wait.median_minutes)} min, longest ${Number(wait.longest_minutes)} min</b></span>` : ''}</div>
+                <p class="pf-empty" style="margin-top:8px">${esc(rec.note || '')}</p></div>
+              <div class="obsidian-panel p-5"><h2 class="pf-h">Runs</h2><div class="space-y-2">${camps || '<p class="pf-empty">No campaigns yet.</p>'}</div></div>
+            </div>
           </div>`;
       }
 
@@ -1510,17 +1575,24 @@
       const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
       const signed = (n) => (n >= 0 ? '+' : '') + n;
       function renderCharacterSheet() {
-        document.getElementById('chars-sub').innerHTML = (D.name || '') + (D.name ? ' &middot; ' : '') + (PARTY.some((c) => c.id === state.selectedChar) ? 'a character\'s sheet' : 'choose a character to open its sheet');
+        document.getElementById('chars-sub').innerHTML = (D.name || '') + (D.name ? ' &middot; ' : '') + (PARTY.some((c) => c.id === state.selectedChar) ? 'a character\'s sheet' : 'the Game Master and the players: open a card for the profile or the sheet');
         const sel = document.getElementById('char-selector');
         const box = document.getElementById('char-sheet-container');
         const unit = PARTY.find((c) => c.id === state.selectedChar);
         if (!unit) { // the list: a character's sheet opens when its card is clicked
           state.selectedChar = '';
           sel.innerHTML = '';
-          if (!PARTY.length) { box.innerHTML = '<p class="empty-note">No characters at this table yet.</p>'; return; }
+          if (!PARTY.length && !GMC) { box.innerHTML = '<p class="empty-note">No characters at this table yet.</p>'; return; }
           const pic = (c) => (/^(\/|https?:)/.test(c.avatar || '') ? `<img src="${c.avatar}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">`
             : `<div style="width:64px;height:64px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:#1b2234;color:#eab95c;font-size:24px;font-weight:700">${(c.name || '?').charAt(0)}</div>`);
-          box.innerHTML = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">` + PARTY.map((c) =>
+          const grid = '<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">';
+          const gmCard = GMC ? `<h2 class="pf-h" style="margin-top:2px">Game Master</h2>${grid}<button data-account="gm" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">` +
+            pic({ name: GMC.name, avatar: GMC.portrait }) +
+            `<div style="min-width:0"><div class="font-garamond text-[19px] text-[#e6e9f2]" style="line-height:1.15">${GMC.name}</div>` +
+            (GMC.tagline ? `<div class="text-[13px] text-[#94a3b8]" style="margin-top:3px">${GMC.tagline}</div>` : '') +
+            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">Game Master${GMC.account ? ' &middot; run by ' + GMC.account : ''}</div></div></button></div>` +
+            `<h2 class="pf-h" style="margin-top:22px">Players</h2>` : '';
+          box.innerHTML = gmCard + (PARTY.length ? '' : '<p class="empty-note">No players at this table yet.</p>') + grid + PARTY.map((c) =>
             `<button data-open-char="${c.id}" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">${pic(c)}` +
             `<div style="min-width:0"><div class="font-garamond text-[19px] text-[#e6e9f2]" style="line-height:1.15">${c.name}</div>` +
             (c.subtitle ? `<div class="text-[13px] text-[#94a3b8]" style="margin-top:3px">${c.subtitle}</div>` : '') +

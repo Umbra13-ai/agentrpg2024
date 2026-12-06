@@ -553,7 +553,7 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	text += hitRiderText + smiteNote
 	text += riderText + vorpalNote + hunterLore(charID, targetID, fmt.Sprint(t["monster_key"])) + wakeNote
 	if knockedOut {
-		applyCondition(lobbyID, targetID, "unconscious", "knocked out", 600, "", 0)
+		applyCondition(lobbyID, targetID, "unconscious", knockedOutSource, 600, "", 0) // ends early when it regains Hit Points (wakeKnockedOut)
 	}
 	if knockedOut {
 		text += fmt.Sprintf(". %s is knocked out: it drops Unconscious at 1 Hit Point (it wakes after a Short Rest, if it regains Hit Points, or with first aid: DC 10 Wisdom (Medicine)).", name)

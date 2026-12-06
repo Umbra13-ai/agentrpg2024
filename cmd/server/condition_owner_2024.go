@@ -613,10 +613,27 @@ func conditionTakesHold(lobbyID, targetID int, cond, source string) map[string]i
 			}
 		}
 	}
+	if targetID > 0 && (game.IsIncapacitatingCondition(cond) || cond == "prone") { // SRD-GL-Flying-2: a flier falls unless it can hover
+		if note := fallFromTheAir(lobbyID, targetID, cond); note != "" {
+			notes["fell"] = note
+		}
+	}
 	if len(notes) == 0 {
 		return nil
 	}
 	return notes
+}
+
+// fallFromTheAir: a character aloft (its token above the ground) that becomes Incapacitated or Prone falls, unless it can hover
+// (SRD-GL-Flying-2, Flying-3, FlySpeed-2): its token lands and the fall's damage is dealt (fallCharacter). "" when it was on the ground.
+func fallFromTheAir(lobby, charID int, cond string) string {
+	if canHoverNow(lobby, charID) {
+		return ""
+	}
+	if feet := landToken(lobby, charID); feet > 0 {
+		return fallCharacter(charID, feet, "it became "+cond+" in the air")
+	}
+	return ""
 }
 
 // applyCondition puts a condition on a monster or a character, with a duration in rounds (0 = until removed) and an optional

@@ -23,8 +23,11 @@ func monsterPetrified(lobbyID, id int) bool {
 
 // petrifiedDamage halves damage to a Petrified monster that doesn't already resist it (or isn't immune).
 func petrifiedDamage(lobbyID, id, d int, how string) (int, string) {
-	if how == "resistant" || how == "immune" || d <= 0 || !monsterPetrified(lobbyID, id) {
-		return d, how
+	if how == "resistant" || how == "immune" || how == resistantVulnerable || d <= 0 || !monsterPetrified(lobbyID, id) {
+		return d, how // Resistance doesn't stack: one already there is the only one
+	}
+	if how == "vulnerable" { // SRD-GL-Vulnerability-1: Resistance first, then Vulnerability (d is already doubled: halve the original, then double)
+		return d / 2 / 2 * 2, resistantVulnerable
 	}
 	return d / 2, "resistant"
 }

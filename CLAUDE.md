@@ -118,6 +118,16 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `tools/build_swagger.py` copies each `/api/gm/` entry to the new path (`x-derived-from`; `{id}` is the campaign, an old inner id is
   renamed, `{deadline_id}`), and TestAPIShapes accepts a copy of an analysed request. Go: `TestGMCommandsAreListedUnderTheCampaign`,
   `TestNoOtherGMRouteRegistration`, `TestPostgresGMCommandsTakeTheCampaignInThePath`.
+- **The GM character on the site pages** (Dec 6 2026, the owner): `previewGMCharacter` (gm_characters_2024.go) puts the campaign's GM
+  character's short card, HTML-escaped, in the page data as `gmCharacter`. The desktop Table tab's GM spot shows its portrait, name and
+  tagline and opens its profile (GET /api/gm-characters/{id}); the Characters tab lists the Game Master's card above the players; the
+  phone's Party list shows the same card and opens the profile in its modal. Go: `TestPostgresGMCharacterCardOnTheSitePages`.
+- **Rules ledger fixes, Dec 6 2026**: `targetCantSeeAttacker` (attack_2024.go) is the one reading of "the target can't see the
+  attacker", for the unseen attacker's Advantage and the Dodge (SRD-GL-Dodge-1); `petrifiedDamage` applies Petrified's Resistance before
+  Vulnerability; a character's Opportunity Attack with a ranged weapon is refused before the Reaction is spent (handleAction);
+  `wakeKnockedOut` (monster_hp_2024.go) ends a knock-out when the monster regains Hit Points (healMonster, setMonsterHP);
+  `fallFromTheAir` (condition_owner_2024.go, from conditionTakesHold) drops a character aloft that becomes Incapacitated or Prone unless
+  `canHoverNow`. Go: `rules_ledger_fixes_dec6_2024_test.go`.
 - **A duplicate route** (C4, C7, Dec 5 2026): `movedDuplicates` (`moved_routes_2024.go`) is the one list of old paths that did another's
   job or clashed with its name, each with the form that stays; `duplicateAlias` wraps each one's handler, and `tools/build_swagger.py`
   reads the same list. The form that stays does the whole job, so the alias can end: the admin's account edit verifies an email through

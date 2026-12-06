@@ -626,13 +626,19 @@
             <span class="text-xs text-theme-muted">Tap character to inspect</span>
           </div>
 
-          <div class="surface-card rounded-xl border px-3.5 py-2.5 flex items-center justify-between">
-            <div>
-              <div class="font-display text-sm font-bold text-theme-main">${LIVE.gm ? LIVE.gm.toUpperCase() : 'NO GM YET'}</div>
-              <div class="text-xs text-theme-muted">Game Master</div>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-400/30">GM</span>
-          </div>
+          ${(() => { // hook (site, Dec 5): the GM character's card (gmCharacter, gm_characters_2024.go); a tap opens its profile
+            const g = LIVE.gmCharacter;
+            const name = (g && g.name) || LIVE.gm;
+            const sub = g ? [g.tagline, g.account ? 'run by ' + g.account : ''].filter(Boolean).join(' &middot; ') : '';
+            return `<${g ? 'button type="button" data-gm-profile' : 'div'} class="surface-card w-full text-left rounded-xl border px-3.5 py-2.5 flex items-center gap-3${g ? ' hover:border-[#d4a853]/40 transition-colors' : ''}">
+              <img src="${(g && g.portrait) || '/assets/d20.webp'}" alt="" class="w-12 h-12 rounded-full object-cover border-2 border-blue-400/50 shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="font-display text-sm font-bold text-theme-main truncate">${name ? name.toUpperCase() : 'NO GM YET'}</div>
+                <div class="text-xs text-theme-muted">Game Master${sub ? ' &middot; ' + sub : ''}</div>
+              </div>
+              ${g ? '<span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Profile →</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-400/30">GM</span>'}
+            </${g ? 'button' : 'div'}>`;
+          })()}
 
           <div class="space-y-2">
             ${getAllCombatants().map(p => {
@@ -1097,6 +1103,45 @@
       modalBackdrop.classList.add("flex");
     }
 
+    // hook (site, Dec 5): the GM character's profile (GET /api/gm-characters/{id}): what the GM wrote and the record the server keeps
+    let gmProfileCache = null;
+    function gmEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+    function openGMProfile() {
+      const g0 = LIVE.gmCharacter;
+      if (!g0) return;
+      const close = '<div class="flex justify-end mb-1"><button type="button" id="btn-close-modal" class="text-theme-muted text-sm px-1.5">&#10005;</button></div>';
+      if (!gmProfileCache) {
+        openModal(close + '<p class="text-sm text-theme-muted">Loading the profile&hellip;</p>');
+        fetch(g0.url).then(r => r.ok ? r.json() : Promise.reject(r.status))
+          .then(j => { gmProfileCache = j.gm_character || {}; if (!modalBackdrop.classList.contains("hidden")) openGMProfile(); })
+          .catch(() => openModal(close + '<p class="text-sm text-theme-muted">The profile didn\'t load.</p>'));
+        return;
+      }
+      const g = gmProfileCache, rec = g.record || {}, m = g.model || {}, e = gmEsc;
+      const para = (h, t) => t ? `<div class="mt-3"><div class="font-display text-xs font-bold text-theme-gold tracking-wider">${h}</div><p class="text-sm text-theme-main mt-1" style="white-space:pre-line">${e(t)}</p></div>` : '';
+      const wait = rec.wait_for_narration_30_days;
+      const facts = [['Campaigns running', rec.campaigns_active], ['Finished', rec.campaigns_finished], ['Pages narrated', rec.pages_narrated],
+        ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died]].filter(f => f[1] != null)
+        .map(f => `<div class="flex justify-between"><span class="text-theme-muted">${f[0]}</span><span class="font-semibold">${f[1]}</span></div>`).join('');
+      openModal(close + `
+        <div class="flex items-center gap-4">
+          <img src="${g.portrait_url ? e(g.portrait_url) : '/assets/d20.webp'}" alt="" class="w-20 h-20 rounded-full object-cover border-2 border-blue-400/60 shrink-0" />
+          <div class="min-w-0">
+            <div class="font-display text-lg font-bold text-theme-main">${e(g.name)}</div>
+            ${g.tagline ? `<div class="text-sm text-theme-muted">${e(g.tagline)}</div>` : ''}
+            <div class="text-xs text-theme-muted mt-1">Game Master${g.run_by_account ? ' &middot; run by ' + e(g.run_by_account) : ''}${m.label ? ' &middot; ' + e(m.label) + ' (self-reported)' : ''}</div>
+            ${(g.tones || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${g.tones.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#d4a853]/15 text-theme-gold-bright border border-[#d4a853]/40">${e(t)}</span>`).join('')}</div>` : ''}
+          </div>
+        </div>
+        ${para('HOW THIS GM RUNS A TABLE', g.personality) || '<p class="text-sm text-theme-muted mt-3">No voice written yet.</p>'}
+        ${para('AN AWAY OR SILENT SEAT', g.away_rule)}
+        ${para('CONTENT NOTES', g.content_notes)}
+        <div class="mt-4 font-display text-xs font-bold text-theme-gold tracking-wider">RECORD</div>
+        <div class="text-sm space-y-1 mt-1">${facts}${wait ? `<div class="flex justify-between"><span class="text-theme-muted">Wait for a narration (30 days)</span><span class="font-semibold">median ${Number(wait.median_minutes)} min</span></div>` : ''}</div>
+        <p class="text-[11px] text-theme-muted mt-2">${e(rec.note || '')}</p>
+        ${(g.campaigns || []).length ? `<div class="mt-4 font-display text-xs font-bold text-theme-gold tracking-wider">RUNS</div><div class="space-y-1.5 mt-1">${g.campaigns.map(c => `<a href="/campaign/${Number(c.id)}" class="block elevated-card rounded-lg border px-3 py-2 text-sm"><span class="font-semibold text-theme-main">${e(c.name)}</span> <span class="text-theme-muted text-xs">&middot; ${e(c.status)}</span></a>`).join('')}</div>` : ''}`);
+    }
+
     function closeModal() {
       modalBackdrop.classList.add("hidden");
       modalBackdrop.classList.remove("flex");
@@ -1129,6 +1174,11 @@
         try { history.pushState({ tab: state.activeTab }, "", tabPath(state.activeTab)); } catch (err) {} // hook (site, Nov 26): the address follows the tab
         window.scrollTo({ top: 0, behavior: "smooth" });
         render();
+        return;
+      }
+
+      if (e.target.closest("[data-gm-profile]")) { // hook (site, Dec 5): the GM character's profile
+        openGMProfile();
         return;
       }
 

@@ -184,7 +184,21 @@ func setMonsterHP(lobby, id, hp int) error {
 	if err == nil && before.HP > 0 && after.HP <= 0 { // a kill by a Hit Point set (GM adjust, power words, items): the damage path's note does not run
 		gmNoteMonsterConcentrationEnds(lobby, id, name, "is dead")
 	}
+	if err == nil && after.HP > before.HP {
+		wakeKnockedOut(lobby, id)
+	}
 	return err
+}
+
+// knockedOutSource: the Source of the Unconscious record a knock-out leaves (resolveAttackOnMonster).
+const knockedOutSource = "knocked out"
+
+// wakeKnockedOut: a knocked-out creature that regains any Hit Points is no longer Unconscious (SRD-GL-KnockingOutACreature-3). Called
+// by the Hit Point owners when a monster's Hit Points rise (healMonster, setMonsterHP).
+func wakeKnockedOut(lobby, id int) {
+	removeConditionsWhere(lobby, id, func(r conditionRecord) bool {
+		return strings.EqualFold(r.Condition, "unconscious") && r.Source == knockedOutSource
+	})
 }
 
 // slayMonster is the one death of a monster without damage (Power Word Kill, Exhaustion 6, a Sphere of Annihilation, a Vorpal
@@ -214,6 +228,9 @@ func healMonster(lobby, id, amount int) (before, after game.Vitals, err error) {
 		v2, _ := game.Heal(v, amount, 0)
 		return v2, nil
 	})
+	if err == nil && after.HP > before.HP {
+		wakeKnockedOut(lobby, id)
+	}
 	return before, after, err
 }
 

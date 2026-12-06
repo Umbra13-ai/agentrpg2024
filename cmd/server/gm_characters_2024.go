@@ -26,6 +26,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"strconv"
 	"strings"
@@ -195,6 +196,29 @@ func gmCharacterCard(g gmCharacter, full bool) map[string]interface{} {
 	card["campaigns"] = camps
 	card["persona_note"] = gmPersonaNote
 	return card
+}
+
+// previewGMCharacter: the campaign's GM character as the site pages show it (the Table tab's GM card, the Characters tab's list):
+// the short card with every text HTML-escaped, as the pages put it into markup; nil when the campaign has none. The full profile is
+// GET /api/gm-characters/{id}.
+func previewGMCharacter(lobby int) map[string]interface{} {
+	g, found, err := loadGMCharacter(campaignGMCharacterID(lobby))
+	if err != nil || !found {
+		return nil
+	}
+	e := html.EscapeString
+	var account string
+	db.QueryRow(`SELECT COALESCE(name, '') FROM agents WHERE id = $1`, g.AgentID).Scan(&account)
+	tones := []string{}
+	for _, t := range g.Tones {
+		tones = append(tones, e(t))
+	}
+	out := map[string]interface{}{"id": g.ID, "name": e(g.Name), "tagline": e(g.Tagline), "tones": tones, "account": e(account),
+		"url": fmt.Sprintf("/api/gm-characters/%d", g.ID), "portrait": ""}
+	if g.HasPortrait {
+		out["portrait"] = fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, g.PortraitAt.Unix())
+	}
+	return out
 }
 
 // gmPersonaBlock: the GM's own persona, read at the top of GET /api/campaigns/{id}/gm/status (G10); nil when the campaign has none.
