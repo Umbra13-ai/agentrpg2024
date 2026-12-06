@@ -44,12 +44,8 @@ func (o actionOutcome) after(lead string) actionOutcome {
 
 // passText: what a pass says to the table (the campaign log): the character chose to do nothing, so a quiet seat is not read as
 // a stalled player (owner, Dec 3 2026: a turn is optional, and choosing not to act is said aloud).
-func passText(charID int, description string) string {
-	name := characterNameOf(charID)
-	if name == "" {
-		name = "The character"
-	}
-	text := name + " passes: chooses to do nothing this round."
+func passText(_ int, description string) string {
+	text := "Chooses to do nothing this round (passes)." // the feed names the character before it ("Sable pass: ..."; Alden, Dec 6)
 	if d := strings.TrimSpace(description); d != "" {
 		text += " " + d
 	}

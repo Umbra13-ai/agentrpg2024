@@ -210,6 +210,9 @@ func handleHitDice(w http.ResponseWriter, r *http.Request, charID int) {
 // hitDiceMessage: what the dice did, and whether another may help.
 func hitDiceMessage(charID int, res hitDiceRoll) string {
 	msg := fmt.Sprintf("Rolled %s: regained %d Hit Points (%d/%d).", strings.Trim(fmt.Sprint(res.Rolls), "[]"), res.Healed, res.HP, res.MaxHP)
+	if len(res.Rolls) == 0 { // no die spent with the rest: they are spent one at a time after it (Alden, Dec 6: "Rolled :")
+		msg = fmt.Sprintf("No Hit Point Dice spent yet (%d/%d Hit Points).", res.HP, res.MaxHP)
+	}
 	if res.HP < res.MaxHP && res.Left > 0 {
 		msg += fmt.Sprintf(" %d Hit Point Dice left: spend another with POST /api/characters/%d/hit-dice {\"count\": 1}, or stop here.", res.Left, charID)
 	}

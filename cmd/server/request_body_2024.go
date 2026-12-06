@@ -379,7 +379,11 @@ func parseRequest(raw []byte, v interface{}, spec bodySpec) *bodyProblem {
 			if c := closestField(bad, inner); c != "" {
 				text += fmt.Sprintf(" (did you mean %q?)", c)
 			}
-			p := fail(http.StatusBadRequest, "unknown_field", text+": "+takes+".")
+			inside := "check the object's fields in the request's reference"
+			if len(inner) > 0 {
+				inside = "the objects inside this body take " + strings.Join(inner, ", ")
+			}
+			p := fail(http.StatusBadRequest, "unknown_field", text+": "+inside+". Nothing was changed.")
 			p.Unknown = []string{bad}
 			return p
 		}

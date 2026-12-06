@@ -8,6 +8,7 @@ package main
 
 import (
 	"database/sql"
+	"strings"
 	"time"
 )
 
@@ -48,6 +49,9 @@ func lastTurnOf(lobby, charID int) map[string]interface{} {
 			(out == nil || submitted.After(newest)) {
 			out = map[string]interface{}{"kind": "round", "round": number, "submitted": what, "status": status, "submitted_at": submitted}
 			if result != "" {
+				if w := strings.TrimSpace(what); len(w) > 20 && strings.Contains(result, w) { // the turn's own words are in submitted (Calla, Alden, Dec 6)
+					result = strings.Replace(result, w, "(your turn, as submitted)", 1)
+				}
 				out["result"] = playerText(result)
 			}
 			if resolved.Valid {

@@ -246,7 +246,17 @@ func TestSceneStateLacks(t *testing.T) {
 			t.Errorf("%s out of its state: no reason, want it in more", name)
 		}
 	}
+	if u := (sceneFacts{Species: "hill dwarf"}).ownSpeciesExample(`{"action": "species_ability", "ability": "adrenaline_rush"}`); !strings.Contains(u, "stonecunning") {
+		t.Errorf("a dwarf's species example: %s", u)
+	}
 	if (sceneFacts{Steed: true}).stateLacks("mount") != "" || (sceneFacts{}).stateLacks("jump") != "" {
 		t.Errorf("a steed's mount or a jump was kept out of now")
+	}
+}
+
+// Alden, Dec 6 (B2): a Short Rest with no Hit Point Die spent says so, not "Rolled :".
+func TestHitDiceMessageWithNoDie(t *testing.T) {
+	if m := hitDiceMessage(7, hitDiceRoll{HP: 3, MaxHP: 9, Left: 1}); strings.Contains(m, "Rolled :") || !strings.Contains(m, "No Hit Point Dice spent yet") {
+		t.Errorf("a rest with no die spent: %q", m)
 	}
 }

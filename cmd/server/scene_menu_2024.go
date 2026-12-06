@@ -53,9 +53,21 @@ type sceneFacts struct {
 	Species       string // its species, lowercase
 }
 
-// speciesWithAbility: the species whose traits species_ability sends (its ability field: draconic_flight, stonecunning,
-// giant_ancestry, large_form, adrenaline_rush).
+// speciesWithAbility: the species whose traits species_ability sends, each with the ability its example names (the field's values:
+// draconic_flight, stonecunning, giant_ancestry, large_form, adrenaline_rush).
 var speciesWithAbility = []string{"dragonborn", "dwarf", "goliath", "orc"}
+
+var speciesExampleAbility = map[string]string{"dragonborn": "draconic_flight", "dwarf": "stonecunning", "goliath": "giant_ancestry", "orc": "adrenaline_rush"}
+
+// ownSpeciesExample: the species_ability example with the character's own ability (Alden, Dec 6: a dwarf was shown the Orc's).
+func (f sceneFacts) ownSpeciesExample(use string) string {
+	for s, a := range speciesExampleAbility {
+		if strings.Contains(f.Species, s) {
+			return strings.Replace(use, `"adrenaline_rush"`, `"`+a+`"`, 1)
+		}
+	}
+	return use
+}
 
 // ownState reads the character's state for the menu: Concentration, the conditions with a way out, attached creatures, a steed, its species.
 func (f *sceneFacts) ownState(lobby, charID int) {
@@ -248,6 +260,9 @@ func sceneMenu(charID int, f sceneFacts) (now, more []map[string]interface{}) {
 			continue
 		}
 		e["use"] = f.realTarget(o.use)
+		if o.t.Name == "species_ability" {
+			e["use"] = f.ownSpeciesExample(fmt.Sprint(e["use"]))
+		}
 		if o.t.Name == "declare" {
 			e["or_wait"] = `{"action": "wait", "description": "I wait here and keep watch"}` // a wait is a sent turn: no stand-in is taken for it (S-CALLA-5)
 		}
