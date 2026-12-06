@@ -746,10 +746,10 @@
       };
 
       const rollDiceHTML = (dice) => (dice || []).map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" style="width:40px;height:40px;object-fit:contain;${d.kept && all.length > 1 ? 'filter:drop-shadow(0 0 3px rgba(234,185,92,0.5));' : ''}" />`).join(""); // inline: the compiled stylesheet (preview_table_2024.css) has no rule for these sizes
-      // owner, Dec 6: the Server Roll box: "Server Roll: Survival Check", no icon, then a row per d20, its die (both in the order rolled with
+      // hook (site, Dec 6b): the roll card after the card that rolled it; owner, Dec 6: the Server Roll box: "Server Roll: Survival Check", no icon, then a row per d20, its die (both in the order rolled with
       // Advantage or Disadvantage, the one that counted glowing) and "Roll 11 + 2 (prof) = 13", the DC and outcome when there is one; a
       // contest has a row per side and who won (item.box, roll_box_2024.go). A line the server can't read for certain shows its dice and line.
-      // The box has no colour edge: the server rolled, not the player.
+      // The box has no colour edge: the server rolled, not the player. hook (site, Nov 26): each d20 shows the face rolled (rollDiceHTML, 40px).
       const renderRollCard = (item) => {
         if (!(state.showRolls && item.roll)) return "";
         const box = item.box;
@@ -763,7 +763,7 @@
             </div>
           </div>`;
         }
-        if (!(item.rolls || []).some(r => (r.dice || []).length)) return `<p class="text-theme-muted" style="padding-left:14px;font-size:12px;margin-bottom:8px;">${item.roll}</p>`; // nothing was rolled: a plain line, never a Server Roll box
+        if (!(item.rolls || []).some(r => (r.dice || []).length)) return `<p class="text-theme-muted" style="padding-left:14px;font-size:12px;margin-bottom:8px;">${item.roll}</p>`; // hook (site, Dec 6c): nothing was rolled: a plain line, never a Server Roll box
         return `
           <div style="padding-left:14px;">
             <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
@@ -918,7 +918,7 @@
                         ${c.unread > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4a853]/20 text-theme-gold-bright">${c.unread} new ${c.unread === 1 ? 'entry' : 'entries'}</span>` : '' /* hook (site, Dec 6b): a page is a round, the count is of entries */}
                       </div>
                       <div class="font-display text-sm font-bold text-theme-main mt-1.5">${c.title}</div>
-                      <div class="text-xs text-theme-muted mt-0.5">${c.about || ""}</div>
+                      <div class="text-xs text-theme-muted mt-0.5">${c.about || ""}</div><!-- hook (site, Dec 6c): a short description of the campaign, not a line from its story -->
                     </div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-slate-500/20">

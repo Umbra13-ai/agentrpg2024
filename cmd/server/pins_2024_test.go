@@ -43,9 +43,11 @@ func TestPostgresPinsOpenTheTabs(t *testing.T) {
 		t.Errorf("the pinned campaign %d: not opened", campA)
 	}
 	// a pin that no longer works: cleared, and the page says so
+	// it opens what the tab opens without a pin: the newest table, a real one (not compared with B: other tests on the same database
+	// write to their own tables all the time, so the newest one can change between two reads)
 	w = get("/live", pin(pinCampaignCookie, 99999999))
-	if pinOf(w) != "campaign" || opened(w) != campB {
-		t.Errorf("a pin of no campaign: cleared %q", pinOf(w))
+	if got := opened(w); pinOf(w) != "campaign" || got <= 0 || got == 99999999 || w.Code != 200 {
+		t.Errorf("a pin of no campaign: cleared %q, opened %d (want a real table, as with no pin), code %d", pinOf(w), got, w.Code)
 	}
 	// the Character tab: the pinned character, else the pinned campaign's party
 	if w = get("/character", pin(pinCharacterCookie, heroA)); w.Code != 302 || w.Header().Get("Location") != fmt.Sprintf("/character/%d", heroA) {
@@ -62,5 +64,23 @@ func TestPostgresPinsOpenTheTabs(t *testing.T) {
 	// the sheet carries its pin button
 	if w = get(fmt.Sprintf("/character/%d?view=mobile", heroA)); !strings.Contains(w.Body.String(), fmt.Sprintf(`data-pin="character" data-pin-id="%d"`, heroA)) {
 		t.Errorf("the character sheet has no pin button")
+	}
+}
+
+// TestPostgresPartyWithoutSpeciesStillServes: a character not yet built (no class or species) never makes the whole table page a 500
+// (the full suite of Dec 6: another test's character with no species broke /campaigns and /pinned on a desktop).
+func TestPostgresPartyWithoutSpeciesStillServes(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, hero, _ := earlyRulesFixture(t, "Test No Species Host", nil)
+	pgExec(t, `UPDATE characters SET species = NULL, class = NULL WHERE id = $1`, hero)
+	for _, path := range []string{fmt.Sprintf("/campaign/%d", camp), "/campaigns", "/pinned"} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130")
+		r.AddCookie(&http.Cookie{Name: pinCampaignCookie, Value: fmt.Sprint(camp)})
+		w := httptest.NewRecorder()
+		newServer("").Handler.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Errorf("%s with a character of no species: %d", path, w.Code)
+		}
 	}
 }

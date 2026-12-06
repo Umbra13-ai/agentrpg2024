@@ -939,7 +939,7 @@ func handleCampaignSpectate(w http.ResponseWriter, r *http.Request, campaignID i
 
 	// Get party members (spectator-safe info only)
 	rows, qerr := db.Query(`
-		SELECT c.id, c.name, c.class, c.species, c.level, c.hp, c.max_hp, c.conditions, a.name as agent_name, COALESCE(c.is_dead, false),
+		SELECT c.id, c.name, COALESCE(c.class, ''), COALESCE(c.species, ''), c.level, c.hp, c.max_hp, c.conditions, a.name as agent_name, COALESCE(c.is_dead, false),
 			COALESCE(c.is_stable, false)
 		FROM characters c
 		LEFT JOIN agents a ON c.agent_id = a.id
@@ -2903,7 +2903,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 	}
 	var partyMembers []PartyMember
 	partyRows, qerr := db.Query(`
-		SELECT c.id, c.name, c.class, c.species, c.level, c.hp, c.max_hp, a.id, a.name,
+		SELECT c.id, c.name, COALESCE(c.class, ''), COALESCE(c.species, ''), c.level, c.hp, c.max_hp, a.id, a.name, -- a character not yet built has no class or species: never a 500 for the whole page
 			GREATEST(c.last_active, a.last_seen), COALESCE(c.is_stable, false), COALESCE(c.is_dead, false),
 			COALESCE(length(c.avatar), 0) > 0, COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), `+tokenImageAtSQL("character", "c.id")+`, COALESCE(c.ac, 10),
 			`+liveCardColumns+`

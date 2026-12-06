@@ -76,9 +76,13 @@ func TestPostgresRequestCosts(t *testing.T) {
 // last direct turn (5 reads; the coin is read with the state): 146.
 // Dec 6, the ledger fixes: the sheet's passive_scores (three checks' sources) and the carried load in Speed: my-turn 151, a character's GET 75 to 78.
 // Dec 6, Calla's short view: the menu reads the character's state once (Concentration, a way out of a condition, an attach, a steed): 153.
+// Dec 6, the desktop character sheet (b521d81, c747c3a: owner, Dec 6): the sheet's GET also answers its immunities, the skills with
+// Advantage or Disadvantage, Initiative's Advantage and the attuned items (in a fight: Aura of Protection, the map, underwater, the magic
+// items' charges): a character's GET 75 to 85 alone, up to 92 when other tests ran first in the process (some of its repeated reads,
+// such as the inventory read four times, aren't answered again: a fix for another day).
 const (
 	costMyTurn  = 156
-	costSheet   = 80
+	costSheet   = 92
 	costAttack  = 185
 	costNarrate = 20
 )

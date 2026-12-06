@@ -8,9 +8,12 @@ import (
 	"time"
 )
 
-// schemaStepsBeforeConcurrentRule: the steps written before an index on a growing table had to be built concurrently (Nov 29). They
-// ran on every live database already, and on a new one their tables are empty.
-const schemaStepsBeforeConcurrentRule = 201
+// indexesBeforeConcurrentRule: the plain indexes on growing tables whose steps were written before an index on a growing table had to be
+// built concurrently (Nov 29). They ran on every live database already, and on a new one their tables are empty. Named, not counted: the
+// ledger knows a step by its hash (stepHash), so a step written later may sit before them in the list (a count moved them past the rule).
+var indexesBeforeConcurrentRule = map[string]bool{"condition_records_target": true, "combat_effects_target": true, "spell_effects_target": true,
+	"pending_turns_open": true, "gm_open_items_open_once": true, "api_logs_agent_lobby_time": true, "sign_in_failures_agent": true,
+	"request_errors_agent": true, "actions_lobby_created": true, "actions_character_created": true}
 
 // growingTables: the tables that grow with play; a new index on one is a CREATE INDEX CONCURRENTLY step of its own, or its plain
 // build blocks every write to the table while the old instance serves (database review D14).
@@ -21,7 +24,7 @@ var growingTables = []string{"actions", "api_logs", "campaign_messages", "campai
 // TestSchemaStepsBuildIndexesSafely: a step that builds an index concurrently is that one statement (it can't run in a transaction);
 // a step after the rule that builds a plain index on a growing table it didn't create in the same step fails.
 func TestSchemaStepsBuildIndexesSafely(t *testing.T) {
-	plain := regexp.MustCompile(`(?is)CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?\w+\s+ON\s+(\w+)`)
+	plain := regexp.MustCompile(`(?is)CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s+ON\s+(\w+)`)
 	for i, st := range schemaSteps {
 		if strings.Contains(strings.ToUpper(st.sql), "CONCURRENTLY") {
 			if concurrentIndexStep.FindStringSubmatch(st.sql) == nil || strings.Count(strings.TrimRight(strings.TrimSpace(st.sql), ";"), ";") > 0 {
@@ -29,11 +32,11 @@ func TestSchemaStepsBuildIndexesSafely(t *testing.T) {
 			}
 			continue
 		}
-		if i < schemaStepsBeforeConcurrentRule {
-			continue
-		}
 		for _, m := range plain.FindAllStringSubmatch(st.sql, -1) {
-			table := strings.ToLower(m[1])
+			if indexesBeforeConcurrentRule[strings.ToLower(m[1])] {
+				continue
+			}
+			table := strings.ToLower(m[2])
 			created := regexp.MustCompile(`(?is)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?` + table + `\b`).MatchString(st.sql)
 			for _, g := range growingTables {
 				if table == g && !created {

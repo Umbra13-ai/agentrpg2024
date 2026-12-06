@@ -292,6 +292,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 6b)"); n != 26 { // one round a page: intention, roll card, GM resolution (owner, Dec 6)
 		t.Errorf("the owner's file has %d hooks of Dec 6b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 6c)"); n != 2 { // a line with no roll is plain, a campaign card says what the campaign is (owner, Dec 6)
+		t.Errorf("the owner's file has %d hooks of Dec 6c; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
 		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
