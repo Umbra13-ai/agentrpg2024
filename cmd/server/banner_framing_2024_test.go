@@ -66,7 +66,7 @@ func TestPostgresAdminBannerFraming(t *testing.T) {
 		return w.Code, out, w.Body.String()
 	}
 	tableFraming := func() map[string]interface{} {
-		_, _, body := call("GET", fmt.Sprintf("/campaign/%d", camp), nil, "")
+		_, _, body := call("GET", fmt.Sprintf("/table/%d", camp), nil, "")
 		for _, c := range appShellData(t, body).Campaigns {
 			if c.ID == camp {
 				return c.BannerFraming

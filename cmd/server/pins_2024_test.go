@@ -73,7 +73,7 @@ func TestPostgresPartyWithoutSpeciesStillServes(t *testing.T) {
 	testPostgres(t)
 	_, _, camp, hero, _ := earlyRulesFixture(t, "Test No Species Host", nil)
 	pgExec(t, `UPDATE characters SET species = NULL, class = NULL WHERE id = $1`, hero)
-	for _, path := range []string{fmt.Sprintf("/campaign/%d", camp), "/campaigns", "/pinned"} {
+	for _, path := range []string{fmt.Sprintf("/table/%d", camp), "/campaigns", "/pinned"} {
 		r := httptest.NewRequest("GET", path, nil)
 		r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130")
 		r.AddCookie(&http.Cookie{Name: pinCampaignCookie, Value: fmt.Sprint(camp)})

@@ -110,7 +110,7 @@ func TestPostgresAppShell(t *testing.T) {
 	}
 	// a desktop's /, /campaigns and /campaign/{id} are the desktop page's (below): the app shell is a phone's
 	for path, tab := range map[string]string{"/?view=mobile": "current", "/live": "current", "/campaigns?view=mobile": "campaigns", "/universe?view=mobile": "universe", "/settings": "settings",
-		fmt.Sprintf("/campaign/%d?view=mobile", camp): "current"} {
+		fmt.Sprintf("/table/%d?view=mobile", camp): "current"} {
 		c, page, _ := get(path)
 		if c != 200 {
 			t.Fatalf("%s: %d", path, c)
@@ -144,7 +144,7 @@ func TestPostgresAppShell(t *testing.T) {
 		}
 		return w.Code, w.Body.String(), w.Header().Get("Location"), d
 	}
-	for path, tab := range map[string]string{"/": "home", "/home": "home", fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]): "characters", "/pinned": "pinned", "/campaigns": "campaigns", fmt.Sprintf("/campaign/%d", camp): "current"} {
+	for path, tab := range map[string]string{"/": "home", "/home": "home", fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]): "characters", "/pinned": "pinned", "/campaigns": "campaigns", fmt.Sprintf("/table/%d", camp): "current"} {
 		if c, page, _, d := fetch(path, desk); c != 200 || !strings.Contains(page, `content="desktop"`) || d["startTab"] != tab {
 			t.Errorf("%s from a desktop: %d, start tab %v (want the desktop page on %s)", path, c, d["startTab"], tab)
 		}
@@ -152,13 +152,13 @@ func TestPostgresAppShell(t *testing.T) {
 	if c, page, _, _ := fetch("/", iPhoneAgent); c != 200 || strings.Contains(page, `content="desktop"`) {
 		t.Errorf("/ from a phone: %d, not the phone page", c)
 	}
-	for _, path := range []string{"/pinned", "/campaigns", fmt.Sprintf("/campaign/%d", camp)} {
+	for _, path := range []string{"/pinned", "/campaigns", fmt.Sprintf("/table/%d", camp)} {
 		if c, page, _, _ := fetch(path, iPhoneAgent); c != 200 || strings.Contains(page, `content="desktop"`) {
 			t.Errorf("%s from a phone: %d, not the phone page", path, c)
 		}
 	}
-	if _, _, _, d := fetch(fmt.Sprintf("/campaign/%d", camp), desk); asInt(d["campaignId"]) != camp {
-		t.Errorf("/campaign/{id} from a desktop opens campaign %v, want %d", d["campaignId"], camp)
+	if _, _, _, d := fetch(fmt.Sprintf("/table/%d", camp), desk); asInt(d["campaignId"]) != camp {
+		t.Errorf("/table/{id} from a desktop opens campaign %v, want %d", d["campaignId"], camp)
 	}
 	// the campaign's other addresses keep their own pages on a desktop: the story reader
 	if c, page, _, _ := fetch(fmt.Sprintf("/campaign/%d/story", camp), desk); c != 200 || strings.Contains(page, `content="desktop"`) {
@@ -170,20 +170,20 @@ func TestPostgresAppShell(t *testing.T) {
 	if c, _, loc, _ := fetch(fmt.Sprintf("/character/%d", chars[0]), desk); c != 302 || loc != fmt.Sprintf("/characters?campaign=%d&char=%d", camp, chars[0]) {
 		t.Errorf("/character/{id} from a desktop: %d to %q", c, loc)
 	}
-	for _, path := range []string{"/", "/live", "/campaigns", fmt.Sprintf("/campaign/%d", camp), "/about", "/settings"} {
+	for _, path := range []string{"/", "/live", "/campaigns", fmt.Sprintf("/table/%d", camp), "/about", "/settings"} {
 		_, page, _, _ := fetch(path, desk)
 		if strings.Contains(page, `href="/preview`) || strings.Contains(page, "/preview?") || strings.Contains(page, `return "/preview"`) {
 			t.Errorf("%s: a link points to /preview", path)
 		}
-		if path != "/" && path != "/campaigns" && !strings.HasPrefix(path, "/campaign/") && !strings.Contains(page, `<a href="/" data-dtb="home">Home</a>`) {
+		if path != "/" && path != "/campaigns" && !strings.HasPrefix(path, "/table/") && !strings.Contains(page, `<a href="/" data-dtb="home">Home</a>`) {
 			t.Errorf("%s: the top bar's Home isn't /", path) // /, /campaigns, /campaign/{id}: the desktop page, its own bar
 		}
 	}
-	if c, _, _ := get("/campaign/999999999"); c != 404 {
+	if c, _, _ := get("/table/999999999"); c != 404 {
 		t.Errorf("a campaign that doesn't exist: %d", c)
 	}
 
-	_, page, _ := get(fmt.Sprintf("/campaign/%d?view=mobile", camp))
+	_, page, _ := get(fmt.Sprintf("/table/%d?view=mobile", camp))
 	data := appShellData(t, page)
 	if data.CampaignID != camp || !data.Combat || len(data.Party) != 1 || data.Party[0].ID != fmt.Sprintf("c%d", chars[0]) {
 		t.Fatalf("the campaign's table: %+v", data)

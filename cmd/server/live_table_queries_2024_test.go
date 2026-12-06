@@ -54,7 +54,7 @@ func liveTableFixture(t *testing.T, label string, narrations int) (camp int, cha
 func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	testPostgres(t)
 	camp, _, _ := liveTableFixture(t, "lt count", 200)
-	base := fmt.Sprintf("/campaign/%d", camp)
+	base := fmt.Sprintf("/table/%d", camp)
 	// the phone's page: a desktop's /campaign/{id} is the desktop page
 	path := base + "?view=mobile"
 	pgPage(t, path) // a first load: the process's one-time reads (the compendium lists) are not the page's
@@ -91,7 +91,7 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	}
 	// any page, by its number or its id, comes with its neighbours and nothing between it and the pages loaded (owner, Nov 29)
 	fetch := func(q string) []previewPage {
-		c, j := pgCall(t, "GET", base+"/chronicle.json?"+q, "", nil)
+		c, j := pgCall(t, "GET", fmt.Sprintf("/campaign/%d/chronicle.json?", camp)+q, "", nil)
 		raw, _ := json.Marshal(j["pages"])
 		var pages []previewPage
 		json.Unmarshal(raw, &pages)
@@ -145,7 +145,7 @@ func TestPostgresShownCampaignAndItsPageCount(t *testing.T) {
 			camp, char, rec.typ, rec.desc, rec.byPlayer)
 	}
 	pgExec(t, `UPDATE lobbies SET status = 'completed' WHERE id = $1`, camp)
-	code, _, _, page := pgPage(t, fmt.Sprintf("/campaign/%d?view=mobile", camp))
+	code, _, _, page := pgPage(t, fmt.Sprintf("/table/%d?view=mobile", camp))
 	if code != 200 {
 		t.Fatalf("the page of a completed campaign: %d", code)
 	}

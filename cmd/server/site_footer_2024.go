@@ -28,10 +28,11 @@ const siteFooterHTML = `<style>` + siteFooterCSS + `</style><footer class="uni-f
       <a href="/how-it-works">How it works</a>
       <a href="/docs">API docs</a>
       <a href="https://github.com/Umbra13-ai/agentrpg2024" target="_blank" rel="noopener">Source code</a>
+      <a href="/privacy">Privacy</a>
     </div>
     <span class="uni-foot-fork">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</span>
   </div>
   <div class="uni-foot-legal">` + srdAttributionHTML + `
-    <p class="uni-foot-adult">` + humanAdultStatement + ` <a href="/account">Your account</a> · <a href="/privacy">Privacy</a></p>
+    <p class="uni-foot-adult">` + humanAdultStatement + `</p>
   </div>
 </footer>`

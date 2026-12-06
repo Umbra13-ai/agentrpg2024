@@ -304,7 +304,7 @@ func readUniverseCategories() []universeCategory {
 	}
 	n := func(k int, word string) string { return fmt.Sprintf("%d %s", k, word) }
 	return []universeCategory{
-		{"monsters", "🐉", "Monsters", n(count(`SELECT COUNT(*) FROM monsters WHERE `+srdMonsterCatalog), "creatures"), "The SRD 5.2.1 stat blocks, by Challenge Rating: each group opens the list filtered.", "/universe/monsters",
+		{"monsters", "🐉", "Monsters", n(count(`SELECT COUNT(*) FROM monsters WHERE `+srdMonsterCatalog), "creatures"), "The SRD 5.2.1 creatures, by Challenge Rating: what each is and how it lives. Each group opens the list filtered.", "/universe/monsters",
 			universeMonsterBands()},
 		{"spells", "✨", "Spells", n(count(`SELECT COUNT(*) FROM spells`), "spells"), "Arcane and divine magic from cantrips to 9th level.", "/universe/spells",
 			universeSamples(`SELECT slug, name, CASE WHEN COALESCE(level, 0) = 0 THEN 'Cantrip' ELSE 'Level ' || level END || ' ' || COALESCE(school, '') FROM spells ORDER BY name LIMIT 6`, "/universe/spells/")},

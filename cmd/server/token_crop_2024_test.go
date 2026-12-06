@@ -72,7 +72,7 @@ func TestPostgresTokenCrop(t *testing.T) {
 		t.Fatalf("portrait: %d %v", c, j)
 	}
 	partyAvatar := func(charID int) string {
-		_, page := pgCall(t, "GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil)
+		_, page := pgCall(t, "GET", fmt.Sprintf("/table/%d?view=mobile", camp), "", nil)
 		for _, u := range appShellData(t, fmt.Sprint(page["_body"])).Party {
 			if u.ID == fmt.Sprintf("c%d", charID) {
 				return u.Avatar

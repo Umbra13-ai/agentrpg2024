@@ -141,7 +141,7 @@ func TestPostgresStoryReaderPage(t *testing.T) {
 		t.Errorf("a narration's markup is on the page as markup")
 	}
 	// the Live Table's Chronicle tells the same story (the app shell's pages, from loadStory), never the party chat, and the old feed is gone
-	if _, live := get(fmt.Sprintf("/campaign/%d?view=mobile", camp)); !strings.Contains(live, "The gate groans open.") || strings.Contains(live, "dinner") ||
+	if _, live := get(fmt.Sprintf("/table/%d?view=mobile", camp)); !strings.Contains(live, "The gate groans open.") || strings.Contains(live, "dinner") ||
 		strings.Contains(live, "activity-feed-list") {
 		t.Errorf("the Live Table's Chronicle is not the story (or still carries the old feed)")
 	}

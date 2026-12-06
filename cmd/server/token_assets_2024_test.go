@@ -70,7 +70,7 @@ func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 	pgExec(t, `INSERT INTO combat_state (lobby_id, round_number, current_turn_index, turn_order, turn_started_at, active) VALUES ($1, 1, 0, $2, NOW(), true)
 		ON CONFLICT (lobby_id) DO UPDATE SET turn_order = EXCLUDED.turn_order, active = true`, camp, order)
 
-	_, j = pgCall(t, "GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil)
+	_, j = pgCall(t, "GET", fmt.Sprintf("/table/%d?view=mobile", camp), "", nil)
 	page, _ := j["_body"].(string)
 	avatars := map[string]string{}
 	for _, u := range appShellData(t, page).Enemies {
@@ -105,7 +105,7 @@ func TestPostgresMonsterTokensOnThePages(t *testing.T) {
 		"appearing": []string{"Bandit"}}); c != 200 { // a passage shows its first creature: one each
 		t.Fatalf("narrate %d %v", c, j)
 	}
-	_, j = pgCall(t, "GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil)
+	_, j = pgCall(t, "GET", fmt.Sprintf("/table/%d?view=mobile", camp), "", nil)
 	page, _ = j["_body"].(string)
 	seen := map[string]previewUnit{}
 	for _, u := range appShellData(t, page).Creatures {

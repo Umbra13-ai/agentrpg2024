@@ -66,7 +66,7 @@ func TestPostgresChronicleRoundPages(t *testing.T) {
 	narrate("r2gb", "Nothing stirs on the stairs.", 27)
 	narrate("r3open", "The goblin boss bellows from above.", 28)
 
-	path := fmt.Sprintf("/campaign/%d", camp)
+	path := fmt.Sprintf("/table/%d", camp)
 	_, _, _, page := pgPage(t, path)
 	data := appShellData(t, page)
 	var total struct {
@@ -139,7 +139,7 @@ func TestPostgresChronicleRoundPages(t *testing.T) {
 	}
 	// any entry's id finds its page, with its neighbours
 	fetch := func(q string) (pages []previewPage, total int) {
-		c, j := pgCall(t, "GET", path+"/chronicle.json?"+q, "", nil)
+		c, j := pgCall(t, "GET", fmt.Sprintf("/campaign/%d/chronicle.json?", camp)+q, "", nil)
 		if c != 200 {
 			t.Fatalf("chronicle.json?%s: %d", q, c)
 		}

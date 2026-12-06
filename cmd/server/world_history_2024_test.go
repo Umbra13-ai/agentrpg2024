@@ -37,7 +37,7 @@ func TestPostgresWorldHistoryStaysWithTheGM(t *testing.T) {
 		{cp, toks[0]}, {cp + "/campaign", toks[0]}, {cp + "/campaign/npcs", toks[0]}, {cp + "/feed", toks[0]},
 		{fmt.Sprintf("/api/my-turn?character_id=%d", chars[0]), toks[0]}, {fmt.Sprintf("/api/my-turn?character_id=%d&view=short", chars[0]), toks[0]},
 		{"/api/heartbeat", toks[0]}, {fmt.Sprintf("/api/characters/%d", chars[0]), toks[0]},
-		{fmt.Sprintf("/campaign/%d", camp), ""}, {fmt.Sprintf("/campaign/%d/log", camp), ""}, {fmt.Sprintf("/campaign/%d/story.json", camp), ""},
+		{fmt.Sprintf("/table/%d", camp), ""}, {fmt.Sprintf("/campaign/%d/log", camp), ""}, {fmt.Sprintf("/campaign/%d/story.json", camp), ""},
 	} {
 		if _, b := pgRawGet(t, read.path, read.tok); strings.Contains(string(b), "QWX") {
 			t.Errorf("%s carries the GM's history", read.path)
