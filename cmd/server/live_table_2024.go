@@ -135,6 +135,8 @@ type previewCampaign struct {
 	// BannerFraming: which part of HeroImg the desktop banner shows at its widest and narrowest (banner_framing_2024.go), with the two
 	// ratios; absent when the picture has none and the banner shows it centred
 	BannerFraming map[string]interface{} `json:"bannerFraming,omitempty"`
+	Combat        bool                   `json:"combat,omitempty"` // in a fight, and its round: the desktop card's status pill (owner, Dec 6)
+	Round         int                    `json:"round,omitempty"`
 }
 
 type previewCreatureRef struct {
@@ -690,6 +692,7 @@ func previewCampaigns(r *http.Request, active int) []previewCampaign {
 		if w.Combat && w.Round > 0 {
 			c.Teaser = fmt.Sprintf("Round %d · %s", w.Round, c.Teaser)
 		}
+		c.Combat, c.Round = w.Combat, w.Round
 		switch {
 		case w.Schedule == schedulePaused:
 			c.Status, c.Cadence = "PAUSED", "Paused"
