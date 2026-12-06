@@ -11,20 +11,13 @@
     .app-shell.pb-24 { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
     nav[aria-label="Primary navigation"] { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
     article[data-page-idx] { scroll-margin-top: 64px; } /* Scroll mode brings the reader's page in below the sticky header */
-    /* hook (site, Dec 2): the desktop layout. From 1024 px wide the column widens to 92rem, the bottom bar becomes a side bar on the left, the
+    /* hook (site, Dec 2): the desktop layout. From 1024 px wide the column widens to 92rem (hook (site, Dec 6): no side bar; the desktop top bar, desk_topbar_2024.go), the
        Current tab puts Party & Initiative beside the Chronicle, the Campaigns list is a grid and the Universe tab two columns; under 1024 px
        nothing here applies, so a phone keeps its layout */
     @media (min-width: 1024px) {
-      body { padding-left: 13rem; }
       body > .app-shell.pb-24 { max-width: 92rem; padding-bottom: 2rem; }
       .hero-dock { display: flex; flex-wrap: wrap; gap: 0.6rem; } .hero-dock > * { width: 8.5rem; }
-      nav.app-shell[aria-label="Primary navigation"] { top: 0; bottom: 0; left: 0; transform: none; width: 13rem; max-width: none; flex-direction: column;
-        justify-content: flex-start; align-items: stretch; gap: 0.25rem; padding: 5rem 0.75rem 1rem; border-top-width: 0; border-right-width: 1px; }
-      nav.app-shell[aria-label="Primary navigation"] .nav-btn { flex-direction: row; justify-content: flex-start; gap: 0.75rem; padding: 0.7rem 0.9rem; }
-      nav.app-shell[aria-label="Primary navigation"] .nav-btn > span:last-child { font-size: 14px; }
-      #campaigns-badge { top: 50%; right: 0.75rem; transform: translateY(-50%); }
       #main-content { padding-left: 1.5rem; padding-right: 1.5rem; }
-      #toast { left: calc(50% + 6.5rem); }
       .desk-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
       .desk-cols-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
       .desk-cols > *, .desk-cols-even > *, .desk-grid > * { margin-top: 0 !important; }
@@ -134,6 +127,7 @@
   </style>
 </head>
 <body class="min-h-screen flex justify-center overflow-x-hidden">
+  {{DESK_BAR}}<!-- hook (site, Dec 6): the desktop top bar, /preview's (desk_topbar_2024.go), from 1024 px wide -->
   <div class="app-shell w-full max-w-xl min-w-0 min-h-screen border-x flex flex-col relative pb-24 overflow-x-hidden">
 
     <header class="app-shell sticky top-0 z-30 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-3">

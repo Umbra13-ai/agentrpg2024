@@ -151,14 +151,10 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 1rem; min-height: 44px; border-radius: 0.5rem;
   color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 500; }
 .tab-btn.active, .tab-btn:hover { color: var(--gold-bright); }
-/* the desktop layout (owner, Dec 2): from 1024 px wide the column widens to 92rem and the bottom bar becomes a side bar on the left; the
+/* the desktop layout (owner, Dec 2): from 1024 px wide the column widens to 92rem and the bottom bar gives way to /preview's top bar (owner, Dec 6: no side bar; desk_topbar_2024.go); the
    character sheet puts its hero panel beside its tabs. Under 1024 px nothing here applies, so a phone keeps its layout. */
 @media (min-width: 1024px) {
-  body { padding-left: 13rem; }
   .page-shell { max-width: 92rem; padding-bottom: 1rem; }
-  .tab-bar { top: 0; bottom: 0; left: 0; transform: none; width: 13rem; max-width: none; flex-direction: column; justify-content: flex-start;
-    align-items: stretch; gap: 0.25rem; padding: 5rem 0.75rem 1rem; border-top: 0; border-right: 1px solid var(--border-subtle); }
-  .tab-btn { flex-direction: row; gap: 0.75rem; padding: 0.7rem 0.9rem; font-size: 14px; }
   .main-wrap { padding: 1.25rem 1.5rem 2rem; }
   .main-wrap > .prose { max-width: 60rem; }
   #character-sheet-container { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
@@ -362,6 +358,7 @@ func init() {
 ` + themeCSS() + designCSS + siteCSS + `</style>
 </head>
 <body>
+` + deskTopBar(0) + `
 <div class="page-shell">
   <header class="shell-header">
     <a class="shell-brand" id="brand-home" href="/">AGENT RPG 2024</a>

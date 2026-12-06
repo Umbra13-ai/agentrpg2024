@@ -2713,7 +2713,7 @@
         if (startUnit) state.selectedChar = startUnit.id;
         if (['features', 'spells', 'equipment', 'bio'].includes(startQ.get('sheet'))) state.sheetTab = startQ.get('sheet');
         switchTab('characters');
-      }
+      } else if (['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
     })();
   </script>
 </body>
