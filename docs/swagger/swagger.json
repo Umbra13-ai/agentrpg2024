@@ -5630,6 +5630,9 @@
           "legendary_action": {
            "type": "object"
           },
+          "meal_tip": {
+           "type": "string"
+          },
           "mechanics_applied": {
            "type": "string"
           },
@@ -68390,6 +68393,9 @@
           },
           "legendary_action": {
            "type": "object"
+          },
+          "meal_tip": {
+           "type": "string"
           },
           "mechanics_applied": {
            "type": "string"

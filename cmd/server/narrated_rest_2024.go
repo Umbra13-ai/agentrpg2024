@@ -29,6 +29,16 @@ var narratedRestWords = regexp.MustCompile(`(?i)\b(long rest|short rest|sleep(s|
 
 func mentionsRest(text string) bool { return narratedRestWords.MatchString(text) }
 
+// narratedMealWords: a narration that tells of a meal eaten ("ate her evening ration", "eats a ration", "they share a meal").
+var narratedMealWords = regexp.MustCompile(`(?i)\b(eat|eats|ate|eaten|eating|share|shares|shared)\b[^.!?]{0,40}\b(rations?|meal|supper|dinner|breakfast)\b`)
+
+// mentionsMeal: the narration tells of a meal (Calla, Dec 6: a declared meal left the rations unchanged).
+func mentionsMeal(text string) bool { return narratedMealWords.MatchString(text) }
+
+// mealTip: the one rule for rations, said where a narration tells of a meal: the day's ration is eaten by the Long Rest the GM applies
+// (narratedRest), one each; a meal in the story deducts nothing by itself, so it is never counted twice and never fixed by hand.
+const mealTip = "Rations: a character eats one a day, deducted by the Long Rest you apply (\"rest\": \"long\"). A meal told in the story deducts nothing by itself, so nothing was deducted now; don't remove rations by hand for it."
+
 // narratedRest applies a rest of this kind to the characters named, else to every living character of the campaign: each as the GM's own
 // rest request (handleRest, combat_handlers.go: the story clock passes once for the party, the too-soon check is the GM's ruling), then
 // one ration for a Long Rest. It returns each character's outcome.

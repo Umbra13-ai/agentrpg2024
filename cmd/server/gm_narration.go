@@ -1755,6 +1755,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		} else if mentionsRest(req.Narration) {
 			response["rest_tip"] = "Your narration tells of a rest, but no rest was applied to the sheets. Send the narration with \"rest\": \"long\" (or \"short\") to pass the time and give every character present its benefits in one step."
 		}
+		if restKindAsked != "long" && mentionsMeal(req.Narration) {
+			response["meal_tip"] = mealTip
+		}
 		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)
 			response["questions_answered"] = answered
 		}

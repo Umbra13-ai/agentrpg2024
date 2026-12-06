@@ -84,6 +84,14 @@ func TestPostgresPlaytestDec5(t *testing.T) {
 	if _, j := narrate(map[string]interface{}{"narration": "They make camp and sleep through the night."}); j["rest_tip"] == nil {
 		t.Errorf("a narration telling of a rest without rest: no rest_tip in %v", j)
 	}
+	// Calla, Dec 6: a meal told in the story deducts nothing (the Long Rest eats the day's ration) and the reply says so
+	left := rationsLeft(chars[0])
+	if _, j := narrate(map[string]interface{}{"narration": "By the fire, Calla ate her evening ration."}); j["meal_tip"] == nil || rationsLeft(chars[0]) != left {
+		t.Errorf("a narrated meal: meal_tip %v, rations %d (was %d)", j["meal_tip"], rationsLeft(chars[0]), left)
+	}
+	if mentionsMeal("The ration of light is thin; the mealy-mouthed guard eats his words.") {
+		t.Errorf("mentionsMeal read a meal where there is none")
+	}
 
 	// Calla 2: the GM finishes a Long Rest without passing time; a player can't
 	pgExec(t, `UPDATE characters SET hp = 1 WHERE id = $1`, chars[1])
