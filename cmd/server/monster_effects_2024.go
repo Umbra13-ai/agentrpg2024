@@ -107,6 +107,7 @@ type saveEffect struct {
 	EndSave          bool                // repeats the save at the end of each of its turns
 	Exhaustion       int                 // Exhaustion levels on a failure
 	EscapeDC         int                 // "the Grappled condition (escape DC 16)": the DC of the escape checks
+	GrappleParts     int                 // "from one of two pincers": how many creatures the attack's part can hold at once (1 when the text names one part, "both claws", or none)
 	Escapes          []conditionEscape   // a spell's escape checks (conditionSpell.escapes: Entangle, Web)
 	OnFailure        []entryMechanic     // the mechanics the GM attached to the entry that a failed save gives (engulf, burning: monster_mechanics_2024.go)
 	RestrainedToo    bool                // "and it has the Restrained condition until the grapple ends": a condition that ends with the Grappled record
@@ -204,6 +205,43 @@ func (e saveEffect) linkedCondition(cond, source string) (condAdd, bool) {
 
 // conditionsFor: the conditions of a failed save that this target gets. A condition gated by size ("If the target is a Huge or
 // smaller creature ...") is not given to a bigger target: gated says so for the reply. The one rule for characters and monsters.
+// mfxPartsRe: "(escape DC 14) from one of four tentacles": the grapple holds with one of several parts.
+var mfxPartsRe = regexp.MustCompile(`(?i)escape DC \d+\) from one of (?:its |the [a-z’' -]+'s )?(two|three|four|five|six|seven|eight|nine|ten)\b`)
+
+// grapplePartsIn: how many creatures a stat block's grapple can hold at once: "from one of four tentacles" is 4; one part, "both claws",
+// "all eight tentacles" or no part named is 1 (SRD 5.2.1 Grappling: a part grapples only one creature at a time).
+func grapplePartsIn(text string) int {
+	if m := mfxPartsRe.FindStringSubmatch(text); m != nil {
+		return map[string]int{"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}[strings.ToLower(m[1])]
+	}
+	return 1
+}
+
+// grapplePartsFull: the creatures the source already holds Grappled with this attack (its records' source) when its parts are all in use,
+// else nil: then a hit with it grapples no one new (SRD 5.2.1 Grappling, "One Grapple per Hand": "it can grapple only one creature at a
+// time with that part"; SRD-GL-Grappling-8).
+func (e saveEffect) grapplePartsFull(lobbyID, tid int, source string) []string {
+	if e.EscapeDC == 0 || e.SourceID == 0 || source == "" {
+		return nil
+	}
+	parts := e.GrappleParts
+	if parts < 1 {
+		parts = 1
+	}
+	var held []string
+	seen := map[int]bool{}
+	for _, r := range findConditionRecords(`condition = 'grappled' AND source_id = $1 AND source = $2 AND lobby_id = $3 AND target_id <> $4`, e.SourceID, source, lobbyID, tid) {
+		if !seen[r.TargetID] {
+			seen[r.TargetID] = true
+			held = append(held, creatureName(lobbyID, r.TargetID))
+		}
+	}
+	if len(held) < parts {
+		return nil
+	}
+	return held
+}
+
 func (e saveEffect) conditionsFor(lobbyID, tid int) (conds []string, gated string) {
 	if _, ok := sizeOrder[e.CondMaxSize]; ok && isCompanionCombatID(tid) { // the server does not know a companion's size: the GM checks
 		return nil, fmt.Sprintf("not applied: %s only to a target of %s size or smaller (the GM checks the companion's size)", strings.Join(e.Conditions, ", "), titleCase(e.CondMaxSize))
@@ -297,6 +335,7 @@ func (e *saveEffect) readRider(fail string) (extra []string) {
 	}
 	if x := mfxEscapeRe.FindStringSubmatch(fail); x != nil {
 		e.EscapeDC, _ = strconv.Atoi(x[1])
+		e.GrappleParts = grapplePartsIn(fail)
 	}
 	if x := saveEscapeActionRe.FindStringSubmatch(fail); x != nil && len(e.Conditions) > 0 && len(e.Escapes) == 0 {
 		dc, _ := strconv.Atoi(x[1])
@@ -521,6 +560,12 @@ func (e saveEffect) giveConditions(lobbyID, tid int, source string) []string {
 		parts = append(parts, gated)
 	}
 	for _, c := range conds {
+		if c == "grappled" {
+			if held := e.grapplePartsFull(lobbyID, tid, source); held != nil {
+				parts = append(parts, fmt.Sprintf("not Grappled: %s already holds %s with it, and a part grapples one creature at a time", source, joinNames(held)))
+				continue
+			}
+		}
 		a := e.conditionAdd(c, source)
 		if res := addCondition(lobbyID, tid, a); res.Immune != "" { // the condition owner: Immunity (auras, Mind Blank ...)
 			parts = append(parts, fmt.Sprintf("not %s (%s)", c, res.Immune))

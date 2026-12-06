@@ -46,6 +46,7 @@ type saveCtx struct {
 	extraDis    []string          // sources of Disadvantage only this caller can know ("Heightened Spell")
 	adjust      []game.RollAdjust // amounts only this caller can know ("Indomitable +9")
 	autoSucceed string            // a feature of the caller makes the save succeed without a roll ("Sculpt Spells")
+	illusion    string            // the slug of the spell when it is a visual illusion (visualIllusionSpells): Truesight succeeds against it
 	inspiration bool              // Heroic Inspiration is spent on this save if it fails: the save is rolled again
 	peek        bool              // only look: nothing is used up (Staggering Blow, the Luck Blade, Heroic Inspiration)
 
@@ -99,6 +100,29 @@ func (c *saveCtx) roll() game.SaveResult {
 	return r
 }
 
+// visualIllusionSpells: the SRD's Illusion spells with a save whose illusion is seen (flashing light, a pattern of colors): a creature
+// with Truesight succeeds on the save automatically (SRD 5.2.1 Truesight: "Visual illusions appear transparent to you, and you
+// automatically succeed on saving throws against them"). Illusions made in the target's mind (Phantasmal Force, Phantasmal Killer, Weird)
+// aren't seen with the eyes.
+var visualIllusionSpells = map[string]bool{"color-spray": true, "hypnotic-pattern": true}
+
+// truesightReachesSource: the saver has Truesight, and the source of the effect is within its range (or the distance isn't known).
+func truesightReachesSource(lobby, saver, source int) bool {
+	if saver == 0 || isCompanionCombatID(saver) {
+		return false
+	}
+	_, _, truesight := creatureVision(lobby, saver)
+	if truesight <= 0 {
+		return false
+	}
+	if source != 0 {
+		if d, known := creatureDistance(lobby, saver, source); known && d > truesight {
+			return false
+		}
+	}
+	return true
+}
+
 // gather collects everything the saving throw rule needs.
 func (c *saveCtx) gather() game.SavingThrow {
 	if c.ability != game.DeathSave {
@@ -108,6 +132,9 @@ func (c *saveCtx) gather() game.SavingThrow {
 		c.lobby = lobbyOfChar(c.saver)
 	}
 	c.conds = creatureConditions(c.lobby, c.saver)
+	if c.autoSucceed == "" && visualIllusionSpells[c.illusion] && truesightReachesSource(c.lobby, c.saver, c.source) {
+		c.autoSucceed = "Truesight (the illusion is transparent to it)" // SRD 5.2.1 Truesight, Visual Illusions (SRD-GL-Truesight-5)
+	}
 	s := game.SavingThrow{Ability: c.ability, DC: c.dc, Bonus: c.modifier(), AutoSucceed: c.autoSucceed}
 	if c.ability == game.DeathSave {
 		s.DC = 10 // a Death Saving Throw

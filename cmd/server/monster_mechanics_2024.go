@@ -672,6 +672,7 @@ var mechanicCatalog = []mechanicKind{
 			{Name: "escape_dc", Type: "number", Min: 1, Max: 40, Required: true, Does: "the DC to escape the grapple"},
 			{Name: "max_size", Type: "choice", Options: []string{"tiny", "small", "medium", "large", "huge", "gargantuan"}, Does: "the largest size it grapples"},
 			{Name: "restrained", Type: "flag", Does: "true: the target also has the Restrained condition until the grapple ends"},
+			{Name: "parts", Type: "number", Min: 1, Max: 10, Does: "how many creatures it can hold at once with this attack (\"from one of two tentacles\": 2); default 1, a part grapples one creature at a time"},
 			{Name: "note", Type: "text", MaxLen: 300, Does: "what the server doesn't apply about the grapple (one target at a time, moving it), shown with the result"},
 		},
 		Example:   entryMechanic{"kind": "grapple", "escape_dc": float64(13), "max_size": "medium", "covers": "The vine coils around a Medium or smaller target (escape DC 13)."},
@@ -1069,6 +1070,9 @@ func grappleSentence(m entryMechanic) string {
 		who = "If the target is a " + titleCase(z) + " or smaller creature, it has"
 	}
 	s := fmt.Sprintf("Hit: %s the Grappled condition (escape DC %d)", who, m.num("escape_dc"))
+	if n := m.num("parts"); n >= 2 && n <= 10 { // "from one of two tentacles": that many creatures at once
+		s += fmt.Sprintf(" from one of %s parts", []string{"", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}[n])
+	}
 	if b, _ := m["restrained"].(bool); b {
 		s += ", and it has the Restrained condition until the grapple ends"
 	}

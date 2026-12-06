@@ -293,6 +293,8 @@ func playerUnarmedOption(charID int, kind, description string) actionOutcome {
 	if kind == "grapple" && charID > 0 && !isCompanionCombatID(charID) {
 		if h := handsOf(charID); h.free() == 0 { // "only if ... you have a hand free to grab it" (SRD-GL-UnarmedStrike-9)
 			return refusedUse("Grapple", fmt.Sprintf("a grapple needs a hand free to grab the target, and yours hold %s: sheathe or drop one first.", h.describe()))
+		} else if held := grapplesHeldBy(lobby, charID); len(held) >= h.free() { // One Grapple per Hand (SRD-GL-Grappling-6)
+			return refusedUse("Grapple", fmt.Sprintf("one grapple per hand: your free hand(s) already hold %s. Let one go first (the drop action, \"I release the goblin\": the GM ends that grapple) or free another hand.", joinNames(held)))
 		}
 	}
 	effect := "push"

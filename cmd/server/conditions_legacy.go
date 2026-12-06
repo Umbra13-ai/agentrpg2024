@@ -236,6 +236,26 @@ func grappledBy(r conditionRecord, grapplerID int) bool {
 
 // releaseAllGrapplesFrom ends every grapple the creature holds (SRD 5.2.1, Ending a Grapple: the grappler has the Incapacitated
 // condition). It returns the names of the creatures released.
+// grapplesHeldBy: the names of the creatures the grappler holds Grappled now (a character's grapples count against its free hands:
+// SRD 5.2.1 Grappling, "One Grapple per Hand").
+func grapplesHeldBy(lobbyID, grapplerID int) []string {
+	where := `condition = 'grappled' AND (source = $1 OR detail = $2 OR source_id = $3)`
+	args := []interface{}{grappleSource(grapplerID), strconv.Itoa(grapplerID), grapplerID}
+	if grapplerID < 0 {
+		where += ` AND lobby_id = $4`
+		args = append(args, lobbyID)
+	}
+	var names []string
+	seen := map[int]bool{}
+	for _, r := range findConditionRecords(where, args...) {
+		if grappledBy(r, grapplerID) && !seen[r.TargetID] {
+			seen[r.TargetID] = true
+			names = append(names, creatureName(lobbyID, r.TargetID))
+		}
+	}
+	return names
+}
+
 func releaseAllGrapplesFrom(lobbyID, grapplerID int) []string {
 	where := `condition = 'grappled' AND (source = $1 OR detail = $2 OR source_id = $3)`
 	args := []interface{}{grappleSource(grapplerID), strconv.Itoa(grapplerID), grapplerID}

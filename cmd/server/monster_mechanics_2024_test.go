@@ -979,19 +979,25 @@ func TestPostgresGrappleMechanic(t *testing.T) {
 		{"name": "Coil Giant", "monster_key": "hill-giant", "hp": 1000, "ac": 1, "initiative": -601}}})
 	victim := monsterIDsByKeyOrName(camp, "Coil Victim")[0]
 	giant := monsterIDsByKeyOrName(camp, "Coil Giant")[0]
-	for _, tg := range []struct {
-		id   int
-		name string
-	}{{hero, fmt.Sprint(hero)}, {victim, "Coil Victim"}} {
+	grabbed := func(id int, name string) {
+		t.Helper()
 		newMonsterTurn(camp) // each monster action here stands for a turn of its own
-		_, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", tg.name, "")
-		if !hasCondMarker(camp, tg.id, "grappled") || !hasCondMarker(camp, tg.id, "restrained") || !strings.Contains(line, "one target at a time") || strings.Contains(line, "coils around") {
-			t.Errorf("%s: %s", tg.name, line)
+		_, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", name, "")
+		if !hasCondMarker(camp, id, "grappled") || !hasCondMarker(camp, id, "restrained") || !strings.Contains(line, "one target at a time") || strings.Contains(line, "coils around") {
+			t.Errorf("%s: %s", name, line)
 		}
-		if rs := recordsOf(camp, tg.id, "grappled"); len(rs) != 1 || len(rs[0].Escapes) == 0 || rs[0].Escapes[0].DC != 13 {
-			t.Errorf("%s: the grapple's escape: %+v", tg.name, rs)
+		if rs := recordsOf(camp, id, "grappled"); len(rs) != 1 || len(rs[0].Escapes) == 0 || rs[0].Escapes[0].DC != 13 {
+			t.Errorf("%s: the grapple's escape: %+v", name, rs)
 		}
 	}
+	grabbed(hero, fmt.Sprint(hero))
+	// the vine holds the hero: it grapples one creature at a time (SRD-GL-Grappling-8), so a hit on another grapples no one
+	newMonsterTurn(camp)
+	if _, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", "Coil Victim", ""); hasCondMarker(camp, victim, "grappled") || !strings.Contains(line, "one creature at a time") {
+		t.Errorf("a second creature grappled by the vine already holding the hero: %s", line)
+	}
+	removeConditionsWhere(camp, hero, func(r conditionRecord) bool { return r.Condition == "grappled" || r.Condition == "restrained" })
+	grabbed(victim, "Coil Victim")
 	newMonsterTurn(camp) // each monster action here stands for a turn of its own
 	if _, line := narrateHit(t, gm, camp, shrub, "Coiling Vine", "Coil Giant", ""); hasCondMarker(camp, giant, "grappled") {
 		t.Errorf("a Huge target was grappled: %s", line)

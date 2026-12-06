@@ -1303,6 +1303,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if canMove(charID) {
 			speed = characterSpeed(charID, species)
 		}
+		speed, kindNote := dashSpeed(lobbyID, charID, speed, req.Description) // a special speed the Dash names (SRD-GL-Dash-5/6)
 		if err := spendDashAction(charID, speed); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				battleMapError(w, http.StatusConflict, "resource_exhausted")
@@ -1311,7 +1312,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		result = actionDone(fmt.Sprintf("Dash grants %d additional feet of movement this turn. "+dashMoveNote, speed))
+		result = actionDone(fmt.Sprintf("Dash grants %d additional feet of movement this turn%s. "+dashMoveNote, speed, kindNote))
 	} else {
 		var bonusDash func(int) (int, error)
 		var dashUsed bool

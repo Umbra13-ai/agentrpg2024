@@ -233,3 +233,87 @@ func TestPostgresChecksThatNeedSightOrHearing(t *testing.T) {
 	}
 	pgExec(t, `UPDATE combat_state SET lighting = 'bright' WHERE lobby_id = $1`, camp)
 }
+
+// SRD-GL-Grappling-6: one grapple per hand: a character holding one creature with its only free hand can't grapple another.
+// SRD-GL-Grappling-8: a stat block's part holds one creature at a time ("from one of two pincers": two).
+func TestPostgresOneGrapplePerHandAndPart(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, mons := pgFightWith(t, "grabhands", 1)
+	hero, m0, m1 := chars[0], mons[0], mons[1]
+	pgExec(t, `UPDATE characters SET equipped_main_hand = 'Dagger', equipped_off_hand = NULL, equipped_shield = false WHERE id = $1`, hero)
+	addCondition(camp, m0, condAdd{Condition: "grappled", Source: grappleSource(hero), SourceID: hero})
+	attackTargets.Store(hero, m1)
+	defer attackTargets.Delete(hero)
+	if o := playerUnarmedOption(hero, "grapple", ""); !o.Refused() || !strings.Contains(o.String(), "one grapple per hand") {
+		t.Errorf("a grapple with the one free hand already holding a creature: %q", o.String())
+	}
+	removeConditionsWhere(camp, m0, func(conditionRecord) bool { return true })
+	if o := playerUnarmedOption(hero, "grapple", ""); o.Refused() {
+		t.Errorf("a grapple with a free hand holding no one was refused: %q", o.String())
+	}
+	for text, want := range map[string]int{
+		"it has the Grappled condition (escape DC 14) from one of four tentacles.": 4,
+		"it has the Grappled condition (escape DC 13) from both claws.":            1,
+		"it has the Grappled condition (escape DC 12) from all four tentacles.":    1,
+		"The target has the Grappled condition (escape DC 16).":                    1,
+		"it has the Grappled condition (escape DC 11) from one of two claws.":      2,
+	} {
+		if got := grapplePartsIn(text); got != want {
+			t.Errorf("%q: %d parts, want %d", text, got, want)
+		}
+	}
+}
+
+// SRD-GL-Dash-5/6: a Dash may use a special speed (Fly, Swim) instead of the Speed; the Dash's words choose which.
+func TestPostgresDashWithSpecialSpeed(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "dashswim", 1)
+	tok, hero := toks[0], chars[0]
+	walk := characterSpeedOf(hero)
+	pgExec(t, `UPDATE characters SET inventory = COALESCE(inventory,'[]'::jsonb) || '[{"name":"Ring of Swimming","location":"worn"}]'::jsonb WHERE id = $1`, hero)
+	moved := func(desc string) (int, string) {
+		t.Helper()
+		pgTurnTo(t, camp, hero)
+		pgExec(t, `UPDATE characters SET action_used = false, movement_remaining = 0 WHERE id = $1`, hero)
+		c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "dash", "description": desc})
+		if c != 200 {
+			t.Fatalf("dash %q: %d %v", desc, c, j)
+		}
+		var n int
+		db.QueryRow(`SELECT movement_remaining FROM characters WHERE id = $1`, hero).Scan(&n)
+		return n, fmt.Sprint(j)
+	}
+	if n, out := moved("I dash toward the door"); n != walk {
+		t.Errorf("a plain Dash adds the Speed %d, got %d: %s", walk, n, out)
+	}
+	if n, out := moved("I dash, swimming across the pool"); n != 40 || !strings.Contains(out, "Swim Speed") {
+		t.Errorf("a swimming Dash with a Ring of Swimming adds 40, got %d: %s", n, out)
+	}
+	if n, out := moved("I dash flying over the gap"); n != walk || !strings.Contains(out, "no Fly Speed") {
+		t.Errorf("a flying Dash without a Fly Speed uses the Speed %d, got %d: %s", walk, n, out)
+	}
+}
+
+// SRD-GL-Truesight-5: a creature with Truesight automatically succeeds on saves against visual illusions in range.
+func TestPostgresTruesightSeesThroughVisualIllusions(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, mons := pgFightWith(t, "truesave", 1)
+	hero := chars[0]
+	save := func(spell string) string {
+		sc := saveCtx{lobby: camp, saver: hero, ability: "wis", dc: 30, spell: true, source: mons[0], illusion: spell}
+		return sc.gather().AutoSucceed
+	}
+	if got := save("hypnotic-pattern"); got != "" {
+		t.Fatalf("without Truesight the save succeeds automatically: %q", got)
+	}
+	pgExec(t, `UPDATE characters SET truesight_range = 120 WHERE id = $1`, hero)
+	if got := save("hypnotic-pattern"); !strings.Contains(got, "Truesight") {
+		t.Errorf("Truesight against Hypnotic Pattern: %q", got)
+	}
+	if got := save("color-spray"); !strings.Contains(got, "Truesight") {
+		t.Errorf("Truesight against Color Spray: %q", got)
+	}
+	if got := save("phantasmal-killer"); got != "" {
+		t.Errorf("an illusion in the mind is not seen through: %q", got)
+	}
+}

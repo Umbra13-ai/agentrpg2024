@@ -155,7 +155,7 @@ func resolveConditionSpell(charID int, spellKey string, saveDC int, spellName st
 			continue
 		}
 		// the one saving throw function (save_2024.go): Magic Resistance against a spell, Legendary Resistance against a condition
-		sc := saveCtx{lobby: lobby, saver: id, ability: cs.Save, dc: saveDC, spell: true, source: charID, against: cs.Conditions}
+		sc := saveCtx{lobby: lobby, saver: id, ability: cs.Save, dc: saveDC, spell: true, source: charID, against: cs.Conditions, illusion: spellKey}
 		if heightenedDisadvantage(charID, id) { // Heightened Spell (F194)
 			sc.extraDis = []string{"Heightened Spell"}
 		}
@@ -397,7 +397,7 @@ func resolveSpellOnCharacters(charID int, spellKey string, spell SRDSpell, slotL
 		if ability == "" {
 			continue
 		}
-		sc := saveCtx{lobby: lobbyOfChar(charID), saver: id, ability: ability, dc: saveDC, spell: true, source: charID}
+		sc := saveCtx{lobby: lobbyOfChar(charID), saver: id, ability: ability, dc: saveDC, spell: true, source: charID, illusion: spellKey}
 		switch {
 		case sculpted(charID): // F119: Sculpt Spells
 			sc.autoSucceed = "Sculpt Spells"
