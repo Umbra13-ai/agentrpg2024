@@ -28,16 +28,20 @@ import (
 
 // readiedHold is what a Ready holds.
 type readiedHold struct {
-	Trigger     string                 `json:"trigger"`
-	Action      string                 `json:"action"`
-	Description string                 `json:"description"`
-	Request     map[string]interface{} `json:"request,omitempty"`   // the held action's POST /api/action body (no character_id)
-	SlotPaid    int                    `json:"slot_paid,omitempty"` // a readied spell's slot level, spent at the Ready (SRD-GL-Ready-7)
-	HeldBy      string                 `json:"held_by,omitempty"`   // the Concentration that holds the readied spell ("Readied Fireball": SRD-GL-Ready-8)
+	Trigger      string                 `json:"trigger"`
+	Action       string                 `json:"action"`
+	Description  string                 `json:"description"`
+	Request      map[string]interface{} `json:"request,omitempty"`       // the held action's POST /api/action body (no character_id)
+	SlotPaid     int                    `json:"slot_paid,omitempty"`     // a readied spell's slot level, spent at the Ready (SRD-GL-Ready-7)
+	MaterialPaid string                 `json:"material_paid,omitempty"` // the consumed costly material, used up at the Ready (SRD-GL-Ready-7)
+	HeldBy       string                 `json:"held_by,omitempty"`       // the Concentration that holds the readied spell ("Readied Fireball": SRD-GL-Ready-8)
 }
 
 // readiedPaidSlot: a readied spell firing whose slot the Ready already spent (the cast path spends none).
 var readiedPaidSlot sync.Map // charID -> true
+
+// readiedPaidMaterial: a readied spell firing whose consumed material the Ready already used up (the cast path consumes none).
+var readiedPaidMaterial sync.Map // charID -> true
 
 // readyCast (SRD 5.2.1 Ready: "you can ready a spell ... The spell must have a casting time of an action, and holding onto the spell's
 // energy requires Concentration ... When you ready a spell, you cast it as normal (expending any resources) but hold its energy"): the
@@ -55,7 +59,20 @@ func readyCast(charID int, hold *readiedHold) string {
 	if !castsInAnAction(spell) { // "Action or Ritual" too (SRD-GL-Ready-8)
 		return fmt.Sprintf("Cannot ready %s: a readied spell must have a casting time of an action (%s is %s). Nothing was spent.", spell.Name, spell.Name, spell.CastingTime)
 	}
-	if spell.Level > 0 {
+	if spell.MaterialCost > 0 && spell.MaterialConsumed { // a costly material the spell consumes is used up when it is cast: at the Ready
+		var raw []byte
+		db.QueryRow(`SELECT COALESCE(inventory, '[]') FROM characters WHERE id = $1`, charID).Scan(&raw)
+		var inv []map[string]interface{}
+		json.Unmarshal(raw, &inv)
+		if why, found := checkCostlyMaterial(inv, spell.Material, spell.MaterialCost); why != "" {
+			return why
+		} else if found != "" {
+			hold.MaterialPaid = found
+		}
+	}
+	item, _ := hold.Request["item"].(string)
+	freeCast := item != "" || (key == "find-familiar" && hasPactBoon(charID, "chain")) // an item's charges or Pact of the Chain: no slot
+	if spell.Level > 0 && !freeCast {
 		var class string
 		var level int
 		db.QueryRow(`SELECT COALESCE(class, ''), COALESCE(level, 1) FROM characters WHERE id = $1`, charID).Scan(&class, &level)
@@ -70,14 +87,19 @@ func readyCast(charID int, hold *readiedHold) string {
 		if why := slotAlreadyUsedThisTurn(charID, spell.Name); why != "" {
 			return why
 		}
-		if _, _, err := changeSpent(charID, func(sp *spent) error {
-			return spendSlotIn(sp.Slots, useLevel, total, fmt.Sprintf("Cannot ready %s - no level %d spell slots remaining!", spell.Name, useLevel))
-		}); err != nil {
-			return err.Error()
+		if !spellRecall(charID, useLevel) { // Boon of Spell Recall at the Ready, where the slot is spent
+			if _, _, err := changeSpent(charID, func(sp *spent) error {
+				return spendSlotIn(sp.Slots, useLevel, total, fmt.Sprintf("Cannot ready %s - no level %d spell slots remaining!", spell.Name, useLevel))
+			}); err != nil {
+				return err.Error()
+			}
 		}
 		markSlotUsedThisTurn(charID)
 		hold.SlotPaid = useLevel
 		hold.Request["slot_level"] = useLevel
+	}
+	if hold.MaterialPaid != "" {
+		consumeSpellMaterial(charID, hold.MaterialPaid)
 	}
 	hold.HeldBy = "Readied " + spell.Name
 	startConcentration(charID, hold.HeldBy) // ends what an earlier Concentration held
@@ -189,6 +211,9 @@ func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
 	}
 	if hold.SlotPaid > 0 {
 		defer scopedStore(&readiedPaidSlot, charID, true)()
+	}
+	if hold.MaterialPaid != "" {
+		defer scopedStore(&readiedPaidMaterial, charID, true)()
 	}
 	var agentID int
 	db.QueryRow("SELECT COALESCE(agent_id, 0) FROM characters WHERE id = $1", charID).Scan(&agentID)

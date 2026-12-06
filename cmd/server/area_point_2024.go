@@ -64,6 +64,26 @@ func nearSideOf(m encounterMap, from, to mapSquare) mapSquare {
 	return to
 }
 
+// areaAimBehindWall: a Sphere or Cylinder aimed at a creature the caster can't see through a wall is aimed at its square instead, so its
+// point of origin comes into being on the near side of the wall (SRD 5.2.1 Area of Effect: "If the creator of an area of effect places
+// it at an unseen point and an obstruction ... is between the creator and that point, the point of origin comes into being on the near
+// side of the obstruction"; SRD-GL-AreaOfEffect-8). Not for a spell that needs a point the caster can see, nor a hidden target.
+func areaAimBehindWall(lobbyID, charID int, sp SRDSpell, target int) (mapSquare, bool) {
+	if (sp.AoEShape != "sphere" && sp.AoEShape != "cylinder") || spellNeedsSight(sp) || target == charID {
+		return mapSquare{}, false
+	}
+	m, ok := activeEncounterMap(lobbyID)
+	if !ok {
+		return mapSquare{}, false
+	}
+	a, okA := m.token(charID)
+	b, okB := m.token(target)
+	if !okA || !okB || b.Hidden || m.canSee(a, b) {
+		return mapSquare{}, false
+	}
+	return b.Position, true
+}
+
 // roundDiv: a/b rounded to the nearest whole number (b > 0).
 func roundDiv(a, b int) int {
 	if a >= 0 {

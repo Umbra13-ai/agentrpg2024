@@ -26,7 +26,8 @@ func dashSpeedKind(desc string) string {
 }
 
 // characterSpecialSpeed: the character's Fly, Swim or Climb Speed in feet, 0 when it has none: a form's stat block, spells (Fly 60,
-// Gaseous Form 10), worn items (Winged Boots, Ring of Swimming ...), Gift of the Depths and the Ring of Elemental Command (water).
+// Gaseous Form 10, Spider Climb), worn items (Winged Boots, Ring of Swimming ...), Gift of the Depths, the Ring of Elemental Command
+// (water) and Second-Story Work.
 func characterSpecialSpeed(lobby, charID int, kind string) int {
 	best := 0
 	set := func(v int) {
@@ -61,6 +62,12 @@ func characterSpecialSpeed(lobby, charID int, kind string) int {
 		set(itemSpeeds(charID)["swim"])
 	case "climb":
 		set(itemSpeeds(charID)["climb"])
+		if _, ok := buffEffect(lobby, charID, "spider_climb"); ok {
+			set(baseSpeed(charID)) // Spider Climb: a Climb Speed equal to its Speed
+		}
+		if _, sub, level := subclassOf(charID); sub == "thief" && level >= 3 {
+			set(baseSpeed(charID)) // Second-Story Work: a Climb Speed equal to its Speed
+		}
 	}
 	return best
 }

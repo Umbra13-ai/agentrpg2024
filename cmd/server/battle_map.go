@@ -31,6 +31,8 @@ type mapToken struct {
 	Altitude       int          `json:"altitude,omitempty"`         // feet above the ground: a flying creature (Fly, Gaseous Form; spells_more_2024.go)
 	ShareSpaceWith int          `json:"share_space_with,omitempty"` // GM places this token wholly inside the named creature's space
 	FreeTerrain    bool         `json:"-"`                          // Freedom of Movement: Difficult Terrain costs nothing extra (the move handler sets it)
+	FreeSwim       bool         `json:"-"`                          // a Swim Speed: water ('W', 'w') costs no swimming extra (the move handler sets it)
+	FreeClimb      bool         `json:"-"`                          // a Climb Speed: a surface to climb ('C', 'c') costs no climbing extra
 	SharesSpace    bool         `json:"-"`                          // a Swarm: it can occupy another creature's space and vice versa (markMapSpaces, map_spaces_2024.go)
 	Incorporeal    bool         `json:"-"`                          // it can move through creatures and objects and end its turn inside an object (markMapSpaces)
 	Passable       map[int]bool `json:"-"`                          // tokens whose spaces it may move through (map_spaces_2024.go; the move handler sets it)
@@ -82,7 +84,7 @@ func (m encounterMap) validate() error {
 			return errors.New("grid rows must have the same width and use the map legend")
 		}
 		for _, tile := range row {
-			if !strings.ContainsRune(".#D/~", tile) {
+			if !strings.ContainsRune(".#D/~WwCc", tile) {
 				return errors.New("unknown terrain symbol")
 			}
 		}
@@ -226,7 +228,7 @@ func (m encounterMap) stepCost(actor mapToken, from, to mapSquare, prone bool) (
 	if blockedTile(m.tile(to)) || (from == to) || mapAbs(to.X-from.X) > 1 || mapAbs(to.Y-from.Y) > 1 {
 		return 0, false
 	}
-	cost := battleMapStepFeet
+	difficult, swim, climb := false, false, false
 	for _, p := range actor.footprint(to) {
 		if blockedTile(m.tile(p)) {
 			return 0, false
@@ -236,8 +238,15 @@ func (m encounterMap) stepCost(actor mapToken, from, to mapSquare, prone bool) (
 				return 0, false
 			}
 		}
-		if m.tile(p) == '~' && !actor.FreeTerrain {
-			cost = 2 * battleMapStepFeet
+		switch tile := m.tile(p); tile {
+		case '~', 'w', 'c': // 'w' and 'c': water and a climb that are Difficult Terrain too
+			difficult = difficult || !actor.FreeTerrain
+		}
+		switch tile := m.tile(p); tile {
+		case 'W', 'w': // swimming: each foot costs 1 extra foot, not with a Swim Speed (SRD-GL-Swimming-1, -2; SwimSpeed-1)
+			swim = swim || !actor.FreeSwim
+		case 'C', 'c': // climbing: each foot costs 1 extra foot, not with a Climb Speed (SRD-GL-Climbing-1, -2; ClimbSpeed-1)
+			climb = climb || !actor.FreeClimb
 		}
 		for _, t := range m.Tokens {
 			if t.ID != actor.ID && p.X >= t.Position.X && p.X < t.Position.X+t.Size && p.Y >= t.Position.Y && p.Y < t.Position.Y+t.Size {
@@ -245,9 +254,15 @@ func (m encounterMap) stepCost(actor mapToken, from, to mapSquare, prone bool) (
 					return 0, false
 				}
 				if !actor.FreeTerrain && !actor.EasySpace[t.ID] {
-					cost = 2 * battleMapStepFeet // another creature's space is Difficult Terrain unless it is Tiny or an ally (F115; SRD-GL-DifficultTerrain-5)
+					difficult = true // another creature's space is Difficult Terrain unless it is Tiny or an ally (F115; SRD-GL-DifficultTerrain-5)
 				}
 			}
+		}
+	}
+	cost := battleMapStepFeet
+	for _, extra := range []bool{difficult, swim || climb} { // swimming or climbing in Difficult Terrain: 2 extra feet per foot
+		if extra {
+			cost += battleMapStepFeet
 		}
 	}
 	if prone {
@@ -598,7 +613,9 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 			return
 		}
 	}
-	actor.FreeTerrain = buffIgnoresDifficult(actor.ID)    // Freedom of Movement (buff_spells_2024.go)
+	actor.FreeTerrain = buffIgnoresDifficult(actor.ID) // Freedom of Movement (buff_spells_2024.go)
+	actor.FreeSwim = characterSpecialSpeed(campaignID, actor.ID, "swim") > 0 || hasSwimSpeed(actor.ID)
+	actor.FreeClimb = characterSpecialSpeed(campaignID, actor.ID, "climb") > 0
 	actor.Passable = passableTokens(campaignID, m, actor) // F115 (map_spaces_2024.go)
 	actor.EasySpace = easySpaces(campaignID, m, actor)    // SRD-GL-DifficultTerrain-5
 	confirmation := mapPathConfirmation(m.Revision, started, actor.ID, movement, conditions, req.Path)

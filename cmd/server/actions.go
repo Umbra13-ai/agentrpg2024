@@ -1169,6 +1169,11 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 			if hasWord(strings.ToLower(req.Description), "distant") && hasMetamagic(charID, "distant") {
 				sp = distantRange(sp) // F194: Distant Spell doubles the range (Touch: 30 feet)
 			}
+			if len(req.Point) == 0 && len(targets) > 0 {
+				if sq, ok := areaAimBehindWall(lobbyID, charID, sp, targets[0]); ok { // SRD-GL-AreaOfEffect-8: aimed at an unseen point
+					req.Point = []int{sq.X, sq.Y} // the point of origin comes into being on the near side of the wall (nearSideOf)
+				}
+			}
 			if len(req.Point) > 0 { // aimed at a grid square: every creature in the area (area_point_2024.go, SRD-GL-AreaOfEffect-5)
 				ids, at, note, why := characterAreaAtPoint(lobbyID, charID, sp, req.Point)
 				if why != "" {
@@ -2176,7 +2181,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			wildCompanion := (strings.ToLower(classKey) == "druid" && spellKey == "find-familiar" && strings.Contains(strings.ToLower(description), "wild companion")) ||
 				(spellKey == "summon-dragon" && dragonCompanion(charID)) // Dragon Companion (Draconic Sorcery 18): no Material component
 			materialToConsume := ""
-			if spell.MaterialCost > 0 && !wildCompanion && fromItem == nil {
+			_, readyUsedMaterial := readiedPaidMaterial.Load(charID) // a readied spell firing: the Ready used up its material (readied_2024.go)
+			if spell.MaterialCost > 0 && !wildCompanion && fromItem == nil && !readyUsedMaterial {
 				matErr, foundMaterial := checkCostlyMaterial(inventory, spell.Material, spell.MaterialCost)
 				if matErr != "" {
 					return refusedText(matErr)

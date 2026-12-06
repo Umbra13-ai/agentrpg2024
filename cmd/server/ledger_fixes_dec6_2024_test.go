@@ -575,3 +575,91 @@ func TestPostgresSearchFindsHiddenByTheirTotal(t *testing.T) {
 		t.Error("a Perception 18 against a Stealth 18 didn't find the character")
 	}
 }
+
+// SRD-GL-AreaOfEffect-8: a Sphere aimed at a creature behind a wall isn't refused: it is aimed at that creature's square, and its point
+// of origin comes into being on the near side of the wall.
+func TestPostgresAreaAimedAtACreatureBehindAWall(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, mons := pgFightWith(t, "aoewall", 2)
+	hero, ally, m := chars[0], chars[1], mons[0]
+	cp := fmt.Sprintf("/api/campaigns/%d", camp)
+	_, state := pgCall(t, "GET", cp+"/battle-map", gm, nil)
+	req := map[string]interface{}{"forced_movement": true, "map": encounterMap{Grid: []string{"......#............."}, Tokens: []mapToken{
+		{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1}, {ID: ally, Name: "ally", Position: mapSquare{4, 0}, Size: 1}, {ID: m, Name: "foe", Position: mapSquare{9, 0}, Size: 1}}}}
+	if rev, ok := state["revision"].(string); ok {
+		req["confirmation"] = rev
+	}
+	if c, r := pgCall(t, "PUT", cp+"/battle-map", gm, req); c != 200 {
+		t.Fatalf("put map: %d %v", c, r)
+	}
+	fireball := spellOf("fireball")
+	sq, ok := areaAimBehindWall(camp, hero, fireball, m)
+	if !ok || sq != (mapSquare{9, 0}) {
+		t.Fatalf("Fireball at the foe behind the wall: aimed %v %v, want its square (9, 0)", sq, ok)
+	}
+	_, at, note, why := characterAreaAtPoint(camp, hero, fireball, []int{sq.X, sq.Y})
+	if why != "" || at != (mapSquare{5, 0}) || !strings.Contains(note, "near side") {
+		t.Errorf("the point of origin: %v %q %q, want the near side (5, 0)", at, note, why)
+	}
+	if _, ok := areaAimBehindWall(camp, hero, spellOf("hold-person"), m); ok {
+		t.Error("a spell with no area was turned into a point")
+	}
+}
+
+// SRD-GL-Ready-7: a readied spell is cast at the Ready, "expending any resources used to cast it": the material it consumes is used up
+// then (refused without it), along with its slot.
+func TestPostgresReadyUsesUpTheMaterial(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "readymat", 2)
+	tok, c, ally := toks[0], chars[0], chars[1]
+	pgExec(t, `UPDATE characters SET class = 'cleric', subclass = NULL, level = 5, wis = 16, known_spells = '["revivify"]'::jsonb,
+		prepared_spells = '["revivify"]'::jsonb, concentrating_on = NULL, action_used = false, inventory = '[]'::jsonb WHERE id = $1`, c)
+	pgTurnTo(t, camp, c)
+	ready := func() (int, map[string]interface{}) {
+		return pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"character_id": c, "action": "ready", "spell_slug": "revivify", "target_character_id": ally,
+			"description": "trigger: my friend falls; action: cast revivify on them"})
+	}
+	if code, j := ready(); code == 200 && j["success"] != false {
+		t.Fatalf("readied Revivify with no diamond: %d %v", code, j)
+	}
+	pgExec(t, `UPDATE characters SET inventory = '[{"id":"i1","name":"Diamond (300 gp)","quantity":1}]'::jsonb, action_used = false WHERE id = $1`, c)
+	if code, j := ready(); code != 200 || j["success"] == false {
+		t.Fatalf("ready Revivify with the diamond: %d %v", code, j)
+	}
+	var raw string
+	db.QueryRow(`SELECT COALESCE(inventory::text, '') FROM characters WHERE id = $1`, c).Scan(&raw)
+	if strings.Contains(strings.ToLower(raw), "diamond") {
+		t.Errorf("the Ready didn't use up the diamond: %s", raw)
+	}
+}
+
+// SRD-GL-Swimming-1/2, SwimSpeed-1, Climbing-1/2, ClimbSpeed-1: water ('W') and a surface to climb ('C') cost 1 extra foot per foot,
+// 2 in Difficult Terrain ('w', 'c'); a Swim or Climb Speed waives the swimming or climbing extra, not the Difficult Terrain's.
+func TestSwimmingAndClimbingCost(t *testing.T) {
+	m := encounterMap{Grid: []string{".WwCc~"}}
+	step := func(actor mapToken, to int) int {
+		t.Helper()
+		cost, ok := m.stepCost(actor, mapSquare{to - 1, 0}, mapSquare{to, 0}, false)
+		if !ok {
+			t.Fatalf("step to %d refused", to)
+		}
+		return cost
+	}
+	plain := mapToken{ID: 1, Name: "a", Size: 1}
+	swimmer := mapToken{ID: 1, Name: "a", Size: 1, FreeSwim: true}
+	climber := mapToken{ID: 1, Name: "a", Size: 1, FreeClimb: true}
+	for _, c := range []struct {
+		name  string
+		actor mapToken
+		to    int
+		want  int
+	}{
+		{"swimming", plain, 1, 10}, {"rough water", plain, 2, 15}, {"climbing", plain, 3, 10}, {"a hard climb", plain, 4, 15}, {"difficult", plain, 5, 10},
+		{"a swimmer in water", swimmer, 1, 5}, {"a swimmer in rough water", swimmer, 2, 10}, {"a swimmer climbing", swimmer, 3, 10},
+		{"a climber climbing", climber, 3, 5}, {"a climber on a hard climb", climber, 4, 10},
+	} {
+		if got := step(c.actor, c.to); got != c.want {
+			t.Errorf("%s: %d feet for a square, want %d", c.name, got, c.want)
+		}
+	}
+}
