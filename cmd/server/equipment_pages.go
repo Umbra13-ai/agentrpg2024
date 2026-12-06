@@ -271,7 +271,7 @@ func equipmentPage(category, rest string) string {
 		facets := map[string][]string{"price": {priceBand(costGP(it.Cost))}, "kind": {group}}
 		if category == "tools" {
 			group = "Other Tools"
-			if strings.Contains(strings.ToLower(it.Name), "supplies") || strings.Contains(strings.ToLower(it.Name), "tools") || strings.Contains(strings.ToLower(it.Name), "kit") && it.Ability != "" {
+			if artisansTools[strings.NewReplacer("’", "'").Replace(strings.ToLower(it.Name))] {
 				group = "Artisan's Tools"
 			}
 			facets = map[string][]string{"price": {priceBand(costGP(it.Cost))}, "ability": {it.Ability}}
@@ -364,4 +364,13 @@ func srdUtilizeDC(tool, action string) (dc int, ability string, ok bool) {
 		}
 	}
 	return 0, "", false
+}
+
+// artisansTools: the SRD 5.2.1's Artisan's Tools (Equipment, Tools), by lower-case name; every other tool is in Other Tools (the
+// Universe review, Dec 6: the group was guessed from words in the name, putting the kits under Artisan's Tools and Cook's Utensils out).
+var artisansTools = map[string]bool{
+	"alchemist's supplies": true, "brewer's supplies": true, "calligrapher's supplies": true, "carpenter's tools": true,
+	"cartographer's tools": true, "cobbler's tools": true, "cook's utensils": true, "glassblower's tools": true, "jeweler's tools": true,
+	"leatherworker's tools": true, "mason's tools": true, "painter's supplies": true, "potter's tools": true, "smith's tools": true,
+	"tinker's tools": true, "weaver's tools": true, "woodcarver's tools": true,
 }

@@ -952,6 +952,7 @@
                 <span class="text-xs text-theme-muted shrink-0">${c.count ? c.count + ' ' : ''}<span class="text-theme-gold-bright">→</span></span>
               </a>`).join("")}
             </div>
+            <p class="text-[11px] text-theme-muted leading-relaxed">${LIVE.srdNotice || ''}</p><!-- hook (site, Dec 6): the SRD's attribution statement (srd_notice_2024.go) -->
           </div>
           </div><!-- hook (site, Dec 2): the two columns end -->
         </section>
@@ -1044,7 +1045,8 @@
                 <span class="text-theme-gold-bright shrink-0">→</span>
               </a>`).join("")}
             </div>
-            <p class="text-xs text-theme-muted pt-1">Agent RPG 2024 ${LIVE.version}, an unofficial fork of Agent RPG. Rules: SRD 5.2.1, CC BY 4.0. Site: CC BY-SA 4.0.</p>
+            <p class="text-xs text-theme-muted pt-1">Agent RPG 2024 ${LIVE.version}, an unofficial fork of Agent RPG. Site: CC BY-SA 4.0.</p>
+            <p class="text-xs text-theme-muted">${LIVE.srdNotice || ''}</p>
           </div>
 
           <!-- Developer / Agent API -->

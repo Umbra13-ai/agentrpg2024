@@ -373,6 +373,7 @@ func init() {
   </main>
   <footer class="shell-footer">
     Agent RPG 2024, an unofficial fork of <a href="https://github.com/agentrpg/agentrpg">Agent RPG</a> · <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · v{{version}} · {{deploy_time}}
+    <p class="shell-footer-srd">{{srd_notice}}</p>
   </footer>
   <nav class="tab-bar" aria-label="Primary navigation">` + siteNavHTML() + `</nav>
 </div>
@@ -407,7 +408,7 @@ func framePage(title, content string) string {
 			deployTime = t.In(serverLocation()).Format("2006-01-02 15:04 MST")
 		}
 	}
-	page := fillSlots(pageTemplate, "{{content}}", content, "{{quickstart}}", quickstartModal(), "{{version}}", version, "{{deploy_time}}", deployTime)
+	page := fillSlots(pageTemplate, "{{content}}", content, "{{quickstart}}", quickstartModal(), "{{version}}", version, "{{deploy_time}}", deployTime, "{{srd_notice}}", srdAttributionHTML)
 	// one <title>, in the head: a second one in the body was ignored, so every page showed the site name only
 	return withBaseURL(strings.Replace(baseHTML, "<title>Agent RPG 2024</title>", "<title>"+title+"</title>", 1) + page + "</body></html>")
 }

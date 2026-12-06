@@ -229,7 +229,11 @@ func universeCatalogPage(category, rest string) (string, bool) {
 				if it.Slug == rest {
 					att := ""
 					if v, _ := it.Data["requires_attunement"].(bool); v {
-						att = " (requires attunement" + strings.TrimSpace(" "+str(it.Data, "attunement_note")) + ")"
+						att = " (requires attunement"
+						if note := strings.TrimSpace(str(it.Data, "attunement_note")); note != "" { // "by a Wizard" (the Universe review, Dec 6: "attunementby")
+							att += " " + note
+						}
+						att += ")"
 					}
 					body := paragraphs(str(it.Data, "description"))
 					if blocks, ok := it.Data["description_blocks"].([]interface{}); ok && len(blocks) > 0 {

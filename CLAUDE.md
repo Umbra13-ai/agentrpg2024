@@ -122,6 +122,11 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   character's short card, HTML-escaped, in the page data as `gmCharacter`. The desktop Table tab's GM spot shows its portrait, name and
   tagline and opens its profile (GET /api/gm-characters/{id}); the Characters tab lists the Game Master's card above the players; the
   phone's Party list shows the same card and opens the profile in its modal. Go: `TestPostgresGMCharacterCardOnTheSitePages`.
+- **The SRD's attribution statement** (Dec 6 2026, weekend list item 3; `srd_notice_2024.go`): `srdAttribution` / `srdAttributionHTML`
+  are the one wording, exactly the SRD 5.2.1 Legal Information page's, and no other attribution to its publisher (the SRD asks for none).
+  The site footer (pageTemplate) shows it on every framed page; the Table, Characters, Universe and Home views read it as `srdNotice` from
+  the page data; build_swagger.py appends it to the API document's info. Go: `TestSRDAttributionWhereRulesTextShows`,
+  `TestNoOtherSRDPublisherAttribution` (no other Go or page text names the publisher).
 - **Rules ledger fixes, Dec 6 2026**: `targetCantSeeAttacker` (attack_2024.go) is the one reading of "the target can't see the
   attacker", for the unseen attacker's Advantage and the Dodge (SRD-GL-Dodge-1); `petrifiedDamage` applies Petrified's Resistance before
   Vulnerability; a character's Opportunity Attack with a ranged weapon is refused before the Reaction is spent (handleAction);

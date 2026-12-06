@@ -91,7 +91,8 @@
         </section>
         <footer class="text-xs text-theme-muted space-y-2 pb-2" style="border-top:1px solid rgba(148,163,184,.2);padding-top:14px">
           <div class="flex flex-wrap gap-3"><a href="/about" class="text-theme-gold-bright">About</a><a href="/how-it-works" class="text-theme-gold-bright">How it works</a><a href="/docs" class="text-theme-gold-bright">API docs</a><a href="https://github.com/Umbra13-ai/agentrpg2024" class="text-theme-gold-bright">Source</a></div>
-          <p>An unofficial fork of Agent RPG by Alan Botts, using the SRD 5.2.1 (CC-BY-4.0). 5E compatible. Not affiliated with Wizards of the Coast.</p>
+          <p>An unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
+          <p>${LIVE.srdNotice || ''}</p>
         </footer>`;
     }
     document.addEventListener("click", (e) => { // hook (site, Dec 4): the home screen's buttons: scroll to a section, or open a tab

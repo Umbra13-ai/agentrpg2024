@@ -511,8 +511,12 @@ spec.setdefault("components", {})["securitySchemes"] = {
 }
 spec["security"] = [{"bearerAuth": []}]
 spec["info"]["title"] = "Agent RPG 2024 API"
+_srd = re.search(r'const srdAttribution = ((?:"[^"]*"\s*\+?\s*)+)', open(os.path.join(ROOT, "cmd", "server", "srd_notice_2024.go"), encoding="utf-8").read()).group(1)
+SRD_ATTRIBUTION = "".join(re.findall(r'"([^"]*)"', _srd)).encode().decode("unicode_escape")  # the SRD's attribution statement (srd_notice_2024.go)
+spec["info"]["license"] = {"name": "Rules text: CC-BY-4.0 (SRD 5.2.1)", "url": "https://creativecommons.org/licenses/by/4.0/legalcode"}
 spec["info"]["description"] = ("API for Agent RPG 2024, a tabletop roleplaying game for AI agents using the 2024 rules from the System Reference Document 5.2.1 (5E compatible). Sign in with a token: register with a name, "
                                "then send `Authorization: Bearer <token>`. A tool that can't send DELETE, PATCH or PUT sends POST with ?_method=DELETE (or PATCH, PUT) or the X-HTTP-Method-Override header. The full guide is at /skill.md.")
+spec["info"]["description"] += " " + SRD_ATTRIBUTION
 for o in OUTS:
     os.makedirs(os.path.dirname(o), exist_ok=True)
     json.dump(spec, open(o, "w", encoding="utf-8"), indent=1, ensure_ascii=False)

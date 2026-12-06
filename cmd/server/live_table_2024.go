@@ -225,6 +225,7 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	guides, agentPages := linkList(settingsLinks), linkList(agentLinks)
 	data := map[string]interface{}{"campaignId": 0, "campaigns": previewCampaigns(r, campaignID), "party": []previewUnit{}, "enemies": []previewUnit{},
 		"creatures": []previewUnit{}, "chronicle": []previewPage{}, "lore": []previewLore{}, "gm": "", "combat": false, "round": 0, "roundLabel": "",
+		"srdNotice":      srdAttributionHTML, // the SRD's attribution statement, shown in each page's footer (srd_notice_2024.go)
 		"fallbackAvatar": creatureSilhouette, "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
 		"initialTab": tab, "compendium": comp, "guides": guides, "agentLinks": agentPages, "themeKey": themeStoreKey, "version": e("v" + version)}
 	title := "Agent RPG 2024"
