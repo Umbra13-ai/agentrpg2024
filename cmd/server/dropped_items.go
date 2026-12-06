@@ -3,7 +3,9 @@ package main
 // Dropped items and the ground.
 // In combat equipping or unequipping a weapon is a weapon interaction (hands.go:
 // the turn's free one, and one with each attack in the Attack action); dropping
-// a weapon is free and doesn't count. A dropped item is not gone: it lies on the
+// a weapon in hand is its unequip (SRD 5.2.1 Attack: "Unequipping a weapon
+// includes sheathing, stowing, or dropping it"), and picking one up is its equip.
+// A drop the character doesn't choose (falling Unconscious) costs nothing. A dropped item is not gone: it lies on the
 // ground of the campaign where anyone can pick it up, or it can be forgotten.
 //	POST /api/characters/{id}/equipment/drop      {"item": "scimitar", "quantity": 1}
 //	POST /api/characters/{id}/equipment/pick-up   {"dropped_id": 12}
@@ -320,7 +322,19 @@ func handleCharacterDrop(w http.ResponseWriter, r *http.Request, charID int) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "item_required"})
 		return
 	}
+	// a weapon in hand dropped in a fight is the unequip of a weapon interaction (SRD-GL-Attack-6)
+	heldWeapon := false
+	if _, fighting, _ := isCharacterInCombat(charID); fighting && weaponInHand(charID, req.Item) {
+		if weaponInteractionUsed(charID) {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "already_equipped_or_unequipped_this_turn", "message": msgAlreadyUsed})
+			return
+		}
+		heldWeapon = true
+	}
 	res, errCode := dropToGround(charID, req.Item, req.Quantity, "")
+	if errCode == "" && heldWeapon {
+		markWeaponInteraction(charID)
+	}
 	if errCode != "" {
 		status := http.StatusBadRequest
 		if strings.HasPrefix(errCode, "ambiguous_item") {
@@ -335,7 +349,10 @@ func handleCharacterDrop(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	reply := map[string]interface{}{
 		"success": true, "dropped_id": res.DroppedID, "name": res.Name, "quantity": res.Quantity, "items_inside": res.Contents,
-		"note": "It lies on the ground. Anyone in the campaign can pick it up (POST /api/characters/{id}/equipment/pick-up), and it stays there until someone does. Dropping is free.",
+		"note": "It lies on the ground. Anyone in the campaign can pick it up (POST /api/characters/{id}/equipment/pick-up), and it stays there until someone does.",
+	}
+	if heldWeapon {
+		reply["weapon_interaction"] = "Dropping the weapon you held was this turn's unequip (a weapon interaction)."
 	}
 	if res.Attunement != "" {
 		reply["attunement_ended"] = res.Attunement
@@ -354,7 +371,24 @@ func handleCharacterPickUp(w http.ResponseWriter, r *http.Request, charID int) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "dropped_id_required"})
 		return
 	}
+	// picking up a weapon in a fight is its equip (SRD-GL-Attack-5): a weapon interaction, and equipping that weapon this turn costs no other
+	pickedWeapon := false
+	if _, fighting, _ := isCharacterInCombat(charID); fighting {
+		var groundName string
+		db.QueryRow(`SELECT name FROM dropped_items WHERE id = $1`, req.DroppedID).Scan(&groundName)
+		if _, _, isWeapon := findWeapon(groundName); isWeapon {
+			if weaponInteractionUsed(charID) {
+				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "already_equipped_or_unequipped_this_turn", "message": msgAlreadyUsed})
+				return
+			}
+			pickedWeapon = true
+		}
+	}
 	name, errCode := pickUpFromGround(charID, req.DroppedID)
+	if errCode == "" && pickedWeapon {
+		markWeaponInteraction(charID)
+		takeTurnUse(charID, usePickedUpWeapon)
+	}
 	if errCode != "" {
 		status := http.StatusBadRequest
 		if errCode == "already_taken" {
@@ -367,8 +401,31 @@ func handleCharacterPickUp(w http.ResponseWriter, r *http.Request, charID int) {
 		writeJSONStatus(w, status, map[string]interface{}{"error": errCode})
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "picked_up": name,
-		"note": "It is in your pack, not yet equipped or sorted into a bag. The GM can undo a pick-up that doesn't fit the story (your character nowhere near the item)."})
+	reply := map[string]interface{}{"success": true, "picked_up": name,
+		"note": "It is in your pack, not yet equipped or sorted into a bag. The GM can undo a pick-up that doesn't fit the story (your character nowhere near the item)."}
+	if pickedWeapon {
+		reply["weapon_interaction"] = "Picking up the weapon was this turn's equip (a weapon interaction): equip it with POST /api/characters/{id}/equip-weapon this turn at no further cost."
+	}
+	writeJSONStatus(w, http.StatusOK, reply)
+}
+
+// usePickedUpWeapon: the turn use that says a weapon was picked up in this turn's weapon interaction; the equip that puts it in hand
+// takes usePickedUpEquip and costs nothing more (picking it up was the equip).
+const (
+	usePickedUpWeapon = "picked_up_weapon"
+	usePickedUpEquip  = "picked_up_weapon_equipped"
+)
+
+// weaponInHand: the item (its id or name) is a weapon the character holds in a hand.
+func weaponInHand(charID int, ref string) bool {
+	var main, off sql.NullString
+	db.QueryRow(`SELECT equipped_main_hand, equipped_off_hand FROM characters WHERE id = $1`, charID).Scan(&main, &off)
+	name := ref
+	if it, err := findItem(inventoryOf(charID), ref); err == nil {
+		name = itemStr(it, "name")
+	}
+	k := func(s string) string { return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(s), " ", "-")) }
+	return name != "" && (main.Valid && k(main.String) == k(name) || off.Valid && k(off.String) == k(name))
 }
 
 // handleCampaignGround lists and manages the items lying on the ground of a campaign.

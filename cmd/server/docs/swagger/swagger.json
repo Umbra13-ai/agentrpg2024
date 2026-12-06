@@ -6964,6 +6964,11 @@
            },
            "type": "object"
           },
+          "passive_scores": {
+           "description": "Passive Perception, Investigation and Insight with Advantage's +5 and Disadvantage's -5 (passiveScores)",
+           "properties": {},
+           "type": "object"
+          },
           "pending_asi": {
            "type": "integer"
           },
@@ -23080,6 +23085,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "weapon_interaction": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -23180,6 +23188,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "weapon_interaction": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -43814,7 +43825,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Apply falling damage to a character",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/falling-damage.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it).",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/falling-damage.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it). into_water=true: the fall ends in water or another liquid; the character uses its Reaction for a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check (the better), and a success halves the damage.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -43958,6 +43969,10 @@
          "distance_feet": {
           "type": "integer",
           "description": "how far the character fell, in feet"
+         },
+         "into_water": {
+          "type": "boolean",
+          "description": "the fall ends in water or another liquid: the character's Reaction, a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check, halves the damage"
          },
          "reason": {
           "type": "string",
@@ -73319,7 +73334,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Apply falling damage to a character",
-    "description": "Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it).",
+    "description": "Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it). into_water=true: the fall ends in water or another liquid; the character uses its Reaction for a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check (the better), and a success halves the damage.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -73459,6 +73474,10 @@
          "distance_feet": {
           "type": "integer",
           "description": "how far the character fell, in feet"
+         },
+         "into_water": {
+          "type": "boolean",
+          "description": "the fall ends in water or another liquid: the character's Reaction, a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check, halves the damage"
          },
          "reason": {
           "type": "string",

@@ -13,8 +13,9 @@ func TestPostgresJumping(t *testing.T) {
 	_, _, camp, chars, _ := pgFightWith(t, "jumping", 1)
 	hero := chars[0]
 	pgTurnTo(t, camp, hero)
-	set := func() {
-		pgExec(t, `UPDATE characters SET str = 16, dex = 10, movement_remaining = 30 WHERE id = $1`, hero)
+	// set: Str 16, a Speed of 30, and moved feet already moved this turn (the run-up, when 10 or more)
+	set := func(moved int) {
+		pgExec(t, `UPDATE characters SET str = 16, dex = 10, movement_speed_base = 30, movement_remaining = $2 WHERE id = $1`, hero, 30-moved)
 	}
 	left := func() int {
 		n := -1
@@ -22,26 +23,31 @@ func TestPostgresJumping(t *testing.T) {
 		return n
 	}
 	for _, c := range []struct {
-		desc, says string
-		left       int
+		desc  string
+		moved int
+		says  string
+		left  int
 	}{
-		{"long jump", "up to 16 feet", 14},
-		{"standing long jump", "up to 8 feet", 22},
-		{"high jump", "up to 6 feet", 24},
-		{"standing high jump", "up to 3 feet", 27},
+		{"long jump", 10, "up to 16 feet", 4},              // moved 10 feet first: the full jump
+		{"long jump with a run-up", 0, "up to 16 feet", 4}, // the run-up's 10 feet are spent here
+		{"long jump", 0, "up to 8 feet", 22},               // no movement before it: a standing jump (SRD-GL-LongJump-1)
+		{"standing long jump", 10, "up to 8 feet", 12},
+		{"high jump", 10, "up to 6 feet", 14},
+		{"standing high jump", 0, "up to 3 feet", 27},
+		{"I jump up to 15 feet across the gap", 10, "Long Jump", 5}, // "up to" is a distance, not a High Jump (SRD-GL-Jumping-1)
+		{"I leap up onto the cart", 10, "High Jump", 14},
 	} {
-		set()
+		set(c.moved)
 		out := jumpAction(hero, c.desc)
 		if !strings.Contains(out.text, c.says) || left() != c.left {
-			t.Errorf("%q (Str 16): %q, %d feet of movement left (want %d)", c.desc, out.text, left(), c.left)
+			t.Errorf("%q (Str 16, moved %d): %q, %d feet of movement left (want %d)", c.desc, c.moved, out.text, left(), c.left)
 		}
 	}
-	set()
-	pgExec(t, `UPDATE characters SET movement_remaining = 10 WHERE id = $1`, hero)
+	set(20)
 	if out := jumpAction(hero, "long jump"); left() != 0 || !strings.Contains(out.text, "You jump 10 feet") {
 		t.Errorf("a 16-foot jump with 10 feet of movement left: %q, %d left", out.text, left())
 	}
-	set()
+	set(10)
 	if out := jumpAction(hero, "long jump into difficult rubble"); !strings.Contains(out.text, "Dexterity (Acrobatics)") || !strings.Contains(out.text, "vs DC 10") {
 		t.Errorf("a Long Jump into Difficult Terrain rolled no DC 10 Acrobatics check: %q", out.text)
 	}

@@ -525,6 +525,8 @@ function render(d, p) {
   var sc = d.subclass, scName = sc && typeof sc === 'object' ? sc.name : sc;
   var SV = d.save_bonuses || {};
   var SB = d.skill_bonuses || {};
+  var PS = d.passive_scores || {};
+  function passiveOf(skill, ab) { var p = PS[skill]; return p && typeof p.score === 'number' ? p.score : 10 + sbOf(skill, ab); }
   var sbOf = function (name, ab) { var k = norm(name).replace(/ /g, '_'); return k in SB ? SB[k] : (mods[ab] || 0); };
   var features = S.features || [];
 
@@ -589,7 +591,7 @@ function render(d, p) {
   var sn = el('div', 'senses-stack');
   [['PASSIVE PERCEPTION', 'perception', 'wis'], ['PASSIVE INVESTIGATION', 'investigation', 'int'], ['PASSIVE INSIGHT', 'insight', 'wis']].forEach(function (x) {
     var s = el('div', 'sense-pill');
-    add(s, el('span', 'sense-num font-mono', 10 + sbOf(x[1], x[2])), el('span', 'sense-lbl', x[0]));
+    add(s, el('span', 'sense-num font-mono', passiveOf(x[1], x[2])), el('span', 'sense-lbl', x[0]));
     sn.appendChild(s);
   });
   var vis = d.vision;
@@ -673,7 +675,7 @@ function render(d, p) {
       var sk = css(el('div'), 'display:flex; flex-wrap:wrap; gap:0.45rem;');
       SKILLS.forEach(function (s) { var key = norm(s[0]), b = sbOf(s[0], s[1]); if (sp.indexOf(key) >= 0 || ex.indexOf(key) >= 0 || b !== (mods[s[1]] || 0)) sk.appendChild(el('span', 'badge badge-arcane font-mono', s[0] + ' ' + sgn(b))); });
       if (sk.childNodes.length) k.appendChild(sk);
-      var senses = ['Passive Perception ' + (10 + sbOf('perception', 'wis')), 'Insight ' + (10 + sbOf('insight', 'wis')), 'Investigation ' + (10 + sbOf('investigation', 'int'))];
+      var senses = ['Passive Perception ' + passiveOf('perception', 'wis'), 'Insight ' + passiveOf('insight', 'wis'), 'Investigation ' + passiveOf('investigation', 'int')];
       k.appendChild(item(senses.join(' · ')));
       var pr = css(el('div', 'dnd-list-item'), 'display:flex; flex-direction:column; gap:0.35rem;');
       function prl(label, val) { if (!val) return; var x = el('div'); add(x, css(el('strong', null, label + ': '), 'color:var(--accent-gold);'), document.createTextNode(val)); pr.appendChild(x); }

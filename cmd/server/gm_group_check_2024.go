@@ -143,14 +143,19 @@ func hungerThirstHazard(lobby, id int, key, amount string, daysWithoutFood int) 
 		out["hazard"], out["rule"] = "Dehydration", glossaryText("Dehydration")
 		if amount == "less_than_half" || amount == "none" {
 			out["result"] = fmt.Sprintf("%s drank less than half the water it needs today: %s Exhaustion from dehydration can't be removed until it drinks the full amount for a day.", name, addExhaustion(id, 1))
+			lockStarvationExhaustion(id, "exhaustion_thirst")
 		} else {
 			out["result"] = fmt.Sprintf("%s drank enough water today; no Exhaustion.", name)
+			if amount == "full" && releaseStarvationExhaustion(id, "exhaustion_thirst") {
+				out["result"] = fmt.Sprintf("%s drank the full amount of water for a day: its Exhaustion from dehydration can be removed again (a Long Rest removes a level).", name)
+			}
 		}
 	case "malnutrition":
 		out["hazard"], out["rule"] = "Malnutrition", glossaryText("Malnutrition")
 		switch {
 		case daysWithoutFood >= 5:
 			out["result"] = fmt.Sprintf("%s has eaten nothing for %d days: %s Exhaustion from malnutrition can't be removed until it eats the full amount for a day.", name, daysWithoutFood, addExhaustion(id, 1))
+			lockStarvationExhaustion(id, "exhaustion_hunger")
 		case amount == "none":
 			out["result"] = fmt.Sprintf("%s ate nothing today (%d day(s) without food); after 5 days without food it gains 1 Exhaustion level at the end of each day.", name, maxInt(daysWithoutFood, 1))
 		case amount == "less_than_half":
@@ -158,11 +163,38 @@ func hungerThirstHazard(lobby, id int, key, amount string, daysWithoutFood int) 
 			if sv.Success {
 				out["result"] = fmt.Sprintf("%s ate less than half the food it needs: %s.", name, sv.Line(name))
 			} else {
-				out["result"] = fmt.Sprintf("%s ate less than half the food it needs: %s: %s", name, sv.Line(name), addExhaustion(id, 1))
+				out["result"] = fmt.Sprintf("%s ate less than half the food it needs: %s: %s Exhaustion from malnutrition can't be removed until it eats the full amount for a day.", name, sv.Line(name), addExhaustion(id, 1))
+				lockStarvationExhaustion(id, "exhaustion_hunger")
 			}
 		default:
 			out["result"] = fmt.Sprintf("%s ate enough today; no Exhaustion.", name)
+			if amount == "full" && releaseStarvationExhaustion(id, "exhaustion_hunger") {
+				out["result"] = fmt.Sprintf("%s ate the full amount of food for a day: its Exhaustion from malnutrition can be removed again (a Long Rest removes a level).", name)
+			}
 		}
 	}
 	return out
+}
+
+// lockStarvationExhaustion: a character's Exhaustion level from dehydration (exhaustion_thirst) or malnutrition (exhaustion_hunger) is
+// counted, so a Long Rest can't remove it until the creature drinks or eats the full amount for a day (SRD 5.2.1 Dehydration,
+// Malnutrition; SRD-GL-Dehydration-3, SRD-GL-Malnutrition-4). A monster's Exhaustion is the GM's to track.
+func lockStarvationExhaustion(id int, column string) {
+	if id <= 0 || isCompanionCombatID(id) {
+		return
+	}
+	db.Exec(`UPDATE characters SET `+column+` = LEAST(COALESCE(`+column+`, 0) + 1, 6) WHERE id = $1`, id)
+}
+
+// releaseStarvationExhaustion: the full amount drunk or eaten for a day: those levels can be removed again (true when there were any).
+func releaseStarvationExhaustion(id int, column string) bool {
+	if id <= 0 || isCompanionCombatID(id) {
+		return false
+	}
+	res, err := db.Exec(`UPDATE characters SET `+column+` = 0 WHERE id = $1 AND COALESCE(`+column+`, 0) > 0`, id)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n > 0
 }

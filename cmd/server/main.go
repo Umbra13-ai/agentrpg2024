@@ -109,6 +109,11 @@ func applyDamageResistance(charID int, damage int, damageType string) DamageModR
 		result.Vulnerabilities = append(result.Vulnerabilities, damageType+" (its form)")
 		result.Resistances = append(result.Resistances, "vulnerable: its form")
 		return result
+	} else if resist && vulnerable { // both: Resistance, then Vulnerability (SRD 5.2.1 Damage: the order; SRD-GL-Vulnerability-1): 7 is 3, then 6
+		result.FinalDamage, result.WasHalved, result.WasDoubled = (damage/2)*2, true, true
+		result.Resistances = append(result.Resistances, damageType+" (its form)")
+		result.Vulnerabilities = append(result.Vulnerabilities, damageType+" (its form)")
+		return result
 	}
 
 	// Get character conditions (using proper JSON parsing)

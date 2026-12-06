@@ -49,10 +49,23 @@ func TestPostgresRitualFieldAndStepHint(t *testing.T) {
 	pgExec(t, `UPDATE characters SET class = 'bard', subclass = NULL, level = 5, cha = 16, known_spells = '["detect-magic"]'::jsonb, prepared_spells = '["detect-magic"]'::jsonb,
 		inventory = '[{"id":"i1","name":"Lute","type":"focus","spellcasting_focus":true}]'::jsonb WHERE id = $1`, caster)
 	pgTurnTo(t, camp, caster)
+	// in a fight a Ritual is refused: it takes 10 minutes longer (SRD-GL-Ritual-2)
+	if c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "detect-magic", "ritual": true}); c == 200 && !strings.Contains(fmt.Sprint(j["result"]), "can't be cast as a Ritual in a fight") {
+		t.Errorf("a Ritual cast in a fight: %d %v", c, j)
+	}
+	pgExec(t, `UPDATE combat_state SET active = false WHERE lobby_id = $1`, camp)
+	var before int64
+	db.QueryRow(`SELECT story_rounds FROM lobbies WHERE id = $1`, camp).Scan(&before)
 	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "detect-magic", "ritual": true})
 	if res := fmt.Sprint(j["result"]); c != 200 || !strings.Contains(res, "Cast Detect Magic") || !strings.Contains(res, "Ritual: 10 minutes longer, no spell slot used") {
 		t.Errorf("ritual: true on POST /api/action: %d %v", c, j)
 	}
+	var after int64
+	db.QueryRow(`SELECT story_rounds FROM lobbies WHERE id = $1`, camp).Scan(&after)
+	if after-before != 100 {
+		t.Errorf("a Ritual moved the story clock %d rounds, want 100 (10 minutes)", after-before)
+	}
+	pgExec(t, `UPDATE combat_state SET active = true WHERE lobby_id = $1`, camp)
 	var s ptStep
 	s.Action, s.Ritual = "cast", true
 	if why := ptSlotProblem(caster, srdSpellsMemory["detect-magic"], "detect-magic", s); why != "" {

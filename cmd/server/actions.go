@@ -2182,6 +2182,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				if !canRitual {
 					return refusedText(fmt.Sprintf("Cannot cast %s as a ritual - spell does not have the ritual tag!", spell.Name))
 				}
+				if inActiveCombat(lobbyOfChar(charID)) { // SRD-GL-Ritual-2: 10 minutes longer than its casting time is no action in a fight
+					return refusedText(fmt.Sprintf("A Ritual takes 10 minutes longer than the spell's casting time, so %s can't be cast as a Ritual in a fight. Cast it with a spell slot, or as a Ritual once the fight is over.", spell.Name))
+				}
 				// SRD 5.2.1 Ritual: the spell takes 10 minutes longer and expends no spell slot, and is cast at its own level. Before
 				// Dec 5 the cast returned this text and nothing happened (no familiar, no Detect Magic): ledger SRD-GL-Ritual-1.
 				ritualNoSlot = true
@@ -2388,6 +2391,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			chainFamiliar := spellKey == "find-familiar" && hasPactBoon(charID, "chain")
 			if ritualNoSlot {
 				atWillInvocationNote += " [Ritual: 10 minutes longer, no spell slot used]"
+				// the 10 minutes pass on the story clock (100 rounds), and effects age by them, before the spell takes effect (SRD-GL-Ritual-2)
+				if ended := passSpellTime(lobbyOfChar(charID), 100); len(ended) > 0 {
+					atWillInvocationNote += " [10 minutes pass: " + strings.Join(ended, "; ") + "]"
+				}
 			}
 			_, readyPaid := readiedPaidSlot.Load(charID) // a readied spell firing: the Ready spent its slot (readied_2024.go)
 			if slotLevel > 0 && fromItem == nil && !chainFamiliar && !ritualNoSlot && !readyPaid {

@@ -8,6 +8,7 @@ package main
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -187,6 +188,95 @@ func toolCheckBonus(charID int, class string, level int, tool, skill string, abi
 	return
 }
 
+var (
+	checkSightRe   = regexp.MustCompile(`\b(see|sees|seeing|look|looks|looking|spot|spots|spotting|watch|watches|watching|read|reads|reading|scan|scans|scanning|peer|peers|peering|observe|observes|glance|glances|eye|eyes|sight|visible|tracks)\b`)
+	checkHearingRe = regexp.MustCompile(`\b(listen|listens|listening|hear|hears|hearing|sound|sounds|noise|noises|eavesdrop|eavesdrops|eavesdropping)\b`)
+)
+
+// checkSense: the sense a check's words say it relies on: "sight", "hearing", "either" (both named: one of them is enough) or "" (not said).
+func checkSense(description string) string {
+	d := strings.ToLower(description)
+	sight, hearing := checkSightRe.MatchString(d), checkHearingRe.MatchString(d)
+	switch {
+	case sight && hearing:
+		return "either"
+	case sight:
+		return "sight"
+	case hearing:
+		return "hearing"
+	}
+	return ""
+}
+
+// senseAutoFail: why a check that relies on the sense fails at once, or "": Blinded (or unable to see where it is: Darkness without the
+// sense to see in it, a Heavily Obscured area) fails a check that requires sight, Deafened one that requires hearing (SRD 5.2.1 Blinded,
+// Deafened, Heavily Obscured).
+func senseAutoFail(lobby, charID int, sense string) string {
+	cantSee := ""
+	if hasCondition(charID, "blinded") {
+		cantSee = "Blinded, it can't see"
+	} else if lobby > 0 && (canSeeInLighting(charID, monsterLightingAt(lobby, charID)) == "blind" || heavilyObscuredAt(lobby, charID) && !blindsightReaches(lobby, charID, 5)) {
+		cantSee = "it can't see where it is (Darkness or a Heavily Obscured area: effectively Blinded)"
+	}
+	cantHear := ""
+	if hasCondition(charID, "deafened") {
+		cantHear = "Deafened, it can't hear"
+	}
+	switch {
+	case sense == "sight" && cantSee != "":
+		return cantSee + ", and the check requires sight"
+	case sense == "hearing" && cantHear != "":
+		return cantHear + ", and the check requires hearing"
+	case sense == "either" && cantSee != "" && cantHear != "":
+		return cantSee + " and " + cantHear
+	}
+	return ""
+}
+
+// lightlyObscuredFor: what makes the character's surroundings Lightly Obscured to its sight, or "": Dim Light without Darkvision,
+// Darkness seen as Dim Light with Darkvision, or a lightly obscuring area it stands in.
+func lightlyObscuredFor(lobby, charID int) string {
+	if lobby <= 0 {
+		return ""
+	}
+	light := monsterLightingAt(lobby, charID)
+	if canSeeInLighting(charID, light) == "dim" {
+		if light == "darkness" {
+			return "Darkness, seen as Dim Light with Darkvision (Lightly Obscured)"
+		}
+		return "Dim Light (Lightly Obscured)"
+	}
+	battle, hasMap := activeEncounterMap(lobby)
+	for _, a := range obscuredAreas(lobby) {
+		if !a.Heavy && a.covers(battle, hasMap, charID) {
+			return "a Lightly Obscured area"
+		}
+	}
+	return ""
+}
+
+// passiveScores: Passive Perception, Investigation and Insight: 10 + the check's bonus, +5 with Advantage on such checks, -5 with
+// Disadvantage (both: neither), read from the check's own sources (SRD 5.2.1 Passive Perception; SRD-GL-PassivePerception-3, -4, -5).
+func passiveScores(charID int, bonuses map[string]int) map[string]interface{} {
+	out := map[string]interface{}{}
+	for _, s := range []struct{ skill, ability string }{{"perception", "wis"}, {"investigation", "int"}, {"insight", "wis"}} {
+		w := checkCtx{who: charID, ability: s.ability, skill: s.skill, passive: true}.sources()
+		score, why := 10+bonuses[s.skill], ""
+		switch {
+		case len(w.Adv) > 0 && len(w.Dis) == 0:
+			score, why = score+5, "+5 for Advantage ("+strings.Join(w.Adv, ", ")+")"
+		case len(w.Dis) > 0 && len(w.Adv) == 0:
+			score, why = score-5, "-5 for Disadvantage ("+strings.Join(w.Dis, ", ")+")"
+		}
+		row := map[string]interface{}{"score": score}
+		if why != "" {
+			row["note"] = why
+		}
+		out[s.skill] = row
+	}
+	return out
+}
+
 // skillBonuses: each of the 18 skills' check bonus as checkBonus works it out (the sheet's skill_bonuses, which the character
 // page shows, so the page and the rolls agree). Exhaustion is not in it: the sheet shows that separately.
 func skillBonuses(charID int, class string, level int, scores map[string]int) map[string]int {
@@ -244,7 +334,17 @@ func resolveCheckAction(action, description string, charID int, class string, le
 	guide, guideNote := guidanceBonus(lobbyOfChar(charID), charID, c.skill)
 	bonus := mod + prof + guide
 	if action != "influence" {
-		res := checkCtx{who: charID, ability: c.ability, skill: c.skill}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
+		// a check that needs sight or hearing (the words say which): Blinded or Deafened fails it, a Lightly Obscured space hampers a
+		// Perception check to see (SRD-GL-Blinded-2, SRD-GL-Deafened-2, SRD-GL-LightlyObscured-1, SRD-GL-DimLight-1, SRD-GL-Darkvision-1)
+		sense := checkSense(description)
+		if why := senseAutoFail(lobbyOfChar(charID), charID, sense); why != "" {
+			return actionDone(fmt.Sprintf("%s (%s/%s): automatic failure: %s. %s", map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action], titleSkill(c.skill), ab, why, description))
+		}
+		obscured := ""
+		if sense == "sight" {
+			obscured = lightlyObscuredFor(lobbyOfChar(charID), charID)
+		}
+		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, obscured: obscured}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
 		icon := map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action]
 		return actionDone(fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). No DC was applied: the GM sets it (SRD 5.2.1: Easy 10, Medium 15, Hard 20) and says what the total finds. %s",
 			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))

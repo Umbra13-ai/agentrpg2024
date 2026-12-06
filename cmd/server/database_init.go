@@ -156,6 +156,8 @@ var schemaSteps = []schemaStep{
 	{"weapon_mastery_effects.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS cleave_used BOOLEAN DEFAULT FALSE`},
 	{"weapon_mastery_effects.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS action_surge_this_turn BOOLEAN DEFAULT FALSE`},
 	{"rogue_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS steady_aim BOOLEAN DEFAULT FALSE`},
+	{"gm_group_check_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS exhaustion_thirst INTEGER NOT NULL DEFAULT 0`}, // Exhaustion levels from dehydration
+	{"gm_group_check_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS exhaustion_hunger INTEGER NOT NULL DEFAULT 0`}, // and from malnutrition
 	{"monk_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS stun_used BOOLEAN DEFAULT FALSE`},
 	{"monk_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS uncanny_metabolism_used BOOLEAN DEFAULT FALSE`},
 	{"druid_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS primal_strike_used BOOLEAN DEFAULT FALSE`},

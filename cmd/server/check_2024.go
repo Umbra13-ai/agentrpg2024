@@ -23,6 +23,11 @@ type checkCtx struct {
 	ability string // "str" or "strength", ...
 	skill   string // the skill the check uses ("" for a bare ability check)
 	help    string // what an ally's Help names (the skill, or the tool), default the skill
+	// passive: the sources of a passive score (Passive Perception): nothing is used up (an ally's Help is for a check rolled)
+	passive bool
+	// obscured: a Wisdom (Perception) check to see something in a Lightly Obscured space (Dim Light, Darkness seen with Darkvision, a
+	// lightly obscuring area), in words: Disadvantage (SRD 5.2.1 Lightly Obscured, Dim Light, Darkvision)
+	obscured string
 	// from the request (a character's check): the GM's own ruling, a target of a Charisma check, a move of at most half Speed
 	gmAdvantage, gmDisadvantage bool
 	targetID                    int
@@ -150,6 +155,9 @@ func (c checkCtx) sources() checkWhy {
 	if c.toolAndSkill {
 		w.adv("proficiency in the tool and the skill")
 	}
+	if c.obscured != "" && strings.EqualFold(c.skill, "perception") {
+		w.dis(c.obscured)
+	}
 	switch c.attitude { // SRD 5.2.1 Influence: a Friendly creature gives Advantage, a Hostile one Disadvantage
 	case "friendly":
 		w.adv("a Friendly creature")
@@ -194,7 +202,7 @@ func (c checkCtx) sources() checkWhy {
 	if help == "" {
 		help = skill
 	}
-	if takeHelpedCheck(id, help) { // an ally's Help (Assist an Ability Check): used up here
+	if !c.passive && takeHelpedCheck(id, help) { // an ally's Help (Assist an Ability Check): used up here
 		w.adv("Help")
 	}
 	if pAdv, pDis, _ := travelPaceEffect(lobby, skill); pAdv { // Fast: Disadvantage on Perception, Survival, Stealth; Slow: Advantage on Perception, Survival

@@ -430,6 +430,12 @@ func conditionImmunityRows() []conditionImmunity {
 			}
 			return ""
 		},
+		func(lobbyID, targetID int, cond string, _ condAdd) string { // Petrified: "You have Immunity to the Poisoned condition" (SRD-GL-Petrified-9)
+			if cond == "poisoned" && hasCond(creatureConditions(lobbyID, targetID), "petrified") {
+				return "Petrified"
+			}
+			return ""
+		},
 		func(_, targetID int, cond string, _ condAdd) string { // Mindless Rage (Path of the Berserker, level 6), while raging
 			if targetID > 0 && (cond == "charmed" || cond == "frightened") && mindlessRage(targetID) {
 				return "Mindless Rage"
@@ -599,6 +605,11 @@ func conditionTakesHold(lobbyID, targetID int, cond, source string) map[string]i
 		if released := releaseAllGrapplesFrom(lobbyID, targetID); len(released) > 0 {
 			notes["grapples_released"] = released
 			notes["grapple_note"] = fmt.Sprintf("Grapple(s) ended because %s became incapacitated", creatureName(lobbyID, targetID))
+		}
+	}
+	if cond == "petrified" { // Immunity to the Poisoned condition (SRD-GL-Petrified-9): a Poisoned condition it had ends
+		if gone := removeConditionsWhere(lobbyID, targetID, func(c conditionRecord) bool { return c.Condition == "poisoned" }); len(gone) > 0 {
+			notes["poisoned_ended"] = "Petrified: Immunity to the Poisoned condition, so it ends"
 		}
 	}
 	if cond == "unconscious" {
@@ -902,13 +913,18 @@ func dropMarkersKeepConditions(charID int) {
 }
 
 // longRestConditions: a Long Rest ends the markers and removes one level of Exhaustion (SRD 5.2.1 Long Rest); the rules'
-// conditions keep their own durations, which the rest's 8 hours have already passed.
+// conditions keep their own durations, which the rest's 8 hours have already passed. Levels from dehydration or malnutrition stay until
+// the creature drinks or eats the full amount for a day (lockStarvationExhaustion): only a level beyond those is removed.
 func longRestConditions(charID int) error {
+	locked := 0
+	if !noCharacterRow(charID) {
+		db.QueryRow(`SELECT COALESCE(exhaustion_thirst, 0) + COALESCE(exhaustion_hunger, 0) FROM characters WHERE id = $1`, charID).Scan(&locked)
+	}
 	err := changeConditions(0, charID, func(c *conditionChange) error {
 		if _, err := c.remove(func(r conditionRecord) bool { return !ruleConditions[r.Condition] && !keptRecordKinds[r.Condition] }); err != nil {
 			return err
 		}
-		if c.exhaustion > 0 {
+		if c.exhaustion > locked {
 			return c.setExhaustion(c.exhaustion - 1)
 		}
 		return nil

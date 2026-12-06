@@ -1165,6 +1165,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		"initiative":        characterInitiative(charID), // the quick sheet's number too (combat_handlers.go)
 		// each skill's check bonus as the rolls work it out (checkBonus): the character page shows these (playtest I-ALDEN-3)
 		"skill_bonuses": skillBonuses(charID, class, level, map[string]int{"str": effectiveStr, "dex": dex, "con": effectiveCon, "int": intl, "wis": wis, "cha": cha}),
+		// Passive Perception, Investigation and Insight with Advantage's +5 and Disadvantage's -5 (passiveScores)
+		"passive_scores": passiveScores(charID, skillBonuses(charID, class, level, map[string]int{"str": effectiveStr, "dex": dex, "con": effectiveCon, "int": intl, "wis": wis, "cha": cha})),
 		// each saving throw's modifier and proficiency as the saves work it out (saveModifier): the character page shows these
 		"save_bonuses": saveBonusesOf(charID),
 		"skill_proficiencies": func() []string {

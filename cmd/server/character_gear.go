@@ -899,7 +899,9 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, fighting, _ := isCharacterInCombat(req.CharacterID); fighting {
-			if ok, code := equipRule(slotPrev.Valid && slotPrev.String != "", weaponInteractionUsed(req.CharacterID)); !ok {
+			// a weapon picked up this turn was equipped by that pick-up (SRD-GL-Attack-5): putting it in hand costs nothing more, once
+			pickedUp := turnUseTaken(req.CharacterID, usePickedUpWeapon) && !turnUseTaken(req.CharacterID, usePickedUpEquip)
+			if ok, code := equipRule(slotPrev.Valid && slotPrev.String != "", weaponInteractionUsed(req.CharacterID) && !pickedUp); !ok {
 				msg := msgAlreadyUsed
 				if code == "hand_not_empty" {
 					msg = msgHandNotEmpty
@@ -908,7 +910,11 @@ func handleCharacterEquipWeapon(w http.ResponseWriter, r *http.Request) {
 				json.NewEncoder(w).Encode(map[string]interface{}{"error": code, "message": msg})
 				return
 			}
-			markWeaponInteraction(req.CharacterID)
+			if pickedUp {
+				takeTurnUse(req.CharacterID, usePickedUpEquip)
+			} else {
+				markWeaponInteraction(req.CharacterID)
+			}
 		}
 	}
 
@@ -1063,17 +1069,15 @@ func handleCharacterUnequipWeapon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Putting a weapon away is a weapon interaction in combat (not an action): the free one, or one with an attack (hands.go).
-	// Dropping it is free and puts it on the ground.
-	if !req.Drop {
-		if _, fighting, _ := isCharacterInCombat(req.CharacterID); fighting {
-			if weaponInteractionUsed(req.CharacterID) {
-				w.WriteHeader(http.StatusConflict)
-				json.NewEncoder(w).Encode(map[string]interface{}{"error": "already_equipped_or_unequipped_this_turn", "message": msgAlreadyUsed})
-				return
-			}
-			markWeaponInteraction(req.CharacterID)
+	// Putting a weapon away or dropping it is a weapon interaction in combat (not an action): the free one, or one with an attack
+	// (hands.go). SRD 5.2.1 Attack: "Unequipping a weapon includes sheathing, stowing, or dropping it" (SRD-GL-Attack-6).
+	if _, fighting, _ := isCharacterInCombat(req.CharacterID); fighting {
+		if weaponInteractionUsed(req.CharacterID) {
+			w.WriteHeader(http.StatusConflict)
+			json.NewEncoder(w).Encode(map[string]interface{}{"error": "already_equipped_or_unequipped_this_turn", "message": msgAlreadyUsed})
+			return
 		}
+		markWeaponInteraction(req.CharacterID)
 	}
 
 	// Update database

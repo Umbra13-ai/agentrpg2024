@@ -592,8 +592,8 @@ func TestPostgresCoverForMonstersAndTotalCover(t *testing.T) {
 }
 
 // SRD-GL-Attack-2 (PHB p.361 and p.25, book check Dec 5): "You can either equip or unequip one weapon when you make an attack as part
-// of this action", before or after it, besides the turn's one free object interaction. A fighter with Extra Attack has the free one
-// before attacking, and one more with each attack it has made.
+// of this action", before or after it (SRD-GL-Attack-3), besides the turn's one free object interaction. A fighter with Extra Attack
+// has the free one and one with each attack, which may come before that attack.
 func TestPostgresWeaponInteractionWithEachAttack(t *testing.T) {
 	testPostgres(t)
 	_, toks, camp, chars, _ := pgFightWith(t, "equipatk", 1)
@@ -605,27 +605,34 @@ func TestPostgresWeaponInteractionWithEachAttack(t *testing.T) {
 		t.Fatalf("a fresh turn has no weapon interaction left")
 	}
 	markWeaponInteraction(hero) // the free one: draws a weapon before attacking
-	if !weaponInteractionUsed(hero) {
-		t.Errorf("a second weapon interaction before any attack was allowed (only the free one is)")
+	if weaponInteractionUsed(hero) {
+		t.Errorf("the free interaction spent before any attack: the first attack's, which may come before it (SRD-GL-Attack-3), is refused")
 	}
 	pgExec(t, `UPDATE characters SET equipped_main_hand='dagger', equipped_off_hand=NULL, equipped_shield=false WHERE id=$1`, hero)
 	unequip := func() int {
 		c, _ := pgCall(t, "POST", "/api/characters/unequip-weapon", toks[0], map[string]interface{}{"character_id": hero, "slot": "main_hand"})
 		return c
 	}
-	if c := unequip(); c != 409 {
-		t.Errorf("putting the dagger away with the free interaction spent and no attack made: %d, want 409", c)
-	}
-	consumeAttackAction(hero) // the first attack of the Attack action (Extra Attack: two)
 	if c := unequip(); c != 200 {
-		t.Errorf("putting the dagger away after the first attack: %d, want 200 (one weapon interaction with each attack)", c)
+		t.Errorf("putting the dagger away before the first attack (that attack's interaction): %d, want 200", c)
 	}
 	if !weaponInteractionUsed(hero) {
-		t.Errorf("after the first attack's weapon interaction there is still one left")
+		t.Errorf("the free one and the first attack's used, no attack made: there is still one left")
+	}
+	pgExec(t, `UPDATE characters SET equipped_main_hand='dagger' WHERE id=$1`, hero)
+	if c := unequip(); c != 409 {
+		t.Errorf("a third weapon interaction before any attack: %d, want 409", c)
+	}
+	consumeAttackAction(hero) // the first attack of the Attack action (Extra Attack: two)
+	if weaponInteractionUsed(hero) {
+		t.Errorf("after the first attack, the second attack's interaction (before it) is refused")
+	}
+	if c := unequip(); c != 200 {
+		t.Errorf("putting the dagger away before the second attack: %d, want 200", c)
 	}
 	consumeAttackAction(hero) // the second attack
-	if weaponInteractionUsed(hero) {
-		t.Errorf("the second attack gave no weapon interaction")
+	if !weaponInteractionUsed(hero) {
+		t.Errorf("two attacks made, the free one and both attacks' interactions used: one is still left")
 	}
 }
 

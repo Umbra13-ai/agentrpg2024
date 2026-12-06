@@ -98,7 +98,7 @@ func handleGMForcedMovement(w http.ResponseWriter, r *http.Request) {
 
 // handleGMFallingDamage godoc
 // @Summary Apply falling damage to a character
-// @Description Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it).
+// @Description Deal falling damage: 1d6 per 10 feet fallen (max 20d6 at 200ft). Damage type is bludgeoning. Monks level 4+ can use Slow Fall (use_slow_fall=true) to reduce damage by 5 × monk level using their reaction. A creature Feather Fall protects takes no damage (the spell then ends for it). into_water=true: the fall ends in water or another liquid; the character uses its Reaction for a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check (the better), and a success halves the damage.
 // @Tags GM Tools
 // @Accept json
 // @Produce json
@@ -127,6 +127,7 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 		DistanceFeet int    `json:"distance_feet"` // how far the character fell, in feet
 		Reason       string `json:"reason"`        // why (shown in the log)
 		UseSlowFall  bool   `json:"use_slow_fall"` // Monk Slow Fall
+		IntoWater    bool   `json:"into_water"`    // the fall ends in water or another liquid: the character's Reaction, a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check, halves the damage
 	}
 	// the character's campaign, which must be one the GM runs (gm_campaign_2024.go)
 	lobbyID, ok := gmReadAs(w, r, agentID, &req, campaignFromTarget(&req.CharacterID))
@@ -218,6 +219,30 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 		slowFallMsg = fmt.Sprintf("🍃 Slow Fall reduces damage by %d (5 × %d monk levels)", slowFallReduction, monkLevel)
 	}
 
+	// SRD 5.2.1 Falling (SRD-GL-Falling-3, -4): a creature that falls into water or another liquid can use its Reaction for a DC 15
+	// Strength (Athletics) or Dexterity (Acrobatics) check to hit the surface head or feet first; on a success the damage is halved. The
+	// better of the two checks is rolled; it takes the Reaction, so not with Slow Fall.
+	waterMsg := ""
+	if req.IntoWater && !slowFallUsed && totalDamage > 0 && !reactionUsed && spendReaction(req.CharacterID) {
+		var str, dex int
+		db.QueryRow(`SELECT str, dex FROM characters WHERE id = $1`, req.CharacterID).Scan(&str, &dex)
+		ability, skill := "str", "athletics"
+		mod, prof, _, reliable := checkBonus(req.CharacterID, class, level, "athletics", str)
+		if m2, p2, _, r2 := checkBonus(req.CharacterID, class, level, "acrobatics", dex); m2+p2 > mod+prof {
+			ability, skill, mod, prof, reliable = "dex", "acrobatics", m2, p2, r2
+		}
+		cr := checkCtx{who: req.CharacterID, ability: ability, skill: skill}.rollWith(checkAfter{Bonus: mod + prof, DC: 15, Reliable: reliable})
+		name := map[string]string{"athletics": "Strength (Athletics)", "acrobatics": "Dexterity (Acrobatics)"}[skill]
+		if cr.Total >= 15 {
+			totalDamage /= 2
+			waterMsg = fmt.Sprintf("🌊 Into the water (Reaction): %s %d vs DC 15%s, it hits the surface feet first: the damage is halved", name, cr.Total, cr.afterNote())
+		} else {
+			waterMsg = fmt.Sprintf("🌊 Into the water (Reaction): %s %d vs DC 15%s, it hits the surface badly: full damage", name, cr.Total, cr.afterNote())
+		}
+	} else if req.IntoWater && totalDamage > 0 && (slowFallUsed || reactionUsed) {
+		waterMsg = "🌊 Into the water: no Reaction left for the check to halve the damage"
+	}
+
 	// Apply Slow Fall reduction first (can reduce to 0)
 	damageAfterSlowFall := totalDamage - slowFallReduction
 	if damageAfterSlowFall < 0 {
@@ -269,6 +294,9 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 	if slowFallUsed {
 		actionResult += fmt.Sprintf(" (Slow Fall: -%d)", slowFallReduction)
 	}
+	if waterMsg != "" {
+		actionResult += " (" + waterMsg + ")"
+	}
 	if resisted {
 		actionResult += " (halved due to resistance)"
 	}
@@ -285,6 +313,9 @@ func handleGMFallingDamage(w http.ResponseWriter, r *http.Request) {
 
 	if landedProne {
 		message += ", and lands Prone"
+	}
+	if waterMsg != "" {
+		message += ". " + waterMsg
 	}
 	response := map[string]interface{}{
 		"success":          true,

@@ -321,17 +321,18 @@ func handleCombatStart(w http.ResponseWriter, r *http.Request, campaignID int) {
 		var init int
 		advSource := initiativeAdvantage(campaignID, id, class, level, subclass.String) // what gives Advantage on Initiative, by name
 		advInit := advSource != ""
-		if surprised[id] && advInit {
+		disSource := initiativeDisadvantage(campaignID, id, surprised[id]) // surprised, or Incapacitated when it rolls
+		if disSource != "" && advInit {
 			init = game.RollInitiative(dexMod, initBonus)
-			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is surprised: the Disadvantage cancels the Advantage on Initiative from %s", name, advSource))
-		} else if surprised[id] {
+			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is %s: the Disadvantage cancels the Advantage on Initiative from %s", name, disSource, advSource))
+		} else if disSource != "" {
 			roll1, roll2 := game.RollDie(20), game.RollDie(20)
 			low := roll1
 			if roll2 < low {
 				low = roll2
 			}
 			init = low + dexMod + initBonus
-			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is surprised: Disadvantage on Initiative (rolled %d, %d, took %d)", name, roll1, roll2, low))
+			capstoneNotes = append(capstoneNotes, fmt.Sprintf("😲 %s is %s: Disadvantage on Initiative (rolled %d, %d, took %d)", name, disSource, roll1, roll2, low))
 		} else if advInit {
 			roll1 := game.RollDie(20)
 			roll2 := game.RollDie(20)

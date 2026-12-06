@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -171,12 +172,30 @@ func handleGMObject(w http.ResponseWriter, r *http.Request) {
 // jumpAction: a Long Jump covers up to the Strength score in feet with a 10-foot run-up (half standing); a High Jump 3 + Strength
 // modifier feet (minimum 0; half standing). Each foot costs a foot of movement. Landing in Difficult Terrain: DC 10 Dexterity
 // (Acrobatics) or Prone.
+// jumpRunRe: a jump that names its run-up.
+var jumpRunRe = regexp.MustCompile(`\b(run|runs|running|run-up|runup|sprint|sprints|sprinting|charge|dash(es)? (up|in|forward))\b`)
+
+// jumpHighRe and jumpLongRe: the words that make a jump a High Jump (up) or a Long Jump (across). "up to 15 feet" is a distance, not a
+// direction (SRD-GL-Jumping-1: it was read as a High Jump).
+var (
+	jumpHighRe = regexp.MustCompile(`\b(high jump|high|higher|upward|upwards|vertical|vertically|straight up|leap up|leaps up|jump up|jumps up|up onto|up into)\b`)
+	jumpLongRe = regexp.MustCompile(`\b(long jump|across|forward|gap|chasm|pit|broad jump)\b`)
+)
+
+// jumpIsHigh: a High Jump when the words say up and not across (a Long Jump is the default).
+func jumpIsHigh(d string) bool {
+	if jumpLongRe.MatchString(d) && !strings.Contains(d, "high jump") {
+		return false
+	}
+	return jumpHighRe.MatchString(d)
+}
+
 func jumpAction(charID int, description string) actionOutcome {
 	d := strings.ToLower(description)
 	var str, dex, level int
-	var moveLeft int
+	var moveLeft, moveBase int
 	var class string
-	db.QueryRow(`SELECT str, dex, level, COALESCE(class,''), COALESCE(movement_remaining, 30) FROM characters WHERE id = $1`, charID).Scan(&str, &dex, &level, &class, &moveLeft)
+	db.QueryRow(`SELECT str, dex, level, COALESCE(class,''), COALESCE(movement_remaining, 30), COALESCE(movement_speed_base, 0) FROM characters WHERE id = $1`, charID).Scan(&str, &dex, &level, &class, &moveLeft, &moveBase)
 	score, scoreNote := jumpScore(charID, str, dex) // Second-Story Work: a Thief's jumps can use Dexterity
 	str = score
 	if ok, note := jumpSpellJump(charID); ok { // the Jump spell: 30 feet for 10 feet of movement, once a turn (spells_more_2024.go)
@@ -192,7 +211,25 @@ func jumpAction(charID int, description string) actionOutcome {
 		d += note // the spell's jump was used this turn: an ordinary jump
 	}
 	standing := strings.Contains(d, "standing") || strings.Contains(d, "no run")
-	high := strings.Contains(d, "high") || strings.Contains(d, "up to") || strings.Contains(d, "upward") || strings.Contains(d, "vertical")
+	high := jumpIsHigh(d)
+	lobby := lobbyOfChar(charID)
+	active := inActiveCombat(lobby)
+	runUp := 0 // feet of movement spent here as the run-up
+	if active && !standing {
+		// SRD 5.2.1: the full jump needs at least 10 feet of movement on foot immediately before it. Movement already spent this turn is
+		// taken as the run-up; else a jump that names a run spends 10 feet of it first, and one that doesn't is a standing jump.
+		moved := moveBase > 0 && moveLeft < moveBase
+		switch {
+		case moved:
+		case jumpRunRe.MatchString(d) && moveLeft >= 10:
+			runUp = 10
+			spendMovement(charID, runUp)
+			moveLeft -= runUp
+		default:
+			standing = true
+			d += " [no run-up]"
+		}
+	}
 	var dist int
 	kind := "Long Jump"
 	if high {
@@ -205,17 +242,20 @@ func jumpAction(charID int, description string) actionOutcome {
 		dist = str
 	}
 	how := "with a 10-foot run-up"
+	if runUp > 0 {
+		how = "after a 10-foot run-up (10 feet of movement)"
+	}
 	if standing {
 		dist /= 2
 		how = "standing"
+		if strings.Contains(d, "[no run-up]") {
+			how = "standing: no movement before it this turn; write \"run-up\" to spend 10 feet first for the full jump"
+		}
 	}
 	out := fmt.Sprintf("🦘 %s (%s)%s: up to %d feet; each foot costs a foot of movement.", kind, how, scoreNote, dist)
 	if high {
 		out += " You can reach up to the jump's height plus 1½ times your height."
 	}
-	lobby := lobbyOfChar(charID)
-	var active bool
-	db.QueryRow(`SELECT COALESCE(active,false) FROM combat_state WHERE lobby_id = $1`, lobby).Scan(&active)
 	if active {
 		want := dist
 		for _, f := range strings.Fields(d) {

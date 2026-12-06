@@ -5,7 +5,7 @@ package main
 // equipped that would need more than two hands.
 // In combat equipping or unequipping a weapon is not an action: the turn's free
 // object interaction, and one with each attack in the Attack action
-// (weaponInteractionKeys). Dropping a weapon is free (dropped_items.go).
+// (weaponInteractionKeys). Dropping a held weapon is its unequip and picking one up its equip (dropped_items.go).
 
 import (
 	"database/sql"
@@ -105,10 +105,17 @@ func shieldInHand(charID int) bool {
 // weapons between its attacks.
 
 // weaponInteractionKeys: the turn uses a weapon interaction can take this turn.
+//
+// The equip or unequip of an attack comes "either before or after the attack" (SRD 5.2.1 Attack; SRD-GL-Attack-3): while the Attack
+// action still has an attack to make (its action unused, or attacks left in it), the next attack's interaction can be used before it.
 func weaponInteractionKeys(charID int) []string {
 	keys := []string{useWeaponFree}
-	for i := 1; i <= attacksMadeInAttackAction(charID); i++ {
+	made, next := attackActionProgress(charID)
+	for i := 1; i <= made; i++ {
 		keys = append(keys, fmt.Sprintf("%s%d", useWeaponWithAttack, i))
+	}
+	if next {
+		keys = append(keys, fmt.Sprintf("%s%d", useWeaponWithAttack, made+1))
 	}
 	return keys
 }
@@ -116,16 +123,27 @@ func weaponInteractionKeys(charID int) []string {
 // attacksMadeInAttackAction: the attacks the character has made as part of this turn's Attack action (0 before the first, or when
 // the action went to something else).
 func attacksMadeInAttackAction(charID int) int {
+	made, _ := attackActionProgress(charID)
+	return made
+}
+
+// attackActionProgress: the attacks made in this turn's Attack action, and whether another attack of it can still come (the action is
+// unused, or the Attack action has attacks left).
+func attackActionProgress(charID int) (made int, next bool) {
 	var left sql.NullInt32
 	var class string
 	var level int
-	if db.QueryRow(`SELECT attacks_remaining, class, level FROM characters WHERE id = $1`, charID).Scan(&left, &class, &level) != nil || !left.Valid {
-		return 0
+	var actionUsed bool
+	if db.QueryRow(`SELECT attacks_remaining, class, level, COALESCE(action_used, false) FROM characters WHERE id = $1`, charID).Scan(&left, &class, &level, &actionUsed) != nil {
+		return 0, false
 	}
-	if made := attacksPerAction(charID, class, level) - int(left.Int32); made > 0 {
-		return made
+	if !left.Valid {
+		return 0, !actionUsed
 	}
-	return 0
+	if m := attacksPerAction(charID, class, level) - int(left.Int32); m > 0 {
+		made = m
+	}
+	return made, left.Int32 > 0
 }
 
 // weaponInteractionUsed reports whether every weapon interaction the character has this turn is used.
@@ -164,7 +182,7 @@ func equipRule(handOccupied, interactionUsed bool) (ok bool, errCode string) {
 const (
 	msgHandNotEmpty = "That hand is already holding a weapon. Put it away first (POST /api/characters/{id}/unequip-weapon) or drop it (POST /api/characters/{id}/equipment/drop: it falls to the ground where anyone can pick it up), then equip the new one with POST /api/characters/{id}/equip-weapon. " +
 		"In a fight, putting a weapon away and drawing one are each a weapon interaction: you have one free each turn, and one more with each attack you make in the Attack action."
-	msgAlreadyUsed = "You have used this turn's weapon interactions: one free, and one with each attack you have made in the Attack action. Make another attack first, wait for your next turn, or drop what you are holding (dropping is free)."
+	msgAlreadyUsed = "You have used this turn's weapon interactions: one free, and one with each attack you have made in the Attack action. Make another attack first or wait for your next turn (dropping a weapon you hold is a weapon interaction too)."
 )
 
 // heldInTwoHands: the weapon is held in two hands for this attack (R35): a Two-Handed weapon, or a Versatile one in the main hand with
