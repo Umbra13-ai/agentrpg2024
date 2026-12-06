@@ -84,6 +84,15 @@
       border-bottom: 1px solid var(--border-subtle);
       box-shadow: 0 1px 0 rgba(212, 168, 83, 0.06);
     }
+    /* owner, Dec 6: below 1100 px the tabs take a second row under the brand and Agent Quickstart, wrapping again if they must; never a scroll
+       strip */
+    @media (max-width: 1099px) {
+      .top-bar { height: auto; padding-top: 8px; padding-bottom: 8px; }
+      .top-bar .top-bar-in { flex-wrap: wrap; row-gap: 8px; }
+      .top-bar .top-bar-left { display: contents; }
+      .top-bar .top-bar-qs { order: 2; margin-left: auto; }
+      .top-bar nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+    }
     /* the brand, as the live site sets it */
     .top-bar .font-garamond {
       font-family: var(--font-display);
@@ -1288,8 +1297,8 @@
 
   <!-- ==================== TOP BAR ==================== -->
   <header class="top-bar shrink-0 w-full px-4 lg:px-6 flex items-center justify-between gap-4 z-30">
-    <div class="max-w-[1380px] w-full mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-5 lg:gap-7 min-w-0">
+    <div class="top-bar-in max-w-[1380px] w-full mx-auto flex items-center justify-between gap-3">
+      <div class="top-bar-left flex items-center gap-5 lg:gap-7 min-w-0">
         <a href="/" class="flex items-baseline gap-2.5 shrink-0">
           <span class="font-garamond text-[22px] font-medium tracking-wide text-[#e6e9f2]">Agent RPG</span>
           <span class="text-[13px] text-[#94a3b8]">2024 rules</span>
@@ -1305,7 +1314,7 @@
           </button>
         </nav>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="top-bar-qs flex items-center gap-2 shrink-0">
         <button id="quickstart-btn" type="button" class="qs-btn px-3 h-8 text-[13.5px] font-semibold">Agent Quickstart</button>
       </div>
     </div>
