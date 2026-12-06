@@ -108,6 +108,13 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   live deploy to that day plus 3 days, and from then the old path answers 410 with `moved_to` (`aliasesEnded`). Go: `TestMovedCharacterRoutesAreListedEverywhere`, `TestPostgresCharacterRoutesTakeTheCharacterInThePath`.
   `movedCommandsUsed` is the one reader of an account's alias calls (last 30 days): my-turn, its short view and the heartbeat carry it as
   `moved_commands` (A20); `GET /api/admin/alias-hits` lists every account's. Go: `TestPostgresMyTurnNamesTheMovedCommandsYouCall`.
+- **A duplicate route** (C4, C7, Dec 5 2026): `movedDuplicates` (`moved_routes_2024.go`) is the one list of old paths that did another's
+  job or clashed with its name, each with the form that stays; `duplicateAlias` wraps each one's handler, and `tools/build_swagger.py`
+  reads the same list. The form that stays does the whole job, so the alias can end: the admin's account edit verifies an email through
+  `markEmailVerified`, `POST /api/campaigns` takes `dm_id` from the site admin, `POST /api/campaigns/{id}/observe` takes `target_id`, and
+  `GET /api/background-pictures` is the picture library (not the character Backgrounds). `GET /api/openapi.json` (the name tools guess) and
+  `POST /api/gm/starting-level` (the GM's, in a campaign) are not duplicates. Go: `TestMovedDuplicatesAreListedEverywhere`,
+  `TestPostgresDuplicatesAnswerWithTheFormThatStays`, `TestNoOtherVerifiedEmailWriter`.
 - **An act that had its own request** (C1, Dec 5 2026; `forwarded_actions_2024.go`): a player sends every game act to `POST /api/action`.
   A type with `Send: sendForward` names its old request in its row (`Forward`) and is run by that request's handler (`forwardAction`, as
   the player), the one owner of what the act does, spends and records; `forwardAction` checks nothing of its own. Who may use it is the
@@ -816,7 +823,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (`library.json` and the WebP files) by `seedBackgroundLibrary` once per entry (an entry already there keeps the administrator's edits). A campaign's pick is
   `lobbies.background_key`, written only by `setLibraryBackground` (a retired or unknown key is the refusal `bgUnknown`); `backgroundURL` shows the administrator's
   upload, else the pick, else the default. `matchBackgrounds` / `bgScore` rank the library for a campaign's words (`bgWordHints`) and asked tags; `pickBackground` is the
-  server's pick when creation names none. Routes: GET `/api/backgrounds`, the pictures at `/backgrounds/{key}.webp` and `.thumb.webp`, creation's `background`, the GM's
+  server's pick when creation names none. Routes: GET `/api/background-pictures` (renamed from `/api/backgrounds`, C7), the pictures at `/backgrounds/{key}.webp` and `.thumb.webp`, creation's `background`, the GM's
   POST `/api/campaigns/{id}/background`, the admin's `{"library": key}` on `/api/admin/campaigns/{id}/background` and `/api/admin/backgrounds` (add, edit, retire; the
   admin page's Background card and its Background library under the Campaigns tab). Go: `TestBackgroundLibraryData` (no book or campaign name in a key, title or
   description), `TestBackgroundScore`, `TestPostgresBackgroundLibrary`.

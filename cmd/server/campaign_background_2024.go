@@ -141,7 +141,7 @@ func handleCampaignBackground(w http.ResponseWriter, r *http.Request, campaignID
 			return
 		}
 		var req struct {
-			Background *string `json:"background"` // the key of a background in the library (GET /api/backgrounds), or "" for the default scene
+			Background *string `json:"background"` // the key of a background in the library (GET /api/background-pictures), or "" for the default scene
 		}
 		if !readRequest(w, r, &req) {
 			return

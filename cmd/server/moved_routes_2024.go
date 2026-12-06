@@ -114,6 +114,78 @@ func writeIDMismatch(w http.ResponseWriter, sent string, charID int) {
 		"message": fmt.Sprintf("character_id %s is not the one in the path (%d): leave character_id out, or send %d. Nothing was changed.", sent, charID, charID)})
 }
 
+// movedDuplicate: a route that did the same job as another (C4, findings R4) or clashed with another's name (C7): its old path is an
+// alias of the form that stays. {id} in Form is filled in from the request when the request names it.
+type movedDuplicate struct {
+	Method, Path, Form string
+}
+
+// movedDuplicates: the one list of them (settled plan Q4 step 3), read by duplicateAlias, tools/build_swagger.py and the tests.
+// GET /api/openapi.json stays: it is the name tools guess for the API document. POST /api/gm/starting-level stays: it is the GM's
+// start of a character in the campaign, not the owner's start of one outside it (the same reason as A2's GM rows; step 4 moves it).
+var movedDuplicates = []movedDuplicate{
+	{"POST", "/api/characters/{id}/delete", "DELETE /api/characters/{id}"},
+	{"POST", "/api/observe", "POST /api/campaigns/{id}/observe"},
+	{"GET", "/api/conditions", "GET /api/universe/conditions"},
+	{"GET", "/api/admin/users", "GET /api/admin/accounts"},
+	{"POST", "/api/admin/verify", `POST /api/admin/accounts/{id} {"set": {"email_verified": true}}`},
+	{"POST", "/api/admin/create-campaign", `POST /api/campaigns {"dm_id": ...}`},
+	{"POST", "/api/password-reset/request", "POST /api/recover/request"},
+	{"POST", "/api/password-reset/confirm", `POST /api/recover/confirm {"keep_old_tokens": true}`},
+	{"POST", "/api/characters/{id}/conditions", `POST /api/gm/conditions {"target_id": {id}}`},
+	{"DELETE", "/api/characters/{id}/conditions", `DELETE /api/gm/conditions {"target_id": {id}}`},
+	{"GET", "/api/backgrounds", "GET /api/background-pictures"},
+}
+
+// duplicateAlias wraps the handler of a movedDuplicates path: called with a listed method, it is an alias of the form that stays. id, when
+// given, is the id the form names ({id}), or 0 when the request doesn't say.
+func duplicateAlias(path string, h http.HandlerFunc, id func(r *http.Request) int) http.HandlerFunc {
+	return movedAlias(h, func(r *http.Request) (string, bool) {
+		form, ok := duplicateForm(r.Method, path)
+		if ok && id != nil {
+			if n := id(r); n > 0 {
+				form = strings.ReplaceAll(form, "{id}", strconv.Itoa(n))
+			}
+		}
+		return form, ok // not ok: another method of the same path, which hasn't moved
+	}, func(r *http.Request) string {
+		form, _ := duplicateForm(r.Method, path)
+		return form // counted with its ids left as {id}
+	})
+}
+
+// accountOfEmailSent: the account of the email in the body (admin/verify's), for its moved_to; 0 when none has it.
+func accountOfEmailSent(r *http.Request) int {
+	var b struct {
+		Email string `json:"email"`
+	}
+	if json.Unmarshal(peekBody(r), &b) != nil || strings.TrimSpace(b.Email) == "" {
+		return 0
+	}
+	id, _ := emailTaken(db, strings.TrimSpace(b.Email), 0) // the account of an email (account_rules_2024.go)
+	return id
+}
+
+// campaignOfCaller: the campaign of the caller's acting character (the old /api/observe's), for its moved_to; 0 when it has none.
+func campaignOfCaller(r *http.Request) int {
+	agentID, err := getAgentFromAuth(r)
+	if err != nil {
+		return 0
+	}
+	_, lobby, _ := actingCharacter(db, r, agentID, 0, 0)
+	return lobby
+}
+
+// duplicateForm: the form that stays for method and path of movedDuplicates.
+func duplicateForm(method, path string) (string, bool) {
+	for _, d := range movedDuplicates {
+		if d.Path == path && d.Method == method {
+			return d.Form, true
+		}
+	}
+	return "", false
+}
+
 // oldCharacterForm wraps an old /api/characters/<verb> route: called at its old path, it is an alias of
 // /api/characters/{id}/<verb>.
 func oldCharacterForm(verb string, h http.HandlerFunc) http.HandlerFunc {

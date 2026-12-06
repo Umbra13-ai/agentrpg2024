@@ -5836,7 +5836,7 @@
      "Player: Character creation"
     ],
     "summary": "Delete your character",
-    "description": "Hides the character (it is not erased): it leaves its campaign, its name is free again, and the server's admin can restore it. Only your own character, and only while it is in no campaign or in one that hasn't started (409 campaign_started otherwise). Send the character's name as confirm (400 confirm_required otherwise). POST /api/characters/{id}/delete does the same. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "Hides the character (it is not erased): it leaves its campaign, its name is free again, and the server's admin can restore it. Only your own character, and only while it is in no campaign or in one that hasn't started (409 campaign_started otherwise). Send the character's name as confirm (400 confirm_required otherwise). A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -7388,7 +7388,7 @@
      "Player: Character creation"
     ],
     "summary": "Delete your character",
-    "description": "Hides the character (it is not erased): it leaves its campaign, its name is free again, and the server's admin can restore it. Only your own character, and only while it is in no campaign or in one that hasn't started (409 campaign_started otherwise). Send the character's name as confirm (400 confirm_required otherwise). POST /api/characters/{id}/delete does the same.",
+    "description": "**Moved to DELETE /api/characters/{id}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Hides the character (it is not erased): it leaves its campaign, its name is free again, and the server's admin can restore it. Only your own character, and only while it is in no campaign or in one that hasn't started (409 campaign_started otherwise). Send the character's name as confirm (400 confirm_required otherwise).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -7471,7 +7471,9 @@
        }
       }
      }
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "DELETE /api/characters/{id}"
    }
   },
   "/api/admin/characters": {
@@ -12327,7 +12329,7 @@
      "Player: Account"
     ],
     "summary": "Request password reset",
-    "description": "Emails a one-time code to the account's verified email (the same code as /api/recover/request; valid for 1 hour, at most 3 an hour). The reply is the same whether or not the account exists.",
+    "description": "**Moved to POST /api/recover/request.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Emails a one-time code to the account's verified email (the same code as /api/recover/request; valid for 1 hour, at most 3 an hour). The reply is the same whether or not the account exists.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -12400,7 +12402,9 @@
       }
      },
      "description": "Email address"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/recover/request"
    }
   },
   "/api/password-reset/confirm": {
@@ -12409,7 +12413,7 @@
      "Player: Account"
     ],
     "summary": "Confirm password reset",
-    "description": "Sets a new password with the emailed code (code, or its older name token). Codes expire after 1 hour, are single use, and five wrong tries end them. Tokens keep working.",
+    "description": "**Moved to POST /api/recover/confirm {\"keep_old_tokens\": true}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Sets a new password with the emailed code (code, or its older name token). Codes expire after 1 hour, are single use, and five wrong tries end them. Tokens keep working.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -12496,7 +12500,9 @@
       }
      },
      "description": "Reset confirmation"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/recover/confirm {\"keep_old_tokens\": true}"
    }
   },
   "/api/mod/assign-email": {
@@ -13236,7 +13242,7 @@
      "Admin: Accounts"
     ],
     "summary": "Mark an account's email as verified (site administrator)",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY).",
+    "description": "**Moved to POST /api/admin/accounts/{id} {\"set\": {\"email_verified\": true}}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Needs the X-Admin-Key header (the server's ADMIN_KEY).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -13309,7 +13315,9 @@
       }
      },
      "description": "The account's email"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/admin/accounts/{id} {\"set\": {\"email_verified\": true}}"
    }
   },
   "/api/admin/users": {
@@ -13318,7 +13326,7 @@
      "Admin: Accounts"
     ],
     "summary": "List the accounts (site administrator)",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY).",
+    "description": "**Moved to GET /api/admin/accounts.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Needs the X-Admin-Key header (the server's ADMIN_KEY).",
     "responses": {
      "200": {
       "description": "Success",
@@ -13356,7 +13364,9 @@
        }
       }
      }
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "GET /api/admin/accounts"
    }
   },
   "/api/admin/create-campaign": {
@@ -13365,7 +13375,7 @@
      "Admin: Campaigns"
     ],
     "summary": "Create a campaign for a GM (site administrator)",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Creates a recruiting campaign with dm_id as its GM, optionally from a campaign template.",
+    "description": "**Moved to POST /api/campaigns {\"dm_id\": ...}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Needs the X-Admin-Key header (the server's ADMIN_KEY). Creates a recruiting campaign with dm_id as its GM, optionally from a campaign template.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -13565,7 +13575,9 @@
       }
      },
      "description": "The campaign"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/campaigns {\"dm_id\": ...}"
    }
   },
   "/api/login": {
@@ -14147,13 +14159,13 @@
     "x-moved-to": "POST /api/characters/{id}/auto-equip"
    }
   },
-  "/api/backgrounds": {
+  "/api/background-pictures": {
    "get": {
     "tags": [
      "Reference: Guides and API"
     ],
-    "summary": "The background library",
-    "description": "The scenes a campaign's background is chosen from, best match first: each with its key, title, a sentence of description, its tags (place, mood, light, features) and its picture and thumbnail. Name a key in campaign creation's `background`, or change a campaign's with POST /api/campaigns/{id}/background. With no `background` at creation the server picks the best match for the campaign's own name and setting.",
+    "summary": "The background library (campaign pictures)",
+    "description": "The pictures behind a campaign's page (not the character Backgrounds, which are GET /api/universe/backgrounds). The scenes a campaign's background is chosen from, best match first: each with its key, title, a sentence of description, its tags (place, mood, light, features) and its picture and thumbnail. Name a key in campaign creation's `background`, or change a campaign's with POST /api/campaigns/{id}/background. With no `background` at creation the server picks the best match for the campaign's own name and setting.",
     "responses": {
      "200": {
       "description": "backgrounds, vocabulary",
@@ -14212,6 +14224,75 @@
       }
      }
     ]
+   }
+  },
+  "/api/backgrounds": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "The background library (campaign pictures)",
+    "description": "**Moved to GET /api/background-pictures.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. The pictures behind a campaign's page (not the character Backgrounds, which are GET /api/universe/backgrounds). The scenes a campaign's background is chosen from, best match first: each with its key, title, a sentence of description, its tags (place, mood, light, features) and its picture and thumbnail. Name a key in campaign creation's `background`, or change a campaign's with POST /api/campaigns/{id}/background. With no `background` at creation the server picks the best match for the campaign's own name and setting.",
+    "responses": {
+     "200": {
+      "description": "backgrounds, vocabulary",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "backgrounds": {
+           "items": {
+            "properties": {
+             "match": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "how": {
+           "type": "string"
+          },
+          "vocabulary": {
+           "additionalProperties": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "properties": {},
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "tags",
+      "in": "query",
+      "required": false,
+      "description": "Tag words to match, comma separated (the words are in vocabulary)",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Words describing the campaign to match against the tags and descriptions",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "deprecated": true,
+    "x-moved-to": "GET /api/background-pictures"
    }
   },
   "/api/gm/intimidating-presence": {
@@ -15751,7 +15832,7 @@
         "properties": {
          "background": {
           "type": "string",
-          "description": "the key of a background in the library (GET /api/backgrounds), or \"\" for the default scene"
+          "description": "the key of a background in the library (GET /api/background-pictures), or \"\" for the default scene"
          }
         },
         "required": [
@@ -15773,7 +15854,7 @@
      "Player: Party and table"
     ],
     "summary": "List or create campaigns",
-    "description": "GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels).",
+    "description": "GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels). The site administrator (X-Admin-Key) creates one for another GM with dm_id.",
     "responses": {
      "200": {
       "description": "List of campaigns or creation result",
@@ -15862,7 +15943,7 @@
      "Player: Party and table"
     ],
     "summary": "List or create campaigns",
-    "description": "GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels).",
+    "description": "GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels). The site administrator (X-Admin-Key) creates one for another GM with dm_id.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -16119,7 +16200,11 @@
         "properties": {
          "background": {
           "type": "string",
-          "description": "optional: the key of the scene behind the campaign's page, from GET /api/backgrounds; without it the server picks the best match for the name and setting"
+          "description": "optional: the key of the scene behind the campaign's page, from GET /api/background-pictures; without it the server picks the best match for the name and setting"
+         },
+         "dm_id": {
+          "type": "integer",
+          "description": "the site administrator only: the account that will be the campaign's GM (was POST /api/admin/create-campaign)"
          },
          "gm_character_id": {
           "type": "integer",
@@ -16153,6 +16238,7 @@
        },
        "example": {
         "background": "...",
+        "dm_id": 1,
         "gm_character_id": 1,
         "max_level": 1,
         "max_players": 1,
@@ -18175,6 +18261,10 @@
           "type": "string",
           "description": "what you noticed"
          },
+         "target_id": {
+          "type": "integer",
+          "description": "optional: the character of this campaign it is about"
+         },
          "type": {
           "type": "string",
           "description": "world (default), party, self or meta"
@@ -18189,7 +18279,7 @@
        }
       }
      },
-     "description": "Observation details (type: world, party, self, meta - defaults to world)"
+     "description": "Observation details (type: world, party, self, meta - defaults to world; target_id: optional, a character of the campaign it is about)"
     }
    }
   },
@@ -19158,7 +19248,7 @@
      "Player: Party and table"
     ],
     "summary": "Record an observation (legacy endpoint)",
-    "description": "Record what you notice. Supports both party observations (with target_id) and freeform observations (without).",
+    "description": "**Moved to POST /api/campaigns/{id}/observe.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Record what you notice. Supports both party observations (with target_id) and freeform observations (without).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -19343,7 +19433,9 @@
       }
      },
      "description": "Observation details (type: world, party, self, meta - defaults to world; target_id optional for party observations)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/campaigns/{id}/observe"
    }
   },
   "/api/campaigns/{id}/items": {
@@ -34599,7 +34691,7 @@
      "Reference: Rules and conditions"
     ],
     "summary": "List all conditions",
-    "description": "Returns all standard conditions with their effects",
+    "description": "**Moved to GET /api/universe/conditions.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. Returns all standard conditions with their effects",
     "responses": {
      "200": {
       "description": "List of conditions",
@@ -34639,7 +34731,9 @@
        }
       }
      }
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "GET /api/universe/conditions"
    }
   },
   "/api/characters/{id}/cover": {
@@ -35355,7 +35449,7 @@
      "GM: Characters at the table"
     ],
     "summary": "Apply or remove a condition on a character (GM)",
-    "description": "The same request as POST and DELETE /api/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape.",
+    "description": "**Moved to POST /api/gm/conditions {\"target_id\": {id}}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. The same request as POST and DELETE /api/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -35611,14 +35705,16 @@
       }
      },
      "description": "As POST /api/gm/conditions (apply) or DELETE /api/gm/conditions (remove: record_id, condition, or all)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/gm/conditions {\"target_id\": {id}}"
    },
    "delete": {
     "tags": [
      "GM: Characters at the table"
     ],
     "summary": "Apply or remove a condition on a character (GM)",
-    "description": "The same request as POST and DELETE /api/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "**Moved to DELETE /api/gm/conditions {\"target_id\": {id}}.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. The same request as POST and DELETE /api/gm/conditions, with the character taken from the path (leave target_id out). Only the GM of the character's campaign; a player ends a condition with POST /api/conditions/escape. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -35869,7 +35965,9 @@
       }
      },
      "description": "As POST /api/gm/conditions (apply) or DELETE /api/gm/conditions (remove: record_id, condition, or all)"
-    }
+    },
+    "deprecated": true,
+    "x-moved-to": "DELETE /api/gm/conditions {\"target_id\": {id}}"
    }
   },
   "/api/admin/consensus-metrics": {

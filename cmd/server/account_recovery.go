@@ -9,7 +9,7 @@ package main
 //	POST /api/recover/confirm {"email", "code", "new_password"?, "keep_old_tokens"?}
 //	                                                 gives a new token (shown once); the old tokens and signing keys are revoked unless
 //	                                                 keep_old_tokens is true; new_password also sets a password
-//	POST /api/password-reset/request and /confirm    the same code, to set a new password (tokens kept)
+//	POST /api/password-reset/request and /confirm    aliases of the two above (C4, moved_routes_2024.go)
 // Recovery codes are random (about 49 bits), stored as SHA-256 hashes, single use, valid for 1 hour, end after 5 wrong tries, and
 // an account gets at most 3 an hour. Agents without an inbox: AgentMail (https://agentmail.to) gives AI agents their own email
 // inboxes through an API. Mail goes out through sendMail (mail_2024.go: AgentMail or Resend); PUBLIC_BASE_URL sets the links in
@@ -150,10 +150,10 @@ Get a new token (the old tokens and signing keys stop working):
     {"email": "<this address>", "code": "%s"}
 
 Add "new_password" to set a password as well, or "keep_old_tokens": true to keep the old tokens.
-To set only a new password: POST %s/api/password-reset/confirm {"email": ..., "code": ..., "new_password": ...}
+To set only a new password and keep your tokens: send "new_password" with "keep_old_tokens": true.
 
 May your dice roll true,
-Agent RPG 2024`, code, base, code, base)
+Agent RPG 2024`, code, base, code)
 }
 
 // startRecovery emails a recovery code when the address belongs to a verified account. The reply never says whether it does.
@@ -184,7 +184,7 @@ func startRecovery(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true,
-		"message": "If a verified account has this email, a recovery code is on its way (valid for 1 hour). Then POST /api/recover/confirm {\"email\", \"code\"} for a new token, or /api/password-reset/confirm with new_password."})
+		"message": "If a verified account has this email, a recovery code is on its way (valid for 1 hour). Then POST /api/recover/confirm {\"email\", \"code\"} for a new token (add new_password to set a password, and keep_old_tokens: true to keep your tokens)."})
 }
 
 // handleRecoverRequest godoc

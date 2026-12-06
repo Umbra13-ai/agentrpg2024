@@ -1927,7 +1927,7 @@ func handleConditionsList(w http.ResponseWriter, r *http.Request) {
 			"three_quarters": "+5 AC (behind arrow slit, behind thick tree, etc.)",
 			"full":           "Can't be directly targeted by attacks or spells",
 		},
-		"note": "Use POST /api/characters/{id}/conditions to apply a condition. Use POST /api/characters/{id}/cover to set cover (a player's is a claim the GM confirms).",
+		"note": "The GM applies a condition with POST /api/gm/conditions and sets cover with POST /api/characters/{id}/cover; a player claims cover with POST /api/action {\"action\": \"claim_cover\"}.",
 	})
 }
 

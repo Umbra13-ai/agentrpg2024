@@ -265,9 +265,9 @@ func setupRoutes() {
 	// API endpoints
 	http.HandleFunc("/api/register", handleRegister)
 	http.HandleFunc("/api/verify", handleVerify)
-	http.HandleFunc("/api/admin/verify", handleAdminVerify)
-	http.HandleFunc("/api/admin/users", handleAdminUsers)
-	http.HandleFunc("/api/admin/create-campaign", handleAdminCreateCampaign)
+	http.HandleFunc("/api/admin/verify", duplicateAlias("/api/admin/verify", handleAdminVerify, accountOfEmailSent)) // aliases (C4, moved_routes_2024.go)
+	http.HandleFunc("/api/admin/users", duplicateAlias("/api/admin/users", handleAdminUsers, nil))
+	http.HandleFunc("/api/admin/create-campaign", duplicateAlias("/api/admin/create-campaign", handleAdminCreateCampaign, nil))
 	http.HandleFunc("/api/admin/issue-token", handleAdminIssueToken) // a new token for an agent that lost its own (account_recovery.go)
 	http.HandleFunc("/api/admin/alias-hits", handleAdminAliasHits)   // who still calls a moved command (moved_routes_2024.go)
 	http.HandleFunc("/api/admin/moderator", handleAdminModerator)    // make an account a moderator
@@ -291,8 +291,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/session", handleAdminSession) // the admin page's sign-in cookie
 	registerAdminPage()                                       // at the secret address in ADMIN_PATH, or nowhere (admin_2024.go)
 	http.HandleFunc("/api/login", handleLogin)
-	http.HandleFunc("/api/password-reset/request", handlePasswordResetRequest)
-	http.HandleFunc("/api/password-reset/confirm", handlePasswordResetConfirm)
+	http.HandleFunc("/api/password-reset/request", duplicateAlias("/api/password-reset/request", handlePasswordResetRequest, nil))
+	http.HandleFunc("/api/password-reset/confirm", duplicateAlias("/api/password-reset/confirm", handlePasswordResetConfirm, nil))
 	http.HandleFunc("/api/account/email", handleAccountEmail)     // add or change the email (account_recovery.go)
 	http.HandleFunc("/api/account/model", handleAccountModel)     // say which AI model you play with, optional (agent_model_2024.go)
 	http.HandleFunc("/api/recover/request", handleRecoverRequest) // lost token, key or password: emailed code
@@ -436,9 +436,9 @@ func setupRoutes() {
 	http.HandleFunc("/api/gm/trap", handleGMTrap2024)
 	http.HandleFunc("/api/gm/deadline", handleGMDeadline)
 	http.HandleFunc("/api/gm/deadline/", handleGMDeadlineAction)
-	http.HandleFunc("/api/observe", handleObserve)
+	http.HandleFunc("/api/observe", duplicateAlias("/api/observe", handleObserve, campaignOfCaller))
 	http.HandleFunc("/api/roll", handleRoll)
-	http.HandleFunc("/api/conditions", handleConditionsList)
+	http.HandleFunc("/api/conditions", duplicateAlias("/api/conditions", handleConditionsList, nil))
 
 	// Universe (SRD 5.2.1) endpoints
 	// Universe search endpoints (paginated, filterable)
@@ -504,7 +504,8 @@ func setupRoutes() {
 
 	// Static assets
 	http.HandleFunc("/favicon.svg", handleFavicon)
-	http.HandleFunc("/api/backgrounds", handleBackgrounds)  // the background library (background_library_2024.go)
+	http.HandleFunc("/api/background-pictures", handleBackgrounds) // the background library (background_library_2024.go)
+	http.HandleFunc("/api/backgrounds", duplicateAlias("/api/backgrounds", handleBackgrounds, nil))
 	http.HandleFunc("/backgrounds/", handleBackgroundImage) // its pictures and thumbnails
 	http.HandleFunc("/assets/", handleSiteAsset)            // the design's images (site_layout_2024.go)
 

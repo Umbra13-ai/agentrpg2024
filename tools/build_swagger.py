@@ -146,7 +146,7 @@ paths["/api/gm/narrate"] = {"post": op("GM", "Narrate",
 paths.setdefault("/api/characters/{id}", {})["delete"] = op("Characters", "Delete your character",
     "Hides the character (it is not erased): it leaves its campaign, its name is free again, and the server's admin can restore it. "
     "Only your own character, and only while it is in no campaign or in one that hasn't started (409 campaign_started otherwise). "
-    "Send the character's name as confirm (400 confirm_required otherwise). POST /api/characters/{id}/delete does the same.",
+    "Send the character's name as confirm (400 confirm_required otherwise).",
     params=[pth("id", "character id", "integer")], example={"confirm": "Mira Thorne"})
 paths["/api/characters/{id}/delete"] = {"post": copy.deepcopy(paths["/api/characters/{id}"]["delete"])}
 _admin = "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log."
@@ -399,6 +399,20 @@ for _v in _moved_verbs:
                 _plain = {k: v for k, v in _props.items() if v.get("type") != "object"} or _props
                 _c["example"] = {k: example_value(v, k) for k, v in _plain.items()}
         _o["description"] = (_o.get("description", "") + " The character is the one in the path; a character_id in the body or query must name the same one (id_mismatch otherwise).").strip()
+
+# Duplicates and name clashes (C4, C7): each old path of movedDuplicates is listed deprecated, naming the form that stays.
+_dups = re.findall(r'\{"(GET|POST|DELETE|PATCH|PUT)", "(/api/[^"]+)", (?:"([^"]*)"|`([^`]*)`)\}',
+                   re.search(r"var movedDuplicates = \[\]movedDuplicate\{(.*?)\n\}", _moved_src, re.S).group(1))
+if not _dups:
+    raise SystemExit("movedDuplicates: no rows read from moved_routes_2024.go")
+for _m, _p, _f1, _f2 in _dups:
+    _form = _f1 or _f2
+    _o = paths.get(_p, {}).get(_m.lower())
+    if _o is None:
+        raise SystemExit("moved duplicate %s %s needs a godoc @Router line" % (_m, _p))
+    _o["deprecated"] = True
+    _o["x-moved-to"] = _form
+    _o["description"] = ("**Moved to %s.** This path still works as an alias: its reply adds moved_to and the headers Deprecation and Link. " % _form) + _o.get("description", "")
 
 # ---------------------------------------------------------------- one check for every operation
 

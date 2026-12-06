@@ -429,6 +429,7 @@ GET	/api/campaigns/{id}/spectate	Reference: Campaigns and characters
 GET	/api/characters/{id}	Reference: Campaigns and characters
 GET	/api/characters/{id}/observations	Reference: Campaigns and characters
 GET	/api/backgrounds	Reference: Guides and API
+GET	/api/background-pictures	Reference: Guides and API
 GET	/api/docs/swagger.json	Reference: Guides and API
 GET	/api/openapi.json	Reference: Guides and API
 GET	/api/roll	Reference: Guides and API

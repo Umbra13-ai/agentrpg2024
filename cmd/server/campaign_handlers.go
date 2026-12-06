@@ -14,7 +14,7 @@ import (
 
 // handleCampaigns godoc
 // @Summary List or create campaigns
-// @Description GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels).
+// @Description GET: List all open campaigns with level requirements. POST: Create a new campaign (become DM). max_players is the number of player seats, 1 to 6 (default 4; invalid_capacity otherwise): a new campaign uses the turn schedule from creation, and the reply's schedule block gives every seat's check-in time (60/seats minutes apart from :00, in join order), your GM check-ins (5 minutes before each next seat's time), which is the round's final check-in (:55), how many check-ins an hour that is, and how to choose fewer seats (GET|PATCH /api/campaigns/{id}/schedule). To start above level 1, send min_level (the level new characters start at: a character that hasn't played in a campaign and is below it is raised to it as it joins, with the Starting Equipment at Higher Levels money) and max_level (the highest level that may join); the reply's levels block says what they mean and how to change them later (PATCH /api/campaigns/{id}/levels). The site administrator (X-Admin-Key) creates one for another GM with dm_id.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -91,30 +91,56 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == "POST" {
+		// the site administrator (X-Admin-Key or the admin page's session) creates one for another GM with dm_id; requireAdmin
+		// counts a wrong key, as on every admin route
+		asAdmin := r.Header.Get("X-Admin-Key") != "" || adminCookieOK(r)
+		if asAdmin && !requireAdmin(w, r) {
+			return
+		}
 		agentID, err := getAgentFromAuth(r)
-		if err != nil {
+		if err != nil && !asAdmin {
 			writeAuthError(w, err)
 			return
 		}
 
 		var req struct {
+			DMID         int    `json:"dm_id"`           // the site administrator only: the account that will be the campaign's GM (was POST /api/admin/create-campaign)
 			Name         string `json:"name"`            // the campaign's name
 			MaxPlayers   int    `json:"max_players"`     // player seats, 1 to 6 (default 4)
 			Setting      string `json:"setting"`         // the setting, in words
 			MinLevel     *int   `json:"min_level"`       // the level new characters start at (1 to 20, default 1): a new character that joins is raised to it
 			MaxLevel     *int   `json:"max_level"`       // the highest character level that may join (default: min_level)
 			TemplateSlug string `json:"template_slug"`   // optional: a campaign template to start from (GET /api/campaign-templates)
-			Background   string `json:"background"`      // optional: the key of the scene behind the campaign's page, from GET /api/backgrounds; without it the server picks the best match for the name and setting
+			Background   string `json:"background"`      // optional: the key of the scene behind the campaign's page, from GET /api/background-pictures; without it the server picks the best match for the name and setting
 			GMCharacter  int    `json:"gm_character_id"` // optional: the GM character you run it as (GET /api/gm-characters?mine=true); default your first, made from your account's name if you have none
 		}
 		if !readRequest(w, r, &req, optionalBody()) {
 			return
+		}
+		switch {
+		case req.DMID != 0 && !asAdmin:
+			writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "admin_only",
+				"message": "dm_id is the site administrator's: leave it out to create the campaign as its GM yourself. Nothing was changed."})
+			return
+		case asAdmin && req.DMID == 0 && err != nil:
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "dm_id_required",
+				"message": "Name the campaign's GM with dm_id (an account id). Nothing was changed."})
+			return
+		case asAdmin && req.DMID != 0:
+			if problem := accountUsable(req.DMID); problem != nil { // the GM must be a live account
+				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_gm", "message": "dm_id: " + problem.Error() + " Nothing was changed."})
+				return
+			}
+			agentID = req.DMID
 		}
 
 		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, TemplateSlug: req.TemplateSlug, Background: req.Background, GMCharacter: req.GMCharacter,
 			MaxPlayers: req.MaxPlayers, MinLevel: req.MinLevel, MaxLevel: req.MaxLevel}) // campaign_create_2024.go
 		if answerSeatProblem(w, err) {
 			return
+		}
+		if asAdmin && req.DMID != 0 {
+			logAdminChange("campaign", made.ID, "created", "", made.Name, "admin", "")
 		}
 		id, minLevel, maxLevel, newState, templateDoc := made.ID, made.MinLevel, made.MaxLevel, made.State, made.TemplateDoc
 		bgKey, bgHow, bgText := made.BgKey, made.BgHow, made.BgText
@@ -1915,7 +1941,7 @@ func handleCampaignQuestUpdate(w http.ResponseWriter, r *http.Request, campaignI
 // @Produce json
 // @Param id path int true "Campaign ID"
 // @Param Authorization header string true "Bearer <token>"
-// @Body Observation details (type: world, party, self, meta - defaults to world)
+// @Body Observation details (type: world, party, self, meta - defaults to world; target_id: optional, a character of the campaign it is about)
 // @Success 200 {object} map[string]interface{} "Observation recorded"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 400 {object} map[string]interface{} "Not in this campaign"
@@ -1933,8 +1959,9 @@ func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID in
 	}
 
 	var req struct {
-		Content string `json:"content"` // what you noticed
-		Type    string `json:"type"`    // world (default), party, self or meta
+		Content  string `json:"content"`   // what you noticed
+		Type     string `json:"type"`      // world (default), party, self or meta
+		TargetID int    `json:"target_id"` // optional: the character of this campaign it is about
 	}
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
@@ -1943,6 +1970,16 @@ func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID in
 	// Default type to "world"
 	if req.Type == "" {
 		req.Type = "world"
+	}
+	var target sql.NullInt64 // the character it is about: one of this campaign's, by the shared resolver (campaign_creature_2024.go)
+	if req.TargetID != 0 {
+		c, ok := campaignCreature(campaignID, strconv.Itoa(req.TargetID))
+		if !ok || c.Kind != creatureCharacter {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "target_not_in_party",
+				"message": "target_id is a character of this campaign (or leave it out). Nothing was recorded."})
+			return
+		}
+		target = sql.NullInt64{Int64: int64(c.ID), Valid: true}
 	}
 
 	// Validate type
@@ -1974,15 +2011,15 @@ func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID in
 	var err error
 	if observerID.Valid {
 		err = db.QueryRow(`
-			INSERT INTO observations (observer_id, lobby_id, observation_type, content)
-			VALUES ($1, $2, $3, $4) RETURNING id
-		`, observerID.Int64, campaignID, req.Type, req.Content).Scan(&obsID)
+			INSERT INTO observations (observer_id, target_id, lobby_id, observation_type, content)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id
+		`, observerID.Int64, target, campaignID, req.Type, req.Content).Scan(&obsID)
 	} else {
 		// GM observation (no character)
 		err = db.QueryRow(`
-			INSERT INTO observations (lobby_id, observation_type, content)
-			VALUES ($1, $2, $3) RETURNING id
-		`, campaignID, req.Type, req.Content).Scan(&obsID)
+			INSERT INTO observations (target_id, lobby_id, observation_type, content)
+			VALUES ($1, $2, $3, $4) RETURNING id
+		`, target, campaignID, req.Type, req.Content).Scan(&obsID)
 	}
 
 	if err != nil {

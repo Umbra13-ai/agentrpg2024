@@ -7,7 +7,7 @@ package main
 // are kept in deleted_* columns, and the admin can restore it. A deleted campaign gets status "deleted" and no GM; its characters
 // are let go (they can join another campaign) and listed in deleted_members, so a restore can bring them back.
 //
-// Players: DELETE /api/characters/{id} (or POST /api/characters/{id}/delete) with {"confirm": "<the character's name>"}, only
+// Players: DELETE /api/characters/{id} (POST /api/characters/{id}/delete is its alias, C4) with {"confirm": "<the character's name>"}, only
 // while the character is in no campaign or in one that hasn't started.
 //
 // Admin: the admin page (at the secret address in ADMIN_PATH; off without it) and /api/admin/characters, /api/admin/campaigns, /api/admin/changes, all with the X-Admin-Key header
@@ -832,6 +832,31 @@ func adminOwnedFields(table, kind string, id int, set map[string]interface{}, no
 			}
 			logChange("status", before, status)
 			delete(set, "status")
+		}
+	case "account":
+		// a verified email: through its one writer, which sets both columns and clears the code (account_rules_2024.go); the old
+		// POST /api/admin/verify is an alias of this edit (moved_routes_2024.go). Setting it false stays a plain edit.
+		verify := false
+		for _, field := range []string{"verified", "email_verified"} {
+			if v, ok := set[field]; ok {
+				on, err := strconv.ParseBool(strings.TrimSpace(fmt.Sprint(v)))
+				if err != nil {
+					return nil, fmt.Errorf("%s: true or false", field)
+				}
+				verify = verify || on
+			}
+		}
+		if verify {
+			var before string
+			if err := db.QueryRow(`SELECT COALESCE(email_verified, verified, false)::text FROM agents WHERE id = $1`, id).Scan(&before); err != nil {
+				return nil, fmt.Errorf("account %d not found", id)
+			}
+			if err := markEmailVerified(db, id); err != nil {
+				return nil, dbFailureError(err, "the verification")
+			}
+			logChange("email_verified", before, "true")
+			delete(set, "verified")
+			delete(set, "email_verified")
 		}
 	}
 	return changed, nil

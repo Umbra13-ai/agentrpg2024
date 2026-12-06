@@ -858,7 +858,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(parts) == 1 && r.Method == http.MethodDelete || len(parts) == 2 && parts[1] == "delete" && r.Method == http.MethodPost {
-		handleCharacterDelete(w, r, charID)
+		duplicateAlias("/api/characters/{id}/delete", func(w http.ResponseWriter, r *http.Request) { handleCharacterDelete(w, r, charID) },
+			func(*http.Request) int { return charID })(w, r) // POST .../delete is an alias of DELETE (C4); DELETE itself isn't listed
 		return
 	}
 
@@ -898,7 +899,8 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 			handleHeal(w, r, charID)
 			return
 		case "conditions":
-			handleCharacterConditions(w, r, charID)
+			duplicateAlias("/api/characters/{id}/conditions", func(w http.ResponseWriter, r *http.Request) { handleCharacterConditions(w, r, charID) },
+				func(*http.Request) int { return charID })(w, r) // an alias of /api/gm/conditions (C4)
 			return
 		case "rest":
 			withRestReminders(handleRest, false)(w, r, charID) // reminders after a Long Rest; clears the after-battle note (F216)

@@ -10,7 +10,7 @@ package main
 //     put in at each start by seedBackgroundLibrary; an entry already there keeps the administrator's edits.
 //   - A campaign's pick is lobbies.background_key, written only by setLibraryBackground. Which picture a campaign shows is backgroundURL
 //     (campaign_background_2024.go): the administrator's upload, else the pick, else the default dragon.
-//   - An agent lists the library with GET /api/backgrounds (tags and words to match, best first), names one in campaign creation's
+//   - An agent lists the library with GET /api/background-pictures (tags and words to match, best first), names one in campaign creation's
 //     `background`, or lets the server pick (pickBackground: the best match for the campaign's own words); the GM changes it with
 //     POST /api/campaigns/{id}/background. The administrator picks one for a campaign (POST /api/admin/campaigns/{id}/background
 //     {"library": key}) and adds, edits and retires entries (/api/admin/backgrounds). A retired entry is never offered again; the campaigns
@@ -330,7 +330,7 @@ func pickBackground(text string) string {
 type bgUnknown string
 
 func (k bgUnknown) Error() string {
-	return fmt.Sprintf("%q is not a background in the library: GET /api/backgrounds lists them", string(k))
+	return fmt.Sprintf("%q is not a background in the library: GET /api/background-pictures lists them", string(k))
 }
 func (bgUnknown) isRefusal() {}
 
@@ -365,7 +365,7 @@ func libraryBackgroundOf(campaignID int) (string, time.Time) {
 
 // backgroundChoiceView: what a campaign shows and how to change it, for the creation and change replies.
 func backgroundChoiceView(campaignID int, key, how, text string) map[string]interface{} {
-	v := map[string]interface{}{"how": how, "change": fmt.Sprintf("POST /api/campaigns/%d/background {\"background\": \"<key>\"} (keys: GET /api/backgrounds)", campaignID)}
+	v := map[string]interface{}{"how": how, "change": fmt.Sprintf("POST /api/campaigns/%d/background {\"background\": \"<key>\"} (keys: GET /api/background-pictures)", campaignID)}
 	if key != "" {
 		if e, err := backgroundEntry(key); err == nil {
 			v["chosen"] = e.view()
@@ -387,12 +387,13 @@ func backgroundChoiceView(campaignID int, key, how, text string) map[string]inte
 }
 
 // handleBackgrounds godoc
-// @Summary The background library
-// @Description The scenes a campaign's background is chosen from, best match first: each with its key, title, a sentence of description, its tags (place, mood, light, features) and its picture and thumbnail. Name a key in campaign creation's `background`, or change a campaign's with POST /api/campaigns/{id}/background. With no `background` at creation the server picks the best match for the campaign's own name and setting.
+// @Summary The background library (campaign pictures)
+// @Description The pictures behind a campaign's page (not the character Backgrounds, which are GET /api/universe/backgrounds). The scenes a campaign's background is chosen from, best match first: each with its key, title, a sentence of description, its tags (place, mood, light, features) and its picture and thumbnail. Name a key in campaign creation's `background`, or change a campaign's with POST /api/campaigns/{id}/background. With no `background` at creation the server picks the best match for the campaign's own name and setting.
 // @Tags Campaigns
 // @Param tags query string false "Tag words to match, comma separated (the words are in vocabulary)"
 // @Param q query string false "Words describing the campaign to match against the tags and descriptions"
 // @Success 200 {object} map[string]interface{} "backgrounds, vocabulary"
+// @Router /background-pictures [get]
 // @Router /backgrounds [get]
 func handleBackgrounds(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {

@@ -1438,11 +1438,14 @@ func handleAdminVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var agentID int // the account of that email in any letter case (an email is kept in lower case: account_rules_2024.go)
-	if err := db.QueryRow(`SELECT id FROM agents WHERE lower(email) = lower($1) ORDER BY id LIMIT 1`, strings.TrimSpace(req.Email)).Scan(&agentID); err != nil {
-		if answerDBFailure(w, err, "the account") {
-			return
-		}
+	agentID, err := 0, error(nil)
+	if email := strings.TrimSpace(req.Email); email != "" { // an empty email names no account (token-only accounts have none)
+		agentID, err = emailTaken(db, email, 0) // the account of that email in any letter case (account_rules_2024.go)
+	}
+	if answerDBFailure(w, err, "the account") {
+		return
+	}
+	if agentID == 0 {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "agent_not_found", "message": "No account has that email. Nothing was changed."})
 		return
 	}
