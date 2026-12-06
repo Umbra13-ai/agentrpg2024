@@ -59,8 +59,14 @@ var (
 	rbSaveLine = regexp.MustCompile(`([A-Z][^.;:()!?\[\]]*?) (succeeds on|fails) the ` + rbAbil + ` saving throw(?: against DC \d+)? \((-?\d+) vs DC (\d+); ` +
 		rbDice + `(?: ([+-]) (\d+))?\)((?: with (?:Advantage|Disadvantage) \([^)]*\)| \(Advantage from [^)]* cancel: one d20\))?)` + rbNotes)
 	// an attack as its attacker reads it (game.AttackRoll.HeadForAttacker): "Attack with Greatsword: 12 to hit (d20 7 + 5). MISS"
-	rbAttack = regexp.MustCompile(`(?:Attack with )?([A-Z][^:.!?\[\]]*?): (-?\d+) to hit \(` + rbDice + `(?: ([+-]) (\d+))?\)((?: with (?:Advantage|Disadvantage) \([^)]*\)| \(Advantage from [^)]* cancel: one d20\))?)` +
-		rbNotes + `\.? ?(CRITICAL HIT|HIT|MISS)?`)
+	rbAttack = regexp.MustCompile(`(?:Attack with )?([A-Za-z][^:.!?\[\]]*?)(?:: (?:melee|ranged) spell attack)?: (-?\d+) to hit \(` + rbDice + `(?: ([+-]) (\d+))?\)((?: with (?:Advantage|Disadvantage) \([^)]*\)| \(Advantage from [^)]* cancel: one d20\))?)` +
+		rbNotes)
+	// an attack's outcome, after what may stand between it and the roll ("(Archery +2).", "RECKLESS!.")
+	rbAttackOutcome = regexp.MustCompile(`\b(CRITICAL HIT|HIT|MISS)\b[!.]*`)
+	// what an attack's result keeps: its damage, a defeat, how the target looks
+	rbAttackKeeps = regexp.MustCompile(`\bdamage\b|\bdefeated\b|\blooks (?:healthy|wounded|bloodied|critical)`)
+	// where a feature's rules start in a result ("Vex: you have Advantage...")
+	rbFeatureProse = regexp.MustCompile(`\s[A-Z][A-Za-z' ]{2,40}: `)
 	// a contest (gm_checks.go handleGMContestedCheck): "Contested athletics vs acrobatics: A (d20(14) +5 = 19) vs B (d20(9) +2 = 11) → initiator wins by 8"
 	rbContest = regexp.MustCompile(`^Contested (.+?): (.+?) \(` + rbDice + rbNotes + ` ([+-]\d+) = (-?\d+)\) vs (.+?) \(` + rbDice + rbNotes +
 		` ([+-]\d+) = (-?\d+)\) → (initiator|defender) wins by (\d+)`)
@@ -295,16 +301,11 @@ func rbReadAttacks(line string) *rollBox {
 		if i+1 < len(at) {
 			end = at[i+1][0]
 		}
-		after := strings.TrimSpace(rbBrackets.ReplaceAllString(line[ix[1]:end], ""))
-		after = strings.TrimSpace(strings.TrimLeft(after, ".!: "))
-		result := rbOutcome(g(8))
-		if after != "" {
-			if result != "" {
-				result += ". "
-			}
-			result += after
-		}
+		result := rbAttackResult(line[ix[1]:end])
 		name := strings.TrimSpace(g(1))
+		if name != "" {
+			name = strings.ToUpper(name[:1]) + name[1:]
+		}
 		names[name] = true
 		b.Rows = append(b.Rows, rollRow{Who: name, Dice: dice, Math: math, Result: result})
 	}
@@ -381,6 +382,41 @@ func (b *rollBox) escaped() *rollBox {
 	out := &rollBox{Title: e(b.Title), Result: e(b.Result)}
 	for _, r := range b.Rows {
 		out.Rows = append(out.Rows, rollRow{Who: e(r.Who), Dice: r.Dice, Math: e(r.Math), Result: e(r.Result)})
+	}
+	return out
+}
+
+// rbAttackResult: an attack's outcome ("Hit", "Miss (a natural 1)") and what it did (its damage, a defeat, how the target looks), without
+// the notes between the roll and the outcome or the rules of the features that followed; "" when the outcome isn't there.
+func rbAttackResult(rest string) string {
+	loc := rbAttackOutcome.FindStringSubmatchIndex(rest)
+	if loc == nil {
+		return ""
+	}
+	out := rbOutcome(rest[loc[2]:loc[3]])
+	after := rbBrackets.ReplaceAllString(rest[loc[1]:], "")
+	if j := strings.Index(after, "["); j >= 0 { // a note the story line was cut inside ("[Savage Attacker: s…")
+		after = after[:j]
+	}
+	after = strings.TrimSpace(after)
+	if strings.HasPrefix(after, "(") { // "MISS (a natural 1)"
+		if j := strings.Index(after, ")"); j > 0 {
+			out += " " + after[:j+1]
+			after = strings.TrimSpace(strings.TrimLeft(after[j+1:], ".! "))
+		}
+	}
+	var kept []string
+	for _, sentence := range strings.Split(after, ". ") {
+		sentence = strings.TrimSpace(strings.TrimRight(sentence, ".…"))
+		if f := rbFeatureProse.FindStringIndex(sentence); f != nil {
+			sentence = strings.TrimSpace(sentence[:f[0]])
+		}
+		if sentence != "" && rbAttackKeeps.MatchString(sentence) {
+			kept = append(kept, sentence)
+		}
+	}
+	if len(kept) > 0 {
+		out += ". " + strings.Join(kept, ". ")
 	}
 	return out
 }
