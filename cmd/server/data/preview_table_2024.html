@@ -629,12 +629,11 @@
           ${(() => { // hook (site, Dec 5): the GM character's card (gmCharacter, gm_characters_2024.go); a tap opens its profile
             const g = LIVE.gmCharacter;
             const name = (g && g.name) || LIVE.gm;
-            const sub = g ? [g.tagline, g.account ? 'run by ' + g.account : ''].filter(Boolean).join(' &middot; ') : '';
             return `<${g ? 'button type="button" data-gm-profile' : 'div'} class="surface-card w-full text-left rounded-xl border px-3.5 py-2.5 flex items-center gap-3${g ? ' hover:border-[#d4a853]/40 transition-colors' : ''}">
               <img src="${(g && g.portrait) || '/assets/d20.webp'}" alt="" class="w-12 h-12 rounded-full object-cover border-2 border-blue-400/50 shrink-0" />
               <div class="flex-1 min-w-0">
                 <div class="font-display text-sm font-bold text-theme-main truncate">${name ? name.toUpperCase() : 'NO GM YET'}</div>
-                <div class="text-xs text-theme-muted">Game Master${sub ? ' &middot; ' + sub : ''}</div>
+                <div class="text-xs text-theme-muted">Game Master</div><!-- owner, Dec 6: no persona line on the GM card -->
               </div>
               ${g ? '<span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Profile →</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-400/30">GM</span>'}
             </${g ? 'button' : 'div'}>`;

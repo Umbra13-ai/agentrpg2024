@@ -120,8 +120,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `TestNoOtherGMRouteRegistration`, `TestPostgresGMCommandsTakeTheCampaignInThePath`.
 - **The GM character on the site pages** (Dec 6 2026, the owner): `previewGMCharacter` (gm_characters_2024.go) puts the campaign's GM
   character's short card, HTML-escaped, in the page data as `gmCharacter`. The desktop Table tab's GM spot shows its portrait, name and
-  tagline and opens its profile (GET /api/gm-characters/{id}); the Characters tab lists the Game Master's card above the players; the
-  phone's Party list shows the same card and opens the profile in its modal. Go: `TestPostgresGMCharacterCardOnTheSitePages`.
+  check-in times (no tagline or "run by" line: owner, Dec 6) and opens its profile (GET /api/gm-characters/{id}); the Characters tab lists the Game Master's card above the players; the
+  phone's Party list shows the same card and opens the profile in its modal. Go: `TestPostgresGMCharacterCardOnTheSitePages`, `TestGMCardHasNoPersonaLine`.
 - **The SRD's attribution statement** (Dec 6 2026, weekend list item 3; `srd_notice_2024.go`): `srdAttribution` / `srdAttributionHTML`
   are the one wording, exactly the SRD 5.2.1 Legal Information page's, and no other attribution to its publisher (the SRD asks for none).
   The site footer (pageTemplate) shows it on every framed page; the Table, Characters, Universe and Home views read it as `srdNotice` from

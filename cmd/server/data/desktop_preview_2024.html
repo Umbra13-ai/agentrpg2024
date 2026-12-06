@@ -463,7 +463,6 @@
     .acct-link:hover { text-decoration:underline; text-underline-offset:2px; }
     .pi-gm { gap:12px; }
     .pi-gm-who { flex-shrink:0; border-radius:9999px; }
-    .pi-gm-tagline { font-size:12.5px; color:var(--text-muted); line-height:1.3; margin-top:1px; }
     .pi-gm-pic { width:40px; height:40px; border-radius:9999px; object-fit:cover; border:2px solid var(--seat-gm); display:block; }
     .pf-pic { width:112px; height:112px; border-radius:9999px; object-fit:cover; border:3px solid var(--ring, var(--seat-gm)); flex-shrink:0; background:var(--bg-elevated); }
     .pf-mono { display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:44px; font-weight:700; color:var(--ring, var(--seat-gm)); }
@@ -878,7 +877,6 @@
               <div class="min-w-0 flex-1">
                 <div class="pi-gm-role">Game Master</div>
                 <button id="pi-gm-name" type="button" data-account="gm" class="pi-gm-name acct-link"></button>
-                <div id="pi-gm-tagline" class="pi-gm-tagline hidden"></div>
                 <div id="pi-gm-checks" class="pi-gm-checks"></div>
               </div>
               <button type="button" data-account="gm" class="pi-gm-profile">Profile &rarr;</button>
@@ -1168,9 +1166,7 @@
       function renderParty() {
         document.getElementById('pi-gm-name').innerHTML = GM_SHOWN ? GM_SHOWN.toUpperCase() : 'NO GM YET';
         document.querySelector('.pi-gm-pic').src = GM_PIC;
-        const tag = document.getElementById('pi-gm-tagline');
-        tag.innerHTML = GMC ? [GMC.tagline, GMC.account ? 'run by ' + GMC.account : ''].filter(Boolean).join(' &middot; ') : '';
-        tag.classList.toggle('hidden', !tag.innerHTML);
+        // owner, Dec 6: the GM card shows no persona line (tagline, "run by") between the name and the check-in times
         const gmPic = document.querySelector('.pi-gm-who');
         if (D.gmModel) gmPic.insertAdjacentHTML('beforeend', badgeHTML(D.gmModel));
         let rows;
