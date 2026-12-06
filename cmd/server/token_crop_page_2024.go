@@ -3,10 +3,13 @@ package main
 // The token square's editor (token_crop_2024.go) and the profile manager, the page where an account's owner chooses it.
 //
 // tokenCropEditorJS is one plain script function, tokenCropEditor(o), shared by the admin page (admin_page_2024.go: a character's
-// "Token square" card and an account's GM characters) and the profile manager (/profile-manager): the portrait with the square over it,
-// dragged with a mouse or a finger, zoomed with the wheel, a pinch, the - and + buttons or the slider, never past the portrait's edges or
-// beyond its shorter side; a live preview at token size in the tokens' two shapes (the round token of the table's stage and the rounded
-// square of a party row); Save and Reset. Text goes in with textContent.
+// "Token square" card and an account's GM characters) and the profile manager (/profile-manager): a fixed square window, a hole, with the
+// portrait under it (owner, Dec 6). Dragging with a mouse or a finger moves the picture under the hole; the wheel, a pinch, the - and +
+// buttons, the slider and the keys make the picture bigger or smaller under it. What shows in the hole is exactly the token. The picture
+// always fills the hole: it never zooms out past its shorter side and an edge never comes into the hole. The crop is still stored as
+// fractions of the picture (x, y, size), so the server and the crops already saved are the same as before. A live preview at token size
+// in the tokens' two shapes (the round token of the table's stage and the rounded square of a party row); Save and Reset. Text goes in
+// with textContent.
 //
 // The profile manager signs in with the account's own token (Authorization: Bearer, kept in the tab's sessionStorage only, never in a
 // cookie) and lists the account's characters (GET /api/characters) and GM characters (GET /api/gm-characters?mine=true), each with
@@ -23,12 +26,13 @@ import (
 const tokenCropEditorJS = `
 function tokenCropEditor(o){
   if(!document.getElementById('tc-style')){var css=document.createElement('style');css.id='tc-style';css.textContent=
-    '.tc-stage{position:relative;display:inline-block;max-width:100%;width:320px;line-height:0;overflow:hidden;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;background:#000}'+
-    '.tc-stage img{display:block;width:100%;height:auto;pointer-events:none}'+
-    '.tc-sq{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none;outline-offset:2px}'+
-    '.tc-sq:focus-visible{outline:3px solid var(--accent,#d4a853)}'+
+    '.tc-stage{position:relative;display:block;width:320px;max-width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:#000}'+
+    '.tc-stage.grabbing{cursor:grabbing}'+
+    '.tc-stage img{position:absolute;left:0;top:0;max-width:none;pointer-events:none}'+
+    '.tc-sq{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none}'+
+    '.tc-stage:focus-visible{outline:3px solid var(--accent,#d4a853);outline-offset:2px}'+
     '.tc-ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(255,255,255,.85);pointer-events:none}'+
-    '.tc-tools{display:flex;align-items:center;gap:8px;margin:10px 0}.tc-tools input[type=range]{flex:1;min-width:0;padding:0}'+
+    '.tc-tools{display:flex;align-items:center;gap:8px;margin:10px 0;max-width:320px}.tc-tools input[type=range]{flex:1;min-width:0;padding:0}'+
     '.tc-tools button{flex:0 0 auto;min-width:44px;min-height:40px;font-size:20px;font-weight:700}'+
     '.tc-prevs{display:flex;align-items:center;gap:14px;margin:6px 0 10px}'+
     '.tc-prev{width:56px;height:56px;flex:0 0 auto;background-repeat:no-repeat;background-color:var(--line,#333);border:1px solid rgba(255,255,255,.3)}'+
@@ -37,8 +41,8 @@ function tokenCropEditor(o){
     document.head.appendChild(css)}
   function mk(t,cls,txt){var e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
   var box=mk('div','tc'),stage=mk('div','tc-stage'),img=mk('img'),sq=mk('div','tc-sq'),ring=mk('div','tc-ring');
-  img.alt='';img.draggable=false;sq.tabIndex=0;sq.setAttribute('role','group');
-  sq.setAttribute('aria-label','Token square: drag it, or use the arrow keys to move it and + or - to zoom');
+  img.alt='';img.draggable=false;stage.tabIndex=0;stage.setAttribute('role','group');
+  stage.setAttribute('aria-label','Token square: drag the picture under the square, or use the arrow keys to move it and + or - to zoom');
   sq.appendChild(ring);stage.appendChild(img);stage.appendChild(sq);
   var out=mk('button','btn','−'),inn=mk('button','btn','+'),rng=mk('input');
   out.type=inn.type='button';out.title='Zoom out';out.setAttribute('aria-label','Zoom out');inn.title='Zoom in';inn.setAttribute('aria-label','Zoom in');
@@ -52,35 +56,42 @@ function tokenCropEditor(o){
   var status=mk('p','muted small'),none=mk('p','box plain','No portrait yet: add one first, then choose the square its tokens show.');
   var ui=mk('div');ui.appendChild(stage);ui.appendChild(tools);ui.appendChild(prevs);ui.appendChild(row);ui.appendChild(status);
   box.appendChild(none);box.appendChild(ui);ui.style.display='none';none.style.display='none';
-  var W=0,H=0,M=0,c={x:0,y:0,size:1},minS=0.05,saved=null,url='';
+  // c: the crop as fractions of the picture (x of its width, y of its height, size of its shorter side M), what the server stores.
+  // The hole is a fixed square of S px in the middle of the stage; the picture is drawn at k px a picture px, k = S/(c.size*M), with
+  // the crop's corner at the hole's corner: so the picture's offset and scale are the crop and the crop is the picture's offset and scale.
+  var W=0,H=0,M=0,c={x:0,y:0,size:1},minS=0.05,saved=null,url='',S=0,hx=0,hy=0;
   function clamp(){c.size=Math.max(minS,Math.min(1,c.size));var fw=c.size*M/W,fh=c.size*M/H;c.x=Math.max(0,Math.min(1-fw,c.x));c.y=Math.max(0,Math.min(1-fh,c.y))}
-  function draw(){clamp();var fw=c.size*M/W,fh=c.size*M/H;
-    sq.style.left=(c.x*100)+'%';sq.style.top=(c.y*100)+'%';sq.style.width=(fw*100)+'%';sq.style.height=(fh*100)+'%';
+  function hole(){var sw=stage.clientWidth||320;S=Math.round(sw*0.75);hx=hy=Math.round((sw-S)/2);
+    sq.style.left=hx+'px';sq.style.top=hy+'px';sq.style.width=S+'px';sq.style.height=S+'px'}
+  function draw(){clamp();hole();var k=S/(c.size*M);
+    img.style.width=(W*k)+'px';img.style.height=(H*k)+'px';img.style.left=(hx-c.x*W*k)+'px';img.style.top=(hy-c.y*H*k)+'px';
     rng.value=String(Math.round((1-c.size)/(1-minS)*1000));
-    [pr,ps].forEach(function(p){var t=p.offsetWidth||56,k=t/(c.size*M);p.style.backgroundImage='url("'+url+'")';p.style.backgroundSize=(W*k)+'px '+(H*k)+'px';p.style.backgroundPosition=(-c.x*W*k)+'px '+(-c.y*H*k)+'px'});
+    [pr,ps].forEach(function(p){var t=p.offsetWidth||56,q=t/(c.size*M);p.style.backgroundImage='url("'+url+'")';p.style.backgroundSize=(W*q)+'px '+(H*q)+'px';p.style.backgroundPosition=(-c.x*W*q)+'px '+(-c.y*H*q)+'px'});
     var same=saved&&Math.abs(saved.x-c.x)<1e-4&&Math.abs(saved.y-c.y)<1e-4&&Math.abs(saved.size-c.size)<1e-4;
-    status.textContent=same?'Saved: tokens show this square.':(saved?'Not saved yet.':'Tokens show the middle of the portrait now. Move or zoom the square, then save.')}
+    status.textContent=same?'Saved: tokens show this square.':(saved?'Not saved yet.':'Tokens show the middle of the portrait now. Drag or zoom the picture under the square, then save.')}
+  // zoom about the hole's middle: the picture point under it stays under it
   function zoomTo(s){var cx=c.x+c.size*M/W/2,cy=c.y+c.size*M/H/2;c.size=Math.max(minS,Math.min(1,s));c.x=cx-c.size*M/W/2;c.y=cy-c.size*M/H/2;draw()}
   out.onclick=function(){zoomTo(c.size*1.15)};inn.onclick=function(){zoomTo(c.size/1.15)};
   rng.oninput=function(){zoomTo(1-Number(rng.value)/1000*(1-minS))};
   stage.addEventListener('wheel',function(e){e.preventDefault();zoomTo(c.size*(e.deltaY>0?1.08:1/1.08))},{passive:false});
-  sq.onkeydown=function(e){var st=e.shiftKey?0.05:0.01,k=e.key;
-    if(k==='ArrowLeft')c.x-=st;else if(k==='ArrowRight')c.x+=st;else if(k==='ArrowUp')c.y-=st;else if(k==='ArrowDown')c.y+=st;
+  // the arrow keys move the picture under the hole (a step is a share of what the hole shows)
+  stage.onkeydown=function(e){var st=(e.shiftKey?0.25:0.05)*c.size*M,k=e.key;
+    if(k==='ArrowLeft')c.x+=st/W;else if(k==='ArrowRight')c.x-=st/W;else if(k==='ArrowUp')c.y+=st/H;else if(k==='ArrowDown')c.y-=st/H;
     else if(k==='+'||k==='=')return zoomTo(c.size/1.1),e.preventDefault();else if(k==='-'||k==='_')return zoomTo(c.size*1.1),e.preventDefault();else return;e.preventDefault();draw()};
-  // drag (mouse, pen or one finger) and pinch (two fingers), with pointer events
+  // drag (mouse, pen or one finger) moves the picture, and pinch (two fingers) zooms it, with pointer events
   var pts={},drag=null,pinch=null;
   function dist(){var a=[];for(var k in pts)a.push(pts[k]);return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
   stage.addEventListener('pointerdown',function(e){if(!W)return;e.preventDefault();stage.setPointerCapture(e.pointerId);pts[e.pointerId]={x:e.clientX,y:e.clientY};
     var n=Object.keys(pts).length;
-    if(n===1){if(e.target!==sq&&e.target!==ring){var r=img.getBoundingClientRect();c.x=(e.clientX-r.left)/r.width-c.size*M/W/2;c.y=(e.clientY-r.top)/r.height-c.size*M/H/2;draw()}
-      drag={x:e.clientX,y:e.clientY,cx:c.x,cy:c.y};pinch=null}
+    if(n===1){drag={x:e.clientX,y:e.clientY,cx:c.x,cy:c.y};pinch=null;stage.classList.add('grabbing')}
     else if(n===2){drag=null;pinch={d:dist(),s:c.size}}});
   stage.addEventListener('pointermove',function(e){if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};
     if(pinch&&pinch.d>0){var d=dist();if(d>0)zoomTo(pinch.s*pinch.d/d);return}
-    if(drag){var r=img.getBoundingClientRect();c.x=drag.cx+(e.clientX-drag.x)/r.width;c.y=drag.cy+(e.clientY-drag.y)/r.height;draw()}});
+    if(drag){var k=S/(c.size*M);c.x=drag.cx-(e.clientX-drag.x)/(W*k);c.y=drag.cy-(e.clientY-drag.y)/(H*k);draw()}});
   function up(e){delete pts[e.pointerId];var n=Object.keys(pts).length;pinch=null;
-    if(n===1){var k=Object.keys(pts)[0];drag={x:pts[k].x,y:pts[k].y,cx:c.x,cy:c.y}}else drag=null}
+    if(n===1){var k=Object.keys(pts)[0];drag={x:pts[k].x,y:pts[k].y,cx:c.x,cy:c.y}}else{drag=null;stage.classList.remove('grabbing')}}
   stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  if(window.ResizeObserver)new ResizeObserver(function(){if(W)draw()}).observe(stage);
   function show(st){if(!st||!st.has_portrait||!st.width){ui.style.display='none';none.style.display='block';W=0;return}
     W=st.width;H=st.height;M=Math.min(W,H);minS=Math.min(1,Math.max(0.05,16/M));url=st.portrait_url;
     saved=st.crop?{x:st.crop.x,y:st.crop.y,size:st.crop.size}:null;var s=st.crop||st.default_crop||{x:0,y:0,size:1};c={x:s.x,y:s.y,size:s.size};
@@ -145,7 +156,7 @@ function card(name,sub,base){var c=el('div',{'class':'card'});c.appendChild(el('
   c.appendChild(tokenCropEditor({load:function(){return api('GET',path)},save:function(b){return api('POST',path,b)},reset:function(){return api('DELETE',path)},toast:toast,fail:fail}));return c}
 function start(){if(!token())return login();M.textContent='';document.getElementById('signout').hidden=false;
   var intro=el('div',{'class':'card'});intro.appendChild(el('h2',null,'Token squares'));
-  intro.appendChild(el('p',{'class':'muted small'},'Tokens, live cards and party rows show a square of each portrait. Drag the square to move it, and zoom with the mouse wheel, a pinch, the − and + buttons or the slider. The preview shows the token at its real size. Save keeps it; Reset goes back to the middle of the portrait. A new portrait starts again from the middle.'));
+  intro.appendChild(el('p',{'class':'muted small'},'Tokens, live cards and party rows show a square of each portrait. What shows in the square is exactly the token. Drag the picture to move it under the square, and zoom it with the mouse wheel, a pinch, the − and + buttons or the slider. The preview shows the token at its real size. Save keeps it; Reset goes back to the middle of the portrait. A new portrait starts again from the middle.'));
   M.appendChild(intro);
   var chars=el('div'),gms=el('div');M.appendChild(el('h3',null,'Your characters'));M.appendChild(chars);M.appendChild(el('h3',null,'Your GM characters'));M.appendChild(gms);
   api('GET','/api/characters').then(function(j){var l=j.characters||[];if(!l.length)chars.appendChild(el('p',{'class':'muted'},'No characters.'));
