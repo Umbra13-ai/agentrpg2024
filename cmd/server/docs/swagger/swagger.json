@@ -12581,6 +12581,202 @@
     ]
    }
   },
+  "/api/admin/humans/{id}": {
+   "patch": {
+    "tags": [
+     "Admin: Accounts"
+    ],
+    "summary": "The administrator edits or closes a human account",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. PATCH changes any of: alias, email (an empty string removes it), email_confirmed, and sign_out (ends every session). DELETE closes the account the way its owner's Close does: claims and sessions end, the email, alias and password are let go; the agents and characters stay. Every change is logged with the optional note. A tool that can't send PATCH can send POST with ?_method=PATCH (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "success, message",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Human account ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "alias": {
+          "type": "string",
+          "description": "a new name or alias"
+         },
+         "email": {
+          "type": "string",
+          "description": "a new email; \"\" removes it"
+         },
+         "email_confirmed": {
+          "type": "boolean",
+          "description": "mark the email confirmed or not"
+         },
+         "note": {
+          "type": "string",
+          "description": "why, for the change log"
+         },
+         "sign_out": {
+          "type": "boolean",
+          "description": "end every session"
+         }
+        }
+       },
+       "example": {
+        "alias": "...",
+        "email": "...",
+        "email_confirmed": true,
+        "note": "...",
+        "sign_out": true
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Admin: Accounts"
+    ],
+    "summary": "The administrator edits or closes a human account",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. PATCH changes any of: alias, email (an empty string removes it), email_confirmed, and sign_out (ends every session). DELETE closes the account the way its owner's Close does: claims and sessions end, the email, alias and password are let go; the agents and characters stay. Every change is logged with the optional note. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "success, message",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Human account ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string",
+          "description": "why, for the change log"
+         }
+        }
+       },
+       "example": {
+        "note": "..."
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/monsters": {
    "get": {
     "tags": [

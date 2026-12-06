@@ -1785,8 +1785,20 @@
         chars: (a) => a.human ? (a.linked ? a.linked.split(', ').length : 0) : Number(a.characters || 0) + Number(a.campaigns || 0),
         seen: (a) => a.last_seen ? Date.parse(a.last_seen) : null, errors: (a) => a.human ? null : Number(a.failed_requests_24h || 0),
       };
-      // a human account's row (read only): its alias, email and whether it is confirmed, the agents linked to it, pending claims and pins
+      // a human account's row: its alias, email and whether it is confirmed, the agents linked to it, pending claims and pins; Edit opens
+      // its editor under it and Close closes it (owner, Dec 6: "the admin panel still needs to be able to edit and delete human accounts")
+      function humanEditor(h) {
+        return `<tr class="drawer-row"><td colspan="6"><div class="human-ed" data-human-ed="${h.id}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;">
+                      <div class="field"><label>Name or Alias</label><input type="text" data-hed="alias" maxlength="40" value="${esc(h.alias)}" /></div>
+                      <div class="field"><label>Email (blank for none)</label><input type="email" data-hed="email" value="${esc(h.email || '')}" /></div>
+                      <div class="field"><label><input type="checkbox" data-hed="email_confirmed"${h.email_confirmed ? ' checked' : ''} /> Email confirmed</label>
+                        <label><input type="checkbox" data-hed="sign_out" /> Sign out everywhere</label></div>
+                      <div class="field"><label>Reason (for the change log)</label><input type="text" data-hed="note" placeholder="Optional" /></div>
+                      <div class="actions-cell"><button class="btn sm" data-human-cancel="${h.id}">Cancel</button><button class="btn sm primary" data-human-save="${h.id}">Save</button></div>
+                    </div></td></tr>`;
+      }
       function humanRow(h) {
+        const open = state.editHuman === h.id && !h.closed;
         return `
                     <tr>
                       <td><div class="entity-cell"><div class="avatar-sq" style="--seat:#4c8bf5">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email_confirmed ? '' : ' <span style="color:var(--dim)">(not confirmed)</span>'}</div></div></div></td>
@@ -1794,8 +1806,10 @@
                       <td>${h.linked ? 'Linked: ' + esc(h.linked) : '<span style="color:var(--dim)">No linked agents</span>'}${h.pending ? ` <span style="color:var(--dim)">&middot; pending: ${esc(h.pending)}</span>` : ''}${h.pins ? ` <span style="color:var(--dim)">&middot; ${esc(h.pins)} pins</span>` : ''}</td>
                       <td title="${esc(h.last_seen || '')}">${esc(h.last_seen ? ago(h.last_seen) : 'never')}</td>
                       <td><span style="color:var(--dim)">&mdash;</span></td>
-                      <td><div class="actions-cell"><span style="color:var(--dim);font-size:12px;">since ${esc(day(h.created))}</span></div></td>
-                    </tr>`;
+                      <td><div class="actions-cell"><span style="color:var(--dim);font-size:12px;">since ${esc(day(h.created))}</span>
+                        ${h.closed ? '' : `<button class="btn sm${open ? '' : ' primary'}" data-human-edit="${h.id}">${open ? 'Close Editor' : 'Edit'}</button>
+                        <button class="btn sm danger" data-human-close="${h.id}" data-name="${esc(h.alias)}">Close</button>`}</div></td>
+                    </tr>${open ? humanEditor(h) : ''}`;
       }
       function paintAccountRows() {
         const tb = document.getElementById('list-rows'); if (!tb) return;
@@ -2296,6 +2310,32 @@
         }
         const del = e.target.closest('[data-toggle-del]');
         if (del) { e.stopPropagation(); toggleDelete(del); return; }
+        const hEdit = e.target.closest('[data-human-edit]');
+        if (hEdit) { const id = Number(hEdit.dataset.humanEdit); state.editHuman = state.editHuman === id ? null : id; paintAccountRows(); return; }
+        const hCancel = e.target.closest('[data-human-cancel]');
+        if (hCancel) { state.editHuman = null; paintAccountRows(); return; }
+        const hSave = e.target.closest('[data-human-save]');
+        if (hSave) {
+          const id = Number(hSave.dataset.humanSave);
+          const box = document.querySelector(`[data-human-ed="${id}"]`); if (!box) return;
+          const v = (k) => box.querySelector(`[data-hed="${k}"]`);
+          const h = acctList.find((a) => a.human && a.id === id) || {};
+          const body = { note: v('note').value || 'admin page' };
+          if (v('alias').value.trim() !== h.alias) body.alias = v('alias').value.trim();
+          if (v('email').value.trim() !== (h.email || '')) body.email = v('email').value.trim();
+          if (v('email_confirmed').checked !== !!h.email_confirmed) body.email_confirmed = v('email_confirmed').checked;
+          if (v('sign_out').checked) body.sign_out = true;
+          if (Object.keys(body).length === 1) { showToast('Nothing to change.'); return; }
+          api('PATCH', '/api/admin/humans/' + id, body).then((r) => { showToast(r.message || 'Saved.'); state.editHuman = null; reloadList(); }).catch(fail);
+          return;
+        }
+        const hClose = e.target.closest('[data-human-close]');
+        if (hClose) {
+          const id = Number(hClose.dataset.humanClose); const name = hClose.dataset.name || ('#' + id);
+          if (!confirm('Close the human account ' + name + '? Its claims and sign-ins end, and its email, alias and password are erased. This can’t be undone. Its agents and their characters stay.')) return;
+          api('DELETE', '/api/admin/humans/' + id, { note: 'admin page' }).then((r) => { showToast(r.message || 'Closed.'); if (state.editHuman === id) state.editHuman = null; refreshCounts(); reloadList(); }).catch(fail);
+          return;
+        }
         const openGM = e.target.closest('[data-open-gm]');
         if (openGM) { go('?tab=characters&gm=' + openGM.dataset.openGm); return; }
         const rmCampCh = e.target.closest('[data-camp-rm-char]');

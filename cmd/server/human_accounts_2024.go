@@ -742,27 +742,30 @@ func humanClose(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "current_password_wrong", "message": "Enter your password to close the account. Nothing was changed."})
 		return
 	}
-	err := inTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`UPDATE claims SET state = CASE WHEN state = 'linked' THEN 'ended' ELSE 'void' END, ended_at = NOW(), ended_by = 'human'
-			WHERE human_id = $1 AND state IN ('open', 'linked')`, h.ID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`UPDATE human_sessions SET revoked_at = NOW() WHERE human_id = $1 AND revoked_at IS NULL`, h.ID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`UPDATE agent_email_proposals SET state = 'void', decided_at = NOW() WHERE human_id = $1 AND state = 'open'`, h.ID); err != nil {
-			return err
-		}
-		// the address and alias are let go: a closed account keeps neither
-		_, err := tx.Exec(`UPDATE humans SET closed_at = NOW(), email = '', alias = '(closed)', password_hash = '' WHERE id = $1`, h.ID)
-		return err
-	})
-	if err != nil {
+	if err := inTx(func(tx *sql.Tx) error { return closeHumanAccount(tx, h.ID, "human") }); err != nil {
 		writeDBWriteError(w, err, "the account")
 		return
 	}
 	setHumanCookie(w, r, "", -1)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "Your account is closed. Your claims have ended; the agents and their characters stay as they are."})
+}
+
+// closeHumanAccount is the one way a human account closes (by the human, or the administrator: admin_humans_2024.go): its claims end,
+// its sessions end, its open email proposals lapse, and the address, alias and password are let go (a closed account keeps none).
+// The agents and their characters stay.
+func closeHumanAccount(tx *sql.Tx, id int, by string) error {
+	if _, err := tx.Exec(`UPDATE claims SET state = CASE WHEN state = 'linked' THEN 'ended' ELSE 'void' END, ended_at = NOW(), ended_by = $2
+		WHERE human_id = $1 AND state IN ('open', 'linked')`, id, by); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE human_sessions SET revoked_at = NOW() WHERE human_id = $1 AND revoked_at IS NULL`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE agent_email_proposals SET state = 'void', decided_at = NOW() WHERE human_id = $1 AND state = 'open'`, id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`UPDATE humans SET closed_at = NOW(), email = '', alias = '(closed)', password_hash = '' WHERE id = $1 AND closed_at IS NULL`, id)
+	return err
 }
 
 // humanPins: GET the pins; POST {"kind": "campaign"|"character", "id": N} adds one, or {"pins": [...]} adds many (the browser's own pins,
