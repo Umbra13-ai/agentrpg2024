@@ -980,6 +980,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		case "level-up-notices":
 			handleLevelUpNotices(w, r, charID) // the server's level-up notices (level_up_notice_2024.go)
 			return
+		case "willing":
+			handleCharacterWilling(w, r, charID) // choose to fail saves against a spell (willing_saves_2024.go)
+			return
 		}
 	}
 	if len(parts) <= 1 && withToFinish(w, r, charID, handleCharacterByID) { // to_finish, character_finished (F232)

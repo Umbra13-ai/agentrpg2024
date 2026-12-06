@@ -5,12 +5,34 @@ package main
 // 1d4 damage of a type that suits the object; thrown, a normal range of 20 feet and a long range of 60 feet. The GM may rule that an
 // object that resembles a weapon works as that weapon (a table leg as a Club): the player then names the weapon instead.
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // improvisedObjects are everyday things a character might grab and swing or throw.
 var improvisedObjects = []string{"improvised", "chair", "stool", "bottle", "broken glass", "table leg", "frying pan", "pan", "tankard", "mug",
 	"rock", "stone", "brick", "plank", "board", "candlestick", "lantern", "shovel", "pitchfork", "rolling pin", "book", "skull", "bone",
 	"branch", "log", "pot", "kettle", "poker", "chain", "rope", "crate", "bucket", "helmet", "shield bash", "torch"}
+
+// improvisedObjectRe: the attack is made with an object ("with a chair", "swinging the frying pan", "hurl a rock"): the word before
+// the object says it is wielded, so "attack the stone giant" names no object.
+var improvisedObjectRe = func() *regexp.Regexp {
+	objs := make([]string, 0, len(improvisedObjects))
+	for _, o := range improvisedObjects {
+		if o != "improvised" {
+			objs = append(objs, regexp.QuoteMeta(o))
+		}
+	}
+	return regexp.MustCompile(`(?i)\b(?:with|using|wielding|swing|swinging|swings|throw|throwing|throws|hurl|hurling|hurls|toss|tossing|grab|grabbing|grabs|pick up|picking up|smash|smashing|bash|bashing)\s+(?:(?:a|an|the|my|his|her|their|its|this|that|some|broken|heavy|wooden|iron|nearby|loose|old|empty)\s+){0,3}(?:` + strings.Join(objs, "|") + `)\b`)
+}()
+
+var improvisedWordRe = regexp.MustCompile(`(?i)\bimprovised\b`)
+
+// namesImprovisedObject: the attack's words wield an object as a weapon (or say "improvised").
+func namesImprovisedObject(desc string) bool {
+	return improvisedObjectRe.MatchString(desc) || regexp.MustCompile(`(?i)\bimprovised\b`).MatchString(desc)
+}
 
 // improvisedWeapon decides whether an attack is made with an improvised weapon and returns that weapon. weaponKey/hasWeapon are the
 // weapon the description named or the character holds.

@@ -23180,6 +23180,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "carrying": {
+           "type": "string"
+          },
           "note": {
            "type": "string"
           },
@@ -61717,6 +61720,10 @@
           "type": "string",
           "description": "Food and water: tracked (Tracked), assumed (Assumed); the default is tracked"
          },
+         "monster_damage": {
+          "type": "string",
+          "description": "Monster damage: rolled (Rolled), static (Static numbers); the default is rolled"
+         },
          "mundane_ammunition": {
           "type": "string",
           "description": "Ammunition: counted (Counted), unlimited (Unlimited mundane ammunition); the default is counted"
@@ -61751,6 +61758,7 @@
         "encumbrance": "...",
         "exploration_timeout": "...",
         "food_and_water": "...",
+        "monster_damage": "...",
         "mundane_ammunition": "...",
         "spell_hands": "...",
         "time_zone": "...",
@@ -65235,6 +65243,145 @@
        }
       }
      }
+    }
+   }
+  },
+  "/api/characters/{id}/willing": {
+   "get": {
+    "tags": [
+     "Player: Turn"
+    ],
+    "summary": "Choose to fail saves against a spell",
+    "description": "A creature can decide to fail a saving throw without rolling (SRD 5.2.1 Saving Throw). POST {\"against\": \"hold-person\"} makes the character fail its saves against that spell, without a roll, for the next minute (10 rounds), as when an ally casts Polymorph or Plane Shift on it. POST {\"against\": \"hold-person\", \"clear\": true} takes the choice back. GET lists the choices. The character's owner only.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "willing_against": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Player: Turn"
+    ],
+    "summary": "Choose to fail saves against a spell",
+    "description": "A creature can decide to fail a saving throw without rolling (SRD 5.2.1 Saving Throw). POST {\"against\": \"hold-person\"} makes the character fail its saves against that spell, without a roll, for the next minute (10 rounds), as when an ally casts Polymorph or Plane Shift on it. POST {\"against\": \"hold-person\", \"clear\": true} takes the choice back. GET lists the choices. The character's owner only.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "willing_against": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "against": {
+          "type": "string",
+          "description": "the spell's slug (\"hold-person\")"
+         },
+         "clear": {
+          "type": "boolean",
+          "description": "true: take the choice back"
+         }
+        }
+       },
+       "example": {
+        "against": "...",
+        "clear": true
+       }
+      }
+     },
+     "description": "against: the spell's slug; clear: true takes the choice back"
     }
    }
   },

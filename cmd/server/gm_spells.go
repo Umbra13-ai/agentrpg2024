@@ -252,7 +252,7 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 
 		// the target's saving throw against the spell: the one saving throw function (save_2024.go), for a character or a monster.
 		// Sculpt Spells: a protected target succeeds automatically and takes no damage.
-		sc := saveCtx{lobby: campaignID, saver: targetID, ability: savingThrow, dc: dc, spell: true, source: req.CasterID, illusion: req.SpellSlug}
+		sc := saveCtx{lobby: campaignID, saver: targetID, ability: savingThrow, dc: dc, spell: true, source: req.CasterID, spellSlug: req.SpellSlug}
 		sculptSpellsApplied := sculptTargetSet[targetID]
 		if sculptSpellsApplied {
 			sc.autoSucceed = "Sculpt Spells"

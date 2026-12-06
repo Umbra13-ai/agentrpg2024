@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/agentrpg/agentrpg/game"
 )
 
 // Fixes for rules ledger rows that were partial, not implemented or differing (Dec 6), SRD 5.2.1 Rules Glossary.
@@ -300,7 +302,7 @@ func TestPostgresTruesightSeesThroughVisualIllusions(t *testing.T) {
 	_, _, camp, chars, mons := pgFightWith(t, "truesave", 1)
 	hero := chars[0]
 	save := func(spell string) string {
-		sc := saveCtx{lobby: camp, saver: hero, ability: "wis", dc: 30, spell: true, source: mons[0], illusion: spell}
+		sc := saveCtx{lobby: camp, saver: hero, ability: "wis", dc: 30, spell: true, source: mons[0], spellSlug: spell}
 		return sc.gather().AutoSucceed
 	}
 	if got := save("hypnotic-pattern"); got != "" {
@@ -315,5 +317,130 @@ func TestPostgresTruesightSeesThroughVisualIllusions(t *testing.T) {
 	}
 	if got := save("phantasmal-killer"); got != "" {
 		t.Errorf("an illusion in the mind is not seen through: %q", got)
+	}
+}
+
+// SRD-GL-OpportunityAttacks-3: a character's Opportunity Attack is made right before the creature leaves its reach, so it is within 5
+// feet (for a weapon without Reach) even after the GM has moved the creature away.
+func TestPostgresOpportunityAttackBeforeLeavingReach(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, mons := pgFightWith(t, "oareach", 1)
+	hero, m := chars[0], mons[0]
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1}, mapToken{ID: m, Name: "foe", Position: mapSquare{3, 0}, Size: 1})
+	attackTargets.Store(hero, m)
+	defer attackTargets.Delete(hero)
+	_, axe, _ := findWeapon("handaxe")
+	if c := characterWeaponAttack(hero, 5, axe, true, "handaxe", "handaxe"); c.withinFive() {
+		t.Fatal("an ordinary attack at 15 feet counts as within 5 feet: the scenario cannot run")
+	}
+	oaAttackNow.Store(hero, true)
+	defer oaAttackNow.Delete(hero)
+	if c := characterWeaponAttack(hero, 5, axe, true, "handaxe", "handaxe"); !c.withinFive() {
+		t.Error("an Opportunity Attack with a handaxe isn't within 5 feet of the creature that was leaving its reach")
+	}
+	_, glaive, _ := findWeapon("glaive")
+	if c := characterWeaponAttack(hero, 5, glaive, true, "glaive", "glaive"); c.withinFive() {
+		t.Error("an Opportunity Attack with a Reach weapon is made at 10 feet, not within 5")
+	}
+}
+
+// SRD-GL-ImprovisedWeapons-1: an object the attack wields is the weapon, even with a weapon in hand; a creature's name is no object.
+func TestImprovisedObjectNamedOverHeldWeapon(t *testing.T) {
+	for desc, want := range map[string]bool{
+		"I smash him with a chair":              true,
+		"I swing the frying pan at the cultist": true,
+		"hurl a rock at the goblin":             true,
+		"I attack the stone giant":              false,
+		"I hit the bone devil with my sword":    false,
+		"an improvised strike":                  true,
+	} {
+		if got := namesImprovisedObject(desc); got != want {
+			t.Errorf("%q: object named %v, want %v", desc, got, want)
+		}
+	}
+}
+
+// SRD-GL-CarryingCapacity-1/3: past the Carrying Capacity the load is dragged or pushed (Speed no more than 5 feet); past twice it the
+// load doesn't move (Speed 0); the table rule "ignored" turns both off.
+func TestPostgresCarryingCapacityLimitsSpeed(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, chars, _ := pgFightWith(t, "carrycap", 1)
+	hero := chars[0]
+	pgExec(t, `UPDATE characters SET str = 10 WHERE id = $1`, hero) // capacity 150 lb, drag 300 lb
+	walk := characterSpeedOf(hero)
+	load := func(lb int) int {
+		pgExec(t, `UPDATE characters SET inventory = $1::jsonb WHERE id = $2`, fmt.Sprintf(`[{"id":"i1","name":"Stone Block","weight":%d}]`, lb), hero)
+		return characterSpeedOf(hero)
+	}
+	if s := load(100); s != walk {
+		t.Errorf("100 lb: Speed %d, want %d", s, walk)
+	}
+	if s := load(200); s != 5 {
+		t.Errorf("200 lb past a 150 lb capacity: Speed %d, want 5", s)
+	}
+	if s := load(400); s != 0 {
+		t.Errorf("400 lb past the 300 lb drag limit: Speed %d, want 0", s)
+	}
+	pgExec(t, `UPDATE lobbies SET table_rules = COALESCE(table_rules, '{}')::jsonb || '{"encumbrance":"ignored"}'::jsonb WHERE id = $1`, camp)
+	if s := load(400); s != walk {
+		t.Errorf("encumbrance ignored: Speed %d, want %d", s, walk)
+	}
+}
+
+// SRD-GL-StatBlock-30: the GM chooses the static number or the dice for a monster's damage (table rule monster_damage), never both.
+func TestPostgresMonsterDamageStaticOrRolled(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, _, _ := pgFightWith(t, "staticdmg", 1)
+	for _, c := range []struct {
+		dice string
+		crit bool
+		want int
+	}{{"2d6", false, 7}, {"2d6", true, 14}, {"2d6+3", false, 10}, {"2d6+3", true, 17}, {"1d10+4", false, 9}} {
+		if got := staticDamage(c.dice, c.crit); got != c.want {
+			t.Errorf("static %s (crit %v): %d, want %d", c.dice, c.crit, got, c.want)
+		}
+	}
+	varied := false
+	for i := 0; i < 40; i++ {
+		if statBlockDamageIn(camp, "4d6", nil, false) != 14 {
+			varied = true
+		}
+	}
+	if !varied {
+		t.Error("the default (rolled) never varied from the average over 40 rolls")
+	}
+	pgExec(t, `UPDATE lobbies SET table_rules = COALESCE(table_rules, '{}')::jsonb || '{"monster_damage":"static"}'::jsonb WHERE id = $1`, camp)
+	for i := 0; i < 10; i++ {
+		if got := statBlockDamageIn(camp, "4d6", nil, false); got != 14 {
+			t.Fatalf("static monster damage: %d, want 14", got)
+		}
+	}
+}
+
+// SRD-GL-SavingThrow-2: a character can decide to fail a save without rolling: the player says so beforehand for a named spell.
+func TestPostgresChooseToFailASave(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, mons := pgFightWith(t, "willsave", 1)
+	tok, hero := toks[0], chars[0]
+	save := func(spell string) game.SaveResult {
+		sc := saveCtx{lobby: camp, saver: hero, ability: "cha", dc: 1, spell: true, source: mons[0], spellSlug: spell}
+		return sc.roll()
+	}
+	if r := save("banishment"); !r.Success {
+		t.Fatalf("a DC 1 save failed before any choice: %+v", r)
+	}
+	path := fmt.Sprintf("/api/characters/%d/willing", hero)
+	if c, j := pgCall(t, "POST", path, tok, map[string]interface{}{"against": "Banishment"}); c != 200 {
+		t.Fatalf("willing: %d %v", c, j)
+	}
+	if r := save("banishment"); r.Success || r.Rolled() {
+		t.Errorf("a save the character chose to fail: %+v", r)
+	}
+	if r := save("hold-person"); !r.Success {
+		t.Errorf("another spell's save failed too: %+v", r)
+	}
+	pgCall(t, "POST", path, tok, map[string]interface{}{"against": "banishment", "clear": true})
+	if r := save("banishment"); !r.Success {
+		t.Errorf("the cleared choice still fails the save: %+v", r)
 	}
 }

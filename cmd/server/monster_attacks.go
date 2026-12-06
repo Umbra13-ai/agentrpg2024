@@ -570,7 +570,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		}
 		chargeNote := ""
 		a.Desc, chargeNote = hitChargeDesc(campaignID, attackerID, tid, a.Desc) // a charge's effect for this hit (creature_movement_2024.go)
-		dmg := rollStatBlockDamage(a.DamageDice, a.FlatDamage, crit)
+		dmg := statBlockDamageIn(campaignID, a.DamageDice, a.FlatDamage, crit) // the table's rolled or static damage (SRD-GL-StatBlock-30)
 		sizeNote := ""
 		if dx, dt := damageRollAdjust(campaignID, attackerID, dmg, true); dx != 0 { // Enlarge/Reduce and a weakened die (effect_records_2024.go)
 			dmg += dx

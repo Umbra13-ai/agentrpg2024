@@ -76,7 +76,7 @@ func resolveMonsterDirectDamage(r *http.Request, lobby, monsterID int, name, ent
 	if len(targets) == 0 || (strings.EqualFold(m[1], "the") && len(targets) != 1) {
 		return blockedBeforeRoll(r, "Name the target or targets as specified in the action. Nothing was rolled."), true
 	}
-	amount := rollStatBlockDamage(dice, nil, false)
+	amount := statBlockDamageIn(lobby, dice, nil, false)
 	lines := []string{fmt.Sprintf("%s uses %s.", name, entry)}
 	if !apply {
 		return append(lines, fmt.Sprintf("%d %s damage per target (not applied).", amount, dtype)), true

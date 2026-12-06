@@ -209,6 +209,12 @@ func pickUpFromGround(charID, droppedID int) (string, string) {
 			inv = append(inv, it)
 		}
 		fillItemWeights(inv)
+		var str int
+		var species string
+		tx.QueryRow(`SELECT COALESCE(str, 10), COALESCE(species, '') FROM characters WHERE id = $1`, charID).Scan(&str, &species)
+		if carryingOf(str, species, inv, dropLobby).Status == "over_drag_limit" { // more than it can even drag (SRD-GL-CarryingCapacity-1/2)
+			return nil, codeRefusal("too_heavy_to_move")
+		}
 		if _, err := tx.Exec(`UPDATE dropped_items SET taken_by = $1, taken_at = NOW() WHERE id = $2`, charID, droppedID); err != nil {
 			return nil, err
 		}
@@ -403,6 +409,9 @@ func handleCharacterPickUp(w http.ResponseWriter, r *http.Request, charID int) {
 	}
 	reply := map[string]interface{}{"success": true, "picked_up": name,
 		"note": "It is in your pack, not yet equipped or sorted into a bag. The GM can undo a pick-up that doesn't fit the story (your character nowhere near the item)."}
+	if loadStatus(lobbyOfChar(charID), charID) == "over_capacity" {
+		reply["carrying"] = "This takes you past your Carrying Capacity: you drag or push the load, and your Speed can be no more than 5 feet until you put some down."
+	}
 	if pickedWeapon {
 		reply["weapon_interaction"] = "Picking up the weapon was this turn's equip (a weapon interaction): equip it with POST /api/characters/{id}/equip-weapon this turn at no further cost."
 	}

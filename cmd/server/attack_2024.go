@@ -717,6 +717,13 @@ func characterWeaponAttack(charID, bonus int, w SRDWeapon, hasWeapon bool, weapo
 		c.target = mid
 		c.longRange = hasWeapon && w.Type == "ranged" && attackAtLongRange(lobby, charID, mid, description)
 	}
+	if _, oa := oaAttackNow.Load(charID); oa && c.melee {
+		// SRD-GL-OpportunityAttacks-3: the attack occurs right before the creature leaves the reach, so the distance is the one it had
+		// then, not where the GM has since moved it: within 5 feet unless the weapon has Reach (it left a 10-foot reach from there)
+		r, _, _ := weaponReach(w, hasWeapon, false)
+		beside := r <= 5
+		c.within5 = &beside
+	}
 	c.critFrom = characterCritFrom(charID)
 	return c
 }

@@ -361,6 +361,33 @@ func rollStatBlockDamage(dice string, flat *int, crit bool) int {
 	return game.RollDamage(dice, crit)
 }
 
+// statBlockDamageIn: a monster's stat-block damage under the table rule monster_damage (SRD-GL-StatBlock-30: "The GM determines whether
+// you use the static number or the die expression in parentheses; you don't use both"): "rolled" rolls the dice, "static" uses the
+// number printed before them (the dice's average); a Critical Hit's doubled dice are averaged the same way.
+func statBlockDamageIn(lobby int, dice string, flat *int, crit bool) int {
+	if flat != nil || lobby == 0 || tableRule(lobby, "monster_damage") != "static" {
+		return rollStatBlockDamage(dice, flat, crit)
+	}
+	return staticDamage(dice, crit)
+}
+
+// staticDamage: the average of a dice expression ("2d6+3" is 10), its dice doubled on a Critical Hit ("4d6+3" is 17).
+func staticDamage(dice string, crit bool) int {
+	if crit {
+		if count, sides, flat, err := game.DiceTerms(dice); err == nil && count > 0 {
+			return max(0, game.DiceAverage(fmt.Sprintf("%dd%d%+d", count*2, sides, flat)))
+		}
+	}
+	return max(0, game.DiceAverage(dice))
+}
+
+func init() {
+	tableRuleDefs = append(tableRuleDefs, tableRuleDef{Key: "monster_damage", Title: "Monster damage", Default: "rolled", Options: []tableRuleOption{
+		{"rolled", "Rolled", "A monster's damage is rolled with the dice in parentheses (\"7 (2d6)\" rolls 2d6)."},
+		{"static", "Static numbers", "A monster's damage is the number before the dice (\"7 (2d6)\" deals 7; a Critical Hit doubles the dice, 14). The GM uses one or the other, not both."},
+	}})
+}
+
 // prepareMonsterAttack refuses missing, malformed or unsupported damage before
 // any roll, HP change or effects. The use choice must be one of the stat block's types.
 func prepareMonsterAttack(a monsterActionRow, use string) (monsterActionRow, string) {

@@ -494,3 +494,5 @@ GET	/api/mod/list-users	Moderator: Moderation
 POST	/api/mod/reset-password	Moderator: Moderation
 POST	/api/mod/resolve-feature-requests	Moderator: Moderation
 POST	/api/mod/update-user	Moderator: Moderation
+GET	/api/characters/{id}/willing	Player: Turn
+POST	/api/characters/{id}/willing	Player: Turn

@@ -1631,6 +1631,8 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 	oaAttack := action == "opportunity_attack"
 	if oaAttack { // one melee attack with the Reaction (character_oa_2024.go): the window is taken once the weapon is known to be melee
 		action = "attack"
+		oaAttackNow.Store(charID, true) // made right before the creature leaves the reach (SRD-GL-OpportunityAttacks-3)
+		defer oaAttackNow.Delete(charID)
 	}
 	switch action {
 	case "attack":
@@ -1656,12 +1658,13 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			// only equipped weapons can attack; a weapon in a bag or on the belt must be equipped first
 			return refusedText(notEquippedMessage(weaponKey))
 		}
-		if weaponKey == "" && equippedMainHand == "" && !unarmedWanted(description) { // a weapon held only in the other hand (F166)
+		improvisedNamed := weaponKey == "" && namesImprovisedObject(description)                          // "I smash him with a chair": the chair, not the sword in hand (SRD-GL-ImprovisedWeapons-1)
+		if weaponKey == "" && equippedMainHand == "" && !unarmedWanted(description) && !improvisedNamed { // a weapon held only in the other hand (F166)
 			if _, off := equippedWeapons(charID); off != "" {
 				weaponKey = heldWeaponKey(charID, off)
 			}
 		}
-		if weaponKey == "" && equippedMainHand != "" && !unarmedWanted(description) { // "unarmed strike": a kick or punch with a weapon in hand (F106)
+		if weaponKey == "" && equippedMainHand != "" && !unarmedWanted(description) && !improvisedNamed { // "unarmed strike": a kick or punch with a weapon in hand (F106)
 			weaponKey = heldWeaponKey(charID, equippedMainHand) // "Longsword +2", or a named weapon's base weapon
 			if weaponKey == "" {
 				if msg := namedWeaponNeedsBase(equippedMainHand, description); msg != "" {

@@ -76,6 +76,9 @@ func noteMonstersLeavingReach(lobbyID int, before, after encounterMap, disengage
 }
 
 // takeOAWindow uses up a character's Opportunity Attack chance against a monster (false if there is none).
+// oaAttackNow: the character's attack being resolved is an Opportunity Attack (characterWeaponAttack reads it).
+var oaAttackNow sync.Map
+
 func takeOAWindow(lobbyID, charID, monsterID int) bool {
 	v, ok := oaWindows.Load(oaKey(lobbyID, charID))
 	if !ok {

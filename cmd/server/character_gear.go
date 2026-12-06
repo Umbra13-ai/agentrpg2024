@@ -194,7 +194,7 @@ func carryingCapacity(str int, species string) float64 {
 type carrying struct {
 	Weight    float64                  // inventoryWeight: every carried item, nothing inside a Bag of Holding
 	Capacity  float64                  // carryingCapacity
-	Status    string                   // within_capacity, over_capacity, or ignored (the campaign's table rule)
+	Status    string                   // within_capacity, over_capacity (dragged: Speed 5), over_drag_limit (Speed 0), or ignored (the table rule)
 	SpeedNote string                   // over the capacity: Speed at most 5 feet
 	TableRule string                   // the table rule that ignores encumbrance, when it does
 	Items     []map[string]interface{} // each weighed item
@@ -204,13 +204,34 @@ func carryingOf(str int, species string, inventory []map[string]interface{}, lob
 	c := carrying{Capacity: carryingCapacity(str, species), Status: "within_capacity"}
 	c.Weight, c.Items = inventoryWeight(inventory) // srd_gear.go
 	if c.Weight > c.Capacity {
-		c.Status, c.SpeedNote = "over_capacity", "Carrying more than its capacity: Speed can be no more than 5 feet."
+		c.Status, c.SpeedNote = "over_capacity", "More than its capacity: what is past it is dragged or pushed, and the Speed can be no more than 5 feet."
+	}
+	if c.Weight > 2*c.Capacity { // the Drag/Lift/Push column: twice the Carry column
+		c.Status, c.SpeedNote = "over_drag_limit", "More than it can drag, lift or push (twice its capacity): it can't move with this load (Speed 0) until it puts some down."
 	}
 	if lobby > 0 && tableRule(lobby, "encumbrance") == "ignored" {
 		c.Status, c.SpeedNote = "ignored", ""
 		c.TableRule = "This campaign's table rules ignore encumbrance unless a player tries to exploit it."
 	}
 	return c
+}
+
+// loadStatus: the character's carrying status under the table's Carrying Capacity rules: over_capacity (what is past the capacity it
+// drags or pushes: Speed no more than 5 feet, SRD-GL-CarryingCapacity-3), over_drag_limit (it can't move the load), else "".
+func loadStatus(lobby, charID int) string {
+	var str int
+	var species string
+	var raw []byte
+	if db == nil || db.QueryRow(`SELECT COALESCE(str, 10), COALESCE(species, ''), COALESCE(inventory, '[]') FROM characters WHERE id = $1`, charID).Scan(&str, &species, &raw) != nil {
+		return ""
+	}
+	var inv []map[string]interface{}
+	json.Unmarshal(raw, &inv)
+	switch s := carryingOf(str, species, inv, lobby).Status; s {
+	case "over_capacity", "over_drag_limit":
+		return s
+	}
+	return ""
 }
 
 // view: the sheet's "carrying".

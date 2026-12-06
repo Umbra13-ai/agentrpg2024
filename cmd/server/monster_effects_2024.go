@@ -1337,6 +1337,9 @@ func applySaveEffect(lobbyID int, source string, e saveEffect, targets []int, ap
 	rolled := map[int]int{}
 	for i, p := range e.Damage {
 		rolled[i] = game.RollDamage(p.Dice, false)
+		if e.SourceID < 0 { // a monster's stat block: the table's rolled or static damage (SRD-GL-StatBlock-30)
+			rolled[i] = statBlockDamageIn(lobbyID, p.Dice, nil, false)
+		}
 		if i == 0 && e.SourceID != 0 { // a weakened source's die comes off its damage roll (effect_records_2024.go)
 			if dx, _ := damageRollAdjust(lobbyID, e.SourceID, rolled[i], false); dx != 0 {
 				rolled[i] += dx

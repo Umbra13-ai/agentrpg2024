@@ -49,6 +49,7 @@ type speedFactors struct {
 	Minuses []int    // the flat reductions, one per source
 	MinusBy []string
 	Set     *int // the GM's ruling: the Speed
+	Cap     int  // the most the Speed can be (5 while moving weight past the Carrying Capacity), 0: no cap
 	Why     []string
 }
 
@@ -126,6 +127,16 @@ func speedFactorsOf(lobbyID, id int) speedFactors {
 		f.Zero = true
 		f.note("attached to " + creatureName(lobbyID, attachedTo) + ": Speed 0, no bonus to Speed")
 	}
+	if id > 0 {
+		switch loadStatus(lobbyID, id) {
+		case "over_capacity": // SRD-GL-CarryingCapacity-3: moving weight past the capacity (dragging or pushing it)
+			f.Cap = 5
+			f.note("moving more than its Carrying Capacity: Speed no more than 5 ft")
+		case "over_drag_limit": // past the Drag/Lift/Push column: the load doesn't move
+			f.Zero = true
+			f.note("more than it can drag, lift or push: Speed 0")
+		}
+	}
 	return f
 }
 
@@ -184,8 +195,17 @@ func (f speedFactors) orders(speed int) (int, bool) {
 	return first, agree
 }
 
-// apply is the Speed after the effects when they are settled; ok is false when they are not (the Speed is unchanged then).
+// apply is the Speed after the effects when they are settled; ok is false when they are not (the Speed is unchanged then). A Cap
+// limits the result.
 func (f speedFactors) apply(speed int) (int, bool) {
+	v, ok := f.applyUncapped(speed)
+	if ok && f.Cap > 0 && v > f.Cap {
+		v = f.Cap
+	}
+	return v, ok
+}
+
+func (f speedFactors) applyUncapped(speed int) (int, bool) {
 	switch {
 	case f.Set != nil:
 		return max(*f.Set, 0), true

@@ -47,7 +47,7 @@ var tableRuleDefs = []tableRuleDef{
 		{"gm", "The GM calls dawn", "Magic items regain their charges only when the GM says dawn has come (POST /api/campaigns/{id}/gm/dawn) or 24 hours pass (gm/pass-time)."},
 	}},
 	{Key: "encumbrance", Title: "Encumbrance", Default: "rules", Options: []tableRuleOption{
-		{"rules", "Carrying Capacity rules", "A creature can carry Strength × 15 lb (Small or Medium; Tiny × 7.5, Large × 30, Huge × 60, Gargantuan × 120). Carrying more than that limits its Speed to 5 feet."},
+		{"rules", "Carrying Capacity rules", "A creature can carry Strength × 15 lb (Small or Medium; Tiny × 7.5, Large × 30, Huge × 60, Gargantuan × 120). Past that it drags or pushes the load, and its Speed is no more than 5 feet; past twice that (the Drag/Lift/Push limit) it can't move the load, and a pick-up that would go past it is refused."},
 		{"ignored", "Ignored", "Weight isn't tracked unless a player tries to exploit it; then the GM applies the Carrying Capacity rules."},
 	}},
 }

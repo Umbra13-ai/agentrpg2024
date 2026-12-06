@@ -46,7 +46,7 @@ type saveCtx struct {
 	extraDis    []string          // sources of Disadvantage only this caller can know ("Heightened Spell")
 	adjust      []game.RollAdjust // amounts only this caller can know ("Indomitable +9")
 	autoSucceed string            // a feature of the caller makes the save succeed without a roll ("Sculpt Spells")
-	illusion    string            // the slug of the spell when it is a visual illusion (visualIllusionSpells): Truesight succeeds against it
+	spellSlug   string            // the spell's slug, when a spell forces the save: Truesight against a visual illusion, a willing target
 	inspiration bool              // Heroic Inspiration is spent on this save if it fails: the save is rolled again
 	peek        bool              // only look: nothing is used up (Staggering Blow, the Luck Blade, Heroic Inspiration)
 
@@ -132,10 +132,13 @@ func (c *saveCtx) gather() game.SavingThrow {
 		c.lobby = lobbyOfChar(c.saver)
 	}
 	c.conds = creatureConditions(c.lobby, c.saver)
-	if c.autoSucceed == "" && visualIllusionSpells[c.illusion] && truesightReachesSource(c.lobby, c.saver, c.source) {
+	if c.autoSucceed == "" && visualIllusionSpells[c.spellSlug] && truesightReachesSource(c.lobby, c.saver, c.source) {
 		c.autoSucceed = "Truesight (the illusion is transparent to it)" // SRD 5.2.1 Truesight, Visual Illusions (SRD-GL-Truesight-5)
 	}
 	s := game.SavingThrow{Ability: c.ability, DC: c.dc, Bonus: c.modifier(), AutoSucceed: c.autoSucceed}
+	if c.ability != game.DeathSave && willingAgainst(c.lobby, c.saver, c.spellSlug) {
+		s.AutoFail = "chose to fail (willing)" // SRD-GL-SavingThrow-2: "you can decide to fail the save without rolling"
+	}
 	if c.ability == game.DeathSave {
 		s.DC = 10 // a Death Saving Throw
 	}

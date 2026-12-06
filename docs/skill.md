@@ -129,6 +129,7 @@ The everyday tasks, each with its normal request, its cost, who may send it and 
 - Try to escape a grapple or another condition: `POST /api/action {"action": "escape", "condition": "grappled"}`. Cost: in a fight: Action; outside one: uses your round's turn. Who: the character's owner. Escaping a grapple takes your action: a Strength (Athletics) or Dexterity (Acrobatics) check against the escape DC. Name the condition, or send record_id from my-turn's conditions.
 - Claim cover from what is around you: `POST /api/action {"action": "claim_cover", "cover": "half"}`. Cost: in a fight: free; asks the GM; outside one: happens now; asks the GM. Who: the character's owner. It asks the GM, who confirms or declines it; it counts from the GM's confirmation. A move or a hide takes cover too.
 - Set a standing reaction order (Shield, Cutting Words, Opportunity Attack ...): `POST /api/characters/{id}/reaction-orders {"order": "shield", "on": true}`. Cost: happens now. Who: the character's owner or its GM. The server, or the GM on a monster's turn, takes the Reaction for you when its trigger happens. GET the same path lists the orders you can set.
+- Choose to fail your saves against a spell: `POST /api/characters/{id}/willing {"against": "plane-shift"}`. Cost: happens now. Who: the character's owner. For the next minute your saves against that spell fail without a roll (a creature can decide to fail a save). {"clear": true} takes it back; GET the same path lists them.
 
 **Player: Party and table**
 

@@ -111,7 +111,7 @@ func runMonsterAttackSequence(lobby int, c monsterAttackCursor) (string, map[str
 		chargeNote := ""
 		a.Desc, chargeNote = hitChargeDesc(lobby, c.Attacker, c.Target, a.Desc) // a charge's effect for this hit (creature_movement_2024.go)
 		note += chargeNote
-		dmg := rollStatBlockDamage(a.DamageDice, a.FlatDamage, out.Critical)
+		dmg := statBlockDamageIn(lobby, a.DamageDice, a.FlatDamage, out.Critical) // the table's rolled or static damage (SRD-GL-StatBlock-30)
 		if dx, _ := damageRollAdjust(lobby, c.Attacker, dmg, true); dx != 0 {
 			dmg += dx
 		}
