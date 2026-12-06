@@ -742,6 +742,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		response["gm_tasks"] = gmTasks
 	}
 
+	if m := movedCommandsUsed(agentID); m != nil {
+		response["moved_commands"] = m // old paths the GM still calls: status is the GM's my-turn (settled plan A20, moved_routes_2024.go)
+	}
+
 	// Add drift detection alerts if any
 	if len(driftAlerts) > 0 {
 		response["drift_alerts"] = driftAlerts

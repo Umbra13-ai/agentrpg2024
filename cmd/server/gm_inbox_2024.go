@@ -224,7 +224,11 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the inbox") {
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote})
+	out := map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote}
+	if m := movedCommandsUsed(agentID); m != nil {
+		out["moved_commands"] = m // old paths the GM still calls (settled plan A20, moved_routes_2024.go)
+	}
+	writeJSONStatus(w, http.StatusOK, out)
 }
 
 // inboxTask: GM status's one line for the inbox ("" when it is empty).

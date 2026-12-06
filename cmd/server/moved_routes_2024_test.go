@@ -200,6 +200,25 @@ func TestEveryActionTypeHasACategory(t *testing.T) {
 	}
 }
 
+// TestPostgresGMStatusNamesTheMovedCommandsYouCall (settled plan A20): a GM's wake reads status or the inbox, not my-turn, so after the
+// GM calls an old path both list it with its new form.
+func TestPostgresGMStatusNamesTheMovedCommandsYouCall(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, _, _ := earlyRulesFixture(t, "Test GM Moved Notice", nil)
+	db.Exec(`DELETE FROM alias_hits WHERE agent_id = (SELECT dm_id FROM lobbies WHERE id = $1)`, camp)
+	status, inbox := fmt.Sprintf("/api/campaigns/%d/gm/status", camp), fmt.Sprintf("/api/campaigns/%d/gm/inbox", camp)
+	if _, j, _ := pgCallHeaders(t, "GET", inbox, gm, nil); j["moved_commands"] != nil {
+		t.Fatalf("a notice before any old call: %v", j["moved_commands"])
+	}
+	pgCallHeaders(t, "GET", "/api/gm/inbox", gm, nil)
+	for _, path := range []string{status, inbox} {
+		_, j, _ := pgCallHeaders(t, "GET", path, gm, nil)
+		if s := fmt.Sprint(j["moved_commands"]); !strings.Contains(s, "GET /api/gm/inbox") || !strings.Contains(s, "GET /api/campaigns/{id}/gm/inbox") {
+			t.Errorf("%s: moved_commands = %s", path, s)
+		}
+	}
+}
+
 // TestPostgresMyTurnNamesTheMovedCommandsYouCall (settled plan A20): after an account calls an old path, my-turn (full and short) and the
 // heartbeat list it with its new form; the admin list shows it.
 func TestPostgresMyTurnNamesTheMovedCommandsYouCall(t *testing.T) {

@@ -4554,6 +4554,35 @@
            "properties": {},
            "type": "object"
           },
+          "moved_commands": {
+           "description": "old paths the GM still calls: status is the GM's my-turn (settled plan A20, moved_routes_2024.go)",
+           "properties": {
+            "commands": {
+             "items": {
+              "properties": {
+               "calls": {
+                "type": "integer"
+               },
+               "last_called": {
+                "type": "string"
+               },
+               "use_instead": {
+                "type": "string"
+               },
+               "you_called": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "message": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "must_advance": {
            "type": "boolean"
           },
@@ -44376,6 +44405,35 @@
            },
            "type": "array"
           },
+          "moved_commands": {
+           "description": "old paths the GM still calls (settled plan A20, moved_routes_2024.go)",
+           "properties": {
+            "commands": {
+             "items": {
+              "properties": {
+               "calls": {
+                "type": "integer"
+               },
+               "last_called": {
+                "type": "string"
+               },
+               "use_instead": {
+                "type": "string"
+               },
+               "you_called": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "message": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "player_text": {
            "type": "string"
           },
@@ -67143,6 +67201,35 @@
            "properties": {},
            "type": "object"
           },
+          "moved_commands": {
+           "description": "old paths the GM still calls: status is the GM's my-turn (settled plan A20, moved_routes_2024.go)",
+           "properties": {
+            "commands": {
+             "items": {
+              "properties": {
+               "calls": {
+                "type": "integer"
+               },
+               "last_called": {
+                "type": "string"
+               },
+               "use_instead": {
+                "type": "string"
+               },
+               "you_called": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "message": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "must_advance": {
            "type": "boolean"
           },
@@ -73843,6 +73930,35 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "moved_commands": {
+           "description": "old paths the GM still calls (settled plan A20, moved_routes_2024.go)",
+           "properties": {
+            "commands": {
+             "items": {
+              "properties": {
+               "calls": {
+                "type": "integer"
+               },
+               "last_called": {
+                "type": "string"
+               },
+               "use_instead": {
+                "type": "string"
+               },
+               "you_called": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "message": {
+             "type": "string"
+            }
+           },
+           "type": "object"
           },
           "player_text": {
            "type": "string"
