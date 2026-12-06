@@ -388,20 +388,25 @@ func cursesOf(lobbyID, targetID int) []map[string]interface{} {
 }
 
 // endCursesBySpell: Remove Curse and Greater Restoration end every curse on their targets.
+// liftCurses ends every curse on a creature (a curse record, a stat block's Cursed condition) and says how many ended: Remove Curse,
+// Greater Restoration, True Resurrection ("lifts any curses affecting the creature when it died").
+func liftCurses(lobbyID, t int) int {
+	n := 0
+	if res, err := db.Exec(`DELETE FROM curses cu WHERE cu.target_id = $2 AND `+curseInCampaign(1), lobbyID, t); err == nil {
+		if k, _ := res.RowsAffected(); k > 0 {
+			n += int(k)
+		}
+	}
+	return n + len(removeConditionsWhere(lobbyID, t, func(r conditionRecord) bool { return r.Condition == condCursed })) // a stat block's curse (curse_records_2024.go)
+}
+
 func endCursesBySpell(lobbyID int, spellSlug string, targets []int) string {
 	if spellSlug != "remove-curse" && spellSlug != "greater-restoration" || len(targets) == 0 {
 		return ""
 	}
 	var out []string
 	for _, t := range targets {
-		n := 0
-		if res, err := db.Exec(`DELETE FROM curses cu WHERE cu.target_id = $2 AND `+curseInCampaign(1), lobbyID, t); err == nil {
-			if k, _ := res.RowsAffected(); k > 0 {
-				n += int(k)
-			}
-		}
-		n += len(removeConditionsWhere(lobbyID, t, func(r conditionRecord) bool { return r.Condition == condCursed })) // a stat block's curse (curse_records_2024.go)
-		if n > 0 {
+		if liftCurses(lobbyID, t) > 0 {
 			out = append(out, fmt.Sprintf("The curse(s) on %s end.", creatureName(lobbyID, t)))
 		}
 	}

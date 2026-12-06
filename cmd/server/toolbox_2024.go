@@ -198,6 +198,43 @@ func handleGMApplyPoison2024(w http.ResponseWriter, r *http.Request) {
 
 // ---- magical contagions
 
+// endContagionRecord ends one contagion record and what it left: Sight Rot's Blinded, Cackle Fever's Exhaustion level (which lasts
+// until the contagion ends). The one way a contagion ends: a cure or its saves (handleGMContagionSave), True Resurrection (cureContagions).
+func endContagionRecord(lobby, target, id int, key string, onset bool) {
+	db.Exec(`DELETE FROM contagions WHERE id = $1`, id)
+	if key == "sight_rot" {
+		endCondition(lobby, target, "blinded", "Sight Rot")
+	}
+	if key == "cackle_fever" && onset && target > 0 {
+		addExhaustion(target, -1)
+	}
+}
+
+// cureContagions ends every contagion on a creature and says how many ended (True Resurrection: "cures all magical contagions").
+func cureContagions(lobby, target int) int {
+	rows, err := db.Query(`SELECT id, contagion, onset FROM contagions WHERE lobby_id = $1 AND target_id = $2`, lobby, target)
+	if err != nil {
+		return 0
+	}
+	type rec struct {
+		id    int
+		key   string
+		onset bool
+	}
+	var recs []rec
+	for rows.Next() {
+		var c rec
+		if rows.Scan(&c.id, &c.key, &c.onset) == nil {
+			recs = append(recs, c)
+		}
+	}
+	rows.Close()
+	for _, c := range recs {
+		endContagionRecord(lobby, target, c.id, c.key, c.onset)
+	}
+	return len(recs)
+}
+
 var contagionInfectDC = map[string]int{"cackle_fever": 10, "sewer_plague": 11, "sight_rot": 15}
 
 // @Summary Expose a creature to a magical contagion
@@ -289,13 +326,7 @@ func handleGMContagionSave(w http.ResponseWriter, r *http.Request) {
 	}
 	name := creatureName(lobby, req.TargetID)
 	end := func(why string) string {
-		db.Exec(`DELETE FROM contagions WHERE id = $1`, id)
-		if key == "sight_rot" {
-			endCondition(lobby, req.TargetID, "blinded", "Sight Rot")
-		}
-		if key == "cackle_fever" && onset && req.TargetID > 0 {
-			addExhaustion(req.TargetID, -1) // the Fever's Exhaustion level lasts until the contagion ends
-		}
+		endContagionRecord(lobby, req.TargetID, id, key, onset)
 		return fmt.Sprintf("%s: the contagion ends (%s).", name, why)
 	}
 	var result string

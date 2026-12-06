@@ -222,17 +222,22 @@ func divineWord(charID, lobby int, saveDC int, targets []int) string {
 
 // ---------------------------------------------------------------- Revivify, Raise Dead, Reincarnate, Resurrection, True Resurrection
 
+// What each spell clears is its own text's (SRD-GL-Dead-5: otherwise a creature returns with the conditions, contagions and curses it
+// died with): Raise Dead and Resurrection neutralize poisons; True Resurrection neutralizes any poison, cures all magical contagions and
+// lifts curses; Revivify and Reincarnate clear none of them. Before Dec 5 every revival removed the Poisoned condition.
 var revivalSpells = map[string]struct {
-	Full    bool   // all Hit Points, else 1
-	Penalty bool   // the -4 penalty to D20 Tests, down by 1 each Long Rest
-	Limit   string // how long dead
-	NewBody bool   // a new body of a species rolled on the spell's table (Reincarnate): the server rolls it, the GM applies the species' traits
+	Full        bool   // all Hit Points, else 1
+	Penalty     bool   // the -4 penalty to D20 Tests, down by 1 each Long Rest
+	Limit       string // how long dead
+	NewBody     bool   // a new body of a species rolled on the spell's table (Reincarnate): the server rolls it, the GM applies the species' traits
+	CuresPoison bool   // "neutralizes any poisons": the Poisoned condition ends
+	LiftsCurses bool   // "lifts any curses affecting the creature when it died"
 }{
-	"revivify":          {false, false, "within the last minute", false},
-	"raise-dead":        {false, true, "no longer than 10 days", false},
-	"resurrection":      {true, true, "no more than a century", false},
-	"true-resurrection": {true, false, "no longer than 200 years", false},
-	"reincarnate":       {false, false, "no longer than 10 days", true}, // the text names no Hit Points: 1, as Raise Dead; the GM may set more
+	"revivify":          {false, false, "within the last minute", false, false, false},
+	"raise-dead":        {false, true, "no longer than 10 days", false, true, false},
+	"resurrection":      {true, true, "no more than a century", false, true, false},
+	"true-resurrection": {true, false, "no longer than 200 years", false, true, true},
+	"reincarnate":       {false, false, "no longer than 10 days", true, false, false}, // the text names no Hit Points: 1, as Raise Dead; the GM may set more
 }
 
 // reincarnateSpecies rolls the new body's species on the spell's 1d10 table (1: roll again).
@@ -282,8 +287,22 @@ func reviveSpell(charID, lobby int, key string, spell SRDSpell, targets []int) s
 			}
 			continue
 		}
-		removeConditionsWhere(0, id, func(r conditionRecord) bool { return r.Condition == "unconscious" || r.Condition == "poisoned" })
+		curesPoison := r.CuresPoison
+		removeConditionsWhere(0, id, func(c conditionRecord) bool {
+			return c.Condition == "unconscious" || curesPoison && c.Condition == "poisoned"
+		})
+		cleared := ""
+		if curesPoison {
+			cleared = "; any poison is neutralized"
+		}
+		if r.LiftsCurses && liftCurses(lobby, id) > 0 {
+			cleared += "; the curses on them are lifted"
+		}
+		if r.LiftsCurses && cureContagions(lobby, id) > 0 { // True Resurrection alone: "cures all magical contagions, and lifts any curses"
+			cleared += "; their magical contagions are cured"
+		}
 		line := fmt.Sprintf("%s returns to life with %d Hit Point%s (dead %s: the GM confirms)%s", name, hp, map[bool]string{true: "", false: "s"}[hp == 1], r.Limit, strings.TrimSuffix(revivalNote(id), "."))
+		line += cleared
 		if r.NewBody {
 			line += fmt.Sprintf("; the new body is %s (rolled on the spell's table, or the GM chooses another playable species): the GM applies its traits in place of the old species'", reincarnateSpecies())
 		}
