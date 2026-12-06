@@ -375,6 +375,7 @@ CREATE TABLE actions (
 	action_type TEXT,
 	description TEXT,
 	result TEXT,
+	by_player BOOLEAN,
 	created_at DATETIME
 );`
 	if _, err := testDB.Exec(schema); err != nil {

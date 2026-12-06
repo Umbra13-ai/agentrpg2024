@@ -83,6 +83,16 @@ func (a actionRecord) isOwnActionOf(charID int) bool {
 	return charID > 0 && a.CharacterID == charID && a.ByPlayer && !containsStr(notPlayTypes, a.Type)
 }
 
+// byPlayerSQL: a record's by_player as SQL, on the actions table named t ("a", or "" for the bare table): the one reading of the column
+// (readActions, and the exploration beat's check in campaign_flow.go). A record from before the column (NULL) is its character's own
+// when it has a character.
+func byPlayerSQL(t string) string {
+	if t != "" {
+		t += "."
+	}
+	return "COALESCE(" + t + "by_player, " + t + "character_id IS NOT NULL)"
+}
+
 // where: the filter as SQL conditions on "actions a" and its arguments ($1 ...): the one reading of an actionFilter, for the rows
 // (readActions) and their count (countActions).
 func (f actionFilter) where() (string, []interface{}) {
@@ -141,7 +151,7 @@ func countActions(f actionFilter) (int, error) {
 func readActions(f actionFilter) ([]actionRecord, error) {
 	where, args := f.where()
 	q := `SELECT a.id, COALESCE(a.character_id, 0), COALESCE(c.name, g.name, 'GM'), COALESCE(a.action_type, ''),
-		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, COALESCE(a.by_player, a.character_id IS NOT NULL), COALESCE(a.creatures, '[]'::jsonb)
+		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, `+byPlayerSQL("a")+`, COALESCE(a.creatures, '[]'::jsonb)
 		FROM actions a
 		LEFT JOIN characters c ON c.id = a.character_id
 		LEFT JOIN lobbies l ON l.id = a.lobby_id
