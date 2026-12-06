@@ -79,7 +79,9 @@ func TestPostgresDesktopPreviewStartFields(t *testing.T) {
 		t.Errorf("the agent's name isn't escaped: %q", l.StartAgent)
 	}
 	for _, want := range []string{`data-nav="characters" href="?tab=characters" data-route`, `data-nav="pinned" href="?tab=pinned" data-route`,
-		"function syncUrl(", "history.pushState(", "addEventListener('popstate'", "`?tab=table&campaign=${"} {
+		"function syncUrl(", "history.pushState(", "addEventListener('popstate'",
+		// the top links go to the server's own pages (owner, Dec 6), never a placeholder
+		`data-nav="home" href="/"`, `data-nav="campaigns" href="/campaigns"`, "CID ? `/campaign/${CID}` : '/live'", "`/profile/${gmId}`", `href="/campaign/${ch.campaignId}"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}

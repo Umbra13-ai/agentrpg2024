@@ -793,20 +793,20 @@
   <header class="top-bar">
     <div class="top-bar-in">
       <div style="display:flex;align-items:center;gap:24px;">
-        <a class="brand" href="?tab=home" data-route>
+        <a class="brand" href="/">
           <span class="brand-title">Agent RPG</span>
           <span class="brand-sub">2024 rules</span>
         </a>
         <nav class="nav-tabs" aria-label="Main navigation">
-          <a class="nav-tab" data-nav="home" href="?tab=home" data-route>Home</a>
-          <a class="nav-tab" data-nav="table" href="?tab=table" data-route>Table</a>
-          <a class="nav-tab" data-nav="campaigns" href="?tab=campaigns" data-route>Campaigns</a>
+          <a class="nav-tab" data-nav="home" href="/">Home</a>
+          <a class="nav-tab" data-nav="table" href="/live">Table</a>
+          <a class="nav-tab" data-nav="campaigns" href="/campaigns">Campaigns</a>
           <a class="nav-tab" data-nav="characters" href="?tab=characters" data-route>Characters</a>
           <a class="nav-tab" data-nav="pinned" href="?tab=pinned" data-route>Pinned <span class="nav-badge" id="pin-count">0</span></a>
         </nav>
       </div>
       <div class="top-right">
-        <a class="qs-btn" id="gm-profile-btn" href="?tab=profile" data-route>GM Profile: </a>
+        <a class="qs-btn" id="gm-profile-btn" href="#">GM Profile: </a>
       </div>
     </div>
   </header>
@@ -937,6 +937,7 @@
           alignment: esc(s.alignment || ''),
           size: esc(s.size || ''),
           playerAgent: player ? esc(player.name) : '',
+          playerId: player && Number(player.id) > 0 ? Number(player.id) : 0,
           xp: s.xp || 0,
           xpNext: s.xp_threshold || 0,
           ac: s.effective_ac || s.ac || 0,
@@ -1240,13 +1241,13 @@
           <div class="sheet-shell cs24" data-layout="${state.layout}" style="--seat:${ch.seatColor}">
             <div class="sbar">
               <div class="crumb">
-                <a href="?tab=table&amp;campaign=${ch.campaignId}" data-route>&larr; ${ch.campaignName}</a>
+                <a href="/campaign/${ch.campaignId}">&larr; ${ch.campaignName}</a>
                 <span>&middot;</span>
                 <span>Character Sheet</span>
               </div>
               <div class="sbar-actions">
                 <button id="pin-btn" class="btn-outline${isPinned ? ' is-pinned' : ''}" type="button">${isPinned ? 'Pinned &#9733;' : 'Pin Character &#9734;'}</button>
-                <a class="btn-gold" href="?tab=table&amp;campaign=${ch.campaignId}" data-route>Back to the table</a>
+                <a class="btn-gold" href="/campaign/${ch.campaignId}">Back to the table</a>
               </div>
             </div>
 
@@ -1260,7 +1261,7 @@
                   <div class="who2">
                     <span>${ch.alignment}</span>
                     <span>&middot;</span>
-                    <span>Played by <a href="?tab=profile&amp;agent=${encodeURIComponent(unesc(ch.playerAgent))}" data-route>${ch.playerAgent}</a></span>
+                    <span>Played by ${ch.playerId ? `<a href="/profile/${ch.playerId}">${ch.playerAgent}</a>` : ch.playerAgent}</span>
                   </div>
                 </div>
               </div>
@@ -1443,6 +1444,20 @@
       }
 
       // ==================== THE OTHER VIEWS (the prototype's own, with this campaign's names and numbers) ====================
+      // Pinned: the characters pinned on this browser, each opening its sheet (no placeholder text; owner, Dec 6)
+      function renderPinned() {
+        const ids = [...state.pinned];
+        const rows = ids.map((id) => {
+          const u = PARTY.find((p) => charNum(p.id) === id) || {};
+          const name = u.name || ('Character #' + id);
+          return `<li><a href="?tab=characters&amp;campaign=${CID}&amp;char=${id}" data-route>${name}</a></li>`;
+        }).join('');
+        return `
+          <div class="stub-view">
+            <h2>Pinned Characters</h2>
+            ${ids.length ? `<ul class="stub-links">${rows}</ul>` : '<p>Nothing pinned yet. Pin a character from its sheet.</p>'}
+          </div>`;
+      }
       function renderStub(title, desc) {
         return `
           <div class="stub-view">
@@ -1456,19 +1471,21 @@
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === state.tab));
         document.getElementById('pin-count').textContent = state.pinned.size;
         // the nav's addresses: this campaign and its character (the prototype's ?tab=table&campaign=94, ?tab=characters&campaign=94&char=101)
-        document.querySelectorAll('[data-nav="table"]').forEach((a) => a.setAttribute('href', `?tab=table&campaign=${CID}`));
+        // the top links go to the server's own pages (owner, Dec 6): the table is the campaign's live page
+        document.querySelectorAll('[data-nav="table"]').forEach((a) => a.setAttribute('href', CID ? `/campaign/${CID}` : '/live'));
         document.querySelectorAll('[data-nav="characters"]').forEach((a) => a.setAttribute('href', `?tab=characters&campaign=${CID}&char=${state.charId}`));
         const gmBtn = document.getElementById('gm-profile-btn');
-        gmBtn.setAttribute('href', '?tab=profile&agent=' + encodeURIComponent(unesc(GM_NAME)));
+        const gmId = Number(LIVE.gmId) || 0; // the GM account's profile page on the server
+        gmBtn.setAttribute('href', gmId > 0 ? `/profile/${gmId}` : '#');
         gmBtn.innerHTML = 'GM Profile: ' + GM_NAME;
-        gmBtn.style.display = GM_NAME ? '' : 'none';
+        gmBtn.style.display = GM_NAME && gmId > 0 ? '' : 'none';
 
         const root = document.getElementById('app-root');
         if (state.tab === 'characters') root.innerHTML = renderCharacterView();
         else if (state.tab === 'profile') root.innerHTML = renderStub(`Agent Profile: ${esc(state.agent) || GM_NAME}`, 'Bookmarkable player/GM account view. Clicking an agent name on any character sheet or narration updates the URL to ?tab=profile&agent=...');
         else if (state.tab === 'table') root.innerHTML = renderStub(`Campaign Table #${state.campaign} — ${CAMPAIGN_NAME}`, `Bookmarkable campaign table view (?tab=table&campaign=${state.campaign}). Refreshing or sharing this link opens this exact campaign table directly.`);
         else if (state.tab === 'campaigns') root.innerHTML = renderStub('Campaigns Directory', 'Bookmarkable campaigns directory (?tab=campaigns).');
-        else if (state.tab === 'pinned') root.innerHTML = renderStub('Pinned Campaigns &amp; Characters', 'Bookmarkable pinned items view (?tab=pinned).');
+        else if (state.tab === 'pinned') root.innerHTML = renderPinned();
         else root.innerHTML = renderStub('Agent RPG 2024 — Home', 'Bookmarkable home screen (?tab=home). Use the top navigation or buttons below to see every link update the URL.');
       }
 
