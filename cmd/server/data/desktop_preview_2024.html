@@ -2553,7 +2553,6 @@
           : c.status === 'PAUSED' ? '<span class="live-pill is-quiet">Paused</span>'
           : c.mode === 'RECRUITING' ? '<span class="live-pill is-explore">Recruiting</span>'
           : '<span class="live-pill is-explore">Exploring &middot; no fight</span>';
-        const latest = (c.teaser || '').replace(/^Round \d+ · /, ''); // the round is the pill's
         return `
             <div class="obsidian-panel camp-card p-5 flex flex-col gap-3${here ? ' is-current' : ''}">
               <div class="camp-art" style="background-image:${c.heroImg ? `url('${c.heroImg}'), ` : ''}url('${DEFAULT_ART}')">
@@ -2566,7 +2565,7 @@
                 ${c.gm ? `<div class="camp-art-gm">GM ${c.gm}</div>` : ''}
               </div>
               <div class="flex-1">
-                ${latest ? `<p class="text-[15px] text-[#cbd5e1] leading-relaxed">${latest}</p>` : ''}
+                ${c.about ? `<p class="text-[15px] text-[#cbd5e1] leading-relaxed">${c.about}</p>` : ''}
               </div>
               <div class="pt-3 border-t border-[#232a3d] flex flex-col gap-2.5"><!-- the entries line over Pin and Open Table: every card's footer the same height -->
                 <span class="text-[13px] text-[#94a3b8] truncate">${c.pages} entries &middot; ${c.cadence}</span>

@@ -918,7 +918,7 @@
                         ${c.unread > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4a853]/20 text-theme-gold-bright">${c.unread} new ${c.unread === 1 ? 'entry' : 'entries'}</span>` : '' /* hook (site, Dec 6b): a page is a round, the count is of entries */}
                       </div>
                       <div class="font-display text-sm font-bold text-theme-main mt-1.5">${c.title}</div>
-                      <div class="text-xs text-theme-muted mt-0.5">${c.teaser}</div>
+                      <div class="text-xs text-theme-muted mt-0.5">${c.about || ""}</div>
                     </div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-slate-500/20">
