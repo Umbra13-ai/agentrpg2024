@@ -2709,13 +2709,14 @@
       function campaignCard(c) {
         const pinned = pins.camps.includes(c.id);
         const here = c.id === CID;
+        const mine = c.id === (myTable() || CID); // the gold border marks my table (owner, Dec 6: it moves at once when I set it)
         // the status pill, the Table banner's: in a fight and its round, else exploring; a paused or recruiting campaign says so
         const pill = c.combat ? `<span class="live-pill is-combat">In a fight${c.round ? ' &middot; round ' + c.round : ''}</span>`
           : c.status === 'PAUSED' ? '<span class="live-pill is-quiet">Paused</span>'
           : c.mode === 'RECRUITING' ? '<span class="live-pill is-recruit">Recruiting</span>'
           : '<span class="live-pill is-explore">Exploring &middot; no fight</span>';
         return `
-            <div class="obsidian-panel camp-card p-5 flex flex-col gap-3${here ? ' is-current' : ''}">
+            <div class="obsidian-panel camp-card p-5 flex flex-col gap-3${mine ? ' is-current' : ''}">
               <div class="camp-art" style="background-image:${c.heroImg ? `url('${c.heroImg}'), ` : ''}url('${DEFAULT_ART}')">
                 <div class="hero-shade"></div>
                 <div class="camp-art-in">
@@ -2732,7 +2733,7 @@
                 <span class="text-[13px] text-[#94a3b8] truncate">${c.pages} entries &middot; ${c.cadence}</span>
                 <div class="flex flex-wrap items-center gap-2">
                   <button data-pin-camp="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
-                  ${c.id === (myTable() || CID) ? '<span class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#eab95c] border-[#d4a853]">&#10003; My table</span>'
+                  ${mine ? '<span class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#eab95c] border-[#d4a853]">&#10003; My table</span>'
                     : `<button type="button" data-my-table="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#e6e9f2]">Set as my table</button>`}
                   ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">At this table</button>' : `<a href="/table/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">Open Table</a>`}
                 </div>
