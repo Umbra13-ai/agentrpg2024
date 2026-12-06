@@ -1540,6 +1540,12 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   `goToId`; GET `/campaign/{id}/chronicle.json?page=N` or `?id=X` with `span`, `chronicleAround`, never more than `chronicleNear`); Contents is
   the chapters (`chronicleChapters`), a page number, the bookmarks, the first and latest pages; the saved bookmarks are the record (a star changes
   only its own entry) and the place isn't saved over while it opens (hooks "hook (site, Nov 29b)"). Go: `TestChronicleAroundAPage`. Go: `TestPostgresLiveTableQueryCounts` (the page's queries and size).
+  **A page is one round** (owner, Dec 6: "1 full round per page"; `chronicleRoundPages`, hooks "hook (site, Dec 6b)"): each player's intention
+  card, then its roll card (the roll box as it was, on its own), then the GM's resolution card, then the next player. An entry's round is the
+  `campaign_rounds` row open when it was written; narrations opening a round go back to the round before when it ended with players not yet
+  answered (one each); a run of N players followed by N narrations is interleaved player, GM; one narration after several stays after them;
+  entries before the rounds are paged by beat (the entries a GM narration answers, the narration last). `chronicleSent` counts entries (whole
+  pages, `chronicleNewest`); a page's id is its first entry's and `?id=` finds the page holding any entry. Go: `TestPostgresChronicleRoundPages`.
 - **A request's cost** (phase 3, Nov 29): `TestPostgresRequestCosts` holds my-turn, a character's GET, an attack and a narrate to their query
   counts (Server-Timing). The SRD stat blocks are parsed once (`srdMonsterFile`, handed out as copies: `clone`), a compendium monster's rules view
   is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver

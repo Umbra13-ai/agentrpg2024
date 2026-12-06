@@ -28,6 +28,10 @@ package main
 // its request blocks has a Copy button (the page shell's Quickstart and pages do the same in siteScript).
 // The hooks marked "hook (site, Nov 30e)" (step 60: G10): Listen shows Starting, Reading or Paused with the page; a creature's entry the page
 // cut (previewAction.Cut) can be read whole with its sheet's "Show the whole text" (the unit's FullURL: an SRD creature only).
+// The hooks marked "hook (site, Dec 6b)" (owner, Dec 6: "1 full round per page"): a Chronicle page is a round (chronicleRoundPages): its
+// cards in the round's order, each player's intention, then its roll on a roll card (the roll box as it was, on its own after the card
+// that rolled it), then the GM's resolution; the filter chooses cards, a bookmark is on one card and finds the page holding it (pageHas),
+// Listen reads the page's cards in order, and a campaign's unread count is of entries (LIVE.chronicleStarts: the page of the first unseen).
 // The hook marked "hook (site, Dec 3)" (owner, Dec 3): the first tab is called Table, not Current (its key and addresses stay "current", /live).
 // The hook marked "hook (site, Nov 30h)" (owner, Nov 30): the campaign header's Pinned button is a pill like Active and Exploration and the Switch button is gone (the Campaigns tab switches).
 // The hook marked "hook (site, Nov 30g)" (owner, Nov 30): a pinned agent's star sits at the token's bottom corner, so it no longer lies over the next token's AI badge.
@@ -147,8 +151,21 @@ type previewCreatureRef struct {
 	Avatar string `json:"avatar"`
 }
 
+// previewPage is one page of the Chronicle: one round of play (owner, Dec 6: "1 full round per page"), its entries in the round's order
+// (chronicleRoundPages): each player's intention, that action's roll, then the GM's resolution, then the next player. ID is its first
+// entry's id, so a place saved by a page's id and a bookmark on any of its entries find it (chronicleAround).
 type previewPage struct {
-	Page        int                 `json:"page"`
+	Page    int            `json:"page"`
+	ID      string         `json:"id"`
+	Chapter string         `json:"-"`     // its first entry's (chronicleChapters); the page reads it there
+	Round   string         `json:"round"` // "Fight round 3", "Campaign round 2"; "" for a page from before the rounds (a GM narration and the entries it answers)
+	Entries []previewEntry `json:"entries"`
+}
+
+// previewEntry is one card of a page: a player's intention, a monster's turn or a GM narration (its roll, when it rolled, is the roll
+// card that follows it).
+type previewEntry struct {
+	Page        int                 `json:"page"` // the page it is on
 	ID          string              `json:"id"`
 	Chapter     string              `json:"chapter"`
 	At          string              `json:"at"` // RFC 3339: the page writes the exact and relative times in the viewer's chosen zone
@@ -161,6 +178,9 @@ type previewPage struct {
 	Starred     bool                `json:"starred"`
 	Featured    *previewCreatureRef `json:"featuredCreature,omitempty"`
 	Text        string              `json:"text"`
+	round       int                 // the index of the round it fell in (previewRounds); -1 before the rounds
+	roundName   string              // that round's title ("" before the rounds)
+	label       string              // its record's kind ("Attack", "Narration"), unescaped: RoundTag is "<round> · <label>"
 }
 
 type previewLore struct {
@@ -258,7 +278,8 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		pages, _ := data["chronicle"].([]previewPage)
 		data["chronicleTotal"] = len(pages)
 		data["chronicleChapters"] = chronicleChapters(pages)
-		data["chronicle"] = pages[max(0, len(pages)-chronicleSent):] // the newest pages only; the reader fetches any other when it goes to it (code review E5)
+		data["chronicleStarts"] = chronicleStarts(pages)
+		data["chronicle"] = chronicleNewest(pages) // the newest pages only; the reader fetches any other when it goes to it (code review E5)
 		table = &t
 	}
 	return data, title, table, true
@@ -366,9 +387,10 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 	}
 	data["enemies"] = enemies
 
-	// the story, one page a passage; a creature it shows is the fight's when it is in it, else one of the encountered creatures
+	// the story, one card a passage, one page a round (chronicleRoundPages); a creature it shows is the fight's when it is in it, else one of
+	// the encountered creatures
 	rounds := previewRounds(t.ID)
-	stars := []previewPage{}
+	stars := []previewEntry{}
 	creatures := []previewUnit{}
 	known := map[string]string{}
 	var shownKeys []string // the creatures the story shows, their faces read once
@@ -382,12 +404,10 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		}
 	}
 	faces := monsterFaces(shownKeys)
-	page := 0
 	for _, ch := range chapters {
 		chapter := e(ch.Num + " — " + ch.Title)
 		for _, p := range ch.Entries {
-			page++
-			pg := previewPage{Page: page, ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice)}
+			pg := previewEntry{ID: p.ID, Chapter: chapter, At: p.at.UTC().Format(time.RFC3339), Text: e(p.Text), Roll: e(p.Dice), Rolls: rollParts(p.kind, p.Dice)}
 			switch {
 			case p.Type == "gm" && p.Speaker == "":
 				pg.SpeakerID, pg.SpeakerName, pg.Kind = "narrator", e(gmNarrationName(t.GM.Name)), "narration"
@@ -402,11 +422,8 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 					pg.SpeakerID = "former"
 				}
 			}
-			kind := titleCase(strings.ReplaceAll(p.kind, "_", " "))
-			if r := rounds(p.at); r != "" {
-				kind = r + " · " + kind
-			}
-			pg.RoundTag = e(kind)
+			pg.label = titleCase(strings.ReplaceAll(p.kind, "_", " ")) // the card's tag, after its round's name (chronicleRoundPages)
+			pg.round, pg.roundName = rounds(p.at)
 			if len(p.Creatures) > 0 {
 				c := p.Creatures[0]
 				ref := &previewCreatureRef{Name: e(c.Name), Avatar: c.Token}
@@ -443,7 +460,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 			stars = append(stars, pg)
 		}
 	}
-	data["chronicle"], data["creatures"] = stars, creatures
+	data["chronicle"], data["creatures"] = chronicleRoundPages(stars), creatures
 
 	var lore []previewLore
 	if strings.TrimSpace(t.Setting) != "" {
@@ -578,9 +595,9 @@ func monsterFaceClipped(u previewUnit, f monsterFace, clip int) previewUnit {
 	return u
 }
 
-// previewRounds: the round a moment of the story fell in, from the campaign's round record read once ("Campaign round 3"; "" before the
-// first or without the schedule).
-func previewRounds(lobby int) func(time.Time) string {
+// previewRounds: the round a moment of the story fell in, from the campaign's round record read once: its place in the record and its
+// title ("Fight round 3"; -1 and "" before the first or without the schedule).
+func previewRounds(lobby int) func(time.Time) (int, string) {
 	type rnd struct {
 		at   time.Time
 		name string
@@ -600,16 +617,16 @@ func previewRounds(lobby int) func(time.Time) string {
 			rows.Close()
 		}
 	}
-	return func(t time.Time) string {
+	return func(t time.Time) (int, string) {
 		if len(list) == 0 {
-			return ""
+			return -1, ""
 		}
 		ct := clock.at(t)
 		i := sort.Search(len(list), func(i int) bool { return list[i].at.After(ct) })
 		if i == 0 {
-			return ""
+			return -1, ""
 		}
-		return list[i-1].name
+		return i - 1, list[i-1].name
 	}
 }
 
@@ -767,8 +784,125 @@ func previewClip(s string, n int) string {
 	return strings.TrimRight(s[:cut], " ,.;:") + "…"
 }
 
-// chronicleSent: how many of the newest Chronicle pages the page itself sends (owner's task 61, code review E5: the whole story
-// was in every page, about 460 KB per 1,000 narrations).
+// chronicleRoundPages makes the Chronicle's pages from its entries, oldest first (owner, Dec 6: "1 full round per page, with the flow
+// being: player 1's narration of their intention on a player narration card; the server roll for anything that is rolled on a roll
+// card; then the GM's resolution of that player's intentions on the GM narration card; then move on to the next player").
+//
+//   - A page is one round of the campaign's round record (campaign_rounds, previewRounds), combat or not, with every entry that fell in it.
+//     The actions log has no round of its own, so an entry's round is the one open when it was written.
+//   - A GM narration resolves the entries before it. A round closes when its last turn resolves and the next opens at once, so the
+//     GM's narration of that last turn is written in the next round: the narrations that open a round go back to the round before
+//     when it ended with players the GM hadn't answered yet, one narration for each of them; any other narration that opens a round
+//     stays first on its page (it opens the round).
+//   - In a round the entries keep the order they were written (the order the players acted). A run of players' entries (each player's
+//     intention, its roll inside the same record) followed by as many GM narrations as there were players is the GM answering each in
+//     turn, so they are put player, GM, player, GM; a single narration after several players covers them all and stays after them.
+//   - Entries from before the first round (or a campaign without the schedule) are grouped by beat: the player entries and the GM
+//     narration that answers them, so a page ends after each narration; also at a new chapter, and at storyChapterMax entries.
+func chronicleRoundPages(entries []previewEntry) []previewPage {
+	actor := func(e previewEntry) bool { return e.Kind != "narration" }
+	// the narrations that open a round, back to the round before when they answer the players it ended with
+	for i := 1; i < len(entries); i++ {
+		if entries[i].round == entries[i-1].round {
+			continue
+		}
+		waiting := map[string]bool{}
+		for j := i - 1; j >= 0 && entries[j].round == entries[i-1].round && actor(entries[j]); j-- {
+			waiting[entries[j].SpeakerID+"|"+entries[j].SpeakerName] = true
+		}
+		next := entries[i].round
+		for j, moved := i, 0; moved < len(waiting) && j < len(entries) && !actor(entries[j]) && entries[j].round == next; j, moved = j+1, moved+1 {
+			entries[j].round, entries[j].roundName = entries[i-1].round, entries[i-1].roundName
+		}
+	}
+	// the pages
+	var groups [][]previewEntry
+	for i, e := range entries {
+		split := i == 0
+		if !split {
+			prev := entries[i-1]
+			if e.round >= 0 || prev.round >= 0 {
+				split = e.round != prev.round
+			} else {
+				split = !actor(prev) || e.Chapter != prev.Chapter || len(groups[len(groups)-1]) >= storyChapterMax
+			}
+		}
+		if split {
+			groups = append(groups, nil)
+		}
+		groups[len(groups)-1] = append(groups[len(groups)-1], e)
+	}
+	pages := make([]previewPage, 0, len(groups))
+	for n, g := range groups {
+		g = chronicleRoundOrder(g)
+		for i := range g {
+			g[i].Page = n + 1
+			tag := g[i].label
+			if g[i].roundName != "" {
+				tag = g[i].roundName + " · " + tag
+			}
+			g[i].RoundTag = html.EscapeString(tag)
+		}
+		pages = append(pages, previewPage{Page: n + 1, ID: g[0].ID, Chapter: g[0].Chapter, Round: html.EscapeString(g[0].roundName), Entries: g})
+	}
+	return pages
+}
+
+// chronicleRoundOrder: one page's entries with each run of players' entries followed by as many GM narrations put player, GM, player,
+// GM (chronicleRoundPages); any other run keeps its order.
+func chronicleRoundOrder(g []previewEntry) []previewEntry {
+	out := make([]previewEntry, 0, len(g))
+	for i := 0; i < len(g); {
+		var turns [][]previewEntry // each player's (or monster's) consecutive entries
+		for ; i < len(g) && g[i].Kind != "narration"; i++ {
+			if n := len(turns); n > 0 && turns[n-1][0].SpeakerID == g[i].SpeakerID && turns[n-1][0].SpeakerName == g[i].SpeakerName {
+				turns[n-1] = append(turns[n-1], g[i])
+			} else {
+				turns = append(turns, []previewEntry{g[i]})
+			}
+		}
+		var gm []previewEntry
+		for ; i < len(g) && g[i].Kind == "narration"; i++ {
+			gm = append(gm, g[i])
+		}
+		if len(turns) > 1 && len(turns) == len(gm) {
+			for k := range turns {
+				out = append(append(out, turns[k]...), gm[k])
+			}
+			continue
+		}
+		for _, t := range turns {
+			out = append(out, t...)
+		}
+		out = append(out, gm...)
+	}
+	return out
+}
+
+// chronicleStarts: each page's first entry's place among all the entries (0 for the first): the reader turns the count of entries this
+// browser has seen (a campaign's Pages, storyRecordSQL) into the page of the first unseen one.
+func chronicleStarts(pages []previewPage) []int {
+	out := make([]int, len(pages))
+	n := 0
+	for i, p := range pages {
+		out[i] = n
+		n += len(p.Entries)
+	}
+	return out
+}
+
+// chronicleNewest: the newest pages the page itself sends: as many as hold chronicleSent entries, at least one.
+func chronicleNewest(pages []previewPage) []previewPage {
+	from, n := len(pages), 0
+	for from > 0 && (from == len(pages) || n+len(pages[from-1].Entries) <= chronicleSent) {
+		from--
+		n += len(pages[from].Entries)
+	}
+	return pages[from:]
+}
+
+// chronicleSent: how many of the newest Chronicle entries the page itself sends, in whole pages (chronicleNewest; owner's task 61, code
+// review E5: the whole story was in every page, about 460 KB per 1,000 narrations).
 const chronicleSent = 60
 
 // chronicleNear: the most pages around one that a request for pages gives (the reader asks for a page and two on either side; Scroll mode
@@ -780,11 +914,19 @@ const chronicleNear = 10
 func chronicleAround(pages []previewPage, page int, id string, span int) []previewPage {
 	span = max(0, min(span, chronicleNear))
 	at := page - 1
-	if id != "" {
+	if id != "" { // a page's id, or any entry's on it (a bookmark, a place saved before pages were rounds)
 		at = -1
 		for i, p := range pages {
 			if p.ID == id {
 				at = i
+				break
+			}
+			for _, e := range p.Entries {
+				if e.ID == id {
+					at = i
+				}
+			}
+			if at >= 0 {
 				break
 			}
 		}

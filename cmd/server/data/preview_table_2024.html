@@ -220,7 +220,7 @@
     const pageLoaded = i => !!CHRONICLE_PAGES[i];
     function fetchPages(query) { // hook (site, Nov 29b): GET /campaign/{id}/chronicle.json?page=N or ?id=X, with span: that page and its neighbours, made by the page's own builder
       return fetch(`/campaign/${LIVE.campaignId}/chronicle.json?${query}`).then(r => r.ok ? r.json() : { pages: [] }).then(d => {
-        (d.pages || []).forEach(p => { p.starred = starredIds.includes(p.id); CHRONICLE_PAGES[p.page - 1] = p; });
+        (d.pages || []).forEach(p => { markStars(p); CHRONICLE_PAGES[p.page - 1] = p; }); // hook (site, Dec 6b): a bookmark is on an entry of the page
         return d.pages || [];
       }).catch(() => []);
     }
@@ -242,13 +242,17 @@
     // hook (site, Nov 30f): the Chronicle filter: which kinds of page this viewer reads (GM narration, monster turns, each player); kept per campaign in the browser
     let chronFilterRead = null; // read on first use: the page's store is defined further down
     const chronFilter = () => chronFilterRead || (chronFilterRead = store.get("chron_filter_" + LIVE.campaignId, { narration: true, monster: true, hidden: [] }));
-    function pageShown(p) {
+    function entryShown(p) { // hook (site, Dec 6b): the filter chooses a page's cards; a page with none it shows is hidden
       if (!p) return true;
       if (p.kind === "narration") return chronFilter().narration !== false;
       if (p.kind === "monster") return chronFilter().monster !== false;
       if (p.kind === "pc") return !(chronFilter().hidden || []).includes(p.speakerId);
       return true;
     }
+    function pageShown(p) { return !p || (p.entries || []).some(entryShown); } // hook (site, Dec 6b): a page is a round of entries
+    function pageHas(p, id) { return !!p && (p.id === id || (p.entries || []).some(e => e.id === id)); } // hook (site, Dec 6b): a page's id or any entry's on it
+    function markStars(p) { (p.entries || []).forEach(e => { e.starred = starredIds.includes(e.id); }); } // hook (site, Dec 6b)
+    function entryById(id) { for (const p of CHRONICLE_PAGES) { const e = p && (p.entries || []).find(x => x.id === id); if (e) return e; } return null; } // hook (site, Dec 6b)
     function filterActive() { return chronFilter().narration === false || chronFilter().monster === false || (chronFilter().hidden || []).length > 0 || !state.showRolls; }
     async function stepShown(dir) { // the next page the filter shows, fetching pages it passes when they aren't loaded
       let i = state.pageIndex;
@@ -276,10 +280,10 @@
       }, 150);
     }, { passive: true });
     function goToId(id) { // hook (site, Nov 29b): open the page with this id (a bookmark, a saved place) wherever it is in the story
-      const at = CHRONICLE_PAGES.findIndex(p => p && p.id === id);
+      const at = CHRONICLE_PAGES.findIndex(p => pageHas(p, id)); // hook (site, Dec 6b)
       if (at >= 0) return goToPage(at);
       return fetchPages(`id=${encodeURIComponent(id)}&span=${NEAR}`).then(got => {
-        const p = got.find(x => x.id === id);
+        const p = got.find(x => pageHas(x, id)); // hook (site, Dec 6b)
         return p ? goToPage(p.page - 1) : -1;
       });
     }
@@ -297,25 +301,26 @@
     };
     // unread pages: a campaign's passages since this browser last opened it
     const seenPages = store.get("seen", {});
+    const pageOfEntry = n => { const st = LIVE.chronicleStarts || []; let i = 0; while (i + 1 < st.length && st[i + 1] <= n) i++; return st.length ? i : n; }; // hook (site, Dec 6b): a page is a round: the page whose entries hold the n-th (0-based)
     let resumeIndex = CHRONICLE_PAGES.length - 1;
     CAMPAIGNS.forEach(c => {
       if (seenPages[c.id] === undefined) seenPages[c.id] = c.pages;
       c.unread = Math.max(0, c.pages - seenPages[c.id]);
-      c.resumePage = Math.min(seenPages[c.id] + 1, Math.max(c.pages, 1));
+      c.resumePage = c.id === LIVE.campaignId ? pageOfEntry(seenPages[c.id]) + 1 : 0; // hook (site, Dec 6b): pages are rounds; another campaign's page is known once it opens
       if (c.id === LIVE.campaignId) {
-        if (c.unread > 0) resumeIndex = Math.max(0, Math.min(seenPages[c.id], CHRONICLE_TOTAL - 1)); // hook (site, Nov 29b): the first unread page, by its number
+        if (c.unread > 0) resumeIndex = Math.max(0, Math.min(pageOfEntry(seenPages[c.id]), CHRONICLE_TOTAL - 1)); // hook (site, Nov 29b): the first unread page, by its number // hook (site, Dec 6b): the page holding the first unseen entry
         seenPages[c.id] = c.pages;
         c.unread = 0;
       }
     });
     store.set("seen", seenPages);
     const placeAtLoad = store.get("place_" + LIVE.campaignId, ""); // hook (site, Nov 29b): read before the first render saves the page shown
-    const savedPlace = CHRONICLE_PAGES.findIndex(p => p && p.id === placeAtLoad);
+    const savedPlace = CHRONICLE_PAGES.findIndex(p => pageHas(p, placeAtLoad)); // hook (site, Dec 6b)
     let placePending = !!placeAtLoad && savedPlace < 0; // hook (site, Nov 29b): the saved place is kept until its page is loaded // hook (site, Nov 26): a reload resumes the page the reader was on, not the newest
     if (savedPlace >= 0) resumeIndex = savedPlace;
     const starredIds = store.get("stars_" + LIVE.campaignId, []); // hook (site, Nov 29b): the saved bookmarks are the record, the pages loaded only a part of the story
     const starInfo = store.get("star_info_" + LIVE.campaignId, {}); // hook (site, Nov 29b): what Contents shows of a bookmark whose page isn't loaded
-    CHRONICLE_PAGES.forEach(p => { p.starred = starredIds.includes(p.id); });
+    CHRONICLE_PAGES.forEach(p => { if (p) markStars(p); }); // hook (site, Dec 6b)
 
     const state = {
       activeTab: LIVE.initialTab || "current", // hook (site, Nov 26): the tab the address opens
@@ -388,12 +393,14 @@
       TTS.paused = false;
       TTS.speaking = false; // hook (site, Nov 30e): "Starting" until the voice begins this page
       const parts = [];
-      if (TTS.names) {
-        const who = ttsPlain(item.speakerName);
-        parts.push(who + "."); // hook (site, Nov 26): the narration is read by its name ("GM Alden's Narration")
-      }
-      if (TTS.rolls && item.roll) parts.push("Roll: " + ttsPlain(item.roll) + ".");
-      ttsChunks(ttsPlain(item.text)).forEach(c => parts.push(c));
+      (item.entries || []).filter(entryShown).forEach(card => { // hook (site, Dec 6b): the page's cards in order: the player's intention, its roll, the GM's resolution
+        if (TTS.names) {
+          const who = ttsPlain(card.speakerName);
+          parts.push(who + "."); // hook (site, Nov 26): the narration is read by its name ("GM Alden's Narration")
+        }
+        ttsChunks(ttsPlain(card.text)).forEach(c => parts.push(c));
+        if (TTS.rolls && state.showRolls && card.roll) parts.push("Roll: " + ttsPlain(card.roll) + "."); // hook (site, Dec 6b): the roll card follows its card
+      });
       const voice = ttsVoices().find(v => v.voiceURI === TTS.voice);
       let i = 0;
       const next = () => {
@@ -711,18 +718,13 @@
                     <div class="text-[11px] text-theme-muted">${item.roundTag}</div>
                   </div>
                 </div>
-                <button type="button" data-star="${item.page}" aria-label="Bookmark entry" class="p-1.5 rounded-lg hover:bg-slate-500/10 text-theme-muted hover:text-theme-gold-bright transition-colors">
+                <button type="button" data-star="${item.id /* hook (site, Dec 6b): the entry's own bookmark */}" aria-label="Bookmark entry" class="p-1.5 rounded-lg hover:bg-slate-500/10 text-theme-muted hover:text-theme-gold-bright transition-colors">
                   <svg class="w-4 h-4 ${item.starred ? 'fill-[#eab95c] text-[#eab95c]' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
                 </button>
               </div>
 
-              ${state.showRolls && item.roll ? `
-                <div class="elevated-card inline-flex items-start gap-1.5 px-2 py-0.5 rounded-md border text-[11px] text-theme-main mb-2"><!-- hook (site, Nov 26): each roll's label at the top of the roll (Attack, Save, Check; Cast for a spell that rolled no d20, else Roll), the owner's small d20 under it showing the face rolled (no die for a line with no d20), both dice for Advantage or Disadvantage, the same size, a gold glow around the one that counted, one label and die for each d20 the line rolled (item.rolls) -->
-                  <span class="flex flex-col items-center gap-1.5 shrink-0">${(item.rolls || [{label: "Roll"}]).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span>${(r.dice || []).length ? `<span class="flex items-center gap-0.5 mt-1">${r.dice.map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" class="w-5 h-5 object-contain ${d.kept && all.length > 1 ? 'drop-shadow-[0_0_4px_rgba(234,185,92,0.95)]' : ''}" />`).join("")}</span>` : ""}</span>`).join("")}</span> <span>${item.roll}</span>
-                </div>
-              ` : ""}
 
               ${item.featuredCreature ? `
                 <button type="button" data-inspect="${item.featuredCreature.id}" class="elevated-card w-full text-left mb-3 rounded-xl border ${state.combatMode ? 'border-rose-500/60' : 'hover:border-[#d4a853]/50'} p-2.5 flex items-center gap-3 transition-colors">
@@ -743,6 +745,14 @@
         `;
       };
 
+      const renderRollCard = (item) => !(state.showRolls && item.roll) ? "" : `
+          <div class="pl-3.5 border-l-2 ${state.pinnedChars.includes(item.speakerId) ? 'border-[#4c8bf5]' : 'border-[#d4a853]'}"><!-- hook (site, Dec 6b): the roll card: the roll box as it was in the card, on its own after the card that rolled it -->
+                <div class="elevated-card inline-flex items-start gap-1.5 px-2 py-0.5 rounded-md border text-[11px] text-theme-main mb-2"><!-- hook (site, Nov 26): each roll's label at the top of the roll (Attack, Save, Check; Cast for a spell that rolled no d20, else Roll), the owner's small d20 under it showing the face rolled (no die for a line with no d20), both dice for Advantage or Disadvantage, the same size, a gold glow around the one that counted, one label and die for each d20 the line rolled (item.rolls) -->
+                  <span class="flex flex-col items-center gap-1.5 shrink-0">${(item.rolls || [{label: "Roll"}]).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span>${(r.dice || []).length ? `<span class="flex items-center gap-0.5 mt-1">${r.dice.map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" class="w-5 h-5 object-contain ${d.kept && all.length > 1 ? 'drop-shadow-[0_0_4px_rgba(234,185,92,0.95)]' : ''}" />`).join("")}</span>` : ""}</span>`).join("")}</span> <span>${item.roll}</span>
+                </div>
+          </div>`;
+      const renderPage = (pg) => (pg.entries || []).filter(entryShown).map(e => renderEntry(e) + renderRollCard(e)).join(""); // hook (site, Dec 6b): one round a page: each player's intention, its roll, the GM's resolution, in the round's order
+
       const progressPct = Math.round((entry.page / CHRONICLE_TOTAL) * 100); // hook (site, Nov 29)
 
       return `
@@ -758,7 +768,7 @@
                 </button>
               </div>
               <div class="flex items-center justify-between gap-2">
-                <p class="text-xs text-theme-muted truncate">${entry.chapter.replace(" — ", " · ")}</p>
+                <p class="text-xs text-theme-muted truncate">${((entry.entries || [])[0] || entry).chapter.replace(" — ", " · ") /* hook (site, Dec 6b): the chapter of the page's first card */}</p>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="btn-contents" type="button" class="px-2.5 py-1 rounded-lg border border-slate-500/30 text-[11px] font-medium text-theme-main hover:bg-slate-500/10">
                     Contents
@@ -778,7 +788,7 @@
             </div>
 
             <div class="mt-2">
-              ${state.readerMode === 'flip' ? (pageShown(entry) ? renderEntry(entry) : `<p class="py-4 text-xs text-theme-muted">Page ${entry.page} is hidden by your filter. Next and Prev go to the pages it shows.</p>`) : (() => { const [a, b] = loadedRun(state.pageIndex); return (a > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Earlier pages (before page ${a + 1})</button>` : '') + CHRONICLE_PAGES.slice(a, b + 1).filter(pageShown).map(renderEntry).join("") + (b < CHRONICLE_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="w-full mt-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Later pages (after page ${b + 1})</button>` : ''); })() /* hook (site, Nov 29b): the pages loaded around this one, more on request */}
+              ${state.readerMode === 'flip' ? (pageShown(entry) ? renderPage(entry /* hook (site, Dec 6b) */) : `<p class="py-4 text-xs text-theme-muted">Page ${entry.page} is hidden by your filter. Next and Prev go to the pages it shows.</p>`) : (() => { const [a, b] = loadedRun(state.pageIndex); return (a > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Earlier pages (before page ${a + 1})</button>` : '') + CHRONICLE_PAGES.slice(a, b + 1).filter(pageShown).map(renderPage /* hook (site, Dec 6b) */).join("") + (b < CHRONICLE_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="w-full mt-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Later pages (after page ${b + 1})</button>` : ''); })() /* hook (site, Nov 29b): the pages loaded around this one, more on request */}
             </div>
 
             ${state.readerMode === 'flip' ? `
@@ -882,7 +892,7 @@
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${c.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-500/20 text-theme-muted'}">${c.status}</span>
                         <span class="text-[11px] text-theme-muted">${c.levels}</span>
-                        ${c.unread > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4a853]/20 text-theme-gold-bright">${c.unread} new pages</span>` : ''}
+                        ${c.unread > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4a853]/20 text-theme-gold-bright">${c.unread} new ${c.unread === 1 ? 'entry' : 'entries'}</span>` : '' /* hook (site, Dec 6b): a page is a round, the count is of entries */}
                       </div>
                       <div class="font-display text-sm font-bold text-theme-main mt-1.5">${c.title}</div>
                       <div class="text-xs text-theme-muted mt-0.5">${c.teaser}</div>
@@ -891,7 +901,7 @@
                   <div class="flex items-center justify-between pt-2 border-t border-slate-500/20">
                     <span class="text-[11px] text-theme-muted">${c.cadence}</span>
                     <button type="button" data-activate-camp="${c.id}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-[#d4a853] text-[#0b0e16]' : 'border border-slate-500/30 text-theme-main hover:bg-slate-500/10'}">
-                      ${c.unread > 0 ? `Resume p.${c.resumePage} →` : (active ? 'Viewing' : 'Open')}
+                      ${c.unread > 0 ? `Resume${c.resumePage ? ` p.${c.resumePage}` : ''} →` : (active ? 'Viewing' : 'Open') /* hook (site, Dec 6b) */}
                     </button>
                   </div>
                 </div>
@@ -1338,8 +1348,7 @@
 
       const starBtn = e.target.closest("[data-star]");
       if (starBtn) {
-        const pg = Number(starBtn.dataset.star);
-        const item = CHRONICLE_PAGES[pg - 1]; // hook (site, Nov 29b): page n is CHRONICLE_PAGES[n - 1]
+        const item = entryById(starBtn.dataset.star); // hook (site, Nov 29b): page n is CHRONICLE_PAGES[n - 1] // hook (site, Dec 6b): the star is on one entry of the page
         if (item) {
           item.starred = !item.starred;
           // hook (site, Nov 29b): only this entry's bookmark changes; one on a page not loaded stays
@@ -1416,8 +1425,8 @@
                 <span class="text-theme-muted">${p.roundTag}</span>
               </button>`;
         const marked = starredIds.map(id => { // hook (site, Nov 29b): every bookmark, a page not loaded yet included
-          const idx = CHRONICLE_PAGES.findIndex(p => p && p.id === id);
-          if (idx >= 0) return row(CHRONICLE_PAGES[idx], idx);
+          const idx = CHRONICLE_PAGES.findIndex(p => pageHas(p, id)); // hook (site, Dec 6b): the page holding the bookmarked entry
+          if (idx >= 0) return row(entryById(id) || CHRONICLE_PAGES[idx], idx); // hook (site, Dec 6b)
           const info = starInfo[id];
           return `
               <button type="button" data-jump-star="${String(id).replace(/[^A-Za-z0-9_-]/g, "")}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-500/20 hover:bg-slate-500/10 flex items-center justify-between text-xs">

@@ -29,6 +29,15 @@ type appShellPage struct {
 	ThemeKey string `json:"themeKey"`
 }
 
+// chronicleEntriesOf: the entries of pages, in order.
+func chronicleEntriesOf(pages []previewPage) []previewEntry {
+	var out []previewEntry
+	for _, p := range pages {
+		out = append(out, p.Entries...)
+	}
+	return out
+}
+
 func appShellData(t *testing.T, page string) appShellPage {
 	t.Helper()
 	i := strings.Index(page, "const LIVE = ")
@@ -206,7 +215,7 @@ func TestPostgresAppShell(t *testing.T) {
 		}
 	}
 	found := false
-	for _, p := range data.Chronicle {
+	for _, p := range chronicleEntriesOf(data.Chronicle) {
 		if strings.Contains(p.Text, "The gate groans open.") {
 			found = true
 			if strings.Contains(p.Text, "<img") || !strings.Contains(p.Text, "&lt;img") || p.SpeakerID != "narrator" || !strings.HasPrefix(p.SpeakerName, "GM ") || !strings.HasSuffix(html.UnescapeString(p.SpeakerName), "'s Narration") { // the page puts it in as markup: escaped here
@@ -279,6 +288,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 2)"); n != 8 { // the desktop layout (owner, Dec 2)
 		t.Errorf("the owner's file has %d hooks of Dec 2; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 6b)"); n != 26 { // one round a page: intention, roll card, GM resolution (owner, Dec 6)
+		t.Errorf("the owner's file has %d hooks of Dec 6b; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
 		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)

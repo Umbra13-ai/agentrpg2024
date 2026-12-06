@@ -1682,11 +1682,12 @@
             <div class="entry-meta">${meta}</div></div></div>${featured}${rollsHTML(item)}<p class="story-text">${item.text}</p></article>`;
       }
       function renderStory() {
-        const pages = LIVE.chronicle || [];
+        const rounds = LIVE.chronicle || []; // the Chronicle's pages are rounds (Dec 6): the feed shows their entries in order
+        const pages = rounds.flatMap((p) => p.entries || []);
         if (!pages.length) { storyFeed.innerHTML = '<p class="empty-note">The story begins when the GM narrates.</p>'; return; }
-        const total = LIVE.chronicleTotal || pages.length;
-        let html = total > pages.length && CID
-          ? `<a class="story-more" href="/campaign/${CID}/story">Showing the newest ${pages.length} of ${total} entries &middot; read the whole story &rarr;</a>` : '';
+        const total = LIVE.chronicleTotal || rounds.length;
+        let html = total > rounds.length && CID
+          ? `<a class="story-more" href="/campaign/${CID}/story">Showing the newest ${rounds.length} of ${total} pages &middot; read the whole story &rarr;</a>` : '';
         html += pages.map(entryHTML).join('');
         const last = pages[pages.length - 1];
         if (last && last.kind === 'pc') html += '<div class="pl-1"><span class="live-pill" style="background: rgba(59,130,246,0.15); color: #60a5fa; border-color: rgba(96,165,250,0.3);">Waiting for the GM</span></div>';
