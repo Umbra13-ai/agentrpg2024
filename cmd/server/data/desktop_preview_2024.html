@@ -167,7 +167,7 @@
     /* Hero: the live campaign card, its background art under a navy gradient */
     .hero-frame {
       position: relative;
-      height: 235px;
+      min-height: clamp(235px, 26vw, 350px); /* owner, Dec 6: taller with the window (16:9 art shows more), and as tall as its content when the title and tokens wrap; the art covers it all */
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
