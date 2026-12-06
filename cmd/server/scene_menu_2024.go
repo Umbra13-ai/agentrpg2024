@@ -75,7 +75,7 @@ func (f *sceneFacts) ownState(lobby, charID int) {
 	// one read: its species, a condition with a way out on it or on a character of its campaign, a creature attached in the campaign
 	db.QueryRow(`SELECT LOWER(COALESCE(c.species,'')),
 		EXISTS (SELECT 1 FROM condition_records r JOIN characters o ON o.id = r.target_id
-			WHERE (o.id = c.id OR (c.lobby_id IS NOT NULL AND o.lobby_id = c.lobby_id)) AND jsonb_array_length(r.escapes) > 0),
+			WHERE (o.id = c.id OR (c.lobby_id IS NOT NULL AND o.lobby_id = c.lobby_id)) AND CASE WHEN jsonb_typeof(r.escapes) = 'array' THEN jsonb_array_length(r.escapes) ELSE 0 END > 0),
 		EXISTS (SELECT 1 FROM combat_effects e WHERE e.lobby_id = $2 AND e.kind = 'attached')
 		FROM characters c WHERE c.id = $1`, charID, lobby).Scan(&f.Species, &f.Escapable, &f.Attached)
 	for _, c := range companionsOf(charID) {

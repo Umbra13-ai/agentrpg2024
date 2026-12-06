@@ -260,3 +260,15 @@ func TestHitDiceMessageWithNoDie(t *testing.T) {
 		t.Errorf("a rest with no die spent: %q", m)
 	}
 }
+
+// Dec 6 outage: a condition record whose escapes is a JSON scalar (live data has them) made the menu's state read fail, and my-turn
+// answered 500 for everyone in the campaign. The read reads only arrays.
+func TestPostgresMenuStateReadsScalarEscapes(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "scalaresc", 1)
+	addCondition(camp, chars[0], condAdd{Condition: "poisoned", Source: "test", Force: true})
+	pgExec(t, `UPDATE condition_records SET escapes = 'null'::jsonb WHERE target_id = $1`, chars[0])
+	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&character_id=%d", chars[0]), toks[0], nil); c != 200 {
+		t.Fatalf("my-turn with a scalar escapes: %d %v", c, j)
+	}
+}
