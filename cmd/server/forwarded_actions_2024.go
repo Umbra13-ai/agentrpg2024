@@ -181,7 +181,7 @@ func forwardAction(w http.ResponseWriter, agentID, charID int, t actionType, f a
 func movedToAction(action func(r *http.Request) string, charOf func(r *http.Request) int, h http.HandlerFunc) http.HandlerFunc {
 	return movedAlias(h, func(r *http.Request) (movedTo string, applies bool) {
 		name := action(r)
-		if name == "" {
+		if name == "" || r.Method != http.MethodPost { // a read of the same path (GET species-ability lists the traits) hasn't moved
 			return "", false
 		}
 		if id := charOf(r); id > 0 && !callerOwnsCharacter(r, id) {

@@ -762,8 +762,8 @@ func TestPostgresEndYourOwnConcentration(t *testing.T) {
 	if spent {
 		t.Errorf("ending Concentration spent an action, Bonus Action or Reaction")
 	}
-	if c, _ := pgCall(t, "POST", path, toks[0], nil); c != 409 {
-		t.Errorf("ending Concentration with none: %d, want 409", c)
+	if c, r := pgCall(t, "POST", path, toks[0], nil); c != 400 || r["error"] != "wrong_state" { // the action table's While (actionRefusal)
+		t.Errorf("ending Concentration with none: %d %v, want 400 wrong_state", c, r)
 	}
 }
 

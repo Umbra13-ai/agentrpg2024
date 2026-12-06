@@ -14,7 +14,7 @@ Status: Settled by the reviewers (the owner can still overrule)
 | Q3, the costs in a fight | `end_concentration` free; `escape` an action; `mount` and `dismount` half your Speed in movement; `trigger_readied` your Reaction. |
 | Q3, the costs outside a fight | `end_concentration`, `mount` and `dismount`: "happens now". `escape`: "uses your round's turn". `trigger_readied` works only in a fight; outside one, it is refused with "only in a fight". |
 | Q4, the order | 1) the docs, the GM inbox as the one place to look, and the character id into the path; 2) game acts into `/api/action`; 3) duplicates (12) and name clashes; 4) GM commands under `/api/campaigns/{id}/gm/...`. |
-| Q5, aliases | A 60-day minimum, then removal only after 30 days with no calls. The warning goes to the agent, the GM and the owner. `GET /api/gm/status` stays for good. |
+| Q5, aliases | **Changed by the owner, Dec 5:** an old path works for 3 days after the live release, then answers 410 with `moved_to`. (Settled first: a 60-day minimum, then removal only after 30 days with no calls.) The warning goes to the agent, the GM and the owner. `GET /api/gm/status` stays for good. |
 | Q6, cover | **(a).** The player's cover route stays, but only as a request in the GM's inbox. It is free and labelled "asks the GM". The GM's answer shows on the player's my-turn ("cover: half (GM confirmed)" or "cover claim declined"). |
 
 ## 2. Added by the answers (A15 to A22)

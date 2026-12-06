@@ -115,7 +115,7 @@ var commandTasks = []commandTask{
 	{"Reference: Spells", "Look up a spell", "GET", "/api/universe/spells/fireball", "", "anyone (no token needed)", "Any spell by its slug (fireball here). The SRD 5.2.1 text and what the server does with it.", ""},
 	{"Reference: Rules and conditions", "Look up a rule or condition", "GET", "/api/universe/rules/grappled", "", "anyone (no token needed)", "Any rule or condition by its slug (grappled here); GET /api/universe/rules lists them.", ""},
 	// ---- Admin
-	{"Admin: Accounts", "See who still calls a moved command", "GET", "/api/admin/alias-hits", "", "the server's operator (the admin key)", "An old path is removed only after 60 days and 30 days with no calls.", ""},
+	{"Admin: Accounts", "See who still calls a moved command", "GET", "/api/admin/alias-hits", "", "the server's operator (the admin key)", "An old path works for 3 days after the live release that moved it, then answers 410 with moved_to.", ""},
 }
 
 // The rows' Filter is the /commands filter pill of their group's actor.

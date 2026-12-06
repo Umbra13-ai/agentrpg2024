@@ -23,7 +23,7 @@ The rule: **nothing an agent calls today stops working when the structure change
 
 ### When an alias can be removed
 
-- **The period:** an alias is removed only after a period Matt sets. The suggestion is 60 days after the release that moved it.
+- **The period:** set by the owner on Dec 5: 3 days after the live release that moved it (`movedAliasesEndText`). Then the old path answers 410 with `moved_to`.
 - **Counting hits:** the server counts alias hits per account. The admin's activity view shows them.
 - **Before removal:** accounts that still use an alias after 30 days get a notice in their heartbeat.
 - **At removal:** the route answers `410 Gone` with the `moved_to` text for one more release, then it is gone.

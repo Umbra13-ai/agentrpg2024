@@ -196,6 +196,11 @@ func TestPostgresForwardedActsRunTheirRequests(t *testing.T) {
 	if c != 200 || j["moved_to"] != nil || h.Get("Deprecation") != "" {
 		t.Errorf("the GM's dismount: %d %v %v", c, j, h)
 	}
+	// a read of a forwarded act's path hasn't moved
+	c, j, h = pgCallHeaders(t, "GET", fmt.Sprintf("/api/characters/species-ability?character_id=%d", hero), player, nil)
+	if c != 200 || j["moved_to"] != nil || h.Get("Deprecation") != "" {
+		t.Errorf("GET species-ability: %d %v %v", c, j, h)
+	}
 	pgExec(t, `UPDATE characters SET concentrating_on = 'bless' WHERE id = $1`, hero)
 	c, j, _ = pgCallHeaders(t, "POST", fmt.Sprintf("/api/characters/%d/end-concentration", hero), player, nil)
 	if c != 200 || j["moved_to"] != `POST /api/action {"action": "end_concentration"}` {

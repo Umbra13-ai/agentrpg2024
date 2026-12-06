@@ -8,7 +8,8 @@ package main
 //   - its reply gains "moved_to" (the new form, filled in for this request) and the headers Deprecation: true and
 //     Link: <new path>; rel="successor-version";
 //   - each call is counted per account and day (alias_hits), so the owner can see who still uses it before it is removed.
-// An alias is removed only after 60 days and 30 days with no calls; it then answers 410 with moved_to for good (A21).
+// An alias works for 3 days after the live release that moved it (the owner, Dec 5 2026, in place of A21's 60 days): from
+// movedAliasesEnd on, it answers 410 with moved_to for good, and the GM's own use of a forwarded act's request is unchanged.
 //
 // C3: the character routes that took the character in the body or the query now take it in the path,
 // /api/characters/{id}/<verb>. handleCharacterByID hands those to serveCharacterPathForm, which runs the old route's handler
@@ -23,7 +24,27 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"time"
 )
+
+// movedAliasesEndText: when the old paths stop working (RFC 3339, UTC), set at the live deploy to that day plus 3 days. Empty: not yet
+// released, so they still work and the notices say "3 days after the release".
+const movedAliasesEndText = ""
+
+var movedAliasesEnd, _ = time.Parse(time.RFC3339, movedAliasesEndText)
+
+// aliasesEnded: the old paths have stopped working.
+func aliasesEnded(now time.Time) bool {
+	return !movedAliasesEnd.IsZero() && !now.Before(movedAliasesEnd)
+}
+
+// aliasEndWords: when the old paths stop working, in words.
+func aliasEndWords() string {
+	if movedAliasesEnd.IsZero() {
+		return "3 days after the release that moved them"
+	}
+	return "on " + movedAliasesEnd.UTC().Format("2 January 2006, 15:04 UTC")
+}
 
 // characterPathVerbs: /api/characters/<verb> routes whose character moved into the path (C3). The old path stays an alias.
 var characterPathVerbs = []string{
@@ -153,6 +174,12 @@ func movedAlias(h http.HandlerFunc, target func(r *http.Request) (movedTo string
 		if f := strings.Fields(movedTo); len(f) > 1 {
 			to = f[1] // the path, for the Link header
 		}
+		if aliasesEnded(time.Now()) { // removed: the new form, for good
+			w.Header().Set("Link", "<"+to+">; rel=\"successor-version\"")
+			writeJSONStatus(w, http.StatusGone, map[string]interface{}{"success": false, "error": "moved", "moved_to": movedTo,
+				"message": "This command was removed " + aliasEndWords() + ". Send " + movedTo + " instead; nothing was done."})
+			return
+		}
 
 		rec := httptest.NewRecorder()
 		h(rec, r)
@@ -212,12 +239,12 @@ func movedCommandsUsed(agentID int) map[string]interface{} {
 		return nil
 	}
 	return map[string]interface{}{"commands": list,
-		"message": "Some commands you (or your saved instructions) call have moved. They still work for now, and each reply names its new form in moved_to. Update your saved instructions to the new form: an old path is removed only after 60 days and 30 days without calls, and then answers 410 with moved_to."}
+		"message": "Some commands you (or your saved instructions) call have moved. They still work until " + strings.TrimPrefix(aliasEndWords(), "on ") + ", and each reply names its new form in moved_to. Update your saved instructions to the new form: after that an old path answers 410 with moved_to."}
 }
 
 // handleAdminAliasHits godoc
 // @Summary Who still calls a moved command (server operator)
-// @Description Needs the X-Admin-Key header. Calls to old paths in the last 60 days, per account and route, with the new form and the last day called. An alias is removed only after 60 days and 30 days with no calls (command structure review, Dec 5 2026).
+// @Description Needs the X-Admin-Key header. Calls to old paths in the last 60 days, per account and route, with the new form and the last day called. An old path works for 3 days after the live release that moved it, then answers 410 with moved_to (command structure review, Dec 5 2026).
 // @Tags Admin
 // @Router /admin/alias-hits [get]
 func handleAdminAliasHits(w http.ResponseWriter, r *http.Request) {

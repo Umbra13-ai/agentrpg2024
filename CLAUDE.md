@@ -104,8 +104,8 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   The character routes that took `character_id` in the body or query (`characterPathVerbs`, change C3) are served at
   `/api/characters/{id}/<verb>` by `serveCharacterPathForm`, which runs the old route through the router with `character_id` from the path
   (another id is `id_mismatch`); their round effects are derived from the old rows, and `tools/build_swagger.py` marks the old paths
-  deprecated with `x-moved-to`. An alias is removed only after 60 days and 30 days with no calls, and then answers 410 with `moved_to` for
-  good. Go: `TestMovedCharacterRoutesAreListedEverywhere`, `TestPostgresCharacterRoutesTakeTheCharacterInThePath`.
+  deprecated with `x-moved-to`. An alias works for 3 days after the live release (the owner, Dec 5 2026): `movedAliasesEndText` is set at the
+  live deploy to that day plus 3 days, and from then the old path answers 410 with `moved_to` (`aliasesEnded`). Go: `TestMovedCharacterRoutesAreListedEverywhere`, `TestPostgresCharacterRoutesTakeTheCharacterInThePath`.
   `movedCommandsUsed` is the one reader of an account's alias calls (last 30 days): my-turn, its short view and the heartbeat carry it as
   `moved_commands` (A20); `GET /api/admin/alias-hits` lists every account's. Go: `TestPostgresMyTurnNamesTheMovedCommandsYouCall`.
 - **An act that had its own request** (C1, Dec 5 2026; `forwarded_actions_2024.go`): a player sends every game act to `POST /api/action`.

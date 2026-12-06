@@ -50509,7 +50509,7 @@
      "Admin: Accounts"
     ],
     "summary": "Who still calls a moved command (server operator)",
-    "description": "Needs the X-Admin-Key header. Calls to old paths in the last 60 days, per account and route, with the new form and the last day called. An alias is removed only after 60 days and 30 days with no calls (command structure review, Dec 5 2026).",
+    "description": "Needs the X-Admin-Key header. Calls to old paths in the last 60 days, per account and route, with the new form and the last day called. An old path works for 3 days after the live release that moved it, then answers 410 with moved_to (command structure review, Dec 5 2026).",
     "responses": {
      "200": {
       "description": "Success",
