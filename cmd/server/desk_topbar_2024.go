@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 // The desktop top bar (owner, Dec 6): from 1024 px wide every page has /preview's top navigation bar (desktop_preview_2024.html: the brand,
-// Home, Table, Campaigns, Characters and Pinned, and Agent Quickstart) in place of the side bar the bottom tab bar used to become; a phone
+// Home, Table, Campaigns, Characters, Universe and Pinned, and Agent Quickstart) in place of the side bar the bottom tab bar used to become; a phone
 // keeps its bottom tab bar. Its links are real pages; its look is /preview's, every rule under .dtb so it restyles nothing else.
 // Agent Quickstart opens the page's own Quickstart (the header that holds it is hidden on a desktop).
 const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /preview's, shown from 1024 px wide */
@@ -38,10 +38,11 @@ const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /pre
 
 // deskTopBar: the bar's markup for a page showing campaign campaignID (0: none; Table is then /live).
 func deskTopBar(campaignID int) string {
-	table, chars, home := "/live", "/characters", "/" // Home: the home screen, the desktop's front page
+	table, chars, universe, home := "/live", "/characters", "/universe", "/" // Home: the home screen, the desktop's front page
 	if campaignID > 0 {
 		table = fmt.Sprintf("/campaign/%d", campaignID)
 		chars = fmt.Sprintf("/characters?campaign=%d", campaignID)
+		universe = fmt.Sprintf("/universe?campaign=%d", campaignID)
 	}
 	return deskTopBarCSS + `
 <div class="dtb" id="desk-top-bar">
@@ -53,6 +54,7 @@ func deskTopBar(campaignID int) string {
         <a href="` + table + `" data-dtb="table">Table</a>
         <a href="/campaigns" data-dtb="campaigns">Campaigns</a>
         <a href="` + chars + `" data-dtb="characters">Characters</a>
+        <a href="` + universe + `" data-dtb="universe">Universe</a>
         <a href="/pinned" data-dtb="pinned"><span>Pinned</span><span class="dtb-count" id="dtb-pinned">0</span></a>
       </nav>
     </div>
@@ -61,7 +63,7 @@ func deskTopBar(campaignID int) string {
 </div>
 <script>
 (function () {
-  var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : '';
+  var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : p === '/universe' || p.indexOf('/universe/') === 0 ? 'universe' : '';
   if (on) { var a = document.querySelector('.dtb [data-dtb="' + on + '"]'); if (a) a.classList.add('is-active'); }
   try { var pins = JSON.parse(localStorage.getItem('arpg_desk_pins')) || {}; document.getElementById('dtb-pinned').textContent = (pins.camps || []).length + (pins.chars || []).length; } catch (e) {}
   document.getElementById('dtb-quickstart').addEventListener('click', function () {

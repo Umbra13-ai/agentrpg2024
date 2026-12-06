@@ -86,7 +86,7 @@ func TestPostgresAppShell(t *testing.T) {
 		}
 	}
 	// and a desktop the desktop design, on the campaign's real data: ?campaign= opens it; one that isn't there is not found
-	for _, path := range []string{fmt.Sprintf("/preview?campaign=%d", camp), fmt.Sprintf("/preview/?campaign=%d&view=desktop", camp)} {
+	for _, path := range []string{fmt.Sprintf("/preview?campaign=%d", camp), fmt.Sprintf("/preview/?campaign=%d&view=desktop", camp), fmt.Sprintf("/universe?campaign=%d", camp)} { // owner, Dec 6: a desktop's /universe is the desktop page's Universe tab
 		r := httptest.NewRequest("GET", path, nil)
 		r.RemoteAddr = "10.9.1.2:1234"
 		r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
@@ -109,7 +109,7 @@ func TestPostgresAppShell(t *testing.T) {
 		}
 	}
 	// a desktop's /, /campaigns and /campaign/{id} are the desktop page's (below): the app shell is a phone's
-	for path, tab := range map[string]string{"/?view=mobile": "current", "/live": "current", "/campaigns?view=mobile": "campaigns", "/universe": "universe", "/settings": "settings",
+	for path, tab := range map[string]string{"/?view=mobile": "current", "/live": "current", "/campaigns?view=mobile": "campaigns", "/universe?view=mobile": "universe", "/settings": "settings",
 		fmt.Sprintf("/campaign/%d?view=mobile", camp): "current"} {
 		c, page, _ := get(path)
 		if c != 200 {

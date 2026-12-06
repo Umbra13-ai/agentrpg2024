@@ -591,6 +591,22 @@
     .switch-menu .sm-name { flex:1; min-width:0; font-size:14px; color:#e6e9f2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .switch-menu .sm-state { font-size:11.5px; color:#94a3b8; white-space:nowrap; }
     .switch-menu .sm-mine { color:#eab95c; font-size:12px; white-space:nowrap; }
+    /* the Universe tab (owner, Dec 6) */
+    .uv-lore { background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:12px; overflow:hidden; }
+    .uv-lore summary { cursor:pointer; list-style:none; padding:12px 16px; font-family:'Cinzel', Georgia, serif; font-weight:700; font-size:14px; letter-spacing:.06em; color:#eab95c; display:flex; justify-content:space-between; }
+    .uv-lore summary::-webkit-details-marker { display:none; }
+    .uv-lore summary::after { content:'+'; color:#94a3b8; font-family:Inter, sans-serif; font-weight:400; font-size:18px; line-height:1; }
+    .uv-lore[open] summary::after { content:'\2212'; }
+    .uv-body { padding:10px 16px 14px; border-top:1px solid var(--border-subtle); font-size:14.5px; line-height:1.6; color:#cbd5e1; }
+    .uv-body ul { list-style:disc; padding-left:20px; } .uv-body li { margin:4px 0; }
+    .uv-row { display:flex; width:100%; align-items:center; gap:12px; text-align:left; padding:10px 12px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border-subtle); }
+    .uv-row:hover { border-color:rgba(212,168,83,.5); }
+    .uv-row img { width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,.15); }
+    .uv-row-name { font-size:15px; font-weight:600; color:#e6e9f2; } .uv-row-sub { font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .uv-go { font-size:13px; color:#eab95c; white-space:nowrap; }
+    .uv-links { padding:4px 0; } .uv-link { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 18px; border-top:1px solid var(--border-subtle); }
+    .uv-link:first-child { border-top:0; } .uv-link:hover { background:rgba(212,168,83,.07); }
+    .uv-link-name { font-size:15px; font-weight:600; color:#e6e9f2; } .uv-link-count { font-size:13px; color:#94a3b8; white-space:nowrap; }
     .server-roll { background:rgba(148,163,184,.07); border-radius:8px; padding:8px 10px 2px; margin:4px 0 10px; }
     .server-roll .roll-chip { margin-bottom:6px; }
     .server-roll .roll-text { margin:0 0 6px; }
@@ -1384,6 +1400,7 @@
           <button data-tab="campaign" class="nav-stone-tab is-active px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Table</button>
           <button data-tab="campaigns" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Campaigns</button>
           <button data-tab="characters" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Characters</button>
+          <button data-tab="universe" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Universe</button>
           <button data-tab="pinned" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap flex items-center gap-1.5">
             <span>Pinned</span>
             <span id="pinned-count" class="text-[11.5px] px-1.5 rounded bg-[#2a2516] border border-[#d4a853] text-[#eab95c]">0</span>
@@ -1550,6 +1567,16 @@
     <!-- ==================== PROFILE (opened from the GM's name) ==================== -->
     <section id="view-profile" class="tab-view hidden flex-1 lg:overflow-y-auto bronze-scroll pb-6">
       <div id="profile-container" class="max-w-4xl"></div>
+    </section>
+
+    <!-- ==================== UNIVERSE ==================== -->
+    <!-- owner, Dec 6: the Universe tab back, as the phone page has it: the campaign's setting and table rules, the creatures met, the SRD compendium -->
+    <section id="view-universe" class="tab-view hidden flex-1 lg:overflow-y-auto bronze-scroll pb-6">
+      <div class="mb-4">
+        <h1 class="font-garamond text-[26px] text-[#e6e9f2]">Universe</h1>
+        <p class="text-[14px] text-[#94a3b8]">This campaign's setting and table rules, the creatures met so far, and the rules of the game.</p>
+      </div>
+      <div id="universe-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
     </section>
 
     <!-- ==================== PINNED ==================== -->
@@ -2358,6 +2385,7 @@
         if (tabName === 'campaigns') renderCampaigns();
         if (tabName === 'characters') renderCharacterSheet();
         if (tabName === 'pinned') renderPinned();
+        if (tabName === 'universe') renderUniverse();
         if (tabName === 'home') renderHome();
         if (tabName === 'campaign') requestAnimationFrame(() => { NAV.showPlace(); renderScene(); }); // drawn while Home was open: sized now
         syncAddr();
@@ -2372,6 +2400,7 @@
         else if (t === 'campaign') a = CID ? `/campaign/${CID}` : '/live';
         else if (t === 'campaigns') a = '/campaigns';
         else if (t === 'pinned') a = '/pinned';
+        else if (t === 'universe') a = CID ? `/universe?campaign=${CID}` : '/universe';
         else if (t === 'characters') {
           const n = PARTY.some((c) => c.id === state.selectedChar) ? charNum(state.selectedChar) : 0;
           a = `/characters?campaign=${CID}` + (n ? `&char=${n}` + (state.sheetTab && state.sheetTab !== 'features' ? `&sheet=${state.sheetTab}` : '') : '');
@@ -2393,6 +2422,7 @@
         if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
         else if (p === '/campaigns') t = 'campaigns';
         else if (p === '/pinned') t = 'pinned';
+        else if (p === '/universe') t = 'universe';
         else if (p === '/characters') {
           t = 'characters';
           const u = PARTY.find((c) => charNum(c.id) === Number(q.get('char')));
@@ -3239,6 +3269,27 @@
       }
 
       // ---------- PINNED ----------
+      // the Universe tab (owner, Dec 6): what the phone page's Universe shows (LIVE.lore: the campaign's setting, table rules and the rest, written
+      // by the server; the creatures the story has met; LIVE.compendium: the SRD 5.2.1 compendium's lists and their pages), in the desktop's look
+      function renderUniverse() {
+        const lore = (LIVE.lore || []).map((s, i) => `<details class="uv-lore"${i === 0 ? ' open' : ''}><summary>${s.title}</summary><div class="uv-body">${s.body}</div></details>`).join('');
+        const met = [...ENEMIES, ...CREATURES];
+        const creatures = met.length ? met.map((c) => `<button type="button" data-token="${c.id}" class="uv-row">
+            <img src="${c.avatar || FALLBACK}" alt="" /><div class="min-w-0 flex-1"><div class="uv-row-name">${c.name}</div><div class="uv-row-sub">${c.tag || ''}</div></div>
+            <span class="uv-go">Inspect &rarr;</span></button>`).join('')
+          : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No creature has appeared in the story yet.</div>';
+        const comp = (LIVE.compendium || []).map((c) => `<a href="${c.href}" class="uv-link"><span class="uv-link-name">${c.name}</span>
+            <span class="uv-link-count">${c.count || ''} <span class="text-[#eab95c]">&rarr;</span></span></a>`).join('');
+        document.getElementById('universe-container').innerHTML = `
+          <div class="space-y-5">
+            <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">${D.name || 'This campaign'}</h2>
+              <div class="space-y-3">${lore || '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No setting written yet.</div>'}</div></div>
+            <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">Encountered NPCs &amp; Creatures</h2><div class="space-y-2.5">${creatures}</div></div>
+          </div>
+          <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">SRD 5.2.1 Compendium</h2>
+            <div class="obsidian-panel uv-links">${comp}</div>
+            <p class="text-[12px] text-[#64748b] leading-relaxed text-center mt-3">${LIVE.srdNotice || ''}</p></div>`;
+      }
       function renderPinned() {
         const campsEl = document.getElementById('pinned-campaigns');
         const charsEl = document.getElementById('pinned-characters');
@@ -3422,7 +3473,7 @@
         if (startUnit) state.selectedChar = startUnit.id;
         if (['features', 'spells', 'equipment', 'bio'].includes(startQ.get('sheet'))) state.sheetTab = startQ.get('sheet');
         switchTab('characters');
-      } else if (['pinned', 'campaigns'].includes(LIVE.startTab) || ['pinned', 'campaigns'].includes(startQ.get('tab'))) switchTab(['pinned', 'campaigns'].includes(LIVE.startTab) ? LIVE.startTab : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
+      } else if (['pinned', 'campaigns', 'universe'].includes(LIVE.startTab) || ['pinned', 'campaigns', 'universe'].includes(startQ.get('tab'))) switchTab(['pinned', 'campaigns', 'universe'].includes(LIVE.startTab) ? LIVE.startTab : startQ.get('tab')); // the desktop top bar's Pinned (desk_topbar_2024.go)
       if (location.pathname.indexOf('/preview') === 0) syncAddr(true); // the /preview alias: the address bar shows the real address
       ADDR_LIVE = true;
     })();

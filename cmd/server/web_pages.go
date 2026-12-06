@@ -264,6 +264,11 @@ func pluralize(count int, singular, plural string) string {
 
 // handleUniversePage serves the Universe tab (the app shell, live_table_2024.go); the SRD compendium's browser is /universe/srd.
 func handleUniversePage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Vary", "User-Agent")
+	if !isPhoneBrowser(r) { // owner, Dec 6: a desktop's /universe is the desktop page's Universe tab (?campaign=N: that campaign's); a phone keeps the app shell
+		serveDesktopPage(w, r, "universe")
+		return
+	}
 	serveAppShell(w, r, "universe", featuredCampaign(w, r))
 }
 
