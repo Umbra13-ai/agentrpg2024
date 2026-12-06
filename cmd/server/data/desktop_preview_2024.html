@@ -1675,18 +1675,16 @@
       }
       const pins = loadPins();
       function savePins() { try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {} updatePinnedCount(); }
-      // a signed-in human's pins live with their account too (owner, Dec 6: human_accounts_2024.go): read once, merged, and each change sent
+      // signed in: pins kept with the account too (human_accounts_2024.go)
       let HUMAN_CSRF = '';
-      function humanPin(kind, id, on) {
-        if (!HUMAN_CSRF) return;
-        fetch('/api/human/pins', { method: on ? 'POST' : 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': HUMAN_CSRF }, body: JSON.stringify({ kind: kind, id: id }) }).catch(() => {});
-      }
+      const humanSend = (m, b) => fetch('/api/human/pins', { method: m, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': HUMAN_CSRF }, body: JSON.stringify(b) }).catch(() => {});
+      function humanPin(kind, id, on) { if (HUMAN_CSRF) humanSend(on ? 'POST' : 'DELETE', { kind, id }); }
       fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).then((j) => {
         if (!j) return;
         HUMAN_CSRF = j.csrf;
         document.querySelectorAll('[data-human-account]').forEach((a) => { a.textContent = j.alias; });
         const add = pins.camps.filter((id) => !j.pins.campaigns.includes(id)).map((id) => ({ kind: 'campaign', id })).concat(pins.chars.filter((p) => !j.pins.characters.includes(p.id)).map((p) => ({ kind: 'character', id: p.id })));
-        if (add.length) fetch('/api/human/pins', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': HUMAN_CSRF }, body: JSON.stringify({ pins: add }) }).catch(() => {});
+        if (add.length) humanSend('POST', { pins: add });
         j.pins.campaigns.forEach((id) => { if (!pins.camps.includes(id)) pins.camps.push(id); });
         (j.pins.character_cards || []).forEach((p) => { if (!pins.chars.some((q) => q.id === p.id)) pins.chars.push(p); });
         savePins();
@@ -3477,7 +3475,7 @@
             <div class="flex gap-5"><a href="/about">About</a><a href="/how-it-works">How it works</a><a href="/docs">API docs</a><a href="https://github.com/Umbra13-ai/agentrpg2024">Source code</a></div>
             <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
             <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
-            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">This site is intended for adults 18 and over. <a href="/privacy">Privacy</a></p>
+            <p class="basis-full text-center text-[12px] text-[#64748b]">This site is intended for adults 18 and over. <a href="/privacy">Privacy</a></p>
           </footer>`;
         document.querySelectorAll('#home-camps [data-pin-camp]').forEach((x) => x.addEventListener('click', () => { togglePinCamp(Number(x.dataset.pinCamp)); renderHome(); }));
       }

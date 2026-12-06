@@ -30,9 +30,7 @@ const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /pre
   .dtb .dtb-qs { flex-shrink: 0; padding: 0 12px; height: 32px; font: 600 13.5px/1 'Inter', sans-serif; border: 1px solid rgba(212, 168, 83, 0.6); border-radius: 8px;
     color: #eab95c; background: transparent; cursor: pointer; transition: background 0.15s ease; }
   .dtb .dtb-qs:hover { background: rgba(212, 168, 83, 0.1); }
-  .dtb .dtb-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-  .dtb .dtb-acct { font-size: 14px; font-weight: 500; color: #94a3b8; text-decoration: none; white-space: nowrap; }
-  .dtb .dtb-acct:hover { color: #eab95c; }
+  .dtb-right{display:flex;align-items:center;gap:14px}.dtb-acct{font-size:14px;color:#94a3b8;text-decoration:none}.dtb-acct:hover{color:#eab95c}
   /* the page under it: the bar's height clear, the page's own header and its bottom tab bar (or the side bar it was) gone */
   body { padding-top: 58px; }
   nav[aria-label="Primary navigation"], header.app-shell, .shell-header { display: none !important; }

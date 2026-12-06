@@ -120,7 +120,7 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 
 const (
 	liveTableQueryLimit = 32        // a four-character, four-monster fight: 29 (Nov 29; 372 before step 6, 33 before step 7)
-	liveTablePageLimit  = 190 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it); 170 KB to 172 KB Dec 4 for the home screen's hooks; 178 KB Dec 6 for the GM character's card and profile and the SRD statement (175 KB), still under the whole story; 182 KB Dec 6 for the desktop top bar (desk_topbar_2024.go, 181 KB); 190 KB Dec 6 for one round a page (187.5 KB: each page's wrapper, the pages' first-entry places, the reader's round code)
+	liveTablePageLimit  = 191 << 10 // with the newest pages only: 150 KB (192 KB with the whole story of 200 records, growing with it); 170 KB to 172 KB Dec 4 for the home screen's hooks; 178 KB Dec 6 for the GM character's card and profile and the SRD statement (175 KB), still under the whole story; 182 KB Dec 6 for the desktop top bar (desk_topbar_2024.go, 181 KB); 190 KB Dec 6 for one round a page (187.5 KB: each page's wrapper, the pages' first-entry places, the reader's round code); 191 KB Dec 6 for the human account link in the bars and the 18+ line and Privacy in the footer (human_accounts_2024.go, about 0.5 KB)
 )
 
 // R48: a campaign the page shows is in its campaign list whatever its status, so the header and the pin are its own; R65: the Campaigns

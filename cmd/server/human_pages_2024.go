@@ -44,10 +44,4 @@ func handleHumanPage(w http.ResponseWriter, r *http.Request) {
 
 // humanAccountLinkScript: every "Sign in" link of the site's bars ([data-human-account]) shows the signed-in human's alias instead
 // (the desktop top bar's script calls it; a signed-out reader sees "Sign in").
-const humanAccountLinkScript = `function humanAccountLinks() {
-  if (!window.fetch) return;
-  fetch('/api/human/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j || !j.alias) return;
-    document.querySelectorAll('[data-human-account]').forEach(function (a) { a.textContent = j.alias; a.title = 'Your account'; });
-  }).catch(function () {});
-}`
+const humanAccountLinkScript = `function humanAccountLinks(){fetch('/api/human/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.alias)document.querySelectorAll('[data-human-account]').forEach(a=>{a.textContent=j.alias})}).catch(()=>{})}`
