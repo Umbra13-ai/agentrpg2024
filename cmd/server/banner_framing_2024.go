@@ -1,18 +1,19 @@
 package main
 
 // A campaign's banner framing (owner, Dec 6): which part of its background picture the banner at the top of the desktop Table page shows.
-// The banner (desktop_preview_2024.html, .hero-frame / #hero-art) is 235 px high and as wide as the page's main column, so its shape
-// changes with the window and a different part of the picture shows at each size. The administrator chooses the part at the two ends:
+// The banner (desktop_preview_2024.html, .hero-frame / #hero-art) is as wide as the page's main column and grows taller with the window
+// (min-height: clamp(235px, 26vw, 350px), taller still when its title and tokens wrap), so its shape changes with the window and a
+// different part of the picture shows at each size. The administrator chooses the part at the two ends. Measured with a long title and
+// four tokens, #hero-banner's clientWidth by clientHeight (the picture fills it inside its 1 px border):
 //
-//   - the widest window: the main column stops growing at 1380 px (max-w-[1380px]) less its padding of 24 px each side (lg:px-6), so the
-//     banner is at most 1332 by 235 px; the picture fills it inside its 1 px border, 1330 by 233 px, a ratio of 1330/233 = 5.708;
-//   - the narrowest window: the desktop page is served by the browser, not the window's width, so a desktop window can be far narrower
-//     than the lg layout (1024 px). The banner keeps its 235 px height at every width (its title and tokens wrap inside it), so its shape
-//     follows the window alone: measured with a long title and four tokens, 646 by 233 at a 680 px window (2.77), 566 by 233 at 600 px
-//     (2.43), 466 by 233 at 500 px (2.00), about the narrowest a desktop browser's window goes; so the narrowest end is 2.00. A narrower
-//     window keeps the narrowest end's part, as a wider one than the widest keeps the widest's.
+//	1440 px window: 1330 × 348 (3.82)   1100 px: 1050 × 284 (3.70)   1024 px: 974 × 264 (3.69)
+//	 800 px window:  751 × 233 (3.22)    680 px:  631 × 233 (2.71)    500 px: 451 × 233 (1.94)
 //
-// (Measured in the page, Dec 6, at 1440, 1100, 1024, 900, 800, 680, 600, 500 and 420 px windows: #hero-banner's clientWidth by clientHeight.)
+//   - the widest end, 1330/348 = 3.82: a 1440 px window and wider (the main column stops at 1380 px and the banner at its 350 px height);
+//   - the narrowest end, 451/233 = 1.94: a 500 px window and narrower, about the narrowest a desktop browser's window goes (the desktop
+//     page is served by the browser, not the window's width, so a desktop window goes far below the lg layout's 1024 px).
+//
+// Between them the page blends by the banner's live ratio; a window past either end keeps that end's part.
 //
 // A framing is two rectangles of the picture, x, y and w as fractions of its width and height, the height following from the ratio
 // (h = w × the picture's width/height ÷ the ratio). The page (frameHero in desktop_preview_2024.html) puts between the two by where the
@@ -31,8 +32,8 @@ import (
 )
 
 const (
-	bannerRatioWide   = 1330.0 / 233.0 // the banner's picture at the widest window: 1380 px column less 2 × 24 px padding and its border, 233 px high
-	bannerRatioNarrow = 466.0 / 233.0  // the banner's picture at a 500 px desktop window, about the narrowest a desktop browser goes: 2.00
+	bannerRatioWide   = 1330.0 / 348.0 // the banner's picture at a 1440 px window and wider: 3.82
+	bannerRatioNarrow = 451.0 / 233.0  // the banner's picture at a 500 px window and narrower, about the narrowest a desktop browser goes: 1.94
 )
 
 // bannerRect: a part of the picture, as fractions of its width (X, W) and its height (Y); its height follows from the banner's ratio.

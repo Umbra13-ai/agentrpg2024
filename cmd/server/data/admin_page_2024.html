@@ -1506,12 +1506,12 @@
       // Each end is a fixed frame of the banner's shape, a hole, with the picture under it, as the token square's editor: dragging moves the
       // picture, zooming makes it bigger or smaller, and it always fills the frame. The rects are x, y, w as fractions of the picture.
       let framing = null; // {wide, narrow, saved, A}
-      function frameEditor(label, ratio, A, url, start, onChange) {
+      function frameEditor(label, where, ratio, A, url, start, onChange) {
         const box = document.createElement('div'); box.className = 'bf-ed';
         box.innerHTML = '<div class="bf-label"><b></b><span></span></div><div class="bf-stage" tabindex="0" role="group"><img alt="" draggable="false" /><div class="bf-hole"></div></div>' +
           '<div class="bf-tools"><button class="btn sm" type="button" aria-label="Zoom out">−</button><input type="range" min="0" max="1000" step="1" aria-label="Zoom" /><button class="btn sm" type="button" aria-label="Zoom in">+</button></div>';
         box.querySelector('.bf-label b').textContent = label;
-        box.querySelector('.bf-label span').textContent = (ratio > 3 ? 'a 1380 px window and wider' : 'a 500 px window and narrower') + ' · ' + ratio.toFixed(2) + ' : 1';
+        box.querySelector('.bf-label span').textContent = where + ' · ' + ratio.toFixed(2) + ' : 1';
         const stage = box.querySelector('.bf-stage'), img = box.querySelector('img'), hole = box.querySelector('.bf-hole'), rng = box.querySelector('input');
         const [out, inn] = box.querySelectorAll('.bf-tools button');
         stage.setAttribute('aria-label', label + ': drag the picture under the frame, or use the arrow keys to move it and + or - to zoom');
@@ -1559,7 +1559,7 @@
       }
       function mountFraming(j) {
         const host = document.getElementById('bf-host'); if (!host) return;
-        const ratios = j.banner_ratios || { wide: 1330 / 233, narrow: 466 / 233 };
+        const ratios = j.banner_ratios || { wide: 1330 / 348, narrow: 451 / 233 };
         const probe = new Image();
         probe.onload = () => {
           if (!document.body.contains(host)) return;
@@ -1570,8 +1570,8 @@
             el.textContent = framing.saved === null ? (now === framing.centred ? 'No framing saved: the banner shows the picture centred.' : 'Not saved yet.')
               : (now === JSON.stringify(JSON.parse(framing.saved), (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)) ? 'Saved: the banner shows these parts.' : 'Not saved yet.');
           };
-          framing.wide = frameEditor('Widest window', ratios.wide, A, j.background_url, f && f.wide, upd);
-          framing.narrow = frameEditor('Narrowest window', ratios.narrow, A, j.background_url, f && f.narrow, upd);
+          framing.wide = frameEditor('Widest window', 'a 1440 px window and wider', ratios.wide, A, j.background_url, f && f.wide, upd);
+          framing.narrow = frameEditor('Narrowest window', 'a 500 px window and narrower', ratios.narrow, A, j.background_url, f && f.narrow, upd);
           host.textContent = ''; host.appendChild(framing.wide); host.appendChild(framing.narrow);
           requestAnimationFrame(() => {
             framing.wide.draw(); framing.narrow.draw();
