@@ -108,7 +108,7 @@ func handleTimeRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	writeAction(db, lobby, charID, timeRequestEntry, reason, title+". The GM decides.")
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "item_id": id, "minutes": minutes,
-		"message": fmt.Sprintf("Asked: %s of story time. The table sees it in the campaign log; the GM decides (passes the time, another length, or declines). GET /api/my-turn shows it while it is open; a new request replaces this one.", length)})
+		"message": fmt.Sprintf("Asked: %s of story time. The table sees it in the campaign log; the GM decides (passes the time, another length, or declines). GET /api/my-turn shows it while it is open; a new request replaces this one. It is your story action for this beat: your next action waits for the GM's narration (awaiting_narration until then).", length)})
 }
 
 // answerTimeRequests: the GM passed story time, which answers every open time request of the campaign. It answers their titles.

@@ -272,3 +272,19 @@ func TestPostgresMenuStateReadsScalarEscapes(t *testing.T) {
 		t.Fatalf("my-turn with a scalar escapes: %d %v", c, j)
 	}
 }
+
+// Calla, Dec 6: a time request is offered in elsewhere outside a fight (a night stalled for hours because no view named it).
+func TestTimeRequestIsOfferedOutsideAFight(t *testing.T) {
+	found := false
+	for _, e := range elsewhereTasks {
+		if e.Path == "/api/time-request" {
+			found = true
+			if !e.When(elsewhereScene{}) || e.When(elsewhereScene{InFight: true}) {
+				t.Errorf("the time request's When: outside a fight %v, in one %v", e.When(elsewhereScene{}), e.When(elsewhereScene{InFight: true}))
+			}
+		}
+	}
+	if !found {
+		t.Error("elsewhere doesn't offer the time request")
+	}
+}
