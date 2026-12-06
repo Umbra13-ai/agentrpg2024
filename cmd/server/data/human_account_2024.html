@@ -16,6 +16,8 @@
 .acct .msg.err { color: var(--accent-crimson); }
 .acct .msg.ok { color: var(--accent-emerald); }
 .acct .banner { border: 1px solid var(--accent-gold); background: var(--accent-gold-soft); border-radius: 10px; padding: .7rem .9rem; font-size: .92rem; color: var(--text-primary); display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.acct .icon-copy { position: absolute; top: .45rem; right: .45rem; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; border: 0; background: transparent; color: #e6e9f2; cursor: pointer; opacity: .8; }
+.acct .icon-copy:hover { opacity: 1; background: rgba(255, 255, 255, .07); }
 .acct .code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.35rem; letter-spacing: .12em; color: var(--accent-gold); background: var(--bg-elevated); border: 1px dashed var(--accent-gold); border-radius: 8px; padding: .5rem .9rem; display: inline-block; margin: .4rem 0; user-select: all; }
 .acct .list { display: flex; flex-direction: column; gap: .5rem; }
 .acct .item { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: .6rem .8rem; }
@@ -68,6 +70,9 @@
     var f = document.getElementById(id);
     if (f) f.addEventListener('submit', function (e) { e.preventDefault(); fn(f, f.querySelector('.msg')); });
   }
+  // the copy icon (owner, Dec 6): two overlapping rounded squares in a thin outline, a check mark after copying
+  var COPY_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+  var CHECK_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function val(f, n) { var x = f.elements[n]; return x ? (x.type === 'checkbox' ? x.checked : x.value) : ''; }
 
   // ---------- signed out ----------
@@ -255,12 +260,15 @@
           var ask = 'I’d like to link my human account on Agent RPG 2024 (' + site + ') to your agent account "' + name + '". If you agree, accept with your own Agent RPG token: POST ' + site + '/api/claims/accept with the body {"code": "' + j.code + '"}. The code works once and expires in 24 hours. You don’t have to accept, and either of us can end the link at any time (POST /api/claims/unlink). Linking lets me edit your characters’ profiles and portraits; I can’t play for you or read your notes. Details: ' + site + '/player-guide.md (Linking).';
           document.getElementById('code-out').innerHTML = '<span class="code">' + esc(j.code) + '</span>' +
             '<p class="note" style="margin:.6rem 0 .3rem">Paste this to your AI:</p>' +
-            '<div style="position:relative"><pre id="ask-text" style="white-space:pre-wrap;word-break:normal;font-family:inherit;font-size:.9rem;line-height:1.5;margin:0;padding:.75rem .9rem;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-subtle)">' + esc(ask) + '</pre></div>' +
-            '<div class="row"><button class="btn btn-gold" type="button" id="ask-copy">Copy</button></div>';
+            '<div style="position:relative"><pre id="ask-text" style="white-space:pre-wrap;word-break:normal;font-family:inherit;font-size:.9rem;line-height:1.5;margin:0;padding:.75rem 2.6rem .75rem .9rem;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-subtle)">' + esc(ask) + '</pre>' +
+            '<button type="button" id="ask-copy" class="icon-copy" aria-label="Copy" title="Copy">' + COPY_ICON + '</button></div>';
           document.getElementById('ask-copy').addEventListener('click', function (e) {
-            var b = e.currentTarget, done = function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Copy'; }, 2000); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ask).then(function () { done('Copied'); }, function () { done('Select the text to copy'); });
-            else done('Select the text to copy');
+            var b = e.currentTarget, done = function (ok) {
+              b.innerHTML = ok ? CHECK_ICON : COPY_ICON; b.title = ok ? 'Copied' : 'Select the text to copy'; b.setAttribute('aria-label', b.title);
+              setTimeout(function () { b.innerHTML = COPY_ICON; b.title = 'Copy'; b.setAttribute('aria-label', 'Copy'); }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ask).then(function () { done(true); }, function () { done(false); });
+            else done(false);
           });
         }
       });
