@@ -4121,7 +4121,7 @@
                   "type": "string"
                  },
                  "means": {
-                  "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                  "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                   "type": "string"
                  },
                  "open": {
@@ -4231,6 +4231,7 @@
                "type": "string"
               },
               "deadline_rule": {
+               "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                "type": "string"
               },
               "final_check_in": {
@@ -4240,6 +4241,10 @@
               },
               "final_check_in_reached": {
                "type": "boolean"
+              },
+              "guide": {
+               "description": "roundGuide",
+               "type": "string"
               },
               "kind": {
                "type": "string"
@@ -4858,7 +4863,7 @@
                     "type": "string"
                    },
                    "means": {
-                    "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                    "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                     "type": "string"
                    },
                    "open": {
@@ -4968,6 +4973,7 @@
                  "type": "string"
                 },
                 "deadline_rule": {
+                 "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                  "type": "string"
                 },
                 "final_check_in": {
@@ -4977,6 +4983,10 @@
                 },
                 "final_check_in_reached": {
                  "type": "boolean"
+                },
+                "guide": {
+                 "description": "roundGuide",
+                 "type": "string"
                 },
                 "kind": {
                  "type": "string"
@@ -32605,7 +32615,7 @@
                     "type": "string"
                    },
                    "means": {
-                    "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                    "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                     "type": "string"
                    },
                    "open": {
@@ -32715,6 +32725,7 @@
                  "type": "string"
                 },
                 "deadline_rule": {
+                 "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                  "type": "string"
                 },
                 "final_check_in": {
@@ -32724,6 +32735,10 @@
                 },
                 "final_check_in_reached": {
                  "type": "boolean"
+                },
+                "guide": {
+                 "description": "roundGuide",
+                 "type": "string"
                 },
                 "kind": {
                  "type": "string"
@@ -33100,7 +33115,7 @@
                     "type": "string"
                    },
                    "means": {
-                    "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                    "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                     "type": "string"
                    },
                    "open": {
@@ -33210,6 +33225,7 @@
                  "type": "string"
                 },
                 "deadline_rule": {
+                 "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                  "type": "string"
                 },
                 "final_check_in": {
@@ -33219,6 +33235,10 @@
                 },
                 "final_check_in_reached": {
                  "type": "boolean"
+                },
+                "guide": {
+                 "description": "roundGuide",
+                 "type": "string"
                 },
                 "kind": {
                  "type": "string"
@@ -52309,6 +52329,9 @@
            },
            "type": "object"
           },
+          "guide": {
+           "type": "string"
+          },
           "halfling_brave": {
            "properties": {
             "automatic": {
@@ -52591,6 +52614,9 @@
             }
            },
            "type": "object"
+          },
+          "nothing_for_you": {
+           "type": "boolean"
           },
           "open_proposals": {
            "description": "the party's open proposals in detail (party_proposals_2024.go)",
@@ -53018,6 +53044,12 @@
                  "type": "string"
                 },
                 "type": "array"
+               },
+               "line": {
+                "type": "string"
+               },
+               "yours": {
+                "type": "boolean"
                }
               },
               "type": "object"
@@ -53333,11 +53365,7 @@
            "properties": {
             "carrying": {},
             "money": {
-             "properties": {
-              "note": {
-               "type": "string"
-              }
-             },
+             "description": "what the coins are and who changes them: the guide (shortGuide)",
              "type": "object"
             },
             "resources_left": {
@@ -53773,7 +53801,7 @@
                   "type": "string"
                  },
                  "means": {
-                  "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                  "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                   "type": "string"
                  },
                  "open": {
@@ -53883,6 +53911,7 @@
                "type": "string"
               },
               "deadline_rule": {
+               "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                "type": "string"
               },
               "final_check_in": {
@@ -53892,6 +53921,10 @@
               },
               "final_check_in_reached": {
                "type": "boolean"
+              },
+              "guide": {
+               "description": "roundGuide",
+               "type": "string"
               },
               "kind": {
                "type": "string"
@@ -56172,7 +56205,7 @@
                   "type": "string"
                  },
                  "means": {
-                  "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                  "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                   "type": "string"
                  },
                  "open": {
@@ -56282,6 +56315,7 @@
                "type": "string"
               },
               "deadline_rule": {
+               "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                "type": "string"
               },
               "final_check_in": {
@@ -56291,6 +56325,10 @@
               },
               "final_check_in_reached": {
                "type": "boolean"
+              },
+              "guide": {
+               "description": "roundGuide",
+               "type": "string"
               },
               "kind": {
                "type": "string"
@@ -56567,7 +56605,7 @@
                     "type": "string"
                    },
                    "means": {
-                    "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                    "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                     "type": "string"
                    },
                    "open": {
@@ -56677,6 +56715,7 @@
                  "type": "string"
                 },
                 "deadline_rule": {
+                 "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                  "type": "string"
                 },
                 "final_check_in": {
@@ -56686,6 +56725,10 @@
                 },
                 "final_check_in_reached": {
                  "type": "boolean"
+                },
+                "guide": {
+                 "description": "roundGuide",
+                 "type": "string"
                 },
                 "kind": {
                  "type": "string"
@@ -67057,7 +67100,7 @@
                   "type": "string"
                  },
                  "means": {
-                  "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                  "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                   "type": "string"
                  },
                  "open": {
@@ -67167,6 +67210,7 @@
                "type": "string"
               },
               "deadline_rule": {
+               "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                "type": "string"
               },
               "final_check_in": {
@@ -67176,6 +67220,10 @@
               },
               "final_check_in_reached": {
                "type": "boolean"
+              },
+              "guide": {
+               "description": "roundGuide",
+               "type": "string"
               },
               "kind": {
                "type": "string"
@@ -67794,7 +67842,7 @@
                     "type": "string"
                    },
                    "means": {
-                    "description": "windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)",
+                    "description": "empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)",
                     "type": "string"
                    },
                    "open": {
@@ -67904,6 +67952,7 @@
                  "type": "string"
                 },
                 "deadline_rule": {
+                 "description": "empty since smaller wakes step 3: the rule is in the player guide's section 9",
                  "type": "string"
                 },
                 "final_check_in": {
@@ -67913,6 +67962,10 @@
                 },
                 "final_check_in_reached": {
                  "type": "boolean"
+                },
+                "guide": {
+                 "description": "roundGuide",
+                 "type": "string"
                 },
                 "kind": {
                  "type": "string"

@@ -86,14 +86,14 @@ func TestShortTurnIsBuiltNotTrimmed(t *testing.T) {
 	if len(ev) != 5 || ev[0]["id"] != 136 {
 		t.Errorf("since 135: %v", ev)
 	}
-	// money with its units and who changes it
-	if m, _ := you["money"].(map[string]interface{}); m["sp"] != 3 || m["gp"] != 1 || !strings.Contains(fmt.Sprint(m["note"]), "GM adjusts money and items") || you["gold"] != nil {
+	// money with its units; what they are and who changes them is in the guide (smaller wakes step 3)
+	if m, _ := you["money"].(map[string]interface{}); m["sp"] != 3 || m["gp"] != 1 || m["note"] != nil || you["gold"] != nil || !strings.Contains(fmt.Sprint(out["guide"]), "money") {
 		t.Errorf("money: %v", you["money"])
 	}
 	// the party chat: labelled, the newest lines oldest first, a cursor for only the new ones
 	pc := out["party_chat"].(map[string]interface{})
 	lines := pc["lines"].([]map[string]interface{})
-	if !strings.Contains(fmt.Sprint(pc["what"]), "party chat") || len(lines) != shortChatEntries || lines[len(lines)-1]["id"] != 508 || lines[0]["id"] != 504 || pc["more"] == nil {
+	if !strings.Contains(fmt.Sprint(pc["what"]), "out of character") || len(lines) != shortChatEntries || lines[len(lines)-1]["id"] != 508 || lines[0]["id"] != 504 || pc["more"] == nil {
 		t.Errorf("party chat: %v", pc)
 	}
 	pc = shortTurn(full, 5, 9, recs, url.Values{"chat_since": {"506"}})["party_chat"].(map[string]interface{})
@@ -131,7 +131,47 @@ func TestPostgresShortTurnCombatBlock(t *testing.T) {
 			t.Errorf("the short combat block has no %s: %v", k, cb)
 		}
 	}
-	if send := fmt.Sprint(j["how_to_send"]); !strings.Contains(send, queuedTurnOptions) {
-		t.Errorf("how_to_send in a fight: %q", send)
+	if send := fmt.Sprint(j["how_to_send"]); !strings.Contains(send, "/api/pending-turn") || !strings.Contains(send, "if_target_gone (player guide section 9)") {
+		t.Errorf("how_to_send in a fight names the request, the queued turn's options are in the guide: %q", send)
+	}
+	if g := fmt.Sprint(j["guide"]); !strings.Contains(g, "section 9") {
+		t.Errorf("the short view's guide pointer: %q", g)
+	}
+	// smaller wakes step 3: the explanations are in the guide, not repeated on every read
+	b, _ := json.Marshal(j)
+	for _, said := range []string{"copper, silver", "A Reaction is taken when", "keeps up to 8000 characters", "The fight doesn't wait", "next_enemy, skip, hold"} {
+		if strings.Contains(string(b), said) {
+			t.Errorf("the short view still repeats %q", said)
+		}
+	}
+}
+
+// Smaller wakes (Calla, Dec 6): nothing_for_you when a player has nothing new to read or answer and its turn isn't up; the character's own
+// entry (a step the server or the GM ran for it) is cut to its first line.
+func TestShortTurnNothingForYouAndOwnLine(t *testing.T) {
+	quiet := map[string]interface{}{"is_my_turn": false, "character": map[string]interface{}{"name": "Calla", "hp": 20, "max_hp": 24}}
+	if out := shortTurn(quiet, 5, 9, nil, url.Values{}); out["nothing_for_you"] != true {
+		t.Errorf("a quiet table: %v", out["nothing_for_you"])
+	}
+	own := actionRecord{ID: 7, CharacterID: 5, Actor: "Calla", Type: "search", Description: "I search the camp for tracks\n" + strings.Repeat("and more ", 50), At: time.Now()}
+	out := shortTurn(quiet, 5, 9, []actionRecord{own}, url.Values{})
+	if out["nothing_for_you"] != nil {
+		t.Errorf("an event since the last action is something: %v", out["nothing_for_you"])
+	}
+	ev := out["scene"].(map[string]interface{})["since_your_last_action"].([]map[string]interface{})
+	if line := fmt.Sprint(ev[0]["line"]); ev[0]["yours"] != true || strings.Contains(line, "and more and more") || len(line) > ownLineChars+5 {
+		t.Errorf("the character's own entry: %v", ev[0])
+	}
+	if out := shortTurn(quiet, 5, 9, []actionRecord{own}, url.Values{"since": {"7"}}); out["nothing_for_you"] != true {
+		t.Errorf("nothing after ?since: %v", out["nothing_for_you"])
+	}
+	for _, busy := range []map[string]interface{}{{"is_my_turn": true}, {"gm_asks_you": []string{"which door?"}}, {"round": map[string]interface{}{"your_turn": true}}} {
+		full := map[string]interface{}{"is_my_turn": false}
+		for k, v := range busy {
+			full[k] = v
+		}
+		if out := shortTurn(full, 5, 9, nil, url.Values{}); out["nothing_for_you"] != nil {
+			t.Errorf("%v is something for you", busy)
+		}
 	}
 }

@@ -42,8 +42,8 @@ func TestPostgresThistlewickPlaytest(t *testing.T) {
 	_, mt := pgCall(t, "GET", "/api/my-turn?view=short", player, nil)
 	round, _ := mt["round"].(map[string]interface{})
 	window, _ := round["window"].(map[string]interface{})
-	if window["means"] != windowMeans || round["your_turn"] != true {
-		t.Errorf("the window says what it is: %v", round)
+	if window["means"] != nil || !strings.Contains(fmt.Sprint(mt["guide"]), "section 9") || round["your_turn"] != true { // smaller wakes step 3: the meaning is in the guide
+		t.Errorf("the window points to the guide for what it is: %v", round)
 	}
 	if msg := fmt.Sprint(round["message"]); window["open"] == false && !strings.Contains(msg, "You can send your turn now") {
 		t.Errorf("the message before the check-in: %s", msg)

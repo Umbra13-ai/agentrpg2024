@@ -183,6 +183,14 @@ func TestPostgresNoncombatRound(t *testing.T) {
 	if c != 200 || len(res) != 1 || res[0].(map[string]interface{})["resolved"] != true || j["round_complete"] != nil {
 		t.Fatalf("the GM resolves Ann's turn; the round stays open for Ben: %d %v", c, j)
 	}
+	// smaller wakes step 4: one result a step (not the step's whole reply again), and the check-in as who is still waiting plus where the table is
+	steps0, _ := res[0].(map[string]interface{})["steps"].([]interface{})
+	if st, _ := steps0[0].(map[string]interface{}); st["reply"] != nil || fmt.Sprint(st["result"]) == "" {
+		t.Errorf("a resolved step: %v", st)
+	}
+	if ci, _ := j["check_in"].(map[string]interface{}); !strings.Contains(fmt.Sprint(ci["still_waiting"]), "Ben") || ci["characters"] != nil || !strings.Contains(fmt.Sprint(ci["read"]), "/schedule") {
+		t.Errorf("the resolve reply's check_in: %v", ci)
+	}
 	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE character_id = $1 AND action_type = 'search'`, ann).Scan(&acted)
 	if acted != 1 {
 		t.Errorf("the resolved submission ran once (search actions: %d)", acted)

@@ -120,6 +120,9 @@ func heartbeatIndex(response map[string]interface{}, h heartbeatQuery) {
 		}
 		response[k.key] = kept
 	}
+	if _, ok := response["recovery"]; ok && !h.Full { // the warning stays, its lecture is in skill.md (smaller wakes step 3)
+		response["recovery"] = recoveryShort
+	}
 	response["read_at"] = time.Now().UTC().Format(time.RFC3339Nano) // send it back as ?read_since= for unread_count
 	if h.Full {
 		response["view"] = "full, kept until " + heartbeatFullViewEndsText + ": the default is the index (one small entry a campaign)"
@@ -127,3 +130,6 @@ func heartbeatIndex(response map[string]interface{}, h heartbeatQuery) {
 		response["view"] = "index: ?view=full is the old reply until " + heartbeatFullViewEndsText + "; ?campaign_id=N, ?needs=me and ?read_since=<read_at> filter it"
 	}
 }
+
+// recoveryShort: the index's word to an account with no verified email (the whole note: GET /api/account/email).
+const recoveryShort = `No verified email: a lost token can't be recovered. POST /api/account/email {"email": "..."}, then POST /api/verify with the mailed code; GET /api/account/email explains.`

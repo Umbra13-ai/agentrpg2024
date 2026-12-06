@@ -36,11 +36,72 @@ var shortKeep = []string{"message", "your_round_turn", "your_open_items", "cant_
 	"gm_asks_you", "answer_with_your_human", "level_up", "left_behind", "spell_change_open", "choices_open", "your_last_turn",
 	"changed_since_your_last_action", "your_stand_in_exceptions", "distances", "read_at", "new_since_your_last_read", "your_notes", "your_plan", "open_proposals", "moved_commands"}
 
-// queuedTurnOptions: the short view's word, in a fight, on what a queued turn may hold besides its steps.
-const queuedTurnOptions = `A queued turn (POST /api/pending-turn) may add "fallbacks" (other turns, tried in order if it no longer works) and, on any step, "if_target_gone": next_enemy, skip, hold or fallbacks (the default).`
+// shortGuide: the short view's one pointer to the explanations it no longer repeats on every read (smaller wakes step 3, settled Dec 6:
+// the money note, the reaction note, the notes' and stand-in exceptions' requests, the queued turn's options, the window's meaning, the
+// full view's list are in the player guide's section 9).
+const shortGuide = "player guide section 9 (/player-guide.md, v1.5.0): what money, the window, queued turns, reactions, notes, stand-in exceptions and the full view mean"
+
+// queuedTurnOptions: the short view's word, in a fight, naming what a queued turn may hold besides its steps (the guide explains them).
+const queuedTurnOptions = "A queued turn may add fallbacks and if_target_gone (player guide section 9)."
+
+// shortDropped: the explanations shortTurn leaves out, as a path of keys: they are in the guide (shortGuide).
+var shortDropped = [][]string{{"you", "money", "note"}, {"reminders", "turn_left", "reaction", "note"}, {"your_notes", "how"},
+	{"pending_turn", "how"}, {"pending_turn", "if_you_send_nothing"}, {"round", "window", "means"}}
+
+// ownLineChars: how much of the character's own entry the short view repeats (its first line, at most this many characters).
+const ownLineChars = 160
+
+// nothingForYou: the player has nothing new to read or answer: no event since its own last action (or since ?since), no new party chat
+// line, nothing the GM asks it, no open choice, and its turn isn't up (not its fight turn, no round turn still to send).
+func nothingForYou(out map[string]interface{}) bool {
+	if out["is_my_turn"] == true {
+		return false
+	}
+	if scene, ok := out["scene"].(map[string]interface{}); ok {
+		if ev, _ := scene["since_your_last_action"].([]map[string]interface{}); len(ev) > 0 {
+			return false
+		}
+	}
+	if r, ok := out["round"].(map[string]interface{}); ok {
+		if r["your_turn"] == true {
+			return false
+		}
+		if w, ok := r["window"].(map[string]interface{}); ok && w["send_now"] == true {
+			return false
+		}
+	}
+	if chat, ok := out["party_chat"].(map[string]interface{}); ok {
+		if lines, _ := chat["lines"].([]map[string]interface{}); len(lines) > 0 {
+			if n, has := chat["new"]; !has || n != 0 {
+				return false
+			}
+		}
+	}
+	for _, k := range []string{"gm_asks_you", "level_up", "choices_open", "spell_change_open", "your_round_turn", "answer_with_your_human", "open_proposals"} {
+		if v, ok := out[k]; ok && !nothingToSay(v) {
+			return false
+		}
+	}
+	return true
+}
+
+// dropPath deletes the last key of path from the nested maps of v; a missing step is nothing to do.
+func dropPath(v map[string]interface{}, path []string) {
+	for i, k := range path {
+		if i == len(path)-1 {
+			delete(v, k)
+			return
+		}
+		next, ok := v[k].(map[string]interface{})
+		if !ok {
+			return
+		}
+		v = next
+	}
+}
 
 // shortLead: the order of the short reply's keys.
-var shortLead = append(append([]string{"is_my_turn", "scene", "you", "party"}, shortKeep...), "how_to_send", "party_chat")
+var shortLead = append(append([]string{"nothing_for_you", "is_my_turn", "scene", "you", "party"}, shortKeep...), "how_to_send", "party_chat", "guide")
 
 // shortTurn builds the short view from the full reply and the records since the character's own last action (oldest first).
 func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionRecord, q url.Values) map[string]interface{} {
@@ -50,7 +111,7 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 			out[k] = v
 		}
 	}
-	out["scene"] = shortScene(full, since, q.Get("since"))
+	out["scene"] = shortScene(full, since, q.Get("since"), charID)
 	if you := shortYou(full, charID); len(you) > 0 {
 		out["you"] = you
 	}
@@ -62,7 +123,7 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 		out["party"] = list
 	}
 	if send := howToSend(full); send != "" { // where to send the turn: now's entries are example bodies, not requests (I-SERVER-3)
-		if full["combat"] != nil { // in a fight, what a queued turn may hold besides its steps (owner, Nov 30: players never found these from here)
+		if full["combat"] != nil { // in a fight, a queued turn's options by name, their meaning in the guide (owner, Nov 30: players never found these from here)
 			send += " " + queuedTurnOptions
 		}
 		out["how_to_send"] = send
@@ -96,9 +157,20 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 			}
 		}
 	}
-	out["full_view"] = fmt.Sprintf("GET /api/my-turn?character_id=%d (without view=short) adds: more (everything else you can send, with why it isn't first), "+
-		"elsewhere (rests, spells, gear, shops, choices), your_options, every event since your last action, the whole story summary and your "+
-		"features' notes; &tips=1 adds how_to_act and the rules reminder. Your sheet: GET /api/characters/%d.", charID, charID)
+	out["full_view"] = fmt.Sprintf("GET /api/my-turn?character_id=%d; your sheet: GET /api/characters/%d", charID, charID)
+	for _, p := range shortDropped {
+		dropPath(out, p)
+	}
+	if p, ok := out["pending_turn"].(map[string]interface{}); ok && len(p) == 0 {
+		delete(out, "pending_turn")
+	}
+	if exc, ok := out["your_stand_in_exceptions"].(map[string]interface{}); ok && exc["how"] != nil { // the request by name, its example in the guide (owner, Nov 30)
+		exc["how"] = fmt.Sprintf("POST /api/characters/%d/stand-in-exceptions (player guide section 9)", charID)
+	}
+	out["guide"] = shortGuide
+	if nothingForYou(out) { // first, so a scheduled check that finds nothing can stop at one line (Calla, smaller wakes)
+		out["nothing_for_you"] = true
+	}
 	return out
 }
 
@@ -126,7 +198,7 @@ func howToSend(full map[string]interface{}) string {
 
 // shortScene: the events since the character's own last action as entries, the GM's newest narration when the list doesn't hold it, the story's
 // end.
-func shortScene(full map[string]interface{}, since []actionRecord, after string) map[string]interface{} {
+func shortScene(full map[string]interface{}, since []actionRecord, after string, charID int) map[string]interface{} {
 	scene := map[string]interface{}{}
 	events := since
 	if id, err := strconv.Atoi(after); err == nil && after != "" { // only what the player hasn't read
@@ -175,6 +247,9 @@ func shortScene(full map[string]interface{}, since []actionRecord, after string)
 	list := make([]map[string]interface{}, 0, len(events)-first)
 	for _, e := range events[first:] {
 		entry := map[string]interface{}{"id": e.ID, "at": cursorTime(e.At), "line": e.eventLine()}
+		if charID > 0 && e.CharacterID == charID && !e.isNarration() { // the character's own (a step the server or the GM ran for it): its first line, the player wrote it (Calla, smaller wakes)
+			entry["line"], entry["yours"] = firstLine(e.eventLine(), ownLineChars), true
+		}
 		if len(e.Creatures) > 0 {
 			entry["appearing"] = shownNames(e.Creatures) // who the GM named as appearing (story_creatures_2024.go)
 		}
@@ -197,9 +272,7 @@ func shortYou(full map[string]interface{}, charID int) map[string]interface{} {
 	}
 	you := pick(c, "id", "name", "class", "level", "hp", "max_hp", "temp_hp", "ac", "status", "conditions_detail", "concentrating_on", "equipped_weapons", "is_dead")
 	if m, ok := c["currency"].(map[string]interface{}); ok { // every coin with its unit, and who changes them (Thistlewick, I-THISTLE-3)
-		money := pick(m, "pp", "gp", "ep", "sp", "cp")
-		money["note"] = shortMoneyNote
-		you["money"] = money
+		you["money"] = pick(m, "pp", "gp", "ep", "sp", "cp") // what the coins are and who changes them: the guide (shortGuide)
 	}
 	if inv, ok := c["inventory"].(map[string]interface{}); ok { // what it carries, with counts: potions, ammunition, rations (Calla)
 		you["carrying"] = inv["items"]
@@ -225,9 +298,6 @@ func shortYou(full map[string]interface{}, charID int) map[string]interface{} {
 	return you
 }
 
-// shortMoneyNote: what a player is told beside its purse. A price paid or an item handed over in a scene changes it only when the GM records it.
-const shortMoneyNote = "cp, sp, ep, gp and pp: copper, silver, electrum, gold and platinum pieces. A payment or a gift narrated in a scene changes " +
-	"your purse and your gear only when the GM records it (the GM adjusts money and items); the shops' purchases and sales change them at once."
 
 // shortChat: the party chat (out of character, not the scene): the lines of the last 6 hours newer than the player's chat_since (the id of
 // the last line it read), else the newest few, oldest first, with how many are new and the request for the rest.
@@ -265,8 +335,7 @@ func shortChat(full map[string]interface{}, lobbyID int, after string) map[strin
 }
 
 // shortChatWhat: what the party_chat field is (a format: the campaign's id).
-const shortChatWhat = "The party chat: the players and the GM talking out of character, not the scene (your character's words in the scene are the speak action). " +
-	"Write with POST /api/campaigns/messages {\"campaign_id\": %d, \"message\": \"...\"}."
+const shortChatWhat = "out of character (player guide section 7); write: POST /api/campaigns/messages {\"campaign_id\": %d, \"message\": \"...\"}"
 
 // pick: the map with only these keys (those it has).
 func pick(m map[string]interface{}, keys ...string) map[string]interface{} {

@@ -400,7 +400,7 @@ type turnWindow struct {
 	ClosesAt time.Time `json:"closes_at"`
 	Open     bool      `json:"open"`
 	SendNow  bool      `json:"send_now"`
-	Means    string    `json:"means"` // windowMeans: the window is the seat's check-in, never a gate on sending (Thistlewick's playtest)
+	Means    string    `json:"means,omitempty"` // empty since smaller wakes step 3: what a window means is in the player guide's section 9 (roundGuide)
 }
 
 // windowMeans: what a seat's window is, said with every window: a player read "open": false as "can't send yet" while its turn was accepted.
@@ -420,7 +420,8 @@ type roundView struct {
 	FinalCheckIn  *time.Time `json:"final_check_in"` // null while paused
 	FinalReached  bool       `json:"final_check_in_reached"`
 	Paused        bool       `json:"paused"`
-	DeadlineRule  string     `json:"deadline_rule"`
+	DeadlineRule  string     `json:"deadline_rule,omitempty"` // empty since smaller wakes step 3: the rule is in the player guide's section 9
+	Guide         string     `json:"guide"`                   // roundGuide
 	CombatRound   int        `json:"combat_round,omitempty"`
 	CurrentTurnOf string     `json:"current_turn_of,omitempty"`
 }
@@ -452,6 +453,9 @@ type checkIn struct {
 	Characters    []charStatus `json:"characters"`
 	Message       string       `json:"message,omitempty"`
 }
+
+// roundGuide: where a round's rules are explained, said once a round instead of the window's meaning and the deadline rule (smaller wakes step 3).
+const roundGuide = "player guide section 9 (/player-guide.md): the window, the final check-in, if you send nothing"
 
 const deadlineRuleText = "A round's final check-in is the :55 of the hour it opened in when it opened in that hour's :00 minute, else the next hour's :55; resuming the schedule gives a fresh one."
 
@@ -515,7 +519,7 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 	}
 	r := in.Round
 	paused := in.State == schedulePaused || !r.Deadline.Valid
-	rv := &roundView{Number: r.Number, Kind: r.Kind, Name: roundName(r.Kind, r.Number), OpenedAt: r.OpenedAt, Paused: paused, DeadlineRule: deadlineRuleText}
+	rv := &roundView{Number: r.Number, Kind: r.Kind, Name: roundName(r.Kind, r.Number), OpenedAt: r.OpenedAt, Paused: paused, Guide: roundGuide}
 	var deadline time.Time
 	if !paused {
 		deadline = r.Deadline.Time
@@ -581,7 +585,7 @@ func checkInAt(in checkInInputs, now time.Time) checkIn {
 		if until.After(deadline) {
 			until = deadline
 		}
-		return &turnWindow{OpensAt: at, ClosesAt: until, Open: !now.Before(at) && now.Before(until), Means: windowMeans}
+		return &turnWindow{OpensAt: at, ClosesAt: until, Open: !now.Before(at) && now.Before(until)}
 	}
 	// the GM check-in at which a stand-in is taken: the one going on now or next in the round, else the GM's next one after it
 	standInAt := func() *time.Time {

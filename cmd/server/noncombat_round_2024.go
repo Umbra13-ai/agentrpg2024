@@ -312,7 +312,7 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 			if okStep, why := replyOutcome(code, reply); !okStep {
 				status, result = "refused", why
 			}
-			results = append(results, map[string]interface{}{"step": s.Step, "what": s.What, "status": status, "result": result, "reply": reply})
+			results = append(results, stepResult(s, status, result, reply))
 		} else {
 			results = append(results, map[string]interface{}{"step": s.Step, "what": s.What, "status": status, "result": result})
 		}
@@ -350,6 +350,21 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 		}
 	}
 	return out, nil
+}
+
+// stepResult: one resolved step as the GM reads it: its words once, how it ended and the reply's words, with the reply's outcome and
+// error codes; the whole reply only when it had no words (smaller wakes step 4: the step said everything twice).
+func stepResult(s submissionStep, status, result string, reply map[string]interface{}) map[string]interface{} {
+	out := map[string]interface{}{"step": s.Step, "what": s.What, "status": status, "result": result}
+	for _, k := range []string{"outcome", "error"} {
+		if v, ok := reply[k]; ok && !nothingToSay(v) {
+			out[k] = v
+		}
+	}
+	if result == "done" && len(reply) > 0 {
+		out["reply"] = reply
+	}
+	return out
 }
 
 // replyText: the words of a route's reply for the log (message, result or narrative).
@@ -511,9 +526,32 @@ func afterRoundChange(lobby int, round *roundRecord, reply map[string]interface{
 		return err
 	}
 	ci := checkInAt(in, now)
-	reply["check_in"] = ci
+	reply["check_in"] = roundChangeCheckIn(lobby, ci)
 	reply["reminder"] = gmReminder(ci)
 	return nil
+}
+
+// roundChangeCheckIn: after a resolve, a stand-in or a plan's turn, who is still waiting, and where the whole table is (smaller wakes
+// step 4: the reply carried every seat's check-in, window and message).
+func roundChangeCheckIn(lobby int, ci checkIn) map[string]interface{} {
+	waiting := []map[string]interface{}{}
+	for _, c := range ci.Characters {
+		if c.Status == statusResolved || c.Automatic != "" {
+			continue
+		}
+		waiting = append(waiting, map[string]interface{}{"character_id": c.CharacterID, "name": c.Name, "status": c.Status})
+	}
+	out := map[string]interface{}{"state": ci.State, "still_waiting": waiting, "read": fmt.Sprintf("GET /api/campaigns/%d/schedule (every seat's check-in and window)", lobby)}
+	if ci.Round != nil {
+		out["round"] = ci.Round.Name
+	}
+	if ci.Due != nil {
+		out["due"] = ci.Due
+	}
+	if ci.GMOverdue != nil {
+		out["gm_overdue"] = ci.GMOverdue
+	}
+	return out
 }
 
 // gmReminder: the GM's next check-in and the round's final check-in, in words (Matt, section 4), and every check-in minute (gmWakerNote): the
