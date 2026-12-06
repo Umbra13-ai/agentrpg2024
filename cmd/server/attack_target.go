@@ -325,9 +325,10 @@ func resolveAttackOnMonster(lobbyID, charID, targetID int, o attackOutcome, clea
 	info := map[string]interface{}{"target_id": targetID, "target": name, "hit": hit}
 	var text string
 	if !hit {
-		text = attackHead(weaponLabel, o) + ". MISS."
+		missHead := attackHead(weaponLabel+" against "+name, o) // a miss names whom it missed (a hit names the target in its damage)
+		text = missHead + ". MISS."
 		if o.Fumble {
-			text = attackHead(weaponLabel, o) + ". MISS (a natural 1)."
+			text = missHead + ". MISS (a natural 1)."
 		}
 		if v, ok := attackExtraNote.LoadAndDelete(charID); ok { // Defender's transfer and a hurled hammer happen on a miss too
 			text += v.(string)

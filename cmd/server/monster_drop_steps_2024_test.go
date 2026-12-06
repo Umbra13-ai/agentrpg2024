@@ -17,7 +17,8 @@ func TestPostgresGrazeEndsAPolymorph(t *testing.T) {
 	tok, hero, mon := toks[0], chars[0], mons[0]
 	pgExec(t, `UPDATE characters SET class = 'fighter', subclass = NULL, level = 5, str = 18, dex = 10, weapon_masteries = '["greatsword"]' WHERE id = $1`, hero)
 	pgArm(t, hero, `[{"name":"Greatsword","quantity":1}]`, "Greatsword", "")
-	for try := 0; try < 5; try++ {
+	var seen []string // what each attack said, for a failure
+	for try := 0; try < 10; try++ {
 		if _, err := changeFight(camp, func(f *fight) error {
 			_, e := f.entry(mon)
 			e["monster_key"], e["hp"], e["max_hp"], e["ac"] = "wolf", 2, 11, 100 // every roll but a natural 20 misses
@@ -35,6 +36,7 @@ func TestPostgresGrazeEndsAPolymorph(t *testing.T) {
 		}
 		res := fmt.Sprint(j["result"])
 		if !strings.Contains(res, "Graze") {
+			seen = append(seen, res)
 			continue // a natural 20 hit: try again for a miss
 		}
 		if _, ok := buffEffect(camp, mon, "polymorph"); ok {
@@ -45,7 +47,7 @@ func TestPostgresGrazeEndsAPolymorph(t *testing.T) {
 		}
 		return
 	}
-	t.Fatal("no miss in five attacks against AC 100")
+	t.Fatalf("no Graze in ten attacks against AC 100: %q", seen)
 }
 
 // TestNoOtherMonsterDropSteps: what happens when a monster drops to 0 Hit Points (a Polymorph's form, Undead Fortitude) runs through

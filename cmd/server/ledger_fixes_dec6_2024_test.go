@@ -423,6 +423,7 @@ func TestPostgresChooseToFailASave(t *testing.T) {
 	testPostgres(t)
 	_, toks, camp, chars, mons := pgFightWith(t, "willsave", 1)
 	tok, hero := toks[0], chars[0]
+	pgExec(t, `UPDATE characters SET cha = 20 WHERE id = $1`, hero) // +5: a DC 1 save can't fail on its own (a natural 1 isn't a failure)
 	save := func(spell string) game.SaveResult {
 		sc := saveCtx{lobby: camp, saver: hero, ability: "cha", dc: 1, spell: true, source: mons[0], spellSlug: spell}
 		return sc.roll()
