@@ -82,6 +82,10 @@ func latestMeaningfulPlayerActionTime(lobbyID int) sql.NullTime {
 // character and never the story action of a beat or a round (proposal P7; playtest I-WREN-2, Calla Dec 5 item 3).
 var tableTalkTypes = []string{"proposal", "proposal_answer"}
 
+// hasCharacterActedSinceLastNarration: the character's player took a story action after the GM's last narration (the exploration beat).
+// Only a record its own player wrote counts (byPlayerSQL): a rest the GM applies to the party, or anything else the GM writes under
+// the character's name, is not the player's action, wherever it lands against the narration (Calla, Dec 6: a GM Long Rest written
+// just after "Party, what do you do?" left the whole party awaiting narration). A rest the player takes is theirs and uses the beat.
 func hasCharacterActedSinceLastNarration(charID, lobbyID int) (bool, string, string, time.Time) {
 	narrationAt := lastNarrationTime(lobbyID)
 
@@ -92,6 +96,7 @@ func hasCharacterActedSinceLastNarration(charID, lobbyID int) (bool, string, str
 		FROM actions
 		WHERE lobby_id = $1
 		  AND character_id = $2
+		  AND ` + byPlayerSQL("") + `
 		  AND action_type NOT IN (` + notPlaySQL(append([]string{"drop", "pick_up", "species_ability"}, tableTalkTypes...)...) + beatFreeTypesSQL() + `)
 	`
 	args := []interface{}{lobbyID, charID}
