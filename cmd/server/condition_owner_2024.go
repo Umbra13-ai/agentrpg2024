@@ -624,7 +624,7 @@ func conditionTakesHold(lobbyID, targetID int, cond, source string) map[string]i
 			}
 		}
 	}
-	if targetID > 0 && (game.IsIncapacitatingCondition(cond) || cond == "prone") { // SRD-GL-Flying-2: a flier falls unless it can hover
+	if targetID != 0 && !isCompanionCombatID(targetID) && (game.IsIncapacitatingCondition(cond) || cond == "prone" || game.SpeedZero(cond) || cond == "speed_zero") { // SRD-GL-Flying-2: a flier falls unless it can hover (Speed 0: its Fly Speed is 0 too)
 		if note := fallFromTheAir(lobbyID, targetID, cond); note != "" {
 			notes["fell"] = note
 		}
@@ -635,14 +635,18 @@ func conditionTakesHold(lobbyID, targetID int, cond, source string) map[string]i
 	return notes
 }
 
-// fallFromTheAir: a character aloft (its token above the ground) that becomes Incapacitated or Prone falls, unless it can hover
-// (SRD-GL-Flying-2, Flying-3, FlySpeed-2): its token lands and the fall's damage is dealt (fallCharacter). "" when it was on the ground.
-func fallFromTheAir(lobby, charID int, cond string) string {
-	if canHoverNow(lobby, charID) {
+// fallFromTheAir: a character or monster aloft (its token above the ground) that becomes Incapacitated or Prone falls, unless it can
+// hover (SRD-GL-Flying-2, Flying-3, FlySpeed-2): its token lands and the fall's damage is dealt (fallCharacter, fallMonster). "" when
+// it was on the ground.
+func fallFromTheAir(lobby, id int, cond string) string {
+	if canHoverNow(lobby, id) {
 		return ""
 	}
-	if feet := landToken(lobby, charID); feet > 0 {
-		return fallCharacter(charID, feet, "it became "+cond+" in the air")
+	if feet := landToken(lobby, id); feet > 0 {
+		if id < 0 {
+			return fallMonster(lobby, id, feet, "it became "+cond+" in the air")
+		}
+		return fallCharacter(id, feet, "it became "+cond+" in the air")
 	}
 	return ""
 }

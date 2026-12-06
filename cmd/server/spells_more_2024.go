@@ -739,12 +739,33 @@ func canFlyNow(lobby, id int) bool {
 }
 
 // canHoverNow: the creature can hover, so it stays aloft while Incapacitated or Prone (SRD-GL-Flying-3): Gaseous Form ("it can
-// hover"), or a form whose Speed says "hover".
+// hover"), a form whose Speed says "hover", or a monster whose stat block's Speed does ("Fly 40 ft. (hover)").
 func canHoverNow(lobby, id int) bool {
 	if _, ok := buffEffect(lobby, id, "gaseous_form"); ok {
 		return true
 	}
+	if id < 0 {
+		text := formSpeedText(lobby, id)
+		if text == "" {
+			monsterQueryRow(`SELECT COALESCE(speed_text,'') FROM monsters WHERE slug = $1`, monsterKeyOfCombatant(lobby, id)).Scan(&text)
+		}
+		return strings.Contains(strings.ToLower(text), "hover")
+	}
 	return id > 0 && strings.Contains(strings.ToLower(characterFormSpeed(id)), "hover")
+}
+
+// fallMonster: a monster falls (1d6 Bludgeoning per 10 feet, at most 20d6) and lands Prone if it took damage.
+func fallMonster(lobby, id, feet int, reason string) string {
+	dice := fallDamageDice(feet)
+	if dice <= 0 {
+		return ""
+	}
+	h, _ := hurtMonster(lobby, id, game.RollDamage(fmt.Sprintf("%dd6", dice), false), "bludgeoning", false)
+	text := fmt.Sprintf("%s falls %d feet (%s): %s", creatureName(lobby, id), feet, reason, strings.TrimSuffix(h.Text, "."))
+	if fallLandsProne(lobby, id, h.Dealt) {
+		return text + " It lands Prone."
+	}
+	return text + "."
 }
 
 func darkvisionBuff(charID int) int {

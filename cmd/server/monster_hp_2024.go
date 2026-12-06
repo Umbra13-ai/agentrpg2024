@@ -193,6 +193,16 @@ func setMonsterHP(lobby, id, hp int) error {
 // knockedOutSource: the Source of the Unconscious record a knock-out leaves (resolveAttackOnMonster).
 const knockedOutSource = "knocked out"
 
+// isKnockedOut: the creature is Unconscious from a knock-out (its record's Source is knockedOutSource).
+func isKnockedOut(lobby, id int) bool {
+	for _, r := range loadConditionRecords(lobby, id) {
+		if strings.EqualFold(r.Condition, "unconscious") && r.Source == knockedOutSource {
+			return true
+		}
+	}
+	return false
+}
+
 // wakeKnockedOut: a knocked-out creature that regains any Hit Points is no longer Unconscious (SRD-GL-KnockingOutACreature-3). Called
 // by the Hit Point owners when a monster's Hit Points rise (healMonster, setMonsterHP).
 func wakeKnockedOut(lobby, id int) {

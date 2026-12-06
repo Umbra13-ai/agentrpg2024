@@ -570,7 +570,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 		}
 		chargeNote := ""
 		a.Desc, chargeNote = hitChargeDesc(campaignID, attackerID, tid, a.Desc) // a charge's effect for this hit (creature_movement_2024.go)
-		dmg := statBlockDamageIn(campaignID, a.DamageDice, a.FlatDamage, crit) // the table's rolled or static damage (SRD-GL-StatBlock-30)
+		dmg := statBlockDamageIn(campaignID, a.DamageDice, a.FlatDamage, crit)  // the table's rolled or static damage (SRD-GL-StatBlock-30)
 		sizeNote := ""
 		if dx, dt := damageRollAdjust(campaignID, attackerID, dmg, true); dx != 0 { // Enlarge/Reduce and a weakened die (effect_records_2024.go)
 			dmg += dx
@@ -620,7 +620,7 @@ func resolveMonsterAttack(r *http.Request, campaignID int, monster, action, targ
 			hpB, tempB, deadB, concB := characterVitals(tid) // for a Shield cast in reply to this hit (reactions_2024.go)
 			// one hit is one source (hit_points_2024.go): one Concentration save, its DC from the whole damage taken, and at 0 Hit
 			// Points one Death Saving Throw failure, two from a Critical Hit (F93)
-			hit := hpHit{Critical: crit}
+			hit := hpHit{Critical: crit, KnockOut: isMelee && knockOutIn(r)} // the GM's knock-out: 1 Hit Point and Unconscious instead of 0
 			for i, p := range parts {
 				hit.Parts = append(hit.Parts, hpPart{amounts[i], strings.ToLower(p.Type)})
 			}

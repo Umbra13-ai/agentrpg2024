@@ -37,6 +37,24 @@ func withAllySaid(r *http.Request, said bool) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), allySaidKey{}, true))
 }
 
+type knockOutKey struct{}
+
+// withKnockOut carries the GM's knock_out for a monster's melee attack (SRD-GL-KnockingOutACreature-1).
+func withKnockOut(r *http.Request, on bool) *http.Request {
+	if !on {
+		return r
+	}
+	return r.WithContext(context.WithValue(r.Context(), knockOutKey{}, true))
+}
+
+func knockOutIn(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	b, _ := r.Context().Value(knockOutKey{}).(bool)
+	return b
+}
+
 func allySaidIn(r *http.Request) bool {
 	if r == nil {
 		return false

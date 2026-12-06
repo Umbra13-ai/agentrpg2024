@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -442,5 +443,135 @@ func TestPostgresChooseToFailASave(t *testing.T) {
 	pgCall(t, "POST", path, tok, map[string]interface{}{"against": "banishment", "clear": true})
 	if r := save("banishment"); !r.Success {
 		t.Errorf("the cleared choice still fails the save: %+v", r)
+	}
+}
+
+// SRD-GL-Flying-2/3, FlySpeed-2: a creature aloft falls when it becomes Incapacitated or Prone or its Speed drops to 0, unless it can
+// hover; a monster falls as a character does.
+func TestPostgresFliersFallUnlessTheyHover(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, mons := pgFightWith(t, "fliersfall", 1)
+	hero, m := chars[0], mons[0]
+	setMonsterHP(camp, m, 500)
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1, Altitude: 30}, mapToken{ID: m, Name: "foe", Position: mapSquare{4, 0}, Size: 1, Altitude: 40})
+	altitude := func(id int) int {
+		em, _ := activeEncounterMap(camp)
+		for _, tk := range em.Tokens {
+			if tk.ID == id {
+				return tk.Altitude
+			}
+		}
+		return -1
+	}
+	addSpellEffect(camp, hero, hero, "Gaseous Form", "gaseous_form", "", 600, "", 0)
+	pgExec(t, `UPDATE characters SET concentrating_on = 'Gaseous Form' WHERE id = $1`, hero)
+	if !canHoverNow(camp, hero) {
+		t.Fatal("Gaseous Form gives no hover: the scenario cannot run")
+	}
+	if a := altitude(hero); a != 30 {
+		t.Fatalf("the map didn't put the character at 30 feet: %d", a)
+	}
+	r := addCondition(camp, hero, condAdd{Condition: "prone", Source: "test"}) // Prone: Stunned would end its own Gaseous Form (Concentration)
+	if a := altitude(hero); a != 30 {
+		t.Errorf("a hovering (Gaseous Form) character fell when Prone: altitude %d (%+v, hover %v)", a, r, canHoverNow(camp, hero))
+	}
+	res := addCondition(camp, m, condAdd{Condition: "grappled", Source: "test"})
+	if a := altitude(m); a != 0 {
+		t.Errorf("a monster aloft whose Speed dropped to 0 is still at %d feet", a)
+	}
+	if hp := monsterHPNow(camp, m); hp >= 500 {
+		t.Errorf("the falling monster took no damage (HP %d): %+v", hp, res)
+	}
+	if !hasCond(creatureConditions(camp, m), "prone") {
+		t.Errorf("the monster that fell 40 feet isn't Prone: %v", creatureConditions(camp, m))
+	}
+}
+
+// SRD-GL-KnockingOutACreature-1/3: a melee hit meant to knock a character out leaves it at 1 Hit Point and Unconscious; it wakes when
+// it regains Hit Points or when first aid (DC 10 Wisdom (Medicine)) succeeds.
+func TestPostgresKnockingOutACharacter(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, chars, _ := pgFightWith(t, "kochar", 2)
+	medic, hero := chars[0], chars[1]
+	knockOut := func() {
+		t.Helper()
+		removeConditionsWhere(camp, hero, func(conditionRecord) bool { return true })
+		pgExec(t, `UPDATE characters SET hp = 5, temp_hp = 0, is_stable = false, death_save_failures = 0 WHERE id = $1`, hero)
+		if _, err := damageHP(hero, hpHit{Parts: []hpPart{{8, "bludgeoning"}}, KnockOut: true}); err != nil {
+			t.Fatal(err)
+		}
+		var hp int
+		db.QueryRow(`SELECT hp FROM characters WHERE id = $1`, hero).Scan(&hp)
+		if hp != 1 || !isKnockedOut(camp, hero) {
+			t.Fatalf("knocked out: HP %d, knocked out %v", hp, isKnockedOut(camp, hero))
+		}
+	}
+	knockOut()
+	healHP(hero, 3)
+	if isKnockedOut(camp, hero) {
+		t.Error("a knocked-out character that regained Hit Points is still Unconscious")
+	}
+	knockOut()
+	pgExec(t, `UPDATE characters SET wis = 30 WHERE id = $1`, medic) // the DC 10 Medicine check can't fail
+	pgTurnTo(t, camp, medic)
+	c, j := pgCall(t, "POST", "/api/action", toks[0], map[string]interface{}{"action": "stabilize", "target_character_id": hero})
+	if c != 200 || isKnockedOut(camp, hero) {
+		t.Errorf("first aid on a knocked-out character: %d %v (still out: %v)", c, j, isKnockedOut(camp, hero))
+	}
+	if !knockOutIn(withKnockOut(httptest.NewRequest("POST", "/", nil), true)) || knockOutIn(httptest.NewRequest("POST", "/", nil)) {
+		t.Error("the GM's knock_out doesn't reach the monster attack")
+	}
+}
+
+// SRD-GL-Cylinder-1/2: a Cylinder holds what is within its radius across the ground and up to its height: a flier 30 feet up is in a
+// 40-foot-high Cylinder and out of a 20-foot-tall one.
+func TestPostgresCylinderHeight(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, mons := pgFightWith(t, "cylheight", 1)
+	hero, a, b := chars[0], mons[0], mons[1]
+	pgLineMap(t, gm, camp, mapToken{ID: hero, Name: "hero", Position: mapSquare{0, 0}, Size: 1},
+		mapToken{ID: a, Name: "a", Position: mapSquare{6, 0}, Size: 1}, mapToken{ID: b, Name: "b", Position: mapSquare{7, 0}, Size: 1, Altitude: 30})
+	for _, c := range []struct {
+		desc string
+		in   bool
+	}{{"A 10-foot-radius, 40-foot-high Cylinder of fire.", true}, {"A 10-foot-radius, 20-foot-tall Cylinder.", false}} {
+		sp := SRDSpell{Name: "Test Column", AoEShape: "cylinder", AoESize: 10, Description: c.desc}
+		kept, _ := areaFilter(camp, hero, sp, []int{a, b})
+		if got := len(kept) == 2; got != c.in {
+			t.Errorf("%s: the flier 30 feet up kept %v, want %v (kept %v)", c.desc, got, c.in, kept)
+		}
+	}
+	if h := cylinderHeight("a 50-foot-radius, 100foot high Cylinder"); h != 100 {
+		t.Errorf("height %d, want 100", h)
+	}
+}
+
+// SRD-GL-Hide-4: the Hide total is the DC to find the creature: a Search's Perception total that meets a hidden monster's finds it; a
+// higher one stays hidden. The GM's overrule-hide with a perception_total compares the same way.
+func TestPostgresSearchFindsHiddenByTheirTotal(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, mons := pgFightWith(t, "hidefind", 1)
+	tok, hero, low, high := toks[0], chars[0], mons[0], mons[1]
+	addCondition(camp, low, condAdd{Condition: "hidden", Source: "Test Hide, Stealth 12"})
+	addCondition(camp, high, condAdd{Condition: "hidden", Source: "Test Hide, Stealth 99"})
+	pgExec(t, `UPDATE characters SET wis = 30 WHERE id = $1`, hero) // Perception at least 11 + proficiency
+	pgTurnTo(t, camp, hero)
+	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "search", "description": "I search the room for the goblins (Perception)"})
+	if c != 200 {
+		t.Fatalf("search: %d %v", c, j)
+	}
+	if hasCond(creatureConditions(camp, low), "hidden") || !hasCond(creatureConditions(camp, high), "hidden") {
+		t.Errorf("Search: the Stealth 12 monster hidden %v (want found), the Stealth 99 one hidden %v (want hidden): %v",
+			hasCond(creatureConditions(camp, low), "hidden"), hasCond(creatureConditions(camp, high), "hidden"), j)
+	}
+	pgExec(t, `UPDATE characters SET hide_dc = 18 WHERE id = $1`, hero)
+	addCharacterCondition(hero, "hidden")
+	_, r := pgCall(t, "POST", "/api/gm/overrule-hide", gm, map[string]interface{}{"campaign_id": camp, "character_id": hero, "perception_total": 15})
+	if !hasCondition(hero, "hidden") || r["still_hidden"] != true {
+		t.Errorf("a Perception 15 against a Stealth 18 found the character: %v", r)
+	}
+	pgCall(t, "POST", "/api/gm/overrule-hide", gm, map[string]interface{}{"campaign_id": camp, "character_id": hero, "perception_total": 18})
+	if hasCondition(hero, "hidden") {
+		t.Error("a Perception 18 against a Stealth 18 didn't find the character")
 	}
 }

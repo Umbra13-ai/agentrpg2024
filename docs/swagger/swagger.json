@@ -5803,6 +5803,10 @@
            "description": {
             "type": "string"
            },
+           "knock_out": {
+            "description": "a melee attack that would drop a character to 0 Hit Points leaves it at 1 and Unconscious instead (knocking out a creature)",
+            "type": "boolean"
+           },
            "monster": {
             "type": "string"
            },
@@ -47812,7 +47816,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Overrule a hide",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/overrule-hide.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/overrule-hide.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character: send perception_total (the searcher's Wisdom (Perception) total) and the creature is found only if it meets the creature's Hide total; otherwise it stays hidden (still_hidden).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -47853,6 +47857,9 @@
           "result": {
            "type": "string"
           },
+          "still_hidden": {
+           "type": "boolean"
+          },
           "success": {
            "type": "boolean"
           },
@@ -47881,6 +47888,10 @@
           "type": "integer",
           "description": "the hidden creature: a character, or a monster's negative id in this fight"
          },
+         "perception_total": {
+          "type": "integer",
+          "description": "optional: a searcher's Wisdom (Perception) total; it finds the creature only if it meets the creature's Hide total"
+         },
          "reason": {
           "type": "string",
           "description": "why the character is no longer hidden (shown in the log)"
@@ -47890,6 +47901,7 @@
        "example": {
         "campaign_id": 1,
         "character_id": 1,
+        "perception_total": 1,
         "reason": "..."
        }
       }
@@ -68548,6 +68560,10 @@
            "description": {
             "type": "string"
            },
+           "knock_out": {
+            "description": "a melee attack that would drop a character to 0 Hit Points leaves it at 1 and Unconscious instead (knocking out a creature)",
+            "type": "boolean"
+           },
            "monster": {
             "type": "string"
            },
@@ -77594,7 +77610,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Overrule a hide",
-    "description": "The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character.",
+    "description": "The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character: send perception_total (the searcher's Wisdom (Perception) total) and the creature is found only if it meets the creature's Hide total; otherwise it stays hidden (still_hidden).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -77635,6 +77651,9 @@
           "result": {
            "type": "string"
           },
+          "still_hidden": {
+           "type": "boolean"
+          },
           "success": {
            "type": "boolean"
           },
@@ -77659,6 +77678,10 @@
           "type": "integer",
           "description": "the hidden creature: a character, or a monster's negative id in this fight"
          },
+         "perception_total": {
+          "type": "integer",
+          "description": "optional: a searcher's Wisdom (Perception) total; it finds the creature only if it meets the creature's Hide total"
+         },
          "reason": {
           "type": "string",
           "description": "why the character is no longer hidden (shown in the log)"
@@ -77667,6 +77690,7 @@
        },
        "example": {
         "character_id": 1,
+        "perception_total": 1,
         "reason": "..."
        }
       }

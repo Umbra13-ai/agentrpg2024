@@ -889,17 +889,21 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	// Validate first aid before spending the actor's action. Never infer the
 	// patient from prose: a wrong or stale target must be a harmless error.
 	stabilizeTargetName := ""
-	if req.Action == "stabilize" {
+	firstAidTarget := req.TargetCharacterID
+	if req.Action == "stabilize" && req.TargetCharacterID == 0 && req.TargetID < 0 && isKnockedOut(lobbyID, req.TargetID) {
+		firstAidTarget, stabilizeTargetName = req.TargetID, creatureName(lobbyID, req.TargetID) // first aid wakes a knocked-out monster (SRD-GL-KnockingOutACreature-3)
+	} else if req.Action == "stabilize" {
 		var hp int
 		var stable, dead bool
 		err := db.QueryRow(`SELECT name, hp, COALESCE(is_stable, false), COALESCE(is_dead, false)
 			FROM characters WHERE id = $1 AND lobby_id = $2`, req.TargetCharacterID, lobbyID).
 			Scan(&stabilizeTargetName, &hp, &stable, &dead)
-		if req.TargetCharacterID <= 0 || err != nil || hp != 0 || stable || dead || req.TargetCharacterID == charID {
+		knockedOut := err == nil && hp > 0 && !dead && isKnockedOut(lobbyID, req.TargetCharacterID) // first aid wakes a knocked-out character
+		if req.TargetCharacterID <= 0 || err != nil || (hp != 0 && !knockedOut) || (stable && !knockedOut) || dead || req.TargetCharacterID == charID {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false, "error": "invalid_stabilize_target",
-				"message": "target_character_id must name a different, living, dying party member at 0 HP; no action was taken.",
+				"message": "target_character_id must name a different, living, dying party member at 0 HP, or a knocked-out one (target_id for a knocked-out monster); no action was taken.",
 			})
 			return
 		}
@@ -1277,7 +1281,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	attackTip := ""
 	if req.Action == "stabilize" {
 		var text string
-		text, err = resolveStabilizeAction(charID, req.TargetCharacterID, stabilizeTargetName)
+		text, err = resolveStabilizeAction(charID, firstAidTarget, stabilizeTargetName)
 		result = actionDone(text)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -1584,6 +1588,13 @@ func resolveStabilizeAction(actorID, targetID int, targetName string) (string, e
 	cr := checkCtx{who: actorID, ability: "wis", skill: "medicine"}.rollWith(checkAfter{Bonus: m + prof, DC: 10, Reliable: reliable})
 	mod := m + prof - cr.Penalty
 	roll, total := cr.D20, cr.Total
+	if lobby := lobbyOfChar(actorID); isKnockedOut(lobby, targetID) { // first aid for a knocked-out creature (SRD-GL-KnockingOutACreature-3)
+		if total < 10 {
+			return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; failed. They stay knocked out (Unconscious).", targetName, roll, mod, total, cr.afterNote()), nil
+		}
+		wakeKnockedOut(lobby, targetID)
+		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; success. The first aid brings them round: no longer Unconscious.", targetName, roll, mod, total, cr.afterNote()), nil
+	}
 	if total < 10 {
 		return fmt.Sprintf("Medicine check for %s: %d %+d = %d vs DC 10%s; failed. They remain dying.", targetName, roll, mod, total, cr.afterNote()), nil
 	}

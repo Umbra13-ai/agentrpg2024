@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -90,9 +91,58 @@ func attemptMonsterHide(r *http.Request, lobbyID, monsterID int, name, entryName
 	if total < hideDC {
 		return fmt.Sprintf("%s uses %s: the Hide action, Dexterity (Stealth) %d (d20: %d %+d%s). Not hidden: the check needs %d.", name, entryName, total, d, bonus, notes, hideDC)
 	}
-	addCondition(lobbyID, monsterID, condAdd{Condition: "hidden", Source: entryName})
+	addCondition(lobbyID, monsterID, condAdd{Condition: "hidden", Source: fmt.Sprintf("%s, Stealth %d", entryName, total)}) // the total is the DC to find it (hideTotalOf)
 	return fmt.Sprintf("%s uses %s: the Hide action, Dexterity (Stealth) %d (d20: %d %+d%s). Hidden, if there is somewhere to hide (Heavily Obscured, or Three-Quarters or Total Cover out of every enemy's sight; the GM can rule there isn't): it has the Invisible condition while hidden, and a Wisdom (Perception) check of %d finds it. It stops being hidden when it makes an attack roll.",
 		name, entryName, total, d, bonus, notes, total)
+}
+
+// hideStealthRe: a monster's hidden record keeps its Hide total in its Source ("Shadow Stealth, Stealth 17").
+var hideStealthRe = regexp.MustCompile(`Stealth (\d+)$`)
+
+// hideTotalOf: the creature's Hide total, the DC of a Wisdom (Perception) check to find it (SRD 5.2.1 Hide: "Make note of your
+// check's total"; SRD-GL-Hide-4): a character's hide_dc, a monster's from its hidden record. 0 when it isn't hidden or isn't known.
+func hideTotalOf(lobby, id int) int {
+	if id > 0 && !isCompanionCombatID(id) {
+		var dc int
+		db.QueryRow(`SELECT COALESCE(hide_dc, 0) FROM characters WHERE id = $1`, id).Scan(&dc)
+		if !hasCondition(id, "hidden") {
+			return 0
+		}
+		return dc
+	}
+	for _, r := range loadConditionRecords(lobby, id) {
+		if r.Condition == "hidden" {
+			if m := hideStealthRe.FindStringSubmatch(r.Source); m != nil {
+				n, _ := strconv.Atoi(m[1])
+				return n
+			}
+		}
+	}
+	return 0
+}
+
+// searchFindsHidden: a character's Search with Wisdom (Perception) in a fight finds each hidden monster whose Hide total the check
+// meets: it is no longer hidden (SRD-GL-Hide-4). Monsters with higher totals stay hidden and unnamed. The GM can still rule that one
+// was out of sight.
+func searchFindsHidden(lobby, searcher, total int) string {
+	if lobby == 0 || !inActiveCombat(lobby) {
+		return ""
+	}
+	var found []string
+	for _, e := range combatEntries(lobby) {
+		id := asInt(e["id"])
+		if id >= 0 {
+			continue
+		}
+		if dc := hideTotalOf(lobby, id); dc > 0 && total >= dc {
+			endHidden(lobby, id)
+			found = append(found, fmt.Sprintf("%s (its Stealth %d)", creatureName(lobby, id), dc))
+		}
+	}
+	if len(found) == 0 {
+		return ""
+	}
+	return " Found: " + strings.Join(found, ", ") + ": no longer hidden."
 }
 
 // endHidden: the creature is no longer hidden (it made an attack roll: SRD 5.2.1 Hide).
@@ -150,7 +200,7 @@ func verbalCastEndsHidden(lobbyID, id int, sp SRDSpell, subtle bool) bool {
 }
 
 // @Summary Overrule a hide
-// @Description The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character.
+// @Description The GM rules that a character who hid successfully has nowhere to hide (for example a thief standing in a bright, empty room): the character is no longer hidden, whatever the Stealth roll. The action spent on hiding stays spent. Also use it when an enemy finds the character: send perception_total (the searcher's Wisdom (Perception) total) and the creature is found only if it meets the creature's Hide total; otherwise it stays hidden (still_hidden).
 // @Tags GM
 // @Body Character and the reason
 // @Router /gm/overrule-hide [post]
@@ -160,8 +210,9 @@ func handleGMOverruleHide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CharacterID int    `json:"character_id"` // the hidden creature: a character, or a monster's negative id in this fight
-		Reason      string `json:"reason"`       // why the character is no longer hidden (shown in the log)
+		CharacterID     int    `json:"character_id"`     // the hidden creature: a character, or a monster's negative id in this fight
+		Reason          string `json:"reason"`           // why the character is no longer hidden (shown in the log)
+		PerceptionTotal *int   `json:"perception_total"` // optional: a searcher's Wisdom (Perception) total; it finds the creature only if it meets the creature's Hide total
 	}
 	_, lobby, ok := gmRead(w, r, &req, optionalBody(), targetsIn(&req.CharacterID))
 	if !ok {
@@ -176,6 +227,11 @@ func handleGMOverruleHide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	was := hasCond(creatureConditions(lobby, req.CharacterID), "hidden")
+	if dc := hideTotalOf(lobby, req.CharacterID); was && req.PerceptionTotal != nil && dc > 0 && *req.PerceptionTotal < dc { // SRD-GL-Hide-4
+		result := fmt.Sprintf("%s stays hidden: Perception %d doesn't meet its Stealth %d.", name, *req.PerceptionTotal, dc)
+		writeJSONStatus(w, 200, map[string]interface{}{"success": true, "was_hidden": true, "still_hidden": true, "result": result})
+		return
+	}
 	endHidden(lobby, req.CharacterID) // the one end of hiding, a character's or a monster's
 	reason := strings.TrimSpace(req.Reason)
 	if reason == "" {

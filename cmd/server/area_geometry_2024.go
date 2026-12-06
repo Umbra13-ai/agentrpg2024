@@ -150,8 +150,35 @@ func spellAreaContains(sp SRDSpell, caster, aim, t mapToken) bool {
 		x0, y0, side := cubeAt(sp, caster, aim)
 		s := max(t.Size, 1)
 		return t.Position.X <= x0+side-1 && x0 <= t.Position.X+s-1 && t.Position.Y <= y0+side-1 && y0 <= t.Position.Y+s-1
+	case "cylinder":
+		return inCylinder(sp, aim, t)
 	}
 	return tokenDistanceFeet(aim, t) <= sp.AoESize
+}
+
+// cylinderHeightRe: the height a Cylinder's spell gives it ("a 10-foot-radius, 40-foot-high Cylinder", "40-foot-tall", "100foot high").
+var cylinderHeightRe = regexp.MustCompile(`(?i)(\d+)[- ]?foot[- ]?(?:high|tall)`)
+
+// cylinderHeight: the Cylinder's height in feet from its spell's text, 0 when it names none.
+func cylinderHeight(desc string) int {
+	if m := cylinderHeightRe.FindStringSubmatch(desc); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		return n
+	}
+	return 0
+}
+
+// inCylinder: the creature is inside the Cylinder centred on center (SRD 5.2.1 Cylinder: straight lines from the centre of its circular
+// top or bottom; the effect gives the radius and the height; SRD-GL-Cylinder-1, -2): within the radius across the ground, and from the
+// ground up to the height (a creature flying above it is outside; a height the text doesn't give doesn't limit it).
+func inCylinder(sp SRDSpell, center, t mapToken) bool {
+	c, flat := center, t
+	c.Altitude, flat.Altitude = 0, 0
+	if tokenDistanceFeet(c, flat) > sp.AoESize {
+		return false
+	}
+	h := cylinderHeight(sp.Description)
+	return h <= 0 || t.Altitude <= h
 }
 
 // cubeAt places a Cube aimed at a square (SRD 5.2.1 Cube: its point of origin lies anywhere on a face, and its creator chooses where;

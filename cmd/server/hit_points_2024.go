@@ -92,6 +92,7 @@ type hpHit struct {
 	ConcentrationDamage int
 	SkipConcentration   bool
 	SameHit             bool
+	KnockOut            bool // a melee attack meant to knock the character out: 1 Hit Point and Unconscious instead of 0 (SRD-GL-KnockingOutACreature-1)
 }
 
 // oneHit is damage of one type.
@@ -191,14 +192,16 @@ func damageHP(charID int, hit hpHit) (hpDamage, error) {
 
 	ward, _ := charBuff(charID, "death_ward") // read here; spent inside the transaction, so two hits can't both use it
 	var concentrating, wildShape string
-	wardUsed := false
+	wardUsed, knockedOut := false, false
 	_, _, err := changeVitals(charID, func(tx *sql.Tx, v game.Vitals) (game.Vitals, error) {
 		if err := tx.QueryRow(`SELECT COALESCE(concentrating_on,''), COALESCE(wild_shape_form,'') FROM characters WHERE id = $1`, charID).
 			Scan(&concentrating, &wildShape); err != nil {
 			return v, err
 		}
 		d.DamageResult = game.TakeDamage(v, dealt, hit.Critical, hit.SameHit)
-		if d.FromAboveZero() && ward.ID > 0 { // Death Ward: 1 Hit Point instead of 0, and the spell ends
+		if hit.KnockOut && d.FromAboveZero() { // "you can instead reduce the creature to 1 Hit Point" (SRD-GL-KnockingOutACreature-1)
+			d.DamageResult, knockedOut = d.Instead(1), true
+		} else if d.FromAboveZero() && ward.ID > 0 { // Death Ward: 1 Hit Point instead of 0, and the spell ends
 			res, err := tx.Exec(`DELETE FROM spell_effects WHERE id = $1`, ward.ID)
 			if err != nil {
 				return v, err
@@ -214,6 +217,10 @@ func damageHP(charID int, hit hpHit) (hpDamage, error) {
 	}
 	if d.Absorbed > 0 {
 		d.view["temp_hp_absorbed"] = d.Absorbed
+	}
+	if knockedOut { // Unconscious until it regains any Hit Points or first aid wakes it (SRD-GL-KnockingOutACreature-2/3)
+		applyCondition(lobbyOfChar(charID), charID, "unconscious", knockedOutSource, 600, "", 0)
+		d.view["knocked_out"] = d.Name + " is knocked out: 1 Hit Point and Unconscious (until it regains Hit Points, or first aid: a DC 10 Wisdom (Medicine) check)"
 	}
 	d.describe(wardUsed)
 	if d.Outcome == game.DroppedToZero {
@@ -453,6 +460,9 @@ func healHP(charID, amount int, opts ...healOpt) (hpHeal, error) {
 	}
 	h.Woke = game.Woke(h.Before, h.After)
 	hpChanged(charID, h.Before, h.After)
+	if h.After.HP > h.Before.HP {
+		wakeKnockedOut(lobbyOfChar(charID), charID) // a knocked-out character that regains any Hit Points wakes (SRD-GL-KnockingOutACreature-3)
+	}
 	return h, nil
 }
 

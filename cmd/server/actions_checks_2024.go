@@ -346,6 +346,9 @@ func resolveCheckAction(action, description string, charID int, class string, le
 		}
 		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, obscured: obscured}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable}) // check_2024.go
 		icon := map[string]string{"search": "🔍 Search", "study": "📚 Study"}[action]
+		if action == "search" && c.skill == "perception" { // the total against each hidden monster's Hide total (SRD-GL-Hide-4)
+			description += searchFindsHidden(lobbyOfChar(charID), charID, res.Total)
+		}
 		return actionDone(fmt.Sprintf("%s (%s/%s)%s: %d (%s%s + %d %s + %d prof%s). No DC was applied: the GM sets it (SRD 5.2.1: Easy 10, Medium 15, Hard 20) and says what the total finds. %s",
 			icon, titleSkill(c.skill), ab, profNote, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))
 	}

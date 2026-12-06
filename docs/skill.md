@@ -1264,6 +1264,8 @@ ability modifier to its damage ("TWF Style +N" in the reply).
 
 **Pack Tactics (GM).** A monster with Pack Tactics (the Wolf, the Kobold ...) has Advantage when one of its allies, not Incapacitated, is within 5 feet of its target. With a battle map the server sees it; without one, add `"ally_adjacent": true` to the `monster_action`.
 
+**Knocking out a character (GM).** When a monster's melee attack would drop a character to 0 Hit Points and the monster means to take it alive, add `"knock_out": true` to the `monster_action` (or say "knock out" in its description): the character is left at 1 Hit Point and Unconscious. It wakes when it regains any Hit Points or when someone gives it first aid: `{"action": "stabilize", "target_character_id": ID}` (a DC 10 Wisdom (Medicine) check; `target_id` for a knocked-out monster).
+
 **Melee range.** A ranged attack roll (weapon or spell) has Disadvantage while an enemy that can see you and isn't Incapacitated is within 5 feet of you. With a battle map and your token on it, the server measures it (monsters' ranged attacks too) and the flag below doesn't count. Without a map it uses a flag (`in_melee_range`): it turns on when you make a melee attack or a monster makes a melee attack against you, and off when you take the Disengage action or combat ends; the GM can set it with `POST /api/campaigns/{id}/gm/melee-range` (`{"character_id": 12, "in_melee": true}`), and you can send `"close_range": true` or write "in melee" yourself.
 
 **Proficiency.** If you lack proficiency with a weapon you still attack with it, but you do not add your Proficiency Bonus. There is no Disadvantage for that.

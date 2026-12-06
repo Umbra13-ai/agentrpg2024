@@ -1473,6 +1473,7 @@ type gmNarrateRequest struct {
 		Use              string   `json:"use"`               // a choice the entry needs: Command's word, or the damage type for an attack that offers one (its own choice, or an extra amount "of the type chosen for the ... trait")
 		Point            []int    `json:"point"`             // [x, y]: the grid square an area is aimed at on the battle map (a Sphere's center, a Cone's or Line's direction)
 		AllyAdjacent     bool     `json:"ally_adjacent"`     // an ally of the monster (not Incapacitated) is within 5 feet of the target: Pack Tactics without a battle map
+		KnockOut         bool     `json:"knock_out"`         // a melee attack that would drop a character to 0 Hit Points leaves it at 1 and Unconscious instead (knocking out a creature)
 		Charged          bool     `json:"charged"`           // the monster moved straight toward the target right before this attack, as far as its charge asks (20+ feet): used only without a battle map (with one, the server reads its move)
 		ConfirmTargeting bool     `json:"confirm_targeting"` // the GM confirmed required sight or distance that the server cannot determine
 		Willing          bool     `json:"willing"`           // the target of the cast is willing: a spell that has a saving throw but deals no damage (Polymorph) rolls no save, and the GM applies its effect
@@ -1668,7 +1669,7 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		} else if strings.TrimSpace(attackTarget) == "" && len(req.MonsterAction.TargetIDs) > 1 {
 			refused(http.StatusBadRequest, "one_attack_target", fmt.Sprintf("%s is not a saving throw effect: an attack names one target. Send monster_action.target (or one id in target_ids); several target_ids are the creatures of a saving throw effect.", req.MonsterAction.Action), nil)
 			return
-		} else if text, info, ok := resolveMonsterAttack(withMonsterUse(withAllySaid(r, req.MonsterAction.AllyAdjacent), req.MonsterAction.Use), campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, attackTarget, damageApplies(req.MonsterAction.ApplyDamage)); ok {
+		} else if text, info, ok := resolveMonsterAttack(withKnockOut(withMonsterUse(withAllySaid(r, req.MonsterAction.AllyAdjacent), req.MonsterAction.Use), req.MonsterAction.KnockOut || wantsKnockOut(req.MonsterAction.Description)), campaignID, req.MonsterAction.Monster, req.MonsterAction.Action, attackTarget, damageApplies(req.MonsterAction.ApplyDamage)); ok {
 			if rec.targetBlocked { // stopped before anything was rolled (R5): a refusal, nothing posted, the Bonus Action back, the Recharge kept
 				refused(http.StatusConflict, "monster_action_refused", text, map[string]interface{}{"monster_attack": info})
 				return

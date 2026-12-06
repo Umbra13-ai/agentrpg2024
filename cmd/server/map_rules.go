@@ -545,6 +545,9 @@ func areaFilter(lobbyID, charID int, spell SRDSpell, targets []int) ([]int, stri
 			continue
 		}
 		in := tokenDistanceFeet(origin, t) <= spell.AoESize
+		if spell.AoEShape == "cylinder" { // its radius across the ground, its height upward (SRD-GL-Cylinder-1, -2)
+			in = inCylinder(spell, origin, t)
+		}
 		if spell.AoEShape == "cone" || spell.AoEShape == "line" { // its direction and width count too (area_geometry_2024.go, F58)
 			in = tokenInLineOrCone(spell.AoEShape, caster, center, t, float64(spell.AoESize), lineWidthFeet(spell.Description))
 		}
