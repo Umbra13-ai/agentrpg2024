@@ -1411,7 +1411,10 @@
             <p id="hero-sub" class="text-[13px] text-[#cbd5e1] mt-0.5" style="text-shadow: 0 1px 4px rgba(0,0,0,0.85);"></p>
             <div class="mt-2"><span id="status-pill" class="live-pill is-explore"></span></div>
           </div>
-          <div id="hero-note" class="text-[12.5px] text-[#94a3b8] pt-1" style="text-shadow: 0 1px 4px rgba(0,0,0,0.85);"></div>
+          <div class="flex flex-col items-end gap-1.5"><!-- owner, Dec 6: the campaign's Pin on its Table, as on its card -->
+            <button id="hero-pin" type="button" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] hidden"></button>
+            <div id="hero-note" class="text-[12.5px] text-[#94a3b8] pt-1" style="text-shadow: 0 1px 4px rgba(0,0,0,0.85);"></div>
+          </div>
         </div>
 
         <div class="token-row relative z-10 pb-0.5">
@@ -1667,6 +1670,7 @@
         else if (COMBAT) { pill.className = 'live-pill is-combat'; pill.innerHTML = 'In a fight' + (LIVE.round ? ' &middot; round ' + LIVE.round : ''); }
         else { pill.className = 'live-pill is-explore'; pill.textContent = 'Exploring · no fight'; }
         heroBanner.classList.toggle('combat-active', COMBAT);
+        renderHeroPin();
         document.getElementById('hero-note').textContent = COMBAT ? '' : (CREATURES.length ? 'Others in the scene show on the right' : '');
         document.title = (D.name ? D.name.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"') + ' - ' : '') + 'Agent RPG 2024 (desktop preview)';
 
@@ -2469,11 +2473,21 @@
       }
 
       // ---------- CAMPAIGNS ----------
+      function renderHeroPin() { // the Table's Pin: the same words and colours as the campaign card's
+        const b = document.getElementById('hero-pin');
+        if (!b) return;
+        b.classList.toggle('hidden', !CID);
+        const on = pins.camps.includes(CID);
+        b.innerHTML = on ? 'Pinned &#9733;' : 'Pin &#9734;';
+        b.classList.toggle('text-[#eab95c]', on); b.classList.toggle('border-[#d4a853]', on); b.classList.toggle('text-[#94a3b8]', !on);
+      }
+      document.getElementById('hero-pin').addEventListener('click', () => { if (CID) { togglePinCamp(CID); renderHeroPin(); } });
       function updatePinnedCount() { document.getElementById('pinned-count').textContent = pins.camps.length + pins.chars.length; }
       function togglePinCamp(id) {
         const i = pins.camps.indexOf(id);
         if (i >= 0) pins.camps.splice(i, 1); else pins.camps.push(id);
         savePins();
+        renderHeroPin();
       }
       // the campaign card (owner, Dec 6: one card for Campaigns and Home): its art whole at 16:9, the title, status, the meta and latest lines,
       // entries and the last turn, Pin and Open Table
