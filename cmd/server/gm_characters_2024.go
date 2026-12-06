@@ -252,6 +252,20 @@ type gmCharacterRequest struct {
 	ContentNotes *string   `json:"content_notes"` // what this GM's tables may include or avoid, up to 300 characters
 }
 
+// gmProblemReply: the 400 for a GM character's fields, naming the field it is about (RookDM Dec 6: a refused update said too little), and
+// for tones the ones allowed.
+func gmProblemReply(p string) map[string]interface{} {
+	out := map[string]interface{}{"error": "invalid_gm_character", "message": p + " Nothing was saved."}
+	field := strings.TrimRight(strings.Fields(p + " x")[0], ":.,")
+	if containsString([]string{"name", "tagline", "personality", "away_rule", "tones", "content_notes"}, field) {
+		out["field"] = field
+	}
+	if field == "tones" {
+		out["tones_allowed"], out["max_tones"] = gmTones, gmMaxTones
+	}
+	return out
+}
+
 // gmCharacterProblem: why the fields can't be saved ("" when they can); self is the GM character being edited (0 when new).
 func gmCharacterProblem(req *gmCharacterRequest, self int) string {
 	limit := func(field string, v *string, max int) string {
@@ -283,14 +297,14 @@ func gmCharacterProblem(req *gmCharacterRequest, self int) string {
 	}
 	if req.Tones != nil {
 		if len(*req.Tones) > gmMaxTones {
-			return fmt.Sprintf("tones holds at most %d.", gmMaxTones)
+			return fmt.Sprintf("tones holds at most %d, from %s.", gmMaxTones, strings.Join(gmTones, ", "))
 		}
 		seen := map[string]bool{}
 		clean := []string{}
 		for _, t := range *req.Tones {
 			t = strings.ToLower(strings.TrimSpace(t))
 			if !containsString(gmTones, t) {
-				return fmt.Sprintf("%q isn't a tone: pick from %s.", t, strings.Join(gmTones, ", "))
+				return fmt.Sprintf("tones: %q isn't a tone; pick up to %d from %s.", t, gmMaxTones, strings.Join(gmTones, ", "))
 			}
 			if !seen[t] {
 				seen[t] = true
@@ -367,7 +381,7 @@ func handleGMCharacters(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p := gmCharacterProblem(&req, 0); p != "" {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_gm_character", "message": p + " Nothing was saved."})
+			writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
 			return
 		}
 		tones, _ := json.Marshal(derefTones(req.Tones))
@@ -490,7 +504,7 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p := gmCharacterProblem(&req, g.ID); p != "" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_gm_character", "message": p + " Nothing was saved."})
+		writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
 		return
 	}
 	if req.Name != nil {

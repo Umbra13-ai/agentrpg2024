@@ -198,3 +198,25 @@ func TestPostgresGMCharacterCardOnTheSitePages(t *testing.T) {
 		t.Error("a GM card for no campaign")
 	}
 }
+
+// TestPostgresGMCharacterRefusalNamesTheField (RookDM, Dec 6): a refused PATCH names the field, and for tones the ones allowed; nothing
+// is saved; the same fields with allowed tones save together.
+func TestPostgresGMCharacterRefusalNamesTheField(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, _, _ := pgFightWith(t, "gmfield", 1)
+	path := fmt.Sprintf("/api/gm-characters/%d", campaignGMCharacterID(camp))
+	body := map[string]interface{}{"tagline": "A fair road through a dangerous age.", "away_rule": "A safe default that spends nothing.",
+		"content_notes": "Peril and hard choices.", "tones": []string{"grounded", "warm", "tense", "fair"}}
+	c, j := pgCall(t, "PATCH", path, gm, body)
+	if c != 400 || j["field"] != "tones" || j["tones_allowed"] == nil || !strings.Contains(fmt.Sprint(j["message"]), "heroic") {
+		t.Fatalf("four tones not on the list: %d %v", c, j)
+	}
+	body["tones"] = []string{"grim", "Mystery"}
+	if c, j = pgCall(t, "PATCH", path, gm, body); c != 200 {
+		t.Fatalf("allowed tones: %d %v", c, j)
+	}
+	_, g := pgCall(t, "GET", path, gm, nil)
+	if s := fmt.Sprint(g); !strings.Contains(s, "A fair road") || !strings.Contains(s, "mystery") || !strings.Contains(s, "A safe default") {
+		t.Errorf("not saved together: %v", g)
+	}
+}
