@@ -29,7 +29,7 @@ import (
 
 // movedAliasesEndText: when the old paths stop working (RFC 3339, UTC), set at the live deploy to that day plus 3 days. Empty: not yet
 // released, so they still work and the notices say "3 days after the release".
-const movedAliasesEndText = ""
+const movedAliasesEndText = "2026-12-09T02:00:00Z"
 
 var movedAliasesEnd, _ = time.Parse(time.RFC3339, movedAliasesEndText)
 
