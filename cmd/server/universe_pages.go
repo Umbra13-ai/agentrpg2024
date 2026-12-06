@@ -10,6 +10,7 @@ import (
 	"github.com/agentrpg/agentrpg/game"
 	"html"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -266,9 +267,15 @@ func universeCatalogPage(category, rest string) (string, bool) {
 			if rarity == "" {
 				rarity = "Rarity Varies"
 			}
+			// an item of several rarities ("Uncommon (+1), Rare (+2), or Very Rare (+3)") shows them all and is found under each
+			// (the Universe review, Dec 6: Armor +1/+2/+3 was filed as Rare only)
+			shown, all := str(it.Data, "rarity"), []string{rarity}
+			if rt := str(it.Data, "rarity_text"); strings.Count(rt, "(") > 1 || strings.Contains(rt, ", or ") {
+				shown, all = rt, itemRarities(rt, rarity)
+			}
 			list = append(list, browseItem{Href: "/universe/magic-items/" + it.Slug, Name: it.Name, Group: rarity,
-				Meta:   fmt.Sprintf("%s • %s%s", str(it.Data, "item_type"), str(it.Data, "rarity"), att),
-				Facets: map[string][]string{"type": {typ}, "rarity": {rarity}, "attunement": {attFacet}}})
+				Meta:   fmt.Sprintf("%s • %s%s", str(it.Data, "item_type"), shown, att),
+				Facets: map[string][]string{"type": {typ}, "rarity": all, "attunement": {attFacet}}})
 		}
 		b.WriteString(browseList("💎", "Magic Items", list, []browseFacet{
 			{Key: "rarity", Label: "Rarity", Order: rarities},
@@ -280,3 +287,20 @@ func universeCatalogPage(category, rest string) (string, bool) {
 	}
 	return b.String(), true
 }
+
+// itemRarities: every rarity a magic item's rarity text names, in the text's order ("Rare (+1), Very Rare (+2), or Legendary (+3)":
+// Rare, Very Rare, Legendary); first when the text names none.
+func itemRarities(text, first string) []string {
+	var out []string
+	for _, m := range itemRarityRe.FindAllString(text, -1) {
+		if !containsString(out, m) {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 {
+		return []string{first}
+	}
+	return out
+}
+
+var itemRarityRe = regexp.MustCompile(`Very Rare|Uncommon|Common|Rare|Legendary|Artifact`)

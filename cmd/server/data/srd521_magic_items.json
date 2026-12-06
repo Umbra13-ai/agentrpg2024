@@ -17,13 +17,13 @@
   "name": "Ammunition, +1, +2, or +3",
   "type": "Weapon (Any Ammunition)",
   "rarity": "Uncommon",
-  "rarity_text": "Uncommon (+1), Rare (+2),",
+  "rarity_text": "Uncommon (+1), Rare (+2), or Very Rare (+3)",
   "requires_attunement": false,
   "attunement": "",
-  "type_line": "Weapon (Any Ammunition), Uncommon (+1), Rare (+2),",
-  "description": "or Very Rare (+3) You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.\nThis ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.",
+  "type_line": "Weapon (Any Ammunition), Uncommon (+1), Rare (+2), or Very Rare (+3)",
+  "description": "You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.\nThis ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.",
   "description_blocks": [
-   "or Very Rare (+3) You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.",
+   "You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.",
    "This ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity."
   ],
   "statblock": null
@@ -269,13 +269,13 @@
   "name": "Armor, +1, +2, or +3",
   "type": "Armor (Any Light, Medium, or Heavy)",
   "rarity": "Rare",
-  "rarity_text": "Rare (+1), Very",
+  "rarity_text": "Rare (+1), Very Rare (+2), or Legendary (+3)",
   "requires_attunement": false,
   "attunement": "",
-  "type_line": "Armor (Any Light, Medium, or Heavy), Rare (+1), Very",
-  "description": "Rare (+2), or Legendary (+3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.",
+  "type_line": "Armor (Any Light, Medium, or Heavy), Rare (+1), Very Rare (+2), or Legendary (+3)",
+  "description": "You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.",
   "description_blocks": [
-   "Rare (+2), or Legendary (+3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity."
+   "You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity."
   ],
   "statblock": null
  },
@@ -2515,13 +2515,13 @@
   "name": "Horn of Valhalla",
   "type": "Wondrous Item",
   "rarity": "Rare",
-  "rarity_text": "Rare (Silver or Brass), Very Rare",
+  "rarity_text": "Rare (Silver or Brass), Very Rare (Bronze), or Legendary (Iron)",
   "requires_attunement": false,
   "attunement": "",
-  "type_line": "Wondrous Item, Rare (Silver or Brass), Very Rare",
-  "description": "(Bronze), or Legendary (Iron) You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can’t be used again until 7 days have passed.\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn’s type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn’s type or determines it randomly by rolling on the following table.\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n1d100 | Horn Type | Spirits | Requirement\n01–40 | Silver | 2 | None\n41–75 | Brass | 3 | Proficiency with all Simple weapons\n76–90 | Bronze | 4 | Training with all Medium armor\n91–00 | Iron | 5 | Proficiency with all Martial weapons",
+  "type_line": "Wondrous Item, Rare (Silver or Brass), Very Rare (Bronze), or Legendary (Iron)",
+  "description": "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can’t be used again until 7 days have passed.\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn’s type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn’s type or determines it randomly by rolling on the following table.\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n1d100 | Horn Type | Spirits | Requirement\n01–40 | Silver | 2 | None\n41–75 | Brass | 3 | Proficiency with all Simple weapons\n76–90 | Bronze | 4 | Training with all Medium armor\n91–00 | Iron | 5 | Proficiency with all Martial weapons",
   "description_blocks": [
-   "(Bronze), or Legendary (Iron) You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can’t be used again until 7 days have passed.",
+   "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can’t be used again until 7 days have passed.",
    "Four types of Horn of Valhalla are known to exist, each made of a different metal. The horn’s type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn’s type or determines it randomly by rolling on the following table.",
    "If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.",
    {
@@ -4701,13 +4701,13 @@
   "name": "Shield, +1, +2, or +3",
   "type": "Armor (Shield)",
   "rarity": "Uncommon",
-  "rarity_text": "Uncommon (+1), Rare (+2), or Very",
+  "rarity_text": "Uncommon (+1), Rare (+2), or Very Rare (+3)",
   "requires_attunement": false,
   "attunement": "",
-  "type_line": "Armor (Shield), Uncommon (+1), Rare (+2), or Very",
-  "description": "Rare (+3) While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC.",
+  "type_line": "Armor (Shield), Uncommon (+1), Rare (+2), or Very Rare (+3)",
+  "description": "While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC.",
   "description_blocks": [
-   "Rare (+3) While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC."
+   "While holding this Shield, you have a bonus to Armor Class determined by the Shield’s rarity, in addition to the Shield’s normal bonus to AC."
   ],
   "statblock": null
  },
@@ -5953,13 +5953,13 @@
   "name": "Weapon, +1, +2, or +3",
   "type": "Weapon (Any Simple or Martial)",
   "rarity": "Uncommon",
-  "rarity_text": "Uncommon (+1), Rare",
+  "rarity_text": "Uncommon (+1), Rare (+2), or Very Rare (+3)",
   "requires_attunement": false,
   "attunement": "",
-  "type_line": "Weapon (Any Simple or Martial), Uncommon (+1), Rare",
-  "description": "(+2), or Very Rare (+3) You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon’s rarity.",
+  "type_line": "Weapon (Any Simple or Martial), Uncommon (+1), Rare (+2), or Very Rare (+3)",
+  "description": "You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon’s rarity.",
   "description_blocks": [
-   "(+2), or Very Rare (+3) You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon’s rarity."
+   "You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon’s rarity."
   ],
   "statblock": null
  },

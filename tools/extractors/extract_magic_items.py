@@ -94,6 +94,7 @@ for i in range(first, last):
                 lines.append((kind, text))
 
 RARITY = re.compile(r"\b(Common|Uncommon|Rare|Very Rare|Legendary|Artifact|Rarity Varies)\b")
+TYPE_CONT = re.compile(r"^(\(|or\b|(Common|Uncommon|Rare|Very Rare|Legendary|Artifact)\s*\()")
 items = []
 cur = None
 started = False
@@ -121,7 +122,9 @@ for kind, text in lines:
         continue
     joined = " ".join(cur["type_lines"])
     type_done = bool(RARITY.search(joined)) and joined.count("(") == joined.count(")")
-    if kind == "italic" and not cur["body"] and not type_done and len(cur["type_lines"]) < 4:
+    # a type line wrapped after a rarity: "..., Rare (+1), Very" + "Rare (+2), or Legendary (+3)", "..., Rare" + "(Requires Attunement)"
+    wrapped = bool(TYPE_CONT.match(text.strip()))
+    if kind == "italic" and not cur["body"] and (not type_done or wrapped) and len(cur["type_lines"]) < 4:
         cur["type_lines"].append(text.strip())
     else:
         cur["body"].append(text)

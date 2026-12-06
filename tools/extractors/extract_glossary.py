@@ -14,7 +14,7 @@ import pymupdf
 
 PDF = sys.argv[1] if len(sys.argv) > 1 else r"<workspace>\agentrpg-reference\SRD_CC_v5.2.1.pdf"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "glossary_srd.json"
-FIRST, LAST = 177, 200  # glossary pages; the last entry ends where the next chapter heading appears
+FIRST, LAST = 176, 200  # glossary pages; the last entry ends where the next chapter heading appears
 
 doc = pymupdf.open(PDF)
 lines = []

@@ -1,5 +1,54 @@
 [
  {
+  "name": "Ability Check",
+  "kind": "",
+  "text": [
+   "An ability check is a D20 Test that represents using one of the six abilities—or a specific skill associated with an ability—to overcome a challenge. See also “Playing the Game” (“D20 Tests” and “Proficiency”)."
+  ]
+ },
+ {
+  "name": "Ability Score and Modifier",
+  "kind": "",
+  "text": [
+   "A creature has six ability scores—Strength, Dexterity, Constitution, Intelligence, Wisdom, and Charisma—each of which has a corresponding modifier. Add the modifier when you make a D20 Test with the corresponding ability or when a rule asks you to do so. See also “Playing the Game” (“The Six Abilities”)."
+  ]
+ },
+ {
+  "name": "Action",
+  "kind": "",
+  "text": [
+   "On your turn, you can take one action. Choose which action to take from those below or from the special actions provided by your features. See also “Playing the Game” (“Actions”). These actions are defined elsewhere in this glossary: Attack Dash Disengage Dodge Help Hide Influence Magic Ready Search Study Utilize"
+  ]
+ },
+ {
+  "name": "Advantage",
+  "kind": "",
+  "text": [
+   "If you have Advantage on a D20 Test, roll two d20s, and use the higher roll. A roll can’t be affected by more than one Advantage, and Advantage and Disadvantage on the same roll cancel each other. See also “Playing the Game” (“D20 Tests”)."
+  ]
+ },
+ {
+  "name": "Adventure",
+  "kind": "",
+  "text": [
+   "An adventure is a series of encounters. A story emerges through playing them. See also “Encounter.”"
+  ]
+ },
+ {
+  "name": "Alignment",
+  "kind": "",
+  "text": [
+   "A creature’s alignment broadly describes its ethical attitudes and ideals. Alignment is a combination of two factors: one identifies morality (good, evil, or neutral), and the other describes attitudes toward order (lawful, chaotic, or neutral). These factors allow for nine possible combinations, such as Lawful Good and Neutral Evil. See also “Character Creation” (“Create Your Character”)."
+  ]
+ },
+ {
+  "name": "Ally",
+  "kind": "",
+  "text": [
+   "A creature is your ally if it is a member of your adventuring party, your friend, on your side in combat, or a creature that the rules or the GM designates as your ally."
+  ]
+ },
+ {
   "name": "Area of Effect",
   "kind": "",
   "text": [
