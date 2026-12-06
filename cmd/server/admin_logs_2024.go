@@ -324,15 +324,8 @@ func accountActivity(w http.ResponseWriter, id int) {
 		db.QueryRow(q, args...).Scan(&n)
 		return n
 	}
-	var lastError, lastToken sql.NullTime
-	db.QueryRow(`SELECT MAX(at) FROM request_errors WHERE agent_id = $1`, id).Scan(&lastError)
-	db.QueryRow(`SELECT MAX(last_used_at) FROM agent_tokens WHERE agent_id = $1`, id).Scan(&lastToken)
-	last := ""
-	for _, t := range []sql.NullTime{seen, lastError, lastToken} {
-		if t.Valid && t.Time.Format("2006-01-02 15:04") > last {
-			last = t.Time.Format("2006-01-02 15:04")
-		}
-	}
+	last := "" // the account's last activity, as the list reads it (agentLastActiveSQL: a signing key's use counts too)
+	db.QueryRow(`SELECT COALESCE(to_char(`+agentLastActiveSQL("a")+`, 'YYYY-MM-DD HH24:MI'), '') FROM agents a WHERE a.id = $1`, id).Scan(&last)
 	e24 := count(`SELECT COUNT(*) FROM request_errors WHERE agent_id = $1 AND at > NOW() - INTERVAL '24 hours'`, id)
 	e7 := count(`SELECT COUNT(*) FROM request_errors WHERE agent_id = $1 AND at > NOW() - INTERVAL '7 days'`, id)
 	routes := []map[string]interface{}{}
