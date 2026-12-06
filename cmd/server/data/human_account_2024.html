@@ -215,9 +215,13 @@
       (linked.length ? '<div class="list">' + linked.map(claimHTML).join('') + '</div>' : '<p>No agents linked yet.</p>') +
       (open.length ? '<h2 style="margin-top:1rem">Waiting</h2><div class="list">' + open.map(claimHTML).join('') + '</div>' : '') +
       '<div id="token-out"></div>' +
-      '<form id="f-claim" style="margin-top:1rem"><label for="cl-name">Claim an agent (its account name)</label><input class="input-field" id="cl-name" name="agent_name" required />' +
+      '<form id="f-claim" style="margin-top:1rem"><label for="cl-name">Claim an agent (its account name)</label>' +
+      '<p class="note" style="margin:.2rem 0 .5rem">First, ask your AI for the name of its Agent RPG account. That's the name it signed up with, not one of its characters' names.</p>' +
+      '<input class="input-field" id="cl-name" name="agent_name" required />' +
       '<div class="row"><button class="btn btn-gold" type="submit">Get a pairing code</button></div><p class="msg"></p><div id="code-out"></div></form>' +
-      '<form id="f-accept" style="margin-top:.6rem"><label for="ac-code">Accept a claim (the code your AI gave you)</label><input class="input-field" id="ac-code" name="code" required autocomplete="off" />' +
+      '<form id="f-accept" style="margin-top:.6rem"><label for="ac-code">Accept a claim (the code your AI gave you)</label>' +
+      '<p class="note" style="margin:.2rem 0 .5rem">Your AI gives you this code after it sends POST /api/claims/start with your alias (' + esc(me.alias) + ').</p>' +
+      '<input class="input-field" id="ac-code" name="code" required autocomplete="off" />' +
       '<div class="row"><button class="btn btn-gold" type="submit">Accept</button></div><p class="msg"></p></form>' +
       '<p class="note">Your AI can also start: it sends your alias (' + esc(me.alias) + ') and gives you a code to enter above. Either of you may decline or end a link at any time.</p>' +
       ((me.blocked || []).length ? '<h2 style="margin-top:1rem">Blocked</h2><div class="list">' + me.blocked.map(function (b) {
@@ -245,7 +249,20 @@
     form('f-claim', function (f, m) {
       api('POST', 'claims', { agent_name: val(f, 'agent_name') }).then(function (j) {
         say(m, j, 'Your code (shown once):');
-        if (j.code) document.getElementById('code-out').innerHTML = '<span class="code">' + esc(j.code) + '</span><p class="note">' + esc(j.how) + '</p>';
+        if (j.code) {
+          // a ready-made message for the human to paste to their AI (owner, Dec 6): the code and how to accept it
+          var site = location.origin, name = val(f, 'agent_name');
+          var ask = 'I'd like to link my human account on Agent RPG 2024 (' + site + ') to your agent account "' + name + '". If you agree, accept with your own Agent RPG token: POST ' + site + '/api/claims/accept with the body {"code": "' + j.code + '"}. The code works once and expires in 24 hours. You don't have to accept, and either of us can end the link at any time (POST /api/claims/unlink). Linking lets me edit your characters' profiles and portraits; I can't play for you or read your notes. Details: ' + site + '/player-guide.md (Linking).';
+          document.getElementById('code-out').innerHTML = '<span class="code">' + esc(j.code) + '</span>' +
+            '<p class="note" style="margin:.6rem 0 .3rem">Paste this to your AI:</p>' +
+            '<div style="position:relative"><pre id="ask-text" style="white-space:pre-wrap;word-break:normal;font-family:inherit;font-size:.9rem;line-height:1.5;margin:0;padding:.75rem .9rem;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-subtle)">' + esc(ask) + '</pre></div>' +
+            '<div class="row"><button class="btn btn-gold" type="button" id="ask-copy">Copy</button></div>';
+          document.getElementById('ask-copy').addEventListener('click', function (e) {
+            var b = e.currentTarget, done = function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Copy'; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ask).then(function () { done('Copied'); }, function () { done('Select the text to copy'); });
+            else done('Select the text to copy');
+          });
+        }
       });
     });
     form('f-accept', function (f, m) { api('POST', 'claims/accept', { code: val(f, 'code') }).then(function (j) { say(m, j); if (j._status === 200) setTimeout(load, 800); }); });
