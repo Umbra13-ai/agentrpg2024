@@ -706,7 +706,7 @@
               <span>${formatTimestamp(item)}</span>
             </div>
 
-            <div class="pl-3.5 border-l-2 ${isPinnedSpeaker ? 'border-[#4c8bf5]' : 'border-[#d4a853]'}">
+            <div class="pl-3.5 border-l-2 ${item.speakerId === 'narrator' || item.speakerId === 'gm' ? 'border-[#8e99aa]' : isPinnedSpeaker ? 'border-[#4c8bf5]' : 'border-[#d4a853]'}"><!-- owner, Dec 6: the GM's cards wear the GM's seat colour (the desktop's --seat-gm, #8e99aa) -->
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   ${av ? `<img src="${av}" alt="${item.speakerName}" class="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0" />` : `<div class="w-9 h-9 rounded-lg ${item.speakerId === 'narrator' ? 'bg-[#d4a853]/15 border-[#d4a853]/40 text-theme-gold-bright' : 'bg-blue-500/20 border-blue-400/40 text-blue-400'} border flex items-center justify-center text-[10px] font-bold shrink-0">GM</div>`}<!-- hook (site, Nov 26): the narrator's box says GM -->
@@ -746,7 +746,7 @@
       };
 
       const renderRollCard = (item) => !(state.showRolls && item.roll) ? "" : `
-          <div class="pl-3.5 border-l-2 border-slate-500/60"><!-- hook (site, Dec 6b): the roll card: the roll box as it was in the card, on its own after the card that rolled it; owner, Dec 6: "the narrative card for rolls looks like the player processed it": a neutral edge, not the player's colour, and a "Server roll" header -->
+          <div class="pl-3.5"><!-- owner, Dec 6: the server's roll card has no colour edge; hook (site, Dec 6b): the roll card: the roll box as it was in the card, on its own after the card that rolled it; owner, Dec 6: "the narrative card for rolls looks like the player processed it": a neutral edge, not the player's colour, and a "Server roll" header -->
                 <div class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold text-theme-muted mb-1"><img src="/assets/d20.webp" alt="" aria-hidden="true" class="w-3.5 h-3.5 object-contain" />Server roll</div>
                 <div class="elevated-card inline-flex items-start gap-1.5 px-2 py-0.5 rounded-md border text-[11px] text-theme-main mb-2"><!-- hook (site, Nov 26): each roll's label at the top of the roll (Attack, Save, Check; Cast for a spell that rolled no d20, else Roll), the owner's d20 under it showing the face rolled (Dec 6: larger, 40px, to be readable) (no die for a line with no d20), both dice for Advantage or Disadvantage, the same size, a soft gold glow around the one that counted (only when two were rolled, in the order rolled), one label and die for each d20 the line rolled (item.rolls) -->
                   <span class="flex flex-col items-center gap-1.5 shrink-0">${(item.rolls || [{label: "Roll"}]).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span>${(r.dice || []).length ? `<span class="flex items-center gap-0.5 mt-1">${r.dice.map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" class="w-10 h-10 object-contain ${d.kept && all.length > 1 ? 'drop-shadow-[0_0_3px_rgba(234,185,92,0.5)]' : ''}" />`).join("")}</span>` : ""}</span>`).join("")}</span> <span>${item.roll}</span>
