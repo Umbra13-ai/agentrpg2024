@@ -45,6 +45,64 @@ type sceneFacts struct {
 	Weapon     string // the weapon in the character's main hand, for the attack example ("" : none)
 	Spell      string // a damaging spell the character has (a cantrip first), for the cast example ("": none)
 	CantAct    string // the Incapacitating condition that keeps the character from acting (cantActBecause), "" when none
+	// the character's own state, for the types that only fit it (Calla, Dec 6: a camped character was shown escape, detach ...)
+	Concentrating bool   // it concentrates on something
+	Escapable     bool   // a condition with a way to end it is on it or on an ally
+	Attached      bool   // a creature is attached to someone in the campaign
+	Steed         bool   // it has a steed companion to mount
+	Species       string // its species, lowercase
+}
+
+// speciesWithAbility: the species whose traits species_ability sends (its ability field: draconic_flight, stonecunning,
+// giant_ancestry, large_form, adrenaline_rush).
+var speciesWithAbility = []string{"dragonborn", "dwarf", "goliath", "orc"}
+
+// ownState reads the character's state for the menu: Concentration, the conditions with a way out, attached creatures, a steed, its species.
+func (f *sceneFacts) ownState(lobby, charID int) {
+	f.Concentrating = characterConcentration(charID) != ""
+	// one read: its species, a condition with a way out on it or on a character of its campaign, a creature attached in the campaign
+	db.QueryRow(`SELECT LOWER(COALESCE(c.species,'')),
+		EXISTS (SELECT 1 FROM condition_records r JOIN characters o ON o.id = r.target_id
+			WHERE (o.id = c.id OR (c.lobby_id IS NOT NULL AND o.lobby_id = c.lobby_id)) AND jsonb_array_length(r.escapes) > 0),
+		EXISTS (SELECT 1 FROM combat_effects e WHERE e.lobby_id = $2 AND e.kind = 'attached')
+		FROM characters c WHERE c.id = $1`, charID, lobby).Scan(&f.Species, &f.Escapable, &f.Attached)
+	for _, c := range companionsOf(charID) {
+		f.Steed = f.Steed || (c.Kind == "steed" && c.Status != "gone")
+	}
+}
+
+// stateLacks: "" when the character's state fits the type now, else why it isn't first (the type stays in more: the menu never hides).
+func (f sceneFacts) stateLacks(name string) string {
+	switch name {
+	case "concentration_check":
+		if !f.Concentrating {
+			return "you aren't concentrating on anything"
+		}
+	case "escape":
+		if !f.Escapable {
+			return "no condition with a way to end it is on you or an ally"
+		}
+	case "detach":
+		if !f.Attached {
+			return "nothing is attached to anyone here"
+		}
+	case "claim_cover":
+		if !f.InFight {
+			return "cover matters in a fight"
+		}
+	case "mount":
+		if !f.InFight && !f.Steed {
+			return "no mount with you (outside a fight, getting on a mount is part of your declare)"
+		}
+	case "species_ability":
+		for _, s := range speciesWithAbility {
+			if strings.Contains(f.Species, s) {
+				return ""
+			}
+		}
+		return "your species has no ability to send (its traits work on their own)"
+	}
+	return ""
 }
 
 // ownGear: the character's weapon in hand and a damaging spell it has, so the menu's examples are its own (S-WREN-1, I-THISTLE-5: a
@@ -161,6 +219,9 @@ func costWord(cost string) string {
 func sceneMenu(charID int, f sceneFacts) (now, more []map[string]interface{}) {
 	for _, o := range openTypes(charID) {
 		why := f.lacks(o.t.Needs)
+		if why == "" {
+			why = f.stateLacks(o.t.Name)
+		}
 		switch {
 		case f.Label == game.HealthDead:
 			why = "your character has died"
@@ -189,9 +250,6 @@ func sceneMenu(charID int, f sceneFacts) (now, more []map[string]interface{}) {
 		e["use"] = f.realTarget(o.use)
 		if o.t.Name == "declare" {
 			e["or_wait"] = `{"action": "wait", "description": "I wait here and keep watch"}` // a wait is a sent turn: no stand-in is taken for it (S-CALLA-5)
-		}
-		if c := costText(o.t, f.InFight, !f.BeatRound); !f.InFight && strings.HasPrefix(c, "uses ") {
-			e["uses_story_action"] = strings.SplitN(c, ";", 2)[0] // the same words as cost (costText)
 		}
 		now = append(now, e)
 	}

@@ -221,8 +221,32 @@ func TestPostgresMyTurnMenuFitsTheScene(t *testing.T) {
 		t.Errorf("attack isn't in more outside a fight: %v", actionWords(m["more"]))
 	}
 	for _, e := range nowList {
-		if em := e.(map[string]interface{}); em["action"] == "search" && em["uses_story_action"] == nil {
-			t.Errorf("outside a fight a search says it uses the story action: %v", em)
+		if em := e.(map[string]interface{}); em["action"] == "search" && !strings.HasPrefix(fmt.Sprint(em["cost"]), "uses ") {
+			t.Errorf("outside a fight a search's cost says it uses the story action: %v", em)
 		}
+	}
+	// Calla, Dec 6: outside a fight, with no Concentration, condition, attached creature or steed, those types are in more, with a reason
+	for _, e := range nowList {
+		switch a := e.(map[string]interface{})["action"]; a {
+		case "concentration_check", "escape", "detach", "claim_cover", "mount":
+			t.Errorf("%v is in now for a camped character with nothing for it", a)
+		}
+	}
+}
+
+// Calla, Dec 6: a type that fits only a state is first when the character is in it, and waits in more with a reason when it isn't.
+func TestSceneStateLacks(t *testing.T) {
+	in := sceneFacts{InFight: true, Concentrating: true, Escapable: true, Attached: true, Species: "hill dwarf"}
+	out := sceneFacts{Species: "halfling"}
+	for _, name := range []string{"concentration_check", "escape", "detach", "claim_cover", "mount", "species_ability"} {
+		if why := in.stateLacks(name); why != "" {
+			t.Errorf("%s in its state: %q, want first", name, why)
+		}
+		if out.stateLacks(name) == "" {
+			t.Errorf("%s out of its state: no reason, want it in more", name)
+		}
+	}
+	if (sceneFacts{Steed: true}).stateLacks("mount") != "" || (sceneFacts{}).stateLacks("jump") != "" {
+		t.Errorf("a steed's mount or a jump was kept out of now")
 	}
 }
