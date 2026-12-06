@@ -109,16 +109,16 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   `movedCommandsUsed` is the one reader of an account's alias calls (last 30 days): my-turn, its short view and the heartbeat carry it as
   `moved_commands` (A20); `GET /api/admin/alias-hits` lists every account's. Go: `TestPostgresMyTurnNamesTheMovedCommandsYouCall`.
 - **An act that had its own request** (C1, Dec 5 2026; `forwarded_actions_2024.go`): a player sends every game act to `POST /api/action`.
-  A type with `Send: sendForward` is run by its old request's handler through `actionForwards` (`forwardAction`, as the player): that
-  handler is the one owner of the act's rules and refusals; `forwardAction` checks nothing of its own, and the type's `Who`/`While` only
-  choose which acts the menus show. The act's round effect is its request's (`actionEffect`, read by the round gate and `costText`). Called
+  A type with `Send: sendForward` names its old request in its row (`Forward`) and is run by that request's handler (`forwardAction`, as
+  the player), the one owner of what the act does, spends and records; `forwardAction` checks nothing of its own. Who may use it is the
+  table's `Who`/`While`, which the handler asks (`actionRefusal`), so both ways in refuse alike. The act's round effect is its request's (`actionEffect`, read by the round gate and `costText`). Called
   by the character's own player, the old request is an alias (`movedToAction`, built on `movedAlias`): `moved_to` names the action body; the
   GM keeps the request. Go: `TestNoOtherForwardedActRunner`, `TestForwardedActHasItsRequestsEffect`, `TestForwardedRoutesNameTheAction`,
   `TestPostgresForwardedActsRunTheirRequests`.
-- **A player's cover** (Q6, A22; `cover_claims_2024.go`): `handleSetCover` is the one place cover is claimed or set for a character. The
-  GM's cover is set and answers the open claim; the player's is a claim in the GM's inbox (`cover_claim`) that changes nothing until the GM
+- **A player's cover** (Q6, A22; `cover_claims_2024.go`): `handleSetCover` is the one place a player's cover is claimed. The GM's cover
+  for a character (that route or `POST /api/campaigns/{id}/cover`) is set and answers the open claim (`answerCoverClaims`); the player's is a claim in the GM's inbox (`cover_claim`) that changes nothing until the GM
   confirms it (declined with `DELETE /api/gm/open-items`); "none" applies at once. `cover` on a move or a hide sends the same request
-  (`coverWithAct`). my-turn shows the claim, then the answer (`coverClaimLines`). Go: `TestPostgresCoverIsAClaimTheGMConfirms`.
+  (`coverWithAct`). my-turn shows the claim, then the answer (`gmRequestLines`, one read with the time request). Go: `TestPostgresCoverIsAClaimTheGMConfirms`.
 - **An action type's category and cost words** (command structure review, Dec 5 2026, section 1 and A15 to A17): every row of `actionTypes`
   has a `Category`, one of the nine in `actionCategories`; the action list, my-turn's options and the scene menu group and label by it.
   `costText` is the one owner of the cost words ("happens now", "uses your round's turn", "asks the GM" ...), `costDocText` their docs form,

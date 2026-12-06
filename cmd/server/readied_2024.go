@@ -164,12 +164,15 @@ func endReadied(charID int) {
 // player; by: who fired it, for the log). It answers the status and the reply of the action; a refused action (no Reaction left,
 // the target gone, out of range ...) spends nothing and the Ready still holds.
 func fireReadied(charID, lobbyID int, by string) (int, map[string]interface{}) {
+	if ref := actionRefusal("trigger_readied", charID); ref != nil { // who may: the action table's Who and While (action_types_2024.go)
+		return http.StatusBadRequest, ref.reply()
+	}
 	hold, ok, err := readiedOf(db, charID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return http.StatusInternalServerError, map[string]interface{}{"success": false, "error": "database_error", "message": "The readied action could not be read. Nothing was changed."}
 	}
 	name := getCharacterName(charID)
-	if !ok {
+	if !ok { // it ended in the meantime
 		return http.StatusBadRequest, map[string]interface{}{"success": false, "error": "no_readied_action",
 			"message": fmt.Sprintf("%s has no readied action (a Ready lasts until the start of the character's next turn). Take the Ready action first with a trigger.", name)}
 	}

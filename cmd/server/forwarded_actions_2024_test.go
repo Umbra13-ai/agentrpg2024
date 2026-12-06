@@ -8,23 +8,24 @@ import (
 	"testing"
 )
 
-// Every forwarded type has its request, and every request in actionForwards is a forwarded type of the table.
+// Every forwarded type names its request, and only a forwarded type has one.
 func TestEveryForwardedTypeHasItsRequest(t *testing.T) {
-	seen := map[string]bool{}
 	for _, at := range actionTypes {
-		if at.Send != sendForward {
-			continue
-		}
-		seen[at.Name] = true
-		if _, ok := actionForwards[at.Name]; !ok {
-			t.Errorf("%s is sent as forward but actionForwards has no request for it", at.Name)
+		if has := at.Forward.Path != ""; has != (at.Send == sendForward) {
+			t.Errorf("%s: sent as %q with Forward %q: a forwarded type, and only one, names its request", at.Name, at.Send, at.Forward.Path)
 		}
 	}
-	for name := range actionForwards {
-		if !seen[name] {
-			t.Errorf("actionForwards has %s, which is no forwarded type of the action table", name)
+}
+
+// forwardedTypes: the action table's forwarded types and their requests.
+func forwardedTypes() map[string]actionForward {
+	out := map[string]actionForward{}
+	for _, at := range actionTypes {
+		if at.Send == sendForward {
+			out[at.Name] = at.Forward
 		}
 	}
+	return out
 }
 
 // The one owner (PROJECT_STANDARDS §1): a forwarded act is run only by its request's handler. The action switch must not implement it
@@ -34,7 +35,7 @@ func TestNoOtherForwardedActRunner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name := range actionForwards {
+	for name := range forwardedTypes() {
 		re := regexp.MustCompile(`case [^:\n]*"` + regexp.QuoteMeta(name) + `"[^:\n]*:`)
 		if loc := re.FindIndex(src); loc != nil {
 			t.Errorf("actions.go has a case for %s (%q): the act is its request's (forwarded_actions_2024.go)", name, src[loc[0]:loc[1]])
@@ -53,7 +54,7 @@ func TestNoOtherForwardedActRunner(t *testing.T) {
 
 // The same effect whichever way the act is sent (settled plan A1a): the action's round effect is its request's.
 func TestForwardedActHasItsRequestsEffect(t *testing.T) {
-	for name, fw := range actionForwards {
+	for name, fw := range forwardedTypes() {
 		got, ok := actionEffect(name)
 		if !ok {
 			t.Errorf("actionEffect(%s) says it isn't forwarded", name)
@@ -104,7 +105,7 @@ func TestForwardedRoutesNameTheAction(t *testing.T) {
 		}
 	}
 	src := all.String()
-	for name := range actionForwards {
+	for name := range forwardedTypes() {
 		want := regexp.MustCompile(`// (@Description )?Players: [^\n]*POST /api/action \{"action": "` + name + `"\}`)
 		if !want.MatchString(src) {
 			t.Errorf(`no route godoc says "Players: ... POST /api/action {"action": "%s"}"`, name)
@@ -135,7 +136,7 @@ func TestPostgresForwardedActsRunTheirRequests(t *testing.T) {
 	if held != "" {
 		t.Errorf("Concentration still held: %q", held)
 	}
-	if c, j := act(map[string]interface{}{"action": "end_concentration"}); c != 409 || j["error"] != "not_concentrating" {
+	if c, j := act(map[string]interface{}{"action": "end_concentration"}); c != 400 || j["error"] != "wrong_state" {
 		t.Errorf("end_concentration with nothing held: %d %v", c, j)
 	}
 

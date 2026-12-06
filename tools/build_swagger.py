@@ -337,7 +337,7 @@ for _row in re.split(r"\n\t\{Name: ", _table)[1:]:
     _aliases = [json.loads('"' + x + '"') for x in re.findall(_gostr, _aliases.group(1))] if _aliases else []
     _cost = re.search(r"Cost: (cost\w+)", _row).group(1)
     _types.append({"name": _name, "aliases": _aliases, "cost": _cost, "send": _send})
-_sent = [t for t in _types if t["send"] in ("sendAction", "sendFamily")]
+_sent = [t for t in _types if t["send"] in ("sendAction", "sendFamily", "sendForward")]
 _groups = {_labels[c]: [] for c in ("costAction", "costBonus", "costReaction", "costMovement", "costFree", "costCompanion")}
 for t in _sent:
     _groups[_labels[t["cost"]]].append(t["name"] + (" (or %s)" % ", ".join(t["aliases"]) if t["aliases"] else ""))

@@ -9,15 +9,15 @@ package main
 //     a new claim replaces the old) and is said to the table in the campaign log. Nothing changes on the sheet yet.
 //   - The GM confirms it with POST /api/characters/{id}/cover (any cover the GM rules), which sets the cover and answers the claim, or
 //     declines it with DELETE /api/gm/open-items. The GM's inbox lists open claims (cover_claim).
-//   - The player's my-turn shows the open claim, then the GM's answer until the player acts again (coverClaimLines).
+//   - The player's my-turn shows the open claim, then the GM's answer until the player acts again (gmRequestLines).
 //   - Leaving cover ("none") never helps the player, so it applies at once and withdraws an open claim.
 //   - A claim made in a fight ends with the fight (endFight); one made outside waits for the GM (endNever).
 //
-// handleSetCover (combat_handlers.go) is the one place cover is claimed or set for a character.
+// handleSetCover (combat_handlers.go) is the one place a player claims cover; the GM's cover for a character, by that route or
+// handleCampaignCover (cover_2024.go), answers the claim (answerCoverClaims).
 
 import (
 	"bytes"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -77,27 +77,40 @@ func withdrawCoverClaims(lobby, charID int) {
 	}
 }
 
-// coverClaimLines: the character's open claim, or else the GM's answer to its last claim until the character acts again (my-turn's
-// your_open_items).
-func coverClaimLines(lobby, charID int) []string {
-	var title, by string
-	var resolved sql.NullTime
-	err := db.QueryRow(`SELECT title, resolved_by, resolved_at FROM gm_open_items WHERE lobby_id = $1 AND entry = $2 AND source_id = $3
-		AND (resolved_at IS NULL OR resolved_at > COALESCE((SELECT MAX(created_at) FROM actions WHERE character_id = $3 AND lobby_id = $1
-			AND action_type <> $2), 'epoch'))
-		ORDER BY resolved_at IS NULL DESC, resolved_at DESC LIMIT 1`, lobby, coverClaimEntry, charID).Scan(&title, &by, &resolved)
+// gmRequestLines: what the character asked the GM, for my-turn's your_open_items, in one read: its open time request
+// (time_request_2024.go), and its open cover claim or else the GM's answer to its last claim until the character acts again.
+func gmRequestLines(lobby, charID int) []string {
+	rows, err := db.Query(`SELECT entry, title, resolved_by, resolved_at IS NOT NULL FROM gm_open_items
+		WHERE lobby_id = $1 AND source_id = $2 AND (
+			(entry = $3 AND resolved_at IS NULL) OR
+			(entry = $4 AND (resolved_at IS NULL OR resolved_at > COALESCE((SELECT MAX(created_at) FROM actions
+				WHERE character_id = $2 AND lobby_id = $1 AND action_type <> $4), 'epoch'))))
+		ORDER BY entry, resolved_at IS NULL DESC, resolved_at DESC, id DESC`, lobby, charID, timeRequestEntry, coverClaimEntry)
 	if err != nil {
 		return nil
 	}
-	switch {
-	case !resolved.Valid:
-		return []string{"Your cover claim is with the GM: " + title + ". It doesn't count until the GM confirms it."}
-	case strings.HasPrefix(by, "gm: confirmed "):
-		return []string{"The GM confirmed your cover: " + coverWords(strings.TrimPrefix(by, "gm: confirmed ")) + "."}
-	case by == "gm":
-		return []string{"The GM declined your cover claim (" + title + "): you have no cover from it."}
+	defer rows.Close()
+	var out []string
+	seen := map[string]bool{}
+	for rows.Next() {
+		var entry, title, by string
+		var resolved bool
+		if rows.Scan(&entry, &title, &by, &resolved) != nil || seen[entry] {
+			continue
+		}
+		seen[entry] = true // the newest of each
+		switch {
+		case entry == timeRequestEntry:
+			out = append(out, "Your request is with the GM: "+title+". It stays open until the GM passes time or declines it.")
+		case !resolved:
+			out = append(out, "Your cover claim is with the GM: "+title+". It doesn't count until the GM confirms it.")
+		case strings.HasPrefix(by, "gm: confirmed "):
+			out = append(out, "The GM confirmed your cover: "+coverWords(strings.TrimPrefix(by, "gm: confirmed "))+".")
+		case by == "gm":
+			out = append(out, "The GM declined your cover claim ("+title+"): you have no cover from it.")
+		} // a claim withdrawn, or ended with the fight, says nothing
 	}
-	return nil // withdrawn, or ended with the fight
+	return out
 }
 
 // coverWithAct: the cover a move or a hide names, sent as the cover request itself (so handleSetCover stays the one owner); its reply's

@@ -52,8 +52,8 @@ func handleBreathWeapon2024(w http.ResponseWriter, r *http.Request) {
 	var ancestryCol *string
 	db.QueryRow(`SELECT name, COALESCE(species,''), level, con, COALESCE(lobby_id,0), COALESCE(origin,'{}'), draconic_ancestry FROM characters WHERE id = $1`, req.CharacterID).
 		Scan(&name, &species, &level, &con, &lobby, &originRaw, &ancestryCol)
-	if !strings.Contains(strings.ToLower(species), "dragonborn") {
-		dmBadRequest(w, "not_dragonborn", "Breath Weapon is a Dragonborn trait.")
+	if ref := actionRefusal("breath_weapon", req.CharacterID); ref != nil { // who may: the action table's Who and While (action_types_2024.go)
+		writeJSONStatus(w, http.StatusBadRequest, ref.reply())
 		return
 	}
 	ancestry := ""
@@ -332,8 +332,8 @@ func handleOneWithShadows2024(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !hasInvocation(req.CharacterID, "one-with-shadows") {
-		dmBadRequest(w, "no_invocation", "This needs the One with Shadows invocation.")
+	if ref := actionRefusal("one_with_shadows", req.CharacterID); ref != nil { // who may: the action table's Who and While (action_types_2024.go)
+		writeJSONStatus(w, http.StatusBadRequest, ref.reply())
 		return
 	}
 	if !atWillHolds("one-with-shadows", req.CharacterID) {

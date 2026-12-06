@@ -101,8 +101,8 @@ func TestActionDispatchIsTheTable(t *testing.T) {
 		}
 	}
 	for _, at := range actionTypes {
-		if at.GM || at.Send == sendRoute {
-			continue // recorded for the GM, or a request of its own
+		if at.GM || at.Send == sendRoute || at.Send == sendForward {
+			continue // recorded for the GM, or a request of its own (sendForward: run by that request, forwarded_actions_2024.go)
 		}
 		found := false
 		for _, w := range append([]string{at.Name}, at.Aliases...) {

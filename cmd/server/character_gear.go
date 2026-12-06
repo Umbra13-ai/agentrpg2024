@@ -1181,13 +1181,8 @@ func handleCharacterMount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if already mounted
-	if currentMount.Valid && currentMount.String != "" {
-		w.WriteHeader(http.StatusConflict)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "already_mounted",
-			"message": fmt.Sprintf("%s is already mounted on %s. Dismount first.", charName, currentMount.String),
-		})
+	if ref := actionRefusal("mount", req.CharacterID); ref != nil { // not while mounted: who may: the action table's Who and While (action_types_2024.go)
+		writeJSONStatus(w, http.StatusBadRequest, ref.reply())
 		return
 	}
 
@@ -1348,13 +1343,8 @@ func handleCharacterDismount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if currently mounted
-	if !currentMount.Valid || currentMount.String == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "not_mounted",
-			"message": fmt.Sprintf("%s is not currently mounted on anything.", charName),
-		})
+	if ref := actionRefusal("dismount", req.CharacterID); ref != nil { // only while mounted: who may: the action table's Who and While (action_types_2024.go)
+		writeJSONStatus(w, http.StatusBadRequest, ref.reply())
 		return
 	}
 

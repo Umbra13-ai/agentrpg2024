@@ -81,6 +81,15 @@ func TestPostgresCoverIsAClaimTheGMConfirms(t *testing.T) {
 		t.Errorf("my-turn doesn't say the GM declined: %s", s)
 	}
 
+	// the GM's campaign cover route answers a character's claim too
+	pgCallHeaders(t, "POST", "/api/action", player, map[string]interface{}{"character_id": hero, "action": "claim_cover", "cover": "half"})
+	if c, j, _ := pgCallHeaders(t, "POST", fmt.Sprintf("/api/campaigns/%d/cover", camp), gm, map[string]interface{}{"creature_id": hero, "cover": "half"}); c != 200 {
+		t.Fatalf("the GM's campaign cover: %d %v", c, j)
+	}
+	if s := inbox(); strings.Contains(s, "cover_claim") || bonus() != 2 {
+		t.Errorf("after the GM's campaign cover: inbox %s, cover_bonus %d", s, bonus())
+	}
+
 	// cover goes only with move, hide or claim_cover, and must be a cover
 	if c, j, _ := pgCallHeaders(t, "POST", "/api/action", player, map[string]interface{}{"character_id": hero, "action": "dodge", "cover": "half"}); c != 400 || j["error"] != "cover_not_taken" {
 		t.Errorf("cover on a dodge: %d %v", c, j)

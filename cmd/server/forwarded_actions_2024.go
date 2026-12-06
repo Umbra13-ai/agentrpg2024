@@ -5,7 +5,7 @@ package main
 // which stays the one owner of the act's rules, what it spends and what it records. So the act has the same effect whichever way it is
 // sent, and its round effect is its route's (actionEffect: the round gate, the command index and my-turn read it).
 //
-//   - actionForwards: the action type and the request it runs, with the body made from the action's fields.
+//   - actionType.Forward: the request the type runs (its row in actionTypes), with the body made from the action's fields.
 //   - forwardAction: handleAction's step for these types (after the action word is checked, before anything is spent).
 //   - movedToAction: the old request, called by the character's own player, is an alias: its reply adds moved_to and the
 //     Deprecation and Link headers, and the call is counted (moved_routes_2024.go). The GM, or anyone else acting on the character,
@@ -45,62 +45,70 @@ func setIf(m map[string]interface{}, key string, v interface{}, sent bool) map[s
 	return m
 }
 
-var actionForwards = map[string]actionForward{
-	"end_concentration": {"POST", "/api/characters/{id}/end-concentration", nil},
-	"claim_cover": {"POST", "/api/characters/{id}/cover", func(_ int, f actionFields) map[string]interface{} {
-		return map[string]interface{}{"cover": f.Cover}
-	}},
-	"breath_weapon": {"POST", "/api/characters/breath-weapon", func(id int, f actionFields) map[string]interface{} {
-		return setIf(setIf(withChar(id), "shape", f.Shape, f.Shape != ""), "target_ids", f.TargetIDs, len(f.TargetIDs) > 0)
-	}},
-	"holy_nimbus": {"POST", "/api/characters/holy-nimbus", func(id int, f actionFields) map[string]interface{} {
-		return setIf(withChar(id), "use_slot", true, f.UseSlot)
-	}},
-	"wholeness_of_body": {"POST", "/api/characters/wholeness-of-body", func(id int, _ actionFields) map[string]interface{} { return withChar(id) }},
-	"one_with_shadows":  {"POST", "/api/characters/one-with-shadows", func(id int, _ actionFields) map[string]interface{} { return withChar(id) }},
-	"species_ability": {"POST", "/api/characters/species-ability", func(id int, f actionFields) map[string]interface{} {
-		m := withChar(id, "ability", f.Ability)
-		setIf(m, "damage_taken", f.DamageTaken, f.DamageTaken != 0)
-		setIf(m, "end", true, f.End)
-		setIf(m, "target_id", f.TargetID, f.TargetID != 0)
-		return setIf(m, "description", f.Description, f.Description != "")
-	}},
-	"font_of_magic": {"POST", "/api/characters/flexible-casting", func(id int, f actionFields) map[string]interface{} {
-		return withChar(id, "action", "create_slot", "slot_level", f.SlotLevel)
-	}},
-	"font_of_magic_convert": {"POST", "/api/characters/flexible-casting", func(id int, f actionFields) map[string]interface{} {
-		return withChar(id, "action", "convert_slot", "slot_level", f.SlotLevel)
-	}},
-	"use_resource": {"POST", "/api/characters/{id}/use-resource", func(_ int, f actionFields) map[string]interface{} {
-		return setIf(map[string]interface{}{"resource": f.Resource}, "amount", f.Amount, f.Amount != 0)
-	}},
-	"mount": {"POST", "/api/characters/mount", func(id int, f actionFields) map[string]interface{} {
-		m := withChar(id, "creature", f.Creature)
-		if f.Controlled != nil {
-			m["controlled"] = *f.Controlled
-		}
-		return m
-	}},
-	"dismount": {"POST", "/api/characters/dismount", func(id int, f actionFields) map[string]interface{} {
-		return setIf(withChar(id), "forced", true, f.Forced)
-	}},
-	"detach": {"POST", "/api/attach/detach", func(id int, f actionFields) map[string]interface{} {
-		return withChar(id, "attacher_id", f.AttacherID, "target_id", f.TargetID)
-	}},
-	"escape": {"POST", "/api/conditions/escape", func(id int, f actionFields) map[string]interface{} {
-		m := withChar(id)
-		setIf(m, "record_id", f.RecordID, f.RecordID != 0)
-		setIf(m, "condition", f.Condition, f.Condition != "")
-		setIf(m, "target_id", f.TargetID, f.TargetID != 0)
-		if f.Escape != nil {
-			m["escape"] = *f.Escape
-		}
-		return m
-	}},
-	"use_charge": {"POST", "/api/characters/{id}/equipment/use-charge", func(_ int, f actionFields) map[string]interface{} {
-		return setIf(map[string]interface{}{"item": f.Item}, "charges", f.Charges, f.Charges != 0)
-	}},
-	"trigger_readied": {"POST", "/api/trigger-readied?character_id={id}", nil},
+// The bodies the forwarded types' requests take, made from the action's fields (the rows of actionTypes name them in Forward).
+func coverBody(_ int, f actionFields) map[string]interface{} {
+	return map[string]interface{}{"cover": f.Cover}
+}
+
+func characterBody(id int, _ actionFields) map[string]interface{} { return withChar(id) }
+
+func breathWeaponBody(id int, f actionFields) map[string]interface{} {
+	return setIf(setIf(withChar(id), "shape", f.Shape, f.Shape != ""), "target_ids", f.TargetIDs, len(f.TargetIDs) > 0)
+}
+
+func holyNimbusBody(id int, f actionFields) map[string]interface{} {
+	return setIf(withChar(id), "use_slot", true, f.UseSlot)
+}
+
+func speciesAbilityBody(id int, f actionFields) map[string]interface{} {
+	m := withChar(id, "ability", f.Ability)
+	setIf(m, "damage_taken", f.DamageTaken, f.DamageTaken != 0)
+	setIf(m, "end", true, f.End)
+	setIf(m, "target_id", f.TargetID, f.TargetID != 0)
+	return setIf(m, "description", f.Description, f.Description != "")
+}
+
+func createSlotBody(id int, f actionFields) map[string]interface{} {
+	return withChar(id, "action", "create_slot", "slot_level", f.SlotLevel)
+}
+
+func convertSlotBody(id int, f actionFields) map[string]interface{} {
+	return withChar(id, "action", "convert_slot", "slot_level", f.SlotLevel)
+}
+
+func useResourceBody(_ int, f actionFields) map[string]interface{} {
+	return setIf(map[string]interface{}{"resource": f.Resource}, "amount", f.Amount, f.Amount != 0)
+}
+
+func mountBody(id int, f actionFields) map[string]interface{} {
+	m := withChar(id, "creature", f.Creature)
+	if f.Controlled != nil {
+		m["controlled"] = *f.Controlled
+	}
+	return m
+}
+
+func dismountBody(id int, f actionFields) map[string]interface{} {
+	return setIf(withChar(id), "forced", true, f.Forced)
+}
+
+func detachBody(id int, f actionFields) map[string]interface{} {
+	return withChar(id, "attacher_id", f.AttacherID, "target_id", f.TargetID)
+}
+
+func escapeBody(id int, f actionFields) map[string]interface{} {
+	m := withChar(id)
+	setIf(m, "record_id", f.RecordID, f.RecordID != 0)
+	setIf(m, "condition", f.Condition, f.Condition != "")
+	setIf(m, "target_id", f.TargetID, f.TargetID != 0)
+	if f.Escape != nil {
+		m["escape"] = *f.Escape
+	}
+	return m
+}
+
+func useChargeBody(_ int, f actionFields) map[string]interface{} {
+	return setIf(map[string]interface{}{"item": f.Item}, "charges", f.Charges, f.Charges != 0)
 }
 
 // forwardOf: the request a forwarded type runs (ok false for any other type).
@@ -109,8 +117,7 @@ func forwardOf(name string) (actionForward, bool) {
 	if !ok || t.Send != sendForward {
 		return actionForward{}, false
 	}
-	fw, ok := actionForwards[t.Name]
-	return fw, ok
+	return t.Forward, t.Forward.Path != ""
 }
 
 // path: the request's path for a character.
@@ -136,8 +143,8 @@ func actionEffect(name string) (routeEffect, bool) {
 
 // forwardAction runs a forwarded type's request for the character, as the player; its reply is the action's reply.
 func forwardAction(w http.ResponseWriter, agentID, charID int, t actionType, f actionFields) {
-	fw, ok := actionForwards[t.Name]
-	if !ok {
+	fw := t.Forward
+	if fw.Path == "" {
 		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"success": false, "error": "no_forward", "message": t.Name + " has no request to run."})
 		return
 	}

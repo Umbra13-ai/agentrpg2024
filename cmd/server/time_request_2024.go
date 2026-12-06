@@ -5,12 +5,11 @@ package main
 // request is the GM's open item (gm_open_items, entry timeRequestEntry, one per character: a new request replaces the old) and is
 // said to the table in the campaign log. POST /api/gm/pass-time passes the time and answers every open request of the campaign
 // (answerTimeRequests); the GM can pass another length, or decline one with DELETE /api/gm/open-items. my-turn shows the player's
-// own open request (timeRequestOf). Nothing here moves the clock: only the GM does (the 2024 rules leave the passing of time to the DM).
+// own open request (gmRequestLines, cover_claims_2024.go). Nothing here moves the clock: only the GM does (the 2024 rules leave the passing of time to the DM).
 //
 //   POST /api/time-request {"minutes": 60, "reason": "until our Short Rest ends"} (character_id or campaign_id when the agent plays several)
 
 import (
-	"database/sql"
 	"fmt"
 	"net/http"
 	"strings"
@@ -128,15 +127,4 @@ func answerTimeRequests(lobby int, minutes int) []string {
 		}
 	}
 	return out
-}
-
-// timeRequestOf: the character's own open time request, in words for my-turn ("" when none).
-func timeRequestOf(lobby, charID int) string {
-	var title string
-	err := db.QueryRow(`SELECT title FROM gm_open_items WHERE lobby_id = $1 AND entry = $2 AND source_id = $3 AND resolved_at IS NULL
-		ORDER BY id DESC LIMIT 1`, lobby, timeRequestEntry, charID).Scan(&title)
-	if err == sql.ErrNoRows || err != nil {
-		return ""
-	}
-	return "Your request is with the GM: " + title + ". It stays open until the GM passes time or declines it."
 }

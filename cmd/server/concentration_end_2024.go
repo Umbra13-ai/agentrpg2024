@@ -20,15 +20,19 @@ import (
 // @Param id path int true "Character ID"
 // @Param Authorization header string true "Bearer <token>"
 // @Success 200 {object} map[string]interface{} "what Concentration ended"
-// @Failure 409 {object} map[string]interface{} "not_concentrating"
+// @Failure 400 {object} map[string]interface{} "wrong_state (not concentrating)"
 // @Router /characters/{id}/end-concentration [post]
 func handleEndConcentration(w http.ResponseWriter, r *http.Request, charID int) {
 	if r.Method != http.MethodPost {
 		methodNotAllowed(w, "POST")
 		return
 	}
+	if ref := actionRefusal("end_concentration", charID); ref != nil { // who may: the action table's Who and While (action_types_2024.go)
+		writeJSONStatus(w, http.StatusBadRequest, ref.reply())
+		return
+	}
 	was := breakConcentration(charID)
-	if was == "" {
+	if was == "" { // it ended in the meantime
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_concentrating",
 			"message": "Your character isn't concentrating on anything. Nothing was changed."})
 		return

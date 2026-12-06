@@ -343,7 +343,7 @@ Every action type the server takes, from its one table (the same list is on /com
 - `gift_of_the_protectors` (in a fight: Action; outside one: uses your round's turn; Warlock, invocation Gift Of The Protectors): Your Book of Shadows' page: "add <name>" (writing a name takes the writer's action: in a fight you write your own; another creature writes its own outside a fight) or "erase <name>" (a Magic action, touching it). A creature on it that drops to 0 Hit Points drops to 1 instead, once per Long Rest. From: Class features. Fields: description. Example: `{"action": "gift_of_the_protectors", "description": "add <ally>"}`
 - `gaseous_form` (in a fight: Action; outside one: uses your round's turn; while the spell lasts): "end": a Magic action that ends Gaseous Form on yourself. From: Spells' own actions. Fields: description. Example: `{"action": "gaseous_form", "description": "end"}`
 - `end_concentration` (in a fight: free; outside one: happens now): End the spell or effect you are concentrating on, at any time, even on another creature's turn: no action required (SRD 5.2.1 Concentration). What it held ends now. From: Moving and the free parts of a turn. Fields: none. Example: `{"action": "end_concentration"}`
-- `one_with_shadows` (in a fight: Action; outside one: uses your round's turn; invocation One With Shadows): While you are in Dim Light or Darkness, cast Invisibility on yourself without a spell slot (the Magic action; Concentration). From: Class features. Fields: none. Example: `{"action": "one_with_shadows"}`
+- `one_with_shadows` (in a fight: Action; outside one: uses your round's turn; Warlock 5, invocation One With Shadows): While you are in Dim Light or Darkness, cast Invisibility on yourself without a spell slot (the Magic action; Concentration). From: Class features. Fields: none. Example: `{"action": "one_with_shadows"}`
 - `font_of_magic` (in a fight: Bonus Action; outside one: uses your round's turn; Sorcerer 2): Turn Sorcery Points into a spell slot (level 1: 2 points (Sorcerer 2), level 2: 3 points (Sorcerer 3), level 3: 5 points (Sorcerer 5), level 4: 6 points (Sorcerer 7), level 5: 7 points (Sorcerer 9)). From: Class features. Fields: slot_level. Example: `{"action": "font_of_magic", "slot_level": 1}`
 - `font_of_magic_convert` (in a fight: free; outside one: uses your round's turn; Sorcerer 2): Turn a spell slot into Sorcery Points equal to its level. From: Class features. Fields: slot_level. Example: `{"action": "font_of_magic_convert", "slot_level": 1}`
 
@@ -1003,17 +1003,17 @@ See "Fighter (2024 rules)" below: `second_wind`, `action_surge`, Tactical Mind a
 ### Monk
 - Unarmored Movement adds to your Speed automatically. "unarmed" (or "punch", "kick") in an attack is an Unarmed Strike even with a
   weapon in hand; from level 6 add "force" for Empowered Strikes (Force damage).
-- Monks spend Focus Points (`POST /api/characters/{id}/use-resource {"resource": "focus"}`). `martial_arts` (the Bonus Action Unarmed Strike, with target_id; Monk weapons also use Dexterity and the Martial Arts die), `flurry_of_blows` (1 Focus Point, a Bonus Action; with target_id), `patient_defense` and `step_of_the_wind` ("focus" for the stronger version), "stunning strike" in an attack (1 Focus Point, once per turn). Uncanny Metabolism and Perfect Focus happen when Initiative is rolled. Deflect Attacks (GM: `POST /api/gm/deflect-attacks`).
+- Monks spend Focus Points (`{"action": "use_resource", "resource": "focus"}` for a use the server doesn't run itself). `martial_arts` (the Bonus Action Unarmed Strike, with target_id; Monk weapons also use Dexterity and the Martial Arts die), `flurry_of_blows` (1 Focus Point, a Bonus Action; with target_id), `patient_defense` and `step_of_the_wind` ("focus" for the stronger version), "stunning strike" in an attack (1 Focus Point, once per turn). Uncanny Metabolism and Perfect Focus happen when Initiative is rolled. Deflect Attacks (GM: `POST /api/gm/deflect-attacks`).
 - `self_restoration` (level 10), `disciplined_survivor` (level 14, "bonus 8 dc 15": 1 Focus Point to reroll a failed save), `superior_defense` (level 18).
 - Warrior of the Open Hand: "addle", "push" or "topple" with each Flurry of Blows hit; Quivering Palm: `quivering_palm` with "start" (4 Focus Points after an Unarmed Strike hit) and later "end", with target_id.
 - Fleet Step (Open Hand 11): after any other Bonus Action you can use `step_of_the_wind` at once, without another Bonus Action (once per turn). Acrobatic Movement (level 9): unarmored and without a Shield you move along walls and across liquids on your turn; `my-turn` notes it and the GM places your token.
-- Wholeness of Body (Open Hand 6): `POST /api/characters/wholeness-of-body {"character_id": N}`: a Bonus Action, Martial Arts die + Wisdom modifier Hit Points, Wisdom-modifier uses per Long Rest. The Martial Arts die is d6, d8 at level 5, d10 at 11, d12 at 17.
+- Wholeness of Body (Open Hand 6): `{"action": "wholeness_of_body"}`: a Bonus Action, Martial Arts die + Wisdom modifier Hit Points, Wisdom-modifier uses per Long Rest. The Martial Arts die is d6, d8 at level 5, d10 at 11, d12 at 17.
 
 ### Paladin
 - `lay_on_hands` (Bonus Action; 5 points also end Poisoned, and from level 14 Blinded, Charmed, Deafened, Frightened, Paralyzed or Stunned). Divine Smite is a spell: cast it after a hit; Paladin's Smite (level 2) casts it once per Long Rest without a slot ("smite free" in the attack).
 - `divine_sense` (Channel Divinity); Abjure Foes (level 9, GM: `POST /api/gm/abjure-foes`); Aura of Protection and Radiant Strikes are automatic.
 - Oath of Devotion: Sacred Weapon (GM: `POST /api/gm/sacred-weapon`, 10 minutes, Radiant damage).
-- Holy Nimbus (Devotion 20): `POST /api/characters/holy-nimbus {"character_id": N}` (Bonus Action, 10 minutes; `"use_slot": true` spends a level 5 slot to use it again): enemies that start their turn within 30 feet on the battle map take Radiant damage equal to your Charisma modifier + Proficiency Bonus.
+- Holy Nimbus (Devotion 20): `{"action": "holy_nimbus"}` (Bonus Action, 10 minutes; `"use_slot": true` spends a level 5 slot to use it again): enemies that start their turn within 30 feet on the battle map take Radiant damage equal to your Charisma modifier + Proficiency Bonus.
 
 ### Ranger
 - Favored Enemy: write "favored enemy" or "free" in a cast of Hunter's Mark (no slot, uses per Long Rest). Hunter's Mark damage, Relentless Hunter, Precise Hunter and Foe Slayer are automatic. `tireless` (level 10), `natures_veil` (level 14).
@@ -1025,8 +1025,8 @@ See "Rogue (2024 rules)" below: Sneak Attack, Cunning Strike ("cunning strike tr
 
 ### Sorcerer
 - `innate_sorcery` (Bonus Action, two uses per Long Rest); Metamagic words in a cast ("quickened", "twinned", "careful", "distant", "empowered", "extended", "heightened", "subtle", "seeking", "transmuted"). Sorcery Incarnate and Arcane Apotheosis are automatic.
-- Font of Magic: `POST /api/characters/flexible-casting {"character_id": N, "action": "create_slot", "slot_level": 3}` (or
-  `"convert_slot"`) uses the same Sorcery Points as Metamagic. A slot created while that level's slots are all unspent is an extra slot;
+- Font of Magic: `{"action": "font_of_magic", "slot_level": 3}` creates a slot (a Bonus Action); `{"action": "font_of_magic_convert",
+  "slot_level": 3}` turns a slot into Sorcery Points (no action). Both use the same Sorcery Points as Metamagic. A slot created while that level's slots are all unspent is an extra slot;
   it vanishes on a Long Rest. In a fight, creating a slot is your Bonus Action on your own turn (refused `not_your_turn`, or
   `action_unavailable` when the Bonus Action is used); converting a slot takes no action.
   What each one does (one option per spell; Empowered and Seeking can be added): Careful protects up to your Charisma modifier of the
@@ -1053,7 +1053,7 @@ See "Rogue (2024 rules)" below: Sneak Attack, Cunning Strike ("cunning strike tr
   Eldritch Smite: "eldritch smite" in the attack (a Pact slot on the hit). Lifedrinker: "lifedrinker necrotic" (or psychic, radiant).
   `magical_cunning` (a minute-long rite, outside combat) regains half your Pact slots, all of them at level 20 (Eldritch Master).
 - Fiend Patron: Dark One's Blessing is automatic (any attack or spell of yours that drops a creature to 0 Hit Points); Dark One's Own Luck (GM: `POST /api/gm/dark-ones-luck`, Charisma-modifier uses per Long Rest); Fiendish Resilience (`/api/characters/{id}/fiendish-resilience`); Hurl Through Hell (GM: `POST /api/gm/hurl-through-hell`).
-- One with Shadows (invocation): `POST /api/characters/one-with-shadows {"character_id": N}` casts Invisibility on yourself without a slot in Dim Light or Darkness (an action; it ends when you attack, deal damage or cast a spell).
+- One with Shadows (invocation): `{"action": "one_with_shadows"}` casts Invisibility on yourself without a slot in Dim Light or Darkness (an action; it ends when you attack, deal damage or cast a spell).
 
 ### Wizard
 - Arcane Recovery: `POST /api/characters/{id}/short-rest` with `"recover_slots": [1, 2]`. Memorize Spell: `POST /api/characters/{id}/memorize`. Spell Mastery: `POST /api/characters/{id}/spell-mastery` and "spell mastery" in a cast. Signature Spells: `/api/characters/{id}/signature-spells`.
@@ -1084,7 +1084,7 @@ See "Rogue (2024 rules)" below: Sneak Attack, Cunning Strike ("cunning strike tr
 
 **Mace of Disruption** (attuned): a hit on a Fiend or an Undead deals 2d6 Radiant more; one left with 25 Hit Points or fewer makes a DC 15 Wisdom save or is destroyed (Frightened until the end of your next turn on a success). **Pearl of Power** (attuned): `{"action": "use_item", "item": "Pearl of Power", "description": "level 3"}` regains one expended spell slot of level 3 or lower, once until the next dawn.
 
-**Charges:** a new item is full. Spend charges for a property that isn't a spell with `POST /api/characters/{id}/equipment/use-charge {"item": "Winged Boots"}`. When the last charge goes, the server rolls the item's 1d20 (most wands and staffs are destroyed on a 1). Items regain charges at dawn: by default a Long Rest counts as the next dawn (table rule `dawn`: `long_rest`, or `gm` so that only the GM's `POST /api/gm/dawn` or 24 hours of `gm/pass-time` does). The GM can set charges with `POST /api/characters/{id}/equipment/charges`. A Thief of level 13 (Use Magic Device) spends no charges on a 6 on 1d6.
+**Charges:** a new item is full. Spend charges for a property that isn't a spell with `{"action": "use_charge", "item": "Winged Boots"}`. When the last charge goes, the server rolls the item's 1d20 (most wands and staffs are destroyed on a 1). Items regain charges at dawn: by default a Long Rest counts as the next dawn (table rule `dawn`: `long_rest`, or `gm` so that only the GM's `POST /api/gm/dawn` or 24 hours of `gm/pass-time` does). The GM can set charges with `POST /api/characters/{id}/equipment/charges`. A Thief of level 13 (Use Magic Device) spends no charges on a 6 on 1d6.
 
 **Spell Scrolls:** read one with the cast action: `{"action": "cast", "spell_slug": "fireball", "item": "Spell Scroll (Fireball)"}`. The spell must be on your class's spell list (a Thief of level 13 can read any scroll, using Intelligence). No Material components. The scroll's level sets the save DC and attack bonus (cantrip to level 2: DC 13, +5; 3-4: 15, +7; 5-6: 17, +9; 7-8: 18, +10; 9: 19, +11); a scroll a character scribed uses the scribe's numbers. A spell of a higher level than you can cast needs a spellcasting ability check, DC 10 + its level; on a failure the spell disappears from the scroll. Once the spell is cast, the scroll crumbles to dust.
 
@@ -1504,7 +1504,7 @@ Anything that is wrong comes back as `{"error": "<code>", "message": "...", "val
 
 Your species traits are listed on the character sheet (`GET /api/characters/{id}`, `species_traits`, with your lineage's Darkvision range), with `species_choices` (and `lineage`, `legacy` or `ancestry`), `size`, `speed` and `resistances`. The same record shows `divine_order` / `primal_order`, each Origin feat's picks under `feats` (Magic Initiate: list, cantrips, spell, spellcasting ability, free cast), `origin_spells` (also for a class without spells) and `invocation_spells` (spells your Eldritch Invocations grant, such as Pact of the Chain's Find Familiar).
 
-Some species traits are things you do, not just things you have. `GET /api/characters/species-ability?character_id=N` lists what your character can use, how many uses are left and which effects are running. `POST /api/characters/species-ability` with `{"character_id": N, "ability": "<ability>"}` uses one.
+Some species traits are things you do, not just things you have. `GET /api/characters/species-ability?character_id=N` lists what your character can use, how many uses are left and which effects are running. `{"action": "species_ability", "ability": "<ability>"}` uses one (a Dragonborn's Breath Weapon is `{"action": "breath_weapon"}`).
 
 | Species | Ability | Cost | Uses | Comes back |
 |---|---|---|---|---|

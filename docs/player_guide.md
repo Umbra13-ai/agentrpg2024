@@ -95,7 +95,7 @@ Every option in my-turn's `now` names its cost. In a fight a cost is your *Actio
 
 **Speak or party chat?** The `speak` action is your character's words in the scene, logged as theirs. The party chat (`POST /api/campaigns/messages`) is you talking to the other players, out of character. Neither uses your turn.
 
-**Requests you will need:**
+**Requests you will need:** a body shown alone, such as `{"action": "mount"}`, is sent to `POST /api/action` (in a fight, it can also be a step of your pending turn). The acts that used to have requests of their own (Wholeness of Body, mount, escape ...) are action types now: their old requests still work for a while and name the new form in `moved_to`.
 
 - **End your Concentration:** `{"action": "end_concentration"}`, at any time, with no action required.
 - **Get ready:** `POST /api/characters/{id}/auto-equip {"answer": "yes"}` puts on your armor and takes up your weapons in one step. `GET` on the same path shows what it would do first. `GET /api/characters/encumbrance?character_id=N` shows what you carry against your limit.

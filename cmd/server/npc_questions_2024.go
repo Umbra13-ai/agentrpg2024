@@ -130,10 +130,7 @@ func playerOpenItems(lobby, charID int) []string {
 	if line := gmCharacterChangedLine(lobby); line != "" { // the table's GM character changed today (gm_characters_2024.go)
 		out = append(out, line)
 	}
-	if line := timeRequestOf(lobby, charID); line != "" {
-		out = append(out, line)
-	}
-	out = append(out, coverClaimLines(lobby, charID)...)  // the cover claim, then the GM's answer (cover_claims_2024.go)
+	out = append(out, gmRequestLines(lobby, charID)...)   // its time request and cover claim, in one read (cover_claims_2024.go)
 	if names := openChoiceNames(charID); len(names) > 0 { // before acting, not after (Calla, Dec 5 item 6)
 		out = append(out, "You may change "+strings.Join(names, ", ")+" now; the chance closes when your next action is played (choices_open says how).")
 	}

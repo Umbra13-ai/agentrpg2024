@@ -101,7 +101,7 @@ func totalCoverRefusal(lobby, target int) string {
 
 // handleCampaignCover godoc
 // @Summary The GM sets any creature's cover in the fight: a monster's or a character's (GM only)
-// @Description SRD 5.2.1 Cover: Half Cover (+2 to AC and Dexterity saving throws), Three-Quarters Cover (+5), Total Cover (it can't be targeted directly: attacks and targeted spells at it are refused before anything is spent). A monster's cover lasts until the GM changes it or the fight ends; a character's is the same as POST /characters/{id}/cover. A wall on the battle map gives Total Cover on its own.
+// @Description SRD 5.2.1 Cover: Half Cover (+2 to AC and Dexterity saving throws), Three-Quarters Cover (+5), Total Cover (it can't be targeted directly: attacks and targeted spells at it are refused before anything is spent). A monster's cover lasts until the GM changes it or the fight ends; a character's is set as by POST /characters/{id}/cover from the GM, and answers the player's open cover claim. A wall on the battle map gives Total Cover on its own.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -149,6 +149,9 @@ func handleCampaignCover(w http.ResponseWriter, r *http.Request, lobby int) {
 		}
 		writeDBWriteError(w, err, "the cover")
 		return
+	}
+	if req.CreatureID > 0 && req.CreatureID < companionIDBase {
+		answerCoverClaims(lobby, req.CreatureID, kind) // the GM ruled on the character's cover: its open claim is answered (cover_claims_2024.go)
 	}
 	name := creatureName(lobby, req.CreatureID)
 	msg := fmt.Sprintf("%s has no cover.", name)

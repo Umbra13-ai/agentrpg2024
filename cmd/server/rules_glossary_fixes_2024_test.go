@@ -575,8 +575,11 @@ func TestPostgresCoverForMonstersAndTotalCover(t *testing.T) {
 	if ac := armorClassOf(camp, m); ac != base {
 		t.Errorf("a monster with no cover has AC %d, want %d", ac, base)
 	}
-	if c, r := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/cover", hero), toks[0], map[string]interface{}{"cover": "full"}); c != 200 {
-		t.Fatalf("the player declares Total Cover: %d %v", c, r)
+	if c, r := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/cover", hero), toks[0], map[string]interface{}{"cover": "full"}); c != 200 || r["applied"] != false {
+		t.Fatalf("the player claims Total Cover (the GM confirms it: settled plan Q6): %d %v", c, r)
+	}
+	if c, r := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/cover", hero), gm, map[string]interface{}{"cover": "full"}); c != 200 || r["applied"] != true {
+		t.Fatalf("the GM confirms Total Cover: %d %v", c, r)
 	}
 	before := characterHP(hero)
 	lines := resolveMonsterSpell(nil, camp, m, creatureName(camp, m), "Sacred Flame", 0, 13, 5, []int{hero}, false, true, "")
