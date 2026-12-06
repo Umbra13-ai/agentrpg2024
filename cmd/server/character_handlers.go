@@ -1375,6 +1375,21 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 	}
 	response["equipment"] = equipment
 	response["worn_items"] = wornItemsView(charID, knowsItems) // by place: armor, shield, feet, hands, wrists, head, shoulders, fingers, neck ... (F213)
+	// the magic items it is attuned to and how many it may be (the sheet's attunement slots); an unidentified item by the name its player sees
+	var attunedRaw []byte
+	db.QueryRow(`SELECT COALESCE(attuned_items, '[]') FROM characters WHERE id = $1`, charID).Scan(&attunedRaw)
+	attuned := []string{}
+	json.Unmarshal(attunedRaw, &attuned)
+	if attuned == nil {
+		attuned = []string{}
+	}
+	if !knowsItems {
+		for i, a := range attuned {
+			attuned[i] = shownItemName(charID, a)
+		}
+	}
+	response["attuned_items"] = attuned
+	response["attunement_max"] = attunementMax(charID)
 	response["in_melee_range"] = isInMeleeRange(charID)
 	if owed := game.PendingToolChoices(game.ToolChoicesFor(class), toolProfsRaw); len(owed) > 0 {
 		response["pending_choices"] = map[string]interface{}{

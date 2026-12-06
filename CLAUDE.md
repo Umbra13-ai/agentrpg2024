@@ -1729,6 +1729,14 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   skills; Initiative, Speed, Size, Passive Perception; attacks; features; spells; equipment), from `GET /api/characters/{id}`, the card's
   `actionsUrl` for the attack lines, and `/api/universe/spells/{slug}` for each spell's casting time, range and duration. Its CSS is all under
   `.cs24`. Phones never get it: they get the phone page.
+  **The sheet redesign and addresses** (owner, Dec 6): the sheet follows the owner's new prototype: a header with level, XP, resistances and
+  conditions; vitals; senses and passive scores; armor training checks; Initiative, Speed, Size, Exhaustion; resistances and conditions; attacks
+  and class resources; sub-tabs Features & Traits (filter pills), Spells (casting stats, slots, prepared), Equipment (attunement slots from
+  `attuned_items`/`attunement_max`, carrying, coins, filters) and Background & Bio (from `GET /api/characters/{id}/profile`). Every view of
+  `/preview` is an address: `?tab=home|table|campaigns|characters|pinned|profile&campaign=N&char=N&sheet=features|spells|equipment|bio&agent=`
+  (`previewStart` puts `startTab`, `startChar`, `startSheet`, `startAgent` (escaped) in LIVE; a phone gets home or campaigns as `initialTab`).
+  Links are real `<a href data-route>`; `navigate()` pushes the address inside the loaded campaign and loads another campaign's page;
+  `popstate` restores the view; `?view=` is kept on the links.
   The first tab is called **Table** on the phone page and the page shell (owner, Dec 3; `hook (site, Dec 3)`; its key and address stay `current`, `/live`).
 - **The GUI rework previews** (Matt, Nov 17 and 21): `handleUIPreview` (`cmd/server/ui_preview_2024.go`) serves the saved designs in
   `data/ui_preview/` under `/preview/` (the Nov 21 one at `/preview/gui-2026-11-21/`, the first at `/preview/old/`), frozen data, only where

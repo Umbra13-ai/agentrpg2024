@@ -6020,6 +6020,15 @@
           "asi_message": {
            "type": "string"
           },
+          "attuned_items": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "attunement_max": {
+           "type": "integer"
+          },
           "background": {
            "type": "string"
           },

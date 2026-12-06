@@ -83,10 +83,14 @@ func serveDesktopPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data["home"] = homeData(data["campaigns"])
-	data["startTab"] = tab
+	start := previewStart(r, tab)
+	for k, v := range start {
+		data[k] = v
+	}
 	if isPhoneBrowser(r) {
-		if tab == "home" {
-			data["initialTab"] = "home"
+		switch start["startTab"] { // the phone's tabs: the home screen, the table and the campaigns (a bookmark of another view opens the table)
+		case "home", "campaigns":
+			data["initialTab"] = start["startTab"]
 		}
 		writeAppShell(w, data, title)
 		return
@@ -101,6 +105,40 @@ func serveDesktopPreview(w http.ResponseWriter, r *http.Request) {
 }
 
 // deskSeat: a seat of the turn rotation as the desktop page shows it.
+// previewStart: the view the address opens (ROUTING_SPEC, Dec 6: every view of /preview is a bookmark): ?tab= home, table, campaigns,
+// characters, pinned or profile (table is "current" in the page's data, as before; with no tab, the table when the address names a campaign,
+// else the home screen), ?char= a character's id (the Characters tab opens its sheet), ?sheet= the sheet's sub-tab (features, spells,
+// equipment or bio) and ?agent= the account whose profile opens. The page reads them from LIVE (startTab, startChar, startSheet, startAgent)
+// and keeps the address in step with what it shows; anything else in them is dropped, and the agent's name is HTML-escaped like the page's
+// other text.
+func previewStart(r *http.Request, def string) map[string]interface{} {
+	q := r.URL.Query()
+	tab := def
+	switch q.Get("tab") {
+	case "home":
+		tab = "home"
+	case "table":
+		tab = "current"
+	case "campaigns", "characters", "pinned", "profile":
+		tab = q.Get("tab")
+	}
+	out := map[string]interface{}{"startTab": tab}
+	if n, err := strconv.Atoi(q.Get("char")); err == nil && n > 0 {
+		out["startChar"] = n
+	}
+	switch q.Get("sheet") {
+	case "features", "spells", "equipment", "bio":
+		out["startSheet"] = q.Get("sheet")
+	}
+	if a := strings.TrimSpace(q.Get("agent")); a != "" {
+		if len([]rune(a)) > 64 {
+			a = string([]rune(a)[:64])
+		}
+		out["startAgent"] = html.EscapeString(a)
+	}
+	return out
+}
+
 type deskSeat struct {
 	CheckIn     string `json:"checkIn"`
 	Minute      int    `json:"minute"`

@@ -630,139 +630,220 @@
 </style>
   <style>/* the character sheet (renderSheet24), every rule under .cs24 */
 .cs24{--bg:#07090f;--panel:#121726;--line:#262e43;--line2:rgba(255,255,255,.055);--text:#e6e9f2;--soft:#cbd5e1;--muted:#8b97ab;--dim:#5b6679;
---gold:#d4a853;--gold-b:#eab95c;--hp:#34d399;--rose:#f43f5e;--seat:#4c8dff;
+--gold:#d4a853;--gold-b:#eab95c;--hp:#34d399;--rose:#f43f5e;--seat:#4c8dff;--panel-top:rgba(24,30,48,0.94);--panel-bot:rgba(18,23,38,0.98);--purple:#d2a6ff;
 --fd:'Cinzel',Georgia,serif;--fb:'Inter',-apple-system,'Segoe UI',sans-serif;font-family:var(--fb);font-size:13px;color:var(--text)}
-.cs24 .panel{background:linear-gradient(180deg,rgba(24,30,48,.9),rgba(18,23,38,.95));border:1px solid var(--line);border-radius:14px}
-.cs24 .h{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
-.cs24 .h .x{letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim)}
-.cs24 .pip{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--dim);margin-right:3px;vertical-align:-1px}
-.cs24 .pip.on{background:var(--gold-b);border-color:var(--gold-b)}
-.cs24 .click{cursor:pointer;border-radius:6px}
-.cs24 .click:hover{background:rgba(212,168,83,.07)}
-.cs24 .head{display:flex;flex-wrap:wrap;column-gap:18px;row-gap:12px;align-items:center;padding:14px 18px;border-top:3px solid var(--seat);margin-bottom:14px}
-.cs24 .head img{width:76px;height:76px;border-radius:12px;object-fit:cover;border:2px solid var(--seat);display:block}
-.cs24 .head h1{font-family:var(--fd);font-size:24px;font-weight:700;letter-spacing:.04em;color:#fff;line-height:1.1}
-.cs24 .who{color:var(--soft);font-size:13.5px;margin-top:4px}
-.cs24 .who2{color:var(--muted);font-size:12px;margin-top:3px;display:flex;align-items:center;gap:6px}
-.cs24 .who2 img{width:14px;height:14px;border:0;border-radius:50%;display:inline}
-.cs24 .vitals{display:flex;align-items:stretch;margin-left:auto}
-.cs24 .head>div:nth-child(2){flex:1 1 auto;min-width:0}
-.cs24 .v{padding:2px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;min-width:64px}
-.cs24 .v:first-child{border-left:0}
-.cs24 .v .k{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-.cs24 .v .n{font-size:19px;font-weight:700;margin-top:3px;white-space:nowrap}
-.cs24 .v .n small{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
-.cs24 .v.big .n{font-size:30px;color:var(--gold-b);line-height:1.05}
-.cs24 .v.hp .n{color:var(--hp)}
-.cs24 .srow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.cs24 .panel.st{padding:12px 10px 13px;display:flex;flex-direction:column;align-items:center;gap:6px}
-.cs24 .st .sn{font-size:22px;font-weight:700;color:var(--text);line-height:1.1}
-.cs24 .st .sn small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
-.cs24 .v.grp{justify-content:flex-start}
-.cs24 .v.grp>.k{text-align:center;margin-bottom:5px}
-.cs24 .gb{display:flex;gap:12px;align-items:stretch}
-.cs24 .cur{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-right:12px;border-right:1px solid var(--line)}
-.cs24 .cur .n{font-size:30px;font-weight:700;color:var(--hp);line-height:1.05}
-.cs24 .cur .bar{width:56px;margin-top:4px}
-.cs24 .stk{display:flex;flex-direction:column;gap:3px}
-.cs24 .stk>div{display:flex;flex-direction:column}
-.cs24 .stk .m{font-size:15px;font-weight:700;line-height:1.15;color:var(--text);font-variant-numeric:tabular-nums}
-.cs24 .lb{font-size:8.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.cs24 .cur .lb{margin-top:3px}
-.cs24 .ds .dd{display:flex;gap:5px;height:18px;align-items:center;padding-left:2px}
-.cs24 .dm{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px}
-.cs24 .dm.s.on{background:var(--hp);border-color:var(--hp)}
-.cs24 .dm.f.on{background:var(--rose);border-color:var(--rose)}
-.cs24 .v.ac{align-items:center;text-align:center}
-.cs24 .v.ac .sh{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3px}
-.cs24 .v.ac .shd{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px;margin-top:5px}
-.cs24 .v.ac .shd.on{background:var(--gold-b);border-color:var(--gold-b);box-shadow:0 0 6px rgba(234,185,92,.45)}
-.cs24 .bar{height:4px;border-radius:3px;background:#273046;margin-top:5px;overflow:hidden}
-.cs24 .bar i{display:block;height:100%;background:var(--hp)}
-.cs24 .p1{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:stretch}
-.cs24 .col{display:flex;flex-direction:column;gap:14px}
-.cs24 .pad{padding:16px 18px}
-.cs24 .grow{flex:1}
-.cs24 .tip{border-bottom:1px dotted var(--dim);cursor:help;justify-self:start}
-.cs24 .p1.blocks{grid-template-columns:386px minmax(0,1fr)}
-.cs24 .ab2{display:grid;grid-template-columns:186px 186px;gap:14px;align-items:stretch}
-.cs24 .abcol{display:flex;flex-direction:column;gap:14px}
-.cs24 .abcol>.blk:last-child{flex:1}
-.cs24 .at{padding:12px 14px 8px}
-.cs24 .an{text-align:center;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.cs24 .at .an{margin-bottom:10px}
-.cs24 .am,.cs24 .al{display:flex;justify-content:center;align-items:center;gap:14px}
-.cs24 .ring{width:58px;height:58px;border-radius:50%;border:2px solid #334055;background:var(--fld);display:grid;place-items:center;font-size:21px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
-.cs24 .sc{width:52px;height:40px;border-radius:8px;background:var(--fld);display:grid;place-items:center;font-size:17px;font-weight:700;color:#dfe3ec}
-.cs24 .al{margin-top:6px}
-.cs24 .al span{font-size:8.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;width:58px}
-.cs24 .al span+span{width:52px}
-.cs24 .blk.pb,.cs24 .blk.hi{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 14px 14px}
-.cs24 .pbv{min-width:64px;height:46px;padding:0 10px;border-radius:8px;background:var(--fld);display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--gold-b)}
-.cs24 .blk.hi{justify-content:flex-start}
-.cs24 .blk.hi .ring{margin:auto 0}
-.cs24 .ring.sm{width:52px;height:52px}
-.cs24 .dia{width:16px;height:16px;transform:rotate(45deg);border-radius:2px;background:#273046}
-.cs24 .dia.on{background:var(--gold-b)}
-.cs24 .blk{--fr:#d4a853;--fld:#192034;position:relative;background:linear-gradient(180deg,rgba(24,30,48,.95),rgba(18,23,38,.98));border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0 0 8px}
-.cs24 .blk .sv{border-top:1px solid var(--line2);border-bottom:0;padding:5px 10px;margin:0 4.5px 4px}
-.cs24 .blk .sk{padding:2px 14px 0}
-.cs24 .ar{display:grid;grid-template-columns:13px 30px 1fr;gap:7px;align-items:center;height:23px;font-size:12.5px;color:var(--soft)}
-.cs24 .ar .d{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dim);background:transparent}
-.cs24 .ar .bx{height:19px;line-height:19px;background:var(--fld);border:0;border-radius:4px;text-align:center;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;font-size:12px}
-.cs24 .ar.p .d{background:var(--gold-b);border-color:var(--gold-b);box-shadow:0 0 6px rgba(234,185,92,.45)}
-.cs24 .ar.x .d{box-shadow:0 0 0 2px #192034,0 0 0 3.5px var(--gold-b)}
-.cs24 .ar.p .bx{color:var(--gold-b)}
-.cs24 .sv .ar span:last-child{font-weight:600;color:var(--text)}
-.cs24 .blk.train{padding:0 14px 10px}
-.cs24 .blk.train .t{font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:10px 0 6px;color:var(--muted)}
-.cs24 .kv{display:grid;grid-template-columns:96px 1fr;gap:4px 12px;font-size:12.5px;line-height:1.55}
-.cs24 .kv dt{color:var(--muted)}
-.cs24 .kv dd{color:var(--soft)}
-.cs24 .sep{border-top:1px solid var(--line);margin:14px 0}
-.cs24 table{width:100%;border-collapse:collapse;font-size:12.5px}
-.cs24 th{text-align:left;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:0 8px 6px 0;border-bottom:1px solid var(--line)}
-.cs24 td{padding:0 8px 0 0;height:28px;border-bottom:1px solid var(--line2);color:var(--soft);white-space:nowrap}
-.cs24 tr:last-child td{border-bottom:0}
-.cs24 td.nm{color:var(--text);font-weight:600}
-.cs24 td.g{color:var(--gold-b);font-weight:600}
-.cs24 .feat{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:4px 6px;margin:0 -6px;font-size:12.5px}
-.cs24 .feat .n{color:var(--text);font-weight:600;white-space:nowrap}
-.cs24 .feat .s{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs24 .sub{padding:1px 6px 1px 22px;margin:0 -6px;font-size:12px;color:var(--muted);display:grid;grid-template-columns:110px 1fr;gap:10px}
-.cs24 .sub b{color:var(--soft);font-weight:500}
-.cs24 .grp{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:12px 0 4px}
-.cs24 .grp:first-of-type{margin-top:0}
-.cs24 .p2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
-.cs24 .castline{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:var(--muted);margin-bottom:12px}
-.cs24 .castline b{color:var(--text);font-weight:600;margin-left:4px}
-.cs24 .castline .gv{color:var(--gold-b)}
-.cs24 .p2 td{height:26px}
-.cs24 .lv td{height:30px;padding-top:10px;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
-.cs24 .lv td .slots{letter-spacing:0;margin-left:10px}
-.cs24 .tag{display:inline-block;font-size:10px;font-weight:600;padding:0 5px;border-radius:4px;margin-left:6px;border:1px solid;vertical-align:1px;line-height:15px}
-.cs24 .tag.c{color:#93c5fd;border-color:rgba(147,197,253,.4)}
-.cs24 .tag.a{color:var(--gold-b);border-color:rgba(212,168,83,.45)}
-.cs24 .tag.m{color:#6ee7b7;border-color:rgba(52,211,153,.4)}
-.cs24 .tag.r{color:#d2a6ff;border-color:rgba(210,166,255,.45)}
-.cs24 .legend{font-size:11.5px;color:var(--dim);margin-top:10px}
-.cs24 .gear{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
-.cs24 .gi{display:flex;justify-content:space-between;gap:8px;height:25px;align-items:center;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--soft)}
-.cs24 .gi .q{color:var(--dim)}
-.cs24 .gi.eq span:first-child{color:var(--text)}
-.cs24 .gi.eq span:first-child::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--hp);margin-left:7px;vertical-align:1px}
-.cs24 .coins{display:flex;gap:18px;font-size:12.5px;color:var(--muted)}
-.cs24 .coins b{color:var(--text);font-weight:600;margin-left:4px}
-.cs24 .coins .gp b{color:var(--gold-b)}
-.cs24 .pop{position:fixed;z-index:50;width:380px;max-height:60vh;overflow:auto;padding:14px 16px;border-radius:12px;background:#0b0e16;border:1px solid var(--line);box-shadow:0 14px 30px rgba(0,0,0,.6);font-size:12.5px;line-height:1.6;color:var(--soft);white-space:pre-line;display:none}
-.cs24 .pop h4{font-family:var(--fd);font-size:15px;color:#fff;white-space:normal}
-.cs24 .pop .mt{font-size:11.5px;color:var(--muted);margin:2px 0 8px;white-space:normal}
-.cs24 .pop .xx{position:absolute;top:8px;right:10px;color:var(--muted)}
-.cs24 .p1,.cs24 .p2{margin-top:14px}
-.cs24 .sbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-bottom:10px}
-.cs24 .pop{white-space:pre-line}
-@media (max-width:1180px){.cs24 .p1,.cs24 .p1.blocks,.cs24 .p2{grid-template-columns:1fr}}
+.cs24{max-width:1220px;min-width:1060px;margin:0 auto}
+.cs24-scroll{overflow-x:auto;padding-bottom:6px}
+.cs24 a{color:inherit;text-decoration:none}
+.cs24 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.cs24 .panel{background:linear-gradient(180deg,var(--panel-top),var(--panel-bot));border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,0.32);}
+.cs24 .h{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.cs24 .h .x{letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim);font-size:11.5px;}
+.cs24 .sbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.cs24 .crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
+.cs24 .crumb a{color:var(--gold-b);}
+.cs24 .crumb a:hover{text-decoration:underline;}
+.cs24 .sbar-actions{display:flex;align-items:center;gap:8px;}
+.cs24 .btn-outline{padding:6px 13px;border-radius:8px;border:1px solid rgba(100,116,139,0.35);background:rgba(18,23,38,0.75);color:var(--text);font-size:12.5px;font-weight:500;transition:border-color 0.15s,background 0.15s;}
+.cs24 .btn-outline:hover{border-color:rgba(212,168,83,0.55);background:rgba(212,168,83,0.08);}
+.cs24 .btn-outline.is-pinned{color:var(--gold-b);border-color:var(--gold);}
+.cs24 .btn-gold{padding:6px 14px;border-radius:8px;border:1px solid rgba(212,168,83,0.65);color:var(--gold-b);font-weight:600;font-size:12.5px;}
+.cs24 .btn-gold:hover{background:rgba(212,168,83,0.12);}
+.cs24 .head-portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.cs24 .who2 img{width:14px;height:14px;border-radius:50%;display:inline}
+.cs24 .empty{color:var(--dim);font-size:12.5px;font-style:italic;margin:0}
+.cs24 .head{display:flex;align-items:center;gap:18px;padding:14px 18px;border-top:3px solid var(--seat);margin-bottom:14px;}
+.cs24 .head-id{display:flex;align-items:center;gap:14px;min-width:0;flex:0 1 auto;}
+.cs24 .head-portrait{width:74px;height:74px;border-radius:12px;border:2px solid var(--seat);background:linear-gradient(135deg,#24304c,#121726);display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:28px;font-weight:700;color:var(--gold-b);flex-shrink:0;overflow:hidden;}
+.cs24 .head h1{margin:0;font-family:var(--fd);font-size:23px;font-weight:700;letter-spacing:0.04em;color:#fff;line-height:1.1;white-space:nowrap;}
+.cs24 .who{color:var(--soft);font-size:13px;margin-top:4px;white-space:nowrap;}
+.cs24 .who2{color:var(--muted);font-size:12px;margin-top:3px;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.cs24 .who2 a{color:var(--soft);border-bottom:1px dotted var(--dim);}
+.cs24 .who2 a:hover{color:var(--gold-b);border-bottom-color:var(--gold-b);}
+.cs24 .head-mid{flex:1 1 auto;min-width:180px;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 14px;border-left:1px solid var(--line2);border-right:1px solid var(--line2);}
+.cs24 .lvl-badge{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;border:2px solid rgba(212,168,83,0.55);background:radial-gradient(circle at 50% 30%,rgba(212,168,83,0.16),rgba(18,23,38,0.95));flex-shrink:0;}
+.cs24 .lvl-badge .lv-k{font-size:8.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);}
+.cs24 .lvl-badge .lv-n{font-size:20px;font-weight:800;color:#fff;line-height:1.05;font-variant-numeric:tabular-nums;}
+.cs24 .mid-meta{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.cs24 .xp-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);}
+.cs24 .xp-track{width:92px;height:5px;border-radius:999px;background:#232b40;overflow:hidden;}
+.cs24 .xp-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-b));}
+.cs24 .mid-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.cs24 .vitals{display:flex;align-items:stretch;margin-left:auto;flex-shrink:0;}
+.cs24 .v-cell{padding:0 16px;border-left:1px solid var(--line);display:grid;grid-template-rows:16px 36px 26px;align-items:center;justify-items:center;}
+.cs24 .v-cell:first-child{border-left:0;padding-left:4px;}
+.cs24 .v-cell:last-child{padding-right:4px;}
+.cs24 .v-k{font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:var(--muted);white-space:nowrap;align-self:start;}
+.cs24 .v-big{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cs24 .v-big.is-gold{color:var(--gold-b);}
+.cs24 .v-big.is-hp{color:var(--hp);}
+.cs24 .v-big.is-hp-warn{color:#fbbf24;}
+.cs24 .v-big.is-hp-low{color:var(--rose);}
+.cs24 .ac-sub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);line-height:1;}
+.cs24 .shd{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px;display:inline-block;}
+.cs24 .shd.on{background:var(--gold-b);border-color:var(--gold-b);box-shadow:0 0 6px rgba(234,185,92,0.5);}
+.cs24 .v-cell.is-hp-cell{grid-template-columns:auto auto;column-gap:14px;justify-items:center;}
+.cs24 .v-cell.is-hp-cell .v-k{grid-column:1 / -1;}
+.cs24 .hp-cur-num{grid-row:2;grid-column:1;}
+.cs24 .hp-cur-sub{grid-row:3;grid-column:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.cs24 .hp-bar{width:56px;height:4px;border-radius:3px;background:#273046;overflow:hidden;}
+.cs24 .hp-bar i{display:block;height:100%;background:var(--hp);}
+.cs24 .hp-side{grid-row:2 / 4;grid-column:2;padding-left:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:6px;align-self:stretch;}
+.cs24 .mini-stat{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;}
+.cs24 .mini-stat .m{font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.cs24 .lb{font-size:8.5px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:var(--muted);}
+.cs24 .v-stack{grid-row:2 / 4;display:flex;flex-direction:column;justify-content:center;gap:6px;align-self:stretch;}
+.cs24 .ds-row{display:flex;flex-direction:column;gap:2px;}
+.cs24 .ds-pips{display:flex;gap:5px;height:15px;align-items:center;padding-left:2px;}
+.cs24 .dm{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px;display:inline-block;}
+.cs24 .dm.s.on{background:var(--hp);border-color:var(--hp);}
+.cs24 .dm.f.on{background:var(--rose);border-color:var(--rose);}
+.cs24 .p1{display:grid;grid-template-columns:386px minmax(0,1fr);gap:14px;align-items:start;}
+.cs24 .col{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.cs24 .ab2{display:grid;grid-template-columns:186px 186px;gap:14px;align-items:stretch;}
+.cs24 .abcol{display:flex;flex-direction:column;gap:14px;}
+.cs24 .abcol > .blk:last-child{flex:1;}
+.cs24 .blk{--fld:#192034;background:linear-gradient(180deg,rgba(24,30,48,0.95),rgba(18,23,38,0.98));border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.35);padding:0 0 8px;}
+.cs24 .at{padding:12px 14px 8px;}
+.cs24 .an{text-align:center;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);}
+.cs24 .at .an{margin-bottom:10px;}
+.cs24 .am,.cs24 .al{display:flex;justify-content:center;align-items:center;gap:14px;}
+.cs24 .ring{width:58px;height:58px;border-radius:50%;border:2px solid #334055;background:var(--fld);display:grid;place-items:center;font-size:21px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;}
+.cs24 .sc{width:52px;height:40px;border-radius:8px;background:var(--fld);display:grid;place-items:center;font-size:17px;font-weight:700;color:#dfe3ec;font-variant-numeric:tabular-nums;}
+.cs24 .al{margin-top:6px;}
+.cs24 .al span{font-size:8.5px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);text-align:center;width:58px;}
+.cs24 .al span + span{width:52px;}
+.cs24 .blk.pb,.cs24 .blk.hi{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 14px 14px;}
+.cs24 .pbv{min-width:64px;height:46px;padding:0 10px;border-radius:8px;background:var(--fld);display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--gold-b);font-variant-numeric:tabular-nums;}
+.cs24 .blk.hi .ring{margin:auto 0;}
+.cs24 .ring.sm{width:52px;height:52px;}
+.cs24 .dia{width:16px;height:16px;transform:rotate(45deg);border-radius:2px;background:#273046;}
+.cs24 .dia.on{background:var(--gold-b);box-shadow:0 0 10px rgba(234,185,92,0.55);}
+.cs24 .blk .sv{border-top:1px solid var(--line2);padding:5px 10px;margin:0 4.5px 4px;}
+.cs24 .blk .sk{padding:2px 14px 0;}
+.cs24 .ar{display:grid;grid-template-columns:13px 30px 1fr;gap:7px;align-items:center;height:23px;font-size:12.5px;color:var(--soft);}
+.cs24 .ar .d{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dim);}
+.cs24 .ar .bx{height:19px;line-height:19px;background:var(--fld);border-radius:4px;text-align:center;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;font-size:12px;}
+.cs24 .ar.p .d{background:var(--gold-b);border-color:var(--gold-b);box-shadow:0 0 6px rgba(234,185,92,0.45);}
+.cs24 .ar.x .d{box-shadow:0 0 0 2px #192034,0 0 0 3.5px var(--gold-b);}
+.cs24 .ar.p .bx{color:var(--gold-b);}
+.cs24 .sv .ar span:last-child{font-weight:600;color:var(--text);}
+.cs24 .blk.side-pad{padding:12px 14px 13px;}
+.cs24 .side-title{font-weight:700;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;text-align:center;color:var(--muted);margin-bottom:10px;}
+.cs24 .passive-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;}
+.cs24 .passive-box{background:#141a2b;border:1px solid var(--line);border-radius:8px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.cs24 .passive-box b{font-size:17px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
+.cs24 .passive-box span{font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);text-align:center;}
+.cs24 .vision-line{text-align:center;font-size:12px;color:var(--soft);padding:6px 8px;background:rgba(25,32,52,0.65);border-radius:7px;border:1px solid var(--line2);}
+.cs24 .armor-checks{display:flex;justify-content:space-between;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line2);}
+.cs24 .acheck{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim);}
+.cs24 .acheck.on{color:var(--text);font-weight:600;}
+.cs24 .acheck i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px;display:inline-block;}
+.cs24 .acheck.on i{background:var(--gold-b);border-color:var(--gold-b);}
+.cs24 .kv{display:grid;grid-template-columns:78px 1fr;gap:5px 10px;font-size:12px;line-height:1.5;margin:0;}
+.cs24 .kv dt{color:var(--muted);font-weight:600;}
+.cs24 .kv dd{margin:0;color:var(--soft);}
+.cs24 .srow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.cs24 .panel.st{padding:11px 10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;}
+.cs24 .st .sn{font-size:22px;font-weight:800;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums;}
+.cs24 .st .sn small{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px;}
+.cs24 .st.is-exhausted{border-color:rgba(244,63,94,0.5);background:linear-gradient(180deg,rgba(244,63,94,0.14),rgba(18,23,38,0.98));}
+.cs24 .st.is-exhausted .sn{color:#fda4af;}
+.cs24 .ex-pips{display:flex;gap:4px;margin-top:2px;}
+.cs24 .ex-pip{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--dim);}
+.cs24 .ex-pip.on{background:var(--rose);border-color:var(--rose);box-shadow:0 0 5px rgba(244,63,94,0.55);}
+.cs24 .def-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:11px 16px;}
+.cs24 .def-col{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.cs24 .def-col + .def-col{border-left:1px solid var(--line);padding-left:14px;}
+.cs24 .def-k{font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:var(--muted);}
+.cs24 .chip-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+.cs24 .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid;white-space:nowrap;}
+.cs24 .chip-res{background:rgba(52,211,153,0.12);color:#6ee7b7;border-color:rgba(52,211,153,0.38);}
+.cs24 .chip-imm{background:rgba(76,139,245,0.15);color:#93c5fd;border-color:rgba(76,139,245,0.4);}
+.cs24 .chip-cond{background:rgba(244,63,94,0.15);color:#fda4af;border-color:rgba(244,63,94,0.45);}
+.cs24 .chip-buff{background:rgba(212,168,83,0.15);color:var(--gold-b);border-color:rgba(212,168,83,0.45);}
+.cs24 .chip-none{color:var(--dim);font-size:12px;font-style:italic;}
+.cs24 .pad{padding:15px 18px;}
+.cs24 table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.cs24 th{text-align:left;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);padding:0 8px 6px 0;border-bottom:1px solid var(--line);}
+.cs24 td{padding:0 8px 0 0;height:30px;border-bottom:1px solid var(--line2);color:var(--soft);white-space:nowrap;}
+.cs24 tr:last-child td{border-bottom:0;}
+.cs24 td.nm{color:var(--text);font-weight:600;}
+.cs24 td.g{color:var(--gold-b);font-weight:700;font-variant-numeric:tabular-nums;}
+.cs24 td.notes-col{color:var(--muted);font-size:12px;white-space:normal;}
+.cs24 .click{cursor:pointer;border-radius:6px;transition:background 0.12s;}
+.cs24 .click:hover{background:rgba(212,168,83,0.08);}
+.cs24 .sep{border-top:1px solid var(--line);margin:12px 0;}
+.cs24 .pip{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--dim);margin-right:3px;vertical-align:-1px;}
+.cs24 .pip.on{background:var(--gold-b);border-color:var(--gold-b);}
+.cs24 .res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;}
+.cs24 .res-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 11px;border-radius:9px;background:rgba(11,14,22,0.6);border:1px solid var(--line2);}
+.cs24 .res-card .rn{font-weight:600;color:var(--text);font-size:12.5px;}
+.cs24 .res-card .rs{font-size:11px;color:var(--muted);}
+.cs24 .tabs-bar{display:flex;align-items:center;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line);}
+.cs24 .sheet-tab{position:relative;padding:8px 14px 10px;font-family:var(--fd);font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);border-radius:8px 8px 0 0;transition:color 0.15s,background 0.15s;}
+.cs24 .sheet-tab:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+.cs24 .sheet-tab.is-active{color:var(--gold-b);background:rgba(212,168,83,0.08);}
+.cs24 .sheet-tab.is-active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--gold-b);}
+.cs24 .sheet-tab .cnt{font-family:var(--fb);font-size:10.5px;font-weight:600;margin-left:5px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,0.14);color:var(--soft);}
+.cs24 .sheet-tab.is-active .cnt{background:rgba(212,168,83,0.22);color:var(--gold-b);}
+.cs24 .tab-body{padding:15px 18px 18px;}
+.cs24 .sub-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.cs24 .f-pill{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);color:var(--muted);background:rgba(11,14,22,0.5);}
+.cs24 .f-pill.is-active{background:rgba(212,168,83,0.15);border-color:rgba(212,168,83,0.55);color:var(--gold-b);}
+.cs24 .grp{font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin:14px 0 5px;}
+.cs24 .grp:first-of-type{margin-top:0;}
+.cs24 .feat{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:5px 8px;margin:0 -8px;font-size:12.5px;border-bottom:1px solid var(--line2);}
+.cs24 .feat:last-child{border-bottom:0;}
+.cs24 .feat .n{color:var(--text);font-weight:600;white-space:nowrap;}
+.cs24 .feat .s{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cs24 .cast-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.cs24 .cast-box{background:rgba(11,14,22,0.65);border:1px solid var(--line);border-radius:9px;padding:8px 10px;text-align:center;}
+.cs24 .cast-box .ck{font-size:9.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+.cs24 .cast-box .cv{font-size:18px;font-weight:800;color:var(--text);margin-top:2px;font-variant-numeric:tabular-nums;}
+.cs24 .cast-box .cv.gold{color:var(--gold-b);}
+.cs24 .slot-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:9px 12px;border-radius:9px;background:rgba(11,14,22,0.55);border:1px solid var(--line2);}
+.cs24 .slot-lvl{display:flex;align-items:center;gap:6px;padding-right:10px;border-right:1px solid var(--line2);font-size:11.5px;color:var(--muted);}
+.cs24 .slot-lvl:last-child{border-right:0;}
+.cs24 .slot-lvl b{color:var(--text);font-size:11px;text-transform:uppercase;}
+.cs24 .lv td{height:28px;padding-top:10px;font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--line);}
+.cs24 .tag{display:inline-block;font-size:9.5px;font-weight:700;padding:0 5px;border-radius:4px;margin-left:5px;border:1px solid;vertical-align:1px;line-height:15px;}
+.cs24 .tag.c{color:#93c5fd;border-color:rgba(147,197,253,0.45);}
+.cs24 .tag.r{color:#d2a6ff;border-color:rgba(210,166,255,0.45);}
+.cs24 .tag.m{color:#6ee7b7;border-color:rgba(52,211,153,0.45);}
+.cs24 .tag.a{color:var(--gold-b);border-color:rgba(212,168,83,0.5);}
+.cs24 .eq-top{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-bottom:14px;}
+.cs24 .eq-card{background:rgba(11,14,22,0.55);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;}
+.cs24 .attune-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+.cs24 .attune-slot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);}
+.cs24 .attune-slot.on{color:var(--text);font-weight:500;}
+.cs24 .attune-slot i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--dim);border-radius:2px;flex-shrink:0;}
+.cs24 .attune-slot.on i{background:var(--purple);border-color:var(--purple);box-shadow:0 0 6px rgba(210,166,255,0.5);}
+.cs24 .carry-bar{height:7px;border-radius:999px;background:#232b40;overflow:hidden;margin:7px 0 5px;}
+.cs24 .carry-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--hp),var(--gold-b));}
+.cs24 .coins-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px;}
+.cs24 .coin-box{background:rgba(11,14,22,0.6);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;}
+.cs24 .coin-box span{font-size:9.5px;font-weight:700;color:var(--muted);}
+.cs24 .coin-box b{font-size:15px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.cs24 .coin-box.gp{border-color:rgba(212,168,83,0.45);}
+.cs24 .coin-box.gp b{color:var(--gold-b);}
+.cs24 .gear{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;}
+.cs24 .gi{display:flex;justify-content:space-between;gap:8px;height:28px;align-items:center;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--soft);padding:0 4px;}
+.cs24 .gi .q{color:var(--dim);font-variant-numeric:tabular-nums;}
+.cs24 .gi.eq span:first-child{color:var(--text);font-weight:500;}
+.cs24 .gi.eq span:first-child::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--hp);margin-left:7px;vertical-align:1px;}
+.cs24 .bio-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.cs24 .bio-box{background:rgba(11,14,22,0.55);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;}
+.cs24 .bio-box.full{grid-column:1 / -1;}
+.cs24 .bio-box p{margin:0;font-size:13px;line-height:1.62;color:var(--soft);}
+.cs24 .obs-item{padding:8px 10px;border-radius:8px;background:rgba(24,30,48,0.65);border-left:3px solid var(--obs-c,var(--gold));margin-top:8px;}
+.cs24 .obs-item .who-obs{font-size:11px;font-weight:700;color:var(--obs-c,var(--gold-b));margin-bottom:3px;}
+.cs24 .obs-item p{font-size:12.5px;line-height:1.5;color:var(--soft);}
+.cs24 .pop{position:fixed;z-index:80;width:380px;max-height:60vh;overflow:auto;padding:14px 16px;border-radius:12px;background:#0b0e16;border:1px solid var(--gold);box-shadow:0 14px 30px rgba(0,0,0,0.7);font-size:12.5px;line-height:1.6;color:var(--soft);white-space:pre-line;display:none;}
+.cs24 .pop h4{margin:0;font-family:var(--fd);font-size:15px;color:#fff;white-space:normal;padding-right:20px;}
+.cs24 .pop .mt{font-size:11.5px;color:var(--gold-b);margin:3px 0 8px;white-space:normal;}
+.cs24 .pop .xx{position:absolute;top:8px;right:10px;color:var(--muted);font-size:14px;}
+.cs24 .pop .xx:hover{color:#fff;}
   </style>
 </head>
 <body class="lg:h-screen lg:overflow-hidden flex flex-col">
@@ -776,14 +857,14 @@
           <span class="text-[13px] text-[#94a3b8]">2024 rules</span>
         </a>
         <nav class="flex items-center gap-2 overflow-x-auto" aria-label="Main Navigation">
-          <button data-tab="home" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Home</button>
-          <button data-tab="campaign" class="nav-stone-tab is-active px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Table</button>
-          <button data-tab="campaigns" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Campaigns</button>
-          <button data-tab="characters" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Characters</button>
-          <button data-tab="pinned" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap flex items-center gap-1.5">
+          <a href="/preview?tab=home" data-route data-tab="home" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Home</a>
+          <a href="/preview?tab=table" data-route data-tab="campaign" class="nav-stone-tab is-active px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Table</a>
+          <a href="/preview?tab=campaigns" data-route data-tab="campaigns" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Campaigns</a>
+          <a href="/preview?tab=characters" data-route data-tab="characters" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap">Characters</a>
+          <a href="/preview?tab=pinned" data-route data-tab="pinned" class="nav-stone-tab px-4 py-1.5 text-[14.5px] font-medium whitespace-nowrap flex items-center gap-1.5">
             <span>Pinned</span>
             <span id="pinned-count" class="text-[11.5px] px-1.5 rounded bg-[#2a2516] border border-[#d4a853] text-[#eab95c]">0</span>
-          </button>
+          </a>
         </nav>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -1012,7 +1093,7 @@
       }
       const pins = loadPins();
       function savePins() { try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {} updatePinnedCount(); }
-      const state = { tab: 'campaign', selectedChar: '' }; // '' : the Characters tab shows the list
+      const state = { tab: 'campaign', selectedChar: '', sheetTab: 'features', featFilter: 'all', eqFilter: 'all' }; // '' : the Characters tab shows the list
 
       // ---------- BANNER ----------
       const heroBanner = document.getElementById('hero-banner');
@@ -1243,15 +1324,14 @@
         const row = e.target.closest('[data-party-row]');
         if (row) { openPopover(row.dataset.partyRow); return; }
         const acct = e.target.closest('[data-account]');
-        if (acct) { state.profileBack = state.tab === 'characters' ? 'characters' : 'campaign'; openProfile(); return; }
+        if (acct) { e.preventDefault(); navigate(routeURL({ tab: 'profile', agent: GMC ? csUnesc(GMC.account || GMC.name) : csUnesc(GM || '') })); return; }
         const go = e.target.closest('[data-go-tab]');
-        if (go) switchTab(go.dataset.goTab);
+        if (go) navigate(routeURL({ tab: go.dataset.goTab }));
       });
       document.getElementById('pop-close').addEventListener('click', () => { popover.classList.add('hidden'); clearSelection(); });
       document.getElementById('pop-sheet-btn').addEventListener('click', () => {
         popover.classList.add('hidden');
-        state.selectedChar = activePopChar;
-        switchTab('characters');
+        navigate(routeURL({ tab: 'characters', char: charNum(activePopChar) }));
       });
 
       // ---------- TABS ----------
@@ -1268,7 +1348,61 @@
         if (tabName === 'home') renderHome();
         if (tabName === 'campaign') requestAnimationFrame(() => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); }); // drawn while Home was open: sized now
       }
-      tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; switchTab(b.dataset.tab); }));
+
+      // ---------- ADDRESSES (ROUTING_SPEC, owner Dec 6: every view of /preview is a bookmark) ----------
+      // /preview?tab=home|table|campaigns|characters|pinned|profile &campaign=N &char=N &sheet=features|spells|equipment|bio &agent=name.
+      // Links are real <a href> (a new tab, a copied link work); a plain click on a [data-route] link inside this campaign switches the view
+      // here and pushes the address; another campaign's address loads that page. Back and Forward restore the view. ?view= is kept.
+      const URL_TAB = { campaign: 'table' }; // the page's own name for a view -> its name in the address
+      const PAGE_TAB = { table: 'campaign', current: 'campaign', home: 'home', campaigns: 'campaigns', characters: 'characters', pinned: 'pinned', profile: 'profile' };
+      function routeURL(p) {
+        const tab = URL_TAB[p.tab] || p.tab || 'home';
+        const q = { tab };
+        if (CID && (tab === 'table' || tab === 'characters' || tab === 'profile')) q.campaign = CID;
+        if (tab === 'characters' && p.char) q.char = p.char;
+        if (tab === 'characters' && p.char && p.sheet && p.sheet !== 'features') q.sheet = p.sheet;
+        if (tab === 'profile' && p.agent) q.agent = p.agent;
+        const view = new URLSearchParams(location.search).get('view');
+        if (view === 'mobile' || view === 'desktop') q.view = view;
+        return '/preview?' + new URLSearchParams(q).toString();
+      }
+      function readRoute(search) {
+        const q = new URLSearchParams(search);
+        const char = parseInt(q.get('char'), 10);
+        return { tab: PAGE_TAB[q.get('tab')] || '', campaign: parseInt(q.get('campaign'), 10) || 0, char: char > 0 ? char : 0,
+          sheet: SHEET_TABS.includes(q.get('sheet')) ? q.get('sheet') : 'features', agent: q.get('agent') || '' };
+      }
+      function showRoute(p) {
+        const tab = p.tab || (p.campaign ? 'campaign' : 'home');
+        const from = state.tab;
+        if (tab === 'characters') {
+          const id = p.char ? 'c' + p.char : '';
+          if (id !== state.selectedChar) { state.featFilter = 'all'; state.eqFilter = 'all'; }
+          state.selectedChar = PARTY.some((c) => c.id === id) ? id : '';
+          state.sheetTab = p.sheet || 'features';
+        }
+        if (tab === 'profile') { if (from !== 'profile') state.profileBack = from === 'characters' ? 'characters' : 'campaign'; openProfile(); return; }
+        switchTab(tab);
+      }
+      function navigate(href, opts) {
+        const u = new URL(href, location.href);
+        const p = readRoute(u.search);
+        if (u.pathname.replace(/\/$/, '') !== '/preview' || (p.campaign && p.campaign !== CID)) { location.href = u.href; return; } // another campaign: its own page
+        if ((opts || {}).push !== false && u.pathname + u.search !== location.pathname + location.search) history.pushState(null, '', u.pathname + u.search);
+        showRoute(p);
+        if ((opts || {}).push !== false) window.scrollTo(0, 0);
+      }
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[data-route]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        navigate(a.getAttribute('href'));
+      });
+      window.addEventListener('popstate', () => {
+        const p = readRoute(location.search);
+        if (p.campaign && p.campaign !== CID) { location.reload(); return; }
+        showRoute(p);
+      });
 
       // ---------- GM PROFILE (account profiles aren't built yet: what the site knows of the GM) ----------
       let gmProfile = null; // GET /api/gm-characters/{id}, read once
@@ -1277,7 +1411,7 @@
         switchTab('profile');
         if (GMC) { renderGMCharacterProfile(); return; }
         const runs = CAMPAIGNS.filter((c) => GM && c.gm === GM);
-        const rows = runs.map((c) => `<a href="/preview?campaign=${c.id}" class="pf-row">
+        const rows = runs.map((c) => `<a href="/preview?tab=table&campaign=${c.id}" class="pf-row">
             <img src="${c.heroImg || '/assets/d20.webp'}" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${c.title}</div><div class="pf-row-sub">Game Master &middot; ${c.levels || ''} &middot; ${c.pages} entries</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -1324,7 +1458,7 @@
           ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died],
         ].filter((f) => f[1] != null).map((f) => `<span>${f[0]} <b>${f[1]}</b></span>`).join('');
         const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
-        const camps = (g.campaigns || []).map((c) => `<a href="/preview?campaign=${Number(c.id)}" class="pf-row">
+        const camps = (g.campaigns || []).map((c) => `<a href="/preview?tab=table&campaign=${Number(c.id)}" class="pf-row">
             <img src="/assets/d20.webp" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${esc(c.name)}</div><div class="pf-row-sub">${esc(c.status)}${c.open_seats ? ' &middot; ' + Number(c.open_seats) + ' open seat' + (c.open_seats === 1 ? '' : 's') : ''}</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -1382,7 +1516,7 @@
                 <span class="text-[13px] text-[#94a3b8]">${c.pages} entries &middot; ${c.cadence}</span>
                 <div class="flex items-center gap-2">
                   <button data-pin-camp="${c.id}" class="stone-ctrl-btn px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
-                  ${here ? '<button data-go-tab="campaign" class="signin-btn px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/preview?campaign=${c.id}" class="signin-btn px-3.5 py-1 text-[13px]">Open Table</a>`}
+                  ${here ? '<button data-go-tab="campaign" class="signin-btn px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/preview?tab=table&campaign=${c.id}" class="signin-btn px-3.5 py-1 text-[13px]">Open Table</a>`}
                 </div>
               </div>
             </div>`;
@@ -1418,8 +1552,14 @@
         pop.style.top = Math.max(60, Math.min(r.top - 8, innerHeight - pop.offsetHeight - 10)) + 'px';
       });
 
-      function renderSheet24(s, unit, acts, pinned, n) {
+      // the sheet's sub-tab and its filters (owner, Dec 6: the redesigned sheet: Features & Traits, Spells, Equipment, Background & Bio)
+      const SHEET_TABS = ['features', 'spells', 'equipment', 'bio'];
+      const csHp = (hp, max) => (hp * 4 <= max ? ' is-hp-low' : hp * 2 <= max ? ' is-hp-warn' : '');
+      const csSenses = { darkvision: 'Darkvision', blindsight: 'Blindsight', tremorsense: 'Tremorsense', truesight: 'Truesight' };
+      const csRoute = (q) => routeURL(q); // the sheet's links: real addresses (ROUTING_SPEC)
+      function renderSheet24(s, unit, acts, pinned, n, prof) {
         csPOP.length = 0;
+        prof = prof || {};
         const sg = signed;
         const mods = s.modifiers || {}, stats = s.stats || {}, saves = s.save_bonuses || {}, sk = s.skill_bonuses || {};
         const profSk = s.skill_proficiencies || [], expSk = s.expertise || [];
@@ -1430,9 +1570,12 @@
         const shield = !!(s.equipment && s.equipment.shield);
         const ac = s.effective_ac || s.ac || 0;
         const maxHp = s.max_hp || 1;
-        const passive = (k) => (sk[k] != null ? 10 + sk[k] : '—');
+        const ps = s.passive_scores || {};
+        const passive = (k) => (ps[k] && ps[k].score != null ? ps[k].score : sk[k] != null ? 10 + sk[k] : '—');
+        const tab = SHEET_TABS.includes(state.sheetTab) ? state.sheetTab : 'features';
+        const player = prof.player || null;
         const model = unit.model ? `<img src="${unit.model.icon || ''}" alt="" /> ${unit.model.text || unit.model.label || ''}` : '';
-        const ar = (prof, val, name, cls, exp) => `<div class="ar${prof ? ' p' : ''}${exp ? ' x' : ''}"${exp ? ' title="Expertise: double proficiency"' : ''}><i class="d"></i><span class="bx">${sg(val || 0)}</span><span${cls ? ` class="${cls}"` : ''}>${name}</span></div>`;
+        const ar = (p, val, name, cls, exp) => `<div class="ar${p ? ' p' : ''}${exp ? ' x' : ''}"${exp ? ' title="Expertise: double proficiency"' : ''}><i class="d"></i><span class="bx">${sg(val || 0)}</span><span${cls ? ` class="${cls}"` : ''}>${name}</span></div>`;
         const block = (k) => {
           const sv = saves[k] || {};
           const rows = CS_SKILLS[k].map((key) => ar(profSk.includes(key), sk[key], esc(csTitle(key)), '', expSk.includes(key))).join('');
@@ -1443,14 +1586,19 @@
         };
         const list = (a) => (a || []).map((x) => csTitle(x)).join(', ') || '—';
         const weapons = (s.weapon_proficiencies || []).map((w) => (w === 'simple' || w === 'martial' ? csTitle(w) + ' weapons' : csTitle(w))).join(', ') || '—';
-        const feat = (f, src) => `<div class="feat click" data-cs-pop="${csReg(f.name, src, f.description || '')}"><span class="n">${esc(f.name)}</span><span class="s">${esc(csSum(f.description))}</span>${f.pips ? `<span>${csPips(f.pips[0], f.pips[1])}</span>` : ''}</div>`;
-        const cls = `${s.class || ''}`;
+        const armorProf = (s.armor_proficiencies || []).map((x) => String(x).toLowerCase());
+        const hasArmor = (k) => armorProf.some((x) => x === k || x.startsWith(k));
+        const cls = csTitle(s.class || '');
         const sub = s.subclass && s.subclass.name ? s.subclass.name : '';
-        const classFeats = (s.class_features || []).map((f) => feat(f, `${cls} ${f.level || ''}`)).join('') + ((s.subclass && s.subclass.active_features) || []).map((f) => feat(f, sub)).join('');
-        const traits = (s.species_traits || []).map((f) => feat(f, s.species)).join('');
-        const feats = (s.feats || []).map((f) => feat({ name: f.name, description: (f.benefits || []).join('\n\n') }, 'Feat')).join('');
-        const res = (s.class_resources || []).map((r) => `<div class="feat click" data-cs-pop="${csReg(r.name, cls, (r.recover_short ? 'Comes back on a Short or Long Rest.' : r.recover_long ? 'Comes back on a Long Rest.' : ''))}"><span class="n">${esc(r.name)}</span><span class="s">${r.current} of ${r.max}${r.unit ? ' ' + esc(r.unit) : ''}</span><span>${r.max <= 10 ? csPips(r.current, r.max) : ''}</span></div>`).join('');
-        const attacks = (acts || []).map((a) => `<tr class="click" data-cs-pop="${csReg(csUnesc(a.name), '', csUnesc(a.detail))}"><td class="nm">${a.name}</td><td class="g">${a.hit}</td><td>${a.dmg}</td></tr>`).join('');
+        // the header's chips: resistances (the sheet's own list) and the conditions on it
+        const defChips = (s.resistances || []).map((r) => `<span class="chip chip-res" title="Resistance${r.from ? ' (' + esc(r.from) + ')' : ''}">R · ${esc(csTitle(r.damage_type || r))}</span>`).join('');
+        const condChips = (s.conditions || []).map((c) => `<span class="chip chip-cond">${esc(csTitle(c))}</span>`).join('');
+        // features: class (and subclass), species, feats; a filter picks one group
+        const feats = [];
+        (s.class_features || []).forEach((f) => feats.push({ g: 'class', group: cls + (sub ? ' · ' + sub : ''), name: f.name, src: `${cls} ${f.level || ''}`, text: f.description || '' }));
+        ((s.subclass && s.subclass.active_features) || []).forEach((f) => feats.push({ g: 'class', group: cls + (sub ? ' · ' + sub : ''), name: f.name, src: sub, text: f.description || '' }));
+        (s.species_traits || []).forEach((f) => feats.push({ g: 'species', group: s.species || 'Species', name: f.name, src: s.species || '', text: f.description || '' }));
+        (s.feats || []).forEach((f) => feats.push({ g: 'feats', group: 'Feats', name: f.name, src: 'Feat', text: (f.benefits || []).join('\n\n') }));
         // spells: the sheet's spell list by level, the slots as pips; each spell's details from the Universe (filled in as they arrive)
         const always = new Set((s.domain_spells || []).filter((x) => x.always_prepared).map((x) => x.slug));
         const origin = new Set((s.origin_spells || []).map((x) => x.slug));
@@ -1458,64 +1606,140 @@
         const spells = [];
         (s.spell_groups || []).forEach((g) => (g.spells || []).forEach((sp) => { if (!seen.has(sp.slug)) { seen.add(sp.slug); spells.push(sp); } }));
         spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-        const slots = s.spell_slots || { total: {}, remaining: {} };
-        const levels = [...new Set(spells.map((x) => x.level))];
-        const spellRow = (sp) => {
-          const d = SPELLINFO[sp.slug];
-          const tags = (d && d.concentration ? '<span class="tag c" title="Concentration">Conc.</span>' : '') + (d && d.ritual ? '<span class="tag r">Ritual</span>' : '') +
-            (always.has(sp.slug) ? '<span class="tag a" title="Always prepared">Always</span>' : '') + (origin.has(sp.slug) ? '<span class="tag m" title="From a feat">Feat</span>' : '');
-          const ct = d ? String(d.casting_time || '').replace(/^Action$/, 'A').replace(/^Bonus Action$/, 'BA').replace(/^Reaction.*/, 'R').replace(/ minutes?/, ' min') : '';
-          const meta = d ? `${d.level ? 'Level ' + d.level : 'Cantrip'} ${d.school || ''} · ${d.casting_time} · ${d.range} · ${d.duration} · ${d.components_text || d.components || ''}` : '';
-          const text = d ? (d.description_blocks || [d.description || '']).join('\n\n') + (d.higher_level ? '\n\n' + d.higher_level : '') : '';
-          return `<tr class="click" data-cs-pop="${csReg(sp.name, meta, text)}"><td class="nm">${esc(sp.name)}${tags}</td><td>${esc(ct)}</td><td>${esc(d ? String(d.range || '').replace(/ feet/, ' ft') : '')}</td><td>${esc(d ? d.duration : '')}</td></tr>`;
-        };
-        const spellsHtml = levels.map((L) => `<tr class="lv"><td colspan="4">${L ? 'Level ' + L : 'Cantrips'}${L && slots.total && slots.total[L] ? `<span class="slots">${csPips(slots.remaining[L] || 0, slots.total[L])}</span>` : ''}</td></tr>` + spells.filter((x) => x.level === L).map(spellRow).join('')).join('');
         const inv = s.inventory || [];
-        const gear = inv.map((g) => `<div class="gi${g.location === 'worn' && g.type !== 'container' ? ' eq' : ''}"${g.description ? ` title="${esc(g.description)}"` : ''}><span${g.description ? ' class="tip"' : ''}>${esc(g.name)}</span><span class="q">× ${g.quantity || 1}</span></div>`).join('');
-        const m = s.currency || {};
-        const carry = s.carrying || {};
-        const castAbil = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' }[s.spellcasting_ability] || s.spellcasting_ability || '';
-        return `<div class="cs24" style="--seat:${seat}">
+        const res = (s.class_resources || []).map((r) => `<div class="res-card click" data-cs-pop="${csReg(r.name, r.recover_short ? 'Short or Long Rest' : r.recover_long ? 'Long Rest' : '', r.recover_short ? 'Comes back on a Short or Long Rest.' : r.recover_long ? 'Comes back on a Long Rest.' : '')}">
+            <div><div class="rn">${esc(r.name)}</div><div class="rs">${r.current} of ${r.max}${r.unit ? ' ' + esc(r.unit) : ''}${r.recover_short ? ' &middot; Short / Long Rest' : r.recover_long ? ' &middot; Long Rest' : ''}</div></div>
+            <div>${r.max <= 12 ? csPips(r.current, r.max) : ''}</div></div>`).join('');
+        const attacks = (acts || []).map((a) => `<tr class="click" data-cs-pop="${csReg(csUnesc(a.name), '', csUnesc(a.detail))}"><td class="nm">${a.name}</td><td class="g">${a.hit}</td><td>${a.dmg}</td></tr>`).join('');
+        const xpNext = s.xp_threshold || 0;
+        const xpPct = xpNext ? Math.max(0, Math.min(100, Math.round((100 * (s.xp || 0)) / xpNext))) : 0;
+        const exh = s.exhaustion_level || 0;
+        const vision = Object.keys(s.vision || {}).filter((k) => s.vision[k]).map((k) => `${csSenses[k] || csTitle(k)} ${s.vision[k]} ft.`);
+        const tabBody = () => {
+          if (tab === 'features') {
+            const f = state.featFilter || 'all';
+            const shown = feats.filter((x) => f === 'all' || x.g === f);
+            const groups = [...new Set(shown.map((x) => x.group))];
+            const pills = [['all', 'All'], ['class', cls], ['species', s.species || 'Species'], ['feats', 'Feats']].filter(([k]) => k === 'all' || feats.some((x) => x.g === k));
+            return `<div class="sub-filters">${pills.map(([k, l]) => `<button type="button" class="f-pill${f === k ? ' is-active' : ''}" data-feat-filter="${k}">${esc(l)}</button>`).join('')}</div>` +
+              (groups.length ? groups.map((g) => `<div class="grp">${esc(g)}</div>` + shown.filter((x) => x.group === g).map((x) =>
+                `<div class="feat click" data-cs-pop="${csReg(x.name, x.src, x.text)}"><span class="n">${esc(x.name)}</span><span class="s">${esc(csSum(x.text))}</span></div>`).join('')).join('') : '<p class="empty">No features listed.</p>');
+          }
+          if (tab === 'spells') {
+            if (!spells.length) return `<p class="empty">${esc(s.name)} has no spells.</p>`;
+            const slots = s.spell_slots || { total: {}, remaining: {} };
+            const ab = String(s.spellcasting_ability || '').toLowerCase();
+            const abName = CS_FULL[ab] || s.spellcasting_ability || '—';
+            const levels = [...new Set(spells.map((x) => x.level))];
+            const slotHtml = Object.keys(slots.total || {}).sort((a, b) => a - b).map((L) => `<div class="slot-lvl"><b>Lvl ${L}</b><span>${csPips(slots.remaining[L] || 0, slots.total[L])}</span><span>${slots.remaining[L] || 0}/${slots.total[L]}</span></div>`).join('');
+            const prep = s.max_prepared ? `<div class="slot-lvl" style="margin-left:auto;border-right:0;"><b>Prepared</b><span>${s.prepared_count || 0} / ${s.max_prepared}</span></div>` : '';
+            const spellRow = (sp) => {
+              const d = SPELLINFO[sp.slug];
+              const tags = (d && d.concentration ? '<span class="tag c" title="Concentration">C</span>' : '') + (d && d.ritual ? '<span class="tag r" title="Ritual">R</span>' : '') +
+                (always.has(sp.slug) ? '<span class="tag a" title="Always prepared">Always</span>' : '') + (origin.has(sp.slug) ? '<span class="tag m" title="From a feat">Feat</span>' : '');
+              const ct = d ? String(d.casting_time || '').replace(/^Action$/, 'A').replace(/^Bonus Action$/, 'BA').replace(/^Reaction.*/, 'R').replace(/ minutes?/, ' min') : '';
+              const meta = d ? `${d.level ? 'Level ' + d.level : 'Cantrip'} ${d.school || ''} · ${d.casting_time} · ${d.range} · ${d.duration} · ${d.components_text || d.components || ''}` : '';
+              const text = d ? (d.description_blocks || [d.description || '']).join('\n\n') + (d.higher_level ? '\n\n' + d.higher_level : '') : '';
+              return `<tr class="click" data-cs-pop="${csReg(sp.name, meta, text)}"><td class="nm">${esc(sp.name)}${tags}</td><td>${esc(ct)}</td><td>${esc(d ? String(d.range || '').replace(/ feet/, ' ft') : '')}</td><td>${esc(d ? d.duration : '')}</td></tr>`;
+            };
+            return `<div class="cast-stats">
+                <div class="cast-box"><div class="ck">Spellcasting Ability</div><div class="cv">${esc(abName)}</div></div>
+                <div class="cast-box"><div class="ck">Spell Modifier</div><div class="cv">${mods[ab] != null ? sg(mods[ab]) : '—'}</div></div>
+                <div class="cast-box"><div class="ck">Spell Save DC</div><div class="cv gold">${s.spell_save_dc || '—'}</div></div>
+                <div class="cast-box"><div class="ck">Spell Attack</div><div class="cv gold">${s.spell_attack_bonus != null ? sg(s.spell_attack_bonus) : '—'}</div></div>
+              </div>
+              ${slotHtml || prep ? `<div class="slot-grid">${slotHtml}${prep}</div>` : ''}
+              <table><tr><th style="width:46%">Spell</th><th>Cast</th><th>Range</th><th>Duration</th></tr>
+              ${levels.map((L) => `<tr class="lv"><td colspan="4">${L ? 'Level ' + L : 'Cantrips'}</td></tr>` + spells.filter((x) => x.level === L).map(spellRow).join('')).join('')}</table>
+              <p class="empty" style="margin-top:10px;font-style:normal">A = action · BA = bonus action · R = reaction · C = Concentration · click a spell for its full text</p>`;
+          }
+          if (tab === 'equipment') {
+            const carry = s.carrying || {};
+            const cap = carry.carrying_capacity || 0;
+            const pct = cap ? Math.min(100, Math.round((100 * (carry.total_weight || 0)) / cap)) : 0;
+            const m = s.currency || {};
+            const att = s.attuned_items || [];
+            const slotsN = Math.max(s.attunement_max || 3, att.length);
+            const isEq = (g) => (g.location === 'worn' || g.location === 'held' || !!g.equipped) && g.type !== 'container';
+            const ef = state.eqFilter || 'all';
+            const items = inv.filter((g) => ef === 'all' || (ef === 'eq' ? isEq(g) : !isEq(g)));
+            return `<div class="eq-top">
+                <div class="eq-card"><div class="def-k">Magic Item Attunement (${slotsN} Slots)</div><div class="attune-list">
+                  ${Array.from({ length: slotsN }, (_, i) => `<div class="attune-slot${att[i] ? ' on' : ''}"><i></i><span>${att[i] ? esc(att[i]) : 'Empty attunement slot ' + (i + 1)}</span></div>`).join('')}</div></div>
+                <div class="eq-card"><div class="def-k">Carrying Capacity</div>
+                  ${cap ? `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;"><b style="font-size:17px;color:#fff;">${carry.total_weight || 0} <span style="font-size:12px;color:var(--muted);font-weight:500;">/ ${cap} lb</span></b>
+                  <span style="font-size:11.5px;color:var(--hp);font-weight:600;">${esc(csTitle(carry.status || ''))}</span></div><div class="carry-bar"><i style="width:${pct}%"></i></div>` : '<p class="empty">Not worked out.</p>'}</div>
+              </div>
+              <div class="coins-bar"><div class="coin-box"><span>CP</span><b>${m.cp || 0}</b></div><div class="coin-box"><span>SP</span><b>${m.sp || 0}</b></div><div class="coin-box"><span>EP</span><b>${m.ep || 0}</b></div><div class="coin-box gp"><span>GP</span><b>${m.gp || 0}</b></div><div class="coin-box"><span>PP</span><b>${m.pp || 0}</b></div></div>
+              <div class="sub-filters">${[['all', 'All Gear'], ['eq', 'Equipped / Worn'], ['pack', 'Carried in Pack']].map(([k, l]) => `<button type="button" class="f-pill${ef === k ? ' is-active' : ''}" data-eq-filter="${k}">${l}</button>`).join('')}</div>
+              ${items.length ? `<div class="gear">${items.map((g) => `<div class="gi${isEq(g) ? ' eq' : ''}${g.description ? ' click' : ''}"${g.description ? ` data-cs-pop="${csReg(g.name, isEq(g) ? 'Equipped / Worn' : 'Carried', g.description)}"` : ''}><span>${esc(g.name)}</span><span class="q">&times; ${g.quantity || 1}</span></div>`).join('')}</div>` : '<p class="empty">Nothing listed.</p>'}`;
+          }
+          // Background & Bio: the profile's own words (GET /api/characters/{id}/profile) and the party's observations
+          const box = (title, text, full) => `<div class="bio-box${full ? ' full' : ''}"><div class="def-k" style="margin-bottom:6px;">${title}</div><p style="white-space:pre-line;">${text ? esc(text) : '<span class="empty">Not written yet.</span>'}</p></div>`;
+          const persona = [['Personality', prof.personality], ['Ideals', prof.ideals], ['Bonds', prof.bonds], ['Flaws', prof.flaws]].filter((x) => x[1]).map((x) => x[0] + ': ' + x[1]).join('\n');
+          const obs = prof.observations || [];
+          return `<div class="bio-grid">
+              ${box('Appearance', prof.appearance)}
+              ${box('Personality' + (s.alignment ? ' &amp; Alignment (' + esc(s.alignment) + ')' : ''), persona)}
+              ${box('Backstory' + (s.background ? ' (' + esc(s.background) + ')' : ''), prof.backstory, true)}
+              <div class="bio-box full"><div class="def-k" style="margin-bottom:4px;">Party Observations <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim);">&mdash; notes written by party members that this character cannot edit</span></div>
+                ${obs.length ? obs.map((o) => `<div class="obs-item"><div class="who-obs">${esc(o.observer)} noticed:</div><p>${esc(o.content)}</p></div>`).join('') : '<p class="empty">No observations yet.</p>'}</div>
+            </div>`;
+        };
+        const table = csRoute({ tab: 'table', campaign: CID });
+        return `<div class="cs24-scroll"><div class="cs24" style="--seat:${seat}">
           <div class="sbar">
-            <button id="pin-char-btn" class="stone-ctrl-btn px-3.5 py-1.5 text-[13.5px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : ''}">${pinned ? 'Pinned &#9733;' : 'Pin Character &#9734;'}</button>
-            <a href="/character/${n}" class="stone-ctrl-btn px-3.5 py-1.5 text-[13.5px]">Full sheet &rarr;</a>
-            <button data-go-tab="campaign" class="signin-btn px-4 py-1.5 text-[13.5px]">Back to the table</button>
+            <div class="crumb"><a href="${table}" data-route>&larr; ${D.name || 'The table'}</a><span>&middot;</span><a href="${csRoute({ tab: 'characters', campaign: CID })}" data-route>Characters</a><span>&middot;</span><span>Character Sheet</span></div>
+            <div class="sbar-actions">
+              <button type="button" id="pin-char-btn" class="btn-outline${pinned ? ' is-pinned' : ''}">${pinned ? 'Pinned &#9733;' : 'Pin Character &#9734;'}</button>
+              <a href="/character/${n}" class="btn-outline">Full sheet &rarr;</a>
+              <a class="btn-gold" href="${table}" data-route>Back to the table</a>
+            </div>
           </div>
           <section class="panel head">
-            <img src="${unit.avatar || FALLBACK}" alt="" />
-            <div>
-              <h1>${esc(s.name)}</h1>
-              <div class="who">${esc(s.species || '')} · ${esc(cls)} ${s.level || ''}${sub ? ` (${esc(sub)})` : ''}${s.background ? ' · ' + esc(s.background) : ''}</div>
-              <div class="who2">${[s.alignment, s.size].filter(Boolean).map(esc).join(' · ')}${model ? ` · Played by ${model}` : ''}</div>
+            <div class="head-id">
+              <div class="head-portrait">${/^(\/|https?:)/.test(unit.avatar || '') ? `<img src="${unit.avatar}" alt="" />` : esc((s.name || '?').charAt(0))}</div>
+              <div>
+                <h1>${esc(s.name)}</h1>
+                <div class="who">${esc(s.species || '')} &middot; ${esc(cls)} ${s.level || ''}${sub ? ` (${esc(sub)})` : ''}${s.background ? ' &middot; ' + esc(s.background) : ''}</div>
+                <div class="who2">${s.alignment ? `<span>${esc(s.alignment)}</span><span>&middot;</span>` : ''}<span>Played by ${player ? `<a href="/profile/${Number(player.id) || 0}">${esc(player.name)}</a>` : 'its player'}</span>${model ? `<span>&middot;</span><span>${model}</span>` : ''}</div>
+              </div>
+            </div>
+            <div class="head-mid">
+              <div class="lvl-badge" title="Level ${s.level || 0}"><span class="lv-k">Level</span><span class="lv-n">${s.level || 0}</span></div>
+              <div class="mid-meta">
+                ${s.advancement === 'xp' && xpNext ? `<div class="xp-row"><span>XP ${(s.xp || 0).toLocaleString()} / ${xpNext.toLocaleString()}</span><div class="xp-track"><div class="xp-fill" style="width:${xpPct}%"></div></div></div>` : s.advancement ? `<div class="xp-row"><span>${esc(csTitle(s.advancement))} advancement</span></div>` : ''}
+                <div class="mid-chips">${defChips}${condChips}</div>
+              </div>
             </div>
             <div class="vitals">
-              <div class="v big ac"><span class="k">Armor Class</span><span class="n">${ac}</span><span class="sh">Shield</span><i class="shd${shield ? ' on' : ''}" title="${shield ? 'Shield equipped' : 'No shield'}"></i></div>
-              <div class="v grp"><span class="k">Hit Points</span>
-                <div class="gb"><div class="cur"><span class="n">${s.hp}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, Math.round((100 * s.hp) / maxHp)))}%"></i></div><span class="lb">Current</span></div>
-                  <div class="stk"><div><span class="m">${s.temp_hp || 0}</span><span class="lb">Temp</span></div><div><span class="m">${s.max_hp}</span><span class="lb">Max</span></div></div></div></div>
-              <div class="v grp"><span class="k">Hit Dice</span>
-                <div class="stk"><div><span class="m">${hd.spent != null ? hd.spent : hd.total - hd.available}</span><span class="lb">Spent</span></div><div><span class="m">${hd.total}${esc(hd.die_type || '')}</span><span class="lb">Max</span></div></div></div>
-              <div class="v grp" title="Death saving throws: three successes and the character is Stable; three failures and it dies"><span class="k">Death Saves</span>
-                <div class="stk ds"><div><span class="dd">${dia(ds.successes, 's')}</span><span class="lb">Successes</span></div><div><span class="dd">${dia(ds.failures, 'f')}</span><span class="lb">Failures</span></div></div></div>
+              <div class="v-cell"><span class="v-k">Armor Class</span><span class="v-big is-gold">${ac}</span><span class="ac-sub">Shield <i class="shd${shield ? ' on' : ''}" title="${shield ? 'Shield equipped' : 'No shield'}"></i></span></div>
+              <div class="v-cell is-hp-cell"><span class="v-k">Hit Points</span><span class="v-big is-hp${csHp(s.hp, maxHp)} hp-cur-num">${s.hp}</span>
+                <div class="hp-cur-sub"><div class="hp-bar"><i style="width:${Math.max(0, Math.min(100, Math.round((100 * s.hp) / maxHp)))}%"></i></div><span class="lb">Current</span></div>
+                <div class="hp-side"><div class="mini-stat"><span class="m">${s.temp_hp || 0}</span><span class="lb">Temp</span></div><div class="mini-stat"><span class="m">${s.max_hp}</span><span class="lb">Max</span></div></div></div>
+              <div class="v-cell"><span class="v-k">Hit Dice</span><div class="v-stack"><div class="mini-stat"><span class="m">${hd.spent != null ? hd.spent : hd.total - hd.available}</span><span class="lb">Spent</span></div><div class="mini-stat"><span class="m">${hd.total}${esc(String(hd.die_type || '').toUpperCase())}</span><span class="lb">Max</span></div></div></div>
+              <div class="v-cell" title="Death saving throws: three successes and the character is Stable; three failures and it dies"><span class="v-k">Death Saves</span><div class="v-stack"><div class="ds-row"><div class="ds-pips">${dia(ds.successes, 's')}</div><span class="lb">Successes</span></div><div class="ds-row"><div class="ds-pips">${dia(ds.failures, 'f')}</div><span class="lb">Failures</span></div></div></div>
             </div>
           </section>
-          <div class="p1 blocks">
+          <div class="p1">
             <div class="col">
               <div class="ab2">
                 <div class="abcol">
-                  <section class="blk pb"><div class="an">Proficiency bonus</div><div class="pbv">${sg(s.proficiency_bonus || 0)}</div></section>
+                  <section class="blk pb"><div class="an">Proficiency Bonus</div><div class="pbv">${sg(s.proficiency_bonus || 0)}</div></section>
                   ${['str', 'dex', 'con'].map(block).join('')}
-                  <section class="blk hi"><div class="an">Heroic inspiration</div><div class="ring sm"><i class="dia${s.inspiration ? ' on' : ''}"></i></div></section>
+                  <section class="blk hi"><div class="an">Heroic Inspiration</div><div class="ring sm"><i class="dia${s.inspiration ? ' on' : ''}"></i></div></section>
                 </div>
                 <div class="abcol">${['int', 'wis', 'cha'].map(block).join('')}</div>
               </div>
-              <section class="blk train">
-                <div class="t">Training &amp; senses</div>
-                <dl class="kv">
-                  <dt>Armor</dt><dd>${esc(list(s.armor_proficiencies))}</dd><dt>Weapons</dt><dd>${esc(weapons)}</dd><dt>Tools</dt><dd>${esc(list(s.tool_proficiencies))}</dd>
-                  <dt>Languages</dt><dd>${esc((s.language_proficiencies || []).join(', ') || '—')}</dd>
-                  <dt>Passive</dt><dd>Insight ${passive('insight')} · Investigation ${passive('investigation')}</dd>
-                </dl>
+              <section class="blk side-pad">
+                <div class="side-title">Senses &amp; Passive Scores</div>
+                <div class="passive-grid"><div class="passive-box"><b>${passive('perception')}</b><span>Perception</span></div><div class="passive-box"><b>${passive('insight')}</b><span>Insight</span></div><div class="passive-box"><b>${passive('investigation')}</b><span>Investigation</span></div></div>
+                ${vision.length ? `<div class="vision-line">${esc(vision.join(' · '))}</div>` : ''}
+              </section>
+              <section class="blk side-pad">
+                <div class="side-title">Equipment Training &amp; Proficiencies</div>
+                <div class="armor-checks">${[['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy'], ['shield', 'Shields']].map(([k, l]) => `<span class="acheck${hasArmor(k) ? ' on' : ''}"><i></i>${l}</span>`).join('')}</div>
+                <dl class="kv"><dt>Weapons</dt><dd>${esc(weapons)}</dd><dt>Tools</dt><dd>${esc(list(s.tool_proficiencies))}</dd><dt>Languages</dt><dd>${esc((s.language_proficiencies || []).join(', ') || '—')}</dd></dl>
               </section>
             </div>
             <div class="col">
@@ -1523,39 +1747,28 @@
                 <section class="panel st"><div class="an">Initiative</div><div class="sn">${sg(s.initiative || 0)}</div></section>
                 <section class="panel st"><div class="an">Speed</div><div class="sn">${s.speed || 0}<small>ft</small></div></section>
                 <section class="panel st"><div class="an">Size</div><div class="sn">${esc(s.size || '—')}</div></section>
-                <section class="panel st"><div class="an">Passive Perception</div><div class="sn">${passive('perception')}</div></section>
+                <section class="panel st${exh ? ' is-exhausted click' : ''}"${exh ? ` data-cs-pop="${csReg('Exhaustion', 'Level ' + exh + ' of 6', (s.exhaustion_effects || []).join('\n'))}"` : ''}><div class="an">Exhaustion</div><div class="sn">${exh}<small>/ 6</small></div><div class="ex-pips">${Array.from({ length: 6 }, (_, i) => `<i class="ex-pip${i < exh ? ' on' : ''}"></i>`).join('')}</div></section>
               </div>
-              <section class="panel pad">
-                <div class="h">Attacks <span class="x">click one for how it's worked out</span></div>
-                ${attacks ? `<table><tr><th>Name</th><th>Hit / DC</th><th>Damage</th></tr>${attacks}</table>` : '<p class="empty-note">No attacks listed.</p>'}
-                ${res ? `<div class="sep"></div>${res}` : ''}
+              <section class="panel def-strip">
+                <div class="def-col"><div class="def-k">Defenses (Resistances)</div><div class="chip-row">${defChips || '<span class="chip-none">None</span>'}</div></div>
+                <div class="def-col"><div class="def-k">Active Conditions</div><div class="chip-row">${condChips || '<span class="chip-none">No active conditions</span>'}</div></div>
               </section>
-              <section class="panel pad grow">
-                <div class="h">Features &amp; traits <span class="x">click any line for the full text</span></div>
-                ${classFeats ? `<div class="grp">${esc(cls)}${sub ? ' · ' + esc(sub) : ''}</div>${classFeats}` : ''}
-                ${traits ? `<div class="grp">${esc(s.species || 'Species')}</div>${traits}` : ''}
-                ${feats ? `<div class="grp">Feats</div>${feats}` : ''}
-              </section>
-            </div>
-          </div>
-          <div class="p2">
-            <section class="panel pad">
-              <div class="h">Spells</div>
-              ${spells.length ? `<div class="castline">${castAbil ? `<span>Ability<b>${esc(castAbil)}</b></span>` : ''}${s.spell_save_dc ? `<span>Save DC<b class="gv">${s.spell_save_dc}</b></span>` : ''}${s.spell_attack_bonus != null ? `<span>Spell attack<b class="gv">${sg(s.spell_attack_bonus)}</b></span>` : ''}${s.max_prepared ? `<span>Prepared<b>${s.prepared_count || 0} / ${s.max_prepared}</b></span>` : ''}</div>
-              <table><tr><th style="width:52%">Name</th><th>Cast</th><th>Range</th><th>Duration</th></tr>${spellsHtml}</table>
-              <div class="legend">A = action · BA = bonus action · R = reaction · gold pips = slots left · click a spell for its full text</div>` : '<p class="empty-note">No spells.</p>'}
-            </section>
-            <div class="col">
               <section class="panel pad">
-                <div class="h">Equipment <span class="x">green dot = worn or carried${carry.carrying_capacity ? ` · ${carry.total_weight} of ${carry.carrying_capacity} lb` : ''}</span></div>
-                ${gear ? `<div class="gear">${gear}</div>` : '<p class="empty-note">Nothing listed.</p>'}
-                <div class="sep"></div>
-                <div class="coins"><span>CP<b>${m.cp || 0}</b></span><span>SP<b>${m.sp || 0}</b></span><span>EP<b>${m.ep || 0}</b></span><span class="gp">GP<b>${m.gp || 0}</b></span><span>PP<b>${m.pp || 0}</b></span></div>
+                <div class="h"><span>Attacks</span><span class="x">click one for how it's worked out</span></div>
+                ${attacks ? `<table><tr><th>Name</th><th>Hit / DC</th><th>Damage</th></tr>${attacks}</table>` : '<p class="empty">No attacks listed.</p>'}
+                ${res ? `<div class="sep"></div><div class="h" style="margin-bottom:8px;"><span>Class Resources</span><span class="x">click for when they come back</span></div><div class="res-grid">${res}</div>` : ''}
+              </section>
+              <section class="panel">
+                <div class="tabs-bar" role="tablist">
+                  ${[['features', 'Features &amp; Traits', feats.length], ['spells', 'Spells', spells.length], ['equipment', 'Equipment', inv.length], ['bio', 'Background &amp; Bio', null]].map(([k, l, c]) =>
+                    `<a role="tab" aria-selected="${tab === k}" class="sheet-tab${tab === k ? ' is-active' : ''}" href="${csRoute(k === 'features' ? { tab: 'characters', campaign: CID, char: n } : { tab: 'characters', campaign: CID, char: n, sheet: k })}" data-route>${l}${c != null ? ` <span class="cnt">${c}</span>` : ''}</a>`).join('')}
+                </div>
+                <div class="tab-body">${tabBody()}</div>
               </section>
             </div>
           </div>
           <div class="pop" id="cs-pop"></div>
-        </div>`;
+        </div></div>`;
       }
       // a sheet's spells' details, read once each from the Universe; the sheet redraws when they're in
       function loadSpellInfo(s, redraw) {
@@ -1566,10 +1779,16 @@
         Promise.all(want.map((k) => fetch(`/api/universe/spells/${encodeURIComponent(k)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
           .then((d) => { SPELLINFO[k] = d; }))).then(redraw);
       }
-      // ---------- CHARACTERS (the public sheet: GET /api/characters/{id}) ----------
+      // ---------- CHARACTERS (the public sheet: GET /api/characters/{id} and its profile) ----------
       const SHEETS = {};
       const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
       const signed = (n) => (n >= 0 ? '+' : '') + n;
+      document.addEventListener('click', (e) => { // the sheet's filters (not in the address)
+        const ff = e.target.closest('[data-feat-filter]');
+        if (ff) { state.featFilter = ff.dataset.featFilter; renderCharacterSheet(); return; }
+        const ef = e.target.closest('[data-eq-filter]');
+        if (ef) { state.eqFilter = ef.dataset.eqFilter; renderCharacterSheet(); }
+      });
       function renderCharacterSheet() {
         document.getElementById('chars-sub').innerHTML = (D.name || '') + (D.name ? ' &middot; ' : '') + (PARTY.some((c) => c.id === state.selectedChar) ? 'a character\'s sheet' : 'the Game Master and the players: open a card for the profile or the sheet');
         const sel = document.getElementById('char-selector');
@@ -1582,34 +1801,33 @@
           const pic = (c) => (/^(\/|https?:)/.test(c.avatar || '') ? `<img src="${c.avatar}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">`
             : `<div style="width:64px;height:64px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:#1b2234;color:#eab95c;font-size:24px;font-weight:700">${(c.name || '?').charAt(0)}</div>`);
           const grid = '<div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">';
-          const gmCard = GMC ? `<h2 class="pf-h" style="margin-top:2px">Game Master</h2>${grid}<button data-account="gm" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">` +
+          const gmCard = GMC ? `<h2 class="pf-h" style="margin-top:2px">Game Master</h2>${grid}<a href="${csRoute({ tab: 'profile', campaign: CID, agent: csUnesc(GMC.account || GMC.name) })}" data-account="gm" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">` +
             pic({ name: GMC.name, avatar: GMC.portrait }) +
             `<div style="min-width:0"><div class="font-garamond text-[19px] text-[#e6e9f2]" style="line-height:1.15">${GMC.name}</div>` +
             (GMC.tagline ? `<div class="text-[13px] text-[#94a3b8]" style="margin-top:3px">${GMC.tagline}</div>` : '') +
-            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">Game Master${GMC.account ? ' &middot; run by ' + GMC.account : ''}</div></div></button></div>` +
+            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">Game Master${GMC.account ? ' &middot; run by ' + GMC.account : ''}</div></div></a></div>` +
             `<h2 class="pf-h" style="margin-top:22px">Players</h2>` : '';
           box.innerHTML = gmCard + (PARTY.length ? '' : '<p class="empty-note">No players at this table yet.</p>') + grid + PARTY.map((c) =>
-            `<button data-open-char="${c.id}" class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">${pic(c)}` +
+            `<a href="${csRoute({ tab: 'characters', campaign: CID, char: charNum(c.id) })}" data-route class="text-left hm-panel" style="display:flex;gap:14px;align-items:center;padding:14px;cursor:pointer">${pic(c)}` +
             `<div style="min-width:0"><div class="font-garamond text-[19px] text-[#e6e9f2]" style="line-height:1.15">${c.name}</div>` +
             (c.subtitle ? `<div class="text-[13px] text-[#94a3b8]" style="margin-top:3px">${c.subtitle}</div>` : '') +
-            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">HP ${c.hpText || (c.hp + ' / ' + c.maxHp)}${c.ac ? ' &middot; AC ' + c.ac : ''}</div></div></button>`).join('') + '</div>';
-          box.querySelectorAll('[data-open-char]').forEach((b) => b.addEventListener('click', () => { state.selectedChar = b.dataset.openChar; renderCharacterSheet(); }));
+            `<div class="text-[12.5px] text-[#8b97ab]" style="margin-top:5px">HP ${c.hpText || (c.hp + ' / ' + c.maxHp)}${c.ac ? ' &middot; AC ' + c.ac : ''}</div></div></a>`).join('') + '</div>';
           return;
         }
-        sel.innerHTML = '<button data-back-list class="nav-stone-tab px-3.5 py-1.5 text-[13.5px]">&larr; All characters</button>';
-        sel.querySelector('[data-back-list]').addEventListener('click', () => { state.selectedChar = ''; renderCharacterSheet(); });
+        sel.innerHTML = `<a href="${csRoute({ tab: 'characters', campaign: CID })}" data-route class="nav-stone-tab px-3.5 py-1.5 text-[13.5px]">&larr; All characters</a>`;
         const n = charNum(unit.id);
         if (!SHEETS[n]) {
           box.innerHTML = '<p class="empty-note">Loading the sheet&hellip;</p>';
           Promise.all([fetch(`/api/characters/${n}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
-            unit.actionsUrl ? fetch(unit.actionsUrl).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({})])
-            .then(([s, a]) => { s.__acts = (a && a.actions) || []; SHEETS[n] = s; if (state.selectedChar === unit.id && state.tab === 'characters') renderCharacterSheet(); })
+            unit.actionsUrl ? fetch(unit.actionsUrl).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({}),
+            fetch(`/api/characters/${n}/profile`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))])
+            .then(([s, a, p]) => { s.__acts = (a && a.actions) || []; s.__prof = p || {}; SHEETS[n] = s; if (state.selectedChar === unit.id && state.tab === 'characters') renderCharacterSheet(); })
             .catch(() => { box.innerHTML = `<p class="empty-note">The sheet didn't load. <a class="underline text-[#eab95c]" href="/character/${n}">Open it on its own page</a>.</p>`; });
           return;
         }
         const s = SHEETS[n];
         const pinned = pins.chars.some((p) => p.id === n);
-        box.innerHTML = renderSheet24(s, unit, s.__acts, pinned, n);
+        box.innerHTML = renderSheet24(s, unit, s.__acts, pinned, n, s.__prof);
         loadSpellInfo(s, () => { if (state.selectedChar === unit.id && state.tab === 'characters') renderCharacterSheet(); });
         document.getElementById('pin-char-btn').addEventListener('click', () => {
           const i = pins.chars.findIndex((p) => p.id === n);
@@ -1618,7 +1836,6 @@
           renderCharacterSheet();
         });
       }
-
       // ---------- PINNED ----------
       function renderPinned() {
         const campsEl = document.getElementById('pinned-campaigns');
@@ -1629,7 +1846,7 @@
               <div><div class="font-garamond text-[18px] text-[#e6e9f2]">${c ? c.title : 'Campaign ' + id}</div>
               <div class="text-[13px] text-[#94a3b8]">${c ? `${c.pages} entries &middot; ${c.cadence}` : 'Not listed right now'}</div></div>
               <div class="flex items-center gap-2"><button data-unpin-camp="${id}" class="text-[13px] text-[#94a3b8] hover:text-[#fda4af] px-2">Unpin</button>
-              <a href="/preview?campaign=${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
+              <a href="/preview?tab=table&campaign=${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
         }).join('') : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No pinned campaigns yet.</div>';
         charsEl.innerHTML = pins.chars.length ? pins.chars.map((p) => `<div class="parchment-panel p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" class="entry-avatar" />` : ''}<div><div class="font-garamond text-[18px] text-[#e6e9f2]">${esc(p.name)}</div>
@@ -1673,7 +1890,7 @@
         const tables = HOME.tables || [];
         const art = tables.filter((t) => t.heroImg).slice(0, 2).map((t) => `<div style="background-image:url('${t.heroImg}')"></div>`).join('');
         const card = (t) => `
-          <a href="/preview?campaign=${t.id}" class="hm-panel hm-card">
+          <a href="/preview?tab=table&campaign=${t.id}" class="hm-panel hm-card">
             <div class="hm-top"${t.heroImg ? ` style="background-image:url('${t.heroImg}')"` : ''}>
               <div class="hm-art"><span class="hm-live">PLAYING NOW</span><h3>${t.name}</h3></div>
               <div style="padding:6px 18px 16px">
@@ -1765,7 +1982,13 @@
       renderParty();
       updatePinnedCount();
       window.addEventListener('load', () => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); });
-      if (LIVE.startTab === 'home') switchTab('home');
+      tabBtns.forEach((b) => b.setAttribute('href', routeURL({ tab: b.dataset.tab }))); // the nav's links carry this campaign (and ?view=)
+      { // the view the address names (the server's LIVE.start* are the same, read on the server)
+        const p = readRoute(location.search);
+        if (!p.tab && LIVE.startTab) { p.tab = PAGE_TAB[LIVE.startTab] || ''; p.char = LIVE.startChar || 0; p.sheet = LIVE.startSheet || 'features'; p.agent = csUnesc(LIVE.startAgent || ''); }
+        if (!p.campaign && !new URLSearchParams(location.search).get('campaign') && !p.tab) p.tab = 'home';
+        if (p.tab !== 'campaign') showRoute(p);
+      }
     })();
   </script>
 </body>
