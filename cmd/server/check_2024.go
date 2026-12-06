@@ -41,6 +41,10 @@ type checkCtx struct {
 	// escape: the check ends a Grappled condition; holder is the creature holding it (0 when not known)
 	escape bool
 	holder int
+	// dice: two d20s already rolled (0: roll them here). An Influence check whose creature's attitude the GM hasn't recorded is one roll
+	// of two dice read three ways (owner, Dec 6): the first alone without Advantage or Disadvantage, the higher with Advantage, the lower with
+	// Disadvantage
+	dice [2]int
 }
 
 // checkWhy: every source that applied, in words (a reply says them, and says when Advantage and Disadvantage cancel).
@@ -227,6 +231,9 @@ func (c checkCtx) sources() checkWhy {
 
 // rollCheckD20 is the one d20 of an ability check: Advantage and Disadvantage cancel (SRD 5.2.1), final is the number that counts,
 // r1 and r2 the dice rolled (r2 is 0 for a normal roll), kind says how it was rolled.
+// rollD20Pair: two d20s rolled once, for a check read several ways (checkCtx.dice: an Influence check whose creature's attitude isn't recorded).
+func rollD20Pair() [2]int { return [2]int{game.RollDie(20), game.RollDie(20)} }
+
 func rollCheckD20(adv, dis bool) (final, r1, r2 int, kind string) {
 	switch {
 	case adv && !dis:
@@ -270,6 +277,16 @@ type checkRoll struct {
 func (c checkCtx) roll() checkRoll {
 	why := c.sources()
 	f, r1, r2, kind := rollCheckD20(why.Advantage(), why.Disadvantage())
+	if c.dice[0] > 0 && c.dice[1] > 0 { // the dice already rolled, read the way this check's Advantage or Disadvantage reads them
+		switch kind {
+		case "advantage":
+			f, r1, r2 = max(c.dice[0], c.dice[1]), c.dice[0], c.dice[1]
+		case "disadvantage":
+			f, r1, r2 = min(c.dice[0], c.dice[1]), c.dice[0], c.dice[1]
+		default:
+			f, r1, r2 = c.dice[0], c.dice[0], 0
+		}
+	}
 	f, floorNote := why.floored(f) // Glibness
 	why.Minus += floorNote
 	return checkRoll{Final: f, R1: r1, R2: r2, Kind: kind, Why: why, Penalty: why.Penalty}
@@ -400,7 +417,7 @@ func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
 			}
 		}
 		asked, yes := askInspiration(c.who, label, res.D20, res.Total, against, outcome) // the player decides now (inspiration_prompt_2024.go)
-		if !asked { // else the request's standing choice: a failure (or a check whose DC the route doesn't know) is rerolled
+		if !asked {                                                                      // else the request's standing choice: a failure (or a check whose DC the route doesn't know) is rerolled
 			yes = a.Inspiration && (a.DC == 0 || failed())
 		}
 		inspire = yes && spendHeroicInspiration(c.who)

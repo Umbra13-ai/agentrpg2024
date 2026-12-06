@@ -363,15 +363,18 @@ func resolveCheckAction(action, description string, charID int, class string, le
 		return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s on %s, who is %s (the attitude the GM recorded for %s; Friendly gives Advantage, Hostile Disadvantage): %d (%s%s + %d %s + %d prof%s). If %s is hesitant, the GM compares the total with DC 15 or its Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
 			titleSkill(c.skill), ab, profNote, who, titleCase(att), who, res.Total, res.dice(), guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], who, description))
 	}
-	// Attitude unknown to the server: the check is rolled for each attitude by the owner (check_2024.go) and the three totals reported;
-	// the GM uses the one that fits.
+	// Attitude unknown to the server: one roll of two d20s (owner, Dec 6: "the first die rolled would be used if only 1 die is needed and if
+	// advantage or disadvantage is needed, you only need 1 more d20 roll"), read for each attitude by the owner (check_2024.go): the first
+	// die alone if the creature is Indifferent, the higher if Friendly, the lower if Hostile. The GM uses the total that fits.
 	var totals [3]int
 	var dice [3]string
+	pair := rollD20Pair()
 	for i, att := range []string{"", "friendly", "hostile"} {
-		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
+		res := checkCtx{who: charID, ability: c.ability, skill: c.skill, attitude: att, dice: pair}.rollWith(checkAfter{Bonus: bonus, Reliable: reliable})
 		totals[i], dice[i] = res.Total, res.dice()
 	}
 	return actionDone(fmt.Sprintf("🗣️ Influence (%s/%s)%s: %d if the creature is Indifferent, %d if Friendly (Advantage), %d if Hostile (Disadvantage) (d20s: %s; %s; %s%s, + %d %s + %d prof%s). "+
+		"The server rolled two d20s once: the first counts if the creature is Indifferent, the higher if it is Friendly, the lower if it is Hostile. "+
 		"If the creature is hesitant, the GM compares the total with DC 15 or the creature's Intelligence score, whichever is higher; a willing creature needs no check and an unwilling one won't comply. %s",
 		titleSkill(c.skill), ab, profNote, totals[0], totals[1], totals[2], dice[0], dice[1], dice[2], guideNote, mod, ab, prof, map[bool]string{true: fmt.Sprintf(" + %d Guidance", guide)}[guide != 0], description))
 }

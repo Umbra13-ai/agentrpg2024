@@ -22,6 +22,7 @@ type rollBox struct {
 	Title  string    `json:"title"`
 	Rows   []rollRow `json:"rows"`
 	Result string    `json:"result,omitempty"` // a contest's winner
+	Intro  string    `json:"intro,omitempty"`  // why the roll isn't one plain d20, under the heading (owner, Dec 6: an Influence check's three totals)
 }
 
 // rollRow is one d20: whose it is (a contest's side, one of several saves), its dice, its sum and its outcome.
@@ -233,7 +234,7 @@ func rbReadInfluence(line string) *rollBox {
 	if m == nil || m[2] != m[13] {
 		return nil
 	}
-	b := &rollBox{Title: rbSkill(m[1]) + " Check", Result: "The GM doesn't know yet how the creature feels, so the server rolled for each attitude: the GM uses the total that fits."}
+	b := &rollBox{Title: rbSkill(m[1]) + " Check", Intro: "Why three totals: a Friendly creature gives Advantage and a Hostile one Disadvantage, and the GM hasn't said yet how this creature feels. So the server rolled two d20s once: the first counts if it is Indifferent, the higher if Friendly, the lower if Hostile. The GM uses the total that fits."}
 	for i, who := range []string{"If the creature is Indifferent", "If Friendly: with Advantage", "If Hostile: with Disadvantage"} {
 		dice, d20, ok := rbKept(m[6+2*i])
 		if !ok {

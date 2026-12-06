@@ -176,6 +176,7 @@ func TestNoOtherCheckRoll(t *testing.T) {
 		"attack_2024.go:roll":                        "Seeking Spell's reroll of a missed spell attack roll, judged by game.AttackRoll",
 		"time_conditions_2024.go:handleGMRoll":       "the GM's dice roller",
 		"check_2024.go:rollCheckD20":                 "the one check d20",
+		"check_2024.go:rollD20Pair":                  "an Influence check's one pair of d20s, read for each attitude",
 	}
 	d20 := regexp.MustCompile(`RollDie\(20\)|RollWith(Dis)?[Aa]dvantage\(`)
 	funcName := regexp.MustCompile(`^func (?:\([^)]*\) )?(\w+)`)

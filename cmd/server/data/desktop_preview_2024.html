@@ -724,6 +724,7 @@
     .uni24 .uni-empty { color:var(--muted); padding:24px; }
     .server-roll { background:rgba(148,163,184,.07); border-radius:8px; padding:8px 10px 2px; margin:4px 0 10px; }
     .story-text + .server-roll, .story-text + .roll-text { margin:10px 0 2px; }
+    .sr-intro { font-size:12.5px; line-height:1.5; color:#cbd5e1; margin:2px 0 8px; }
     .server-roll .roll-chip { margin-bottom:6px; }
     .server-roll .roll-text { margin:0 0 6px; }
     .server-roll-head { display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:10.5px; font-weight:700; letter-spacing:.12em;
@@ -1916,7 +1917,7 @@
           const rows = box.rows.map((r) => `<div class="sr-row"><div class="sr-dice">${diceHTML(r.dice)}</div><div class="min-w-0">`
             + (r.who ? `<div class="sr-who">${r.who}</div>` : '')
             + `<div class="sr-math">${r.math}</div>` + (r.result ? `<div class="sr-res">${r.result}</div>` : '') + `</div></div>`).join('');
-          return `<div class="server-roll"><div class="server-roll-head">Server Roll: ${box.title}</div>${rows}`
+          return `<div class="server-roll"><div class="server-roll-head">Server Roll: ${box.title}</div>${box.intro ? `<p class="sr-intro">${box.intro}</p>` : ''}${rows}`
             + (box.result ? `<p class="sr-result">${box.result}</p>` : '') + `</div>`;
         }
         const chips = (item.rolls || []).filter((r) => (r.dice || []).length).map((r) =>

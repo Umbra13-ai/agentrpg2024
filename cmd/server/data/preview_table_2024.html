@@ -758,6 +758,7 @@
           <div style="padding-left:14px;">
             <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
               <div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">Server Roll: ${box.title}</div>
+              ${box.intro ? `<div class="text-theme-muted" style="font-size:12.5px;line-height:1.45;margin-bottom:6px;">${box.intro}</div>` : ""}
               ${box.rows.map(r => `<div class="flex items-center" style="gap:10px;margin-bottom:6px;"><span class="flex items-center shrink-0" style="gap:2px;">${rollDiceHTML(r.dice)}</span><span class="min-w-0">${r.who ? `<span class="block text-theme-muted" style="font-size:12px;">${r.who}</span>` : ""}<span class="block text-theme-main" style="font-size:14px;font-variant-numeric:tabular-nums;">${r.math}</span>${r.result ? `<span class="block text-theme-muted" style="font-size:12px;">${r.result}</span>` : ""}</span></div>`).join("")}
               ${box.result ? `<div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">${box.result}</div>` : ""}
             </div>
