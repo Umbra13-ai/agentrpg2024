@@ -54,7 +54,8 @@ func liveTableFixture(t *testing.T, label string, narrations int) (camp int, cha
 func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	testPostgres(t)
 	camp, _, _ := liveTableFixture(t, "lt count", 200)
-	path := fmt.Sprintf("/campaign/%d", camp)
+	base := fmt.Sprintf("/campaign/%d", camp)
+	path := base + "?view=mobile" // the phone's page: a desktop's /campaign/{id} is the desktop page
 	pgPage(t, path) // a first load: the process's one-time reads (the compendium lists) are not the page's
 	code, one, size, _ := pgPage(t, path)
 	if code != 200 {
@@ -89,7 +90,7 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	}
 	// any page, by its number or its id, comes with its neighbours and nothing between it and the pages loaded (owner, Nov 29)
 	fetch := func(q string) []previewPage {
-		c, j := pgCall(t, "GET", path+"/chronicle.json?"+q, "", nil)
+		c, j := pgCall(t, "GET", base+"/chronicle.json?"+q, "", nil)
 		raw, _ := json.Marshal(j["pages"])
 		var pages []previewPage
 		json.Unmarshal(raw, &pages)
@@ -143,7 +144,7 @@ func TestPostgresShownCampaignAndItsPageCount(t *testing.T) {
 			camp, char, rec.typ, rec.desc, rec.byPlayer)
 	}
 	pgExec(t, `UPDATE lobbies SET status = 'completed' WHERE id = $1`, camp)
-	code, _, _, page := pgPage(t, fmt.Sprintf("/campaign/%d", camp))
+	code, _, _, page := pgPage(t, fmt.Sprintf("/campaign/%d?view=mobile", camp))
 	if code != 200 {
 		t.Fatalf("the page of a completed campaign: %d", code)
 	}
@@ -165,7 +166,7 @@ func TestPostgresShownCampaignAndItsPageCount(t *testing.T) {
 	if shown.Pages != passages || len(data.Chronicle) != passages {
 		t.Errorf("the Campaigns tab counts %d pages, the Chronicle has %d (sent: %d)", shown.Pages, passages, len(data.Chronicle))
 	}
-	for _, c := range appShellData(t, func() string { _, _, _, p := pgPage(t, "/campaigns"); return p }()).Campaigns {
+	for _, c := range appShellData(t, func() string { _, _, _, p := pgPage(t, "/campaigns?view=mobile"); return p }()).Campaigns {
 		if c.ID == camp {
 			t.Errorf("a completed campaign is listed on a page that doesn't show it")
 		}

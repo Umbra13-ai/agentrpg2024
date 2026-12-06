@@ -2772,6 +2772,11 @@ func handleObserve(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleCampaignsPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Vary", "User-Agent")
+	if !isPhoneBrowser(r) { // owner, Dec 6: a desktop's Campaigns is the desktop page's tab, the same campaign card as its Home
+		serveDesktopPage(w, r, "campaigns")
+		return
+	}
 	serveAppShell(w, r, "campaigns", featuredCampaign(w, r))
 }
 
@@ -2826,6 +2831,11 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 // serveCampaignPage writes a campaign's Live Table: the app shell's Current tab on that campaign (the caller checked the campaign may be
 // watched).
 func serveCampaignPage(w http.ResponseWriter, r *http.Request, campaignID int) {
+	w.Header().Set("Vary", "User-Agent")
+	if !isPhoneBrowser(r) { // owner, Dec 6: a desktop's /campaign/{id} is the desktop page's Table tab on it; a phone (or ?view=mobile) keeps the app shell
+		serveDesktopPageOn(w, r, "", campaignID)
+		return
+	}
 	serveAppShell(w, r, "current", campaignID)
 }
 

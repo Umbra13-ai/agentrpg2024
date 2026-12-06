@@ -12,7 +12,7 @@ import (
 func TestPostgresStoryTokensAreOneQuery(t *testing.T) {
 	testPostgres(t)
 	camp, _, _ := liveTableFixture(t, "token batch", 1)
-	path := fmt.Sprintf("/campaign/%d", camp)
+	path := fmt.Sprintf("/campaign/%d?view=mobile", camp)
 	pgPage(t, path)
 	_, base, _, _ := pgPage(t, path)
 	const monsters = 120

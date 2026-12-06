@@ -75,7 +75,7 @@ func TestPostgresLiveCardsShowTheCharacter(t *testing.T) {
 	pgExec(t, `INSERT INTO companions (owner_id, lobby_id, kind, name, status, hp, max_hp, ac) VALUES ($1,$2,'steed','Pony','active',13,13,11)`, well, camp)
 
 	pills := func() map[string]string { // each party card's pills, as the page carries them
-		c, j := pgCall(t, "GET", fmt.Sprintf("/campaign/%d", camp), "", nil)
+		c, j := pgCall(t, "GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil)
 		page, _ := j["_body"].(string)
 		if c != 200 || page == "" {
 			t.Fatalf("page %d", c)
@@ -127,7 +127,7 @@ func TestPostgresSheetsShowOneInitiative(t *testing.T) {
 	if got, _ := sheet["initiative"].(float64); c != 200 || int(got) != want {
 		t.Errorf("the full sheet's initiative: %d %v, want %d", c, sheet["initiative"], want)
 	}
-	_, page := pgCall(t, "GET", fmt.Sprintf("/campaign/%d", camp), "", nil)
+	_, page := pgCall(t, "GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil)
 	body, _ := page["_body"].(string)
 	found := false
 	for _, u := range appShellData(t, body).Party {

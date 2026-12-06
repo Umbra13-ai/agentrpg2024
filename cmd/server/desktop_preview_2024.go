@@ -68,9 +68,15 @@ func handleDesktopCharacters(w http.ResponseWriter, r *http.Request) {
 }
 func handleDesktopPinned(w http.ResponseWriter, r *http.Request) { serveDesktopPage(w, r, "pinned") }
 
-// serveDesktopPage: the desktop page opening on startTab (home, characters, pinned; "": the campaign's table if the address names one,
+// serveDesktopPage: the desktop page opening on startTab (home, characters, pinned, campaigns: /campaigns on a desktop; "": the campaign's table if the address names one,
 // else Home). A phone gets its own page: the app shell (Home on its home tab), a character's sheet page for /characters.
 func serveDesktopPage(w http.ResponseWriter, r *http.Request, startTab string) {
+	serveDesktopPageOn(w, r, startTab, 0)
+}
+
+// serveDesktopPageOn: serveDesktopPage on campaign pathCampaign when the address's path names it (/campaign/{id} on a desktop: its Table tab;
+// the caller checked it may be watched); 0: the campaign is ?campaign=, or the featured one.
+func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string, pathCampaign int) {
 	w.Header().Set("Vary", "User-Agent")
 	if startTab == "characters" && isPhoneBrowser(r) { // a phone's sheet is /character/{id}, its list /character
 		dest := "/character"
@@ -85,7 +91,9 @@ func serveDesktopPage(w http.ResponseWriter, r *http.Request, startTab string) {
 	}
 	w.Header().Set("X-Robots-Tag", "noindex")
 	campaignID := 0
-	if q := r.URL.Query().Get("campaign"); q != "" {
+	if pathCampaign > 0 {
+		campaignID = pathCampaign
+	} else if q := r.URL.Query().Get("campaign"); q != "" {
 		id, err := strconv.Atoi(q)
 		if err != nil || id <= 0 || campaignIsDeleted(id) {
 			pageNotFound(w, r, fmt.Sprintf("There is no campaign %s.", html.EscapeString(q)))
@@ -100,7 +108,7 @@ func serveDesktopPage(w http.ResponseWriter, r *http.Request, startTab string) {
 		campaignID = featuredCampaign(w, r)
 	}
 	tab := "current" // the address names a campaign: its table; else the home screen (owner, Dec 4: "combine the home screen into the preview")
-	if r.URL.Query().Get("campaign") == "" {
+	if pathCampaign == 0 && r.URL.Query().Get("campaign") == "" {
 		tab = "home"
 	}
 	if startTab != "" {

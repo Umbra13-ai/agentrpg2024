@@ -27,7 +27,7 @@ func TestPostgresAppShellShowsSlotWordsInANameAsTheyAre(t *testing.T) {
 	pgExec(t, `UPDATE lobbies SET name = $1 WHERE id = $2`, name, camp)
 	defer pgExec(t, `UPDATE lobbies SET name = 'Slots campaign' WHERE id = $1`, camp) // other page tests read every campaign's name
 	_ = gm
-	code, body := pgRawGet(t, fmt.Sprintf("/campaign/%d", camp), "")
+	code, body := pgRawGet(t, fmt.Sprintf("/campaign/%d?view=mobile", camp), "")
 	page := string(body)
 	if code != 200 || strings.Contains(page, "const LIVE = {{DATA}}") || !strings.Contains(page, "const LIVE = {") {
 		t.Fatalf("the app shell of a campaign named with the slots: %d, data in the script %v", code, strings.Contains(page, "const LIVE = {"))

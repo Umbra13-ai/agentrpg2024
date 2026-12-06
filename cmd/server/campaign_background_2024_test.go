@@ -42,7 +42,7 @@ func TestPostgresAdminCampaignBackground(t *testing.T) {
 		return c, j
 	}
 	page := func() string { // the picture the Live Table's hero card shows (the app shell's campaign entry, heroImg)
-		_, _, body := call("GET", fmt.Sprintf("/campaign/%d", camp), "", nil, "")
+		_, _, body := call("GET", fmt.Sprintf("/campaign/%d?view=mobile", camp), "", nil, "")
 		for _, c := range appShellData(t, body).Campaigns {
 			if c.ID == camp {
 				return `class="vtt-bg" src="` + c.HeroImg + `"`
