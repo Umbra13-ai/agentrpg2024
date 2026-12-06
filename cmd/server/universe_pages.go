@@ -124,7 +124,16 @@ func handleUniverseWeapons(w http.ResponseWriter, r *http.Request) {
 			"damage": str(it.Data, "damage"), "damage_type": str(it.Data, "damage_type"), "properties": str(it.Data, "properties_text"),
 			"mastery": str(it.Data, "mastery"), "weight": weight, "weight_text": str(it.Data, "weight_text"), "cost": it.CostText}
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"weapons": weapons, "count": len(weapons)})
+	defs := func(sec weaponPropertySection) map[string]string { // the SRD's definition of each word in the properties and mastery fields
+		m := map[string]string{}
+		for _, en := range sec.Entries {
+			m[en.Name] = strings.Join(en.Text, "\n")
+		}
+		return m
+	}
+	props, mastery := srdWeaponProperties()
+	json.NewEncoder(w).Encode(map[string]interface{}{"weapons": weapons, "count": len(weapons),
+		"property_definitions": defs(props), "mastery_definitions": defs(mastery)})
 }
 
 // handleUniverseArmor godoc

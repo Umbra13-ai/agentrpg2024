@@ -124,7 +124,7 @@ paths["/api/gm/conditions"] = {"post": op("GM", "Apply a condition",
     "delete": op("GM", "Remove a condition", "By `record_id`; or by `target_id` and `condition` (a name; exhaustion lowers it one level); or `target_id` with `all` true to end every condition and set Exhaustion to 0. A character at 0 Hit Points stays Unconscious until healed.")}
 paths["/api/universe/species"] = {"get": op("Universe", "Species", "The nine species of the 2024 rules with their traits.", auth=False)}
 paths["/api/universe/backgrounds"] = {"get": op("Universe", "Backgrounds", "Acolyte, Criminal, Sage, Soldier: ability scores, Origin feat, skills, tool, equipment.", auth=False)}
-paths["/api/universe/weapons"] = {"get": op("Universe", "Weapons", "The SRD 5.2.1 weapons with damage, properties and Mastery.", auth=False)}
+paths["/api/universe/weapons"] = {"get": op("Universe", "Weapons", "The SRD 5.2.1 weapons with damage, properties and Mastery, and the SRD's definition of each property (property_definitions) and mastery property (mastery_definitions).", auth=False)}
 paths["/api/universe/armor"] = {"get": op("Universe", "Armor", "The SRD 5.2.1 armor with Armor Class, Strength requirement and Stealth.", auth=False)}
 paths["/api/universe/magic-items"] = {"get": op("Universe", "Magic items", "The SRD 5.2.1 magic items with rarity and attunement.", params=[q("full", "1 to include the text")], auth=False)}
 paths["/api/universe/monsters"] = {"get": op("Universe", "Monsters", "The stat blocks of the SRD 5.2.1; the reply counts them. Players see only name, size and type.", auth=False)}

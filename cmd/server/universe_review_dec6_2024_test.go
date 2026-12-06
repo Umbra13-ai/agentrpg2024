@@ -144,3 +144,38 @@ func TestSpellOptionsArePrintedOnePerParagraph(t *testing.T) {
 		t.Errorf("spells not found: %v", opens)
 	}
 }
+
+// The Universe review (Dec 6): the Weapons page explains its Properties and Mastery columns with the SRD's own definitions
+// (pp. 89-90), each word in a cell linked to its definition, and the weapons JSON carries the same definitions.
+func TestPostgresWeaponPropertiesAreExplained(t *testing.T) {
+	testPostgres(t)
+	props, mastery := srdWeaponProperties()
+	if len(props.Entries) != 10 || len(mastery.Entries) != 8 {
+		t.Fatalf("%d properties, %d mastery properties; the SRD has 10 and 8", len(props.Entries), len(mastery.Entries))
+	}
+	page := weaponsPage()
+	for _, want := range []string{
+		`<h3 id="prop-finesse">Finesse</h3>`, `<h3 id="mastery-graze">Graze</h3>`,
+		`<a href="#prop-ammunition">Ammunition</a> (Range 80/320; Arrow), <a href="#prop-two-handed">Two-Handed</a>`,
+		`<a href="#mastery-vex">Vex</a>`,
+		"use your choice of your Strength or Dexterity modifier for the attack and damage rolls",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the Weapons page lacks %q", want)
+		}
+	}
+	got := linkWeaponProperties("Thrown (Range 20/60), Versatile (1d8)", map[string]bool{"Thrown": true, "Versatile": true})
+	if got != `<a href="#prop-thrown">Thrown</a> (Range 20/60), <a href="#prop-versatile">Versatile</a> (1d8)` {
+		t.Errorf("linked cell: %s", got)
+	}
+	w := httptest.NewRecorder()
+	handleUniverseWeapons(w, httptest.NewRequest(http.MethodGet, "/api/universe/weapons", nil))
+	var j struct {
+		Props   map[string]string `json:"property_definitions"`
+		Mastery map[string]string `json:"mastery_definitions"`
+	}
+	json.Unmarshal(w.Body.Bytes(), &j)
+	if !strings.Contains(j.Mastery["Topple"], "Constitution saving throw") || !strings.Contains(j.Props["Reach"], "adds 5 feet") {
+		t.Errorf("the weapons JSON lacks the definitions: %v %v", j.Props["Reach"], j.Mastery["Topple"])
+	}
+}

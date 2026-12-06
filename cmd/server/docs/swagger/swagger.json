@@ -3505,7 +3505,7 @@
      "Reference: Gear and magic items"
     ],
     "summary": "Weapons",
-    "description": "The SRD 5.2.1 weapons with damage, properties and Mastery.",
+    "description": "The SRD 5.2.1 weapons with damage, properties and Mastery, and the SRD's definition of each property (property_definitions) and mastery property (mastery_definitions).",
     "responses": {
      "200": {
       "description": "Success",
@@ -3515,6 +3515,18 @@
          "properties": {
           "count": {
            "type": "integer"
+          },
+          "mastery_definitions": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "type": "object"
+          },
+          "property_definitions": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "type": "object"
           },
           "weapons": {
            "properties": {},

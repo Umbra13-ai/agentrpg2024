@@ -127,6 +127,12 @@ Report: "Wizard Scholar accepts any skill for Expertise."
   The site footer (pageTemplate) shows it on every framed page; the Table, Characters, Universe and Home views read it as `srdNotice` from
   the page data; build_swagger.py appends it to the API document's info. Go: `TestSRDAttributionWhereRulesTextShows`,
   `TestNoOtherSRDPublisherAttribution` (no other Go or page text names the publisher).
+- **Universe review fixes, Dec 6 2026**: the classes extractor reads a boxed note's title (GillSans Bold 11 pt) with the box, shown as
+  its heading, and a section's wholly italic opening lines (an invocation's prerequisite, a Metamagic cost, a subclass's tagline) as a
+  `lead` block; the spells extractor starts a paragraph at a bold option name (Wish, Hallow, Command). srd521_spells.json carries audited
+  corrections the extractor doesn't make, so take only the changed spells' fields from a rerun. `extract_weapon_properties.py` takes the
+  SRD's Properties and Mastery Properties (pp. 89-90) into srd521_weapon_properties.json: the Weapons page links each cell word to its
+  definition and GET /api/universe/weapons returns them. Go: `universe_review_dec6_2024_test.go`.
 - **Rules ledger fixes, Dec 6 2026**: `targetCantSeeAttacker` (attack_2024.go) is the one reading of "the target can't see the
   attacker", for the unseen attacker's Advantage and the Dodge (SRD-GL-Dodge-1); `petrifiedDamage` applies Petrified's Resistance before
   Vulnerability; a character's Opportunity Attack with a ranged weapon is refused before the Reaction is spent (handleAction);
