@@ -593,6 +593,40 @@
     .feat-card img { width:44px; height:44px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,.15); }
     .story-more { display:block; text-align:center; font-size:13px; color:var(--gold-bright); padding:8px 0 4px; }
     .story-more:hover { color:var(--text-main); }
+    /* the Chronicle reader (Dec 6): its buttons, progress bar, slider, windows and Listen */
+    .rd-btn { padding:3px 10px; border-radius:8px; border:1px solid rgba(148,163,184,.3); font-size:12px; font-weight:500; color:var(--text-main); background:transparent; }
+    .rd-btn:hover { background:rgba(148,163,184,.1); }
+    .rd-btn.is-on, .rd-btn-gold { border-color:rgba(212,168,83,.6); background:rgba(212,168,83,.1); color:var(--gold-bright); }
+    .rd-icon { padding:3px 8px; letter-spacing:.05em; }
+    .rd-seg { display:inline-flex; border:1px solid rgba(148,163,184,.3); border-radius:8px; overflow:hidden; font-size:12px; vertical-align:middle; }
+    .rd-seg button { padding:3px 10px; font-weight:500; color:var(--text-muted); }
+    .rd-seg button.is-on { background:rgba(212,168,83,.2); color:var(--gold-bright); }
+    .rd-progress { margin-top:8px; height:4px; border-radius:999px; background:rgba(148,163,184,.2); overflow:hidden; }
+    #rd-progress-fill { height:100%; background:var(--gold); transition:width .2s; }
+    .rd-entry { position:relative; }
+    .rd-star { position:absolute; top:10px; right:10px; padding:5px; border-radius:8px; color:var(--text-muted); z-index:1; }
+    .rd-star:hover { color:var(--gold-bright); background:rgba(148,163,184,.1); }
+    .rd-star svg { width:16px; height:16px; }
+    .rd-star.is-on svg { fill:#eab95c; color:#eab95c; }
+    .rd-entry.is-reading .story-entry { box-shadow:0 0 0 1px rgba(212,168,83,.55); }
+    .rd-nav { border-top:1px solid rgba(148,163,184,.2); padding-top:10px; margin-top:4px; }
+    .rd-nav-btn { padding:5px 12px; border-radius:8px; border:1px solid rgba(148,163,184,.3); font-size:12.5px; font-weight:600; color:var(--text-main); }
+    .rd-nav-btn.is-next { background:var(--gold); border-color:var(--gold); color:#0b0e16; font-weight:700; }
+    .rd-nav-btn:disabled { opacity:.35; cursor:not-allowed; }
+    .rd-more { width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(148,163,184,.3); font-size:12.5px; font-weight:600; color:var(--text-main); }
+    .rd-more:hover, .rd-nav-btn:not(.is-next):not(:disabled):hover { background:rgba(148,163,184,.1); }
+    input[type="range"].rd-slider { -webkit-appearance:none; appearance:none; height:6px; border-radius:999px; background:rgba(148,163,184,.25); outline:none; }
+    input[type="range"].rd-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:18px; height:18px; border-radius:50%; background:#f8fafc; border:2px solid var(--gold); cursor:pointer; }
+    input[type="range"].rd-slider::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#f8fafc; border:2px solid var(--gold); cursor:pointer; }
+    .rd-tts { margin-top:8px; padding:10px; border-radius:10px; background:var(--bg-elevated); border:1px solid var(--border-subtle); }
+    .rd-chip { padding:3px 8px; border-radius:8px; border:1px solid rgba(148,163,184,.3); color:var(--text-muted); font-size:12px; }
+    .rd-chip.is-on { border-color:var(--gold); background:rgba(212,168,83,.15); color:var(--gold-bright); }
+    .rd-title { font-family:var(--font-display); font-weight:700; color:var(--gold-bright); letter-spacing:.06em; text-transform:uppercase; font-size:15px; }
+    .rd-row { width:100%; text-align:left; padding:8px 12px; border-radius:8px; border:1px solid rgba(148,163,184,.2); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; }
+    .rd-row:hover { background:rgba(148,163,184,.1); }
+    .rd-row.is-on { border-color:rgba(212,168,83,.6); background:rgba(212,168,83,.1); }
+    .rd-row.is-gold { border-color:var(--gold); background:rgba(212,168,83,.15); color:var(--gold-bright); }
+    #rd-toast { background:var(--bg-elevated); border:1px solid rgba(212,168,83,.4); color:var(--text-main); box-shadow:0 4px 16px rgba(0,0,0,.4); }
     .empty-note { font-size:14px; color:var(--text-muted); padding:12px 4px; }
     .sheet-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
     .sheet-box { background:#0b0e16; border:1px solid #232a3d; border-radius:8px; padding:8px 10px; }
@@ -1407,11 +1441,28 @@
 
       <div class="campaign-grid flex-1 lg:overflow-hidden min-h-0">
         <div class="flex flex-col min-h-0">
-          <div class="shrink-0 flex items-baseline justify-between pb-2">
-            <h2 class="story-heading font-garamond text-[19px] font-medium">The story</h2>
-            <button id="jump-newest-btn" type="button" class="text-[13.5px] text-[#eab95c] hover:text-[#e6e9f2] transition-colors">Jump to newest &darr;</button>
+          <!-- the Chronicle reader (Dec 6, ported from the phone page): Contents and bookmarks, Filter, reader options and Listen in the head;
+               the page navigation (Flip or Scroll, Prev and Next, earlier and later pages) is its own part, #story-modes and #story-nav -->
+          <div id="story-head" class="shrink-0 pb-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 class="story-heading font-garamond text-[19px] font-medium">The story</h2>
+              <button id="jump-newest-btn" type="button" class="text-[13.5px] text-[#eab95c] hover:text-[#e6e9f2] transition-colors">Jump to newest &darr;</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <p id="story-chapter" class="text-[12.5px] text-[#94a3b8] truncate min-w-0"></p>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-contents" type="button" class="rd-btn">Contents</button>
+                <button id="btn-filter" type="button" class="rd-btn">Filter</button>
+                <span id="story-modes"></span>
+                <button id="btn-listen" type="button" class="rd-btn rd-btn-gold hidden">&#9654; Listen</button>
+                <button id="btn-reader-opts" type="button" class="rd-btn rd-icon" aria-label="Reader options">&middot;&middot;&middot;</button>
+              </div>
+            </div>
+            <div id="tts-bar"></div>
+            <div class="rd-progress"><div id="rd-progress-fill"></div></div>
           </div>
           <div id="story-feed" class="bronze-scroll flex-1 lg:overflow-y-auto pr-2 space-y-3 pb-2"></div>
+          <div id="story-nav" class="shrink-0"></div>
         </div>
 
         <aside class="flex flex-col gap-3.5 min-h-0 lg:overflow-y-auto bronze-scroll">
@@ -1507,6 +1558,12 @@
       </div>
     </div>
   </div>
+
+  <!-- the Chronicle reader's windows: Contents, Filter, Reader options -->
+  <div id="rd-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div id="rd-modal-panel" class="obsidian-panel w-full max-w-md max-h-[85vh] overflow-y-auto p-5"></div>
+  </div>
+  <div id="rd-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-lg text-[13px]"></div>
 
   <script>
     (function () {
@@ -1685,19 +1742,435 @@
             <div class="entry-head"><img class="entry-avatar" src="${av}" alt="" /><div class="min-w-0"><div class="entry-name"${item.kind === 'monster' ? ' style="color:#fda4af"' : ''}>${item.speakerName}</div>
             <div class="entry-meta">${meta}</div></div></div>${featured}${rollsHTML(item)}<p class="story-text">${item.text}</p></article>`;
       }
-      function renderStory() {
-        const rounds = LIVE.chronicle || []; // the Chronicle's pages are rounds (Dec 6): the feed shows their entries in order
-        const pages = rounds.flatMap((p) => p.entries || []);
-        if (!pages.length) { storyFeed.innerHTML = '<p class="empty-note">The story begins when the GM narrates.</p>'; return; }
-        const total = LIVE.chronicleTotal || rounds.length;
-        let html = total > rounds.length && CID
-          ? `<a class="story-more" href="/campaign/${CID}/story">Showing the newest ${rounds.length} of ${total} pages &middot; read the whole story &rarr;</a>` : '';
-        html += pages.map(entryHTML).join('');
-        const last = pages[pages.length - 1];
-        if (last && last.kind === 'pc') html += '<div class="pl-1"><span class="live-pill" style="background: rgba(59,130,246,0.15); color: #60a5fa; border-color: rgba(96,165,250,0.3);">Waiting for the GM</span></div>';
-        storyFeed.innerHTML = html;
+      // ---------- THE CHRONICLE READER (Dec 6: the phone page's reader, ported) ----------
+      // Pages are rounds (LIVE.chronicle: the newest pages; earlier ones from /campaign/{id}/chronicle.json). What the viewer chooses is
+      // kept in this browser under the phone page's own keys (arpg_preview_*), so both pages remember the same place, bookmarks, filter,
+      // text size and Listen settings. Three parts: the pages and the place (RD), the page navigation (NAV: Flip or Scroll, Prev and Next,
+      // earlier and later pages; kept apart so it can be redesigned on its own), and Contents, Filter, reader options and Listen.
+      const rdStore = {
+        get(k, d) { try { const v = localStorage.getItem('arpg_preview_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+        set(k, v) { try { localStorage.setItem('arpg_preview_' + k, JSON.stringify(v)); } catch (e) {} }
+      };
+      const RD_TOTAL = LIVE.chronicleTotal || (LIVE.chronicle || []).length;
+      const RD_PAGES = [];
+      (LIVE.chronicle || []).forEach((p) => { RD_PAGES[p.page - 1] = p; });
+      RD_PAGES.length = RD_TOTAL;
+      const RD_CHAPTERS = LIVE.chronicleChapters || [];
+      const RD_NEAR = 2;
+      const rdStars = rdStore.get('stars_' + CID, []);
+      const rdStarInfo = rdStore.get('star_info_' + CID, {});
+      let rdFilterRead = null;
+      const rdFilter = () => rdFilterRead || (rdFilterRead = rdStore.get('chron_filter_' + CID, { narration: true, monster: true, hidden: [] }));
+      const RD = {
+        mode: rdStore.get('reader_mode', 'flip'),
+        showRolls: rdStore.get('show_rolls', true),
+        fontSize: rdStore.get('font_size', 'base'),
+        index: RD_TOTAL - 1,
+      };
+      const rdLoaded = (i) => !!RD_PAGES[i];
+      const rdMarkStars = (p) => (p.entries || []).forEach((e) => { e.starred = rdStars.includes(e.id); });
+      RD_PAGES.forEach((p) => { if (p) rdMarkStars(p); });
+      const rdPageHas = (p, id) => !!p && (p.id === id || (p.entries || []).some((e) => e.id === id));
+      function rdEntryById(id) { for (const p of RD_PAGES) { const e = p && (p.entries || []).find((x) => x.id === id); if (e) return e; } return null; }
+      function rdEntryShown(e) {
+        if (!e) return true;
+        if (e.kind === 'narration') return rdFilter().narration !== false;
+        if (e.kind === 'monster') return rdFilter().monster !== false;
+        if (e.kind === 'pc') return !(rdFilter().hidden || []).includes(e.speakerId);
+        return true;
       }
-      document.getElementById('jump-newest-btn').addEventListener('click', () => storyFeed.scrollTo({ top: storyFeed.scrollHeight, behavior: 'smooth' }));
+      const rdPageShown = (p) => !p || (p.entries || []).some(rdEntryShown);
+      const rdFilterActive = () => rdFilter().narration === false || rdFilter().monster === false || (rdFilter().hidden || []).length > 0 || !RD.showRolls;
+      function rdFetch(query) { // that page and its neighbours, made by the page's own builder
+        if (!CID) return Promise.resolve([]);
+        return fetch(`/campaign/${CID}/chronicle.json?${query}`).then((r) => (r.ok ? r.json() : { pages: [] })).then((d) => {
+          (d.pages || []).forEach((p) => { rdMarkStars(p); RD_PAGES[p.page - 1] = p; });
+          return d.pages || [];
+        }).catch(() => []);
+      }
+      function rdNearMissing(i) {
+        for (let j = Math.max(0, i - RD_NEAR); j <= Math.min(RD_TOTAL - 1, i + RD_NEAR); j++) if (!rdLoaded(j)) return true;
+        return false;
+      }
+      function rdLoadedRun(i) {
+        let a = i, b = i;
+        while (a > 0 && rdLoaded(a - 1)) a--;
+        while (b < RD_TOTAL - 1 && rdLoaded(b + 1)) b++;
+        return [a, b];
+      }
+      // the place: the saved page (a reload resumes where the reader was), else the first page with an entry not seen, else the newest
+      const rdSeen = rdStore.get('seen', {});
+      if (HERE && HERE.pages != null) {
+        const starts = LIVE.chronicleStarts || [];
+        const pageOfEntry = (n) => { let i = 0; while (i + 1 < starts.length && starts[i + 1] <= n) i++; return starts.length ? i : n; };
+        if (rdSeen[CID] !== undefined && HERE.pages > rdSeen[CID]) RD.index = Math.max(0, Math.min(pageOfEntry(rdSeen[CID]), RD_TOTAL - 1));
+        rdSeen[CID] = HERE.pages;
+        rdStore.set('seen', rdSeen);
+      }
+      const rdPlaceAtLoad = rdStore.get('place_' + CID, '');
+      const rdSaved = RD_PAGES.findIndex((p) => rdPageHas(p, rdPlaceAtLoad));
+      let rdPlacePending = !!rdPlaceAtLoad && rdSaved < 0;
+      if (rdSaved >= 0) RD.index = rdSaved;
+      if (!rdLoaded(RD.index)) RD.index = RD_TOTAL - 1;
+      function rdSave() {
+        if (RD_PAGES[RD.index] && !rdPlacePending) rdStore.set('place_' + CID, RD_PAGES[RD.index].id);
+        rdStore.set('reader_mode', RD.mode);
+        rdStore.set('show_rolls', RD.showRolls);
+        rdStore.set('font_size', RD.fontSize);
+        rdStore.set('tts_rate', TTS.rate); rdStore.set('tts_names', TTS.names); rdStore.set('tts_rolls', TTS.rolls); rdStore.set('tts_voice', TTS.voice);
+      }
+      const rdToastEl = document.getElementById('rd-toast');
+      let rdToastTimer = 0;
+      function rdToast(msg) {
+        rdToastEl.textContent = msg;
+        rdToastEl.classList.remove('hidden');
+        clearTimeout(rdToastTimer);
+        rdToastTimer = setTimeout(() => rdToastEl.classList.add('hidden'), 2400);
+      }
+      const rdModal = document.getElementById('rd-modal');
+      const rdModalPanel = document.getElementById('rd-modal-panel');
+      function rdOpenModal(html) { rdModalPanel.innerHTML = html; rdModal.classList.remove('hidden'); }
+      function rdCloseModal() { rdModal.classList.add('hidden'); rdModalPanel.innerHTML = ''; }
+      const rdClose = '<button type="button" data-rd-close class="text-[13px] text-[#94a3b8] hover:text-[#e6e9f2]">Close</button>';
+
+      // one entry: the feed's card with its bookmark star; the roll card shows only while dice rolls are shown
+      const RD_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+      function rdEntryHTML(e) {
+        const card = entryHTML(RD.showRolls ? e : Object.assign({}, e, { roll: '' }));
+        return `<div class="rd-entry" data-entry-id="${esc(e.id)}" data-page-idx="${e.page - 1}"><button type="button" data-star="${esc(e.id)}" aria-label="Bookmark entry" class="rd-star${e.starred ? ' is-on' : ''}">${RD_STAR}</button>${card}</div>`;
+      }
+      const rdPageHTML = (p) => (p.entries || []).filter(rdEntryShown).map(rdEntryHTML).join('');
+
+      // ---------- page navigation (its own part: Flip or Scroll, Prev and Next, earlier and later pages) ----------
+      const NAV = {
+        tick: 0,
+        modes() {
+          return `<span class="rd-seg"><button type="button" data-mode="flip" class="${RD.mode === 'flip' ? 'is-on' : ''}">Flip</button><button type="button" data-mode="scroll" class="${RD.mode === 'scroll' ? 'is-on' : ''}">Scroll</button></span>`;
+        },
+        feed(p) { // the pages the feed shows: the one page (Flip), or the loaded pages around it with earlier and later on request (Scroll)
+          if (RD.mode === 'flip') return rdPageShown(p) ? rdPageHTML(p) : `<p class="empty-note">Page ${p.page} is hidden by your filter. Next and Prev go to the pages it shows.</p>`;
+          const [a, b] = rdLoadedRun(RD.index);
+          return (a > 0 ? `<button id="btn-load-earlier" type="button" class="rd-more">Earlier pages (before page ${a + 1})</button>` : '')
+            + RD_PAGES.slice(a, b + 1).filter(rdPageShown).map(rdPageHTML).join('')
+            + (b < RD_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="rd-more">Later pages (after page ${b + 1})</button>` : '');
+        },
+        footer(p) {
+          if (RD.mode !== 'flip') return `<div class="rd-nav text-center"><button id="btn-see-latest" type="button" class="text-[12.5px] font-medium text-[#eab95c] hover:underline">Jump to latest entry${LIVE.roundLabel ? ` (${LIVE.roundLabel})` : ''}</button></div>`;
+          return `<div class="rd-nav space-y-2">
+              <div class="flex items-center gap-3">
+                <button id="btn-prev-page" type="button" class="rd-nav-btn" ${RD.index === 0 ? 'disabled' : ''}>&larr; Prev</button>
+                <input id="page-slider" type="range" min="0" max="${RD_TOTAL - 1}" value="${RD.index}" class="rd-slider flex-1" aria-label="Chronicle page" />
+                <button id="btn-next-page" type="button" class="rd-nav-btn is-next" ${RD.index === RD_TOTAL - 1 ? 'disabled' : ''}>Next &rarr;</button>
+              </div>
+              <div class="text-center text-[12px] text-[#94a3b8]">Page ${p.page} of ${RD_TOTAL}</div>
+            </div>`;
+        },
+        showPlace() { // the page being read brought into view
+          if (RD.mode === 'flip') { storyFeed.scrollTop = 0; return; }
+          const el = storyFeed.querySelector(`.rd-entry[data-page-idx="${RD.index}"]`);
+          if (el) storyFeed.scrollTop += el.getBoundingClientRect().top - storyFeed.getBoundingClientRect().top;
+        },
+        showNewest() { // the newest entry: the last page, at its end
+          rdGoTo(RD_TOTAL - 1).then(() => { storyFeed.scrollTop = storyFeed.scrollHeight; });
+        },
+        async step(dir) { // the next page the filter shows, fetching the pages it passes
+          let i = RD.index;
+          for (let n = 0; n < 400; n++) {
+            i += dir;
+            if (i < 0 || i > RD_TOTAL - 1) { rdToast('No more pages your filter shows that way'); return -1; }
+            if (!rdLoaded(i)) await rdFetch(`page=${i + 1}&span=10`);
+            if (rdLoaded(i) && rdPageShown(RD_PAGES[i])) return rdGoTo(i);
+          }
+          rdToast('No page your filter shows within 400 pages');
+          return -1;
+        },
+        click(e) {
+          const modeBtn = e.target.closest('[data-mode]');
+          if (modeBtn) { RD.mode = modeBtn.dataset.mode; renderStory(); NAV.showPlace(); return true; }
+          if (e.target.closest('#btn-prev-page') && RD.index > 0) { NAV.step(-1); return true; }
+          if (e.target.closest('#btn-next-page') && RD.index < RD_TOTAL - 1) { NAV.step(1); return true; }
+          if (e.target.id === 'btn-load-earlier' || e.target.id === 'btn-load-later') {
+            const [a, b] = rdLoadedRun(RD.index);
+            const earlier = e.target.id === 'btn-load-earlier';
+            const at = earlier ? Math.max(1, a - 9) : Math.min(RD_TOTAL, b + 11);
+            const keep = storyFeed.scrollHeight - storyFeed.scrollTop;
+            rdFetch(`page=${at}&span=10`).then(() => { renderStory(); if (earlier) storyFeed.scrollTop = storyFeed.scrollHeight - keep; });
+            return true;
+          }
+          if (e.target.id === 'btn-see-latest') { RD.mode = 'flip'; NAV.showNewest(); return true; }
+          return false;
+        },
+        bind() {
+          storyFeed.addEventListener('scroll', () => { // Scroll mode: the place follows the page at the top of the feed
+            if (RD.mode !== 'scroll' || NAV.tick) return;
+            NAV.tick = setTimeout(() => {
+              NAV.tick = 0;
+              const top = storyFeed.getBoundingClientRect().top;
+              const el = [...storyFeed.querySelectorAll('.rd-entry[data-page-idx]')].find((x) => x.getBoundingClientRect().bottom > top + 8);
+              const idx = el ? Number(el.dataset.pageIdx) : -1;
+              if (idx >= 0 && idx !== RD.index && RD_PAGES[idx]) { RD.index = idx; rdSave(); renderStoryHead(); }
+            }, 150);
+          }, { passive: true });
+          document.addEventListener('input', (e) => { if (e.target.id === 'page-slider' && rdLoaded(Number(e.target.value))) { RD.index = Number(e.target.value); renderStory(); } });
+          document.addEventListener('change', (e) => { if (e.target.id === 'page-slider') rdGoTo(Number(e.target.value)); });
+        },
+      };
+
+      function rdGoTo(i) { // open page i + 1, fetching it and its neighbours only when they aren't loaded
+        i = Math.max(0, Math.min(RD_TOTAL - 1, i));
+        const open = () => { RD.index = i; renderStory(); NAV.showPlace(); };
+        if (rdLoaded(i)) {
+          open();
+          if (rdNearMissing(i)) rdFetch(`page=${i + 1}&span=${RD_NEAR}`).then(() => { if (RD.mode === 'scroll') renderStory(); });
+          return Promise.resolve(i);
+        }
+        rdToast(`Opening page ${i + 1}…`);
+        return rdFetch(`page=${i + 1}&span=${RD_NEAR}`).then(() => { if (rdLoaded(i)) open(); return rdLoaded(i) ? i : -1; });
+      }
+      function rdGoToId(id) {
+        const at = RD_PAGES.findIndex((p) => rdPageHas(p, id));
+        if (at >= 0) return rdGoTo(at);
+        return rdFetch(`id=${encodeURIComponent(id)}&span=${RD_NEAR}`).then((got) => {
+          const p = got.find((x) => rdPageHas(x, id));
+          return p ? rdGoTo(p.page - 1) : -1;
+        });
+      }
+
+      // ---------- Listen: the browser's own voice reads the story, page after page; only the story (a name, a roll when chosen) ----------
+      const TTS = {
+        ok: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
+        on: false, paused: false, speaking: false, gen: 0, index: -1,
+        rate: rdStore.get('tts_rate', 1), names: rdStore.get('tts_names', true), rolls: rdStore.get('tts_rolls', false), voice: rdStore.get('tts_voice', '')
+      };
+      function ttsPlain(html) { const t = document.createElement('textarea'); t.innerHTML = String(html || '').replace(/<[^>]*>/g, ''); return t.value; }
+      function ttsChunks(text) { // short pieces: some browsers stop a long utterance after about fifteen seconds
+        const out = [];
+        (text.match(/[^.!?…]+[.!?…]*["”')\]]*\s*/g) || [text]).forEach((sentence) => {
+          let rest = sentence.trim();
+          while (rest.length > 220) {
+            let cut = rest.lastIndexOf(',', 220);
+            if (cut < 80) cut = rest.lastIndexOf(' ', 220);
+            if (cut < 1) cut = 220;
+            out.push(rest.slice(0, cut + 1).trim());
+            rest = rest.slice(cut + 1).trim();
+          }
+          if (rest) out.push(rest);
+        });
+        return out.filter(Boolean);
+      }
+      const ttsVoices = () => (TTS.ok ? speechSynthesis.getVoices() : []).filter((v) => /^en/i.test(v.lang));
+      function ttsMark(id) { // the entry being read, lit and kept in view
+        storyFeed.querySelectorAll('.rd-entry.is-reading').forEach((x) => x.classList.remove('is-reading'));
+        const el = id && storyFeed.querySelector(`.rd-entry[data-entry-id="${CSS.escape(id)}"]`);
+        if (el) { el.classList.add('is-reading'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      }
+      function ttsPlayPage() {
+        const page = RD_PAGES[RD.index];
+        const gen = ++TTS.gen;
+        speechSynthesis.cancel();
+        if (!page) { ttsStop(); return; }
+        TTS.index = RD.index; TTS.paused = false; TTS.speaking = false;
+        const parts = []; // the page's cards in order: the player's intention, its roll, the GM's resolution
+        (page.entries || []).filter(rdEntryShown).forEach((card) => {
+          if (TTS.names) parts.push({ id: card.id, text: ttsPlain(card.speakerName) + '.' });
+          ttsChunks(ttsPlain(card.text)).forEach((c) => parts.push({ id: card.id, text: c }));
+          if (TTS.rolls && RD.showRolls && card.roll) parts.push({ id: card.id, text: 'Roll: ' + ttsPlain(card.roll) + '.' });
+        });
+        const voice = ttsVoices().find((v) => v.voiceURI === TTS.voice);
+        let i = 0;
+        const next = () => {
+          if (gen !== TTS.gen || !TTS.on) return;
+          if (i >= parts.length) {
+            if (RD.index < RD_TOTAL - 1) rdGoTo(RD.index + 1).then((n) => { if (n < 0) ttsStop(); }); // the next page; renderStory reads it
+            else ttsStop();
+            return;
+          }
+          const part = parts[i++];
+          const u = new SpeechSynthesisUtterance(part.text);
+          u.rate = TTS.rate;
+          if (voice) { u.voice = voice; u.lang = voice.lang; }
+          u.onend = next;
+          u.onstart = () => { if (gen !== TTS.gen) return; ttsMark(part.id); if (!TTS.speaking) { TTS.speaking = true; renderTTS(); } };
+          u.onerror = (ev) => { if (gen === TTS.gen && ev.error !== 'interrupted' && ev.error !== 'canceled') ttsStop(); };
+          speechSynthesis.speak(u);
+        };
+        next();
+      }
+      function ttsStart() { if (!TTS.ok) return; RD.mode = 'flip'; TTS.on = true; renderStory(); NAV.showPlace(); }
+      function ttsStop() { TTS.on = false; TTS.paused = false; TTS.gen++; TTS.index = -1; if (TTS.ok) speechSynthesis.cancel(); ttsMark(''); renderStory(); }
+      function renderTTS() {
+        const bar = document.getElementById('tts-bar');
+        document.getElementById('btn-listen').classList.toggle('hidden', !TTS.ok || TTS.on);
+        if (!TTS.ok || !TTS.on) { bar.innerHTML = ''; return; }
+        const chip = (on) => 'rd-chip' + (on ? ' is-on' : '');
+        const voices = ttsVoices();
+        bar.innerHTML = `<div class="rd-tts space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="text-[12px] font-semibold ${TTS.paused ? 'text-[#94a3b8]' : 'text-[#eab95c]'}" role="status" aria-live="polite">${TTS.paused ? '&#9208; Paused' : TTS.speaking ? '&#9679; Reading' : '&hellip; Starting'} &middot; page ${RD.index + 1} of ${RD_TOTAL}</div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-tts-pause" type="button" class="rd-nav-btn is-next">${TTS.paused ? '&#9654; Resume' : '&#9208; Pause'}</button>
+                <button id="btn-tts-stop" type="button" class="rd-nav-btn">&#9632; Stop</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap text-[12px]">
+              <span class="text-[#94a3b8] mr-1">Speed</span>
+              ${[0.8, 1, 1.25, 1.5].map((r) => `<button type="button" data-tts-rate="${r}" class="${chip(TTS.rate === r)}">${r}&times;</button>`).join('')}
+              <span class="mx-1"></span>
+              <button type="button" data-tts-toggle="names" class="${chip(TTS.names)}">Say who speaks</button>
+              <button type="button" data-tts-toggle="rolls" class="${chip(TTS.rolls)}">Read rolls</button>
+              ${voices.length > 1 ? `<select id="tts-voice" aria-label="Voice" class="ml-auto px-2 py-1 rounded-lg border border-[rgba(148,163,184,.3)] bg-transparent text-[12px] text-[#e6e9f2]">
+                <option value="">Default voice</option>
+                ${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === TTS.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
+              </select>` : ''}
+            </div>
+          </div>`;
+      }
+      if (TTS.ok) {
+        speechSynthesis.addEventListener('voiceschanged', () => renderTTS());
+        window.addEventListener('pagehide', () => speechSynthesis.cancel());
+      }
+
+      // ---------- the reader drawn: the head (chapter, controls, progress), the feed and the navigation ----------
+      function renderStoryHead() {
+        const p = RD_PAGES[RD.index];
+        const first = p && (p.entries || [])[0];
+        document.getElementById('story-chapter').innerHTML = first && first.chapter ? first.chapter.replace(' — ', ' &middot; ') : '';
+        document.getElementById('rd-progress-fill').style.width = p ? Math.round((p.page / RD_TOTAL) * 100) + '%' : '0%';
+        const f = document.getElementById('btn-filter');
+        f.classList.toggle('is-on', rdFilterActive());
+        f.textContent = 'Filter' + (rdFilterActive() ? ' •' : '');
+        document.getElementById('story-modes').innerHTML = NAV.modes();
+        document.documentElement.style.setProperty('--story-size', { sm: '14px', base: '15px', lg: '18px' }[RD.fontSize] || '15px');
+        renderTTS();
+      }
+      function renderStory() {
+        if (TTS.on && TTS.index !== RD.index) ttsPlayPage(); // the reader turned the page: read that one
+        rdSave();
+        const p = RD_PAGES[RD.index];
+        const nav = document.getElementById('story-nav');
+        document.querySelectorAll('#story-head button').forEach((b) => { if (b.id !== 'jump-newest-btn') b.disabled = !p; });
+        if (!p) { storyFeed.innerHTML = '<p class="empty-note">The story begins when the GM narrates.</p>'; nav.innerHTML = ''; renderStoryHead(); return; }
+        let html = NAV.feed(p);
+        const lastPage = RD_PAGES[RD_TOTAL - 1];
+        const last = lastPage && (lastPage.entries || [])[(lastPage.entries || []).length - 1];
+        const atEnd = RD.mode === 'flip' ? RD.index === RD_TOTAL - 1 : rdLoaded(RD_TOTAL - 1);
+        if (atEnd && last && last.kind === 'pc') html += '<div class="pl-1"><span class="live-pill" style="background: rgba(59,130,246,0.15); color: #60a5fa; border-color: rgba(96,165,250,0.3);">Waiting for the GM</span></div>';
+        storyFeed.innerHTML = html;
+        nav.innerHTML = NAV.footer(p);
+        renderStoryHead();
+      }
+      if (rdPlacePending) rdGoToId(rdPlaceAtLoad).then((i) => { rdPlacePending = false; if (i < 0) rdSave(); });
+      NAV.bind();
+
+      document.getElementById('jump-newest-btn').addEventListener('click', () => NAV.showNewest());
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#story-head, #story-feed, #story-nav, #rd-modal')) return;
+        if (e.target === rdModal || e.target.closest('[data-rd-close]')) { rdCloseModal(); return; }
+        if (NAV.click(e)) return;
+        if (e.target.closest('#btn-listen')) { ttsStart(); return; }
+        if (e.target.closest('#btn-tts-stop')) { ttsStop(); return; }
+        if (e.target.closest('#btn-tts-pause')) {
+          if (TTS.paused) { speechSynthesis.resume(); TTS.paused = false; } else { speechSynthesis.pause(); TTS.paused = true; }
+          renderTTS(); return;
+        }
+        const rateBtn = e.target.closest('[data-tts-rate]');
+        if (rateBtn) { TTS.rate = Number(rateBtn.dataset.ttsRate); rdSave(); if (TTS.on) ttsPlayPage(); renderTTS(); return; }
+        const togBtn = e.target.closest('[data-tts-toggle]');
+        if (togBtn) { TTS[togBtn.dataset.ttsToggle] = !TTS[togBtn.dataset.ttsToggle]; rdSave(); if (TTS.on) ttsPlayPage(); renderTTS(); return; }
+
+        const starBtn = e.target.closest('[data-star]');
+        if (starBtn) { // only this entry's bookmark changes; one on a page not loaded stays
+          const item = rdEntryById(starBtn.dataset.star);
+          if (!item) return;
+          item.starred = !item.starred;
+          const at = rdStars.indexOf(item.id);
+          if (item.starred) { if (at < 0) rdStars.push(item.id); rdStarInfo[item.id] = { page: item.page, speaker: item.speakerName, round: item.roundTag }; }
+          else { if (at >= 0) rdStars.splice(at, 1); delete rdStarInfo[item.id]; }
+          rdStore.set('stars_' + CID, rdStars);
+          rdStore.set('star_info_' + CID, rdStarInfo);
+          starBtn.classList.toggle('is-on', item.starred);
+          rdToast(item.starred ? 'Entry bookmarked' : 'Bookmark removed');
+          return;
+        }
+
+        const filterBtn = e.target.closest('[data-filter]');
+        if (filterBtn || e.target.closest('#btn-filter')) {
+          if (filterBtn) {
+            const f = filterBtn.dataset.filter;
+            if (f === 'rolls') RD.showRolls = !RD.showRolls;
+            else if (f === 'narration' || f === 'monster') rdFilter()[f] = rdFilter()[f] === false;
+            else { const h = rdFilter().hidden || (rdFilter().hidden = []); const at = h.indexOf(f); if (at >= 0) h.splice(at, 1); else h.push(f); }
+            rdStore.set('chron_filter_' + CID, rdFilter());
+            renderStory();
+          }
+          const row = (key, label, shown) => `<button type="button" data-filter="${key}" class="rd-row${shown ? ' is-gold' : ' text-[#94a3b8]'}"><span class="font-medium">${label}</span><span>${shown ? 'Shown' : 'Hidden'}</span></button>`;
+          const players = PARTY.filter((u) => /^c\d+$/.test(u.id));
+          rdOpenModal(`<div class="flex items-center justify-between mb-3"><h3 class="rd-title">Chronicle filter</h3>${rdClose}</div>
+            <p class="text-[12.5px] text-[#94a3b8] mb-3">Choose what you read. Your choice is kept in this browser for this campaign.</p>
+            <div class="space-y-1.5">
+              ${row('narration', 'GM narration', rdFilter().narration !== false)}
+              ${row('monster', 'Monster turns', rdFilter().monster !== false)}
+              ${players.map((u) => row(u.id, u.name + "'s turns", !(rdFilter().hidden || []).includes(u.id))).join('')}
+              ${row('former', "Former party members' turns", !(rdFilter().hidden || []).includes('former'))}
+              ${row('rolls', 'Dice rolls', RD.showRolls)}
+            </div>`);
+          return;
+        }
+
+        if (e.target.closest('#btn-contents')) { // the bookmarks pinned at the top, then first and latest, a page by number and the chapters
+          const row = (p, idx) => `<button type="button" data-jump-page="${idx}" class="rd-row${idx === RD.index ? ' is-on' : ''}"><span class="text-[#e6e9f2] font-medium">Page ${p.page} &middot; ${p.speakerName || ''}</span><span class="text-[#94a3b8]">${p.roundTag || p.round || ''}</span></button>`;
+          const marked = rdStars.map((id) => {
+            const idx = RD_PAGES.findIndex((p) => rdPageHas(p, id));
+            if (idx >= 0) return row(rdEntryById(id) || RD_PAGES[idx], idx);
+            const info = rdStarInfo[id];
+            return `<button type="button" data-jump-star="${String(id).replace(/[^A-Za-z0-9_-]/g, '')}" class="rd-row"><span class="text-[#e6e9f2] font-medium">${info ? `Page ${info.page} &middot; ${info.speaker}` : 'A bookmarked page'}</span><span class="text-[#94a3b8]">${info ? info.round : ''}</span></button>`;
+          }).join('');
+          const inCh = (c) => RD.index + 1 >= c.page && RD.index + 1 <= c.last;
+          rdOpenModal(`<div class="sticky -top-5 -mx-5 -mt-5 px-5 pt-5 pb-3 z-10 border-b border-[rgba(148,163,184,0.2)]" style="background: var(--bg-surface);">
+              <div class="flex items-center justify-between mb-3"><h3 class="rd-title">Chronicle contents</h3>${rdClose}</div>
+              <div class="text-[11.5px] font-semibold text-[#eab95c] mb-1.5">&#9733; BOOKMARKS</div>
+              <div class="space-y-1.5 max-h-40 overflow-y-auto">${marked || '<p class="text-[12.5px] text-[#94a3b8]">No bookmarks yet: tap the star on an entry to keep it here.</p>'}</div>
+            </div>
+            <div class="flex gap-2 mt-3 mb-2">
+              <button type="button" data-jump-page="0" class="rd-more flex-1">First page</button>
+              <button type="button" data-jump-page="${RD_TOTAL - 1}" class="rd-more flex-1">Latest page</button>
+            </div>
+            <form id="form-go-page" class="flex gap-2 mb-3">
+              <input id="input-go-page" type="number" inputmode="numeric" min="1" max="${RD_TOTAL}" value="${RD.index + 1}" placeholder="Page 1–${RD_TOTAL}" aria-label="Page number" class="flex-1 min-h-[38px] px-3 rounded-lg border border-[rgba(148,163,184,.3)] bg-transparent text-[13px] text-[#e6e9f2]" />
+              <button type="submit" class="rd-nav-btn">Go</button>
+            </form>
+            <div class="text-[11.5px] font-semibold text-[#94a3b8] mb-1.5">CHAPTERS &middot; ${RD_TOTAL} PAGES</div>
+            <div class="space-y-1.5">${RD_CHAPTERS.map((c) => `<button type="button" data-jump-page="${c.page - 1}" ${inCh(c) ? 'data-current-chapter' : ''} class="rd-row${inCh(c) ? ' is-on' : ''}"><span class="text-[#e6e9f2] font-medium">${c.title}</span><span class="text-[#94a3b8]">p. ${c.page}</span></button>`).join('')}</div>`);
+          const cur = rdModalPanel.querySelector('[data-current-chapter]');
+          if (cur) cur.scrollIntoView({ block: 'center' });
+          return;
+        }
+        const starJump = e.target.closest('[data-jump-star]');
+        if (starJump) { RD.mode = 'flip'; rdCloseModal(); rdGoToId(starJump.dataset.jumpStar).then((i) => { if (i < 0) rdToast('That bookmarked page is no longer in this story'); }); return; }
+        const jumpBtn = e.target.closest('[data-jump-page]');
+        if (jumpBtn) { RD.mode = 'flip'; rdCloseModal(); rdGoTo(Number(jumpBtn.dataset.jumpPage)); return; }
+
+        if (e.target.closest('#btn-reader-opts')) {
+          rdOpenModal(`<div class="flex items-center justify-between mb-3"><h3 class="rd-title">Reader options</h3>${rdClose}</div>
+            <div class="space-y-3 text-[13px]">
+              <div class="flex items-center justify-between"><span class="text-[#e6e9f2]">Show dice rolls inline</span>
+                <button id="btn-toggle-rolls" type="button" class="px-3 py-1 rounded-lg border ${RD.showRolls ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-400' : 'border-[rgba(148,163,184,.3)] text-[#94a3b8]'}">${RD.showRolls ? 'Shown' : 'Hidden'}</button></div>
+              <div class="flex items-center justify-between"><span class="text-[#e6e9f2]">Text size</span>
+                <div class="flex gap-1">${['sm', 'base', 'lg'].map((sz) => `<button type="button" data-fontsize="${sz}" class="rd-chip uppercase${RD.fontSize === sz ? ' is-on' : ''}">${sz}</button>`).join('')}</div></div>
+            </div>`);
+          return;
+        }
+        if (e.target.id === 'btn-toggle-rolls') { RD.showRolls = !RD.showRolls; rdCloseModal(); renderStory(); rdToast(RD.showRolls ? 'Dice rolls shown' : 'Dice rolls hidden'); return; }
+        const fontBtn = e.target.closest('[data-fontsize]');
+        if (fontBtn) { RD.fontSize = fontBtn.dataset.fontsize; rdCloseModal(); renderStory(); }
+      });
+      document.addEventListener('change', (e) => { if (e.target.id === 'tts-voice') { TTS.voice = e.target.value; rdSave(); if (TTS.on) ttsPlayPage(); } });
+      document.addEventListener('submit', (e) => {
+        if (e.target.id !== 'form-go-page') return;
+        e.preventDefault();
+        const n = Number(document.getElementById('input-go-page').value);
+        if (n >= 1 && n <= RD_TOTAL) { RD.mode = 'flip'; rdCloseModal(); rdGoTo(n - 1); }
+      });
 
       // ---------- PARTY & INITIATIVE (party, turn rotation, GM check-ins in one card) ----------
       function condChips(pills) {
@@ -1841,7 +2314,7 @@
         if (tabName === 'characters') renderCharacterSheet();
         if (tabName === 'pinned') renderPinned();
         if (tabName === 'home') renderHome();
-        if (tabName === 'campaign') requestAnimationFrame(() => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); }); // drawn while Home was open: sized now
+        if (tabName === 'campaign') requestAnimationFrame(() => { NAV.showPlace(); renderScene(); }); // drawn while Home was open: sized now
         syncAddr();
       }
       // the address of what is open (owner, Dec 6): a tab switch writes its real address, so a refresh reopens it and Back and Forward move
@@ -2850,7 +3323,7 @@
       renderStory();
       renderParty();
       updatePinnedCount();
-      window.addEventListener('load', () => { storyFeed.scrollTop = storyFeed.scrollHeight; renderScene(); });
+      window.addEventListener('load', () => { NAV.showPlace(); renderScene(); }); // the reader's place (Flip: the page's top)
       if (LIVE.startTab === 'home') switchTab('home');
       // a character's sheet named by the address (?tab=characters&char={id}, and &sheet=spells|equipment|bio): /character/{id} sends desktops here
       // (character_profile.go), the address the owner's prototype uses
