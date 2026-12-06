@@ -79,8 +79,8 @@ func TestPostgresConcentrationDurationRunsOut(t *testing.T) {
 	testPostgres(t)
 	_, _, camp, chars, mons := pgFightWith(t, "concend", 1)
 	hero, m := chars[0], mons[0]
+	startConcentration(hero, "Bless") // the cast starts Concentration, then puts its effect on
 	addSpellEffect(camp, m, hero, "Bless", "blessed", "", 2, "", 0)
-	startConcentration(hero, "Bless")
 	conc := func() string {
 		var s string
 		db.QueryRow(`SELECT COALESCE(concentrating_on,'') FROM characters WHERE id = $1`, hero).Scan(&s)
@@ -137,6 +137,7 @@ func TestPostgresConditionsCarryAcrossAFormChange(t *testing.T) {
 	_, _, camp, chars, _ := pgFightWith(t, "formcarry", 1)
 	hero := chars[0]
 	addCondition(camp, hero, condAdd{Condition: "poisoned", Source: "test", Force: true})
+	startConcentration(hero, "Bless") // Bless needs Concentration, which a change of form doesn't break
 	addSpellEffect(camp, hero, hero, "Bless", "blessed", "", 10, "", 0)
 	enterWildShapeStats(hero, "wolf", "")
 	poisoned := false

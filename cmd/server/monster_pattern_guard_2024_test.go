@@ -35,6 +35,8 @@ var notMonsterText = map[string]string{
 	"entrySplitRe":            "a sentence boundary, which the report cuts an entry's text at, not a rule's wording",
 	"damageConditionTexts":    "a table: each row's pattern is checked by TestMonsterPatternsServeSRDWording",
 	"monsterTraitRules":       "a table: each wording rule is a package-level pattern listed by its own name",
+	"cylinderHeightRe":        "reads a spell's description (a Cylinder's height), never a stat block",
+	"hideStealthRe":           "reads the hide owner's stored record (\"..., Stealth N\")",
 }
 
 // localMonsterPatterns: regular expressions built inside functions of those files (not reachable by name here), each with what it

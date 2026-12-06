@@ -74,9 +74,10 @@ func TestPostgresRequestCosts(t *testing.T) {
 // Write requests reading each thing once (D13): an attack 170, my-turn 128, a character's GET 66.
 // Nov 30, the consensus (step 2): my-turn reads the table's pause, the turn snapshot, the character's state, the stand-in exceptions and the
 // last direct turn (5 reads; the coin is read with the state): 146.
+// Dec 6, the ledger fixes: the sheet's passive_scores (three checks' sources) and the carried load in Speed: my-turn 151, a character's GET 75 to 78.
 const (
-	costMyTurn  = 148
-	costSheet   = 70
+	costMyTurn  = 152
+	costSheet   = 80
 	costAttack  = 185
 	costNarrate = 20
 )

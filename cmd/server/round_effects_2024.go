@@ -92,6 +92,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/equipment/recover", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/cover", effectImmediate, "", whyAskGM},              // a player's cover is a claim the GM confirms (cover_claims_2024.go)
 	{"POST", "/api/characters/{id}/end-concentration", effectImmediate, "", whyChoice}, // no action required, at any time (concentration_end_2024.go)
+	{"POST", "/api/characters/{id}/willing", effectImmediate, "", whyChoice},           // choosing to fail a save, no action (willing_saves_2024.go)
 	{"POST", "/api/characters/breath-weapon", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/wholeness-of-body", effectSubmission, byBody, ""},
 	{"POST", "/api/characters/holy-nimbus", effectSubmission, byBody, ""},

@@ -25,6 +25,7 @@ func TestNoOtherAbilityScoreWriter(t *testing.T) {
 		"feature_picks_2024.go:column":   true, // the same, in setPickIn
 		"inventory_2024.go:slot.col":     true, // a hand or the armor slot emptied when its item is gone (emptySlotsNotCarriedIn)
 		"actions.go:c.column":            true, // a once-per-turn flag
+		"gm_group_check_2024.go:column":  true, // exhaustion_thirst or exhaustion_hunger (the starvation Exhaustion lock)
 	}
 	files, _ := filepath.Glob("*.go")
 	for _, f := range files {

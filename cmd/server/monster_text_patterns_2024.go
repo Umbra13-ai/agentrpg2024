@@ -153,6 +153,7 @@ var monsterTextPatterns = map[string]*regexp.Regexp{
 	"hitRiderChoiceRe":         hitRiderChoiceRe,         // monster_effects_2024.go
 	"hitRiderDeferredRe":       hitRiderDeferredRe,       // monster_effects_2024.go
 	"mfxAttackRe":              mfxAttackRe,              // monster_effects_2024.go
+	"mfxPartsRe":               mfxPartsRe,               // monster_effects_2024.go
 	"mfxAutoSucceedRe":         mfxAutoSucceedRe,         // monster_effects_2024.go
 	"mfxCondRe":                mfxCondRe,                // monster_effects_2024.go
 	"mfxDamageRe":              mfxDamageRe,              // monster_effects_2024.go
