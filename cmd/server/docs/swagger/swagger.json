@@ -5698,9 +5698,7 @@
                "name": {
                 "type": "string"
                },
-               "ration": {
-                "type": "string"
-               }
+               "ration": {}
               },
               "type": "object"
              },
@@ -34739,6 +34737,9 @@
           },
           "outcome": {
            "description": "a rest the server ran (a refusal is not a 200: long_rest_too_soon changes nothing)",
+           "type": "string"
+          },
+          "ration": {
            "type": "string"
           },
           "reminders": {
@@ -68671,9 +68672,7 @@
                "name": {
                 "type": "string"
                },
-               "ration": {
-                "type": "string"
-               }
+               "ration": {}
               },
               "type": "object"
              },
