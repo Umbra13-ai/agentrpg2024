@@ -2257,15 +2257,17 @@
 
         return `
           <div class="sheet-shell cs24" data-layout="${state.layout}" style="--seat:${ch.seatColor}">
-            <div class="sbar">
-              <div class="crumb">
-                <a href="/campaign/${ch.campaignId}">&larr; ${ch.campaignName}</a>
-                <span>&middot;</span>
-                <span>Character Sheet</span>
+            <div class="sbar"><!-- owner, Dec 6: the breadcrumb and Back to the table on the left, the pin on the right -->
+              <div class="sbar-actions">
+                <div class="crumb">
+                  <a href="/campaign/${ch.campaignId}">&larr; ${ch.campaignName}</a>
+                  <span>&middot;</span>
+                  <span>Character Sheet</span>
+                </div>
+                <a class="btn-gold" href="/campaign/${ch.campaignId}">Back to the table</a>
               </div>
               <div class="sbar-actions">
                 <button id="pin-btn" class="btn-outline${isPinned ? ' is-pinned' : ''}" type="button">${isPinned ? 'Pinned &#9733;' : 'Pin Character &#9734;'}</button>
-                <a class="btn-gold" href="/campaign/${ch.campaignId}">Back to the table</a>
               </div>
             </div>
 
@@ -2523,6 +2525,8 @@
         const sel = document.getElementById('char-selector');
         const box = document.getElementById('char-sheet-container');
         const unit = PARTY.find((c) => c.id === state.selectedChar);
+        // owner, Dec 6: a character's sheet has no Characters title, subtitle or "All characters" link above it; the list keeps them
+        document.getElementById('chars-sub').parentElement.parentElement.style.display = unit ? 'none' : '';
         if (!unit) { // the list: a character's sheet opens when its card is clicked
           state.selectedChar = '';
           sel.innerHTML = '';
