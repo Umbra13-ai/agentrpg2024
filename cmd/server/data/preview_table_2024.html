@@ -763,6 +763,7 @@
             </div>
           </div>`;
         }
+        if (!(item.rolls || []).some(r => (r.dice || []).length)) return `<p class="text-theme-muted" style="padding-left:14px;font-size:12px;margin-bottom:8px;">${item.roll}</p>`; // nothing was rolled: a plain line, never a Server Roll box
         return `
           <div style="padding-left:14px;">
             <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">

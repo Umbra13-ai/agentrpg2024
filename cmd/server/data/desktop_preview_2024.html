@@ -582,6 +582,15 @@
     .pi-cond-neutral { background:rgba(148,163,184,.12); color:#cbd5e1; border-color:rgba(148,163,184,.3); }
     .roll-text { font-size:12px; color:var(--text-muted); margin:2px 0 8px; line-height:1.45; }
     /* the server's roll: the dice and the rules line in an inset box, no coloured edge (owner, Dec 6) */
+    /* the Table's campaign chooser (owner, Dec 6) */
+    .switch-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:40; width:340px; max-height:60vh; overflow-y:auto; padding:6px;
+      background:#0f1320; border:1px solid #2c3550; border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.55); }
+    .switch-menu h4 { font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#94a3b8; padding:8px 10px 4px; }
+    .switch-menu button { display:flex; width:100%; align-items:center; gap:8px; text-align:left; padding:7px 10px; border-radius:7px; }
+    .switch-menu button:hover { background:rgba(212,168,83,.1); }
+    .switch-menu .sm-name { flex:1; min-width:0; font-size:14px; color:#e6e9f2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .switch-menu .sm-state { font-size:11.5px; color:#94a3b8; white-space:nowrap; }
+    .switch-menu .sm-mine { color:#eab95c; font-size:12px; white-space:nowrap; }
     .server-roll { background:rgba(148,163,184,.07); border-radius:8px; padding:8px 10px 2px; margin:4px 0 10px; }
     .server-roll .roll-chip { margin-bottom:6px; }
     .server-roll .roll-text { margin:0 0 6px; }
@@ -1412,7 +1421,13 @@
             <div class="mt-2"><span id="status-pill" class="live-pill is-explore"></span></div>
           </div>
           <div class="flex flex-col items-end gap-1.5"><!-- owner, Dec 6: the campaign's Pin on its Table, as on its card -->
-            <button id="hero-pin" type="button" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] hidden"></button>
+            <div class="flex items-center gap-2"><!-- owner, Dec 6: Pin is a bookmark; Switch table chooses the one campaign the Table opens -->
+              <button id="hero-pin" type="button" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] hidden"></button>
+              <div class="relative">
+                <button id="hero-switch" type="button" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#e6e9f2]" aria-haspopup="true" aria-expanded="false">Switch table &#9662;</button>
+                <div id="switch-menu" class="switch-menu hidden" role="menu"></div>
+              </div>
+            </div>
             <div id="hero-note" class="text-[12.5px] text-[#94a3b8] pt-1" style="text-shadow: 0 1px 4px rgba(0,0,0,0.85);"></div>
           </div>
         </div>
@@ -1672,7 +1687,7 @@
         heroBanner.classList.toggle('combat-active', COMBAT);
         renderHeroPin();
         document.getElementById('hero-note').textContent = COMBAT ? '' : (CREATURES.length ? 'Others in the scene show on the right' : '');
-        document.title = (D.name ? D.name.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"') + ' - ' : '') + 'Agent RPG 2024 (desktop preview)';
+        document.title = (D.name ? D.name.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"') + ' - ' : '') + 'Agent RPG 2024';
 
         document.getElementById('tokens-party').innerHTML = PARTY.map((c) => `
           <button data-token="${c.id}" class="medallion-wrap">
@@ -1744,6 +1759,7 @@
         }
         const chips = (item.rolls || []).filter((r) => (r.dice || []).length).map((r) =>
           `<div class="roll-chip"><b>${r.label}:</b>${diceHTML(r.dice)}</div>`).join(' ');
+        if (!chips) return `<p class="roll-text">${item.roll}</p>`; // nothing was rolled (a time request, a spell with no roll): a plain line, never a Server Roll box
         return `<div class="server-roll"><div class="server-roll-head">Server Roll</div>`
           + (chips ? `<div class="flex flex-wrap gap-1.5">${chips}</div>` : '') + `<p class="roll-text">${item.roll}</p></div>`;
       }
@@ -2320,7 +2336,7 @@
         const acct = e.target.closest('[data-account]');
         if (acct) { state.profileBack = state.tab === 'characters' ? 'characters' : 'campaign'; openProfile(); return; }
         const go = e.target.closest('[data-go-tab]');
-        if (go) switchTab(go.dataset.goTab);
+        if (go) { if (go.dataset.goTab === 'campaign' && goMyTable()) return; switchTab(go.dataset.goTab); }
       });
       document.getElementById('pop-close').addEventListener('click', () => { popover.classList.add('hidden'); clearSelection(); });
       document.getElementById('pop-sheet-btn').addEventListener('click', () => {
@@ -2332,6 +2348,8 @@
       // ---------- TABS ----------
       const tabBtns = document.querySelectorAll('.nav-stone-tab');
       const tabViews = document.querySelectorAll('.tab-view');
+      // the Table tab opens My table: when it is another campaign than the one this page holds, go there (owner, Dec 6)
+      function goMyTable() { const m = myTable(); if (m && m !== CID && CAMPAIGNS.some((c) => c.id === m)) { location.href = '/campaign/' + m; return true; } return false; }
       function switchTab(tabName) {
         state.tab = tabName;
         popover.classList.add('hidden');
@@ -2385,7 +2403,7 @@
         switchTab(t);
         ADDR_LIVE = true;
       });
-      tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; switchTab(b.dataset.tab); }));
+      tabBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'characters') state.selectedChar = ''; if (b.dataset.tab === 'campaign' && goMyTable()) return; switchTab(b.dataset.tab); }));
 
       // ---------- GM PROFILE (account profiles aren't built yet: what the site knows of the GM) ----------
       let gmProfile = null; // GET /api/gm-characters/{id}, read once
@@ -2473,6 +2491,39 @@
       }
 
       // ---------- CAMPAIGNS ----------
+      // My table (owner, Dec 6): the one campaign the Table tab opens, kept in this browser's arpg_pin_campaign cookie, which the server reads
+      // first when the address names no campaign (pins_2024.go: pinnedCampaign). Pins are bookmarks only. Signed-in humans will keep it in
+      // their account once accounts exist.
+      function myTable() { const m = document.cookie.match(/(?:^|; )arpg_pin_campaign=(\d+)/); return m ? Number(m[1]) : 0; }
+      function setMyTable(id) { document.cookie = `arpg_pin_campaign=${id}; path=/; max-age=31536000; samesite=lax`; }
+      function campState(c) { return c.combat ? 'In a fight' : c.status === 'PAUSED' ? 'Paused' : c.mode === 'RECRUITING' ? 'Recruiting' : 'Exploring'; }
+      function renderSwitchMenu() {
+        const menu = document.getElementById('switch-menu');
+        const mine = myTable() || CID;
+        const row = (c) => `<button type="button" role="menuitem" data-switch-to="${c.id}"><span class="sm-name">${c.title}</span>`
+          + (c.id === mine ? '<span class="sm-mine">&#10003; My table</span>' : `<span class="sm-state">${campState(c)}</span>`) + '</button>';
+        const pinned = CAMPAIGNS.filter((c) => pins.camps.includes(c.id));
+        const rest = CAMPAIGNS.filter((c) => !pins.camps.includes(c.id));
+        menu.innerHTML = (pinned.length ? '<h4>Pinned</h4>' + pinned.map(row).join('') : '')
+          + (rest.length ? `<h4>${pinned.length ? 'All campaigns' : 'Campaigns'}</h4>` + rest.map(row).join('') : '')
+          || '<p class="empty-note">No campaigns to show yet.</p>';
+      }
+      document.getElementById('hero-switch').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('switch-menu');
+        const open = menu.classList.contains('hidden');
+        if (open) renderSwitchMenu();
+        menu.classList.toggle('hidden', !open);
+        e.currentTarget.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        const to = e.target.closest('[data-switch-to]');
+        if (to) { const id = Number(to.dataset.switchTo); setMyTable(id); if (id !== CID) location.href = '/campaign/' + id; else document.getElementById('switch-menu').classList.add('hidden'); return; }
+        const set = e.target.closest('[data-my-table]');
+        if (set) { setMyTable(Number(set.dataset.myTable)); if (state.tab === 'home') renderHome(); else renderCampaigns(); return; }
+        if (!e.target.closest('#switch-menu')) { document.getElementById('switch-menu').classList.add('hidden'); document.getElementById('hero-switch').setAttribute('aria-expanded', 'false'); }
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('switch-menu').classList.add('hidden'); });
       function renderHeroPin() { // the Table's Pin: the same words and colours as the campaign card's
         const b = document.getElementById('hero-pin');
         if (!b) return;
@@ -2519,9 +2570,11 @@
               </div>
               <div class="pt-3 border-t border-[#232a3d] flex flex-col gap-2.5"><!-- the entries line over Pin and Open Table: every card's footer the same height -->
                 <span class="text-[13px] text-[#94a3b8] truncate">${c.pages} entries &middot; ${c.cadence}</span>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <button data-pin-camp="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
-                  ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px]">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px]">Open Table</a>`}
+                  ${c.id === (myTable() || CID) ? '<span class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#eab95c] border-[#d4a853]">&#10003; My table</span>'
+                    : `<button type="button" data-my-table="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#e6e9f2]">Set as my table</button>`}
+                  ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">Open Table</a>`}
                 </div>
               </div>
             </div>`;
