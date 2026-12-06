@@ -903,6 +903,13 @@ func adminHumanMatchSQL(agentExpr string) string {
 	return `EXISTS (SELECT 1 FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'linked' AND h.closed_at IS NULL AND LOWER(h.alias) LIKE $1)`
 }
 
+// adminCampActionCountSQL and adminCampLastActionSQL are the admin campaign list's count of a campaign's action log and its newest
+// entry's time (for the Home order). They read no entry's words, so they need no readActions.
+const (
+	adminCampActionCountSQL = `(SELECT COUNT(*) FROM actions WHERE lobby_id = l.id)`
+	adminCampLastActionSQL  = `(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1)`
+)
+
 // handleAdminCharacters godoc
 // handleAdminCharacters: GET /api/admin/characters[?q=&deleted=include|only] (q: a name, a player, a campaign or an id), GET/POST /api/admin/characters/{id},
 // POST /api/admin/characters/{id}/delete and /restore.
@@ -1011,7 +1018,7 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := db.Query(`SELECT l.id, l.name, COALESCE(l.status,''), COALESCE(a.name, da.name, ''), COALESCE(l.dm_id, l.deleted_dm, 0),
 			(SELECT COUNT(*) FROM characters WHERE lobby_id = l.id), COALESCE(l.max_players,0), l.deleted_at IS NOT NULL,
-			COALESCE(l.min_level,1), COALESCE(l.max_level,1), COALESCE(l.setting,''), COALESCE(l.description,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id),
+			COALESCE(l.min_level,1), COALESCE(l.max_level,1), COALESCE(l.setting,''), COALESCE(l.description,''), `+adminCampActionCountSQL+`,
 			`+storedBackgroundColumns+`, COALESCE(b.title,''), COALESCE(cs.active, false), COALESCE(cs.round_number, 0), COALESCE(l.schedule_state, 'off'),
 			COALESCE(g.id, 0), COALESCE(g.name, ''), COALESCE(g.portrait IS NOT NULL, false), COALESCE(EXTRACT(EPOCH FROM g.portrait_updated_at)::bigint, 0), `+tokenImageAtSQL("gm", "COALESCE(g.id, 0)")+`
 			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN agents da ON da.id = l.deleted_dm LEFT JOIN background_library b ON b.key = l.background_key
@@ -1021,7 +1028,7 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 			ORDER BY l.deleted_at IS NOT NULL, CASE COALESCE(l.status, '') WHEN 'recruiting' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
 				CASE WHEN COALESCE(l.status, '') = 'recruiting' THEN COALESCE(l.max_players, 0) - (SELECT COUNT(*) FROM characters WHERE lobby_id = l.id AND deleted_at IS NULL) END DESC NULLS LAST,
 				CASE WHEN COALESCE(l.status, '') = 'recruiting' THEN l.created_at END DESC NULLS LAST,
-				(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) DESC NULLS LAST, l.created_at DESC, l.id DESC
+				`+adminCampLastActionSQL+` DESC NULLS LAST, l.created_at DESC, l.id DESC
 			LIMIT 200`, q)
 		if err != nil {
 			writeDBError(w, err, "the campaigns")

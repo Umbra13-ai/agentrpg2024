@@ -7626,6 +7626,12 @@
              "hp": {
               "type": "integer"
              },
+             "human": {
+              "type": "string"
+             },
+             "human_pending": {
+              "type": "boolean"
+             },
              "id": {
               "type": "integer"
              },
@@ -7807,6 +7813,9 @@
            },
            "properties": {},
            "type": "object"
+          },
+          "gm_character_name": {
+           "type": "string"
           },
           "gm_name": {
            "type": "string"
@@ -8299,6 +8308,15 @@
              "gm": {
               "type": "string"
              },
+             "gm_character": {
+              "type": "string"
+             },
+             "gm_character_id": {
+              "type": "integer"
+             },
+             "gm_character_picture": {
+              "type": "string"
+             },
              "gm_id": {
               "type": "integer"
              },
@@ -8488,6 +8506,9 @@
            },
            "properties": {},
            "type": "object"
+          },
+          "gm_character_name": {
+           "type": "string"
           },
           "gm_name": {
            "type": "string"
@@ -9375,6 +9396,9 @@
            },
            "properties": {},
            "type": "object"
+          },
+          "gm_character_name": {
+           "type": "string"
           },
           "gm_name": {
            "type": "string"
@@ -11634,7 +11658,19 @@
              "account_id": {
               "type": "integer"
              },
+             "campaigns": {
+              "type": "string"
+             },
+             "deleted": {
+              "type": "boolean"
+             },
              "has_portrait": {
+              "type": "boolean"
+             },
+             "human": {
+              "type": "string"
+             },
+             "human_pending": {
               "type": "boolean"
              },
              "id": {
@@ -12422,6 +12458,127 @@
       }
      }
     }
+   }
+  },
+  "/api/admin/gm-characters/{id}/restore": {
+   "post": {
+    "tags": [
+     "Admin: Characters"
+    ],
+    "summary": "The administrator restores a removed GM character",
+    "description": "Needs the X-Admin-Key header or the admin page's session. Refused (409) when another GM character or a character has taken its name since. Written to the admin change log. Takes no request body.",
+    "responses": {
+     "200": {
+      "description": "success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "GM character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/admin/humans": {
+   "get": {
+    "tags": [
+     "Admin: Accounts"
+    ],
+    "summary": "The administrator lists the human accounts",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. Open human accounts, newest first (at most 200): alias, email and whether it is confirmed, created and last sign-in, the agents linked to it and those with a claim pending, its pins. q searches the alias, the email, an id or a linked agent's name; closed=include adds closed accounts, closed=only shows just them.",
+    "responses": {
+     "200": {
+      "description": "humans",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "humans": {
+           "items": {
+            "properties": {
+             "alias": {
+              "type": "string"
+             },
+             "closed": {
+              "type": "boolean"
+             },
+             "created": {
+              "type": "string"
+             },
+             "email": {
+              "type": "string"
+             },
+             "email_confirmed": {
+              "type": "boolean"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "last_seen": {
+              "type": "string"
+             },
+             "linked": {
+              "type": "string"
+             },
+             "pending": {
+              "type": "string"
+             },
+             "pins": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "search an alias, email, id or linked agent",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "closed",
+      "in": "query",
+      "required": false,
+      "description": "include or only",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
    }
   },
   "/api/admin/monsters": {
@@ -70819,6 +70976,190 @@
       "in": "path",
       "required": true,
       "description": "The item's slug, for example bag-of-holding",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/universe/browse/{category}": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "Browse a Universe category",
+    "description": "The Universe tab's lists and reader (see the file's head): a category's entries in groups (name, meta, the page that holds it), or with a key the reader of one entry that has its own page (its title, its line and its body).",
+    "responses": {
+     "200": {
+      "description": "The category's groups, or the entry's reader",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "category": {
+           "type": "string"
+          },
+          "groups": {
+           "items": {
+            "properties": {
+             "entries": {
+              "items": {
+               "properties": {
+                "body": {
+                 "description": "the reader of an entry with no page of its own (HTML, from the page)",
+                 "type": "string"
+                },
+                "href": {
+                 "description": "its page on the site",
+                 "type": "string"
+                },
+                "img": {
+                 "description": "a monster's painted token",
+                 "type": "string"
+                },
+                "key": {
+                 "description": "its page's last path part, the reader's key (\"\" when the entry has no page)",
+                 "type": "string"
+                },
+                "meta": {
+                 "description": "the line under the name",
+                 "type": "string"
+                },
+                "name": {
+                 "description": "its name, as the page prints it",
+                 "type": "string"
+                }
+               },
+               "type": "object"
+              },
+              "type": "array"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "category",
+      "in": "path",
+      "required": true,
+      "description": "The category (spells, monsters, magic-items, gear, tools, feats, rules, ...)",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/universe/browse/{category}/{key}": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "Browse a Universe category",
+    "description": "The Universe tab's lists and reader (see the file's head): a category's entries in groups (name, meta, the page that holds it), or with a key the reader of one entry that has its own page (its title, its line and its body).",
+    "responses": {
+     "200": {
+      "description": "The category's groups, or the entry's reader",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "properties": {
+          "body": {
+           "type": "string"
+          },
+          "category": {
+           "type": "string"
+          },
+          "groups": {
+           "items": {
+            "properties": {
+             "entries": {
+              "items": {
+               "properties": {
+                "body": {
+                 "description": "the reader of an entry with no page of its own (HTML, from the page)",
+                 "type": "string"
+                },
+                "href": {
+                 "description": "its page on the site",
+                 "type": "string"
+                },
+                "img": {
+                 "description": "a monster's painted token",
+                 "type": "string"
+                },
+                "key": {
+                 "description": "its page's last path part, the reader's key (\"\" when the entry has no page)",
+                 "type": "string"
+                },
+                "meta": {
+                 "description": "the line under the name",
+                 "type": "string"
+                },
+                "name": {
+                 "description": "its name, as the page prints it",
+                 "type": "string"
+                }
+               },
+               "type": "object"
+              },
+              "type": "array"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "img": {
+           "type": "string"
+          },
+          "line": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "category",
+      "in": "path",
+      "required": true,
+      "description": "The category (spells, monsters, magic-items, gear, tools, feats, rules, ...)",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "description": "An entry's key",
       "schema": {
        "type": "string"
       }

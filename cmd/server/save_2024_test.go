@@ -83,6 +83,7 @@ func TestNoOtherSaveRoll(t *testing.T) {
 		"attack_2024.go:roll":                        "Seeking Spell's reroll of a missed spell attack roll, judged by game.AttackRoll",
 		"time_conditions_2024.go:handleGMRoll":       "the GM's dice roller",
 		"check_2024.go:rollCheckD20":                 "the one ability check d20 (TestNoOtherCheckRoll)",
+		"check_2024.go:rollD20Pair":                  "Influence's shared pair of d20s when the attitude is unknown (TestNoOtherCheckRoll)",
 		"check_2024.go:resolve":                      "the after-roll stage's rerolls of an ability check (Heroic Inspiration, the Luck Blade)",
 	}
 	d20 := regexp.MustCompile(`RollDie\(20\)|RollWith(Dis)?[Aa]dvantage\(`)

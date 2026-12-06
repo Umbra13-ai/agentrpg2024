@@ -241,10 +241,21 @@ var (
 	universeTabLists = map[string][]universeTabGroup{}
 )
 
-// handleUniverseBrowse serves GET /api/universe/browse/{category}[/{key}] (see the file's head).
+// handleUniverseBrowse godoc
+// @Summary Browse a Universe category
+// @Description The Universe tab's lists and reader (see the file's head): a category's entries in groups (name, meta, the page that holds
+// @Description it), or with a key the reader of one entry that has its own page (its title, its line and its body).
+// @Tags Universe
+// @Produce json
+// @Param category path string true "The category (spells, monsters, magic-items, gear, tools, feats, rules, ...)"
+// @Param key path string false "An entry's key"
+// @Success 200 {object} map[string]interface{} "The category's groups, or the entry's reader"
+// @Failure 404 {object} map[string]interface{} "No such category or entry"
+// @Router /universe/browse/{category} [get]
+// @Router /universe/browse/{category}/{key} [get]
 func handleUniverseBrowse(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "GET only", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, "GET")
 		return
 	}
 	parts := strings.SplitN(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/universe/browse/"), "/"), "/", 2)

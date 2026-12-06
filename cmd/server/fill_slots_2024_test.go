@@ -13,8 +13,9 @@ func TestPageShellShowsSlotWordsAsTheyAre(t *testing.T) {
 	if !strings.Contains(page, `<p id="c">{{content}} {{quickstart}} {{version}} {{deploy_time}}</p>`) {
 		t.Errorf("the content's slot words were filled or lost")
 	}
-	if strings.Count(page, "{{quickstart}}") != 1 || !strings.Contains(page, "v"+version) {
-		t.Errorf("the page's own slots weren't filled (quickstart slot words %d, version %v)", strings.Count(page, "{{quickstart}}"), strings.Contains(page, "v"+version))
+	// the shell's own slots are filled: only the content's slot words are left (the footer shows no version since the owner's footer, Dec 6)
+	if strings.Count(page, "{{quickstart}}") != 1 || strings.Count(page, "{{deploy_time}}") != 1 || strings.Count(page, "{{srd_notice}}") != 0 {
+		t.Errorf("the page's own slots weren't filled (quickstart slot words %d, deploy time slot words %d)", strings.Count(page, "{{quickstart}}"), strings.Count(page, "{{deploy_time}}"))
 	}
 }
 

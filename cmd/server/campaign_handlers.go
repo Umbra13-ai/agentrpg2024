@@ -2802,7 +2802,8 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 		pageNotFound(w, r, "There is no campaign at this address.")
 		return
 	}
-	if campaignIsDeleted(campaignID) { // deleted by the admin (admin_2024.go)
+	var deleted bool // no row or deleted by the admin (admin_2024.go): the not-found page, before the Table's redirect
+	if err := db.QueryRow(`SELECT deleted_at IS NOT NULL FROM lobbies WHERE id = $1`, campaignID).Scan(&deleted); err != nil || deleted {
 		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 		return
 	}
