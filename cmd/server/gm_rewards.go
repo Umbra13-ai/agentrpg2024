@@ -917,7 +917,7 @@ func handleGMInspiration(w http.ResponseWriter, r *http.Request) {
 		"inspiration": req.Grant,
 		"changed":     true,
 		"message":     fmt.Sprintf("Inspiration %s for %s", action, charName),
-		"tip":         fmt.Sprintf("%s can spend Heroic Inspiration to reroll a failed d20 on an ability check or saving throw by adding use_inspiration:true to the roll request (the new roll is used)", charName),
+		"tip":         fmt.Sprintf("%s's own attack rolls, ability checks and saving throws now pause at the d20 and ask: keep, or spend Heroic Inspiration to reroll (POST /api/heroic-inspiration; the new roll is used; no answer in 60 seconds keeps it). A roll in your own request can't ask the player: there use_inspiration:true rerolls a failed d20", charName),
 	})
 }
 

@@ -1281,7 +1281,7 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 
 	// Add inspiration tip if they have it
 	if hasInspiration {
-		response["inspiration_tip"] = "You have inspiration! Add use_inspiration:true to any skill check, saving throw, or attack to spend it: a failed d20 is rolled again and the new roll is used."
+		response["inspiration_tip"] = "You have Heroic Inspiration. Your own attack rolls, ability checks and saving throws pause at the d20 (a 202 with heroic_inspiration_decision): answer POST /api/heroic-inspiration with keep or spend_inspiration_reroll (that uses it up; the new roll is used). No answer in 60 seconds keeps the roll. Where you can't be asked (a roll in the GM's request), use_inspiration:true on the request rerolls a failed d20."
 	}
 
 	// Add ASI prompt if they have points to spend
