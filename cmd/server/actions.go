@@ -1855,7 +1855,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 		if attackRoll == 1 && !peerlessWillHit(charID) {
 			// Critical miss (nat 1) - but not if Halfling Lucky was used (they already rerolled), nor when Peerless Aim will turn it into a hit
 			// (O-10: the hit then rolls its damage and every on-hit extra in the normal branch below)
-			fumbleWeapon := "your weapon"
+			fumbleWeapon := "unarmed" // no weapon: an Unarmed Strike, named as the hit branch names it
 			if hasWeapon {
 				fumbleWeapon = weapon.Name
 			}
@@ -1864,7 +1864,11 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				fumbleDice = monkWeaponDice(charID, class, level, weapon)
 			}
 			recordAttackOutcome(charID, attackOutcome{Weapon: fumbleWeapon, Total: totalAttack, Natural: 1, Fumble: true, Roll: rolled, Out: out, Judged: atk.target != 0, Ranged: !atk.melee, DamageType: attackDamageType(hasWeapon, weapon), RollInfo: archeryNote + rollExtra, Dice: fumbleDice, DiceMod: damageMod})
-			return actionDone(rolled.HeadForAttacker("Attack with "+fumbleWeapon, out) + archeryNote + rollExtra + ". MISS (a natural 1).")
+			fumbleHead := "Attack with " + fumbleWeapon
+			if !hasWeapon {
+				fumbleHead = "Unarmed Strike"
+			}
+			return actionDone(rolled.HeadForAttacker(fumbleHead, out) + archeryNote + rollExtra + ". MISS (a natural 1).")
 		}
 
 		// The damage of a hit, rolled once here whether the hit is ordinary or a Critical Hit (crit doubles the dice). Nov 14: this was
