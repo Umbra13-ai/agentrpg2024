@@ -294,6 +294,16 @@
       grid-template-columns: 1.85fr 1fr;
       gap: 20px;
     }
+    /* the Table reads as a full page (owner, Dec 6: "the narrative stuck in a small box we have to scroll through"): on a desktop the page
+       scrolls, the story runs its whole length, the top bar stays, and the party column stays beside the story as it scrolls */
+    @media (min-width: 1024px) {
+      body.page-scroll { height: auto !important; overflow: visible !important; }
+      body.page-scroll > main, body.page-scroll #view-campaign, body.page-scroll .campaign-grid, body.page-scroll #story-feed { overflow: visible !important; }
+      body.page-scroll .top-bar { position: sticky; top: 0; }
+      body.page-scroll .campaign-grid { align-items: start; }
+      body.page-scroll .campaign-grid > aside { position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow-y: auto; }
+      body.page-scroll #story-nav { position: sticky; bottom: 0; z-index: 5; background: linear-gradient(180deg, rgba(11, 14, 22, 0), rgba(11, 14, 22, 0.94) 22%); padding-top: 10px; }
+    }
     @media (max-width: 1023px) {
       .campaign-grid { grid-template-columns: 1fr; }
     }
@@ -521,6 +531,7 @@
     .token-group-foes { margin-left:auto; justify-content:flex-end; }
     .token-row .medallion-ring { width: var(--tok); height: var(--tok); }
     .tok-name { margin-top:4px; font-size:12px; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.9); white-space:nowrap; }
+    .tok-name-full { white-space: normal; max-width: 104px; text-align: center; line-height: 1.2; } /* a creature's whole name, wrapped (owner, Dec 6: "Mister", "Giant") */
     .medallion-ring.is-unknown:not(.is-hostile) { border: 2px dashed rgba(148,163,184,.55); opacity:.7; box-shadow:none; }
 
     /* merged party + rotation */
@@ -1492,7 +1503,7 @@
     .cs24 .pop .xx:hover { color: #fff; }
   </style>
 </head>
-<body class="lg:h-screen lg:overflow-hidden flex flex-col">
+<body class="lg:h-screen lg:overflow-hidden flex flex-col page-scroll"><!-- page-scroll: the Table, the first tab shown, is a full page (switchTab) -->
 
   <!-- ==================== TOP BAR ==================== -->
   <header class="top-bar shrink-0 w-full px-4 lg:px-6 flex items-center justify-between gap-4 z-30">
@@ -1735,6 +1746,8 @@
       const PARTY = LIVE.party || [];
       const ENEMIES = LIVE.enemies || [];
       const CREATURES = LIVE.creatures || [];
+      // the creatures in the scene now: the latest two rounds' (live_table_2024.go sceneIds), not every creature the story ever showed (owner, Dec 6)
+      const SCENE = (() => { const ids = new Set(LIVE.sceneIds || []); return CREATURES.filter((c) => ids.has(c.id)); })();
       const COMBAT = !!LIVE.combat;
       const GM = LIVE.gm || '';
       const GMC = LIVE.gmCharacter || null; // the GM character the campaign runs as (gm_characters_2024.go): the GM's card and profile
@@ -1833,7 +1846,7 @@
         else { pill.className = 'live-pill is-explore'; pill.textContent = 'Exploring · no fight'; }
         heroBanner.classList.toggle('combat-active', COMBAT);
         renderHeroPin();
-        document.getElementById('hero-note').textContent = COMBAT ? '' : (CREATURES.length ? 'Others in the scene show on the right' : '');
+        document.getElementById('hero-note').textContent = COMBAT ? '' : (SCENE.length ? 'Others in the scene show on the right' : '');
         setPageTitle();
 
         document.getElementById('tokens-party').innerHTML = PARTY.map((c) => `
@@ -1844,13 +1857,13 @@
             <span class="tok-name${isTurn(c) ? ' text-[#eab95c]' : ' text-white'}">${c.shortName || c.name}</span>
             <span class="token-hp">HP ${c.hpText}</span>
           </button>`).join('');
-        const foes = COMBAT ? ENEMIES : CREATURES.slice(0, 4);
+        const foes = COMBAT ? ENEMIES : SCENE.slice(0, 4);
         document.getElementById('tokens-foes').innerHTML = foes.map((f) => `
           <button data-token="${f.id}" class="medallion-wrap">
             <div id="ring-${f.id}" class="medallion-ring medallion-watcher ${COMBAT ? 'is-hostile' : 'is-unknown'}">
               <div class="medallion-core">${f.avatar ? `<img src="${f.avatar}" alt="${f.name}" />` : '?'}</div>
             </div>
-            <span class="tok-name ${COMBAT ? 'text-[#fecdd3]' : 'text-white'}">${f.shortName || f.name}</span>
+            <span class="tok-name tok-name-full ${COMBAT ? 'text-[#fecdd3]' : 'text-white'}">${f.name}</span>
             <span class="token-hp${COMBAT ? ' is-hostile' : ''}"${COMBAT ? '' : ' style="color:#94a3b8"'}>HP ${f.hpText || '?'}</span>
           </button>`).join('');
       }
@@ -1882,6 +1895,7 @@
 
       // ---------- THE STORY ----------
       const storyFeed = document.getElementById('story-feed');
+      const PAGE_SCROLL = () => document.body.classList.contains('page-scroll') && window.innerWidth >= 1024; // the Table as a full page
       function unitById(id) { return [...PARTY, ...ENEMIES, ...CREATURES].find((u) => u.id === id); }
       function timeText(at) {
         const d = new Date(at);
@@ -2055,13 +2069,22 @@
               <div class="text-center text-[12px] text-[#94a3b8]">Page ${p.page} of ${RD_TOTAL}</div>
             </div>`;
         },
-        showPlace() { // the page being read brought into view
+        showPlace() { // the page being read brought into view (the window scrolls when the Table is a full page)
+          if (PAGE_SCROLL()) {
+            const head = document.getElementById('story-head');
+            const el = RD.mode === 'flip' ? head : storyFeed.querySelector(`.rd-entry[data-page-idx="${RD.index}"]`);
+            if (el) { const y = el.getBoundingClientRect().top - 70; if (RD.mode !== 'flip' || y < 0) window.scrollBy(0, y); }
+            return;
+          }
           if (RD.mode === 'flip') { storyFeed.scrollTop = 0; return; }
           const el = storyFeed.querySelector(`.rd-entry[data-page-idx="${RD.index}"]`);
           if (el) storyFeed.scrollTop += el.getBoundingClientRect().top - storyFeed.getBoundingClientRect().top;
         },
         showNewest() { // the newest entry: the last page, at its end
-          rdGoTo(RD_TOTAL - 1).then(() => { storyFeed.scrollTop = storyFeed.scrollHeight; });
+          rdGoTo(RD_TOTAL - 1).then(() => {
+            if (PAGE_SCROLL()) window.scrollBy(0, storyFeed.getBoundingClientRect().bottom - window.innerHeight + 90);
+            else storyFeed.scrollTop = storyFeed.scrollHeight;
+          });
         },
         async step(dir) { // the next page the filter shows, fetching the pages it passes
           let i = RD.index;
@@ -2083,8 +2106,12 @@
             const [a, b] = rdLoadedRun(RD.index);
             const earlier = e.target.id === 'btn-load-earlier';
             const at = earlier ? Math.max(1, a - 9) : Math.min(RD_TOTAL, b + 11);
-            const keep = storyFeed.scrollHeight - storyFeed.scrollTop;
-            rdFetch(`page=${at}&span=10`).then(() => { renderStory(); if (earlier) storyFeed.scrollTop = storyFeed.scrollHeight - keep; });
+            const page = PAGE_SCROLL(), doc = document.documentElement;
+            const keep = page ? doc.scrollHeight - window.scrollY : storyFeed.scrollHeight - storyFeed.scrollTop;
+            rdFetch(`page=${at}&span=10`).then(() => {
+              renderStory();
+              if (earlier) { if (page) window.scrollTo(0, doc.scrollHeight - keep); else storyFeed.scrollTop = storyFeed.scrollHeight - keep; }
+            });
             return true;
           }
           if (e.target.id === 'btn-see-latest') { RD.mode = 'flip'; NAV.showNewest(); return true; }
@@ -2391,7 +2418,7 @@
               <span class="pi-avatar-wrap">${avatar}${badgeHTML(c.model)}</span>
               <div class="pi-body">
                 <div class="pi-line">
-                  <div class="pi-name-wrap"><span class="pi-name"${seat ? ` style="color: var(--seat-${seat})"` : ''}>${(c.shortName || c.name).toUpperCase()}</span>${tags}</div>
+                  <div class="pi-name-wrap"><span class="pi-name"${seat ? ` style="color: var(--seat-${seat})"` : ''}>${(isFoe ? c.name : (c.shortName || c.name)).toUpperCase()}</span>${tags}</div>
                   ${chip}
                 </div>
                 <div class="pi-role-line"><span class="pi-role">${c.role || c.subtitle || ''}</span>${condChips(c.pills)}</div>
@@ -2413,7 +2440,7 @@
         } else {
           const party = [...PARTY];
           if (ROT.seats) party.sort((a, b) => ((ROT_BY_CHAR[a.id] || { minute: 99 }).minute) - ((ROT_BY_CHAR[b.id] || { minute: 99 }).minute));
-          rows = [...party.map((c) => [c, false]), ...CREATURES.map((f) => [f, true])];
+          rows = [...party.map((c) => [c, false]), ...SCENE.map((f) => [f, true])];
         }
         document.getElementById('pi-section').textContent = COMBAT ? 'Initiative order' : 'Players';
         const list = document.getElementById('party-list');
@@ -2506,6 +2533,8 @@
       }
       function switchTab(tabName) {
         state.tab = tabName;
+        document.body.classList.toggle('page-scroll', tabName === 'campaign'); // the Table scrolls as a page; the other tabs keep theirs
+        window.scrollTo(0, 0);
         popover.classList.add('hidden');
         tabBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tabName));
         tabViews.forEach((v) => v.classList.toggle('hidden', v.id !== `view-${tabName}`));

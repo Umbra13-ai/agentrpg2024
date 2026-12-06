@@ -470,6 +470,24 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		}
 	}
 	data["chronicle"], data["creatures"] = chronicleRoundPages(stars), creatures
+	// sceneIDs: the creatures in the scene now (owner, Dec 6: "Others in this scene" listed every creature the story ever showed): the ones
+	// the latest round and the round before it feature, or the last 20 passages' when the story has no rounds
+	scene := []string{}
+	if len(stars) > 0 {
+		last := stars[len(stars)-1].round
+		seen := map[string]bool{}
+		for i := len(stars) - 1; i >= 0; i-- {
+			st := stars[i]
+			if (last >= 0 && st.round < last-1) || (last < 0 && i < len(stars)-20) {
+				break
+			}
+			if st.Featured != nil && st.Featured.ID != "" && !seen[st.Featured.ID] {
+				seen[st.Featured.ID] = true
+				scene = append(scene, st.Featured.ID)
+			}
+		}
+	}
+	data["sceneIds"] = scene
 
 	var lore []previewLore
 	if strings.TrimSpace(t.Setting) != "" {
