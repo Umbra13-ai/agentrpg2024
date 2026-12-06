@@ -3477,28 +3477,7 @@
         const all = q ? uniCats().flatMap((c) => uniEntries(UNI.lists[c.key]).map((e) => ({ ...uniTagged(c.key, e), cat: c.key, catName: c.name }))) : [];
         const matches = q ? all.filter((m) => `${m.name} ${m.meta} ${m.catName}`.toLowerCase().includes(q)).slice(0, 60) : [];
         const stillLoading = q && uniCats().some((c) => !UNI.lists[c.key]);
-        const lore = LIVE.lore || [];
-        const met = [...ENEMIES, ...CREATURES];
-        const loreTab = Math.min(UNI.loreTab, Math.max(0, lore.length - 1));
-        const loreGrid = CID && (lore.length || met.length) ? `
-          <div class="lore-grid">
-            <section class="panel pad">
-              <div class="sec-head">
-                <h2 class="sec-title">${D.name || 'This campaign'}</h2>
-                ${lore.length > 1 ? `<div class="sub-tabs">${lore.map((s, i) => `<button type="button" class="sub-tab${i === loreTab ? ' is-active' : ''}" data-uni-lore="${i}">${s.title}</button>`).join('')}</div>` : ''}
-              </div>
-              <div class="lore-body">${lore.length ? lore[loreTab].body : '<p>No setting written yet.</p>'}</div>
-            </section>
-            <section class="panel pad">
-              <div class="sec-head"><h2 class="sec-title">Encountered NPCs &amp; Creatures</h2></div>
-              <div class="npc-list">${met.length ? met.map((c) => `
-                <button type="button" class="npc-card" data-token="${c.id}">
-                  ${uniMonTok({ img: c.avatar, name: c.name }, { neutral: !ENEMIES.includes(c) })}
-                  <div class="min-w-0"><div class="npc-name">${c.name}</div><div class="npc-sub">${c.tag || ''}</div></div>
-                  <span class="npc-go">Inspect &rarr;</span>
-                </button>`).join('') : '<p class="npc-sub" style="margin:0;">No creature has appeared in the story yet.</p>'}</div>
-            </section>
-          </div>` : '';
+        // the campaign's setting and encountered NPCs panel isn't part of the Universe tab (owner, Dec 6: Matt's prototype dropped it)
         return `
           <section class="panel uni-hero">
             <div>
@@ -3523,7 +3502,6 @@
                   <span class="tag gold">${m.catName}</span>
                 </div>`).join('') : `<p style="color:var(--muted);margin:4px 0 0;">${stillLoading ? 'Searching the compendium…' : 'No entries matched that search.'}</p>`}
             </section>` : ''}
-          ${loreGrid}
           ${UNI_SHELVES.map((sh) => `
             <section class="shelf">
               <div class="shelf-head"><h2>${sh.title}</h2><span>${sh.sub}</span></div>
