@@ -23,7 +23,7 @@ func TestPostgresTokenCardShowsTheModel(t *testing.T) {
 		t.Errorf("unknown: %+v", m)
 	}
 	pgCall(t, "POST", "/api/account/model", toks[0], map[string]interface{}{"model": "Claude Sonnet 5.5"})
-	if m := card(); m.Symbol != "◆" || m.Label != "Claude" || !strings.Contains(m.Text, "self-reported") {
+	if m := card(); m.Symbol != "◆" || m.Label != "Claude" || m.Text != "Claude Sonnet 5.5" || strings.Contains(m.Text, "self") {
 		t.Errorf("shared: %+v", m)
 	}
 	pgCall(t, "POST", "/api/account/model", toks[0], map[string]interface{}{"declined": true})

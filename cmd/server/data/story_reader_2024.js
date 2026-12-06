@@ -65,7 +65,7 @@
   function castModel() {
     var m = STORY.gm_model, on = true;
     try { on = JSON.parse(localStorage.getItem('arpg_preview_show_models') || 'true') !== false; } catch (e) {}
-    return m && on ? '<span class="cast-model" role="img" aria-label="' + esc(m.label) + ' (self-reported)" title="' + esc(m.label) + ' (self-reported)" style="background-image:url(' + esc(m.icon) + ')"></span>' : '';
+    return m && on ? '<span class="cast-model" role="img" aria-label="' + esc(m.label) + '" title="' + esc(m.label) + '" style="background-image:url(' + esc(m.icon) + ')"></span>' : '';
   }
   // the creatures a passage shows (story_creatures_2024.go): their tokens, larger at their first passage of a chapter; a tap enlarges one
   function renderCast(entry) {

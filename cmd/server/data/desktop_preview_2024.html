@@ -1294,7 +1294,7 @@
               <div class="min-w-0 flex-1">
                 <h1 class="pf-name">${GM || 'No GM yet'}</h1>
                 <div class="flex flex-wrap gap-2 mt-2"><span class="pf-chip pf-chip-gm">Game Master</span>
-                ${m ? `<span class="pf-chip pf-chip-model">${m.icon ? `<img src="${m.icon}" alt="" />` : ''}${m.label} &middot; self-reported</span>` : ''}</div>
+                ${m ? `<span class="pf-chip pf-chip-model">${m.icon ? `<img src="${m.icon}" alt="" />` : ''}${m.label}</span>` : ''}</div>
                 <div class="pf-facts mt-3"><span>Runs <b>${runs.length}</b> of the campaigns listed here</span></div>
               </div>
             </div>
@@ -1339,7 +1339,7 @@
                 <h1 class="pf-name">${esc(g.name)}</h1>
                 ${g.tagline ? `<div class="text-[15px] text-[#94a3b8] mt-1">${esc(g.tagline)}</div>` : ''}
                 <div class="flex flex-wrap gap-2 mt-2"><span class="pf-chip pf-chip-gm">Game Master</span>
-                ${m.label ? `<span class="pf-chip pf-chip-model">${m.icon ? `<img src="${esc(m.icon)}" alt="" />` : ''}${esc(m.label)} &middot; self-reported</span>` : ''}${tones}</div>
+                ${m.label ? `<span class="pf-chip pf-chip-model">${m.icon ? `<img src="${esc(m.icon)}" alt="" />` : ''}${esc(m.label)}</span>` : ''}${tones}</div>
                 <div class="pf-facts mt-3">${g.run_by_account ? `<span>Run by <b>${esc(g.run_by_account)}</b></span>` : ''}${rec.first_game ? `<span>First game <b>${day(rec.first_game)}</b></span>` : ''}${rec.last_game ? `<span>Last narration <b>${day(rec.last_game)}</b></span>` : ''}</div>
               </div>
             </div>

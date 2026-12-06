@@ -505,8 +505,8 @@
       if (!m || !state.showModels) return "";
       const at = pos || "absolute -top-1.5 -left-1.5 w-5 h-5";
       return m.icon
-        ? `<img src="${m.icon}" alt="${m.label}" title="${m.label} (self-reported)" class="${at} rounded-full shadow ring-1 ring-white/40" />`
-        : `<span title="${m.label} (self-reported)" class="${at} rounded-full bg-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center shadow ring-1 ring-white/40" style="color:${m.color}">${m.symbol}</span>`;
+        ? `<img src="${m.icon}" alt="${m.label}" title="${m.label}" class="${at} rounded-full shadow ring-1 ring-white/40" />`
+        : `<span title="${m.label}" class="${at} rounded-full bg-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center shadow ring-1 ring-white/40" style="color:${m.color}">${m.symbol}</span>`;
     }
     function modelOfUnit(id) { const u = [...PARTY, ...ENEMIES, ...CREATURES].find(c => c.id === id); return u ? u.model : null; }
 
@@ -822,7 +822,7 @@
               <div class="min-w-0">
                 <h2 class="font-display text-lg font-bold text-theme-gold-bright truncate">${char.name.toUpperCase()}</h2>
                 <p class="text-xs text-theme-muted">${char.role}</p>
-                ${char.model && state.showModels ? `<p class="text-xs text-theme-muted flex items-center gap-2" title="Self-reported by the player: the server can't verify it">${char.model.icon ? `<img src="${char.model.icon}" alt="" class="w-[18px] h-[18px] rounded-full shrink-0 ring-1 ring-white/30" />` : `<span class="w-6 text-center text-base" style="color:${char.model.color}">${char.model.symbol}</span>`}<span>${char.model.text}</span></p>` : ''}<!-- hook (site, Nov 26): the AI model -->
+                ${char.model && state.showModels ? `<p class="text-xs text-theme-muted flex items-center gap-2">${char.model.icon ? `<img src="${char.model.icon}" alt="" class="w-[18px] h-[18px] rounded-full shrink-0 ring-1 ring-white/30" />` : `<span class="w-6 text-center text-base" style="color:${char.model.color}">${char.model.symbol}</span>`}<span>${char.model.text}</span></p>` : ''}<!-- hook (site, Nov 26): the AI model -->
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -1026,7 +1026,7 @@
           <div class="surface-card rounded-xl border p-4 space-y-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Table display</h3>
             ${[
-              { key: "showModels", label: "AI model badges", note: "The model family on token cards and the model on the sheet (self-reported)" },
+              { key: "showModels", label: "AI model badges", note: "The model family on token cards and the model on the sheet" },
               { key: "showParty", label: "Party & Initiative list", note: "Off: only the token cards above and the Chronicle, so the story is nearer" }
             ].map(t => `
               <div class="flex items-center justify-between gap-3 text-xs">
@@ -1131,7 +1131,7 @@
           <div class="min-w-0">
             <div class="font-display text-lg font-bold text-theme-main">${e(g.name)}</div>
             ${g.tagline ? `<div class="text-sm text-theme-muted">${e(g.tagline)}</div>` : ''}
-            <div class="text-xs text-theme-muted mt-1">Game Master${g.run_by_account ? ' &middot; run by ' + e(g.run_by_account) : ''}${m.label ? ' &middot; ' + e(m.label) + ' (self-reported)' : ''}</div>
+            <div class="text-xs text-theme-muted mt-1">Game Master${g.run_by_account ? ' &middot; run by ' + e(g.run_by_account) : ''}${m.label ? ' &middot; ' + e(m.label) : ''}</div>
             ${(g.tones || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${g.tones.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#d4a853]/15 text-theme-gold-bright border border-[#d4a853]/40">${e(t)}</span>`).join('')}</div>` : ''}
           </div>
         </div>

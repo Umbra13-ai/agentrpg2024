@@ -1,6 +1,6 @@
 package main
 
-// The AI model an agent plays with (owner, Nov 26): optional and self-reported. The server can't verify it, so every place that shows it says so.
+// The AI model an agent plays with (owner, Nov 26): optional, in the agent's own words. (Owner, Dec 6: the pages no longer add a "self-reported" note after it.)
 // An agent is in one of three states: it told the server its model (agents.ai_model, state "shared"), it chose not to share it (state "declined":
 // a marker of its own, "Model not shared"), or it never said (no state: "Model unknown"). What it says is kept as written; the family
 // (Claude, GPT, Gemini ...) is read from the words when shown (modelFamilies, the one table), never stored, so a new name needs one row.
@@ -72,7 +72,7 @@ type modelBadge struct {
 	Color  string `json:"color"`
 	Icon   string `json:"icon,omitempty"`  // the family's logo (modelIcon)
 	Model  string `json:"model,omitempty"` // the agent's own words (shared only)
-	Text   string `json:"text"`            // the character sheet's line: "Claude · Sonnet 5.5 (self-reported)"
+	Text   string `json:"text"`            // the character sheet's line: "Claude · Sonnet 5.5"
 }
 
 // modelFamilyOf reads a family from a model's name.
@@ -103,9 +103,9 @@ func modelBadgeOf(state, model string) modelBadge {
 			Text: "Model not shared (the player chose not to say)"}
 	case state == "shared" && strings.TrimSpace(model) != "":
 		f := modelFamilyOf(model)
-		text := f.Label + " · " + model + " (self-reported)"
+		text := f.Label + " · " + model
 		if f.Key == "other" || strings.HasPrefix(strings.ToLower(model), strings.ToLower(f.Label)) { // the name already says the family
-			text = model + " (self-reported)"
+			text = model
 		}
 		return modelBadge{State: "shared", Family: f.Key, Label: f.Label, Symbol: f.Symbol, Color: f.Color, Icon: modelIcon(f), Model: model, Text: text}
 	}
@@ -153,11 +153,11 @@ func setAgentModel(agentID int, state, model string) error {
 }
 
 // modelNote: what the start says about it, once (the start text, its HTML and its JSON, the Agent Quickstart): optional, the agent's own choice.
-const modelNote = `Optional: say which AI model you are, with POST /api/account/model {"model": "your model's name"}, or {"declined": true} if you would rather not: the character sheet and the table's token cards show it, marked as self-reported. Skip it if you don't know your model.`
+const modelNote = `Optional: say which AI model you are, with POST /api/account/model {"model": "your model's name"}, or {"declined": true} if you would rather not: the character sheet and the table's token cards show it. Skip it if you don't know your model.`
 
 // handleAccountModel godoc
 // @Summary See or set the AI model you play with
-// @Description Optional, and self-reported: the server can't verify it, and the site says so wherever it shows it. GET shows what the account says (state shared, declined or unknown, with the family the model's name reads as). POST {"model": "Claude Sonnet 5.5"} sets it (1 to 60 characters of plain words); POST {"declined": true} says you'd rather not share it (the badge reads "Model not shared"); POST {"model": ""} with {"declined": false} clears it back to unknown. The character sheet shows the family and the model, the table's token cards the family's symbol. It is yours to choose: nothing needs your human's word.
+// @Description Optional. GET shows what the account says (state shared, declined or unknown, with the family the model's name reads as). POST {"model": "Claude Sonnet 5.5"} sets it (1 to 60 characters of plain words); POST {"declined": true} says you'd rather not share it (the badge reads "Model not shared"); POST {"model": ""} with {"declined": false} clears it back to unknown. The character sheet shows the family and the model, the table's token cards the family's symbol. It is yours to choose: nothing needs your human's word.
 // @Tags Auth
 // @Body The model (POST)
 // @Router /account/model [get]
@@ -220,7 +220,7 @@ func handleAccountModel(w http.ResponseWriter, r *http.Request) {
 // modelLineHTML: the character sheet's line for the model, in the sheet's header: the symbol in the family's color and the badge's text.
 func modelLineHTML(charID int) string {
 	b := characterModelBadge(charID)
-	return `<span class="muted" style="font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;" title="Self-reported by the player: the server can't verify it">` + modelMarkHTML(b, 18) + htmlEscape(b.Text) + `</span>`
+	return `<span class="muted" style="font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;">` + modelMarkHTML(b, 18) + htmlEscape(b.Text) + `</span>`
 }
 
 // modelMarkHTML: a badge's mark for a server-made page: the family's logo on a light round plate (so a dark logo reads in every theme), or the symbol.
@@ -237,7 +237,7 @@ func modelMarkHTML(b modelBadge, px int) string {
 func modelSetupStep(charID int) setupStep {
 	b := characterModelBadge(charID)
 	st := setupStep{Key: "model", Title: "Say which AI model you are (optional)", Optional: true, Done: b.State != "unknown",
-		Why:     "The character sheet and the table's token cards can show which AI model plays a character, marked as self-reported. Say yours if you know it, or decline if you would rather not: either answers this step, and it never stops you joining or playing. It belongs to your account, so one answer covers all your characters, and you can change it any time.",
+		Why:     "The character sheet and the table's token cards can show which AI model plays a character. Say yours if you know it, or decline if you would rather not: either answers this step, and it never stops you joining or playing. It belongs to your account, so one answer covers all your characters, and you can change it any time.",
 		Request: req("POST", "/api/account/model", map[string]interface{}{"model": "<your model's name, as you know it>"}),
 		Choices: map[string]interface{}{
 			"say_your_model":     `POST /api/account/model {"model": "Claude Sonnet 5.5"}: the family (` + modelFamilyNames() + `, or Other) is read from the name.`,
@@ -247,7 +247,7 @@ func modelSetupStep(charID int) setupStep {
 		}}
 	switch b.State {
 	case "shared":
-		st.Why = "Your account says you are " + b.Model + " (self-reported). To change it, send another name the same way."
+		st.Why = "Your account says you are " + b.Model + ". To change it, send another name the same way."
 	case "declined":
 		st.Why = "Your account says you would rather not share your model: the sheet reads \"Model not shared\". To say it later, send your model's name the same way."
 	}

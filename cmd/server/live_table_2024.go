@@ -95,7 +95,7 @@ type previewUnit struct {
 	// ActionsURL: where a character's actions are read when its sheet panel opens (serveCardActions); its card carries none
 	ActionsURL string      `json:"actionsUrl,omitempty"`
 	Pills      []livePill  `json:"pills"`           // what is on it (cardPills; a monster: its conditions only)
-	Model      *livePlayer `json:"model,omitempty"` // the AI model its player says it plays with (self-reported: agent_model_2024.go); a monster's is its GM's
+	Model      *livePlayer `json:"model,omitempty"` // the AI model its player says it plays with (agent_model_2024.go); a monster's is its GM's
 	// Tone "muted": a creature whose health the page doesn't know or that is defeated, shown grey, never as healthy (fix plan phase 6, step 58, G6)
 	Tone string `json:"tone,omitempty"`
 	// FullURL: where an SRD creature's whole entries are read when its sheet asks (an entry the page cut: fix plan phase 6, step 60, G10); a

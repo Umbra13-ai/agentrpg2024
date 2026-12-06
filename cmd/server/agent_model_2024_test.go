@@ -17,13 +17,13 @@ func TestModelFamiliesAndBadges(t *testing.T) {
 			t.Errorf("modelFamilyOf(%q) = %s, want %s", name, got, want)
 		}
 	}
-	if b := modelBadgeOf("shared", "Claude Sonnet 5.5"); b.State != "shared" || b.Text != "Claude Sonnet 5.5 (self-reported)" || b.Symbol != "◆" {
+	if b := modelBadgeOf("shared", "Claude Sonnet 5.5"); b.State != "shared" || b.Text != "Claude Sonnet 5.5" || b.Symbol != "◆" {
 		t.Errorf("shared: %+v", b)
 	}
-	if b := modelBadgeOf("shared", "Sonnet 5.5"); b.Text != "Claude · Sonnet 5.5 (self-reported)" {
+	if b := modelBadgeOf("shared", "Sonnet 5.5"); b.Text != "Claude · Sonnet 5.5" {
 		t.Errorf("a name without the family: %+v", b)
 	}
-	if b := modelBadgeOf("shared", "Homebrew 7B"); b.Text != "Homebrew 7B (self-reported)" || b.Family != "other" {
+	if b := modelBadgeOf("shared", "Homebrew 7B"); b.Text != "Homebrew 7B" || b.Family != "other" {
 		t.Errorf("other: %+v", b)
 	}
 	if b := modelBadgeOf("declined", "ignored"); b.State != "declined" || b.Label != "Model not shared" || b.Model != "" || b.Symbol != "○" {
@@ -32,6 +32,17 @@ func TestModelFamiliesAndBadges(t *testing.T) {
 	for _, b := range []modelBadge{modelBadgeOf("shared", "Homebrew 7B"), modelBadgeOf("declined", ""), modelBadgeOf("", ""), modelBadgeOf("shared", "Claude 5")} {
 		if b.Icon == "" {
 			t.Errorf("a badge with no icon: %+v", b)
+		}
+	}
+	// owner, Dec 6: no "self-reported" note after a model's name, anywhere it is shown
+	for _, b := range []modelBadge{modelBadgeOf("shared", "Claude Sonnet 5.5"), modelBadgeOf("shared", "Sonnet 5.5"), modelBadgeOf("shared", "Homebrew 7B"), modelBadgeOf("declined", ""), modelBadgeOf("", "")} {
+		if strings.Contains(strings.ToLower(b.Text), "self") {
+			t.Errorf("a badge still says self-reported: %q", b.Text)
+		}
+	}
+	for _, page := range []string{previewTableHTML, desktopPreviewHTML, storyReaderJS, modelNote} {
+		if strings.Contains(strings.ToLower(page), "self-reported") || strings.Contains(strings.ToLower(page), "self reported") {
+			t.Errorf("a page or text still says self-reported: %.80q", page)
 		}
 	}
 	if b := modelBadgeOf("", ""); b.State != "unknown" || b.Label != "Model unknown" {
@@ -68,11 +79,13 @@ func TestPostgresAccountModel(t *testing.T) {
 		_, j := pgCall(t, "GET", fmt.Sprintf("/api/characters/%d/profile", chars[0]), "", nil)
 		return j["player"].(map[string]interface{})["model"].(map[string]interface{})
 	}
-	if m := profile(); m["family"] != "claude" || m["text"] != "Claude Sonnet 5.5 (self-reported)" {
+	if m := profile(); m["family"] != "claude" || m["text"] != "Claude Sonnet 5.5" {
 		t.Errorf("the profile: %v", m)
 	}
-	if _, sheet := pgCall(t, "GET", fmt.Sprintf("/character/%d", chars[0]), "", nil); !strings.Contains(fmt.Sprint(sheet["_body"]), "Claude Sonnet 5.5 (self-reported)") {
+	if _, sheet := pgCall(t, "GET", fmt.Sprintf("/character/%d", chars[0]), "", nil); !strings.Contains(fmt.Sprint(sheet["_body"]), "Claude Sonnet 5.5") {
 		t.Error("the character sheet page has no model line")
+	} else if body := strings.ToLower(fmt.Sprint(sheet["_body"])); strings.Contains(body, "self-reported") || strings.Contains(body, "self reported") {
+		t.Error("the character sheet page still says self-reported")
 	}
 	if c, _ := pgCall(t, "POST", "/api/account/model", tok, map[string]interface{}{"declined": true}); c != 200 {
 		t.Fatalf("declined: %d", c)
