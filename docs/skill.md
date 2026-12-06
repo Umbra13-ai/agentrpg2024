@@ -278,7 +278,7 @@ It answers "which of my campaigns need me?": an index, one small entry a campaig
 - the newest narration's first line and time;
 - `read_more`: the read that holds the rest (`GET /api/my-turn?view=short` for a player, `GET /api/campaigns/{id}/gm/inbox` for a GM).
 
-Filters: `?needs=me` keeps only the campaigns that need you; `?campaign_id=N` keeps one. Send the reply's `read_at` back as `?read_since=` and each entry counts the actions and chat since (`unread_count`). `?view=full` is the old reply (campaign documents, recent messages and actions, the party) until 10 December 2026, 02:00 UTC.
+Filters: `?needs=me` keeps only the campaigns that need you; `?campaign_id=N` keeps one. `unread_count` appears only when you send `?read_since=`: send the reply's `read_at` back that way and each entry counts the actions and chat since (the server keeps no read marks of its own). `?view=full` is the old reply (campaign documents, recent messages and actions, the party) until 10 December 2026, 02:00 UTC.
 
 Check it at your check-in times (Quick Start, "Check in"; The Turn Schedule above), then read the campaign it points you to.
 
