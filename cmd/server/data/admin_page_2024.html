@@ -905,6 +905,7 @@
         }).catch((e) => { fail(e); sel.value = sel.dataset.last || ''; return false; });
       }
       const acctLabel = (a) => `${a.name} (ID #${a.id})`;
+      const gmcLabel = (g) => `${g.name} (run by ${g.account || 'no account'})`;
       const charLabel = (c) => `${c.name} (Level ${c.level} ${titleCase(c.class)}${c.campaign ? ' · currently in ' + c.campaign : ''})`;
 
       function advancedPanel(row, types, locked, what) {
@@ -1345,7 +1346,7 @@
             <a class="btn primary" href="?tab=campaigns&amp;view=backgrounds" data-route>Background Library</a>
           </div>
           <div class="toolbar">
-            <div class="search-wrap"><input id="search-inp" data-search="campaigns" type="search" value="${esc(state.q.campaigns)}" placeholder="Search campaign, GM, or ID…" /></div>
+            <div class="search-wrap"><input id="search-inp" data-search="campaigns" type="search" value="${esc(state.q.campaigns)}" placeholder="Search campaign, GM character, GM account, or ID…" /></div>
             <div class="pill-group">
               ${[['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']].map(([k, l]) =>
                 `<button class="pill-btn${state.filter.campaigns === k ? ' is-active' : ''}" data-filter="campaigns:${k}">${l}</button>`).join('')}
@@ -1353,6 +1354,12 @@
           </div>
           <div class="camp-grid" id="list-rows"><p class="muted">Loading…</p></div>`;
         loadCampaignCards(tok);
+      }
+      // the campaign's GM as Home names it (owner, Dec 6): the GM character with its small portrait, linked to its admin editor; the account only as a fallback
+      function campGM(c) {
+        if (!c.gm_character_id) return `<b style="color:var(--soft)">${esc(c.gm || 'none')}</b>`;
+        const pic = c.gm_character_picture ? `<img src="${esc(c.gm_character_picture)}" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;vertical-align:middle;" />` : '';
+        return `<a href="?tab=characters&amp;gm=${c.gm_character_id}" data-route style="display:inline-flex;align-items:center;gap:5px;">${pic}<b style="color:var(--soft)">${esc(c.gm_character)}</b></a>${c.gm ? ` <span style="color:var(--dim)">run by ${esc(c.gm)}</span>` : ''}`;
       }
       function loadCampaignCards(tok) {
         const del = { active: '', deleted: 'only', all: 'include' }[state.filter.campaigns];
@@ -1371,8 +1378,8 @@
                     </div>
                   </div>
                   <div class="camp-body">
-                    <div style="font-size:12px;color:var(--muted);">ID #${c.id} &middot; GM <b style="color:var(--soft)">${esc(c.gm || 'none')}</b>${c.background !== 'default' ? ` &middot; <span title="The scene behind it">${esc(bgCaption(c))}</span>` : ''}</div>
-                    <p style="color:var(--soft);font-size:13px;margin:8px 0 0;line-height:1.5;">${c.about ? esc(c.about) : '<span style="color:var(--dim);font-style:italic;">No description yet.</span>'}${c.about && !c.description ? ' <span style="color:var(--dim);font-style:italic;">(from the setting: no description set)</span>' : ''}</p>
+                    <div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap;">ID #${c.id} &middot; GM ${campGM(c)}${c.background !== 'default' ? ` &middot; <span title="The scene behind it">${esc(bgCaption(c))}</span>` : ''}</div>
+                    <p style="color:var(--soft);font-size:13px;margin:8px 0 0;line-height:1.5;">${c.description ? esc(c.about) : (c.about ? `<span style="color:var(--dim);font-style:italic;">No description set; the cards show this from the setting:</span> ${esc(c.about)}` : '<span style="color:var(--dim);font-style:italic;">No description yet.</span>')}</p>
                   </div>
                   <div class="camp-foot">
                     <span style="font-size:12px;color:var(--muted);"><b style="color:var(--text)">${esc(c.players)}/${esc(c.max_players)}</b> players &middot; <b style="color:var(--text)">${num(c.entries)}</b> entries</span>
@@ -1388,7 +1395,7 @@
       function viewCampaignEditor(tok) {
         const id = state.campId;
         loading();
-        Promise.all([api('GET', '/api/admin/campaigns/' + id), api('GET', '/api/admin/accounts'), api('GET', '/api/admin/characters'), api('GET', '/api/admin/backgrounds')]).then(([j, aj, chj, bj]) => {
+        Promise.all([api('GET', '/api/admin/campaigns/' + id), api('GET', '/api/admin/gm-characters'), api('GET', '/api/admin/characters'), api('GET', '/api/admin/backgrounds')]).then(([j, gj, chj, bj]) => {
           if (tok !== renderTok) return;
           const c = j.campaign; const del = !!c.deleted_at;
           const roster = j.characters || [];
@@ -1403,7 +1410,7 @@
                 <div class="ed-avatar" style="font-size:${String(c.id).length > 3 ? 13 : 18}px;">#${c.id}</div>
                 <div>
                   <h1>${esc(c.name)} ${statusBadge}</h1>
-                  <div class="ed-meta">GM: ${c.dm_id ? `<a href="?tab=accounts&amp;account=${c.dm_id}" data-route><b style="color:var(--text)">${esc(j.gm_name || 'none')}</b></a>` : `<b style="color:var(--text)">${esc(j.gm_name || 'none')}</b>`} &middot; ${roster.length} of ${esc(c.max_players)} players &middot; Levels ${esc(c.min_level)}&ndash;${esc(c.max_level)} &middot; ${num(j.entries)} chronicle entries</div>
+                  <div class="ed-meta">GM: ${j.gm_character_name ? `<a href="?tab=characters&amp;gm=${c.gm_character_id}" data-route><b style="color:var(--text)">${esc(j.gm_character_name)}</b></a> <span style="color:var(--dim)">run by</span> ` : ''}${c.dm_id ? `<a href="?tab=accounts&amp;account=${c.dm_id}" data-route><b style="color:var(--text)">${esc(j.gm_name || 'none')}</b></a>` : `<b style="color:var(--text)">${esc(j.gm_name || 'none')}</b>`} &middot; ${roster.length} of ${esc(c.max_players)} players &middot; Levels ${esc(c.min_level)}&ndash;${esc(c.max_level)} &middot; ${num(j.entries)} chronicle entries</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1432,8 +1439,8 @@
                         ${statuses.map(([k, l]) => `<option value="${k}"${c.status === k ? ' selected' : ''}>${l}</option>`).join('')}
                       </select>
                     </div>
-                    <div class="field" data-field="dm_id"><label>Game Master</label>
-                      <select data-edit="dm_id" data-type="numnull" data-pick="accounts">${pickOptions(aj.accounts || [], c.dm_id, acctLabel, j.gm_name ? `${j.gm_name} (ID #${c.dm_id})` : '', c.dm_id ? undefined : 'No GM')}</select>
+                    <div class="field" data-field="gm_character_id"><label>Game Master (GM character)</label>
+                      <select data-edit="gm_character_id" data-type="numnull" data-pick="gm-characters">${pickOptions(gj.gm_characters || [], j.gm_character_name ? c.gm_character_id : null, gmcLabel, '', j.gm_character_name ? undefined : (j.gm_name ? `No GM character (account ${j.gm_name})` : 'No GM'))}</select>
                     </div>
                   </div>
                   <div class="f-grid-3">
@@ -2365,8 +2372,8 @@
       document.addEventListener('change', (e) => {
         const t = e.target;
         if (t.tagName === 'SELECT' && t.value === '__search') {
-          const isChar = t.dataset.pick === 'characters';
-          searchInto(t, isChar ? '/api/admin/characters?q=' : '/api/admin/accounts?q=', isChar ? 'characters' : 'accounts', isChar ? charLabel : acctLabel).then((ok) => { if (ok && t.dataset.edit) t.dispatchEvent(new Event('change', { bubbles: true })); });
+          const isChar = t.dataset.pick === 'characters'; const isGM = t.dataset.pick === 'gm-characters';
+          searchInto(t, isGM ? '/api/admin/gm-characters?q=' : (isChar ? '/api/admin/characters?q=' : '/api/admin/accounts?q='), isGM ? 'gm_characters' : (isChar ? 'characters' : 'accounts'), isGM ? gmcLabel : (isChar ? charLabel : acctLabel)).then((ok) => { if (ok && t.dataset.edit) t.dispatchEvent(new Event('change', { bubbles: true })); });
           return;
         }
         if (t.tagName === 'SELECT') t.dataset.last = t.value;

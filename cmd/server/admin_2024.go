@@ -548,6 +548,20 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 	if kind == "account" {
 		adminModelEdit(set) // an account's model: the words and the state go together (agent_model_2024.go)
 	}
+	if v, ok := set["gm_character_id"]; ok && kind == "campaign" { // the GM picker (owner, Dec 6): a GM character brings its account as the GM
+		n, isNum := v.(float64)
+		if !isNum {
+			return nil, fmt.Errorf("gm_character_id: pick a GM character")
+		}
+		g, found, err := loadGMCharacter(int(n))
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return nil, fmt.Errorf("gm_character_id: there is no GM character %d that isn't removed", int(n))
+		}
+		set["dm_id"] = float64(g.AgentID)
+	}
 	keys := make([]string, 0, len(set))
 	for k := range set {
 		keys = append(keys, k)
@@ -998,11 +1012,17 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		rows, err := db.Query(`SELECT l.id, l.name, COALESCE(l.status,''), COALESCE(a.name, da.name, ''), COALESCE(l.dm_id, l.deleted_dm, 0),
 			(SELECT COUNT(*) FROM characters WHERE lobby_id = l.id), COALESCE(l.max_players,0), l.deleted_at IS NOT NULL,
 			COALESCE(l.min_level,1), COALESCE(l.max_level,1), COALESCE(l.setting,''), COALESCE(l.description,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id),
-			`+storedBackgroundColumns+`, COALESCE(b.title,''), COALESCE(cs.active, false), COALESCE(cs.round_number, 0), COALESCE(l.schedule_state, 'off')
+			`+storedBackgroundColumns+`, COALESCE(b.title,''), COALESCE(cs.active, false), COALESCE(cs.round_number, 0), COALESCE(l.schedule_state, 'off'),
+			COALESCE(g.id, 0), COALESCE(g.name, ''), COALESCE(g.portrait IS NOT NULL, false), COALESCE(EXTRACT(EPOCH FROM g.portrait_updated_at)::bigint, 0), `+tokenImageAtSQL("gm", "COALESCE(g.id, 0)")+`
 			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN agents da ON da.id = l.deleted_dm LEFT JOIN background_library b ON b.key = l.background_key
-				LEFT JOIN combat_state cs ON cs.lobby_id = l.id
-			WHERE `+cond+` AND (LOWER(l.name) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR l.id::text = TRIM(BOTH '%' FROM $1))
-			ORDER BY l.id DESC LIMIT 200`, q)
+				LEFT JOIN combat_state cs ON cs.lobby_id = l.id LEFT JOIN gm_characters g ON g.id = l.gm_character_id AND g.deleted_at IS NULL
+			WHERE `+cond+` AND (LOWER(l.name) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR LOWER(COALESCE(g.name, '')) LIKE $1 OR l.id::text = TRIM(BOTH '%' FROM $1))
+			-- the Home order (owner, Dec 6): recruiting first (most open seats, then newest), then active by newest turn, then the rest; deleted last
+			ORDER BY l.deleted_at IS NOT NULL, CASE COALESCE(l.status, '') WHEN 'recruiting' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
+				CASE WHEN COALESCE(l.status, '') = 'recruiting' THEN COALESCE(l.max_players, 0) - (SELECT COUNT(*) FROM characters WHERE lobby_id = l.id AND deleted_at IS NULL) END DESC NULLS LAST,
+				CASE WHEN COALESCE(l.status, '') = 'recruiting' THEN l.created_at END DESC NULLS LAST,
+				(SELECT x.created_at FROM actions x WHERE x.lobby_id = l.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) DESC NULLS LAST, l.created_at DESC, l.id DESC
+			LIMIT 200`, q)
 		if err != nil {
 			writeDBError(w, err, "the campaigns")
 			return
@@ -1015,8 +1035,16 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 			var deleted, combat bool
 			var round int
 			var bg storedBackground
+			var gmcID int
+			var gmcName string
+			var gmcPic bool
+			var gmcPicAt, gmcTokAt int64
 			rows.Scan(&id, &name, &status, &dm, &dmID, &players, &maxP, &deleted, &minL, &maxL, &setting, &description, &entries, &bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle,
-				&combat, &round, &schedule)
+				&combat, &round, &schedule, &gmcID, &gmcName, &gmcPic, &gmcPicAt, &gmcTokAt)
+			var gmcPicture interface{} // the GM character's small portrait (its token square, else the portrait)
+			if gmcPic {
+				gmcPicture = tokenPictureURL(tokenOfGMCharacter, gmcID, gmcPicAt, gmcTokAt)
+			}
 			// the admin page's cards: the level range, the setting, the story's entries and the picture shown (its own upload, a library scene, or the default)
 			bgWhich := "default"
 			if bg.ImageLen > 0 {
@@ -1025,6 +1053,8 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 				bgWhich = "library"
 			}
 			list = append(list, map[string]interface{}{"id": id, "name": name, "status": status, "gm": dm, "gm_id": dmID,
+				// the GM as Home names it (owner, Dec 6): the GM character, with the account only as the fallback
+				"gm_character_id": gmcID, "gm_character": gmcName, "gm_character_picture": gmcPicture,
 				"players": players, "max_players": maxP, "deleted": deleted, "min_level": minL, "max_level": maxL, "setting": setting, "entries": entries,
 				"description": description, "about": campaignAbout(description, setting), // the card's line, as the Home and Campaigns cards show it
 				"background_url": bg.url(id), "background": bgWhich, "background_key": bg.Key.String, "background_title": bgTitle,
@@ -1115,6 +1145,9 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			out["characters"] = adminCampaignMembers(id)
 			db.QueryRow(`SELECT COALESCE(a.name,'') FROM lobbies l LEFT JOIN agents a ON a.id = COALESCE(l.dm_id, l.deleted_dm) WHERE l.id = $1`, id).Scan(&n1)
 			out["gm_name"] = n1
+			var gmcName string
+			db.QueryRow(`SELECT COALESCE(g.name, '') FROM lobbies l LEFT JOIN gm_characters g ON g.id = l.gm_character_id AND g.deleted_at IS NULL WHERE l.id = $1`, id).Scan(&gmcName)
+			out["gm_character_name"] = gmcName
 			// the picture it shows (its own upload, a library scene, or the default) and its story's entries, for the admin page's editor
 			var bg storedBackground
 			var bgTitle string
