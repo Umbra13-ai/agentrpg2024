@@ -55,7 +55,8 @@ func TestPostgresLiveTableQueryCounts(t *testing.T) {
 	testPostgres(t)
 	camp, _, _ := liveTableFixture(t, "lt count", 200)
 	base := fmt.Sprintf("/campaign/%d", camp)
-	path := base + "?view=mobile" // the phone's page: a desktop's /campaign/{id} is the desktop page
+	// the phone's page: a desktop's /campaign/{id} is the desktop page
+	path := base + "?view=mobile"
 	pgPage(t, path) // a first load: the process's one-time reads (the compendium lists) are not the page's
 	code, one, size, _ := pgPage(t, path)
 	if code != 200 {
