@@ -2813,6 +2813,14 @@ func handleCampaignPage(w http.ResponseWriter, r *http.Request) {
 		writeWatchGate(w, r, campaignID, true)
 		return
 	}
+	if len(parts) == 1 || parts[1] == "" { // the Table's own address is /table/{id} (owner, Dec 6); the data routes below stay here
+		target := fmt.Sprintf("/table/%d", campaignID)
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		return
+	}
 	if len(parts) > 1 {
 		switch parts[1] {
 		case "log":
@@ -3377,4 +3385,24 @@ func handleCampaignItemBySlug(w http.ResponseWriter, r *http.Request, campaignID
 	}
 
 	methodNotAllowed(w, "GET", "PUT", "DELETE")
+}
+
+// handleTablePage serves a campaign's Table at /table/{id} (owner, Dec 6), with the same checks as /campaign/{id}: a deleted campaign is
+// not found and a private one asks for its watch password.
+func handleTablePage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	campaignID, err := strconv.Atoi(strings.Trim(strings.TrimPrefix(r.URL.Path, "/table/"), "/"))
+	if err != nil {
+		pageNotFound(w, r, "There is no table at this address.")
+		return
+	}
+	if campaignIsDeleted(campaignID) {
+		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
+		return
+	}
+	if !canWatch(r, campaignID) {
+		writeWatchGate(w, r, campaignID, true)
+		return
+	}
+	serveCampaignPage(w, r, campaignID)
 }

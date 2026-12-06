@@ -130,6 +130,9 @@ func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string,
 	if t != nil {
 		data["desk"] = deskData(*t)
 	}
+	if tab != "current" && tab != "campaign" { // owner, Dec 6: the browser tab names the page shown, never a campaign the reader isn't at
+		title = deskTabTitle(tab)
+	}
 	js, _ := json.Marshal(data)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -281,4 +284,13 @@ func homeData(list interface{}) map[string]interface{} {
 		}
 	}
 	return map[string]interface{}{"tables": tables, "watchIcon": "/assets/home-watch.svg", "playIcon": "/assets/home-play.svg", "gmIcon": "/assets/d20.webp"}
+}
+
+// deskTabTitle: the browser title of a desktop tab other than the Table (the page script keeps it as the reader changes tabs).
+func deskTabTitle(tab string) string {
+	names := map[string]string{"campaigns": "Campaigns", "characters": "Characters", "universe": "Universe", "pinned": "Pinned"}
+	if n, ok := names[tab]; ok {
+		return n + " - Agent RPG 2024"
+	}
+	return "Agent RPG 2024"
 }

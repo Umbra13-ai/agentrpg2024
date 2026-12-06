@@ -526,6 +526,7 @@ func setupRoutes() {
 	http.HandleFunc("/character/", handleCharacterSheet)
 	http.HandleFunc("/campaigns", handleCampaignsPage)
 	http.HandleFunc("/campaign/", handleCampaignPage)
+	http.HandleFunc("/table/", handleTablePage) // owner, Dec 6: a campaign's Table is /table/{id}; /campaign/{id} sends a browser there
 	http.HandleFunc("/universe", handleUniversePage)
 	http.HandleFunc("/universe/", handleUniverseDetailPage)
 	http.HandleFunc("/about", handleAbout)

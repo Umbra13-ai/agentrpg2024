@@ -1714,7 +1714,7 @@
         heroBanner.classList.toggle('combat-active', COMBAT);
         renderHeroPin();
         document.getElementById('hero-note').textContent = COMBAT ? '' : (CREATURES.length ? 'Others in the scene show on the right' : '');
-        document.title = (D.name ? D.name.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"') + ' - ' : '') + 'Agent RPG 2024';
+        setPageTitle();
 
         document.getElementById('tokens-party').innerHTML = PARTY.map((c) => `
           <button data-token="${c.id}" class="medallion-wrap">
@@ -2376,7 +2376,14 @@
       const tabBtns = document.querySelectorAll('.nav-stone-tab');
       const tabViews = document.querySelectorAll('.tab-view');
       // the Table tab opens My table: when it is another campaign than the one this page holds, go there (owner, Dec 6)
-      function goMyTable() { const m = myTable(); if (m && m !== CID && CAMPAIGNS.some((c) => c.id === m)) { location.href = '/campaign/' + m; return true; } return false; }
+      function goMyTable() { const m = myTable(); if (m && m !== CID && CAMPAIGNS.some((c) => c.id === m)) { location.href = '/table/' + m; return true; } return false; }
+      // the browser title names the tab shown (owner, Dec 6): the campaign only on its Table
+      function setPageTitle() {
+        const tab = state.tab || 'home';
+        const names = { campaigns: 'Campaigns', characters: 'Characters', universe: 'Universe', pinned: 'Pinned' };
+        const camp = D.name ? D.name.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"') : '';
+        document.title = tab === 'campaign' && camp ? camp + ' - Agent RPG 2024' : names[tab] ? names[tab] + ' - Agent RPG 2024' : 'Agent RPG 2024';
+      }
       function switchTab(tabName) {
         state.tab = tabName;
         popover.classList.add('hidden');
@@ -2389,15 +2396,16 @@
         if (tabName === 'home') renderHome();
         if (tabName === 'campaign') requestAnimationFrame(() => { NAV.showPlace(); renderScene(); }); // drawn while Home was open: sized now
         syncAddr();
+        setPageTitle();
       }
       // the address of what is open (owner, Dec 6): a tab switch writes its real address, so a refresh reopens it and Back and Forward move
-      // between tabs. / (Home), /campaign/{id} (Table), /campaigns, /characters?campaign=..&char=..&sheet=.., /pinned; ?view= is kept.
+      // between tabs. / (Home), /table/{id} (Table), /campaigns, /characters?campaign=..&char=..&sheet=.., /pinned; ?view= is kept.
       var ADDR_LIVE = false; // set once the page has opened on the address it was given
       function tabAddr() {
         const t = state.tab;
         let a = '';
         if (t === 'home') a = '/';
-        else if (t === 'campaign') a = CID ? `/campaign/${CID}` : '/live';
+        else if (t === 'campaign') a = CID ? `/table/${CID}` : '/live';
         else if (t === 'campaigns') a = '/campaigns';
         else if (t === 'pinned') a = '/pinned';
         else if (t === 'universe') a = CID ? `/universe?campaign=${CID}` : '/universe';
@@ -2416,7 +2424,7 @@
       }
       window.addEventListener('popstate', () => {
         const p = location.pathname, q = new URLSearchParams(location.search);
-        const camp = Number(q.get('campaign')) || Number((/^\/campaign\/(\d+)/.exec(p) || [])[1]) || 0;
+        const camp = Number(q.get('campaign')) || Number((/^\/(?:campaign|table)\/(\d+)/.exec(p) || [])[1]) || 0;
         if (camp && camp !== CID) { location.reload(); return; } // another campaign: its own page
         let t = 'campaign';
         if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
@@ -2442,7 +2450,7 @@
         switchTab('profile');
         if (GMC) { renderGMCharacterProfile(); return; }
         const runs = CAMPAIGNS.filter((c) => GM && c.gm === GM);
-        const rows = runs.map((c) => `<a href="/campaign/${c.id}" class="pf-row">
+        const rows = runs.map((c) => `<a href="/table/${c.id}" class="pf-row">
             <img src="${c.heroImg || '/assets/d20.webp'}" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${c.title}</div><div class="pf-row-sub">Game Master &middot; ${c.levels || ''} &middot; ${c.pages} entries</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -2489,7 +2497,7 @@
           ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died],
         ].filter((f) => f[1] != null).map((f) => `<span>${f[0]} <b>${f[1]}</b></span>`).join('');
         const day = (t) => (t ? new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
-        const camps = (g.campaigns || []).map((c) => `<a href="/campaign/${Number(c.id)}" class="pf-row">
+        const camps = (g.campaigns || []).map((c) => `<a href="/table/${Number(c.id)}" class="pf-row">
             <img src="/assets/d20.webp" alt="" />
             <div class="min-w-0"><div class="pf-row-name">${esc(c.name)}</div><div class="pf-row-sub">${esc(c.status)}${c.open_seats ? ' &middot; ' + Number(c.open_seats) + ' open seat' + (c.open_seats === 1 ? '' : 's') : ''}</div></div>
             <span class="pf-go">Open table &rarr;</span></a>`).join('');
@@ -2548,7 +2556,7 @@
       });
       document.addEventListener('click', (e) => {
         const to = e.target.closest('[data-switch-to]');
-        if (to) { const id = Number(to.dataset.switchTo); setMyTable(id); if (id !== CID) location.href = '/campaign/' + id; else document.getElementById('switch-menu').classList.add('hidden'); return; }
+        if (to) { const id = Number(to.dataset.switchTo); setMyTable(id); if (id !== CID) location.href = '/table/' + id; else document.getElementById('switch-menu').classList.add('hidden'); return; }
         const set = e.target.closest('[data-my-table]');
         if (set) { setMyTable(Number(set.dataset.myTable)); if (state.tab === 'home') renderHome(); else renderCampaigns(); return; }
         if (!e.target.closest('#switch-menu')) { document.getElementById('switch-menu').classList.add('hidden'); document.getElementById('hero-switch').setAttribute('aria-expanded', 'false'); }
@@ -2603,7 +2611,7 @@
                   <button data-pin-camp="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] ${pinned ? 'text-[#eab95c] border-[#d4a853]' : 'text-[#94a3b8]'}">${pinned ? 'Pinned &#9733;' : 'Pin &#9734;'}</button>
                   ${c.id === (myTable() || CID) ? '<span class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#eab95c] border-[#d4a853]">&#10003; My table</span>'
                     : `<button type="button" data-my-table="${c.id}" class="stone-ctrl-btn whitespace-nowrap px-3 py-1 text-[13px] text-[#e6e9f2]">Set as my table</button>`}
-                  ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">At this table</button>' : `<a href="/campaign/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">Open Table</a>`}
+                  ${here ? '<button data-go-tab="campaign" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">At this table</button>' : `<a href="/table/${c.id}" class="signin-btn whitespace-nowrap px-3.5 py-1 text-[13px] ml-auto">Open Table</a>`}
                 </div>
               </div>
             </div>`;
@@ -2965,11 +2973,11 @@
             <div class="sbar"><!-- owner, Dec 6: the breadcrumb and Back to the table on the left, the pin on the right -->
               <div class="sbar-actions">
                 <div class="crumb">
-                  <a href="/campaign/${ch.campaignId}">&larr; ${ch.campaignName}</a>
+                  <a href="/table/${ch.campaignId}">&larr; ${ch.campaignName}</a>
                   <span>&middot;</span>
                   <span>Character Sheet</span>
                 </div>
-                <a class="btn-gold" href="/campaign/${ch.campaignId}">Back to the table</a>
+                <a class="btn-gold" href="/table/${ch.campaignId}">Back to the table</a>
               </div>
               <div class="sbar-actions">
                 <button id="pin-btn" class="btn-outline${isPinned ? ' is-pinned' : ''}" type="button">${isPinned ? 'Pinned &#9733;' : 'Pin Character &#9734;'}</button>
@@ -3299,7 +3307,7 @@
               <div><div class="font-garamond text-[18px] text-[#e6e9f2]">${c ? c.title : 'Campaign ' + id}</div>
               <div class="text-[13px] text-[#94a3b8]">${c ? `${c.pages} entries &middot; ${c.cadence}` : 'Not listed right now'}</div></div>
               <div class="flex items-center gap-2"><button data-unpin-camp="${id}" class="text-[13px] text-[#94a3b8] hover:text-[#fda4af] px-2">Unpin</button>
-              <a href="/campaign/${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
+              <a href="/table/${id}" class="signin-btn px-3 py-1 text-[13px]">Open &rarr;</a></div></div>`;
         }).join('') : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No pinned campaigns yet.</div>';
         charsEl.innerHTML = pins.chars.length ? pins.chars.map((p) => `<div class="parchment-panel p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" class="entry-avatar" />` : ''}<div><div class="font-garamond text-[18px] text-[#e6e9f2]">${esc(p.name)}</div>
