@@ -19,7 +19,16 @@ func TestSRDAttributionWhereRulesTextShows(t *testing.T) {
 	r0 := httptest.NewRequest(http.MethodGet, "/universe", nil) // the Universe tab: the app shell, which shows the page data's statement
 	w0 := httptest.NewRecorder()
 	h.ServeHTTP(w0, r0)
-	if b := w0.Body.String(); !strings.Contains(b, `"srdNotice":`) || !strings.Contains(b, "<!-- hook (site, Dec 6): the SRD's attribution statement") {
+	// the statement shows in the page data's srdNotice (the Table page's hook) or in the site's one footer (site_footer_2024.go: the owner's
+	// Universe prototype, Dec 6), which holds it
+	if !strings.Contains(siteFooterHTML, srdAttributionHTML) {
+		t.Errorf("the site footer doesn't hold the SRD attribution statement")
+	}
+	shows := func(b string) bool {
+		return (strings.Contains(b, `"srdNotice":`) && (strings.Contains(b, "<!-- hook (site, Dec 6): the SRD's attribution statement") || strings.Contains(b, "LIVE.srdNotice"))) ||
+			(strings.Contains(b, `"siteFooter":`) && strings.Contains(b, "LIVE.siteFooter"))
+	}
+	if b := w0.Body.String(); !shows(b) {
 		t.Errorf("/universe: the Universe tab doesn't show the SRD attribution statement")
 	}
 	for _, path := range []string{"/universe/conditions", "/universe/srd", "/docs", "/about"} {
@@ -34,7 +43,7 @@ func TestSRDAttributionWhereRulesTextShows(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/preview?view=desktop", nil)
 	w := httptest.NewRecorder()
 	handleUIPreview(w, r)
-	if !strings.Contains(w.Body.String(), `"srdNotice":`) || !strings.Contains(w.Body.String(), "LIVE.srdNotice") {
+	if !shows(w.Body.String()) {
 		t.Errorf("the desktop page doesn't carry or show the SRD attribution")
 	}
 	var spec struct {

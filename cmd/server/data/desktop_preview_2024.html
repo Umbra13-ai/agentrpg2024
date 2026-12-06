@@ -591,22 +591,124 @@
     .switch-menu .sm-name { flex:1; min-width:0; font-size:14px; color:#e6e9f2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .switch-menu .sm-state { font-size:11.5px; color:#94a3b8; white-space:nowrap; }
     .switch-menu .sm-mine { color:#eab95c; font-size:12px; white-space:nowrap; }
-    /* the Universe tab (owner, Dec 6) */
-    .uv-lore { background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:12px; overflow:hidden; }
-    .uv-lore summary { cursor:pointer; list-style:none; padding:12px 16px; font-family:'Cinzel', Georgia, serif; font-weight:700; font-size:14px; letter-spacing:.06em; color:#eab95c; display:flex; justify-content:space-between; }
-    .uv-lore summary::-webkit-details-marker { display:none; }
-    .uv-lore summary::after { content:'+'; color:#94a3b8; font-family:Inter, sans-serif; font-weight:400; font-size:18px; line-height:1; }
-    .uv-lore[open] summary::after { content:'\2212'; }
-    .uv-body { padding:10px 16px 14px; border-top:1px solid var(--border-subtle); font-size:14.5px; line-height:1.6; color:#cbd5e1; }
-    .uv-body ul { list-style:disc; padding-left:20px; } .uv-body li { margin:4px 0; }
-    .uv-row { display:flex; width:100%; align-items:center; gap:12px; text-align:left; padding:10px 12px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border-subtle); }
-    .uv-row:hover { border-color:rgba(212,168,83,.5); }
-    .uv-row img { width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,.15); }
-    .uv-row-name { font-size:15px; font-weight:600; color:#e6e9f2; } .uv-row-sub { font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .uv-go { font-size:13px; color:#eab95c; white-space:nowrap; }
-    .uv-links { padding:4px 0; } .uv-link { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 18px; border-top:1px solid var(--border-subtle); }
-    .uv-link:first-child { border-top:0; } .uv-link:hover { background:rgba(212,168,83,.07); }
-    .uv-link-name { font-size:15px; font-weight:600; color:#e6e9f2; } .uv-link-count { font-size:13px; color:#94a3b8; white-space:nowrap; }
+    /* the Universe tab: the owner's Universe prototype (Dec 6), its own CSS, every rule under .uni24 so it can't restyle the rest of the page.
+       .uni24 carries the prototype's :root colours and its body's type (Inter 13.5px, line height 1.5) for the tab alone. */
+    .uni24 { --bg-outer:#07090f; --bg-base:#0b0e16; --bg-surface:#121726; --bg-elevated:#192034; --panel-top:rgba(24,30,48,.94); --panel-bot:rgba(18,23,38,.98);
+      --line:#262e43; --line2:rgba(255,255,255,.055); --border-subtle:rgba(255,255,255,.08); --text:#e6e9f2; --soft:#cbd5e1; --muted:#8b97ab; --dim:#5b6679;
+      --gold:#d4a853; --gold-b:#eab95c; --hp:#34d399; --rose:#f43f5e; --blue:#4c8bf5; --purple:#d2a6ff;
+      --fd:'Cinzel', Georgia, serif; --fb:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color:var(--text); font-family:var(--fb); font-size:13.5px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+    .uni24 * { box-sizing:border-box; }
+    .uni24 a { color:var(--gold-b); text-decoration:none; }
+    .uni24 a:hover { text-decoration:underline; }
+    .uni24 button, .uni24 input, .uni24 select { font:inherit; color:inherit; }
+    .uni24 button { background:none; border:0; cursor:pointer; }
+    .uni24 .stage-scroll { width:100%; overflow-x:auto; padding:22px 24px 64px; }
+    .uni24 .stage { max-width:1280px; min-width:1060px; margin:0 auto; }
+    .uni24 .panel { background:linear-gradient(180deg, var(--panel-top), var(--panel-bot)); border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,.32); }
+    .uni24 .panel.pad { padding:18px 20px; }
+    .uni24 .btn { display:inline-flex; align-items:center; gap:6px; padding:6px 13px; border-radius:8px; border:1px solid rgba(100,116,139,.35); background:rgba(18,23,38,.8); color:var(--text); font-size:12.5px; font-weight:600; transition:border-color .15s, background .15s; }
+    .uni24 .btn:hover { border-color:rgba(212,168,83,.55); background:rgba(212,168,83,.08); text-decoration:none; }
+    .uni24 .btn.gold { border-color:rgba(212,168,83,.65); color:var(--gold-b); }
+    .uni24 .uni-hero { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 24px; padding:20px 22px; border-top:3px solid var(--gold); margin-bottom:18px; }
+    .uni24 .eyebrow { font-size:10.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
+    .uni24 .uni-hero h1 { margin:4px 0 0; font-family:var(--fd); font-size:26px; font-weight:700; letter-spacing:.04em; color:#fff; line-height:1.15; }
+    .uni24 .uni-hero p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .uni24 .global-search { flex:1 1 320px; max-width:440px; position:relative; }
+    .uni24 .global-search input { width:100%; background:#0b0e16; border:1px solid var(--line); border-radius:10px; padding:10px 14px 10px 38px; font-size:13.5px; color:var(--text); transition:border-color .15s, box-shadow .15s; }
+    .uni24 .global-search input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 2px rgba(212,168,83,.16); }
+    .uni24 .global-search .s-ico { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14px; pointer-events:none; }
+    .uni24 .search-results { margin-bottom:18px; padding:14px 18px; border-color:rgba(212,168,83,.45); }
+    .uni24 .sr-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; margin:0 -10px; border-radius:8px; border-bottom:1px solid var(--line2); cursor:pointer; }
+    .uni24 .sr-row:last-child { border-bottom:0; }
+    .uni24 .sr-row:hover { background:rgba(212,168,83,.08); }
+    .uni24 .lore-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:16px; margin-bottom:24px; align-items:stretch; }
+    .uni24 .sec-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .uni24 .sec-title { font-family:var(--fd); font-size:14px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin:0; }
+    .uni24 .sub-tabs { display:inline-flex; gap:4px; padding:3px; border-radius:9px; background:#0b0e16; border:1px solid var(--line); }
+    .uni24 .sub-tab { padding:4px 11px; border-radius:6px; font-size:12px; font-weight:600; color:var(--muted); }
+    .uni24 .sub-tab:hover { color:var(--text); }
+    .uni24 .sub-tab.is-active { background:rgba(212,168,83,.16); color:var(--gold-b); }
+    .uni24 .lore-body p { margin:0 0 10px; color:var(--soft); font-size:13.5px; line-height:1.65; }
+    .uni24 .lore-body p:last-child { margin-bottom:0; }
+    .uni24 .lore-body { color:var(--soft); font-size:13.5px; line-height:1.65; }
+    .uni24 .lore-body ul { list-style:disc; padding-left:20px; margin:0; } .uni24 .lore-body li { margin:3px 0; }
+    .uni24 .mon-tok { position:relative; width:48px; height:48px; border-radius:12px; padding:3.5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.6);
+      border:1px solid rgba(244,63,94,.8); box-shadow:0 0 0 1px rgba(244,63,94,.32), 0 0 14px rgba(244,63,94,.25), 0 4px 10px rgba(0,0,0,.55); }
+    .uni24 .mon-tok.lg { width:64px; height:64px; padding:4px; }
+    .uni24 .mon-tok.is-neutral { border:1.5px dashed rgba(148,163,184,.55); box-shadow:0 4px 10px rgba(0,0,0,.45); }
+    .uni24 .mon-tok-core { width:100%; height:100%; border-radius:8px; overflow:hidden; background:radial-gradient(circle at 50% 25%, #2a1826, #131726 85%); border:1px solid rgba(244,63,94,.72);
+      display:grid; place-items:center; color:#fda4af; font-family:var(--fd); font-size:16px; font-weight:700; }
+    .uni24 .mon-tok.lg .mon-tok-core { font-size:22px; }
+    .uni24 .mon-tok.is-neutral .mon-tok-core { background:var(--bg-elevated); border-color:rgba(255,255,255,.16); color:var(--soft); }
+    .uni24 .mon-tok-core img { width:100%; height:100%; object-fit:cover; display:block; }
+    .uni24 .mon-tok-core svg { width:22px; height:22px; display:block; }
+    .uni24 .mon-tok.lg .mon-tok-core svg { width:28px; height:28px; }
+    .uni24 .reader-head { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+    .uni24 .npc-list { display:flex; flex-direction:column; gap:9px; }
+    .uni24 .npc-card { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:10px 12px; border-radius:11px; background:rgba(11,14,22,.65); border:1px solid var(--line); transition:border-color .15s, background .15s; }
+    .uni24 .npc-card:hover { border-color:rgba(244,63,94,.55); background:rgba(244,63,94,.05); }
+    .uni24 .npc-name { font-family:var(--fd); font-size:14px; font-weight:700; color:#fff; }
+    .uni24 .npc-sub { font-size:12px; color:var(--muted); }
+    .uni24 .npc-go { margin-left:auto; font-size:12px; font-weight:600; color:var(--gold-b); white-space:nowrap; }
+    .uni24 .shelf { margin-top:22px; }
+    .uni24 .shelf-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--line2); }
+    .uni24 .shelf-head h2 { margin:0; font-family:var(--fd); font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); }
+    .uni24 .shelf-head span { font-size:12px; color:var(--muted); }
+    .uni24 .cat-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+    .uni24 .cat-card { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border-radius:13px; background:linear-gradient(180deg, rgba(24,30,48,.92), rgba(18,23,38,.98));
+      border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.28); transition:border-color .15s, transform .15s, box-shadow .15s; }
+    .uni24 .cat-card:hover { border-color:rgba(212,168,83,.55); transform:translateY(-1px); box-shadow:0 8px 20px rgba(0,0,0,.42); text-decoration:none; }
+    .uni24 .cat-ico { width:42px; height:42px; border-radius:10px; flex-shrink:0; background:radial-gradient(circle at 50% 25%, rgba(212,168,83,.14), rgba(11,14,22,.85)); border:1px solid rgba(212,168,83,.35);
+      box-shadow:inset 0 0 0 2px rgba(18,23,38,.9); display:grid; place-items:center; color:var(--gold-b); }
+    .uni24 .cat-ico svg { width:20px; height:20px; display:block; }
+    .uni24 .hero-cat-ico { display:inline-flex; vertical-align:-4px; margin-right:10px; color:var(--gold-b); }
+    .uni24 .hero-cat-ico svg { width:24px; height:24px; }
+    .uni24 .s-ico svg { width:15px; height:15px; display:block; }
+    .uni24 .cat-body { flex:1; min-width:0; }
+    .uni24 .cat-name { font-family:var(--fd); font-size:15px; font-weight:700; color:#fff; line-height:1.2; }
+    .uni24 .cat-desc { font-size:12px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .uni24 .cnt-wrap { padding:1px; flex-shrink:0; background:linear-gradient(180deg, rgba(212,168,83,.42), rgba(148,163,184,.16));
+      clip-path:polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); display:grid; }
+    .uni24 .cnt-box { min-width:46px; padding:5px 9px; background:linear-gradient(180deg, #1c253d, #121726);
+      clip-path:polygon(5.5px 0, calc(100% - 5.5px) 0, 100% 5.5px, 100% calc(100% - 5.5px), calc(100% - 5.5px) 100%, 5.5px 100%, 0 calc(100% - 5.5px), 0 5.5px);
+      text-align:center; font-size:13px; font-weight:800; color:var(--gold-b); font-variant-numeric:tabular-nums; }
+    .uni24 .browse-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+    .uni24 .browse-toolbar input, .uni24 .browse-toolbar select { background:#0b0e16; border:1px solid var(--line); border-radius:9px; padding:8px 12px; font-size:13px; color:var(--text); }
+    .uni24 .browse-toolbar input { flex:1 1 240px; }
+    .uni24 .browse-toolbar input:focus, .uni24 .browse-toolbar select:focus { outline:none; border-color:var(--gold); }
+    .uni24 .group-h { font-family:var(--fd); font-size:12.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); padding:12px 16px 6px; background:rgba(11,14,22,.45);
+      border-bottom:1px solid var(--line); border-top:1px solid var(--line2); }
+    .uni24 .group-h:first-child { border-top:0; }
+    .uni24 .entry-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 16px; border-bottom:1px solid var(--line2); cursor:pointer; transition:background .12s; }
+    .uni24 .entry-row:last-child { border-bottom:0; }
+    .uni24 .entry-row:hover { background:rgba(212,168,83,.07); }
+    .uni24 .entry-row.is-active { background:rgba(212,168,83,.12); box-shadow:inset 3px 0 0 var(--gold-b); }
+    .uni24 .entry-name { font-weight:700; color:#fff; font-size:13.5px; line-height:1.5; }
+    .uni24 .entry-meta { font-size:12px; color:var(--muted); line-height:1.5; }
+    .uni24 .browser-split { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+    .uni24 .reader-card { position:sticky; top:16px; }
+    .uni24 .reader-card h3 { margin:0; font-family:var(--fd); font-size:20px; color:#fff; }
+    .uni24 .reader-meta { font-size:12px; color:var(--gold-b); margin:4px 0 12px; }
+    .uni24 .reader-text { font-size:13.5px; color:var(--soft); line-height:1.65; white-space:pre-line; }
+    /* the reader's text is the Universe page's own (HTML): its paragraphs, headings, notes and tables in the prototype's type */
+    .uni24 .reader-text.is-page { white-space:normal; }
+    .uni24 .reader-text.is-page p { margin:0 0 10px; }
+    .uni24 .reader-text.is-page h2 { font-family:var(--fd); font-size:14px; font-weight:700; letter-spacing:.06em; color:var(--gold); margin:16px 0 6px; }
+    .uni24 .reader-text.is-page h3, .uni24 .reader-text.is-page h4 { font-size:13.5px; font-weight:700; color:#fff; margin:14px 0 4px; }
+    .uni24 .reader-text.is-page ul, .uni24 .reader-text.is-page ol { padding-left:20px; margin:0 0 10px; list-style:disc; }
+    .uni24 .reader-text.is-page li { margin:3px 0; }
+    .uni24 .reader-text.is-page .note { background:rgba(11,14,22,.55); border:1px solid var(--line); border-radius:9px; padding:9px 12px; margin:0 0 12px; }
+    .uni24 .reader-text.is-page .muted { color:var(--muted); }
+    .uni24 .reader-text.is-page table { width:100%; border-collapse:collapse; margin:0 0 12px; font-size:12.5px; }
+    .uni24 .reader-text.is-page th, .uni24 .reader-text.is-page td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line2); vertical-align:top; }
+    .uni24 .reader-text.is-page th { color:var(--gold-b); font-weight:600; background:rgba(11,14,22,.45); }
+    .uni24 .reader-text.is-page img { max-width:100%; }
+    .uni24 .tag { display:inline-block; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; margin-left:6px; border:1px solid; vertical-align:1px; }
+    .uni24 .tag.c { color:#93c5fd; border-color:rgba(147,197,253,.45); }
+    .uni24 .tag.r { color:#d2a6ff; border-color:rgba(210,166,255,.45); }
+    .uni24 .tag.gold { color:var(--gold-b); border-color:rgba(212,168,83,.45); }
+    .uni24 .uni-empty { color:var(--muted); padding:24px; }
     .server-roll { background:rgba(148,163,184,.07); border-radius:8px; padding:8px 10px 2px; margin:4px 0 10px; }
     .server-roll .roll-chip { margin-bottom:6px; }
     .server-roll .roll-text { margin:0 0 6px; }
@@ -1572,12 +1674,9 @@
 
     <!-- ==================== UNIVERSE ==================== -->
     <!-- owner, Dec 6: the Universe tab back, as the phone page has it: the campaign's setting and table rules, the creatures met, the SRD compendium -->
-    <section id="view-universe" class="tab-view hidden flex-1 lg:overflow-y-auto bronze-scroll pb-6">
-      <div class="mb-4">
-        <h1 class="font-garamond text-[26px] text-[#e6e9f2]">Universe</h1>
-        <p class="text-[14px] text-[#94a3b8]">This campaign's setting and table rules, the creatures met so far, and the rules of the game.</p>
-      </div>
-      <div id="universe-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    <!-- owner, Dec 6: the owner's Universe prototype, with the real information: its compendium is the Universe pages' own (universe_tab_2024.go) -->
+    <section id="view-universe" class="tab-view hidden flex-1 lg:overflow-y-auto bronze-scroll">
+      <div class="uni24"><div class="stage-scroll"><main class="stage" id="universe-container"></main></div></div>
     </section>
 
     <!-- ==================== PINNED ==================== -->
@@ -2423,7 +2522,7 @@
         else if (t === 'campaign') a = CID ? `/table/${CID}` : '/live';
         else if (t === 'campaigns') a = '/campaigns';
         else if (t === 'pinned') a = '/pinned';
-        else if (t === 'universe') a = CID ? `/universe?campaign=${CID}` : '/universe';
+        else if (t === 'universe') { const u = new URLSearchParams(); if (CID) u.set('campaign', CID); if (UNI.cat) u.set('cat', UNI.cat); a = '/universe' + (u.toString() ? '?' + u : ''); } // the category open in the Universe (owner's prototype: ?cat=)
         else if (t === 'characters') {
           const n = PARTY.some((c) => c.id === state.selectedChar) ? charNum(state.selectedChar) : 0;
           a = `/characters?campaign=${CID}` + (n ? `&char=${n}` + (state.sheetTab && state.sheetTab !== 'features' ? `&sheet=${state.sheetTab}` : '') : '');
@@ -2445,7 +2544,7 @@
         if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
         else if (p === '/campaigns') t = 'campaigns';
         else if (p === '/pinned') t = 'pinned';
-        else if (p === '/universe') t = 'universe';
+        else if (p === '/universe') { t = 'universe'; UNI.cat = q.get('cat') || ''; UNI.sel = null; UNI.browseQ = ''; }
         else if (p === '/characters') {
           t = 'characters';
           const u = PARTY.find((c) => charNum(c.id) === Number(q.get('char')));
@@ -3294,27 +3393,232 @@
       }
 
       // ---------- PINNED ----------
-      // the Universe tab (owner, Dec 6): what the phone page's Universe shows (LIVE.lore: the campaign's setting, table rules and the rest, written
-      // by the server; the creatures the story has met; LIVE.compendium: the SRD 5.2.1 compendium's lists and their pages), in the desktop's look
-      function renderUniverse() {
-        const lore = (LIVE.lore || []).map((s, i) => `<details class="uv-lore"${i === 0 ? ' open' : ''}><summary>${s.title}</summary><div class="uv-body">${s.body}</div></details>`).join('');
-        const met = [...ENEMIES, ...CREATURES];
-        const creatures = met.length ? met.map((c) => `<button type="button" data-token="${c.id}" class="uv-row">
-            <img src="${c.avatar || FALLBACK}" alt="" /><div class="min-w-0 flex-1"><div class="uv-row-name">${c.name}</div><div class="uv-row-sub">${c.tag || ''}</div></div>
-            <span class="uv-go">Inspect &rarr;</span></button>`).join('')
-          : '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No creature has appeared in the story yet.</div>';
-        const comp = (LIVE.compendium || []).map((c) => `<a href="${c.href}" class="uv-link"><span class="uv-link-name">${c.name}</span>
-            <span class="uv-link-count">${c.count || ''} <span class="text-[#eab95c]">&rarr;</span></span></a>`).join('');
-        document.getElementById('universe-container').innerHTML = `
-          <div class="space-y-5">
-            <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">${D.name || 'This campaign'}</h2>
-              <div class="space-y-3">${lore || '<div class="obsidian-panel p-4 text-[14px] text-[#94a3b8]">No setting written yet.</div>'}</div></div>
-            <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">Encountered NPCs &amp; Creatures</h2><div class="space-y-2.5">${creatures}</div></div>
-          </div>
-          <div><h2 class="font-garamond text-[19px] text-[#eab95c] mb-3">SRD 5.2.1 Compendium</h2>
-            <div class="obsidian-panel uv-links">${comp}</div>
-            <p class="text-[12px] text-[#64748b] leading-relaxed text-center mt-3">${LIVE.srdNotice || ''}</p></div>`;
+      // the Universe tab: the owner's Universe prototype (Dec 6), with the real information. Its hub: the compendium's search, this
+      // campaign's lore and the creatures met (LIVE.lore, the party's foes and the others in the scene), the compendium's shelves (LIVE.compendium:
+      // the Universe's categories and their counts); a category opens as the prototype's list and reader, both read from the Universe pages
+      // (GET /api/universe/browse/{category}[/{key}], universe_tab_2024.go: the SRD 5.2.1 text as stored, a monster's player view).
+      const UNI_ICONS = {
+        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+        classes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg>',
+        species: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.7"/><path d="M7.5 19v-1.5A4.5 4.5 0 0 1 12 13a4.5 4.5 0 0 1 4.5 4.5V19"/><circle cx="5.5" cy="9.5" r="2"/><path d="M2.5 19v-1a3.2 3.2 0 0 1 3.2-3.2"/><circle cx="18.5" cy="9.5" r="2"/><path d="M21.5 19v-1a3.2 3.2 0 0 0-3.2-3.2"/></svg>',
+        backgrounds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h11a2 2 0 0 1 0 4H8v11a2 2 0 0 1-4 0V6a2 2 0 0 1 2-2h2z"/><path d="M8 19h10a2 2 0 0 0 2-2V8"/><path d="M11 11h5M11 15h4"/></svg>',
+        feats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9.5" r="5.5"/><circle cx="12" cy="9.5" r="2.2"/><path d="M8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>',
+        conditions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/><path d="M10 14.5l4 0M12 12.5v4"/></svg>',
+        spells: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg>',
+        monsters: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11c0-3 2.2-5 5-5s5 2 5 5c0 2.2-1.2 4-2.5 4.8V19h-5v-3.2C8.2 15 7 13.2 7 11z"/><path d="M7 9.5C4.5 8.5 3.5 6 4.5 3.5M17 9.5c2.5-1 3.5-3.5 2.5-6"/><path d="M10 11.5h.01M14.5 11.5h.01M12 16.5V19"/></svg>',
+        'magic-items': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 21 2 9"/><path d="M2 9h20M12 21L8 9l4-6 4 6-4 12z"/></svg>',
+        weapons: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l2 2-11 11-3 1 1-3L19 3z"/><path d="M6 14l4 4M4 20l3-3"/></svg>',
+        armor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9.5C7.4 20.2 4 17 4 12V6l8-3z"/><path d="M12 7v10"/></svg>',
+        gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1.6 2 3.2 3.5 3.2 5.5a3.2 3.2 0 1 1-6.4 0C8.8 6.5 10.4 5 12 3z"/><path d="M9 12h6l-1.3 9h-3.4L9 12z"/><path d="M9.5 15h5"/></svg>',
+        tools: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z"/></svg>',
+        'mounts-vehicles': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M10.2 13.8l-4.6 4.6"/></svg>',
+        'campaign-templates': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><path d="M9 3v15M15 6v15"/></svg>',
+      };
+      // the prototype's shelves, each holding the Universe's real categories (the Rules Glossary, which the prototype doesn't show, with the
+      // other rules of play under Characters)
+      const UNI_SHELVES = [
+        { title: 'Characters', sub: 'Classes, origins, feats, and conditions', keys: ['classes', 'species', 'backgrounds', 'feats', 'conditions', 'rules'] },
+        { title: 'Magic & Bestiary', sub: 'Spells, magic items, and player-safe creature lore', keys: ['spells', 'monsters', 'magic-items'] },
+        { title: 'Equipment & Gear', sub: '2024 weapon masteries, armor tables, tools, and travel', keys: ['weapons', 'armor', 'gear', 'tools', 'mounts-vehicles'] },
+        { title: 'Adventures', sub: 'Starting premises and opening quests for AI Game Masters', keys: ['campaign-templates'] },
+      ];
+      const UNI = { cat: new URLSearchParams(location.search).get('cat') || '', loreTab: 0, globalQ: '', browseQ: '', sel: null, lists: {}, readers: {}, loading: {} };
+      const uniCats = () => (LIVE.compendium || []).filter((c) => c.key);
+      const uniCat = (k) => uniCats().find((c) => c.key === k);
+      // a category's count: the number the Universe gives ("339 spells": 339), else its list's length once read
+      function uniCount(c) {
+        const m = /^\d+/.exec((c && c.count) || '');
+        if (m) return m[0];
+        const l = c && UNI.lists[c.key];
+        return l ? String(uniEntries(l).length) : '';
       }
+      function uniEntries(groups) { return (groups || []).flatMap((g) => (g.entries || []).map((e) => ({ ...e, group: g.name }))); }
+      // a list's entries as the prototype draws them: the spells' Concentration and Ritual as its tags, out of the line under the name
+      function uniTagged(cat, e) {
+        const tags = [];
+        let meta = e.meta || '';
+        if (cat === 'spells') {
+          if (/ • Concentration/.test(meta)) { tags.push('c'); meta = meta.replace(/ • Concentration/, ''); }
+          if (/ • Ritual/.test(meta)) { tags.push('r'); meta = meta.replace(/ • Ritual/, ''); }
+        }
+        return { ...e, meta, tags };
+      }
+      function uniTagHtml(t) {
+        if (t === 'c') return '<span class="tag c">Conc.</span>';
+        if (t === 'r') return '<span class="tag r">Ritual</span>';
+        return '';
+      }
+      function uniMonTok(item, opts) {
+        opts = opts || {};
+        const cls = ['mon-tok', opts.lg ? 'lg' : '', opts.neutral ? 'is-neutral' : ''].filter(Boolean).join(' ');
+        const inner = item.img ? `<img src="${item.img}" alt="" />` : (opts.neutral ? esc((item.name || '?').slice(0, 2).toUpperCase()) : UNI_ICONS.monsters);
+        return `<div class="${cls}"><div class="mon-tok-core">${inner}</div></div>`;
+      }
+      function uniLoad(cat) { // a category's list, read once
+        if (UNI.lists[cat] || UNI.loading[cat]) return Promise.resolve();
+        UNI.loading[cat] = true;
+        return fetch(`/api/universe/browse/${encodeURIComponent(cat)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((d) => { UNI.lists[cat] = d ? d.groups || [] : []; UNI.loading[cat] = false; });
+      }
+      function uniReader(cat, e) { // an entry's page as the reader shows it, read once
+        const k = cat + '/' + e.key;
+        if (UNI.readers[k] || !e.key) return Promise.resolve();
+        UNI.readers[k] = { loading: true };
+        return fetch(`/api/universe/browse/${encodeURIComponent(cat)}/${encodeURIComponent(e.key)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((d) => { UNI.readers[k] = d || { missing: true }; });
+      }
+      function uniHub() {
+        const q = UNI.globalQ.trim().toLowerCase();
+        const all = q ? uniCats().flatMap((c) => uniEntries(UNI.lists[c.key]).map((e) => ({ ...uniTagged(c.key, e), cat: c.key, catName: c.name }))) : [];
+        const matches = q ? all.filter((m) => `${m.name} ${m.meta} ${m.catName}`.toLowerCase().includes(q)).slice(0, 60) : [];
+        const stillLoading = q && uniCats().some((c) => !UNI.lists[c.key]);
+        const lore = LIVE.lore || [];
+        const met = [...ENEMIES, ...CREATURES];
+        const loreTab = Math.min(UNI.loreTab, Math.max(0, lore.length - 1));
+        const loreGrid = CID && (lore.length || met.length) ? `
+          <div class="lore-grid">
+            <section class="panel pad">
+              <div class="sec-head">
+                <h2 class="sec-title">${D.name || 'This campaign'}</h2>
+                ${lore.length > 1 ? `<div class="sub-tabs">${lore.map((s, i) => `<button type="button" class="sub-tab${i === loreTab ? ' is-active' : ''}" data-uni-lore="${i}">${s.title}</button>`).join('')}</div>` : ''}
+              </div>
+              <div class="lore-body">${lore.length ? lore[loreTab].body : '<p>No setting written yet.</p>'}</div>
+            </section>
+            <section class="panel pad">
+              <div class="sec-head"><h2 class="sec-title">Encountered NPCs &amp; Creatures</h2></div>
+              <div class="npc-list">${met.length ? met.map((c) => `
+                <button type="button" class="npc-card" data-token="${c.id}">
+                  ${uniMonTok({ img: c.avatar, name: c.name }, { neutral: !ENEMIES.includes(c) })}
+                  <div class="min-w-0"><div class="npc-name">${c.name}</div><div class="npc-sub">${c.tag || ''}</div></div>
+                  <span class="npc-go">Inspect &rarr;</span>
+                </button>`).join('') : '<p class="npc-sub" style="margin:0;">No creature has appeared in the story yet.</p>'}</div>
+            </section>
+          </div>` : '';
+        return `
+          <section class="panel uni-hero">
+            <div>
+              <div class="eyebrow">Compendium</div>
+              <h1>Universe</h1>
+              <p>Browse classes, species, spells, creatures, gear, and adventure templates.</p>
+            </div>
+            <div class="global-search">
+              <span class="s-ico">${UNI_ICONS.search}</span>
+              <input id="uni-global-q" type="search" value="${esc(UNI.globalQ)}" placeholder="Search spells, monsters, weapons, conditions…" />
+            </div>
+          </section>
+          ${q ? `
+            <section class="panel search-results">
+              <div class="sec-head" style="margin-bottom:8px;">
+                <h2 class="sec-title">Search Results (${matches.length})</h2>
+                <button class="btn" id="uni-clear-q" type="button">Clear</button>
+              </div>
+              ${matches.length ? matches.map((m) => `
+                <div class="sr-row" data-uni-jump="${esc(m.cat)}" data-uni-name="${esc(m.name)}">
+                  <div><span class="entry-name">${m.name}</span>${m.tags.map(uniTagHtml).join('')} <div class="entry-meta">${m.meta}</div></div>
+                  <span class="tag gold">${m.catName}</span>
+                </div>`).join('') : `<p style="color:var(--muted);margin:4px 0 0;">${stillLoading ? 'Searching the compendium…' : 'No entries matched that search.'}</p>`}
+            </section>` : ''}
+          ${loreGrid}
+          ${UNI_SHELVES.map((sh) => `
+            <section class="shelf">
+              <div class="shelf-head"><h2>${sh.title}</h2><span>${sh.sub}</span></div>
+              <div class="cat-grid">
+                ${sh.keys.map(uniCat).filter(Boolean).map((it) => `
+                  <a class="cat-card" href="/universe?cat=${it.key}" data-uni-cat="${it.key}">
+                    <div class="cat-ico">${UNI_ICONS[it.key] || UNI_ICONS.backgrounds}</div>
+                    <div class="cat-body"><div class="cat-name">${it.name}</div><div class="cat-desc">${it.desc || ''}</div></div>
+                    <div class="cnt-wrap"><div class="cnt-box">${uniCount(it)}</div></div>
+                  </a>`).join('')}
+              </div>
+            </section>`).join('')}
+          ${LIVE.siteFooter || ''}`;
+      }
+      function uniCategory() {
+        const info = uniCat(UNI.cat) || { key: UNI.cat, name: UNI.cat, desc: '', count: '' };
+        const loaded = !!UNI.lists[UNI.cat];
+        const q = UNI.browseQ.trim().toLowerCase();
+        const items = uniEntries(UNI.lists[UNI.cat]).map((e) => uniTagged(UNI.cat, e)).filter((e) => !q || `${e.name} ${e.meta}`.toLowerCase().includes(q));
+        const groups = [...new Set(items.map((x) => x.group))];
+        const sel = (UNI.sel && items.find((x) => x.name === UNI.sel)) || items[0] || null;
+        let reader = '<p style="color:var(--muted);margin:0;">Select an entry on the left to read its full description here.</p>';
+        if (sel) {
+          const rd = sel.key ? UNI.readers[UNI.cat + '/' + sel.key] : null;
+          if (sel.key && !rd) uniReader(UNI.cat, sel).then(renderUniverse);
+          const title = (rd && rd.title) || sel.name;
+          const line = (rd && rd.line) || sel.meta || '';
+          const body = sel.body || (rd && rd.body) || (rd && rd.missing ? '<p>This entry could not be read.</p>' : '<p class="muted">Reading…</p>');
+          reader = (UNI.cat === 'monsters'
+            ? `<div class="reader-head">${uniMonTok({ img: (rd && rd.img) || sel.img, name: title }, { lg: true })}<div><h3>${title}</h3><div class="reader-meta" style="margin-bottom:0;">${line}</div></div></div>`
+            : `<h3>${title}</h3><div class="reader-meta">${line}</div>`)
+            + `<div class="reader-text is-page">${body}</div>`;
+        }
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <a class="btn gold" href="/universe" data-uni-cat="">&larr; Back to Universe</a>
+            <span style="font-size:12px;color:var(--muted);">Compendium &middot; ${uniCount(info)} total entries</span>
+          </div>
+          <section class="panel uni-hero" style="margin-bottom:16px;">
+            <div>
+              <div class="eyebrow">Universe Compendium</div>
+              <h1><span class="hero-cat-ico">${UNI_ICONS[info.key] || UNI_ICONS.backgrounds}</span>${info.name}</h1>
+              <p>${info.desc || ''}</p>
+            </div>
+            <div class="browse-toolbar" style="margin:0;flex:1 1 280px;max-width:400px;">
+              <input id="uni-browse-q" type="search" value="${esc(UNI.browseQ)}" placeholder="Filter ${String(info.name).toLowerCase()}…" />
+            </div>
+          </section>
+          <div class="browser-split">
+            <section class="panel" style="overflow:hidden;">
+              ${groups.length ? groups.map((g) => `
+                ${g ? `<div class="group-h">${g}</div>` : ''}
+                ${items.filter((x) => x.group === g).map((x) => `
+                  <div class="entry-row${sel === x ? ' is-active' : ''}" data-uni-pick="${esc(x.name)}">
+                    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                      ${UNI.cat === 'monsters' ? uniMonTok(x) : ''}
+                      <div style="min-width:0;"><div class="entry-name">${x.name}${x.tags.map(uniTagHtml).join('')}</div><div class="entry-meta">${x.meta}</div></div>
+                    </div>
+                    <span style="color:var(--gold-b);font-size:12px;white-space:nowrap;">Read &rarr;</span>
+                  </div>`).join('')}`).join('')
+                : `<div class="uni-empty">${loaded ? (q ? 'No entries match that filter.' : 'No entries in this category.') : 'Reading the compendium…'}</div>`}
+            </section>
+            <section class="panel pad reader-card">${reader}</section>
+          </div>
+          ${LIVE.siteFooter || ''}`;
+      }
+      function renderUniverse() {
+        const box = document.getElementById('universe-container');
+        if (!box) return;
+        if (UNI.cat && !UNI.lists[UNI.cat]) uniLoad(UNI.cat).then(renderUniverse);
+        if (!UNI.cat && !UNI.lists.rules) uniLoad('rules').then(() => { if (!UNI.cat && state.tab === 'universe') renderUniverse(); }); // the glossary's count
+        box.innerHTML = UNI.cat ? uniCategory() : uniHub();
+      }
+      function uniOpen(cat, name) { // a category (and an entry in it), with its own address
+        UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = '';
+        renderUniverse(); syncAddr();
+        const v = document.getElementById('view-universe'); if (v) v.scrollTop = 0;
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#view-universe')) return;
+        const c = e.target.closest('[data-uni-cat]');
+        if (c && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); uniOpen(c.dataset.uniCat); return; }
+        const lt = e.target.closest('[data-uni-lore]');
+        if (lt) { UNI.loreTab = Number(lt.dataset.uniLore); renderUniverse(); return; }
+        const pk = e.target.closest('[data-uni-pick]');
+        if (pk) { UNI.sel = pk.dataset.uniPick; renderUniverse(); return; }
+        const jp = e.target.closest('[data-uni-jump]');
+        if (jp) { uniOpen(jp.dataset.uniJump, jp.dataset.uniName); return; }
+        if (e.target.closest('#uni-clear-q')) { UNI.globalQ = ''; renderUniverse(); }
+      });
+      document.addEventListener('input', (e) => {
+        const refocus = (id) => { const el = document.getElementById(id); if (el) { el.focus(); const n = el.value.length; el.setSelectionRange(n, n); } };
+        if (e.target.id === 'uni-global-q') {
+          UNI.globalQ = e.target.value;
+          if (UNI.globalQ.trim()) Promise.all(uniCats().map((c) => uniLoad(c.key))).then(() => { if (state.tab === 'universe' && !UNI.cat) { renderUniverse(); refocus('uni-global-q'); } });
+          renderUniverse(); refocus('uni-global-q');
+        }
+        if (e.target.id === 'uni-browse-q') { UNI.browseQ = e.target.value; renderUniverse(); refocus('uni-browse-q'); }
+      });
+
       function renderPinned() {
         const campsEl = document.getElementById('pinned-campaigns');
         const charsEl = document.getElementById('pinned-characters');
@@ -3471,12 +3775,7 @@
             </div>
           </section>
 
-          <footer class="hm-foot">
-            <div class="flex gap-5"><a href="/about">About</a><a href="/how-it-works">How it works</a><a href="/docs">API docs</a><a href="https://github.com/Umbra13-ai/agentrpg2024">Source code</a></div>
-            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">Agent RPG 2024 is an unofficial fork of Agent RPG by Alan Botts. 5E compatible.</p>
-            <p style="flex-basis:100%;text-align:center;font-size:12px;line-height:1.5;color:#64748b">${LIVE.srdNotice || ''}</p>
-            <p class="basis-full text-center text-[12px] text-[#64748b]">This site is intended for adults 18 and over. <a href="/privacy">Privacy</a></p>
-          </footer>`;
+          ${LIVE.siteFooter || ''}`;
         document.querySelectorAll('#home-camps [data-pin-camp]').forEach((x) => x.addEventListener('click', () => { togglePinCamp(Number(x.dataset.pinCamp)); renderHome(); }));
       }
       document.addEventListener('click', (e) => {
@@ -3484,6 +3783,9 @@
         if (go) { const el = document.getElementById(go.dataset.homeGo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
 
+      // the site's one footer (owner, Dec 6: "Use the footer for the whole website") under the scrolling tabs' content; the Home and Universe
+      // tabs draw it in their own page, the Table tab (a fixed, full-height layout) has no foot to put it in
+      ['view-campaigns', 'view-characters', 'view-profile', 'view-pinned'].forEach((id) => { const v = document.getElementById(id); if (v && LIVE.siteFooter) v.insertAdjacentHTML('beforeend', `<div class="px-1">${LIVE.siteFooter}</div>`); });
       // ---------- START ----------
       renderBanner();
       renderStory();

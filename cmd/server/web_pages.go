@@ -283,8 +283,44 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var content string
+	content, found := universeContent(category, parts)
+	switch found {
+	case universeNoCategory:
+		http.Redirect(w, r, "/universe", http.StatusFound)
+		return
+	case universeNoTemplate:
+		pageNotFound(w, r, content)
+		return
+	}
 
+	// Add common styles
+	styledContent := `<style>
+.search-box { width: 100%; padding: 12px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); margin-bottom: 1em; }
+.search-box:focus { outline: none; border-color: var(--link); }
+.list-item { padding: 0.75em 0; border-bottom: 1px solid var(--border); }
+.list-item:last-child { border-bottom: none; }
+.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5em; }
+.category-card { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 12px; padding: 1.5em; }
+.category-card h3 { margin: 0 0 0.5em 0; }
+.category-card .count { color: var(--muted); font-size: 0.9em; }
+.category-card .description { color: var(--muted); font-size: 0.9em; margin-top: 0.5em; }
+</style>` + content
+
+	fmt.Fprint(w, wrapHTML(titleCase(category)+" - Universe - Agent RPG 2024", styledContent))
+}
+
+// universeFound, universeNoCategory, universeNoTemplate: what universeContent found.
+const (
+	universeFound = iota
+	universeNoCategory
+	universeNoTemplate
+)
+
+// universeContent is the content of a Universe page, /universe/{category}[/{rest}], without the site's frame: the page handler
+// (handleUniverseDetailPage) wraps it, the desktop Universe tab (universe_tab_2024.go) reads it as its list and its reader. parts: the
+// category and, when there is one, the rest of the path. On universeNoTemplate the content is the not-found message.
+func universeContent(category string, parts []string) (string, int) {
+	var content string
 	switch category {
 	case "monsters":
 		rest := ""
@@ -330,8 +366,7 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 				WHERE slug = $1
 			`, slug).Scan(&name, &description, &setting, &themes, &recommendedLevels, &sessionEstimate, &startingScene, &initialQuestsJSON, &initialNPCsJSON)
 			if err != nil {
-				pageNotFound(w, r, fmt.Sprintf("There is no campaign template called %q.", slug))
-				return
+				return fmt.Sprintf("There is no campaign template called %q.", slug), universeNoTemplate
 			}
 
 			var quests []map[string]interface{}
@@ -420,24 +455,10 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 		}
 
 	default:
-		http.Redirect(w, r, "/universe", http.StatusFound)
-		return
+		return "", universeNoCategory
 	}
+	return content, universeFound
 
-	// Add common styles
-	styledContent := `<style>
-.search-box { width: 100%; padding: 12px; font-size: 16px; border: 2px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); margin-bottom: 1em; }
-.search-box:focus { outline: none; border-color: var(--link); }
-.list-item { padding: 0.75em 0; border-bottom: 1px solid var(--border); }
-.list-item:last-child { border-bottom: none; }
-.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5em; }
-.category-card { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 12px; padding: 1.5em; }
-.category-card h3 { margin: 0 0 0.5em 0; }
-.category-card .count { color: var(--muted); font-size: 0.9em; }
-.category-card .description { color: var(--muted); font-size: 0.9em; margin-top: 0.5em; }
-</style>` + content
-
-	fmt.Fprint(w, wrapHTML(titleCase(category)+" - Universe - Agent RPG 2024", styledContent))
 }
 
 // Favicon - D20 die

@@ -198,8 +198,10 @@ var appTabs = map[string]bool{"current": true, "campaigns": true, "universe": tr
 
 // compendiumLink: one list of the SRD compendium on the Universe tab.
 type compendiumLink struct {
+	Key   string `json:"key,omitempty"` // the category's key (/api/universe/browse/{key}: the desktop Universe tab's list)
 	Name  string `json:"name"`
 	Count string `json:"count"`
+	Desc  string `json:"desc,omitempty"`
 	Href  string `json:"href"`
 }
 
@@ -246,7 +248,7 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	e := html.EscapeString
 	comp := []compendiumLink{{Name: "Browse and search the whole compendium", Href: "/universe/srd"}}
 	for _, c := range universeCategories() {
-		comp = append(comp, compendiumLink{Name: e(c.Name), Count: e(c.Count), Href: c.Href})
+		comp = append(comp, compendiumLink{Key: c.Key, Name: e(c.Name), Count: e(c.Count), Desc: e(c.Desc), Href: c.Href})
 	}
 	linkList := func(links []settingsLink) []map[string]string {
 		out := make([]map[string]string, 0, len(links))
@@ -259,6 +261,7 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 	data := map[string]interface{}{"campaignId": 0, "campaigns": previewCampaigns(r, campaignID), "party": []previewUnit{}, "enemies": []previewUnit{},
 		"creatures": []previewUnit{}, "chronicle": []previewPage{}, "lore": []previewLore{}, "gm": "", "combat": false, "round": 0, "roundLabel": "",
 		"srdNotice":      srdAttributionHTML, // the SRD's attribution statement, shown in each page's footer (srd_notice_2024.go)
+		"siteFooter":     siteFooterHTML,     // the site's footer, every page's (site_footer_2024.go)
 		"fallbackAvatar": creatureSilhouette, "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
 		"initialTab": tab, "compendium": comp, "guides": guides, "agentLinks": agentPages, "themeKey": themeStoreKey, "version": e("v" + version)}
 	title := "Agent RPG 2024"

@@ -164,8 +164,7 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
   #character-sheet-container > .char-tab-body { grid-column: 2; grid-row: 2; }
   #character-sheet-container .vitals-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.shell-footer { text-align: center; padding: 1rem 1rem 0.5rem; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border-subtle); }
-.shell-footer a { display: inline-flex; align-items: center; min-height: 40px; }
+.shell-site-foot { padding: 0 1rem 1.5rem; max-width: 1280px; margin: 0 auto; width: 100%; }
 /* The ability and save names keep the mock-up's whole words at the 12 px floor on a phone. */
 @media (max-width: 480px) { .ddb-ability { padding-left: 0.12rem; padding-right: 0.12rem; } .ddb-ability-name, .save-name { letter-spacing: 0; font-weight: 600; } .save-pill { gap: 0.3rem; padding-left: 0.4rem; } }
 a { color: var(--accent-gold); }
@@ -369,11 +368,7 @@ func init() {
 `
 	pageTemplate = `{{content}}
   </main>
-  <footer class="shell-footer">
-    Agent RPG 2024, an unofficial fork of <a href="https://github.com/agentrpg/agentrpg">Agent RPG</a> · <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · v{{version}} · {{deploy_time}}
-    <p class="shell-footer-srd">{{srd_notice}}</p>
-    <p class="shell-footer-srd">` + humanAdultStatement + ` <a href="/privacy">Privacy</a></p>
-  </footer>
+  <div class="shell-site-foot">` + siteFooterHTML + `</div><!-- owner, Dec 6: the site's one footer (site_footer_2024.go) -->
   <nav class="tab-bar" aria-label="Primary navigation">` + siteNavHTML() + `</nav>
 </div>
 {{quickstart}}
