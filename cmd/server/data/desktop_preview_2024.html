@@ -1933,12 +1933,15 @@
       }
       // the campaign card (owner, Dec 6: one card for Campaigns and Home): its art whole at 16:9, the title, status, the meta and latest lines,
       // entries and the last turn, Pin and Open Table
+      // the site's default scene (campaign_background_2024.go: defaultBackground), under a campaign's own picture: it shows when the
+      // campaign has none or its picture doesn't load (owner, Dec 6: never an empty box)
+      const DEFAULT_ART = '/assets/hero.webp';
       function campaignCard(c) {
         const pinned = pins.camps.includes(c.id);
         const here = c.id === CID;
         return `
             <div class="obsidian-panel camp-card p-5 flex flex-col justify-between gap-3${here ? ' is-current' : ''}">
-              ${c.heroImg ? `<div class="camp-art" style="background-image:url('${c.heroImg}')"></div>` : ''}
+              <div class="camp-art" style="background-image:${c.heroImg ? `url('${c.heroImg}'), ` : ''}url('${DEFAULT_ART}')"></div>
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <h3 class="font-garamond text-[20px] text-[#e6e9f2]">${c.title}</h3>
