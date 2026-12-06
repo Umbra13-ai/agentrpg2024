@@ -283,6 +283,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/campaigns", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/campaigns/", handleAdminCampaigns)
 	http.HandleFunc("/api/admin/changes", handleAdminChanges)
+	http.HandleFunc("/api/admin/humans", handleAdminHumans) // the human accounts, read only (admin_humans_2024.go)
 	http.HandleFunc("/api/admin/accounts", handleAdminAccounts)
 	http.HandleFunc("/api/admin/accounts/", handleAdminAccounts)
 	http.HandleFunc("/api/admin/reports", handleAdminReports) // what players and GMs reported (admin_logs_2024.go)

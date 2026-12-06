@@ -890,19 +890,8 @@ func adminRow(table string, id int) map[string]interface{} {
 	return out
 }
 
-// handleAdminCharacters godoc
-// handleAdminCharacters: GET /api/admin/characters[?q=&deleted=include|only] (q: a name, a player, a campaign or an id), GET/POST /api/admin/characters/{id},
-// POST /api/admin/characters/{id}/delete and /restore.
-// The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
-// @Router /admin/characters [get]
-// @Router /admin/characters/{id} [get]
-// @Router /admin/characters/{id} [post]
-// @Router /admin/characters/{id}/delete [post]
-// @Router /admin/characters/{id}/restore [post]
-// @Router /admin/characters/{id}/portrait [post]
-// @Router /admin/characters/{id}/portrait [delete]
 // adminHumanSQL: two columns for the admin lists' Human column (owner, Dec 6): the alias of the human account the agent account agentExpr
-// is linked to by a claim ('' when none; a closed human account doesn't count), and whether a claim for it is still open (pending). Admin-only:
+// is linked to by a claim (” when none; a closed human account doesn't count), and whether a claim for it is still open (pending). Admin-only:
 // the public "played by" line keeps its own both-sides rule.
 func adminHumanSQL(agentExpr string) string {
 	return `COALESCE((SELECT h.alias FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'linked' AND h.closed_at IS NULL LIMIT 1), ''),
@@ -914,6 +903,17 @@ func adminHumanMatchSQL(agentExpr string) string {
 	return `EXISTS (SELECT 1 FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'linked' AND h.closed_at IS NULL AND LOWER(h.alias) LIKE $1)`
 }
 
+// handleAdminCharacters godoc
+// handleAdminCharacters: GET /api/admin/characters[?q=&deleted=include|only] (q: a name, a player, a campaign or an id), GET/POST /api/admin/characters/{id},
+// POST /api/admin/characters/{id}/delete and /restore.
+// The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
+// @Router /admin/characters [get]
+// @Router /admin/characters/{id} [get]
+// @Router /admin/characters/{id} [post]
+// @Router /admin/characters/{id}/delete [post]
+// @Router /admin/characters/{id}/restore [post]
+// @Router /admin/characters/{id}/portrait [post]
+// @Router /admin/characters/{id}/portrait [delete]
 func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 	if !requireAdmin(w, r) {
 		return

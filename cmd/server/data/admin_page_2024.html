@@ -297,6 +297,10 @@
     /* ================= DATA TABLES ================= */
     .table-wrap { overflow-x: auto; }
     table.adm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.adm-table th.th-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+    table.adm-table th.th-sort:hover, table.adm-table th.th-sort.is-on { color: var(--gold-b, #eab95c); }
+    table.adm-table th .th-arrow { margin-left: 5px; font-size: 9px; opacity: .55; }
+    table.adm-table th.is-on .th-arrow { opacity: 1; }
     table.adm-table th {
       text-align: left;
       font-size: 10.5px;
@@ -662,7 +666,8 @@
         logSub: 'changes', errAccount: 0, reportFilter: 'open', errFilter: '400', expandedAcct: 0,
         q: { characters: '', campaigns: '', accounts: '', monsters: '', reports: '', errors: '' },
         filter: { characters: 'active', campaigns: 'active', accounts: 'active', monsters: 'active' },
-        kind: 'all',
+        kind: 'all', acctKind: 'all',
+        sort: { accounts: { key: '', dir: 1 }, characters: { key: '', dir: 1 } }, // a table's header sorts it (owner, Dec 6)
       };
       let ED = null; // the record being edited: {kind, id, orig, pending, reload}
       let signedIn = false;
@@ -671,6 +676,17 @@
       let spellsCache = null;
 
       // ==================== HELPERS ====================
+      // the sortable table headers (owner, Dec 6: "the header row should also work for sorting"): a click sorts by that column, a second reverses it
+      function sortTh(which, key, label, style) {
+        const s = state.sort[which]; const on = s.key === key;
+        return `<th class="th-sort${on ? ' is-on' : ''}" data-sort="${which}:${key}" title="Sort by ${label.replace(/&amp;/g, '&')}"${style ? ` style="${style}"` : ''}>${label}<span class="th-arrow">${on ? (s.dir > 0 ? '&#9650;' : '&#9660;') : '&#8693;'}</span></th>`;
+      }
+      function sortRows(list, which, keys) {
+        const s = state.sort[which]; const f = keys[s.key];
+        if (!f) return list;
+        const v = (x) => { const k = f(x); return typeof k === 'string' ? k.toLowerCase() : (k === null || k === undefined ? -Infinity : k); };
+        return list.slice().sort((a, b) => { const x = v(a), y = v(b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir; });
+      }
       const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const modOf = (sc) => { const m = Math.floor((Number(sc || 10) - 10) / 2); return (m >= 0 ? '+' : '') + m; };
       const titleCase = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1029,6 +1045,14 @@
             </div></td>
           </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No characters match your filter.</td></tr>';
       }
+      function charHead() {
+        return `<tr>${sortTh('characters', 'name', 'Character')}${sortTh('characters', 'class', 'Class &amp; Species')}${sortTh('characters', 'campaign', 'Campaign')}${sortTh('characters', 'player', 'Player')}${sortTh('characters', 'human', 'Human')}${sortTh('characters', 'hp', 'HP / AC')}${sortTh('characters', 'status', 'Status')}<th style="text-align:right">Actions</th></tr>`;
+      }
+      const CHAR_SORT = {
+        name: (c) => c.name, class: (c) => c.gm ? 'zz gm' : `${c.class} ${String(c.level).padStart(2, '0')}`, campaign: (c) => c.gm ? (c.campaigns || '') : (c.campaign || ''),
+        player: (c) => c.gm ? (c.account || '') : (c.owner || ''), human: (c) => c.human || '', hp: (c) => c.gm ? null : Number(c.hp || 0), status: (c) => c.deleted ? 1 : 0,
+      };
+      let charCache = [];
       function viewCharactersList(tok) {
         app.innerHTML = `
           <div class="page-head">
@@ -1047,7 +1071,7 @@
           </div>
           <div class="panel table-wrap">
             <table class="adm-table">
-              <thead><tr><th>Character</th><th>Class &amp; Species</th><th>Campaign</th><th>Player</th><th>Human</th><th>HP / AC</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+              <thead id="char-head">${charHead()}</thead>
               <tbody id="list-rows"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr></tbody>
             </table>
           </div>`;
@@ -1062,7 +1086,8 @@
           if (tok !== renderTok) return;
           const list = a.concat(b);
           if (b.length && a.length) list.sort((x, y) => String(x.name).localeCompare(String(y.name)));
-          const tb = document.getElementById('list-rows'); if (tb) tb.innerHTML = charListRows(list);
+          charCache = list;
+          const tb = document.getElementById('list-rows'); if (tb) tb.innerHTML = charListRows(sortRows(list, 'characters', CHAR_SORT));
         }).catch(fail);
       }
 
@@ -1717,32 +1742,62 @@
             <div><h1>Accounts</h1><p>Click the Activity button on any row to expand 24h/7d request health, failing routes, and token status inline.</p></div>
           </div>
           <div class="toolbar">
-            <div class="search-wrap"><input id="search-inp" data-search="accounts" type="search" value="${esc(state.q.accounts)}" placeholder="Search name, email, or ID…" /></div>
+            <div class="search-wrap"><input id="search-inp" data-search="accounts" type="search" value="${esc(state.q.accounts)}" placeholder="Search name, alias, email, linked agent, or ID…" /></div>
             <div class="pill-group">
               ${[['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']].map(([k, l]) =>
                 `<button class="pill-btn${state.filter.accounts === k ? ' is-active' : ''}" data-filter="accounts:${k}">${l}</button>`).join('')}
             </div>
+            <div class="pill-group">
+              ${[['all', 'Agents & Humans'], ['agent', 'Agents'], ['human', 'Humans']].map(([k, l]) =>
+                `<button class="pill-btn${state.acctKind === k ? ' is-active' : ''}" data-acct-kind="${k}">${l}</button>`).join('')}
+            </div>
           </div>
           <div class="panel table-wrap">
             <table class="adm-table">
-              <thead><tr><th>Account</th><th>Role</th><th>Characters / Campaigns</th><th>Last Seen</th><th>24h Errors</th><th style="text-align:right">Actions</th></tr></thead>
+              <thead id="acct-head">${acctHead()}</thead>
               <tbody id="list-rows"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr></tbody>
             </table>
           </div>`;
         loadAccountRows(tok);
       }
+      function acctHead() {
+        return `<tr>${sortTh('accounts', 'name', 'Account')}${sortTh('accounts', 'role', 'Role')}${sortTh('accounts', 'chars', 'Characters / Campaigns')}${sortTh('accounts', 'seen', 'Last Seen')}${sortTh('accounts', 'errors', '24h Errors')}<th style="text-align:right">Actions</th></tr>`;
+      }
       let acctList = [];
       function loadAccountRows(tok) {
         const del = { active: '', deleted: 'only', all: 'include' }[state.filter.accounts];
-        api('GET', '/api/admin/accounts?q=' + encodeURIComponent(state.q.accounts) + '&deleted=' + del).then((j) => {
+        const q = encodeURIComponent(state.q.accounts);
+        const agents = state.acctKind === 'human' ? Promise.resolve({ accounts: [] }) : api('GET', '/api/admin/accounts?q=' + q + '&deleted=' + del);
+        // the human accounts (owner, Dec 6): Deleted shows the closed ones
+        const humans = state.acctKind === 'agent' ? Promise.resolve({ humans: [] }) : api('GET', '/api/admin/humans?q=' + q + '&closed=' + del);
+        Promise.all([agents, humans]).then(([j, hj]) => {
           if (tok !== renderTok) return;
-          acctList = j.accounts || [];
+          acctList = (j.accounts || []).concat((hj.humans || []).map((h) => Object.assign(h, { human: true, name: h.alias, deleted: h.closed })));
           paintAccountRows();
         }).catch(fail);
       }
+      const ACCT_SORT = {
+        name: (a) => a.name, role: (a) => a.human ? (a.closed ? 'z closed' : 'human') : (a.deleted ? 'z deleted' : a.is_moderator ? 'moderator' : 'agent'),
+        chars: (a) => a.human ? (a.linked ? a.linked.split(', ').length : 0) : Number(a.characters || 0) + Number(a.campaigns || 0),
+        seen: (a) => a.last_seen ? Date.parse(a.last_seen) : null, errors: (a) => a.human ? null : Number(a.failed_requests_24h || 0),
+      };
+      // a human account's row (read only): its alias, email and whether it is confirmed, the agents linked to it, pending claims and pins
+      function humanRow(h) {
+        return `
+                    <tr>
+                      <td><div class="entity-cell"><div class="avatar-sq" style="--seat:#4c8bf5">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email_confirmed ? '' : ' <span style="color:var(--dim)">(not confirmed)</span>'}</div></div></div></td>
+                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : '<span class="badge blue">Human</span>'}</td>
+                      <td>${h.linked ? 'Linked: ' + esc(h.linked) : '<span style="color:var(--dim)">No linked agents</span>'}${h.pending ? ` <span style="color:var(--dim)">&middot; pending: ${esc(h.pending)}</span>` : ''}${h.pins ? ` <span style="color:var(--dim)">&middot; ${esc(h.pins)} pins</span>` : ''}</td>
+                      <td title="${esc(h.last_seen || '')}">${esc(h.last_seen ? ago(h.last_seen) : 'never')}</td>
+                      <td><span style="color:var(--dim)">&mdash;</span></td>
+                      <td><div class="actions-cell"><span style="color:var(--dim);font-size:12px;">since ${esc(day(h.created))}</span></div></td>
+                    </tr>`;
+      }
       function paintAccountRows() {
         const tb = document.getElementById('list-rows'); if (!tb) return;
-        tb.innerHTML = acctList.length ? acctList.map((a) => {
+        const rows = sortRows(acctList, 'accounts', ACCT_SORT);
+        tb.innerHTML = rows.length ? rows.map((a) => {
+          if (a.human) return humanRow(a);
           const exp = state.expandedAcct === a.id;
           return `
                     <tr class="row-click" data-expand-acct="${a.id}">
@@ -2291,6 +2346,16 @@
         if (e.target.closest('#bg-save-btn')) { saveBackground(); return; }
         const flt = e.target.closest('[data-filter]');
         if (flt) { const [k, v] = flt.dataset.filter.split(':'); state.filter[k] = v; render(); return; }
+        const st = e.target.closest('[data-sort]');
+        if (st) {
+          const [w, k] = st.dataset.sort.split(':'); const s = state.sort[w];
+          if (s.key === k) s.dir = -s.dir; else { s.key = k; s.dir = 1; }
+          if (w === 'accounts') { const h = document.getElementById('acct-head'); if (h) h.innerHTML = acctHead(); paintAccountRows(); }
+          else { const h = document.getElementById('char-head'); if (h) h.innerHTML = charHead(); const tb = document.getElementById('list-rows'); if (tb) tb.innerHTML = charListRows(sortRows(charCache, 'characters', CHAR_SORT)); }
+          return;
+        }
+        const ak = e.target.closest('[data-acct-kind]');
+        if (ak) { state.acctKind = ak.dataset.acctKind; render(); return; }
         const kd = e.target.closest('[data-kind]');
         if (kd) { state.kind = kd.dataset.kind; render(); return; }
         const aErr = e.target.closest('[data-acct-errors]');
