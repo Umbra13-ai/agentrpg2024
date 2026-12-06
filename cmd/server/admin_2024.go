@@ -981,8 +981,9 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		rows, err := db.Query(`SELECT l.id, l.name, COALESCE(l.status,''), COALESCE(a.name, da.name, ''), COALESCE(l.dm_id, l.deleted_dm, 0),
 			(SELECT COUNT(*) FROM characters WHERE lobby_id = l.id), COALESCE(l.max_players,0), l.deleted_at IS NOT NULL,
 			COALESCE(l.min_level,1), COALESCE(l.max_level,1), COALESCE(l.setting,''), (SELECT COUNT(*) FROM actions WHERE lobby_id = l.id),
-			`+storedBackgroundColumns+`, COALESCE(b.title,'')
+			`+storedBackgroundColumns+`, COALESCE(b.title,''), COALESCE(cs.active, false), COALESCE(cs.round_number, 0), COALESCE(l.schedule_state, 'off')
 			FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id LEFT JOIN agents da ON da.id = l.deleted_dm LEFT JOIN background_library b ON b.key = l.background_key
+				LEFT JOIN combat_state cs ON cs.lobby_id = l.id
 			WHERE `+cond+` AND (LOWER(l.name) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR l.id::text = TRIM(BOTH '%' FROM $1))
 			ORDER BY l.id DESC LIMIT 200`, q)
 		if err != nil {
@@ -993,10 +994,12 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		list := []map[string]interface{}{}
 		for rows.Next() {
 			var id, dmID, players, maxP, minL, maxL, entries int
-			var name, status, dm, setting, bgTitle string
-			var deleted bool
+			var name, status, dm, setting, bgTitle, schedule string
+			var deleted, combat bool
+			var round int
 			var bg storedBackground
-			rows.Scan(&id, &name, &status, &dm, &dmID, &players, &maxP, &deleted, &minL, &maxL, &setting, &entries, &bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle)
+			rows.Scan(&id, &name, &status, &dm, &dmID, &players, &maxP, &deleted, &minL, &maxL, &setting, &entries, &bg.ImageLen, &bg.ImageAt, &bg.Key, &bg.KeyAt, &bgTitle,
+				&combat, &round, &schedule)
 			// the admin page's cards: the level range, the setting, the story's entries and the picture shown (its own upload, a library scene, or the default)
 			bgWhich := "default"
 			if bg.ImageLen > 0 {
@@ -1006,7 +1009,9 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 			}
 			list = append(list, map[string]interface{}{"id": id, "name": name, "status": status, "gm": dm, "gm_id": dmID,
 				"players": players, "max_players": maxP, "deleted": deleted, "min_level": minL, "max_level": maxL, "setting": setting, "entries": entries,
-				"background_url": bg.url(id), "background": bgWhich, "background_key": bg.Key.String, "background_title": bgTitle})
+				"background_url": bg.url(id), "background": bgWhich, "background_key": bg.Key.String, "background_title": bgTitle,
+				// the status pill the cards share with the Table banner and the Home cards: in a fight (and its round), paused, recruiting or exploring
+				"combat": combat, "round": round, "paused": schedule == schedulePaused, "levels": formatLevelRequirement(minL, maxL)})
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaigns": list})
 		return

@@ -576,6 +576,22 @@
     .bf-hole { position: absolute; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); pointer-events: none; }
     .bf-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
     .bf-tools input[type=range] { flex: 1; min-width: 0; }
+    /* the campaign cards, the Home screen's design (desktop_preview_2024.html: campaignCard) */
+    .camp-card { display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
+    .camp-art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background-size: cover; background-position: center; border: 1px solid rgba(255, 255, 255, .1); }
+    .camp-shade { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: linear-gradient(135deg, rgba(11, 14, 22, .9) 0%, rgba(11, 14, 22, .6) 38%, rgba(11, 14, 22, .25) 72%, rgba(11, 14, 22, .15) 100%); }
+    .camp-art-in { position: absolute; left: 0; top: 0; right: 0; padding: 14px 16px; }
+    .camp-art-title { margin: 0; font-family: var(--fd); font-size: 22px; line-height: 1.2; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .camp-art-sub { margin: 2px 0 0; font-size: 13px; color: #cbd5e1; text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
+    .camp-body { flex: 1; }
+    .camp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line2); }
+    .live-pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; border: 1px solid; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .live-pill.is-explore { background: rgba(16, 185, 129, .2); color: #6ee7b7; border-color: rgba(52, 211, 153, .4); }
+    .live-pill.is-combat { background: rgba(244, 63, 94, .25); color: #fecdd3; border-color: rgba(251, 113, 133, .6); }
+    .live-pill.is-quiet { background: rgba(100, 116, 139, .25); color: #cbd5e1; border-color: rgba(148, 163, 184, .45); }
+    .live-pill.is-del { background: rgba(244, 63, 94, .35); color: #fff1f2; border-color: rgba(251, 113, 133, .7); }
 
     /* the site's themes (adminPageThemeCSS) */
 /*ADMIN_THEMES*/
@@ -1304,6 +1320,18 @@
       }
 
       // ==================== CAMPAIGNS ====================
+      // the campaign cards (owner, Dec 6: "the campaign cards in the admin panel should match the design on the home screen"): the Home card's
+      // 16:9 art with its shade, the name, levels and seats and the Table banner's status pill over it at the top left; the site's default
+      // scene under the picture, so a picture that doesn't load never leaves an empty box
+      const CAMP_DEFAULT_ART = '/assets/hero.webp';
+      function campPill(c) {
+        if (c.deleted) return '<span class="live-pill is-del">Deleted</span>';
+        if (c.combat) return `<span class="live-pill is-combat">In a fight${c.round ? ' &middot; round ' + esc(c.round) : ''}</span>`;
+        if (c.paused) return '<span class="live-pill is-quiet">Paused</span>';
+        if (c.status === 'recruiting') return '<span class="live-pill is-explore">Recruiting</span>';
+        if (c.status && c.status !== 'active') return `<span class="live-pill is-quiet">${esc(titleCase(c.status))}</span>`;
+        return '<span class="live-pill is-explore">Exploring &middot; no fight</span>';
+      }
       function bgCaption(c) { return c.background === 'own' ? 'Custom uploaded scene' : (c.background === 'library' ? (c.background_title || c.background_key) : 'Default scene'); }
       function viewCampaignsList(tok) {
         app.innerHTML = `
@@ -1328,22 +1356,20 @@
           const list = j.campaigns || [];
           const box = document.getElementById('list-rows'); if (!box) return;
           box.innerHTML = list.length ? list.map((c) => `
-                <section class="panel pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer;" data-open-camp="${c.id}">
-                  <div>
-                    <div class="bg-preview" style="background:var(--field);margin-bottom:10px;aspect-ratio:21/7;">
-                      <img src="${esc(c.background_url)}" alt="" loading="lazy" />
-                      <span class="bg-cap">${esc(bgCaption(c))}</span>
+                <section class="panel pad camp-card" data-open-camp="${c.id}">
+                  <div class="camp-art" style="background-image:url('${esc(c.background_url)}'), url('${CAMP_DEFAULT_ART}');">
+                    <div class="camp-shade"></div>
+                    <div class="camp-art-in">
+                      <h3 class="camp-art-title">${esc(c.name)}</h3>
+                      <p class="camp-art-sub">${esc(c.levels || '')} &middot; ${esc(c.players)}/${esc(c.max_players)} players</p>
+                      <div style="margin-top:8px;">${campPill(c)}</div>
                     </div>
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-                      <div>
-                        <div style="font-family:var(--fd);font-size:18px;font-weight:700;color:var(--strong);">${esc(c.name)}</div>
-                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">ID #${c.id} &middot; GM <b style="color:var(--soft)">${esc(c.gm || 'none')}</b> &middot; Levels ${esc(c.min_level)}&ndash;${esc(c.max_level)}</div>
-                      </div>
-                      <span class="badge ${c.deleted ? 'bad' : (c.status === 'active' ? 'ok' : 'gold')}">${c.deleted ? 'deleted' : esc(c.status)}</span>
-                    </div>
-                    <p style="color:var(--soft);font-size:13px;margin:9px 0 0;line-height:1.5;">${c.setting ? esc(c.setting.length > 220 ? c.setting.slice(0, 220) + '…' : c.setting) : '<span style="color:var(--dim);font-style:italic;">No setting description yet.</span>'}</p>
                   </div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line2);">
+                  <div class="camp-body">
+                    <div style="font-size:12px;color:var(--muted);">ID #${c.id} &middot; GM <b style="color:var(--soft)">${esc(c.gm || 'none')}</b>${c.background !== 'default' ? ` &middot; <span title="The scene behind it">${esc(bgCaption(c))}</span>` : ''}</div>
+                    <p style="color:var(--soft);font-size:13px;margin:8px 0 0;line-height:1.5;">${c.setting ? esc(c.setting.length > 220 ? c.setting.slice(0, 220) + '…' : c.setting) : '<span style="color:var(--dim);font-style:italic;">No setting description yet.</span>'}</p>
+                  </div>
+                  <div class="camp-foot">
                     <span style="font-size:12px;color:var(--muted);"><b style="color:var(--text)">${esc(c.players)}/${esc(c.max_players)}</b> players &middot; <b style="color:var(--text)">${num(c.entries)}</b> entries</span>
                     <div style="display:flex;gap:6px;">
                       <button class="btn sm primary" type="button" data-open-camp="${c.id}">Edit Campaign</button>

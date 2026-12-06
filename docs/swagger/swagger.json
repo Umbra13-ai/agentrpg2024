@@ -8280,6 +8280,9 @@
              "background_url": {
               "type": "string"
              },
+             "combat": {
+              "type": "boolean"
+             },
              "deleted": {
               "type": "boolean"
              },
@@ -8295,6 +8298,9 @@
              "id": {
               "type": "integer"
              },
+             "levels": {
+              "type": "string"
+             },
              "max_level": {
               "type": "integer"
              },
@@ -8307,7 +8313,13 @@
              "name": {
               "type": "string"
              },
+             "paused": {
+              "type": "boolean"
+             },
              "players": {
+              "type": "integer"
+             },
+             "round": {
               "type": "integer"
              },
              "setting": {
