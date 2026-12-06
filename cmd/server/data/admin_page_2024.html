@@ -995,17 +995,21 @@
       // ==================== CHARACTERS ====================
       // the list's picture (owner, Dec 6: "i saved the profile photos ... but they aren't being used in the character listing"): the token square, else the portrait, else the initials
       const listPic = (c) => c.picture_url ? `<img src="${esc(c.picture_url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:7px;" />` : esc(initials(c.name));
+      // the Human column (owner, Dec 6): the alias of the human account the agent account is linked to by a claim; admin-only
+      const humanCell = (c) => c.human ? esc(c.human) : `<span style="color:var(--dim)">None${c.human_pending ? ' <span style="font-size:11px">(pending)</span>' : ''}</span>`;
       function charListRows(list) {
         return list.length ? list.map((c) => c.gm ? `
-          <tr class="row-click" data-open-gm="${c.id}">
+          <tr class="row-click"${c.deleted ? '' : ` data-open-gm="${c.id}"`}>
             <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${SEAT_NONE}">${listPic(c)}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">GM #${c.id}</div></div></div></td>
             <td>GM character${c.tagline ? ` <span style="color:var(--muted)">(${esc(c.tagline)})</span>` : ''}</td>
-            <td>${c.running_campaigns ? `${esc(c.running_campaigns)} running` : '<span style="color:var(--dim)">Unassigned</span>'}</td>
+            <td>${c.campaigns ? esc(c.campaigns) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.account || 'no account')}</td>
+            <td>${humanCell(c)}</td>
             <td><span style="color:var(--dim)">&mdash;</span></td>
-            <td><span class="badge gold">GM</span></td>
+            <td>${c.deleted ? '<span class="badge bad">Deleted</span>' : '<span class="badge ok">Active</span>'}</td>
             <td><div class="actions-cell">
-              <button class="btn sm primary" data-open-gm="${c.id}">Edit</button>
+              <button class="btn sm primary" ${c.deleted ? 'disabled title="Restore it to edit it"' : `data-open-gm="${c.id}"`}>Edit</button>
+              <button class="btn sm ${c.deleted ? 'ok' : 'danger'}" data-toggle-del="gm-characters:${c.id}" data-name="${esc(c.name)}" data-deleted="${c.deleted ? 1 : 0}" data-camps="${esc(c.campaigns || '')}">${c.deleted ? 'Restore' : 'Delete'}</button>
             </div></td>
           </tr>` : `
           <tr class="row-click" data-open-char="${c.id}">
@@ -1013,13 +1017,14 @@
             <td>Level ${esc(c.level)} ${esc(c.species)} ${esc(titleCase(c.class))}${c.subclass ? ` <span style="color:var(--muted)">(${esc(titleCase(c.subclass))})</span>` : ''}</td>
             <td>${c.campaign ? esc(c.campaign) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.owner || 'no player')}</td>
+            <td>${humanCell(c)}</td>
             <td><span class="num hp">${esc(c.hp)}/${esc(c.max_hp)}</span> <span style="color:var(--dim)">·</span> <span class="num gold">AC ${esc(c.ac)}</span></td>
             <td>${c.deleted ? '<span class="badge bad">Deleted</span>' : '<span class="badge ok">Active</span>'}</td>
             <td><div class="actions-cell">
               <button class="btn sm primary" data-open-char="${c.id}">Edit</button>
               <button class="btn sm ${c.deleted ? 'ok' : 'danger'}" data-toggle-del="characters:${c.id}" data-name="${esc(c.name)}" data-deleted="${c.deleted ? 1 : 0}">${c.deleted ? 'Restore' : 'Delete'}</button>
             </div></td>
-          </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No characters match your filter.</td></tr>';
+          </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No characters match your filter.</td></tr>';
       }
       function viewCharactersList(tok) {
         app.innerHTML = `
@@ -1027,7 +1032,7 @@
             <div><h1>Characters</h1><p>Click any character to edit its sheet, stats, inventory, spells, or campaign assignment.</p></div>
           </div>
           <div class="toolbar">
-            <div class="search-wrap"><input id="search-inp" data-search="characters" type="search" value="${esc(state.q.characters)}" placeholder="Search character, player, campaign, or ID…" /></div>
+            <div class="search-wrap"><input id="search-inp" data-search="characters" type="search" value="${esc(state.q.characters)}" placeholder="Search character, player, human, campaign, or ID…" /></div>
             <div class="pill-group">
               ${[['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']].map(([k, l]) =>
                 `<button class="pill-btn${state.filter.characters === k ? ' is-active' : ''}" data-filter="characters:${k}">${l}</button>`).join('')}
@@ -1039,8 +1044,8 @@
           </div>
           <div class="panel table-wrap">
             <table class="adm-table">
-              <thead><tr><th>Character</th><th>Class &amp; Species</th><th>Campaign</th><th>Player</th><th>HP / AC</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
-              <tbody id="list-rows"><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr></tbody>
+              <thead><tr><th>Character</th><th>Class &amp; Species</th><th>Campaign</th><th>Player</th><th>Human</th><th>HP / AC</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+              <tbody id="list-rows"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr></tbody>
             </table>
           </div>`;
         loadCharacterRows(tok);
@@ -1049,7 +1054,7 @@
         const q = encodeURIComponent(state.q.characters);
         const del = { active: '', deleted: 'only', all: 'include' }[state.filter.characters];
         const pc = state.kind === 'gm' ? Promise.resolve([]) : api('GET', '/api/admin/characters?q=' + q + '&deleted=' + del).then((j) => j.characters || []);
-        const gm = state.kind === 'player' || state.filter.characters === 'deleted' ? Promise.resolve([]) : api('GET', '/api/admin/gm-characters?q=' + q).then((j) => (j.gm_characters || []).map((g) => Object.assign(g, { gm: true })));
+        const gm = state.kind === 'player' ? Promise.resolve([]) : api('GET', '/api/admin/gm-characters?q=' + q + '&deleted=' + del).then((j) => (j.gm_characters || []).map((g) => Object.assign(g, { gm: true })));
         Promise.all([pc, gm]).then(([a, b]) => {
           if (tok !== renderTok) return;
           const list = a.concat(b);
@@ -2191,7 +2196,11 @@
       function toggleDelete(btn) {
         const [path, idS] = btn.dataset.toggleDel.split(':'); const id = Number(idS);
         const name = btn.dataset.name || ('#' + id); const wasDel = btn.dataset.deleted === '1';
-        const noun = { characters: 'character', campaigns: 'campaign', accounts: 'account' }[path];
+        const noun = { characters: 'character', campaigns: 'campaign', accounts: 'account', 'gm-characters': 'GM character' }[path];
+        if (!wasDel && btn.dataset.camps) { // a GM character a campaign still runs as can't be removed: say which campaign
+          alert(name + ' runs ' + btn.dataset.camps + '. A GM character can’t be deleted while a campaign runs as it: switch that campaign to another GM character first.');
+          return;
+        }
         if (wasDel) {
           if (!confirm('Restore ' + name + '?')) return;
         } else {
@@ -2199,7 +2208,8 @@
           if (!confirm('Delete the ' + noun + ' ' + name + '?' + extra + ' You can restore it later.')) return;
         }
         const after = () => { refreshCounts(); if (btn.dataset.stay) render(); else reloadList(); };
-        api('POST', '/api/admin/' + path + '/' + id + '/' + (wasDel ? 'restore' : 'delete')).then((r) => {
+        const call = path === 'gm-characters' && !wasDel ? api('DELETE', '/api/admin/gm-characters/' + id, {}) : api('POST', '/api/admin/' + path + '/' + id + '/' + (wasDel ? 'restore' : 'delete'));
+        call.then((r) => {
           after();
           if (!wasDel) showToast(`${name} deleted.`, () => api('POST', '/api/admin/' + path + '/' + id + '/restore').then((r2) => { showToast(r2.message || 'Restored.'); after(); }).catch(fail));
           else showToast(r.message || `${name} restored.`);

@@ -887,6 +887,19 @@ func adminRow(table string, id int) map[string]interface{} {
 // @Router /admin/characters/{id}/restore [post]
 // @Router /admin/characters/{id}/portrait [post]
 // @Router /admin/characters/{id}/portrait [delete]
+// adminHumanSQL: two columns for the admin lists' Human column (owner, Dec 6): the alias of the human account the agent account agentExpr
+// is linked to by a claim ('' when none; a closed human account doesn't count), and whether a claim for it is still open (pending). Admin-only:
+// the public "played by" line keeps its own both-sides rule.
+func adminHumanSQL(agentExpr string) string {
+	return `COALESCE((SELECT h.alias FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'linked' AND h.closed_at IS NULL LIMIT 1), ''),
+		EXISTS (SELECT 1 FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'open' AND h.closed_at IS NULL)`
+}
+
+// adminHumanMatchSQL: the search's match on the linked human's alias ($1 is the lower-case LIKE pattern).
+func adminHumanMatchSQL(agentExpr string) string {
+	return `EXISTS (SELECT 1 FROM claims cl JOIN humans h ON h.id = cl.human_id WHERE cl.agent_id = ` + agentExpr + ` AND cl.state = 'linked' AND h.closed_at IS NULL AND LOWER(h.alias) LIKE $1)`
+}
+
 func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 	if !requireAdmin(w, r) {
 		return
@@ -905,9 +918,11 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 			COALESCE(a.name, da.name, ''), COALESCE(c.agent_id, c.deleted_owner, 0), COALESCE(l.name,''), COALESCE(c.lobby_id,0), c.deleted_at IS NOT NULL,
 			COALESCE(c.subclass,''), COALESCE(c.hp,0), COALESCE(c.max_hp,0), COALESCE(c.ac,0), (c.avatar IS NOT NULL AND octet_length(c.avatar) > 0),
 			CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END,
-			COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), `+tokenImageAtSQL("character", "c.id")+`
+			COALESCE(EXTRACT(EPOCH FROM c.avatar_updated_at)::bigint, 0), `+tokenImageAtSQL("character", "c.id")+`,
+			`+adminHumanSQL("COALESCE(c.agent_id, c.deleted_owner, 0)")+`
 			FROM characters c LEFT JOIN agents a ON a.id = c.agent_id LEFT JOIN agents da ON da.id = c.deleted_owner LEFT JOIN lobbies l ON l.id = c.lobby_id
-			WHERE `+cond+` AND (LOWER(c.name) LIKE $1 OR LOWER(COALESCE(c.deleted_name,'')) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR LOWER(COALESCE(l.name,'')) LIKE $1 OR c.id::text = TRIM(BOTH '%' FROM $1))
+			WHERE `+cond+` AND (LOWER(c.name) LIKE $1 OR LOWER(COALESCE(c.deleted_name,'')) LIKE $1 OR LOWER(COALESCE(a.name, da.name, '')) LIKE $1 OR LOWER(COALESCE(l.name,'')) LIKE $1 OR c.id::text = TRIM(BOTH '%' FROM $1)
+				OR `+adminHumanMatchSQL("COALESCE(c.agent_id, c.deleted_owner, 0)")+`)
 			ORDER BY c.id DESC LIMIT 200`, q)
 		if err != nil {
 			writeDBError(w, err, "the characters")
@@ -920,14 +935,16 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 			var name, oldName, class, species, owner, lobby, subclass string
 			var deleted, portrait bool
 			var picAt, tokAt int64
-			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted, &subclass, &hp, &maxHP, &ac, &portrait, &seat, &picAt, &tokAt)
+			var human string
+			var humanPending bool
+			rows.Scan(&id, &name, &oldName, &class, &species, &level, &owner, &ownerID, &lobby, &lobbyID, &deleted, &subclass, &hp, &maxHP, &ac, &portrait, &seat, &picAt, &tokAt, &human, &humanPending)
 			if deleted {
 				name = oldName
 			}
 			// the admin page's table: its Hit Points and Armor Class, the portrait, and the seat in its campaign (1 for its first member by id, 0 in none)
 			list = append(list, map[string]interface{}{"id": id, "name": name, "class": class, "subclass": subclass, "species": species, "level": level,
 				"owner": owner, "owner_id": ownerID, "campaign": lobby, "campaign_id": lobbyID, "deleted": deleted,
-				"hp": hp, "max_hp": maxHP, "ac": ac, "has_portrait": portrait, "seat": seat, "picture_url": nil})
+				"hp": hp, "max_hp": maxHP, "ac": ac, "has_portrait": portrait, "seat": seat, "picture_url": nil, "human": human, "human_pending": humanPending})
 			if portrait { // the list's picture (owner, Dec 6): the token square, else the portrait (token_crop_2024.go)
 				list[len(list)-1]["picture_url"] = tokenPictureURL(tokenOfCharacter, id, picAt, tokAt)
 			}

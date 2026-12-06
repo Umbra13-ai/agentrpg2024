@@ -42,6 +42,10 @@ func handleAdminGMCharacters(w http.ResponseWriter, r *http.Request) {
 		handleAdminGMCharacterPortrait(w, r, id)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "restore" {
+		handleAdminGMCharacterRestore(w, r, id)
+		return
+	}
 	if len(parts) == 2 {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "The administrator's GM character routes are /api/admin/gm-characters/{id} and its /portrait and /token-crop."})
 		return
@@ -63,11 +67,19 @@ func handleAdminGMCharacterList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := "%" + strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q"))) + "%"
+	cond := "g.deleted_at IS NULL" // deleted=include|only: the admin page's All and Deleted filters (owner, Dec 6: GM rows work like players')
+	switch r.URL.Query().Get("deleted") {
+	case "include":
+		cond = "TRUE"
+	case "only":
+		cond = "g.deleted_at IS NOT NULL"
+	}
 	rows, err := db.Query(`SELECT g.id, g.name, g.tagline, g.agent_id, COALESCE(a.name, ''), g.portrait IS NOT NULL,
-		(SELECT COUNT(*) FROM lobbies l WHERE l.gm_character_id = g.id AND l.status IN ('recruiting', 'active') AND l.deleted_at IS NULL),
-		COALESCE(EXTRACT(EPOCH FROM g.portrait_updated_at)::bigint, 0), `+tokenImageAtSQL("gm", "g.id")+`
+		COALESCE((SELECT string_agg(l.name, ', ' ORDER BY l.id) FROM lobbies l WHERE l.gm_character_id = g.id AND l.status IN ('recruiting', 'active') AND l.deleted_at IS NULL), ''),
+		COALESCE(EXTRACT(EPOCH FROM g.portrait_updated_at)::bigint, 0), `+tokenImageAtSQL("gm", "g.id")+`, g.deleted_at IS NOT NULL,
+		`+adminHumanSQL("g.agent_id")+`
 		FROM gm_characters g LEFT JOIN agents a ON a.id = g.agent_id
-		WHERE g.deleted_at IS NULL AND (LOWER(g.name) LIKE $1 OR LOWER(COALESCE(a.name, '')) LIKE $1 OR g.id::text = TRIM(BOTH '%' FROM $1))
+		WHERE `+cond+` AND (LOWER(g.name) LIKE $1 OR LOWER(COALESCE(a.name, '')) LIKE $1 OR g.id::text = TRIM(BOTH '%' FROM $1) OR `+adminHumanMatchSQL("g.agent_id")+`)
 		ORDER BY g.id DESC LIMIT 200`, q)
 	if answerDBFailure(w, err, "the GM characters") {
 		return
@@ -75,19 +87,24 @@ func handleAdminGMCharacterList(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	list := []map[string]interface{}{}
 	for rows.Next() {
-		var id, agentID, running int
-		var name, tagline, account string
-		var pic bool
+		var id, agentID int
+		var name, tagline, account, campaigns, human string
+		var pic, deleted, humanPending bool
 		var picAt, tokAt int64
-		if rows.Scan(&id, &name, &tagline, &agentID, &account, &pic, &running, &picAt, &tokAt) != nil {
+		if rows.Scan(&id, &name, &tagline, &agentID, &account, &pic, &campaigns, &picAt, &tokAt, &deleted, &human, &humanPending) != nil {
 			continue
 		}
 		var picture interface{} // the list's picture (owner, Dec 6): the token square, else the portrait (token_crop_2024.go)
 		if pic {
 			picture = tokenPictureURL(tokenOfGMCharacter, id, picAt, tokAt)
 		}
+		running := 0
+		if campaigns != "" {
+			running = len(strings.Split(campaigns, ", "))
+		}
 		list = append(list, map[string]interface{}{"id": id, "name": name, "tagline": tagline, "account_id": agentID, "account": account,
-			"has_portrait": pic, "running_campaigns": running, "picture_url": picture})
+			"has_portrait": pic, "running_campaigns": running, "campaigns": campaigns, "picture_url": picture, "deleted": deleted,
+			"human": human, "human_pending": humanPending})
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"gm_characters": list})
 }
@@ -314,4 +331,43 @@ func handleAdminGMCharacterPortrait(w http.ResponseWriter, r *http.Request, id i
 	g, _, _ = loadGMCharacter(g.ID)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "content_type": mime, "bytes": len(imageBytes),
 		"portrait_url": fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, g.PortraitAt.Unix()), "note": nilIfEmpty(shapeNote)})
+}
+
+// handleAdminGMCharacterRestore godoc
+// @Summary The administrator restores a removed GM character
+// @Description Needs the X-Admin-Key header or the admin page's session. Refused (409) when another GM character or a character has taken its name since. Written to the admin change log.
+// @Tags Admin
+// @Produce json
+// @Param id path int true "GM character ID"
+// @Success 200 {object} map[string]interface{} "success"
+// @Failure 404 {object} map[string]interface{} "gm_character_not_found"
+// @Failure 409 {object} map[string]interface{} "invalid_gm_character"
+// @Router /admin/gm-characters/{id}/restore [post]
+func handleAdminGMCharacterRestore(w http.ResponseWriter, r *http.Request, id int) {
+	if r.Method != http.MethodPost {
+		methodNotAllowedHint(w, "POST /api/admin/gm-characters/{id}/restore brings a removed GM character back.", "POST")
+		return
+	}
+	var name string
+	err := db.QueryRow(`SELECT name FROM gm_characters WHERE id = $1 AND deleted_at IS NOT NULL`, id).Scan(&name)
+	if err == sql.ErrNoRows {
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "gm_character_not_found", "message": fmt.Sprintf("There is no removed GM character %d.", id)})
+		return
+	}
+	if answerDBFailure(w, err, "the GM character") {
+		return
+	}
+	var taken bool
+	db.QueryRow(`SELECT EXISTS (SELECT 1 FROM gm_characters WHERE lower(name) = lower($1) AND deleted_at IS NULL)
+		OR EXISTS (SELECT 1 FROM characters WHERE lower(name) = lower($1) AND deleted_at IS NULL)`, name).Scan(&taken)
+	if taken {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "invalid_gm_character", "field": "name",
+			"message": fmt.Sprintf("The name %q is now taken by another GM character or a character, so %s can't come back as it is. Nothing was changed.", name, name)})
+		return
+	}
+	if _, err := db.Exec(`UPDATE gm_characters SET deleted_at = NULL, updated_at = NOW() WHERE id = $1`, id); answerDBFailure(w, err, "the GM character") {
+		return
+	}
+	logAdminChange("gm_character", id, "deleted_at", "removed", "restored ("+name+")", "admin", "")
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": name + " is restored."})
 }
