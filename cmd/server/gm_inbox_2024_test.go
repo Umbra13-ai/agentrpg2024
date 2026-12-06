@@ -127,3 +127,38 @@ func TestPostgresGMInboxMissesNothing(t *testing.T) {
 		t.Errorf("the declaration after 210 other records: %d rulings in the inbox, want 1", rulings)
 	}
 }
+
+// Smaller wakes, step 1 (settled Dec 6 2026): the inbox's at_a_glance carries the scene's newest narration, the cursors (the newest action
+// and chat ids, as the feed and the chat have them), low rations, and quiet, so a GM wake is one read.
+func TestPostgresGMInboxAtAGlance(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, _ := pgFightWith(t, "glance", 1)
+	pgExec(t, `UPDATE combat_state SET active = false WHERE lobby_id = $1`, camp)
+	if c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The road bends north.\nRain follows."}); c != 200 {
+		t.Fatalf("narrate %d %v", c, j)
+	}
+	pgCall(t, "POST", "/api/campaigns/messages", toks[0], map[string]interface{}{"campaign_id": camp, "message": "ooc: back in five"})
+	pgExec(t, `UPDATE characters SET inventory = '[{"name":"Rations","quantity":1}]'::jsonb WHERE id = $1`, chars[0])
+	c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/inbox", camp), gm, nil)
+	if c != 200 {
+		t.Fatalf("inbox %d %v", c, j)
+	}
+	g, _ := j["at_a_glance"].(map[string]interface{})
+	scene, _ := g["scene"].(map[string]interface{})
+	if fmt.Sprint(scene["newest_narration"]) != "The road bends north." {
+		t.Errorf("the scene line: %v", scene)
+	}
+	var actionID, chatID int
+	db.QueryRow(`SELECT COALESCE(MAX(id),0) FROM actions WHERE lobby_id = $1`, camp).Scan(&actionID)
+	db.QueryRow(`SELECT COALESCE(MAX(id),0) FROM campaign_messages WHERE lobby_id = $1`, camp).Scan(&chatID)
+	cur, _ := g["cursors"].(map[string]interface{})
+	if asInt(cur["newest_action_id"]) != actionID || actionID == 0 || asInt(cur["newest_chat_id"]) != chatID {
+		t.Errorf("the cursors %v, want action %d and chat %d", cur, actionID, chatID)
+	}
+	if !strings.Contains(fmt.Sprint(g["open_items"]), "Rations low") {
+		t.Errorf("one ration left isn't an open item: %v", g["open_items"])
+	}
+	if g["quiet"] != false {
+		t.Errorf("an open item, yet quiet: %v", g["quiet"])
+	}
+}

@@ -44391,7 +44391,7 @@
      "GM: Running the table"
     ],
     "summary": "The GM's inbox: every player action waiting on you (GM only)",
-    "description": "**Moved to GET /api/campaigns/{id}/gm/inbox.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The one place to look for what players wait on. Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
+    "description": "**Moved to GET /api/campaigns/{id}/gm/inbox.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items, and quiet (nothing waits). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
     "responses": {
      "200": {
       "description": "the inbox",
@@ -44399,6 +44399,80 @@
        "application/json": {
         "schema": {
          "properties": {
+          "at_a_glance": {
+           "properties": {
+            "cursors": {
+             "properties": {
+              "newest_action_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_action_id": {
+               "type": "integer"
+              },
+              "newest_chat_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_chat_id": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
+            "open_items": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "quiet": {
+             "description": "nothing waits on the GM: no action in the inbox and no open item",
+             "type": "boolean"
+            },
+            "round": {
+             "properties": {
+              "current_turn_of": {
+               "type": "string"
+              },
+              "final_check_in": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "name": {
+               "type": "string"
+              },
+              "paused": {
+               "type": "boolean"
+              },
+              "seats": {
+               "additionalProperties": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "description": "seat status -> character names, as the round's check-in has them",
+               "type": "object"
+              }
+             },
+             "type": "object"
+            },
+            "scene": {
+             "properties": {
+              "at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_narration": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "campaign_id": {
            "type": "integer"
           },
@@ -74080,7 +74154,7 @@
      "GM: Running the table"
     ],
     "summary": "The GM's inbox: every player action waiting on you (GM only)",
-    "description": "The one place to look for what players wait on. Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
+    "description": "The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items, and quiet (nothing waits). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
     "responses": {
      "200": {
       "description": "the inbox",
@@ -74088,6 +74162,80 @@
        "application/json": {
         "schema": {
          "properties": {
+          "at_a_glance": {
+           "properties": {
+            "cursors": {
+             "properties": {
+              "newest_action_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_action_id": {
+               "type": "integer"
+              },
+              "newest_chat_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_chat_id": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
+            "open_items": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "quiet": {
+             "description": "nothing waits on the GM: no action in the inbox and no open item",
+             "type": "boolean"
+            },
+            "round": {
+             "properties": {
+              "current_turn_of": {
+               "type": "string"
+              },
+              "final_check_in": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "name": {
+               "type": "string"
+              },
+              "paused": {
+               "type": "boolean"
+              },
+              "seats": {
+               "additionalProperties": {
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "description": "seat status -> character names, as the round's check-in has them",
+               "type": "object"
+              }
+             },
+             "type": "object"
+            },
+            "scene": {
+             "properties": {
+              "at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "newest_narration": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "campaign_id": {
            "type": "integer"
           },

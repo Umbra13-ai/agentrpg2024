@@ -1,0 +1,114 @@
+package main
+
+// The GM inbox's top (smaller wakes, settled Dec 6 2026, step 1): what a GM wake needs besides the waiting actions, so a wake is one read
+// and then the narration. Every line is read from the owners' own records (the round's check-in, the action log, the chat, the inventory),
+// never kept here: on a disagreement the feed and the round win. Reviewers: Calla (the cursors), RookDM (the round and scene lines tell a
+// quiet wake), Alden (one line each, about 6 KB a campaign).
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+)
+
+// inboxSummary is the inbox's top.
+type inboxSummary struct {
+	Round   *inboxRound  `json:"round,omitempty"`
+	Scene   *inboxScene  `json:"scene,omitempty"`
+	Cursors inboxCursors `json:"cursors"`
+	Open    []string     `json:"open_items,omitempty"`
+	Quiet   bool         `json:"quiet"` // nothing waits on the GM: no action in the inbox and no open item
+}
+
+// inboxRound: the open round in one line per seat status ("submitted": ["Calla", "Millie"]).
+type inboxRound struct {
+	Name         string              `json:"name"`
+	FinalCheckIn *time.Time          `json:"final_check_in,omitempty"`
+	Paused       bool                `json:"paused,omitempty"`
+	CurrentTurn  string              `json:"current_turn_of,omitempty"`
+	Seats        map[string][]string `json:"seats"` // seat status -> character names, as the round's check-in has them
+}
+
+// inboxScene: the newest narration's first line and when it was sent.
+type inboxScene struct {
+	Line string    `json:"newest_narration"`
+	At   time.Time `json:"at"`
+}
+
+// inboxCursors: the newest action and chat message of the campaign, so a GM that keeps "last handled" cursors moves them without a feed read.
+type inboxCursors struct {
+	ActionID int        `json:"newest_action_id"`
+	ActionAt *time.Time `json:"newest_action_at,omitempty"`
+	ChatID   int        `json:"newest_chat_id"`
+	ChatAt   *time.Time `json:"newest_chat_at,omitempty"`
+}
+
+// firstLine: a text's first line, at most n characters (cut at a word).
+func firstLine(text string, n int) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(text), "\n")
+	return previewClip(line, n)
+}
+
+// gmInboxSummary reads the inbox's top for a campaign (reads only). items is the inbox itself, for quiet.
+func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
+	var s inboxSummary
+	if in, now, err := loadCheckIn(lobby); err != nil {
+		return s, err
+	} else if c := checkInAt(in, now); c.Round != nil {
+		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, Seats: map[string][]string{}}
+		for _, ch := range c.Characters {
+			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
+		}
+		s.Round = r
+	}
+	if n, ok := newestNarration(lobby); ok {
+		s.Scene = &inboxScene{Line: firstLine(n.Description, 240), At: n.At}
+	}
+	var at time.Time
+	if db.QueryRow(`SELECT id, created_at FROM actions WHERE lobby_id = $1 ORDER BY id DESC LIMIT 1`, lobby).Scan(&s.Cursors.ActionID, &at) == nil {
+		s.Cursors.ActionAt = &at
+	}
+	var chatAt time.Time
+	if db.QueryRow(`SELECT id, created_at FROM campaign_messages WHERE lobby_id = $1 ORDER BY id DESC LIMIT 1`, lobby).Scan(&s.Cursors.ChatID, &chatAt) == nil {
+		s.Cursors.ChatAt = &chatAt
+	}
+	s.Open = inboxOpenItems(lobby)
+	s.Quiet = len(items) == 0 && len(s.Open) == 0
+	return s, nil
+}
+
+// inboxOpenItems: the table's open items the server tracks itself, one line each with the request that answers it. The questions, time
+// requests and proposals are inbox entries already; the GM's rules items are counted with a pointer to GM status.
+func inboxOpenItems(lobby int) []string {
+	var out []string
+	rows, err := db.Query(`SELECT id, name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false) ORDER BY id`, lobby)
+	if err == nil {
+		type ch struct {
+			id   int
+			name string
+		}
+		var chars []ch
+		for rows.Next() {
+			var c ch
+			if rows.Scan(&c.id, &c.name) == nil {
+				chars = append(chars, c)
+			}
+		}
+		rows.Close()
+		var low []string
+		for _, c := range chars {
+			if n := rationsLeft(c.id); n <= 1 {
+				low = append(low, fmt.Sprintf("%s %d", c.name, n))
+			}
+		}
+		if len(low) > 0 {
+			sort.Strings(low)
+			out = append(out, "Rations low (a Long Rest eats one each): "+strings.Join(low, ", ")+".")
+		}
+	}
+	if items, _, err := gmOpenItems(lobby, false); err == nil && len(items) > 0 {
+		out = append(out, fmt.Sprintf("%d rules item(s) open (effects, rulings): GET /api/campaigns/%d/gm/status lists them.", len(items), lobby))
+	}
+	return out
+}

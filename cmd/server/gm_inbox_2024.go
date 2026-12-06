@@ -202,7 +202,7 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 
 // handleGMInbox godoc
 // @Summary The GM's inbox: every player action waiting on you (GM only)
-// @Description The one place to look for what players wait on. Read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.
+// @Description The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a "last handled" mark without reading the feed), the table's open items, and quiet (nothing waits). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.
 // @Tags GM
 // @Produce json
 // @Param campaign_id query int false "The campaign (optional with one active campaign)"
@@ -224,7 +224,12 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the inbox") {
 		return
 	}
-	out := map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote}
+	top, err := gmInboxSummary(campaignID, items) // the round, the scene, the cursors, the open items (gm_inbox_summary_2024.go)
+	if answerDBFailure(w, err, "the inbox") {
+		return
+	}
+	out := map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote,
+		"at_a_glance": top}
 	if m := movedCommandsUsed(agentID); m != nil {
 		out["moved_commands"] = m // old paths the GM still calls (settled plan A20, moved_routes_2024.go)
 	}
