@@ -30,7 +30,7 @@ func TestBannerFramingRules(t *testing.T) {
 	if parseBannerFraming(sql.NullString{String: `{"wide":{"x":0.9,"y":0,"w":0.5},"narrow":{"x":0,"y":0,"w":1}}`, Valid: true}) != nil {
 		t.Error("a stored rectangle outside the picture was used")
 	}
-	if bannerRatioNarrow >= bannerRatioWide || math.Abs(bannerRatioWide-1330.0/233) > 1e-9 {
+	if bannerRatioNarrow >= bannerRatioWide || math.Abs(bannerRatioWide-1330.0/233) > 1e-9 || math.Abs(bannerRatioNarrow-2.0) > 1e-9 {
 		t.Error("the banner's ratios are wrong")
 	}
 }

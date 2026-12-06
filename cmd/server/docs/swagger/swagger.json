@@ -8844,7 +8844,7 @@
      "Admin: Campaigns"
     ],
     "summary": "A campaign's banner framing",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Which part of its background picture the banner at the top of the desktop Table page shows at the widest window (ratio 1330/233, the picture inside its border) and the narrowest (974/233): banner_framing {wide, narrow} with x, y, w as fractions of the picture, or null when it shows the picture centred; banner_ratios; background_url, the picture it is for.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Which part of its background picture the banner at the top of the desktop Table page shows at the widest window (ratio 1330/233, the picture inside its border) and the narrowest (466/233, a 500 px desktop window): banner_framing {wide, narrow} with x, y, w as fractions of the picture, or null when it shows the picture centred; banner_ratios; background_url, the picture it is for.",
     "responses": {
      "200": {
       "description": "Success",

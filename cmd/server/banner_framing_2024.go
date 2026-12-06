@@ -6,10 +6,13 @@ package main
 //
 //   - the widest window: the main column stops growing at 1380 px (max-w-[1380px]) less its padding of 24 px each side (lg:px-6), so the
 //     banner is at most 1332 by 235 px; the picture fills it inside its 1 px border, 1330 by 233 px, a ratio of 1330/233 = 5.708;
-//   - the narrowest window: the desktop layout starts at the lg breakpoint, a 1024 px window (lg:h-screen, no page scroll bar), less the
-//     same padding, so the banner is 976 by 235 px, 974 by 233 inside its border, a ratio of 974/233 = 4.180.
+//   - the narrowest window: the desktop page is served by the browser, not the window's width, so a desktop window can be far narrower
+//     than the lg layout (1024 px). The banner keeps its 235 px height at every width (its title and tokens wrap inside it), so its shape
+//     follows the window alone: measured with a long title and four tokens, 646 by 233 at a 680 px window (2.77), 566 by 233 at 600 px
+//     (2.43), 466 by 233 at 500 px (2.00), about the narrowest a desktop browser's window goes; so the narrowest end is 2.00. A narrower
+//     window keeps the narrowest end's part, as a wider one than the widest keeps the widest's.
 //
-// (Measured in the page at 1440 and 1024 px windows: #hero-banner's clientWidth by clientHeight.)
+// (Measured in the page, Dec 6, at 1440, 1100, 1024, 900, 800, 680, 600, 500 and 420 px windows: #hero-banner's clientWidth by clientHeight.)
 //
 // A framing is two rectangles of the picture, x, y and w as fractions of its width and height, the height following from the ratio
 // (h = w × the picture's width/height ÷ the ratio). The page (frameHero in desktop_preview_2024.html) puts between the two by where the
@@ -29,7 +32,7 @@ import (
 
 const (
 	bannerRatioWide   = 1330.0 / 233.0 // the banner's picture at the widest window: 1380 px column less 2 × 24 px padding and its border, 233 px high
-	bannerRatioNarrow = 974.0 / 233.0  // the banner's picture at the narrowest desktop window: 1024 px less 2 × 24 px padding and its border
+	bannerRatioNarrow = 466.0 / 233.0  // the banner's picture at a 500 px desktop window, about the narrowest a desktop browser goes: 2.00
 )
 
 // bannerRect: a part of the picture, as fractions of its width (X, W) and its height (Y); its height follows from the banner's ratio.
