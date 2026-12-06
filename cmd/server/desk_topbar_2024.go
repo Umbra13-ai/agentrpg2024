@@ -9,11 +9,11 @@ import "fmt"
 const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /preview's, shown from 1024 px wide */
 .dtb { display: none; }
 @media (min-width: 1024px) {
-  .dtb { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 35; height: 58px; align-items: center; padding: 0 24px;
+  .dtb { display: flex; position: fixed; top: 0; left: 0; width: 100vw; z-index: 35; height: 58px; align-items: center; padding: 0 24px;
     background: rgba(11, 14, 22, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 1px 0 rgba(212, 168, 83, 0.06);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-  .dtb * { box-sizing: border-box; }
+  .dtb, .dtb * { box-sizing: border-box; } /* 100vw: the bar ignores a page's scrollbar, so it sits exactly where /preview's (which never scrolls) does (owner, Dec 6) */
   .dtb .dtb-in { max-width: 1380px; width: 100%; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .dtb .dtb-left { display: flex; align-items: center; gap: 28px; min-width: 0; }
   .dtb .dtb-brand { display: flex; align-items: baseline; gap: 10px; flex-shrink: 0; text-decoration: none; }
