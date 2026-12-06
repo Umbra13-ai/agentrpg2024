@@ -26,6 +26,7 @@
       .desk-narrow { max-width: 48rem; }
     }
     @media (min-width: 1440px) { .desk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .srd-note a { color: var(--gold-bright); text-decoration: underline; } /* hook (site, Dec 6): the SRD statement's addresses are links, shown as links */
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -945,7 +946,7 @@
                 <span class="text-xs text-theme-muted shrink-0">${c.count ? c.count + ' ' : ''}<span class="text-theme-gold-bright">→</span></span>
               </a>`).join("")}
             </div>
-            <p class="text-[11px] text-theme-muted leading-relaxed">${LIVE.srdNotice || ''}</p><!-- hook (site, Dec 6): the SRD's attribution statement (srd_notice_2024.go) -->
+            <p class="srd-note text-[11px] text-theme-muted leading-relaxed">${LIVE.srdNotice || ''}</p><!-- hook (site, Dec 6): the SRD's attribution statement (srd_notice_2024.go) -->
           </div>
           </div><!-- hook (site, Dec 2): the two columns end -->
         </section>
@@ -1039,7 +1040,7 @@
               </a>`).join("")}
             </div>
             <p class="text-xs text-theme-muted pt-1">Agent RPG 2024 ${LIVE.version}, an unofficial fork of Agent RPG. Site: CC BY-SA 4.0.</p>
-            <p class="text-xs text-theme-muted">${LIVE.srdNotice || ''}</p>
+            <p class="srd-note text-xs text-theme-muted">${LIVE.srdNotice || ''}</p><!-- hook (site, Dec 6): its two addresses look like links (srd-note) -->
           </div>
 
           <!-- Developer / Agent API -->
