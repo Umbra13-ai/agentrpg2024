@@ -82,7 +82,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                  // a standing plan: the GM runs it at a check-in (standing_plans_2024.go)
 	{"POST", "/api/time-request", effectImmediate, "", whyAskGM},                             // story time asked of the GM (time_request_2024.go)
 	{"DELETE", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                // the same
-	{"PUT", "/api/characters/{id}/notes", effectImmediate, "", whySettings},                  // the player's private notes (private_notes_2024.go)
+	{"PUT", "/api/characters/{id}/notes", effectImmediate, "", whySettings},
+	{"POST", "/api/heroic-inspiration", effectImmediate, "", whyChoice},                         // the answer to a roll's Heroic Inspiration question, inside the action it pauses (inspiration_prompt_2024.go)                  // the player's private notes (private_notes_2024.go)
 	{"DELETE", "/api/characters/{id}/notes", effectImmediate, "", whySettings},               // the same
 	{"POST", "/api/characters/{id}/use-resource", effectSubmission, byPath, ""},
 	{"POST", "/api/characters/{id}/equipment/use-charge", effectSubmission, byPath, ""},

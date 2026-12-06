@@ -680,8 +680,9 @@ func (c *attackCtx) roll() (game.AttackRoll, game.AttackOutcome, string) {
 		asked, reroll := askInspiration(c.attacker, "attack roll with "+c.name, o.Natural, o.Total, fmt.Sprintf("AC %d", a.AC), outcome) // the player decides now (inspiration_prompt_2024.go)
 		_, standing := inspiredAttack.LoadAndDelete(c.attacker) // else use_inspiration on the action: a miss is rerolled
 		if !asked && standing && !o.Hit {
-			reroll = spendHeroicInspiration(c.attacker)
+			reroll = true
 		}
+		reroll = reroll && spendHeroicInspiration(c.attacker)
 		if reroll {
 			was := o.Natural
 			o = a.RerollOne(o, game.RollDie(20)) // one d20, the lower of two (game.RerollOneD20)

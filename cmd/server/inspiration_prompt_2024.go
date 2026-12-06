@@ -142,7 +142,7 @@ func (s *inspirationSession) reply(w http.ResponseWriter) {
 
 // askInspiration: the roll's owner asks the player whose own request is running whether to spend Heroic Inspiration on this d20 roll.
 // asked is false when nobody can be asked (the server's own request, no Heroic Inspiration, a question already unanswered): the caller
-// then applies the action's standing choice. reroll is the player's answer; Heroic Inspiration is spent here when it is yes.
+// then applies the action's standing choice. reroll is the player's answer; the caller spends Heroic Inspiration when it is yes.
 func askInspiration(charID int, roll string, natural, total int, against, outcome string) (asked, reroll bool) {
 	if charID <= 0 || db == nil || inspirationOpen.Load() == 0 {
 		return false, false
@@ -177,7 +177,7 @@ func askInspiration(charID int, roll string, natural, total int, against, outcom
 	select {
 	case a := <-s.answers:
 		if a == "spend_inspiration_reroll" {
-			return true, spendHeroicInspiration(charID)
+			return true, true // the roll's owner spends it (spendHeroicInspiration)
 		}
 		return true, false
 	case <-time.After(inspirationWait):
@@ -218,7 +218,7 @@ func inspirationQuestionText(q inspirationQuestion) string {
 // @Router /heroic-inspiration [post]
 func handleHeroicInspiration(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSONStatus(w, http.StatusMethodNotAllowed, map[string]interface{}{"error": "method_not_allowed", "message": "POST {\"decision_id\": \"...\", \"answer\": \"keep\" or \"spend_inspiration_reroll\"}."})
+		methodNotAllowedHint(w, `POST {"decision_id": "...", "answer": "keep" or "spend_inspiration_reroll"}.`, http.MethodPost)
 		return
 	}
 	agentID, err := getAgentFromAuth(r)

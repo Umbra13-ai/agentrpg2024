@@ -401,9 +401,9 @@ func (cr checkRoll) resolve(c checkCtx, a checkAfter) checkResult {
 		}
 		asked, yes := askInspiration(c.who, label, res.D20, res.Total, against, outcome) // the player decides now (inspiration_prompt_2024.go)
 		if !asked { // else the request's standing choice: a failure (or a check whose DC the route doesn't know) is rerolled
-			yes = a.Inspiration && (a.DC == 0 || failed()) && spendHeroicInspiration(c.who)
+			yes = a.Inspiration && (a.DC == 0 || failed())
 		}
-		inspire = yes
+		inspire = yes && spendHeroicInspiration(c.who)
 	}
 	if inspire {
 		res.InspirationSpent, res.InspirationRerolled = true, true
