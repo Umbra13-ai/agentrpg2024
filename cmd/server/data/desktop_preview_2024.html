@@ -723,6 +723,7 @@
     .uni24 .tag.gold { color:var(--gold-b); border-color:rgba(212,168,83,.45); }
     .uni24 .uni-empty { color:var(--muted); padding:24px; }
     .server-roll { background:rgba(148,163,184,.07); border-radius:8px; padding:8px 10px 2px; margin:4px 0 10px; }
+    .story-text + .server-roll, .story-text + .roll-text { margin:10px 0 2px; }
     .server-roll .roll-chip { margin-bottom:6px; }
     .server-roll .roll-text { margin:0 0 6px; }
     .server-roll-head { display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:10.5px; font-weight:700; letter-spacing:.12em;
@@ -1944,7 +1945,7 @@
         const av = u && u.avatar ? u.avatar : FALLBACK;
         return `<article class="story-entry px-4 py-3.5${seat ? ' has-seat' : ''}"${seat ? ` style="--seat: var(--seat-${seat})"` : ''}>
             <div class="entry-head"><img class="entry-avatar" src="${av}" alt="" /><div class="min-w-0"><div class="entry-name"${item.kind === 'monster' ? ' style="color:#fda4af"' : ''}>${item.speakerName}</div>
-            <div class="entry-meta">${meta}</div></div></div>${featured}${rollsHTML(item)}<p class="story-text">${item.text}</p></article>`;
+            <div class="entry-meta">${meta}</div></div></div>${featured}<p class="story-text">${item.text}</p>${rollsHTML(item)}</article>`; // the player's words, then the server's roll (owner, Dec 6)
       }
       // ---------- THE CHRONICLE READER (Dec 6: the phone page's reader, ported) ----------
       // Pages are rounds (LIVE.chronicle: the newest pages; earlier ones from /campaign/{id}/chronicle.json). What the viewer chooses is

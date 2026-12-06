@@ -50,6 +50,16 @@ var (
 	// a player's Search or Study (actions_checks_2024.go): "Search (Survival/WIS) (proficient): 13 (d20(11) + 0 WIS + 2 prof). No DC..."
 	rbPlayerCheck = regexp.MustCompile(`^\W*(?:(?:Search|Study) )?\(([A-Z][A-Za-z' ]+)/([A-Z]{3})\)(?: \((?:proficient|expertise|Jack of All Trades)\))?: (-?\d+) \(` +
 		rbDice + rbNotes + ` \+ (-?\d+) ([A-Z]{3}) \+ (\d+) prof(?: \+ (\d+) Guidance)?\)`)
+	// an Influence check with the attitude unknown (actions_checks_2024.go): the check rolled for each attitude, "Influence (Persuasion/CHA)
+	// (proficient): 7 if the creature is Indifferent, 8 if Friendly (Advantage), 12 if Hostile (Disadvantage) (d20s: d20(5); d20(2,6→6)
+	// [Advantage: a Friendly creature]; d20(10,14→10) [...], + 0 CHA + 2 prof)" (owner, Dec 6: the line was "not clear at all")
+	rbInfluence = regexp.MustCompile(`^\W*Influence \(([A-Z][A-Za-z' ]+)/([A-Z]{3})\)(?: \((?:proficient|expertise|Jack of All Trades)\))?: (-?\d+) if the creature is Indifferent, ` +
+		`(-?\d+) if Friendly \(Advantage\), (-?\d+) if Hostile \(Disadvantage\) \(d20s: ` + rbDice + rbNotes + `; ` + rbDice + rbNotes + `; ` + rbDice + rbNotes +
+		`, \+ (-?\d+) ([A-Z]{3}) \+ (\d+) prof(?: \+ (\d+) Guidance)?\)`)
+	// an Influence check on a creature whose attitude the GM recorded: "Influence (Persuasion/CHA) (proficient) on Bram, who is Friendly
+	// (the attitude ...): 14 (d20(9,12→12) [...] + 0 CHA + 2 prof)"
+	rbInfluenceOn = regexp.MustCompile(`^\W*Influence \(([A-Z][A-Za-z' ]+)/([A-Z]{3})\)(?: \((?:proficient|expertise|Jack of All Trades)\))? on (.+?), who is ([A-Z][a-z]+) \([^)]*\): (-?\d+) \(` +
+		rbDice + rbNotes + ` \+ (-?\d+) ([A-Z]{3}) \+ (\d+) prof(?: \+ (\d+) Guidance)?\)`)
 	// the GM's check or tool check (gm_checks.go): "Perception check: d20(12)+2 = 14 vs DC 15 → SUCCESS"
 	rbGMCheck = regexp.MustCompile(`^([A-Z][A-Za-z' ]*?) check((?: \([^)]*\))*): ` + rbDice + rbNotes + `([+-]\d+)(\+d\d+\((\d+)\))? = (-?\d+)(?: vs DC (\d+))? → (SUCCESS|FAILURE)`)
 	// a save as its saver reads it (game.SaveResult.ForSaver): "Dexterity saving throw with Advantage (x): d20(9,14→14)+3 [Bless +2] = 19 vs DC 15 → SUCCESS"
@@ -85,7 +95,7 @@ func readRollBox(line string) *rollBox {
 	if rolled == 0 {
 		return nil
 	}
-	for _, read := range []func(string) *rollBox{rbReadContest, rbReadPlayerCheck, rbReadGMCheck, rbReadSaveFor, rbReadAttacks, rbReadSaveLines} {
+	for _, read := range []func(string) *rollBox{rbReadContest, rbReadInfluence, rbReadPlayerCheck, rbReadGMCheck, rbReadSaveFor, rbReadAttacks, rbReadSaveLines} {
 		if b := read(line); b != nil {
 			if len(b.Rows) != rolled { // a d20 the box didn't read: show the line as it is
 				return nil
@@ -198,6 +208,48 @@ func rbReadPlayerCheck(line string) *rollBox {
 		return nil
 	}
 	return &rollBox{Title: rbSkill(m[1]) + " Check", Rows: []rollRow{{Dice: dice, Math: math}}}
+}
+
+// rbReadInfluence: an Influence check, a row for each attitude the GM may judge the creature to have (the GM uses the one that fits), or
+// one row when the GM recorded the creature's attitude.
+func rbReadInfluence(line string) *rollBox {
+	if m := rbInfluenceOn.FindStringSubmatch(line); m != nil {
+		dice, d20, ok := rbKept(m[6])
+		if !ok || m[2] != m[9] {
+			return nil
+		}
+		adds := []rollAdd{{rbAtoi(m[8]), m[2]}, {rbAtoi(m[10]), "prof"}}
+		if m[11] != "" {
+			adds = append(adds, rollAdd{rbAtoi(m[11]), "Guidance"})
+		}
+		math, ok := rbMath(d20, adds, rbAtoi(m[5]))
+		if !ok {
+			return nil
+		}
+		note := map[string]string{"Friendly": ", with Advantage", "Hostile": ", with Disadvantage"}[m[4]]
+		return &rollBox{Title: rbSkill(m[1]) + " Check", Rows: []rollRow{{Who: html.EscapeString(m[3]) + " is " + m[4] + note, Dice: dice, Math: math}}}
+	}
+	m := rbInfluence.FindStringSubmatch(line)
+	if m == nil || m[2] != m[13] {
+		return nil
+	}
+	b := &rollBox{Title: rbSkill(m[1]) + " Check", Result: "The GM doesn't know yet how the creature feels, so the server rolled for each attitude: the GM uses the total that fits."}
+	for i, who := range []string{"If the creature is Indifferent", "If Friendly: with Advantage", "If Hostile: with Disadvantage"} {
+		dice, d20, ok := rbKept(m[6+2*i])
+		if !ok {
+			return nil
+		}
+		adds := []rollAdd{{rbAtoi(m[12]), m[2]}, {rbAtoi(m[14]), "prof"}}
+		if m[15] != "" {
+			adds = append(adds, rollAdd{rbAtoi(m[15]), "Guidance"})
+		}
+		math, ok := rbMath(d20, adds, rbAtoi(m[3+i]))
+		if !ok {
+			return nil
+		}
+		b.Rows = append(b.Rows, rollRow{Who: who, Dice: dice, Math: math})
+	}
+	return b
 }
 
 func rbReadGMCheck(line string) *rollBox {
