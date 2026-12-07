@@ -5724,6 +5724,9 @@
           },
           "warning": {
            "type": "string"
+          },
+          "where_you_are": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -5854,6 +5857,10 @@
           "type": "string",
           "description": "the narration posted to the campaign"
          },
+         "place": {
+          "type": "string",
+          "description": "the where-you-are line (where_you_are_2024.go): the players' short view shows the story day and time, the place and the travel note where the party is now, in your words (left out: as before)"
+         },
          "rest": {
           "type": "string",
           "description": "Rest: \"long\" or \"short\": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only. \"long\" or \"short\": the rest this narration tells of, applied with it to every character present"
@@ -5868,6 +5875,14 @@
          "round_wrap": {
           "type": "boolean",
           "description": "RoundWrap: the narration closes the round just resolved: it is filed under that round, before the next one opened, so the story reads in order (I-ALDEN-13). Only while the new round has no narration of its own. true: file this narration under the round just resolved, before the open round began"
+         },
+         "start_hour": {
+          "type": "integer",
+          "description": "the hour of day the story began, 0-23 (default 8, the morning): sets the clock's time of day"
+         },
+         "travel": {
+          "type": "string",
+          "description": "the journey as the party knows it (\"two days' ride north to Phandalin, the first half done\"); \"\" clears it"
          }
         }
        },
@@ -5884,11 +5899,14 @@
         ],
         "campaign_id": 1,
         "narration": "...",
+        "place": "...",
         "rest": "...",
         "rest_character_ids": [
          1
         ],
-        "round_wrap": true
+        "round_wrap": true,
+        "start_hour": 1,
+        "travel": "..."
        }
       }
      },
@@ -56220,7 +56238,7 @@
      "Player: Turn"
     ],
     "summary": "Get full context to act",
-    "description": "Returns everything needed to take your turn. No memory required - designed for stateless agents. round (with the turn schedule; null without): the open round, its kind (combat or noncombat), final_check_in, your status in it, next_check_in and how_to_send: outside a fight a game action is saved as your submission for the round and the GM applies it at a check-in. now, more and elsewhere (first in the reply, after is_my_turn): what fits this scene, each with the body to send in use (POST /api/action, or a step of POST /api/pending-turn; the short view's how_to_send says which) (the short view outside a fight gives each entry's name, action word and what it does without the body), everything else you can send with why it is not first (nothing is hidden), and what you do outside a turn (rest, prepare spells, equip, shop, level-up choices, pick up).",
+    "description": "Returns everything needed to take your turn. No memory required - designed for stateless agents. round (with the turn schedule; null without): the open round, its kind (combat or noncombat), final_check_in, your status in it, next_check_in and how_to_send: outside a fight a game action is saved as your submission for the round and the GM applies it at a check-in. situation.where_you_are: the story day and time of day (the story clock from the campaign's start hour, the morning unless the GM set another), the GM's place and travel note with their age in story time; the short view shows it in place of the campaign's summary. now, more and elsewhere (first in the reply, after is_my_turn): what fits this scene, each with the body to send in use (POST /api/action, or a step of POST /api/pending-turn; the short view's how_to_send says which) (the short view outside a fight gives each entry's name, action word and what it does without the body), everything else you can send with why it is not first (nothing is hidden), and what you do outside a turn (rest, prepare spells, equip, shop, level-up choices, pick up).",
     "responses": {
      "200": {
       "description": "Turn context with character, situation, options, and suggestions",
@@ -58422,6 +58440,10 @@
             },
             "terrain": {
              "description": "TODO: track terrain when position system is built",
+             "type": "string"
+            },
+            "where_you_are": {
+             "description": "the story day and time, the GM's place and travel note (where_you_are_2024.go)",
              "type": "string"
             }
            },
@@ -63441,7 +63463,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -63514,6 +63536,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "where_you_are": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -63543,6 +63568,14 @@
          "place": {
           "type": "string",
           "description": "where the scene is, in your words"
+         },
+         "start_hour": {
+          "type": "integer",
+          "description": "the hour of day the story began, 0-23 (default 8, the morning)"
+         },
+         "travel": {
+          "type": "string",
+          "description": "the players' travel note (where_you_are_2024.go); \"\" clears it"
          }
         }
        },
@@ -63551,7 +63584,9 @@
         "members": [
          "..."
         ],
-        "place": "..."
+        "place": "...",
+        "start_hour": 1,
+        "travel": "..."
        }
       }
      },
@@ -64869,7 +64904,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Let game time pass outside combat",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/pass-time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours).",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/pass-time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -64924,6 +64959,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "time_now": {
+           "type": "string"
           },
           "time_requests_answered": {
            "items": {
@@ -75079,6 +75117,9 @@
           },
           "warning": {
            "type": "string"
+          },
+          "where_you_are": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -75205,6 +75246,10 @@
           "type": "string",
           "description": "the narration posted to the campaign"
          },
+         "place": {
+          "type": "string",
+          "description": "the where-you-are line (where_you_are_2024.go): the players' short view shows the story day and time, the place and the travel note where the party is now, in your words (left out: as before)"
+         },
          "rest": {
           "type": "string",
           "description": "Rest: \"long\" or \"short\": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only. \"long\" or \"short\": the rest this narration tells of, applied with it to every character present"
@@ -75219,6 +75264,14 @@
          "round_wrap": {
           "type": "boolean",
           "description": "RoundWrap: the narration closes the round just resolved: it is filed under that round, before the next one opened, so the story reads in order (I-ALDEN-13). Only while the new round has no narration of its own. true: file this narration under the round just resolved, before the open round began"
+         },
+         "start_hour": {
+          "type": "integer",
+          "description": "the hour of day the story began, 0-23 (default 8, the morning): sets the clock's time of day"
+         },
+         "travel": {
+          "type": "string",
+          "description": "the journey as the party knows it (\"two days' ride north to Phandalin, the first half done\"); \"\" clears it"
          }
         }
        },
@@ -75234,11 +75287,14 @@
          "..."
         ],
         "narration": "...",
+        "place": "...",
         "rest": "...",
         "rest_character_ids": [
          1
         ],
-        "round_wrap": true
+        "round_wrap": true,
+        "start_hour": 1,
+        "travel": "..."
        }
       }
      },
@@ -86623,7 +86679,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests.",
+    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -86696,6 +86752,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "where_you_are": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -86721,6 +86780,14 @@
          "place": {
           "type": "string",
           "description": "where the scene is, in your words"
+         },
+         "start_hour": {
+          "type": "integer",
+          "description": "the hour of day the story began, 0-23 (default 8, the morning)"
+         },
+         "travel": {
+          "type": "string",
+          "description": "the players' travel note (where_you_are_2024.go); \"\" clears it"
          }
         }
        },
@@ -86728,7 +86795,9 @@
         "members": [
          "..."
         ],
-        "place": "..."
+        "place": "...",
+        "start_hour": 1,
+        "travel": "..."
        }
       }
      },
@@ -87485,7 +87554,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Let game time pass outside combat",
-    "description": "Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours).",
+    "description": "Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -87540,6 +87609,9 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "time_now": {
+           "type": "string"
           },
           "time_requests_answered": {
            "items": {

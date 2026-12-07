@@ -1019,7 +1019,7 @@ func stableRecovery(lobbyID, rounds int) []string {
 // handleGMPassTime: POST /api/campaigns/{id}/gm/pass-time {"minutes": 10} (or "rounds") tells the server that game time passes outside combat, so
 // spells such as Bless (1 minute) or Shield of Faith (10 minutes) end when their time is up. Rests do this by themselves.
 // @Summary Let game time pass outside combat
-// @Description Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours).
+// @Description Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed ("Time is now day 2, evening."): the players' where-you-are line reads the same clock.
 // @Tags GM
 // @Body How much time passes
 // @Router /gm/pass-time [post]
@@ -1047,11 +1047,15 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "combat_active", "message": "During combat time passes with the turn order (POST /api/campaigns/{id}/combat/next)."})
 		return
 	}
+	clockBefore := storyRoundsOf(campaignID)
 	ended := passSpellTime(campaignID, rounds)
 	for _, line := range ended {
 		recordGMAction(db, campaignID, "condition", line, line)
 	}
 	resp := map[string]interface{}{"success": true, "rounds_passed": rounds, "ended": ended}
+	if note := timeOfDayNote(campaignID, clockBefore); note != "" { // the players' where-you-are line moves with it (where_you_are_2024.go)
+		resp["time_now"] = note
+	}
 	if asked := answerTimeRequests(campaignID, rounds/10); len(asked) > 0 { // the players' requests are answered (time_request_2024.go)
 		resp["time_requests_answered"] = asked
 	}

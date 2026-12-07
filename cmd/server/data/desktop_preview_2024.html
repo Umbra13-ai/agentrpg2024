@@ -4047,7 +4047,7 @@
         const sizes = s.sizes || [];
         return { slug: s.key, name: s.name, initials: String(s.name || '?').slice(0, 2).toUpperCase(), type: field('Creature Type') || 'Humanoid',
           size: sizes.join(' or '), sizeText: field('Size'), speed: s.speed ? s.speed + ' ft' : '—', darkvision: s.darkvision ? s.darkvision + ' ft' : 'None',
-          hasDarkvision: !!s.darkvision, isSmall: sizes.includes('Small'), tagline, traits, lineages };
+          hasDarkvision: !!s.darkvision, isSmall: sizes.includes('Small'), tagline, traits, lineages, img: s.img || '' };
       }
       function uniSpecies() {
         if (!UNI.species) return uniBack() + uniLoadingPanel();
@@ -4087,7 +4087,7 @@
             <section class="panel cls-rail">
               ${list.map((s) => `
                 <button class="cls-item${cur.slug === s.slug ? ' is-active' : ''}" data-uni-sel="${uniE(s.slug)}" type="button">
-                  <div class="cls-ico"><div class="cls-ico-core" style="font-family:var(--fd);font-size:14px;font-weight:700;">${uniE(s.initials)}</div></div>
+                  <div class="cls-ico"><div class="cls-ico-core" style="font-family:var(--fd);font-size:14px;font-weight:700;">${s.img ? `<img src="${uniE(s.img)}" alt="" />` : uniE(s.initials)}</div></div>
                   <div style="min-width:0;">
                     <div class="cls-item-name">${uniE(s.name)}</div>
                     <div class="cls-item-meta">${uniE(s.type)} &middot; ${uniE(s.size)}</div>
@@ -4112,8 +4112,8 @@
                     </div>
                   </div>
                   <div class="cls-portrait" title="${uniE(cur.name)}">
-                    <div class="cls-portrait-core is-placeholder">
-                      <div style="font-family:var(--fd);font-size:38px;font-weight:700;line-height:1;">${uniE(cur.initials)}</div><span>Artwork</span>
+                    <div class="cls-portrait-core${cur.img ? '' : ' is-placeholder'}">
+                      ${cur.img ? `<img src="${uniE(cur.img)}" alt="${uniE(cur.name)}" />` : `<div style="font-family:var(--fd);font-size:38px;font-weight:700;line-height:1;">${uniE(cur.initials)}</div><span>Artwork</span>`}
                     </div>
                   </div>
                 </div>
@@ -4250,7 +4250,7 @@
                     <div class="mon-card-list">
                       ${list.map((x) => `
                         <button class="mon-card${sel && sel.slug === x.slug ? ' is-active' : ''}" data-uni-sel="${uniE(x.slug)}" type="button">
-                          <div class="cat-ico" style="width:38px;height:38px;border-radius:9px;">${ico}</div>
+                          <div class="cat-ico" style="width:38px;height:38px;border-radius:9px;${x.img ? 'overflow:hidden;padding:0;' : ''}">${x.img ? `<img src="${uniE(x.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />` : ico}</div>
                           <div class="mon-card-body">
                             <div class="mon-card-name">${uniE(x.name)}</div>
                             <div class="mon-card-sub">${uniE(x.sub)}</div>

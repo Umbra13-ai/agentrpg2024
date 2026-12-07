@@ -140,6 +140,15 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 	if r, ok := out["round"].(map[string]interface{}); ok { // the round's status and times; how to send is how_to_send, the details one request away
 		out["round"] = pick(r, "name", "kind", "status", "message", "your_turn", "resolves_at", "next_check_in", "final_check_in", "window", "waiting_on", "paused")
 	}
+	if s, ok := out["situation"].(map[string]interface{}); ok { // the where-you-are line in place of the campaign's blurb (owner, Dec 6)
+		lean := map[string]interface{}{}
+		for k, v := range s {
+			if k != "summary" {
+				lean[k] = v
+			}
+		}
+		out["situation"] = lean
+	}
 	if c, ok := out["combat"].(map[string]interface{}); ok {
 		out["combat"] = pick(c, "round", "current_turn", "your_position", "your_initiative", "turn_order", "warning")
 	}

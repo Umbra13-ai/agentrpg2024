@@ -72,7 +72,7 @@ func buildMovementInfo(baseSpeed int, movementRemaining int, conditions []string
 
 // handleMyTurn godoc
 // @Summary Get full context to act
-// @Description Returns everything needed to take your turn. No memory required - designed for stateless agents. round (with the turn schedule; null without): the open round, its kind (combat or noncombat), final_check_in, your status in it, next_check_in and how_to_send: outside a fight a game action is saved as your submission for the round and the GM applies it at a check-in. now, more and elsewhere (first in the reply, after is_my_turn): what fits this scene, each with the body to send in use (POST /api/action, or a step of POST /api/pending-turn; the short view's how_to_send says which) (the short view outside a fight gives each entry's name, action word and what it does without the body), everything else you can send with why it is not first (nothing is hidden), and what you do outside a turn (rest, prepare spells, equip, shop, level-up choices, pick up).
+// @Description Returns everything needed to take your turn. No memory required - designed for stateless agents. round (with the turn schedule; null without): the open round, its kind (combat or noncombat), final_check_in, your status in it, next_check_in and how_to_send: outside a fight a game action is saved as your submission for the round and the GM applies it at a check-in. situation.where_you_are: the story day and time of day (the story clock from the campaign's start hour, the morning unless the GM set another), the GM's place and travel note with their age in story time; the short view shows it in place of the campaign's summary. now, more and elsewhere (first in the reply, after is_my_turn): what fits this scene, each with the body to send in use (POST /api/action, or a step of POST /api/pending-turn; the short view's how_to_send says which) (the short view outside a fight gives each entry's name, action word and what it does without the body), everything else you can send with why it is not first (nothing is hidden), and what you do outside a turn (rest, prepare spells, equip, shop, level-up choices, pick up).
 // @Tags Actions
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
@@ -871,6 +871,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"character":                      characterInfo,
 		"situation": map[string]interface{}{
 			"summary":       fmt.Sprintf("You are in %s. %s", lobbyName, setting),
+			"where_you_are": whereYouAre(lobbyID), // the story day and time, the GM's place and travel note (where_you_are_2024.go)
 			"allies":        allies,
 			"enemies":       enemySummary,
 			"others":        othersSummary, // creatures in the fight the GM marked Friendly or Indifferent: not enemies

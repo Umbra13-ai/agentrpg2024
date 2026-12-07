@@ -15,6 +15,7 @@ package main
 import (
 	"encoding/json"
 	"html"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -615,6 +616,11 @@ func buildShelf(category string) (*shelf, bool) {
 	if s.Items == nil {
 		s.Items = []shelfItem{}
 	}
+	for i := range s.Items { // the owner's art for an entry, when there is one (universeArt)
+		if s.Items[i].Img == "" {
+			s.Items[i].Img = universeArt(category, s.Items[i].Slug)
+		}
+	}
 	return s, true
 }
 
@@ -700,3 +706,13 @@ func handleUniverseShelf(w http.ResponseWriter, r *http.Request) {
 
 // shText is a page's HTML as plain text, its entities read ("wizard&#39;s": "wizard's").
 func shText(s string) string { return html.UnescapeString(utText(s)) }
+
+// universeArt: the owner's artwork for a Universe entry (data/site_assets/uni-<category>-<slug>.webp, made from the images in the owner's
+// universe folder at 512px), as its /assets path; "" when there is none yet, so the page shows its placeholder.
+func universeArt(category, slug string) string {
+	name := "uni-" + category + "-" + slug + ".webp"
+	if _, err := fs.Stat(siteAssets, "data/site_assets/"+name); err != nil {
+		return ""
+	}
+	return "/assets/" + name
+}

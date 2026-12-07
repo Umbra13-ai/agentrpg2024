@@ -87,6 +87,9 @@ func speciesWithText(sp game.Species) map[string]interface{} {
 	if it, ok := originByName(srdOrigins().Species.Items, sp.Name); ok {
 		m["srd_fields"], m["srd_text"] = it.Fields, it.Blocks
 	}
+	if img := universeArt("species", sp.Key); img != "" { // the owner's artwork (universe_shelf_2024.go)
+		m["img"] = img
+	}
 	return m
 }
 
