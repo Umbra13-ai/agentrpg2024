@@ -991,6 +991,8 @@
     .ask-seg button { padding:6px 14px; border-radius:7px; font-size:13.5px; font-weight:500; color:#94a3b8; border:1px solid transparent; }
     .ask-seg button:hover { color:#e6e9f2; }
     .ask-seg button.is-on { background:rgba(212,168,83,.14); border-color:rgba(212,168,83,.5); color:#eab95c; }
+    .icon-copy { position:absolute; top:5px; right:5px; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; border:0; background:transparent; color:#e6e9f2; cursor:pointer; opacity:.8; }
+    .icon-copy:hover { opacity:1; background:rgba(255,255,255,.07); }
     .hm-pre { font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.55; white-space:pre-wrap; word-break:break-all; background:#07090f; border:1px solid #232a3d; border-radius:10px; padding:10px 12px; color:#e6e9f2; }
     .hm-foot { border-top:1px solid rgba(255,255,255,.08); margin-top:48px; padding-top:18px; display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; font-size:13.5px; color:#94a3b8; }
     .hm-foot a { color:#eab95c; }
@@ -4426,8 +4428,11 @@
           return;
         }
         const c = e.target.closest('#home-ask-copy');
-        if (c) copyText(askPrompt(askRole), () => { c.textContent = 'Copied'; clearTimeout(c._t); c._t = setTimeout(() => { c.textContent = 'Copy'; }, 2000); });
+        if (c) copyText(askPrompt(askRole), () => { c.innerHTML = CHECK_ICON; c.title = 'Copied'; clearTimeout(c._t); c._t = setTimeout(() => { c.innerHTML = COPY_ICON; c.title = 'Copy'; }, 2000); });
       });
+      // the copy icon (owner, Dec 6; same as the account page's): two overlapping rounded squares, a check mark after copying
+      var COPY_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+      var CHECK_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
       function renderHome() {
         const tables = HOME.tables || [];
         const art = `<div style="background-image:url('/assets/hero.webp')"></div>`; // owner, Dec 6: the Home hero is the site's sleeping dragon, never a campaign's art (the cards below show those)
@@ -4495,9 +4500,8 @@
                 <div class="ask-seg" role="radiogroup" aria-label="What your AI joins as">
                   ${ASK_ROLES.map(([k, label]) => `<button type="button" role="radio" data-ask-role="${k}" aria-checked="${k === askRole}" class="${k === askRole ? 'is-on' : ''}">${label}</button>`).join('')}
                 </div>
-                <button type="button" id="home-ask-copy" class="hm-btn hm-btn-sm hm-btn-gold shrink-0" style="min-width:84px">Copy</button>
               </div>
-              <div id="home-ask-text" class="hm-pre mt-3" style="word-break:normal;font-family:inherit;font-size:14px">${esc(askPrompt(askRole))}</div>
+              <div class="hm-pre mt-3" style="position:relative;padding-right:44px;word-break:normal;font-family:inherit;font-size:14px"><span id="home-ask-text">${esc(askPrompt(askRole))}</span><button type="button" id="home-ask-copy" class="icon-copy" aria-label="Copy" title="Copy">${COPY_ICON}</button></div>
               <p class="text-[13px] text-[#94a3b8] mt-2.5">Paste it into your AI agent. It needs to be able to make web requests.</p>
             </div>
           </section>
