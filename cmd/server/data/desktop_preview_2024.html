@@ -3777,7 +3777,7 @@
           : `
               <div class="feat-card">
                 <div class="feat-card-h"><span class="lvl-pill">Habitats</span><h5>Known Regions &amp; Lairs</h5></div>
-                <p>Habitat sightings for this creature are not yet recorded.</p>
+                ${sel.habitat ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">${uniHabitats(sel.habitat).map((h) => `<span class="lvl-pill">${uniE(h)}</span>`).join('')}</div>` : '<p>Habitat sightings for this creature are not yet recorded.</p>'}
               </div>
               <div class="feat-card">
                 <div class="feat-card-h"><span class="lvl-pill">Field Guide</span><h5>Player-Safe Entry</h5></div>
@@ -3847,7 +3847,7 @@
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Creature Type</span><b>${uniE(sel.sub)}</b></div></div>
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Size</span><b>${uniE(sel.size)}</b></div></div>
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Alignment</span><b>${uniE(sel.alignment || '—')}</b></div></div>
-                        <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Habitat</span><b class="gold">Not recorded</b></div></div>
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Habitat</span><b class="gold" title="${uniE(sel.habitat || '')}">${sel.habitat ? uniE(uniHabitats(sel.habitat)[0]) + (uniHabitats(sel.habitat).length > 1 ? ` <span style="color:var(--muted);font-weight:500;">+${uniHabitats(sel.habitat).length - 1}</span>` : '') : 'Not recorded'}</b></div></div>
                       </div>
                     </div>
                     <div class="cls-portrait" title="${uniE(sel.name)}">
@@ -3871,6 +3871,8 @@
       }
 
       // ---- classes: each class's own page data (GET /api/universe/classes/{slug}); the role and spellcasting labels are the prototype's
+      // a monster's habitats as a list ("Forest, Planar (Feywild, Shadowfell)" -> Forest, Planar (Feywild, Shadowfell)): commas inside a plane's brackets stay
+      function uniHabitats(text) { return String(text || '').split(/,\s*(?![^()]*\))/).map((x) => x.trim()).filter(Boolean); }
       const UNI_ABBR = { Strength: 'STR', Dexterity: 'DEX', Constitution: 'CON', Intelligence: 'INT', Wisdom: 'WIS', Charisma: 'CHA' };
       function uniClassLoad() {
         if (UNI.classes || UNI.loading.classes) return Promise.resolve();

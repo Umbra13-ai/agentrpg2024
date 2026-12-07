@@ -49,9 +49,9 @@ func rulesetFilter(r *http.Request) string {
 func handleUniverseMonster(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	slug := strings.TrimPrefix(r.URL.Path, "/api/universe/monsters/")
-	var name, size, typ, align, desc, lore, ruleset string
-	if db.QueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''), COALESCE(description,''), COALESCE(lore,''), COALESCE(ruleset,'2024') FROM monsters WHERE slug = $1`, slug).
-		Scan(&name, &size, &typ, &align, &desc, &lore, &ruleset) != nil {
+	var name, size, typ, align, desc, lore, ruleset, habitat string
+	if db.QueryRow(`SELECT name, COALESCE(size,''), COALESCE(type,''), COALESCE(alignment,''), COALESCE(description,''), COALESCE(lore,''), COALESCE(ruleset,'2024'), COALESCE(habitat,'') FROM monsters WHERE slug = $1`, slug).
+		Scan(&name, &size, &typ, &align, &desc, &lore, &ruleset, &habitat) != nil {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "monster_not_found"})
 		return
 	}
@@ -66,6 +66,9 @@ func handleUniverseMonster(w http.ResponseWriter, r *http.Request) {
 		if lore != "" {
 			out["lore"] = lore
 		}
+		if habitat != "" { // where it dwells (monsters.habitat: the 2024 Monster Manual's habitat lists, monsters_2024.go)
+			out["habitat"] = habitat
+		}
 		out["note"] = "Armor Class, hit points, abilities and actions are for the GM. A GM signs in with their token to read the full stat block."
 		json.NewEncoder(w).Encode(out)
 		return
@@ -74,7 +77,7 @@ func handleUniverseMonster(w http.ResponseWriter, r *http.Request) {
 	cols := []string{"slug", "name", "size", "type", "alignment", "ac", "hp", "hp_formula", "hit_dice", "speed", "speed_text", "initiative_mod", "proficiency_bonus",
 		"str", "dex", "con", "intl", "wis", "cha", "saves", "skills", "damage_vulnerabilities", "damage_resistances", "damage_immunities", "condition_immunities",
 		"gear", "senses", "languages", "cr", "xp", "xp_lair", "group_name", "traits", "action_entries", "bonus_actions", "reactions", "legendary_intro",
-		"legendary_actions", "legendary_action_count", "legendary_resistances", "actions", "ruleset", "description", "lore"}
+		"legendary_actions", "legendary_action_count", "legendary_resistances", "actions", "ruleset", "description", "lore", "habitat"}
 	sel := make([]string, len(cols))
 	for i, c := range cols {
 		switch c {

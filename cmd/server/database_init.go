@@ -384,6 +384,8 @@ var schemaSteps = []schemaStep{
 	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS where_now JSONB`},
 	// the Universe's role for each class (the owner's Universe design), seeded with the class (class_skills_2024.go)
 	{"class_skills_2024.go", `ALTER TABLE classes ADD COLUMN IF NOT EXISTS role TEXT`},
+	// where a monster dwells (monsters_2024.go: the 2024 Monster Manual's habitats, seeded with the monster)
+	{"monsters_2024.go", `ALTER TABLE monsters ADD COLUMN IF NOT EXISTS habitat TEXT`},
 	// the Universe's artwork (universe_art_2024.go): one row an entry, the image's /assets path
 	{"universe_art_2024.go", `CREATE TABLE IF NOT EXISTS universe_art (category TEXT NOT NULL, slug TEXT NOT NULL, path TEXT NOT NULL,
 		PRIMARY KEY (category, slug))`},

@@ -25,6 +25,13 @@ var srd521MonstersJSON []byte
 //go:embed data/monster_lore.json
 var monsterLoreJSON []byte
 
+// monster_habitats.json: where each monster dwells, by slug, from the 2024 Monster Manual (owner, Dec 6): Appendix B's Monsters by
+// Habitat tables first, with the planes the monster's own entry names; a monster those tables leave out (many Celestials and Fiends)
+// takes its entry's Habitat line. Stored in monsters.habitat at the seed; the Universe's monster pages read it there.
+//
+//go:embed data/monster_habitats.json
+var monsterHabitatsJSON []byte
+
 func monsterLore() map[string]struct{ Description, Lore string } {
 	m := map[string]struct{ Description, Lore string }{}
 	if err := json.Unmarshal(monsterLoreJSON, &m); err != nil {
@@ -214,6 +221,8 @@ func seedMonsters2024() {
 		}
 	}
 	lore := monsterLore()
+	habitats := map[string]string{}
+	json.Unmarshal(monsterHabitatsJSON, &habitats)
 	n := 0
 	for _, m := range srdMonsters2024() {
 		slug := monsterSlug(m.Name)
@@ -267,6 +276,9 @@ func seedMonsters2024() {
 		n++
 		if l, ok := lore[slug]; ok {
 			db.Exec(`UPDATE monsters SET description = $1, lore = $2 WHERE slug = $3`, l.Description, l.Lore, slug)
+		}
+		if h, ok := habitats[slug]; ok {
+			db.Exec(`UPDATE monsters SET habitat = $1 WHERE slug = $2`, h, slug)
 		}
 		lr := 0
 		for _, tr := range m.Traits {
