@@ -852,6 +852,14 @@ func humanCharacterEdit(w http.ResponseWriter, r *http.Request, charID int, what
 			writeJSONStatus(w, pref.Status, pref.Body)
 			return
 		}
+		if portraitNeedsReview("human") { // the admins' picture queue (portrait_2024.go): recorded as the human's edit when an admin approves it
+			rid, err := queuePortrait(charID, img, mime, "human", h.ID)
+			if answerDBFailure(w, err, "the portrait") {
+				return
+			}
+			writeJSONStatus(w, http.StatusAccepted, pendingPortraitReply(rid, note))
+			return
+		}
 		if err := savePortrait(charID, img, mime); answerDBFailure(w, err, "the portrait") {
 			return
 		}
@@ -1043,7 +1051,10 @@ func humanAccountView(h *human) (map[string]interface{}, error) {
 	brows.Close()
 	return map[string]interface{}{"alias": h.Alias, "email": h.Email, "email_verified": h.Verified, "csrf": h.csrf, "history": history, "agents": agentsInfo, "blocked": blocked,
 		"pins": map[string]interface{}{"campaigns": camps, "characters": chars, "character_cards": cards}, "claims": claims, "characters": list,
-		"editable_fields": claimEditableFields, "email_use": humanEmailUse}, nil
+		"editable_fields": claimEditableFields, "email_use": humanEmailUse,
+		// tickets (tickets_2024.go): the categories to file under, how many of yours an admin updated since you read them; the picture queue
+		"is_admin": humanIsAdmin(h.ID), "ticket_categories": ticketCategories, "ticket_updates": humanTicketUpdates(h.ID),
+		"picture_reviews": myPictureReviews("human", h.ID)}, nil
 }
 
 // titleWord: a stored lower-case word as a page shows it ("dwarf" → "Dwarf").

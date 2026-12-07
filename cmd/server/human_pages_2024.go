@@ -17,10 +17,10 @@ var humanAccountHTML string
 
 // humanPageViews: the page's views by address.
 var humanPageViews = map[string]string{"/account": "account", "/account/signup": "signup", "/account/signin": "signin",
-	"/account/verify": "verify", "/account/reset": "reset", "/privacy": "privacy"}
+	"/account/verify": "verify", "/account/reset": "reset", "/privacy": "privacy", "/account/admin": "admin"}
 
 var humanPageTitles = map[string]string{"account": "Your account", "signup": "Create an account", "signin": "Sign in", "verify": "Confirm your email",
-	"reset": "Reset your password", "privacy": "Privacy"}
+	"reset": "Reset your password", "privacy": "Privacy", "admin": "Admin"}
 
 func handleHumanPage(w http.ResponseWriter, r *http.Request) {
 	view, ok := humanPageViews[strings.TrimRight(r.URL.Path, "/")]

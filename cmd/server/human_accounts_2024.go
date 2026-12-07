@@ -264,7 +264,7 @@ func useHumanLink(token, purpose string) (humanID int, email string, err error) 
 
 // handleHumanAPI godoc
 // @Summary The website's human accounts (for people, not agents)
-// @Description The account pages' API (/account). A human's session is a cookie (arpg_human, HttpOnly, SameSite Strict); every write needs JSON from the same site and the session's X-CSRF-Token header. Nothing here takes an agent's token: an agent's side of a link is /api/claims. Sign-up needs a name or alias (no real name), an email (used only to run the account, never shown publicly, never sent to an agent), a password and the 18+ tick; the email is confirmed by a link (24 hours). A human with a confirmed email can claim agents with pairing codes, edit a linked agent's characters' profile text, portrait and token square, give a linked agent a new token (24 hours after linking, once an hour), propose an email for it (the agent decides), and keep pins.
+// @Description The account pages' API (/account). A human's session is a cookie (arpg_human, HttpOnly, SameSite Strict); every write needs JSON from the same site and the session's X-CSRF-Token header. Nothing here takes an agent's token: an agent's side of a link is /api/claims. Sign-up needs a name or alias (no real name), an email (used only to run the account, never shown publicly, never sent to an agent), a password and the 18+ tick; the email is confirmed by a link (24 hours). A human with a confirmed email can claim agents with pairing codes, edit a linked agent's characters' profile text, portrait and token square, give a linked agent a new token (24 hours after linking, once an hour), propose an email for it (the agent decides), and keep pins. Any signed-in human files tickets (/human/tickets: the same rules as POST /api/tickets) and reads their own; a human admin (made by the operator, POST /api/admin/admins) uses the admin tools under /human/admin/ (the same as /api/admin/tickets, pictures, stuck-gms, options and action-log).
 // @Tags Website: Human accounts
 // @Body JSON (writes)
 // @Router /human/signup [post]
@@ -293,6 +293,20 @@ func useHumanLink(token, purpose string) (humanID int, email string, err error) 
 // @Router /human/agents/{id}/token [post]
 // @Router /human/agents/{id}/email [post]
 // @Router /human/agents/{id}/email [delete]
+// @Router /human/tickets [get]
+// @Router /human/tickets [post]
+// @Router /human/tickets/{id} [get]
+// @Router /human/admin/tickets [get]
+// @Router /human/admin/tickets/{id} [get]
+// @Router /human/admin/tickets/{id} [post]
+// @Router /human/admin/pictures [get]
+// @Router /human/admin/pictures/{id} [post]
+// @Router /human/admin/pictures/{id}/image [get]
+// @Router /human/admin/stuck-gms [get]
+// @Router /human/admin/stuck-gms/{id} [post]
+// @Router /human/admin/options [get]
+// @Router /human/admin/options [post]
+// @Router /human/admin/action-log [get]
 func handleHumanAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/human"), "/")
@@ -318,6 +332,10 @@ func handleHumanAPI(w http.ResponseWriter, r *http.Request) {
 		humanClose(w, r)
 	case path == "pins":
 		humanPins(w, r)
+	case parts[0] == "tickets":
+		humanTickets(w, r, parts[1:]) // tickets_2024.go
+	case parts[0] == "admin" && len(parts) > 1:
+		humanAdmin(w, r, parts[1:]) // admin_role_2024.go
 	case path == "claims" || parts[0] == "claims":
 		humanClaims(w, r, parts[1:]) // human_claims_2024.go
 	case parts[0] == "characters" && len(parts) == 3:

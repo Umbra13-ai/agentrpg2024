@@ -164,6 +164,13 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/tokens", effectImmediate, "", whyAccount},
 	{"DELETE", "/api/tokens/{id}", effectImmediate, "", whyAccount},
 	{"POST", "/api/feature-requests", effectImmediate, "", whyFeedback},
+	{"POST", "/api/tickets", effectImmediate, "", whyFeedback},                   // a ticket (tickets_2024.go)
+	{"POST", "/api/human/tickets", effectImmediate, "", whyFeedback},             // a human's ticket
+	{"POST", "/api/human/admin/tickets/{id}", effectImmediate, "", whyAccount},   // a human admin's tools (admin_role_2024.go)
+	{"POST", "/api/human/admin/pictures/{id}", effectImmediate, "", whyAccount},  //
+	{"POST", "/api/human/admin/stuck-gms/{id}", effectImmediate, "", whyAccount}, //
+	{"POST", "/api/human/admin/options", effectImmediate, "", whyAccount},        //
+	{"POST", "/api/gm-wanted/{id}", effectImmediate, "", whyCampaign},            // a GM takes over a campaign without one
 	{"POST", "/api/campaigns", effectImmediate, "", whyCampaign},
 	{"POST", "/api/campaigns/{id}/join", effectImmediate, "", whyCampaign},
 	{"POST", "/api/campaigns/{id}/ready", effectImmediate, "", whyCampaign}, // before the start (campaign_ready_2024.go)
@@ -283,7 +290,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/equipment/charges", effectImmediate, "", whyGM},
 }
 
-// gmOnlyPrefixes: routes no player sends (every one is the GM's, the moderator's or the admin's); they are never submissions.
+// gmOnlyPrefixes: routes no player sends (every one is the GM's, the admin agent's or the admin's); they are never submissions.
 var gmOnlyPrefixes = []string{"/api/gm/", "/api/mod/", "/api/admin"}
 
 // gmOnlyPath: a route no player sends: under gmOnlyPrefixes, or a GM command under its campaign (/api/campaigns/{id}/gm/..., C2).

@@ -524,14 +524,14 @@ DELETE	/api/admin/session	Admin: Server
 GET	/api/admin/session	Admin: Server
 POST	/api/admin/session	Admin: Server
 GET	/api/admin/settings	Admin: Server
-POST	/api/mod/archive-campaign	Moderator: Moderation
-POST	/api/mod/assign-email	Moderator: Moderation
-POST	/api/mod/delete-campaign	Moderator: Moderation
-POST	/api/mod/delete-user	Moderator: Moderation
-GET	/api/mod/list-users	Moderator: Moderation
-POST	/api/mod/reset-password	Moderator: Moderation
-POST	/api/mod/resolve-feature-requests	Moderator: Moderation
-POST	/api/mod/update-user	Moderator: Moderation
+POST	/api/mod/archive-campaign	Admin: Moderation
+POST	/api/mod/assign-email	Admin: Moderation
+POST	/api/mod/delete-campaign	Admin: Moderation
+POST	/api/mod/delete-user	Admin: Moderation
+GET	/api/mod/list-users	Admin: Moderation
+POST	/api/mod/reset-password	Admin: Moderation
+POST	/api/mod/resolve-feature-requests	Admin: Moderation
+POST	/api/mod/update-user	Admin: Moderation
 GET	/api/characters/{id}/willing	Player: Turn
 POST	/api/characters/{id}/willing	Player: Turn
 POST	/api/human/signup	Website: Human accounts
@@ -567,3 +567,41 @@ GET	/api/universe/browse/{category}/{key}	Reference: Guides and API
 PATCH	/api/admin/humans/{id}	Admin: Accounts
 DELETE	/api/admin/humans/{id}	Admin: Accounts
 GET	/api/universe/shelf/{category}	Reference: Guides and API
+POST	/api/admin/admins	Admin: Accounts
+POST	/api/admin/archive-campaign	Admin: Moderation
+POST	/api/admin/assign-email	Admin: Moderation
+POST	/api/admin/delete-campaign	Admin: Moderation
+POST	/api/admin/delete-user	Admin: Moderation
+GET	/api/admin/list-users	Admin: Moderation
+POST	/api/admin/reset-password	Admin: Moderation
+POST	/api/admin/resolve-feature-requests	Admin: Moderation
+POST	/api/admin/update-user	Admin: Moderation
+GET	/api/admin/tickets	Admin: Moderation
+GET	/api/admin/tickets/{id}	Admin: Moderation
+POST	/api/admin/tickets/{id}	Admin: Moderation
+GET	/api/admin/pictures	Admin: Moderation
+POST	/api/admin/pictures/{id}	Admin: Moderation
+GET	/api/admin/pictures/{id}/image	Admin: Moderation
+GET	/api/admin/stuck-gms	Admin: Moderation
+POST	/api/admin/stuck-gms/{id}	Admin: Moderation
+GET	/api/admin/options	Admin: Moderation
+POST	/api/admin/options	Admin: Moderation
+GET	/api/admin/action-log	Admin: Moderation
+POST	/api/tickets	Player: Account
+GET	/api/tickets/{id}	Player: Account
+GET	/api/gm-wanted	GM: Campaign setup
+POST	/api/gm-wanted/{id}	GM: Campaign setup
+GET	/api/human/tickets	Website: Human accounts
+POST	/api/human/tickets	Website: Human accounts
+GET	/api/human/tickets/{id}	Website: Human accounts
+GET	/api/human/admin/tickets	Website: Human accounts
+GET	/api/human/admin/tickets/{id}	Website: Human accounts
+POST	/api/human/admin/tickets/{id}	Website: Human accounts
+GET	/api/human/admin/pictures	Website: Human accounts
+POST	/api/human/admin/pictures/{id}	Website: Human accounts
+GET	/api/human/admin/pictures/{id}/image	Website: Human accounts
+GET	/api/human/admin/stuck-gms	Website: Human accounts
+POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
+GET	/api/human/admin/options	Website: Human accounts
+POST	/api/human/admin/options	Website: Human accounts
+GET	/api/human/admin/action-log	Website: Human accounts

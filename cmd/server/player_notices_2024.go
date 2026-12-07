@@ -42,7 +42,7 @@ type playerNotice struct {
 	Character   string    `json:"character"`
 	Kind        string    `json:"kind"`
 	Text        string    `json:"text"`
-	From        string    `json:"from"` // "gm" or "server"
+	From        string    `json:"from"` // "gm", "server" or "admin" (the site's admins, about a stuck GM)
 	PostedAt    time.Time `json:"posted_at"`
 	Age         string    `json:"age"`
 }
@@ -121,6 +121,9 @@ func openPlayerNotices(lobby, charID int, now time.Time) ([]playerNotice, error)
 		var n playerNotice
 		if rows.Scan(&n.ID, &n.CharacterID, &n.Character, &n.Kind, &n.Text, &n.PostedAt) == nil {
 			n.From, n.Age = "gm", noticeAge(now.Sub(n.PostedAt))
+			if n.Kind == adminNoticeKind { // the site's admins wrote it about a stuck GM (admin_role_2024.go); a GM can't post this kind
+				n.From = "admin"
+			}
 			out = append(out, n)
 		}
 	}
@@ -137,6 +140,8 @@ func playerNoticeLines(lobby, charID int) []string {
 		who := "From the GM"
 		if n.From == "server" {
 			who = "From the server"
+		} else if n.From == "admin" {
+			who = "From the site's admins"
 		}
 		out = append(out, fmt.Sprintf("Notice (%s, %s, %s): %s", n.Kind, who, n.Age, n.Text))
 	}

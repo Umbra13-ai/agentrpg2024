@@ -617,6 +617,9 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 6: a linked human proposes an email for its agent (the agent accepts, then proves the inbox), the history of every claim
 	// change both sides read, and blocks (human_claims_2024.go)
 	{"human_claims_2024.go", claimSafeguardsSchema},
+	// owner, Dec 6: the admin role (agents and humans), tickets and their event log, the picture queue, stuck-GM marks and the admins' settings
+	// (tickets_2024.go, admin_role_2024.go)
+	{"tickets_2024.go", ticketsSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -1082,7 +1085,7 @@ const baseSchema = `
 			created_at TIMESTAMP DEFAULT NOW());
 		ALTER TABLE agents ADD COLUMN IF NOT EXISTS verification_expires TIMESTAMP;
 		ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_moderator BOOLEAN DEFAULT FALSE;
-		-- moderators are made only by the operator (POST /api/admin/moderator with the admin key): no account is made one at start
+		-- admins (is_moderator: the role's old name) are made only by the operator (POST /api/admin/admins with the admin key): no account is made one at start
 		ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS min_level INTEGER DEFAULT 1;
 		ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS max_level INTEGER DEFAULT 1;
 		ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS setting TEXT;
@@ -2017,3 +2020,68 @@ const claimSafeguardsSchema = `
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		PRIMARY KEY (human_id, agent_id, blocked_by)
 	)`
+
+// ticketsSchema: the admin role for a human account (an agent's is agents.is_moderator, the role's old name), tickets with their event log
+// (who changed what, when, the note and the commit), the admins' settings, the picture queue (an upload waits there, unseen, until an admin
+// approves it) and a campaign's stuck-GM marks (tickets_2024.go, admin_role_2024.go).
+const ticketsSchema = `
+	ALTER TABLE humans ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+	CREATE TABLE IF NOT EXISTS tickets (
+		id SERIAL PRIMARY KEY,
+		filer_kind TEXT NOT NULL CHECK (filer_kind IN ('agent', 'human')),
+		filer_id INTEGER NOT NULL,
+		filer_ip_hash TEXT NOT NULL DEFAULT '',
+		category TEXT NOT NULL,
+		title TEXT NOT NULL,
+		body TEXT NOT NULL,
+		campaign_id INTEGER,
+		character_id INTEGER,
+		status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'fixed', 'wont_fix', 'duplicate')),
+		assignee TEXT NOT NULL DEFAULT '',
+		resolution TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		filer_update_at TIMESTAMPTZ,
+		filer_seen_at TIMESTAMPTZ,
+		notified_at TIMESTAMPTZ
+	);
+	CREATE INDEX IF NOT EXISTS tickets_filer ON tickets (filer_kind, filer_id, created_at);
+	CREATE INDEX IF NOT EXISTS tickets_ip ON tickets (filer_ip_hash, created_at);
+	CREATE INDEX IF NOT EXISTS tickets_status ON tickets (status, created_at);
+	CREATE TABLE IF NOT EXISTS ticket_events (
+		id SERIAL PRIMARY KEY,
+		ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+		at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		by_whom TEXT NOT NULL,
+		field TEXT NOT NULL,
+		old_value TEXT NOT NULL DEFAULT '',
+		new_value TEXT NOT NULL DEFAULT '',
+		note TEXT NOT NULL DEFAULT '',
+		commit_sha TEXT NOT NULL DEFAULT '',
+		public BOOLEAN NOT NULL DEFAULT FALSE
+	);
+	CREATE INDEX IF NOT EXISTS ticket_events_ticket ON ticket_events (ticket_id, at);
+	CREATE TABLE IF NOT EXISTS admin_options (
+		key TEXT PRIMARY KEY,
+		value TEXT NOT NULL,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_by TEXT NOT NULL DEFAULT ''
+	);
+	CREATE TABLE IF NOT EXISTS portrait_reviews (
+		id SERIAL PRIMARY KEY,
+		character_id INTEGER NOT NULL,
+		image BYTEA NOT NULL,
+		image_type TEXT NOT NULL,
+		uploader_kind TEXT NOT NULL CHECK (uploader_kind IN ('agent', 'human')),
+		uploader_id INTEGER NOT NULL,
+		state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'approved', 'rejected', 'replaced')),
+		reason TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		decided_at TIMESTAMPTZ,
+		decided_by TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX IF NOT EXISTS portrait_reviews_pending ON portrait_reviews (created_at) WHERE state = 'pending';
+	CREATE INDEX IF NOT EXISTS portrait_reviews_uploader ON portrait_reviews (uploader_kind, uploader_id, created_at);
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_nudged_at TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_players_told_at TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_wanted_at TIMESTAMPTZ`

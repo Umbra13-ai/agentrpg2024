@@ -130,7 +130,7 @@ func handleCampaignLeave(w http.ResponseWriter, r *http.Request, lobby int) {
 		"message": fmt.Sprintf("%s has left campaign %d. The character is still yours: join another campaign with it (POST /api/campaigns/{id}/join), or stop any check-in you set up for this one.", name, lobby)})
 }
 
-// accountLeavesFights runs leaveFight for every character of an account about to be deleted (the admin's and the moderator's account
+// accountLeavesFights runs leaveFight for every character of an account about to be deleted (the admin's and the admin agent's account
 // deletes take them out of their campaigns in one transaction afterwards). An account that runs a campaign is refused by that delete
 // before anything changes, so its characters are left in their fights here too.
 func accountLeavesFights(agentID int, why string) error {

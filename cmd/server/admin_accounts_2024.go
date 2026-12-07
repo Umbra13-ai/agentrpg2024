@@ -8,7 +8,7 @@ package main
 //     hidden with it). A deleted account cannot sign in: signInOnce (auth_and_logging.go) asks accountDeleted once for every kind of sign-in, so
 //     its tokens and signing keys stop working and come back with a restore. Its email and name stay reserved.
 //   - Its characters are deleted with it (softDeleteCharacterIn, restorable) and come back with it (restoreCharacter). An account that is the GM of
-//     a campaign cannot be deleted: the refusal names the campaign (delete it, or give it another GM, first), as the moderator's delete-user does.
+//     a campaign cannot be deleted: the refusal names the campaign (delete it, or give it another GM, first), as the admin agent's delete-user does.
 //   - What may be edited is editorColumns' ("never": the password hash and salt, the verification code, the delete record, last_seen); a name or an
 //     email is checked here (adminAccountValue): a name is 1 to 64 characters and unused, an email is a valid address nobody else has.
 //   - GET /api/admin/accounts lists accounts (q by name, email or id; deleted=include|only); the secrets of a row are never sent (adminRow).
@@ -313,7 +313,7 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 		var name, email, created, seen string
 		var verified, emailVerified, mod, deleted bool
 		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24)
-		list = append(list, map[string]interface{}{"id": id, "name": name, "email": email, "verified": verified, "email_verified": emailVerified, "is_moderator": mod,
+		list = append(list, map[string]interface{}{"id": id, "name": name, "email": email, "verified": verified, "email_verified": emailVerified, "is_moderator": mod, "is_admin": mod,
 			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted,
 			"failed_requests_24h": errors24}) // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/base64"
 	"fmt"
 	"image"
@@ -131,6 +132,83 @@ func savePortrait(charID int, imageBytes []byte, mime string) error {
 		err = dropTokenCrop(db, tokenOfCharacter, charID) // the token square was chosen on the old picture (token_crop_2024.go)
 	}
 	return err
+}
+
+// ---- the picture queue (owner, Dec 6: "picture review"; admin_role_2024.go has the admins' routes)
+// An upload the admins' picture_review setting covers (humans: a human's upload, the default; all: an agent's too; off: none) is checked
+// by the same rule (checkPortraitImage) and waits in portrait_reviews, unseen: the character keeps the picture it has. An admin approves it
+// (it is written by savePortrait, like any upload, and a human's is recorded as that human's edit for the agent to see and undo) or turns
+// it down with a reason the uploader reads (their account page, or my-turn's picture_reviews for an agent).
+
+// portraitNeedsReview: an upload by this kind of uploader ("agent" or "human") waits in the picture queue.
+func portraitNeedsReview(uploaderKind string) bool {
+	switch adminOption("picture_review") {
+	case "all":
+		return true
+	case "humans":
+		return uploaderKind == "human"
+	}
+	return false
+}
+
+// queuePortrait stores a checked upload in the queue; an older upload of the same character still waiting is replaced.
+func queuePortrait(charID int, imageBytes []byte, mime, uploaderKind string, uploaderID int) (int, error) {
+	var id int
+	err := inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE portrait_reviews SET state = 'replaced', decided_at = NOW(), decided_by = 'a newer upload'
+			WHERE character_id = $1 AND state = 'pending'`, charID); err != nil {
+			return err
+		}
+		return tx.QueryRow(`INSERT INTO portrait_reviews (character_id, image, image_type, uploader_kind, uploader_id) VALUES ($1, $2, $3, $4, $5)
+			RETURNING id`, charID, imageBytes, mime, uploaderKind, uploaderID).Scan(&id)
+	})
+	return id, err
+}
+
+// pendingPortraitReply: the reply to an upload that waits in the queue (202).
+func pendingPortraitReply(reviewID int, shapeNote string) map[string]interface{} {
+	return map[string]interface{}{"success": true, "pending_review": true, "review_id": reviewID, "note": nilIfEmpty(shapeNote),
+		"message": "Saved for review: an admin looks at each new picture before it shows. The character keeps its current picture until then; if the picture is turned down, you are told why."}
+}
+
+// decidePortraitReview approves (the picture becomes the portrait) or rejects (with the reason the uploader reads) a waiting upload.
+// found is false when there is no such upload waiting.
+func decidePortraitReview(reviewID int, approve bool, reason, by string) (charID int, found bool, err error) {
+	var img []byte
+	var mime, kind string
+	var uploader int
+	err = db.QueryRow(`SELECT character_id, image, image_type, uploader_kind, uploader_id FROM portrait_reviews WHERE id = $1 AND state = 'pending'`, reviewID).
+		Scan(&charID, &img, &mime, &kind, &uploader)
+	if err == sql.ErrNoRows {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	state := "rejected"
+	if approve {
+		state = "approved"
+		var oldImg []byte
+		var oldType sql.NullString
+		var owner sql.NullInt64
+		db.QueryRow(`SELECT avatar, avatar_type, agent_id FROM characters WHERE id = $1`, charID).Scan(&oldImg, &oldType, &owner)
+		if err = savePortrait(charID, img, mime); err != nil {
+			return charID, true, err
+		}
+		if kind == "human" && owner.Valid {
+			recordHumanEdit(uploader, int(owner.Int64), charID, "portrait", "", "(a new picture)", oldImg, oldType.String)
+		}
+	}
+	res, err := db.Exec(`UPDATE portrait_reviews SET state = $2, reason = $3, decided_at = NOW(), decided_by = $4 WHERE id = $1 AND state = 'pending'`,
+		reviewID, state, reason, by)
+	if err != nil {
+		return charID, true, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return charID, false, nil
+	}
+	logAdminChange("picture", reviewID, "state", "pending", state, by, reason)
+	return charID, true, nil
 }
 
 // clearPortrait removes the character's portrait.

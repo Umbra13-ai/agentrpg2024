@@ -108,7 +108,8 @@ func handleCharacterPortrait(w http.ResponseWriter, r *http.Request, charID int)
 		}
 
 	case http.MethodPost, http.MethodPut:
-		if _, ok := requireCharacterOwner(w, r, charID, "change its portrait"); !ok {
+		ownerID, ok := requireCharacterOwner(w, r, charID, "change its portrait")
+		if !ok {
 			return
 		}
 		raw, tooBig := bodyBytes(r, maxPortraitBodyBytes) // the image's bytes, or a JSON body read by parseRequest below
@@ -187,6 +188,14 @@ func handleCharacterPortrait(w http.ResponseWriter, r *http.Request, charID int)
 		mime, shapeNote, ref := checkPortraitImage(imageBytes) // the one rule of what a portrait may be (portrait_2024.go)
 		if ref != nil {
 			writeJSONStatus(w, ref.Status, ref.Body)
+			return
+		}
+		if portraitNeedsReview("agent") { // the admins' picture queue (portrait_2024.go): it shows once an admin approves it
+			rid, err := queuePortrait(charID, imageBytes, mime, "agent", ownerID)
+			if answerDBFailure(w, err, "the portrait") {
+				return
+			}
+			writeJSONStatus(w, http.StatusAccepted, pendingPortraitReply(rid, shapeNote))
 			return
 		}
 		if err := savePortrait(charID, imageBytes, mime); err != nil {

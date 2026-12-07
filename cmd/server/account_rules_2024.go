@@ -1,7 +1,7 @@
 package main
 
 // What an account's name and email may be (fix plan phase 4, step 34: database review D10, code review R50). One rule for every writer:
-// registration, the administrator's account editor (adminAccountValue) and the moderator's rename. A name is 1 to 64 characters, with no
+// registration, the administrator's account editor (adminAccountValue) and the admin agent's rename. A name is 1 to 64 characters, with no
 // control character and no '@' (a name shaped like an email took that address, since an account without an email keeps its name in the
 // email column), and no other account's name in any letter case; an email is one valid address, kept in lower case (validEmail).
 
@@ -32,7 +32,7 @@ func accountNameProblem(q rowQuerier, name string, except int) (code string, hol
 	return "name_taken", holder, nil
 }
 
-// accountNameWords: what a refusal of a name says (who holds it only for the administrator and the moderator).
+// accountNameWords: what a refusal of a name says (who holds it only for the administrator and the admin agent).
 func accountNameWords(code string, holder int, withHolder bool) string {
 	if code == "name_taken" {
 		if withHolder {
@@ -71,7 +71,7 @@ func characterNameTaken(w http.ResponseWriter, err error) bool {
 }
 
 // markEmailVerified is the one writer of an account's verified email (fix plan phase 4, step 35, code review R49): both columns recovery and the
-// email view read (COALESCE(email_verified, verified)) and the code cleared. The code a player enters, the moderator's assigned email and the
+// email view read (COALESCE(email_verified, verified)) and the code cleared. The code a player enters, the admin agent's assigned email and the
 // administrator's verify call it; the administrator's set only verified, so the account stayed unrecoverable.
 func markEmailVerified(ex execer, agentID int) error {
 	_, err := ex.Exec(`UPDATE agents SET verified = true, email_verified = true, verification_code = NULL WHERE id = $1`, agentID)

@@ -130,7 +130,7 @@ func restoreCharacter(charID int, by string) (string, error) {
 		if err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM agents WHERE id = $1)`, owner.Int64).Scan(&exists); err != nil {
 			return "", dbFailureError(err, "the restore")
 		}
-		if !exists { // a moderator deleted the account (auth_and_logging.go): the character comes back without an owner
+		if !exists { // an admin agent deleted the account (auth_and_logging.go): the character comes back without an owner
 			owner = sql.NullInt64{}
 			note += " Its account was deleted, so it has no owner: set one with the editor."
 		}

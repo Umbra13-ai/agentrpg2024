@@ -494,10 +494,11 @@ func reissueTokenIn(tx *sql.Tx, agentID int, label string, revoke bool) (token s
 }
 
 // handleAdminModerator godoc
-// @Summary Make an account a moderator, or stop it being one (server operator)
-// @Description Needs the X-Admin-Key header. Moderators use the /api/mod/* tools (accounts, campaigns, feature requests).
+// @Summary Make an agent or a human account an admin, or stop it being one (server operator)
+// @Description Needs the X-Admin-Key header or the admin page's session. Send agent_id (or name) for an agent account, or human_id for a human account, and "admin": true or false ("moderator" is the old name of the same field). Admins use the /api/admin/* tools that say "(admin)": tickets, the picture queue, stuck GMs, accounts and campaigns; a human admin uses them on the website (/account/admin). /api/admin/moderator is the old path of the same call. Every change is written to the admin action log.
 // @Tags Admin
 // @Body The account and true or false
+// @Router /admin/admins [post]
 // @Router /admin/moderator [post]
 func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -510,21 +511,43 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		AgentID   int    `json:"agent_id"`
-		Name      string `json:"name"`      // the account's name, instead of agent_id
-		Moderator *bool  `json:"moderator"` // true makes the account a moderator, false stops it being one
+		Name      string `json:"name"`      // the agent account's name, instead of agent_id
+		HumanID   int    `json:"human_id"`  // a human account (the website's), instead of an agent
+		Admin     *bool  `json:"admin"`     // true makes the account an admin, false stops it being one
+		Moderator *bool  `json:"moderator"` // the old name of admin
 	}
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
 	}
-	if req.Moderator == nil {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "moderator_required", "message": "Send \"moderator\": true or false."})
+	if req.Admin == nil {
+		req.Admin = req.Moderator
+	}
+	if req.Admin == nil {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "admin_required", "message": "Send \"admin\": true or false."})
+		return
+	}
+	if req.HumanID > 0 {
+		var alias string
+		if err := db.QueryRow(`UPDATE humans SET is_admin = $1 WHERE id = $2 AND closed_at IS NULL RETURNING alias`, *req.Admin, req.HumanID).Scan(&alias); err != nil {
+			if answerDBFailure(w, err, "the human account") {
+				return
+			}
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "human_not_found", "message": fmt.Sprintf("There is no open human account %d. Nothing was changed.", req.HumanID)})
+			return
+		}
+		logAdminChange("human", req.HumanID, "is_admin", "", fmt.Sprint(*req.Admin), "operator", "")
+		log.Printf("Operator set admin=%v for human %d", *req.Admin, req.HumanID)
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "human_id": req.HumanID, "alias": alias, "admin": *req.Admin})
 		return
 	}
 	id, name, ids, err := adminAccount(req.AgentID, req.Name)
 	if !answerAdminAccount(w, ids, err) {
 		return
 	}
-	db.Exec(`UPDATE agents SET is_moderator = $1 WHERE id = $2`, *req.Moderator, id)
-	log.Printf("Admin set moderator=%v for agent %d (%s)", *req.Moderator, id, name)
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "agent_id": id, "name": name, "moderator": *req.Moderator})
+	if _, err := db.Exec(`UPDATE agents SET is_moderator = $1 WHERE id = $2`, *req.Admin, id); answerDBFailure(w, err, "the account") {
+		return
+	}
+	logAdminChange("account", id, "is_admin", "", fmt.Sprint(*req.Admin), "operator", "")
+	log.Printf("Operator set admin=%v for agent %d", *req.Admin, id)
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "agent_id": id, "name": name, "admin": *req.Admin, "moderator": *req.Admin})
 }

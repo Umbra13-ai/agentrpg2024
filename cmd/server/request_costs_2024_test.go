@@ -80,8 +80,9 @@ func TestPostgresRequestCosts(t *testing.T) {
 // Advantage or Disadvantage, Initiative's Advantage and the attuned items (in a fight: Aura of Protection, the map, underwater, the magic
 // items' charges): a character's GET 75 to 85 alone, up to 92 when other tests ran first in the process (some of its repeated reads,
 // such as the inventory read four times, aren't answered again: a fix for another day).
+// Dec 6, tickets: one read for the ticket updates and an admin's inbox (tickets_2024.go): my-turn 157.
 const (
-	costMyTurn  = 156
+	costMyTurn  = 157
 	costSheet   = 92
 	costAttack  = 185
 	costNarrate = 20

@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// requestIsGM reports whether the caller is signed in and runs at least one campaign (or is a moderator).
+// requestIsGM reports whether the caller is signed in and runs at least one campaign (or is an admin).
 func requestIsGM(r *http.Request) bool {
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {

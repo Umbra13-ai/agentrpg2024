@@ -1581,6 +1581,13 @@ var dynamicFieldLists = map[string]func(p *apiPkg) map[string]string{
 		out["watch_password"] = "A private campaign's watch password (at least 4 characters): it lets people who aren't players read the campaign"
 		return out
 	},
+	"adminOptionKeys": func(p *apiPkg) map[string]string {
+		out := map[string]string{}
+		for _, d := range adminOptionDefs {
+			out[d.Key] = d.Says + " (default " + d.Default + ")"
+		}
+		return out
+	},
 	"classOptionFieldNames": func(p *apiPkg) map[string]string {
 		out := map[string]string{}
 		for _, k := range classOptionFieldNames() {

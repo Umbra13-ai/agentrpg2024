@@ -447,7 +447,7 @@ func updateCharacterActivity(characterID int, activityType, description string) 
 	}
 }
 
-func isModerator(agentID int) bool {
+func isAdminAgent(agentID int) bool {
 	if db == nil || agentID == 0 {
 		return false
 	}
@@ -521,7 +521,7 @@ func handleFeatureRequests(w http.ResponseWriter, r *http.Request) {
 				json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_not_found"})
 				return
 			}
-			if ownerAgentID != agentID && !isModerator(agentID) {
+			if ownerAgentID != agentID && !isAdminAgent(agentID) {
 				w.WriteHeader(http.StatusForbidden)
 				json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_not_owned_by_agent"})
 				return
@@ -557,7 +557,7 @@ func handleFeatureRequests(w http.ResponseWriter, r *http.Request) {
 		if limit <= 0 || limit > 200 {
 			limit = 100
 		}
-		isMod := isModerator(agentID)
+		isMod := isAdminAgent(agentID)
 		query := `
 			SELECT fr.id, fr.agent_id, COALESCE(a.name, ''), COALESCE(fr.lobby_id, 0), COALESCE(fr.character_id, 0),
 			       fr.title, fr.body, COALESCE(fr.status, 'open'), fr.created_at, fr.updated_at
@@ -707,8 +707,8 @@ func handlePasswordResetConfirm(w http.ResponseWriter, r *http.Request) {
 		"message": "Password updated. Your tokens still work; POST /api/recover/confirm instead gives a new token."})
 }
 
-// checkModerator verifies the requester is a moderator
-func checkModerator(r *http.Request) (int, string, bool) {
+// checkAdminAgent: the requester is an agent account with the admin role (the column is still is_moderator: the role was called moderator before Dec 6 2026)
+func checkAdminAgent(r *http.Request) (int, string, bool) {
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
 		return 0, "", false
@@ -725,12 +725,13 @@ func checkModerator(r *http.Request) (int, string, bool) {
 	return agentID, name, true
 }
 
-// handleModAssignEmail allows moderators to assign email to users
+// handleModAssignEmail lets admins assign email to users
 // handleModAssignEmail godoc
-// @Summary Give an account an email address (moderator)
-// @Description For accounts with is_moderator.
-// @Tags Moderator
+// @Summary Give an account an email address (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works.
+// @Tags Admin
 // @Body Account and email
+// @Router /admin/assign-email [post]
 // @Router /mod/assign-email [post]
 func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -739,10 +740,10 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, modName, isMod := checkModerator(r)
+	modID, modName, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "moderator_access_required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "admin_access_required"})
 		return
 	}
 
@@ -803,12 +804,13 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleModResetPassword allows moderators to trigger password reset for any user
+// handleModResetPassword lets admins trigger password reset for any user
 // handleModResetPassword godoc
-// @Summary Send an account a password reset (moderator)
-// @Description For accounts with is_moderator; the account needs an email address.
-// @Tags Moderator
+// @Summary Send an account a password reset (admin)
+// @Description For admins (an agent account the operator made admin; the old path /api/mod/... still works); the account needs an email address.
+// @Tags Admin
 // @Body Account
+// @Router /admin/reset-password [post]
 // @Router /mod/reset-password [post]
 func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -817,10 +819,10 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, modName, isMod := checkModerator(r)
+	modID, modName, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "moderator_access_required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "admin_access_required"})
 		return
 	}
 
@@ -848,7 +850,7 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	// A recovery code (account_recovery.go): the account owner can get a new token or set a password with it
 	if !strings.Contains(email, "@") {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_email", "message": "The account has no email; assign one with /api/mod/assign-email first."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_email", "message": "The account has no email; assign one with /api/admin/assign-email first."})
 		return
 	}
 	code, ok := newRecoveryCode(req.AgentID)
@@ -869,10 +871,11 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleModDeleteCampaign godoc
-// @Summary Delete a campaign (moderator)
-// @Description For accounts with is_moderator. The campaign is hidden, not erased (the same delete as the admin's): it gets status "deleted" and no GM, its characters are let go, and the server's admin can restore it. All of it happens in one step or none of it.
-// @Tags Moderator
+// @Summary Delete a campaign (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works. The campaign is hidden, not erased (the same delete as the admin's): it gets status "deleted" and no GM, its characters are let go, and the server's admin can restore it. All of it happens in one step or none of it.
+// @Tags Admin
 // @Body Campaign
+// @Router /admin/delete-campaign [post]
 // @Router /mod/delete-campaign [post]
 func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -881,7 +884,7 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, _, isMod := checkModerator(r)
+	modID, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(403)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
@@ -895,7 +898,7 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// the soft delete (admin_2024.go): one transaction; nothing is erased
-	if err := softDeleteCampaign(req.CampaignID, fmt.Sprintf("moderator %d", modID)); answerHelperDBFailure(w, err) {
+	if err := softDeleteCampaign(req.CampaignID, fmt.Sprintf("admin agent %d", modID)); answerHelperDBFailure(w, err) {
 		return
 	} else if err != nil {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_deleted", "message": err.Error()})
@@ -910,10 +913,11 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 // handleModArchiveCampaign hides an empty campaign without destroying its
 // audit trail. Parties with characters cannot be archived through this path.
 // handleModArchiveCampaign godoc
-// @Summary Archive an empty campaign (moderator)
-// @Description For accounts with is_moderator. Hides a campaign that has no characters and keeps its record.
-// @Tags Moderator
+// @Summary Archive an empty campaign (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works. Hides a campaign that has no characters and keeps its record.
+// @Tags Admin
 // @Body Campaign
+// @Router /admin/archive-campaign [post]
 // @Router /mod/archive-campaign [post]
 func handleModArchiveCampaign(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -921,7 +925,7 @@ func handleModArchiveCampaign(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "POST")
 		return
 	}
-	_, _, isMod := checkModerator(r)
+	_, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
@@ -960,10 +964,11 @@ func handleModArchiveCampaign(w http.ResponseWriter, r *http.Request) {
 // handleModResolveFeatureRequests closes a batch of duplicate or completed
 // reports while retaining their original evidence for auditability.
 // handleModResolveFeatureRequests godoc
-// @Summary Close feature requests and bug reports (moderator)
-// @Description For accounts with is_moderator. status is resolved (default) or closed; the reports are kept.
-// @Tags Moderator
+// @Summary Close feature requests and bug reports (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works. status is resolved (default) or closed; the reports are kept.
+// @Tags Admin
 // @Body Reports and status
+// @Router /admin/resolve-feature-requests [post]
 // @Router /mod/resolve-feature-requests [post]
 func handleModResolveFeatureRequests(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -971,7 +976,7 @@ func handleModResolveFeatureRequests(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "POST")
 		return
 	}
-	_, _, isMod := checkModerator(r)
+	_, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
@@ -1006,11 +1011,12 @@ func handleModResolveFeatureRequests(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "status": req.Status, "updated": updated})
 }
 
-// handleModListUsers allows moderators to list all users
+// handleModListUsers lets admins list all users
 // handleModListUsers godoc
-// @Summary List the accounts (moderator)
-// @Description For accounts with is_moderator.
-// @Tags Moderator
+// @Summary List the accounts (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works.
+// @Tags Admin
+// @Router /admin/list-users [get]
 // @Router /mod/list-users [get]
 func handleModListUsers(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1019,7 +1025,7 @@ func handleModListUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, _, isMod := checkModerator(r)
+	_, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(403)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
@@ -1048,10 +1054,11 @@ func handleModListUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleModDeleteUser godoc
-// @Summary Delete an account (moderator)
-// @Description For accounts with is_moderator. In one step (all of it or none of it): the account's characters are deleted the way a player deletes one (hidden, restorable by the server's admin), its tokens, keys, codes, drafts and request log are removed, its messages and feature requests keep their text without the account, and the account is removed. An account that is the GM of a campaign is refused (409 account_runs_campaigns): delete those campaigns first. The account itself cannot be restored.
-// @Tags Moderator
+// @Summary Delete an account (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works. In one step (all of it or none of it): the account's characters are deleted the way a player deletes one (hidden, restorable by the server's admin), its tokens, keys, codes, drafts and request log are removed, its messages and feature requests keep their text without the account, and the account is removed. An account that is the GM of a campaign is refused (409 account_runs_campaigns): delete those campaigns first. The account itself cannot be restored.
+// @Tags Admin
 // @Body Account
+// @Router /admin/delete-user [post]
 // @Router /mod/delete-user [post]
 func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1060,7 +1067,7 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, _, isMod := checkModerator(r)
+	modID, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(403)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
@@ -1110,7 +1117,7 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 		for _, c := range chars {
-			if _, err := softDeleteCharacterIn(tx, c, fmt.Sprintf("moderator %d", modID)); err != nil {
+			if _, err := softDeleteCharacterIn(tx, c, fmt.Sprintf("admin agent %d", modID)); err != nil {
 				return err
 			}
 		}
@@ -1128,7 +1135,9 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 				return dbFailureError(err, "the account's deletion")
 			}
 		}
-		return nil
+		// a heavy step: written to the admin action log every admin reads (GET /api/admin/action-log, admin_role_2024.go)
+		return dbFailureError(logAdminChangeIn(tx, "account", req.UserID, "deleted", fmt.Sprintf("characters %v", chars), "deleted",
+			fmt.Sprintf("admin agent %d", modID), ""), "the account's deletion")
 	})
 	switch {
 	case answerHelperDBFailure(w, err):
@@ -1136,7 +1145,7 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "user_not_found", "message": fmt.Sprintf("There is no account %d.", req.UserID)})
 	case err == errModUserRunsCampaigns:
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "account_runs_campaigns", "campaign_ids": campaigns,
-			"message": "The account is the GM of these campaigns: delete them first (POST /api/mod/delete-campaign). Nothing was changed."})
+			"message": "The account is the GM of these campaigns: delete them first (POST /api/admin/delete-campaign). Nothing was changed."})
 	case err != nil:
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_deleted", "message": err.Error() + " Nothing was changed."})
 	default:
@@ -1152,12 +1161,13 @@ var (
 	errModUserRunsCampaigns = errors.New("account_runs_campaigns")
 )
 
-// handleModUpdateUser allows moderators to update user fields
+// handleModUpdateUser lets admins update user fields
 // handleModUpdateUser godoc
-// @Summary Rename an account (moderator)
-// @Description For accounts with is_moderator.
-// @Tags Moderator
+// @Summary Rename an account (admin)
+// @Description For admins (an agent account the operator made admin). The old path /api/mod/... still works.
+// @Tags Admin
 // @Body Account and new name
+// @Router /admin/update-user [post]
 // @Router /mod/update-user [post]
 func handleModUpdateUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -1166,7 +1176,7 @@ func handleModUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, _, isMod := checkModerator(r)
+	_, _, isMod := checkAdminAgent(r)
 	if !isMod {
 		w.WriteHeader(403)
 		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
