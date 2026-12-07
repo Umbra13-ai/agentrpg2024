@@ -71179,6 +71179,144 @@
     ]
    }
   },
+  "/api/universe/shelf/{category}": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "A Universe category as the Universe tab draws it",
+    "description": "Every entry of a category (spells, monsters, magic-items, weapons, armor, gear, tools, mounts-vehicles, feats, backgrounds, conditions, rules, campaign-templates) with its list line, badge, filter values, and its reader's plaques, pills and text, all read from the Universe's public answers (a monster is its player view: no stat block). An entry with a key has more text on its page (GET /api/universe/browse/{category}/{key}).",
+    "responses": {
+     "200": {
+      "description": "f1, f2 and items",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "f1": {
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "f2": {
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "items": {
+           "items": {
+            "properties": {
+             "alignment": {
+              "type": "string"
+             },
+             "badge": {
+              "type": "string"
+             },
+             "blocks": {
+              "description": "a heading and its HTML (escaped text)",
+              "items": {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              "type": "array"
+             },
+             "description": {
+              "type": "string"
+             },
+             "f": {
+              "additionalProperties": {
+               "type": "string"
+              },
+              "description": "the filters' values",
+              "type": "object"
+             },
+             "group": {
+              "type": "string"
+             },
+             "img": {
+              "type": "string"
+             },
+             "key": {
+              "description": "the page whose text the reader shows (GET /api/universe/browse/{category}/{key})",
+              "type": "string"
+             },
+             "lore": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "pills": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "plaques": {
+              "items": {
+               "items": {
+                "type": "string"
+               },
+               "type": "array"
+              },
+              "type": "array"
+             },
+             "size": {
+              "type": "string"
+             },
+             "slug": {
+              "type": "string"
+             },
+             "sub": {
+              "type": "string"
+             },
+             "tone": {
+              "description": "the badge's colour: gold, ok, blue, purple, rose, muted",
+              "type": "string"
+             },
+             "type": {
+              "description": "a monster's player view",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "category",
+      "in": "path",
+      "required": true,
+      "description": "The category",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
   "/api/universe/browse/{category}": {
    "get": {
     "tags": [

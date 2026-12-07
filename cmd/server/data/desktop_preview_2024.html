@@ -609,101 +609,244 @@
     .uni24 { --bg-outer:#07090f; --bg-base:#0b0e16; --bg-surface:#121726; --bg-elevated:#192034; --panel-top:rgba(24,30,48,.94); --panel-bot:rgba(18,23,38,.98);
       --line:#262e43; --line2:rgba(255,255,255,.055); --border-subtle:rgba(255,255,255,.08); --text:#e6e9f2; --soft:#cbd5e1; --muted:#8b97ab; --dim:#5b6679;
       --gold:#d4a853; --gold-b:#eab95c; --hp:#34d399; --rose:#f43f5e; --blue:#4c8bf5; --purple:#d2a6ff;
-      --fd:'Cinzel', Georgia, serif; --fb:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --rail-w:380px; --fd:'Cinzel', Georgia, serif; --fb:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       color:var(--text); font-family:var(--fb); font-size:13.5px; line-height:1.5; -webkit-font-smoothing:antialiased; }
     .uni24 * { box-sizing:border-box; }
     .uni24 a { color:var(--gold-b); text-decoration:none; }
     .uni24 a:hover { text-decoration:underline; }
     .uni24 button, .uni24 input, .uni24 select { font:inherit; color:inherit; }
     .uni24 button { background:none; border:0; cursor:pointer; }
-    .uni24 .stage-scroll { width:100%; overflow-x:auto; padding:22px 24px 64px; }
-    .uni24 .stage { max-width:1280px; min-width:1060px; margin:0 auto; }
-    .uni24 .panel { background:linear-gradient(180deg, var(--panel-top), var(--panel-bot)); border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,.32); }
-    .uni24 .panel.pad { padding:18px 20px; }
-    .uni24 .btn { display:inline-flex; align-items:center; gap:6px; padding:6px 13px; border-radius:8px; border:1px solid rgba(100,116,139,.35); background:rgba(18,23,38,.8); color:var(--text); font-size:12.5px; font-weight:600; transition:border-color .15s, background .15s; }
-    .uni24 .btn:hover { border-color:rgba(212,168,83,.55); background:rgba(212,168,83,.08); text-decoration:none; }
-    .uni24 .btn.gold { border-color:rgba(212,168,83,.65); color:var(--gold-b); }
-    .uni24 .uni-hero { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 24px; padding:20px 22px; border-top:3px solid var(--gold); margin-bottom:18px; }
-    .uni24 .eyebrow { font-size:10.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
-    .uni24 .uni-hero h1 { margin:4px 0 0; font-family:var(--fd); font-size:26px; font-weight:700; letter-spacing:.04em; color:#fff; line-height:1.15; }
-    .uni24 .uni-hero p { margin:5px 0 0; color:var(--muted); font-size:13px; }
-    .uni24 .global-search { flex:1 1 320px; max-width:440px; position:relative; }
-    .uni24 .global-search input { width:100%; background:#0b0e16; border:1px solid var(--line); border-radius:10px; padding:10px 14px 10px 38px; font-size:13.5px; color:var(--text); transition:border-color .15s, box-shadow .15s; }
-    .uni24 .global-search input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 2px rgba(212,168,83,.16); }
-    .uni24 .global-search .s-ico { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14px; pointer-events:none; }
-    .uni24 .search-results { margin-bottom:18px; padding:14px 18px; border-color:rgba(212,168,83,.45); }
-    .uni24 .sr-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; margin:0 -10px; border-radius:8px; border-bottom:1px solid var(--line2); cursor:pointer; }
-    .uni24 .sr-row:last-child { border-bottom:0; }
-    .uni24 .sr-row:hover { background:rgba(212,168,83,.08); }
-    .uni24 .lore-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:16px; margin-bottom:24px; align-items:stretch; }
-    .uni24 .sec-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
-    .uni24 .sec-title { font-family:var(--fd); font-size:14px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin:0; }
-    .uni24 .sub-tabs { display:inline-flex; gap:4px; padding:3px; border-radius:9px; background:#0b0e16; border:1px solid var(--line); }
-    .uni24 .sub-tab { padding:4px 11px; border-radius:6px; font-size:12px; font-weight:600; color:var(--muted); }
-    .uni24 .sub-tab:hover { color:var(--text); }
-    .uni24 .sub-tab.is-active { background:rgba(212,168,83,.16); color:var(--gold-b); }
-    .uni24 .lore-body p { margin:0 0 10px; color:var(--soft); font-size:13.5px; line-height:1.65; }
-    .uni24 .lore-body p:last-child { margin-bottom:0; }
-    .uni24 .lore-body { color:var(--soft); font-size:13.5px; line-height:1.65; }
-    .uni24 .lore-body ul { list-style:disc; padding-left:20px; margin:0; } .uni24 .lore-body li { margin:3px 0; }
-    .uni24 .mon-tok { position:relative; width:48px; height:48px; border-radius:12px; padding:3.5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.6);
-      border:1px solid rgba(244,63,94,.8); box-shadow:0 0 0 1px rgba(244,63,94,.32), 0 0 14px rgba(244,63,94,.25), 0 4px 10px rgba(0,0,0,.55); }
-    .uni24 .mon-tok.lg { width:64px; height:64px; padding:4px; }
-    .uni24 .mon-tok.is-neutral { border:1.5px dashed rgba(148,163,184,.55); box-shadow:0 4px 10px rgba(0,0,0,.45); }
-    .uni24 .mon-tok-core { width:100%; height:100%; border-radius:8px; overflow:hidden; background:radial-gradient(circle at 50% 25%, #2a1826, #131726 85%); border:1px solid rgba(244,63,94,.72);
-      display:grid; place-items:center; color:#fda4af; font-family:var(--fd); font-size:16px; font-weight:700; }
-    .uni24 .mon-tok.lg .mon-tok-core { font-size:22px; }
-    .uni24 .mon-tok.is-neutral .mon-tok-core { background:var(--bg-elevated); border-color:rgba(255,255,255,.16); color:var(--soft); }
-    .uni24 .mon-tok-core img { width:100%; height:100%; object-fit:cover; display:block; }
-    .uni24 .mon-tok-core svg { width:22px; height:22px; display:block; }
-    .uni24 .mon-tok.lg .mon-tok-core svg { width:28px; height:28px; }
-    .uni24 .reader-head { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
-    .uni24 .npc-list { display:flex; flex-direction:column; gap:9px; }
-    .uni24 .npc-card { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:10px 12px; border-radius:11px; background:rgba(11,14,22,.65); border:1px solid var(--line); transition:border-color .15s, background .15s; }
-    .uni24 .npc-card:hover { border-color:rgba(244,63,94,.55); background:rgba(244,63,94,.05); }
-    .uni24 .npc-name { font-family:var(--fd); font-size:14px; font-weight:700; color:#fff; }
-    .uni24 .npc-sub { font-size:12px; color:var(--muted); }
-    .uni24 .npc-go { margin-left:auto; font-size:12px; font-weight:600; color:var(--gold-b); white-space:nowrap; }
-    .uni24 .shelf { margin-top:22px; }
-    .uni24 .shelf-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--line2); }
-    .uni24 .shelf-head h2 { margin:0; font-family:var(--fd); font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); }
-    .uni24 .shelf-head span { font-size:12px; color:var(--muted); }
-    .uni24 .cat-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
-    .uni24 .cat-card { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border-radius:13px; background:linear-gradient(180deg, rgba(24,30,48,.92), rgba(18,23,38,.98));
-      border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.28); transition:border-color .15s, transform .15s, box-shadow .15s; }
-    .uni24 .cat-card:hover { border-color:rgba(212,168,83,.55); transform:translateY(-1px); box-shadow:0 8px 20px rgba(0,0,0,.42); text-decoration:none; }
-    .uni24 .cat-ico { width:42px; height:42px; border-radius:10px; flex-shrink:0; background:radial-gradient(circle at 50% 25%, rgba(212,168,83,.14), rgba(11,14,22,.85)); border:1px solid rgba(212,168,83,.35);
-      box-shadow:inset 0 0 0 2px rgba(18,23,38,.9); display:grid; place-items:center; color:var(--gold-b); }
-    .uni24 .cat-ico svg { width:20px; height:20px; display:block; }
-    .uni24 .hero-cat-ico { display:inline-flex; vertical-align:-4px; margin-right:10px; color:var(--gold-b); }
-    .uni24 .hero-cat-ico svg { width:24px; height:24px; }
-    .uni24 .s-ico svg { width:15px; height:15px; display:block; }
-    .uni24 .cat-body { flex:1; min-width:0; }
-    .uni24 .cat-name { font-family:var(--fd); font-size:15px; font-weight:700; color:#fff; line-height:1.2; }
-    .uni24 .cat-desc { font-size:12px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .uni24 .cnt-wrap { padding:1px; flex-shrink:0; background:linear-gradient(180deg, rgba(212,168,83,.42), rgba(148,163,184,.16));
-      clip-path:polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); display:grid; }
-    .uni24 .cnt-box { min-width:46px; padding:5px 9px; background:linear-gradient(180deg, #1c253d, #121726);
-      clip-path:polygon(5.5px 0, calc(100% - 5.5px) 0, 100% 5.5px, 100% calc(100% - 5.5px), calc(100% - 5.5px) 100%, 5.5px 100%, 0 calc(100% - 5.5px), 0 5.5px);
-      text-align:center; font-size:13px; font-weight:800; color:var(--gold-b); font-variant-numeric:tabular-nums; }
-    .uni24 .browse-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
-    .uni24 .browse-toolbar input, .uni24 .browse-toolbar select { background:#0b0e16; border:1px solid var(--line); border-radius:9px; padding:8px 12px; font-size:13px; color:var(--text); }
-    .uni24 .browse-toolbar input { flex:1 1 240px; }
-    .uni24 .browse-toolbar input:focus, .uni24 .browse-toolbar select:focus { outline:none; border-color:var(--gold); }
-    .uni24 .group-h { font-family:var(--fd); font-size:12.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); padding:12px 16px 6px; background:rgba(11,14,22,.45);
-      border-bottom:1px solid var(--line); border-top:1px solid var(--line2); }
-    .uni24 .group-h:first-child { border-top:0; }
-    .uni24 .entry-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 16px; border-bottom:1px solid var(--line2); cursor:pointer; transition:background .12s; }
-    .uni24 .entry-row:last-child { border-bottom:0; }
-    .uni24 .entry-row:hover { background:rgba(212,168,83,.07); }
-    .uni24 .entry-row.is-active { background:rgba(212,168,83,.12); box-shadow:inset 3px 0 0 var(--gold-b); }
-    .uni24 .entry-name { font-weight:700; color:#fff; font-size:13.5px; line-height:1.5; }
-    .uni24 .entry-meta { font-size:12px; color:var(--muted); line-height:1.5; }
-    .uni24 .browser-split { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
-    .uni24 .reader-card { position:sticky; top:16px; }
-    .uni24 .reader-card h3 { margin:0; font-family:var(--fd); font-size:20px; color:#fff; }
-    .uni24 .reader-meta { font-size:12px; color:var(--gold-b); margin:4px 0 12px; }
-    .uni24 .reader-text { font-size:13.5px; color:var(--soft); line-height:1.65; white-space:pre-line; }
+    /* the prototype's own rules as it has them (owner, Dec 6: "use this template to update all the sections inside of universe"), each under .uni24 */
+    .uni24 * { box-sizing: border-box; }
+    .uni24 .stage-scroll { width: 100%; overflow-x: auto; padding: 22px 24px 64px; }
+    .uni24 .stage { max-width: 1280px; min-width: 1060px; margin: 0 auto; }
+    .uni24 .panel { background: linear-gradient(180deg, var(--panel-top), var(--panel-bot)); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32); }
+    .uni24 .panel.pad { padding: 18px 20px; }
+    .uni24 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(100, 116, 139, 0.35); background: rgba(18, 23, 38, 0.8); color: var(--text); font-size: 12.5px; font-weight: 600; transition: border-color 0.15s, background 0.15s; }
+    .uni24 .btn:hover { border-color: rgba(212, 168, 83, 0.55); background: rgba(212, 168, 83, 0.08); text-decoration: none; }
+    .uni24 .btn.gold { border-color: rgba(212, 168, 83, 0.65); color: var(--gold-b); }
+    .uni24 .uni-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; padding: 20px 22px; border-top: 3px solid var(--gold); margin-bottom: 18px; }
+    .uni24 .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+    .uni24 .uni-hero h1 { margin: 4px 0 0; font-family: var(--fd); font-size: 26px; font-weight: 700; letter-spacing: 0.04em; color: #fff; line-height: 1.15; }
+    .uni24 .uni-hero p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .uni24 .global-search { flex: 1 1 320px; max-width: 440px; position: relative; }
+    .uni24 .global-search input { width: 100%; background: #0b0e16; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 10px 38px; font-size: 13.5px; color: var(--text); transition: border-color 0.15s, box-shadow 0.15s; }
+    .uni24 .global-search input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(212, 168, 83, 0.16); }
+    .uni24 .global-search .s-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+    .uni24 .search-results { margin-bottom: 18px; padding: 14px 18px; border-color: rgba(212, 168, 83, 0.45); }
+    .uni24 .sr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; margin: 0 -10px; border-radius: 8px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+    .uni24 .sr-row:last-child { border-bottom: 0; }
+    .uni24 .sr-row:hover { background: rgba(212, 168, 83, 0.08); }
+    .uni24 .lore-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 24px; align-items: stretch; }
+    .uni24 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .uni24 .sec-title { font-family: var(--fd); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin: 0; }
+    .uni24 .sub-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 9px; background: #0b0e16; border: 1px solid var(--line); }
+    .uni24 .sub-tab { padding: 4px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .uni24 .sub-tab:hover { color: var(--text); }
+    .uni24 .sub-tab.is-active { background: rgba(212, 168, 83, 0.16); color: var(--gold-b); }
+    .uni24 .lore-body p { margin: 0 0 10px; color: var(--soft); font-size: 13.5px; line-height: 1.65; }
+    .uni24 .lore-body p:last-child { margin-bottom: 0; }
+    .uni24 .rule-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .uni24 .rule-pill { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(25, 32, 52, 0.85); border: 1px solid var(--line); color: var(--soft); }
+    .uni24 .rule-pill b { color: var(--gold-b); font-weight: 700; }
+    .uni24 .mon-tok { position: relative; width: 44px; height: 44px; border-radius: 11px; padding: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(212, 168, 83, 0.45); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); }
+    .uni24 .mon-card.is-active .mon-tok { border-color: var(--gold-b); box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.4), 0 0 12px rgba(234, 185, 92, 0.3); }
+    .uni24 .mon-tok.lg { width: 76px; height: 76px; border-radius: 14px; padding: 4px; border-color: rgba(212, 168, 83, 0.65); }
+    .uni24 .mon-tok.lg .mon-tok-core { border-radius: 10px; }
+    .uni24 .mon-tok.is-neutral { border: 1.5px dashed rgba(148, 163, 184, 0.55); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
+    .uni24 .mon-tok-core { width: 100%; height: 100%; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 25%, rgba(212, 168, 83, 0.15), rgba(11, 14, 22, 0.92)); border: 1px solid rgba(255, 255, 255, 0.14); display: grid; place-items: center; color: var(--gold-b); font-family: var(--fd); font-size: 16px; font-weight: 700; }
+    .uni24 .mon-tok.lg .mon-tok-core { font-size: 22px; }
+    .uni24 .mon-tok.is-neutral .mon-tok-core { background: var(--bg-elevated); border-color: rgba(255, 255, 255, 0.16); color: var(--soft); }
+    .uni24 .mon-tok-core img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .uni24 .mon-tok-core svg { width: 22px; height: 22px; display: block; }
+    .uni24 .mon-tok.lg .mon-tok-core svg { width: 28px; height: 28px; }
+    .uni24 .reader-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .uni24 .npc-list { display: flex; flex-direction: column; gap: 9px; }
+    .uni24 .npc-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 11px; background: rgba(11, 14, 22, 0.65); border: 1px solid var(--line); transition: border-color 0.15s, background 0.15s; }
+    .uni24 .npc-card:hover { border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.05); }
+    .uni24 .npc-name { font-family: var(--fd); font-size: 14px; font-weight: 700; color: #fff; }
+    .uni24 .npc-sub { font-size: 12px; color: var(--muted); }
+    .uni24 .npc-go { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--gold-b); white-space: nowrap; }
+    .uni24 .shelf { margin-top: 22px; }
+    .uni24 .shelf-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+    .uni24 .shelf-head h2 { margin: 0; font-family: var(--fd); font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+    .uni24 .shelf-head span { font-size: 12px; color: var(--muted); }
+    .uni24 .cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .uni24 .cat-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 13px; background: linear-gradient(180deg, rgba(24, 30, 48, 0.92), rgba(18, 23, 38, 0.98)); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+    .uni24 .cat-card:hover { border-color: rgba(212, 168, 83, 0.55); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42); text-decoration: none; }
+    .uni24 .cat-ico { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; background: radial-gradient(circle at 50% 25%, rgba(212, 168, 83, 0.14), rgba(11, 14, 22, 0.85)); border: 1px solid rgba(212, 168, 83, 0.35); box-shadow: inset 0 0 0 2px rgba(18, 23, 38, 0.9); display: grid; place-items: center; color: var(--gold-b); }
+    .uni24 .cat-ico svg { width: 20px; height: 20px; display: block; }
+    .uni24 .hero-cat-ico { display: inline-flex; vertical-align: -4px; margin-right: 10px; color: var(--gold-b); }
+    .uni24 .hero-cat-ico svg { width: 24px; height: 24px; }
+    .uni24 .s-ico svg { width: 15px; height: 15px; display: block; }
+    .uni24 .cat-body { flex: 1; min-width: 0; }
+    .uni24 .cat-name { font-family: var(--fd); font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .uni24 .cat-desc { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .uni24 .cnt-wrap { padding: 1px; flex-shrink: 0; background: linear-gradient(180deg, rgba(212, 168, 83, 0.42), rgba(148, 163, 184, 0.16)); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); display: grid; }
+    .uni24 .cnt-box { min-width: 46px; padding: 5px 9px; background: linear-gradient(180deg, #1c253d, #121726); clip-path: polygon(5.5px 0, calc(100% - 5.5px) 0, 100% 5.5px, 100% calc(100% - 5.5px), calc(100% - 5.5px) 100%, 5.5px 100%, 0 calc(100% - 5.5px), 0 5.5px); text-align: center; font-size: 13px; font-weight: 800; color: var(--gold-b); font-variant-numeric: tabular-nums; }
+    .uni24 .browse-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .uni24 .browse-toolbar input, .uni24 .browse-toolbar select { background: #0b0e16; border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font-size: 13px; color: var(--text); }
+    .uni24 .browse-toolbar input { flex: 1 1 240px; }
+    .uni24 .browse-toolbar input:focus, .uni24 .browse-toolbar select:focus { outline: none; border-color: var(--gold); }
+    .uni24 .group-h { font-family: var(--fd); font-size: 12.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); padding: 12px 16px 6px; background: rgba(11, 14, 22, 0.45); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line2); }
+    .uni24 .group-h:first-child { border-top: 0; }
+    .uni24 .entry-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line2); cursor: pointer; transition: background 0.12s; }
+    .uni24 .entry-row:last-child { border-bottom: 0; }
+    .uni24 .entry-row:hover { background: rgba(212, 168, 83, 0.07); }
+    .uni24 .entry-row.is-active { background: rgba(212, 168, 83, 0.12); box-shadow: inset 3px 0 0 var(--gold-b); }
+    .uni24 .entry-name { font-weight: 700; color: #fff; font-size: 13.5px; }
+    .uni24 .entry-meta { font-size: 12px; color: var(--muted); }
+    .uni24 .browser-split { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .uni24 .reader-card { position: sticky; top: 76px; }
+    .uni24 .reader-card h3 { margin: 0; font-family: var(--fd); font-size: 21px; color: #fff; line-height: 1.15; }
+    .uni24 .reader-meta { font-size: 12.5px; color: var(--gold-b); margin: 4px 0 12px; }
+    .uni24 .reader-text { font-size: 13.5px; color: var(--soft); line-height: 1.65; white-space: pre-line; }
+    .uni24 .filter-panel { padding: 12px 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .uni24 .filter-panel input, .uni24 .filter-panel select { background: #0b0e16; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font-size: 13px; color: var(--text); }
+    .uni24 .filter-panel input { flex: 1 1 220px; }
+    .uni24 .filter-panel input:focus, .uni24 .filter-panel select:focus { outline: none; border-color: var(--gold); }
+    .uni24 .seg-group { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: #0b0e16; border: 1px solid var(--line); }
+    .uni24 .seg-btn { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .uni24 .seg-btn:hover { color: var(--text); }
+    .uni24 .seg-btn.is-active { background: rgba(212, 168, 83, 0.16); color: var(--gold-b); }
+    .uni24 .filter-meta { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    .uni24 .az-bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: rgba(11, 14, 22, 0.55); }
+    .uni24 .az-btn { width: 24px; height: 24px; border-radius: 6px; font-size: 11px; font-weight: 700; display: grid; place-items: center; color: var(--soft); border: 1px solid transparent; }
+    .uni24 .az-btn:hover:not(:disabled) { border-color: rgba(212, 168, 83, 0.45); color: var(--gold-b); }
+    .uni24 .az-btn.is-active { background: rgba(212, 168, 83, 0.18); border-color: var(--gold); color: var(--gold-b); }
+    .uni24 .az-btn:disabled { color: var(--dim); opacity: 0.35; cursor: default; }
+    .uni24 .list-scroll { max-height: calc(100vh - 300px); min-height: 420px; overflow-y: auto; padding: 12px 14px 16px; }
+    .uni24 .list-scroll::-webkit-scrollbar { width: 6px; }
+    .uni24 .list-scroll::-webkit-scrollbar-track { background: var(--bg-base); }
+    .uni24 .list-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
+    .uni24 .list-scroll::-webkit-scrollbar-thumb:hover { background: rgba(212, 168, 83, 0.55); }
+    .uni24 .mon-group-h { display: flex; align-items: center; justify-content: space-between; font-family: var(--fd); font-size: 12px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--gold); margin: 14px 2px 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line2); }
+    .uni24 .mon-group-h:first-child { margin-top: 2px; }
+    .uni24 .mon-group-h span { font-family: var(--fb); font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: 500; }
+    .uni24 .mon-card-list { display: flex; flex-direction: column; gap: 8px; }
+    .uni24 .mon-card { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; padding: 10px 13px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); cursor: pointer; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+    .uni24 .mon-card:hover { border-color: rgba(212, 168, 83, 0.45); background: rgba(28, 36, 58, 0.95); }
+    .uni24 .mon-card.is-active { background: rgba(212, 168, 83, 0.09); border-color: rgba(212, 168, 83, 0.65); box-shadow: inset 3px 0 0 var(--gold-b), 0 0 14px rgba(234, 185, 92, 0.14); }
+    .uni24 .mon-card-body { flex: 1; min-width: 0; }
+    .uni24 .mon-card-name { font-family: var(--fd); font-size: 14.5px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .uni24 .mon-card.is-active .mon-card-name { color: var(--gold-b); }
+    .uni24 .mon-card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .uni24 .type-pill { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: rgba(244, 63, 94, 0.12); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); white-space: nowrap; flex-shrink: 0; }
+    .uni24 .hab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .uni24 .hab-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(148, 163, 184, 0.1); color: var(--soft); border: 1px solid var(--line); }
+    .uni24 .lore-block { background: rgba(11, 14, 22, 0.6); border: 1px solid var(--line2); border-radius: 10px; padding: 13px 15px; margin-bottom: 12px; }
+    .uni24 .lore-block:last-child { margin-bottom: 0; }
+    .uni24 .lore-block h4 { margin: 0 0 6px; font-family: var(--fd); font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+    .uni24 .lore-block p { margin: 0; font-size: 13.5px; color: var(--soft); line-height: 1.65; }
+    .uni24 .cls-split { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .uni24 .cls-rail { max-height: calc(100vh - 210px); overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .uni24 .cls-rail::-webkit-scrollbar { width: 6px; }
+    .uni24 .cls-rail::-webkit-scrollbar-track { background: var(--bg-base); }
+    .uni24 .cls-rail::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
+    .uni24 .cls-item { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 9px 11px; border-radius: 11px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .uni24 .cls-item:hover { border-color: rgba(212, 168, 83, 0.45); background: rgba(28, 36, 58, 0.95); }
+    .uni24 .cls-item.is-active { background: rgba(212, 168, 83, 0.1); border-color: rgba(212, 168, 83, 0.65); box-shadow: inset 3px 0 0 var(--gold-b); }
+    .uni24 .cls-ico { width: 44px; height: 44px; border-radius: 11px; padding: 3px; flex-shrink: 0; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(212, 168, 83, 0.45); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; color: var(--gold-b); }
+    .uni24 .cls-item.is-active .cls-ico { border-color: var(--gold-b); box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.4), 0 0 12px rgba(234, 185, 92, 0.3); }
+    .uni24 .cls-ico-core { width: 100%; height: 100%; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 25%, rgba(212, 168, 83, 0.15), rgba(11, 14, 22, 0.92)); border: 1px solid rgba(255, 255, 255, 0.14); display: grid; place-items: center; }
+    .uni24 .cls-ico-core img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .uni24 .cls-ico-core svg { width: 19px; height: 19px; display: block; }
+    .uni24 .cls-ico.lg { width: 76px; height: 76px; border-radius: 14px; padding: 4px; border-color: rgba(212, 168, 83, 0.65); }
+    .uni24 .cls-ico.lg .cls-ico-core { border-radius: 10px; }
+    .uni24 .cls-ico.lg .cls-ico-core svg { width: 30px; height: 30px; }
+    .uni24 .cls-item-name { font-family: var(--fd); font-size: 14px; font-weight: 700; color: #fff; line-height: 1.15; }
+    .uni24 .cls-item.is-active .cls-item-name { color: var(--gold-b); }
+    .uni24 .cls-item-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .uni24 .die-chip { margin-left: auto; padding: 2px 7px; border-radius: 6px; background: rgba(11, 14, 22, 0.7); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--gold-b); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .uni24 .cls-hero { padding: 20px 22px; border-top: 3px solid var(--gold); margin-bottom: 14px; }
+    .uni24 .cls-hero-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .uni24 .cls-hero-grid { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 20px; align-items: center; }
+    .uni24 .cls-hero-main { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 168px; }
+    .uni24 .cls-portrait { order: -1; width: 168px; height: 168px; border-radius: 16px; padding: 5px; background: rgba(0, 0, 0, 0.65); border: 1.5px solid rgba(212, 168, 83, 0.7); box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.25), 0 10px 24px rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .uni24 .cls-portrait.is-monster { border-color: rgba(244, 63, 94, 0.8); box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.32), 0 0 18px rgba(244, 63, 94, 0.22), 0 10px 24px rgba(0, 0, 0, 0.55); }
+    .uni24 .cls-portrait-core { width: 100%; height: 100%; border-radius: 11px; overflow: hidden; background: radial-gradient(circle at 50% 25%, rgba(212, 168, 83, 0.16), rgba(11, 14, 22, 0.94)); border: 1px solid rgba(255, 255, 255, 0.14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--gold-b); }
+    .uni24 .cls-portrait.is-monster .cls-portrait-core { background: radial-gradient(circle at 50% 25%, #2a1826, #131726 85%); border-color: rgba(244, 63, 94, 0.72); color: #fda4af; }
+    .uni24 .cls-portrait-core.is-placeholder { border-style: dashed; border-color: rgba(212, 168, 83, 0.38); }
+    .uni24 .cls-portrait-core img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .uni24 .cls-portrait-core svg { width: 42px; height: 42px; opacity: 0.88; display: block; }
+    .uni24 .cls-portrait-core span { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .uni24 .cls-hero h2 { margin: 0; font-family: var(--fd); font-size: 26px; color: #fff; line-height: 1.1; }
+    .uni24 .cls-hero .cls-tag { margin: 4px 0 0; font-size: 13.5px; color: var(--soft); }
+    .uni24 .cls-plaques { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .uni24 .cls-plaques.compact { gap: 8px; }
+    .uni24 .cls-plaques.compact .cls-pbox { padding: 8px 6px; }
+    .uni24 .cls-plaques.compact .cls-pbox span { font-size: 9px; letter-spacing: 0.08em; }
+    .uni24 .cls-plaques.compact .cls-pbox b { font-size: 14px; margin-top: 2px; }
+    .uni24 .cls-pwrap { padding: 1px; background: linear-gradient(180deg, rgba(212, 168, 83, 0.4), rgba(148, 163, 184, 0.16)); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); display: grid; }
+    .uni24 .cls-pbox { background: linear-gradient(180deg, #1b2339, #121726); clip-path: polygon(7.5px 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% calc(100% - 7.5px), calc(100% - 7.5px) 100%, 7.5px 100%, 0 calc(100% - 7.5px), 0 7.5px); padding: 10px 12px; text-align: center; }
+    .uni24 .cls-pbox span { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .uni24 .cls-pbox b { display: block; font-size: 16px; font-weight: 800; color: #fff; margin-top: 3px; }
+    .uni24 .cls-pbox b.gold { color: var(--gold-b); }
+    .uni24 .cls-tabs { display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid var(--line); }
+    .uni24 .cls-tab { position: relative; padding: 8px 14px 10px; font-family: var(--fd); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-radius: 8px 8px 0 0; }
+    .uni24 .cls-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+    .uni24 .cls-tab.is-active { color: var(--gold-b); background: rgba(212, 168, 83, 0.08); }
+    .uni24 .cls-tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gold-b); }
+    .uni24 .cls-body { padding: 18px 20px; }
+    .uni24 .trait-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .uni24 .trait-card { background: rgba(11, 14, 22, 0.6); border: 1px solid var(--line2); border-radius: 11px; padding: 14px 16px; }
+    .uni24 .trait-card h4 { margin: 0 0 10px; font-family: var(--fd); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .uni24 .armor-checks { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
+    .uni24 .acheck { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+    .uni24 .acheck.on { color: var(--text); font-weight: 600; }
+    .uni24 .acheck i { width: 8px; height: 8px; transform: rotate(45deg); border: 1.5px solid var(--dim); border-radius: 2px; display: inline-block; }
+    .uni24 .acheck.on i { background: var(--gold-b); border-color: var(--gold-b); }
+    .uni24 .kv-list { display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; font-size: 12.5px; margin: 0; }
+    .uni24 .kv-list dt { color: var(--muted); font-weight: 600; }
+    .uni24 .kv-list dd { margin: 0; color: var(--soft); }
+    .uni24 table.prog-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .uni24 table.prog-table th { text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); background: rgba(11, 14, 22, 0.5); }
+    .uni24 table.prog-table td { padding: 7px 10px; border-bottom: 1px solid var(--line2); color: var(--soft); font-variant-numeric: tabular-nums; }
+    .uni24 table.prog-table tr:nth-child(even) td { background: rgba(255, 255, 255, 0.015); }
+    .uni24 table.prog-table td.lvl-col { font-weight: 800; color: var(--gold-b); width: 52px; }
+    .uni24 table.prog-table td.pb-col { font-weight: 700; color: #fff; width: 56px; }
+    .uni24 .feat-card { display: block; gap: 0; background: rgba(11, 14, 22, 0.58); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+    .uni24 .feat-card:last-child { margin-bottom: 0; }
+    .uni24 .feat-card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+    .uni24 .lvl-pill { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: rgba(212, 168, 83, 0.15); color: var(--gold-b); border: 1px solid rgba(212, 168, 83, 0.4); }
+    .uni24 .feat-card h5 { margin: 0; font-family: var(--fd); font-size: 14.5px; color: #fff; }
+    .uni24 .feat-card p { margin: 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
+    .uni24 .r-plaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 9px; margin: 12px 0 14px; }
+    .uni24 .item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .uni24 .item-art { width: 96px; height: 96px; border-radius: 14px; padding: 4px; flex-shrink: 0; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(212, 168, 83, 0.55); box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.16), 0 6px 16px rgba(0, 0, 0, 0.45); }
+    .uni24 .item-art-core { width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 30%, rgba(212, 168, 83, 0.14), rgba(11, 14, 22, 0.94)); border: 1px dashed rgba(212, 168, 83, 0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: var(--gold-b); }
+    .uni24 .item-art-core.has-img { border-style: solid; border-color: rgba(255, 255, 255, 0.14); }
+    .uni24 .item-art-core img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .uni24 .item-art-core svg { width: 28px; height: 28px; opacity: 0.85; display: block; }
+    .uni24 .item-art-core span { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .uni24 .camp-tpl-hero { position: relative; min-height: 250px; border-radius: 14px; overflow: hidden; margin-bottom: 18px; background-color: #0b0e16; background-size: cover; background-position: center; background-image: radial-gradient(ellipse at 78% 35%, rgba(212, 168, 83, 0.16), transparent 58%), radial-gradient(ellipse at 25% 80%, rgba(76, 139, 245, 0.12), transparent 55%), linear-gradient(135deg, #161d31 0%, #0d1220 55%, #090c15 100%); border: 1px solid rgba(212, 168, 83, 0.42); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: space-between; padding: 22px 24px 18px; }
+    .uni24 .camp-tpl-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 9, 15, 0.88) 0%, rgba(7, 9, 15, 0.56) 52%, rgba(7, 9, 15, 0.22) 100%); pointer-events: none; }
+    .uni24 .camp-tpl-hero-top, .uni24 .camp-tpl-hero-bot { position: relative; z-index: 2; }
+    .uni24 .camp-tpl-hero-top { max-width: 78%; }
+    .uni24 .camp-tpl-title { margin: 0; font-family: var(--fd); font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75); }
+    .uni24 .camp-tpl-sub { margin: 8px 0 0; font-size: 14.5px; font-weight: 500; color: rgba(230, 233, 242, 0.9); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+    .uni24 .camp-tpl-pill { display: inline-flex; align-items: center; margin-top: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(212, 168, 83, 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(212, 168, 83, 0.48); font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--gold-b); }
+    .uni24 .camp-tpl-hero-bot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+    .uni24 .camp-tpl-by { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75); }
+    .uni24 .camp-tpl-by-ico { width: 28px; height: 28px; border-radius: 7px; background: rgba(11, 14, 22, 0.82); border: 1px solid rgba(212, 168, 83, 0.55); display: grid; place-items: center; color: var(--gold-b); }
+    .uni24 .camp-tpl-by-ico svg { width: 15px; height: 15px; display: block; }
+    .uni24 .camp-tpl-art-hint { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(203, 213, 225, 0.65); padding: 4px 10px; border-radius: 6px; background: rgba(11, 14, 22, 0.55); border: 1px dashed rgba(212, 168, 83, 0.35); }
+    .uni24 .camp-tpl-teaser { font-size: 15px; color: var(--text); line-height: 1.65; margin: 0 0 16px; }
+    .uni24 .camp-tpl-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+    .uni24 .camp-tpl-foot-meta { font-size: 13px; color: var(--muted); }
+    .uni24 .camp-tpl-foot-btns { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .uni24 .camp-tpl-foot-left { display: flex; align-items: center; gap: 8px; }
+    .uni24 .chip-pill { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; border: 1px solid; white-space: nowrap; flex-shrink: 0; }
+    .uni24 .chip-gold { background: rgba(212, 168, 83, 0.14); color: var(--gold-b); border-color: rgba(212, 168, 83, 0.42); }
+    .uni24 .chip-ok { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
+    .uni24 .chip-blue { background: rgba(76, 139, 245, 0.15); color: #93c5fd; border-color: rgba(76, 139, 245, 0.42); }
+    .uni24 .chip-purple { background: rgba(210, 166, 255, 0.14); color: #d2a6ff; border-color: rgba(210, 166, 255, 0.42); }
+    .uni24 .chip-rose { background: rgba(244, 63, 94, 0.14); color: #fda4af; border-color: rgba(244, 63, 94, 0.42); }
+    .uni24 .chip-muted { background: rgba(148, 163, 184, 0.12); color: var(--soft); border-color: rgba(148, 163, 184, 0.3); }
+    .uni24 .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; border: 1px solid; vertical-align: 1px; }
+    .uni24 .tag.c { color: #93c5fd; border-color: rgba(147, 197, 253, 0.45); }
+    .uni24 .tag.r { color: #d2a6ff; border-color: rgba(210, 166, 255, 0.45); }
+    .uni24 .tag.gold { color: var(--gold-b); border-color: rgba(212, 168, 83, 0.45); }
     /* the reader's text is the Universe page's own (HTML): its paragraphs, headings, notes and tables in the prototype's type */
     .uni24 .reader-text.is-page { white-space:normal; }
     .uni24 .reader-text.is-page p { margin:0 0 10px; }
@@ -2559,7 +2702,7 @@
         else if (t === 'campaign') a = CID ? `/table/${CID}` : '/live';
         else if (t === 'campaigns') a = '/campaigns';
         else if (t === 'pinned') a = '/pinned';
-        else if (t === 'universe') { const u = new URLSearchParams(); if (CID) u.set('campaign', CID); if (UNI.cat) u.set('cat', UNI.cat); a = '/universe' + (u.toString() ? '?' + u : ''); } // the category open in the Universe (owner's prototype: ?cat=)
+        else if (t === 'universe') { const u = new URLSearchParams(); if (CID) u.set('campaign', CID); if (UNI.cat) u.set('cat', UNI.cat); if (UNI.cat && UNI.sel) u.set('slug', UNI.sel); a = '/universe' + (u.toString() ? '?' + u : ''); } // the category open in the Universe (owner's prototype: ?cat=)
         else if (t === 'characters') {
           const n = PARTY.some((c) => c.id === state.selectedChar) ? charNum(state.selectedChar) : 0;
           a = `/characters?campaign=${CID}` + (n ? `&char=${n}` + (state.sheetTab && state.sheetTab !== 'features' ? `&sheet=${state.sheetTab}` : '') : '');
@@ -2581,7 +2724,7 @@
         if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
         else if (p === '/campaigns') t = 'campaigns';
         else if (p === '/pinned') t = 'pinned';
-        else if (p === '/universe') { t = 'universe'; UNI.cat = q.get('cat') || ''; UNI.sel = null; UNI.browseQ = ''; }
+        else if (p === '/universe') { t = 'universe'; UNI.cat = q.get('cat') || ''; UNI.sel = q.get('slug') || null; UNI.browseQ = ''; }
         else if (p === '/characters') {
           t = 'characters';
           const u = PARTY.find((c) => charNum(c.id) === Number(q.get('char')));
@@ -3462,7 +3605,9 @@
         { title: 'Equipment & Gear', sub: '2024 weapon masteries, armor tables, tools, and travel', keys: ['weapons', 'armor', 'gear', 'tools', 'mounts-vehicles'] },
         { title: 'Adventures', sub: 'Starting premises and opening quests for AI Game Masters', keys: ['campaign-templates'] },
       ];
-      const UNI = { cat: new URLSearchParams(location.search).get('cat') || '', loreTab: 0, globalQ: '', browseQ: '', sel: null, lists: {}, readers: {}, loading: {} };
+      const UNI = { cat: new URLSearchParams(location.search).get('cat') || '', globalQ: '', browseQ: '', sel: new URLSearchParams(location.search).get('slug') || null,
+        lists: {}, readers: {}, loading: {}, shelves: {}, classes: null, species: null, catF1: '', catF2: '',
+        monType: '', monSize: '', monGroup: 'type', monLetter: '', monTab: 'lore', clsRole: 'all', clsTab: 'overview', spFilter: 'all', spTab: 'traits' };
       const uniCats = () => (LIVE.compendium || []).filter((c) => c.key);
       const uniCat = (k) => uniCats().find((c) => c.key === k);
       // a category's count: the number the Universe gives ("339 spells": 339), else its list's length once read
@@ -3551,67 +3696,594 @@
             </section>`).join('')}
           ${LIVE.siteFooter || ''}`;
       }
-      function uniCategory() {
-        const info = uniCat(UNI.cat) || { key: UNI.cat, name: UNI.cat, desc: '', count: '' };
-        const loaded = !!UNI.lists[UNI.cat];
-        const q = UNI.browseQ.trim().toLowerCase();
-        const items = uniEntries(UNI.lists[UNI.cat]).map((e) => uniTagged(UNI.cat, e)).filter((e) => !q || `${e.name} ${e.meta}`.toLowerCase().includes(q));
-        const groups = [...new Set(items.map((x) => x.group))];
-        const sel = (UNI.sel && items.find((x) => x.name === UNI.sel)) || items[0] || null;
-        let reader = '<p style="color:var(--muted);margin:0;">Select an entry on the left to read its full description here.</p>';
-        if (sel) {
-          const rd = sel.key ? UNI.readers[UNI.cat + '/' + sel.key] : null;
-          if (sel.key && !rd) uniReader(UNI.cat, sel).then(renderUniverse);
-          const title = (rd && rd.title) || sel.name;
-          const line = (rd && rd.line) || sel.meta || '';
-          const body = sel.body || (rd && rd.body) || (rd && rd.missing ? '<p>This entry could not be read.</p>' : '<p class="muted">Reading…</p>');
-          reader = (UNI.cat === 'monsters'
-            ? `<div class="reader-head">${uniMonTok({ img: (rd && rd.img) || sel.img, name: title }, { lg: true })}<div><h3>${title}</h3><div class="reader-meta" style="margin-bottom:0;">${line}</div></div></div>`
-            : `<h3>${title}</h3><div class="reader-meta">${line}</div>`)
-            + `<div class="reader-text is-page">${body}</div>`;
-        }
-        return `
+      // ==== a category, as the owner's Universe prototype draws it (owner, Dec 6: "use this template to update all the sections inside of
+      // universe"): classes, species and monsters each have their own browser; every other category the prototype's list and reader with
+      // its filters, plaques, pills and text. The data: GET /api/universe/shelf/{category} (universe_shelf_2024.go), the classes' and
+      // species' own routes, and an entry's page text from the browse reader; every word is the Universe's own (SRD 5.2.1).
+      const uniPlural = (w) => (/y$/.test(w) ? w.slice(0, -1) + 'ies' : /s$/.test(w) ? w : w + 's'); // a filter's "All ..." (Categories, Masteries)
+      const uniE = (s) => esc(s == null ? '' : String(s));
+      function uniShelf(cat) { // a category's entries, read once
+        if (UNI.shelves[cat] || UNI.loading['shelf:' + cat]) return Promise.resolve();
+        UNI.loading['shelf:' + cat] = true;
+        return fetch(`/api/universe/shelf/${encodeURIComponent(cat)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((d) => { UNI.shelves[cat] = d || { items: [] }; UNI.loading['shelf:' + cat] = false; });
+      }
+      // the Universe's text blocks (strings, a trait's lead-in, a bullet, an entry, a key-value list, a table) as HTML
+      function uniBlocks(blocks) {
+        return (blocks || []).map((b) => {
+          if (typeof b === 'string') return `<p>${uniE(b)}</p>`;
+          if (!b) return '';
+          if (b.trait) return `<p><strong><em>${uniE(b.trait)}.</em></strong> ${uniE(b.text)}</p>`;
+          if (b.entry) return `<p><strong><em>${uniE(b.entry)}.</em></strong> ${uniE(b.text)}</p>`;
+          if (b.bullet) return `<ul><li>${uniE(b.bullet)}</li></ul>`;
+          if (b.lead) return `<p><em>${uniE(b.lead)}</em></p>`;
+          if (b.keyvalue) return `<dl class="kv-list">${b.keyvalue.map((kv) => `<dt>${uniE(kv.label)}</dt><dd>${uniE(kv.text)}</dd>`).join('')}</dl>`;
+          if (b.table) {
+            const rows = b.table.rows || [];
+            return `<table>${b.table.title ? `<caption>${uniE(b.table.title)}</caption>` : ''}${rows.map((r, i) => `<tr>${r.map((c) => i ? `<td>${uniE(c)}</td>` : `<th>${uniE(c)}</th>`).join('')}</tr>`).join('')}</table>`;
+          }
+          if (b.text) return `<p>${uniE(b.text)}</p>`;
+          return '';
+        }).join('').replace(/<\/ul><ul>/g, '');
+      }
+      const uniBack = (right) => `
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <a class="btn gold" href="/universe" data-uni-cat="">&larr; Back to Universe</a>
-            <span style="font-size:12px;color:var(--muted);">Compendium &middot; ${uniCount(info)} total entries</span>
+            ${right || ''}
+          </div>`;
+      const uniLoadingPanel = () => `<section class="panel pad"><p style="color:var(--muted);margin:0;">Reading the compendium…</p></section>`;
+
+      // ---- monsters: the player view (appearance and lore), never a stat block
+      function uniMonsters(info) {
+        const sh = UNI.shelves.monsters;
+        if (!sh) return uniBack() + uniLoadingPanel();
+        const allMon = sh.items || [];
+        const allTypes = [...new Set(allMon.map((m) => m.type))].sort();
+        const sizeOrder = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
+        const allSizes = sizeOrder.filter((sz) => allMon.some((m) => m.size === sz));
+        const q = UNI.browseQ.trim().toLowerCase();
+        const filtered = allMon.filter((m) => {
+          if (UNI.monType && m.type !== UNI.monType) return false;
+          if (UNI.monSize && m.size !== UNI.monSize) return false;
+          if (UNI.monLetter && m.name.charAt(0).toUpperCase() !== UNI.monLetter) return false;
+          if (q && !`${m.name} ${m.sub} ${m.size} ${m.description || ''} ${m.lore || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const lettersPresent = new Set(allMon.map((m) => m.name.charAt(0).toUpperCase()));
+        const groupKey = (m) => UNI.monGroup === 'az' ? m.name.charAt(0).toUpperCase() : (UNI.monGroup === 'size' ? m.size : m.type);
+        const rawGroups = [...new Set(filtered.map(groupKey))];
+        const groups = UNI.monGroup === 'size' ? rawGroups.sort((a, b) => sizeOrder.indexOf(a) - sizeOrder.indexOf(b)) : rawGroups.sort();
+        const sel = filtered.find((m) => m.slug === UNI.sel || m.name === UNI.sel) || filtered[0] || null;
+        const hasFilters = !!(q || UNI.monType || UNI.monSize || UNI.monLetter);
+        const tok = (m) => `<div class="mon-tok"><div class="mon-tok-core">${m.img ? `<img src="${uniE(m.img)}" alt="${uniE(m.name)}" />` : UNI_ICONS.monsters}</div></div>`;
+        const body = !sel ? '' : (UNI.monTab === 'lore'
+          ? `${sel.description ? `
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Appearance</span><h5>What Adventurers See</h5></div>
+                <p>${uniE(sel.description)}</p>
+              </div>` : ''}
+              ${sel.lore ? `
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Lore</span><h5>Bestiary Notes</h5></div>
+                <p>${uniE(sel.lore)}</p>
+              </div>` : ''}
+              ${!sel.description && !sel.lore ? '<div class="trait-card"><p style="margin:0;color:var(--muted);">No appearance or lore is recorded for this creature yet.</p></div>' : ''}`
+          : `
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Habitats</span><h5>Known Regions &amp; Lairs</h5></div>
+                <p>Habitat sightings for this creature are not yet recorded.</p>
+              </div>
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Field Guide</span><h5>Player-Safe Entry</h5></div>
+                <p>Only observable traits, habitats, and folklore are shown here. Combat statistics remain with the Game Master.</p>
+              </div>`);
+        return `
+          ${uniBack(`<span style="font-size:12px;color:var(--muted);">Showing <b style="color:var(--text)">${filtered.length}</b> of ${allMon.length} creatures</span>`)}
+          <section class="panel filter-panel">
+            <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Search by name, type, or lore…" />
+            <select id="uni-mon-type" aria-label="Filter by creature type">
+              <option value="">All Types</option>
+              ${allTypes.map((t) => `<option value="${uniE(t)}"${UNI.monType === t ? ' selected' : ''}>${uniE(t)}</option>`).join('')}
+            </select>
+            <select id="uni-mon-size" aria-label="Filter by size">
+              <option value="">All Sizes</option>
+              ${allSizes.map((sz) => `<option value="${sz}"${UNI.monSize === sz ? ' selected' : ''}>${sz}</option>`).join('')}
+            </select>
+            <div class="seg-group" role="group" aria-label="Group monsters by">
+              ${[['type', 'By Type'], ['az', 'A–Z'], ['size', 'By Size']].map(([k, lbl]) => `<button class="seg-btn${UNI.monGroup === k ? ' is-active' : ''}" data-mon-group="${k}" type="button">${lbl}</button>`).join('')}
+            </div>
+            ${hasFilters ? '<button class="btn" data-uni-reset="mon" type="button">Reset</button>' : ''}
+          </section>
+          <div class="cls-split">
+            <section class="panel" style="overflow:hidden;">
+              ${UNI.monGroup === 'az' ? `
+                <div class="az-bar">
+                  <button class="az-btn${!UNI.monLetter ? ' is-active' : ''}" style="width:auto;padding:0 8px;" data-mon-letter="">All</button>
+                  ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) => `<button class="az-btn${UNI.monLetter === L ? ' is-active' : ''}" data-mon-letter="${L}"${lettersPresent.has(L) ? '' : ' disabled'}>${L}</button>`).join('')}
+                </div>` : ''}
+              <div class="list-scroll">
+                ${groups.length ? groups.map((g) => {
+                  const list = filtered.filter((m) => groupKey(m) === g);
+                  return `
+                    <div class="mon-group-h">${uniE(g)} <span>${list.length} ${list.length === 1 ? 'creature' : 'creatures'}</span></div>
+                    <div class="mon-card-list">
+                      ${list.map((m) => `
+                        <button class="mon-card${sel === m ? ' is-active' : ''}" data-uni-sel="${uniE(m.slug)}" type="button">
+                          ${tok(m)}
+                          <div class="mon-card-body">
+                            <div class="mon-card-name">${uniE(m.name)}</div>
+                            <div class="mon-card-sub">${uniE(m.size)} ${uniE(m.sub)}${m.alignment ? ` &middot; ${uniE(m.alignment)}` : ''}</div>
+                          </div>
+                          <span class="type-pill">${uniE(m.type)}</span>
+                        </button>`).join('')}
+                    </div>`;
+                }).join('') : '<p style="color:var(--muted);padding:16px 4px;">No creatures match your current filters.</p>'}
+              </div>
+            </section>
+            <div>
+              ${sel ? `
+                <section class="panel cls-hero">
+                  <div class="cls-hero-grid">
+                    <div class="cls-hero-main">
+                      <div>
+                        <div class="eyebrow">${uniE(sel.type)}</div>
+                        <h2>${uniE(sel.name)}</h2>
+                        <p class="cls-tag">${uniE(sel.size)} ${uniE(sel.sub)}${sel.alignment ? ` &middot; ${uniE(sel.alignment)}` : ''}</p>
+                      </div>
+                      <div class="cls-plaques compact">
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Creature Type</span><b>${uniE(sel.sub)}</b></div></div>
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Size</span><b>${uniE(sel.size)}</b></div></div>
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Alignment</span><b>${uniE(sel.alignment || '—')}</b></div></div>
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Habitat</span><b class="gold">Not recorded</b></div></div>
+                      </div>
+                    </div>
+                    <div class="cls-portrait" title="${uniE(sel.name)}">
+                      <div class="cls-portrait-core${sel.img ? '' : ' is-placeholder'}">
+                        ${sel.img ? `<img src="${uniE(sel.img)}" alt="${uniE(sel.name)}" />` : `${UNI_ICONS.monsters}<span>Artwork</span>`}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+                <section class="panel">
+                  <div class="cls-tabs" role="tablist">
+                    <button class="cls-tab${UNI.monTab === 'lore' ? ' is-active' : ''}" data-mon-tab="lore" type="button">Appearance &amp; Lore</button>
+                    <button class="cls-tab${UNI.monTab === 'habitat' ? ' is-active' : ''}" data-mon-tab="habitat" type="button">Habitats &amp; Ecology</button>
+                  </div>
+                  <div class="cls-body">${body}</div>
+                </section>`
+                : '<section class="panel pad"><p style="color:var(--muted);margin:0;">Select a creature on the left to inspect its appearance and lore.</p></section>'}
+            </div>
           </div>
-          <section class="panel uni-hero" style="margin-bottom:16px;">
+          ${LIVE.siteFooter || ''}`;
+      }
+
+      // ---- classes: each class's own page data (GET /api/universe/classes/{slug}); the role and spellcasting labels are the prototype's
+      const UNI_CLASS_ROLE = {
+        barbarian: ['Martial', 'None'], bard: ['Full Caster', 'Full (CHA)'], cleric: ['Full Caster', 'Full (WIS)'], druid: ['Full Caster', 'Full (WIS)'],
+        fighter: ['Martial', 'None'], monk: ['Martial', 'None'], paladin: ['Half Caster', 'Half (CHA)'], ranger: ['Half Caster', 'Half (WIS)'],
+        rogue: ['Expert', 'None'], sorcerer: ['Full Caster', 'Full (CHA)'], warlock: ['Full Caster', 'Pact (CHA)'], wizard: ['Full Caster', 'Full (INT)'],
+      };
+      const UNI_ABBR = { Strength: 'STR', Dexterity: 'DEX', Constitution: 'CON', Intelligence: 'INT', Wisdom: 'WIS', Charisma: 'CHA' };
+      function uniClassLoad() {
+        if (UNI.classes || UNI.loading.classes) return Promise.resolve();
+        UNI.loading.classes = true;
+        return fetch('/api/universe/classes').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+          const slugs = (d && d.classes) || [];
+          return Promise.all(slugs.map((s) => fetch(`/api/universe/classes/${encodeURIComponent(s)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+            .then((c) => (c ? uniClassShape(s, c) : null))));
+        }).then((list) => { UNI.classes = (list || []).filter(Boolean); UNI.loading.classes = false; });
+      }
+      // a class's page as the browser shows it: its core traits, the features table, each feature, and its subclass
+      function uniClassShape(slug, c) {
+        const secs = c.srd_sections || [];
+        const kv = {};
+        secs.forEach((s) => (s.blocks || []).forEach((b) => { if (b && b.keyvalue) b.keyvalue.forEach((x) => { kv[x.label] = x.text; }); }));
+        const table = (() => { for (const s of secs) for (const b of s.blocks || []) if (b && b.table && /Features$/.test(s.heading)) return b.table.rows || []; return []; })();
+        const subIdx = secs.findIndex((s) => s.level === 2 && /Subclass:/.test(s.heading));
+        const featOf = (s) => { const m = /^Level (\d+):\s*(.+)$/.exec(s.heading); return m ? { lvl: Number(m[1]), name: m[2], html: uniBlocks(s.blocks) } : null; };
+        const features = secs.slice(0, subIdx < 0 ? secs.length : subIdx).map(featOf).filter(Boolean);
+        let subclass = null;
+        if (subIdx >= 0) {
+          const s = secs[subIdx];
+          const lead = (s.blocks || []).find((b) => b && b.lead);
+          subclass = { name: s.heading.replace(/^.*Subclass:\s*/, ''), tagline: lead ? lead.lead : '', intro: uniBlocks((s.blocks || []).filter((b) => !(b && b.lead))),
+            features: secs.slice(subIdx + 1).map(featOf).filter(Boolean) };
+        }
+        const level1 = secs.find((s) => /^As a Level 1 Character/.test(s.heading));
+        const armorText = kv['Armor Training'] || '';
+        const equip = kv['Starting Equipment'] || '';
+        const em = /\(A\)\s*(.+?);\s*or\s*\(B\)\s*(.+)$/.exec(equip);
+        const saves = (kv['Saving Throw Proficiencies'] || c.saving_throws || '').split(/\s+and\s+|,\s*/).map((x) => UNI_ABBR[x.trim()] || x.trim()).filter(Boolean).join(' · ');
+        const role = UNI_CLASS_ROLE[slug] || ['', ''];
+        return { slug, name: c.name, role: role[0], casting: role[1], die: 'd' + c.hit_die, primary: c.primary_ability || kv['Primary Ability'] || '', saves,
+          tagline: c.brief || '', armor: { light: /\bLight\b/i.test(armorText), medium: /\bMedium\b/i.test(armorText), heavy: /\bHeavy\b/i.test(armorText), shields: /\bShields?\b/i.test(armorText) },
+          armorText, weapons: kv['Weapon Proficiencies'] || '', tools: kv['Tool Proficiencies'] || '', skills: kv['Skill Proficiencies'] || '',
+          equipA: em ? em[1] : equip, equipB: em ? em[2] : '', table, features, subclass, level1: level1 ? uniBlocks(level1.blocks) : '' };
+      }
+      function uniClassTok(c, portrait) {
+        const inner = `<img src="/assets/class-${uniE(c.slug)}.webp" alt="${uniE(c.name)}" />`;
+        return portrait ? `<div class="cls-portrait"><div class="cls-portrait-core">${inner}</div></div>` : `<div class="cls-ico"><div class="cls-ico-core">${inner}</div></div>`;
+      }
+      function uniClasses() {
+        if (!UNI.classes) return uniBack() + uniLoadingPanel();
+        const all = UNI.classes;
+        const roles = [['all', `All (${all.length})`], ['Martial', 'Martial'], ['Full Caster', 'Full Casters'], ['Half Caster', 'Half Casters'], ['Expert', 'Expert']];
+        const q = UNI.browseQ.trim().toLowerCase();
+        const list = all.filter((c) => (UNI.clsRole === 'all' || c.role === UNI.clsRole) && (!q || `${c.name} ${c.role} ${c.primary} ${c.tagline}`.toLowerCase().includes(q)));
+        const cur = list.find((c) => c.slug === UNI.sel || c.name === UNI.sel) || list[0] || all[0];
+        if (!cur) return uniBack() + uniLoadingPanel();
+        let tabBody = '';
+        if (UNI.clsTab === 'overview') {
+          tabBody = `
+            <div class="trait-grid">
+              <div class="trait-card">
+                <h4>Proficiencies &amp; Training</h4>
+                <div class="armor-checks">
+                  ${[['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy'], ['shields', 'Shields']].map(([k, lbl]) => `<span class="acheck${cur.armor[k] ? ' on' : ''}"><i></i>${lbl}</span>`).join('')}
+                </div>
+                <dl class="kv-list">
+                  <dt>Weapons</dt><dd>${uniE(cur.weapons)}</dd>
+                  ${cur.tools ? `<dt>Tools</dt><dd>${uniE(cur.tools)}</dd>` : ''}
+                  <dt>Skills</dt><dd>${uniE(cur.skills)}</dd>
+                </dl>
+              </div>
+              <div class="trait-card">
+                <h4>Starting Equipment (Choose A or B)</h4>
+                <dl class="kv-list">
+                  <dt>Option A</dt><dd>${uniE(cur.equipA)}</dd>
+                  ${cur.equipB ? `<dt>Option B</dt><dd><b style="color:var(--gold-b)">${uniE(cur.equipB)}</b></dd>` : ''}
+                </dl>
+              </div>
+            </div>
+            <div class="trait-card" style="margin-top:14px;">
+              <h4>Becoming a Level 1 ${uniE(cur.name)}</h4>
+              <div class="reader-text is-page" style="font-size:13px;color:var(--soft);line-height:1.6;">${cur.level1}</div>
+            </div>`;
+        } else if (UNI.clsTab === 'progression') {
+          const head = cur.table[0] || [];
+          tabBody = cur.table.length ? `
+            <table class="prog-table">
+              <thead><tr>${head.map((h, i) => `<th>${i === 1 ? 'PB' : uniE(h)}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${cur.table.slice(1).map((r) => `<tr>${r.map((x, i) => `<td${i === 0 ? ' class="lvl-col"' : i === 1 ? ' class="pb-col"' : ''}>${uniE(x)}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>` : '<p style="color:var(--muted);margin:0;">No features table is recorded for this class.</p>';
+        } else if (UNI.clsTab === 'features') {
+          tabBody = cur.features.map((f) => `
+            <div class="feat-card">
+              <div class="feat-card-h"><span class="lvl-pill">Level ${f.lvl}</span><h5>${uniE(f.name)}</h5></div>
+              <div class="reader-text is-page">${f.html}</div>
+            </div>`).join('');
+        } else {
+          const sc = cur.subclass;
+          tabBody = !sc ? '<p style="color:var(--muted);margin:0;">No subclass is recorded for this class.</p>' : `
+            <div class="trait-card" style="margin-bottom:14px;border-color:rgba(212,168,83,0.35);">
+              <div class="eyebrow" style="margin-bottom:4px;">${uniE(cur.name)} Subclass &middot; Unlocked at Level 3</div>
+              <h4 style="font-size:17px;color:#fff;margin-bottom:4px;text-transform:none;letter-spacing:.03em;">${uniE(sc.name)}</h4>
+              ${sc.tagline ? `<p style="margin:0;color:var(--gold-b);font-size:12.5px;font-weight:600;">${uniE(sc.tagline)}</p>` : ''}
+              <div class="reader-text is-page" style="margin:8px 0 0;color:var(--soft);font-size:13px;line-height:1.6;">${sc.intro}</div>
+            </div>
+            ${sc.features.map((f) => `
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Level ${f.lvl}</span><h5>${uniE(f.name)}</h5></div>
+                <div class="reader-text is-page">${f.html}</div>
+              </div>`).join('')}`;
+        }
+        return `
+          ${uniBack(`<div style="display:flex;align-items:center;gap:10px;">
+              <div class="seg-group" role="group" aria-label="Filter classes by role">
+                ${roles.map(([k, lbl]) => `<button class="seg-btn${UNI.clsRole === k ? ' is-active' : ''}" data-cls-role="${k}" type="button">${lbl}</button>`).join('')}
+              </div>
+              <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Filter classes…" style="width:190px;background:#0b0e16;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12.5px;" />
+            </div>`)}
+          <div class="cls-split">
+            <section class="panel cls-rail">
+              ${list.map((c) => `
+                <button class="cls-item${cur.slug === c.slug ? ' is-active' : ''}" data-uni-sel="${c.slug}" type="button">
+                  ${uniClassTok(c, false)}
+                  <div style="min-width:0;">
+                    <div class="cls-item-name">${uniE(c.name)}</div>
+                    <div class="cls-item-meta">${uniE(c.role)} &middot; ${uniE(c.primary)}</div>
+                  </div>
+                  <span class="die-chip">${uniE(c.die)}</span>
+                </button>`).join('') || '<p style="color:var(--muted);padding:12px;">No classes match.</p>'}
+            </section>
+            <div>
+              <section class="panel cls-hero">
+                <div class="cls-hero-grid">
+                  <div class="cls-hero-main">
+                    <div>
+                      <div class="eyebrow">${uniE(cur.role)} Class</div>
+                      <h2>${uniE(cur.name)}</h2>
+                      <p class="cls-tag">${uniE(cur.tagline)}</p>
+                    </div>
+                    <div class="cls-plaques compact">
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Hit Die</span><b class="gold">${uniE(cur.die.toUpperCase())}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Ability</span><b>${uniE(cur.primary)}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Saving Throws</span><b>${uniE(cur.saves)}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Spellcasting</span><b>${uniE(cur.casting)}</b></div></div>
+                    </div>
+                  </div>
+                  ${uniClassTok(cur, true)}
+                </div>
+              </section>
+              <section class="panel">
+                <div class="cls-tabs" role="tablist">
+                  ${[['overview', 'Overview & Traits'], ['progression', 'Progression (1–20)'], ['features', 'Class Features'], ['subclass', 'Subclasses']].map(([k, lbl]) =>
+                    `<button class="cls-tab${UNI.clsTab === k ? ' is-active' : ''}" data-cls-tab="${k}" type="button">${esc(lbl)}</button>`).join('')}
+                </div>
+                <div class="cls-body">${tabBody}</div>
+              </section>
+            </div>
+          </div>
+          ${LIVE.siteFooter || ''}`;
+      }
+
+      // ---- species: GET /api/universe/species, each species' traits and its lineage choices (a lineage table's rows, or a trait's entries)
+      function uniSpeciesLoad() {
+        if (UNI.species || UNI.loading.species) return Promise.resolve();
+        UNI.loading.species = true;
+        return fetch('/api/universe/species').then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          .then((d) => { UNI.species = ((d && d.species) || []).map(uniSpeciesShape); UNI.loading.species = false; });
+      }
+      function uniSpeciesShape(s) {
+        const traits = []; const lineages = []; let tagline = '';
+        (s.srd_text || []).forEach((b, i) => {
+          if (typeof b === 'string' && i === 0) { tagline = b; return; }
+          if (b && b.trait) { traits.push({ name: b.trait, html: uniBlocks([b.text]) }); return; }
+          if (b && b.entry) { lineages.push({ name: b.entry, html: uniBlocks([b.text]) }); return; }
+          if (b && b.table && /Lineage|Legac|Ancest/i.test(b.table.title || '')) {
+            const rows = b.table.rows || []; const head = rows[0] || [];
+            if (head.length === 4 && head[0] === head[2]) { // two pairs a row (Draconic Ancestors: Dragon, Damage Type)
+              rows.slice(1).forEach((r) => [[r[0], r[1]], [r[2], r[3]]].forEach(([n, v]) => { if (n) lineages.push({ name: n, html: `<p>${uniE(head[1])}: ${uniE(v)}</p>` }); }));
+            } else {
+              rows.slice(1).forEach((r) => lineages.push({ name: r[0], html: r.slice(1).map((c, j) => `<p><strong><em>${uniE(head[j + 1])}.</em></strong> ${uniE(c)}</p>`).join('') }));
+            }
+          }
+          const last = traits[traits.length - 1]; // a string or other table after a trait is that trait's
+          if (last && !(b && (b.trait || b.entry))) last.html += uniBlocks([b]);
+        });
+        const field = (l) => ((s.srd_fields || []).find((f) => f.label === l) || {}).text || '';
+        const sizes = s.sizes || [];
+        return { slug: s.key, name: s.name, initials: String(s.name || '?').slice(0, 2).toUpperCase(), type: field('Creature Type') || 'Humanoid',
+          size: sizes.join(' or '), sizeText: field('Size'), speed: s.speed ? s.speed + ' ft' : '—', darkvision: s.darkvision ? s.darkvision + ' ft' : 'None',
+          hasDarkvision: !!s.darkvision, isSmall: sizes.includes('Small'), tagline, traits, lineages };
+      }
+      function uniSpecies() {
+        if (!UNI.species) return uniBack() + uniLoadingPanel();
+        const all = UNI.species;
+        const filters = [['all', `All (${all.length})`], ['darkvision', 'Darkvision'], ['small', 'Small Option'], ['lineage', 'Has Lineages']];
+        const q = UNI.browseQ.trim().toLowerCase();
+        const list = all.filter((s) => {
+          if (UNI.spFilter === 'darkvision' && !s.hasDarkvision) return false;
+          if (UNI.spFilter === 'small' && !s.isSmall) return false;
+          if (UNI.spFilter === 'lineage' && !s.lineages.length) return false;
+          if (q && !`${s.name} ${s.type} ${s.traits.map((t) => t.name).join(' ')}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const cur = list.find((s) => s.slug === UNI.sel || s.name === UNI.sel) || list[0] || all[0];
+        if (!cur) return uniBack() + uniLoadingPanel();
+        const tabBody = UNI.spTab === 'traits'
+          ? cur.traits.map((t) => `
+              <div class="feat-card">
+                <div class="feat-card-h"><span class="lvl-pill">Trait</span><h5>${uniE(t.name)}</h5></div>
+                <div class="reader-text is-page">${t.html}</div>
+              </div>`).join('')
+          : (cur.lineages.length
+            ? cur.lineages.map((l) => `
+                  <div class="feat-card">
+                    <div class="feat-card-h"><span class="lvl-pill">Choice</span><h5>${uniE(l.name)}</h5></div>
+                    <div class="reader-text is-page">${l.html}</div>
+                  </div>`).join('')
+            : `<div class="trait-card"><p style="margin:0;color:var(--muted);"><b>${uniE(cur.name)}</b> has no separate lineage sub-choices — every ${uniE(cur.name)} receives all traits listed on the Species Traits tab.</p></div>`);
+        return `
+          ${uniBack(`<div style="display:flex;align-items:center;gap:10px;">
+              <div class="seg-group" role="group" aria-label="Filter species">
+                ${filters.map(([k, lbl]) => `<button class="seg-btn${UNI.spFilter === k ? ' is-active' : ''}" data-sp-filter="${k}" type="button">${lbl}</button>`).join('')}
+              </div>
+              <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Filter species…" style="width:190px;background:#0b0e16;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12.5px;" />
+            </div>`)}
+          <div class="cls-split">
+            <section class="panel cls-rail">
+              ${list.map((s) => `
+                <button class="cls-item${cur.slug === s.slug ? ' is-active' : ''}" data-uni-sel="${uniE(s.slug)}" type="button">
+                  <div class="cls-ico"><div class="cls-ico-core" style="font-family:var(--fd);font-size:14px;font-weight:700;">${uniE(s.initials)}</div></div>
+                  <div style="min-width:0;">
+                    <div class="cls-item-name">${uniE(s.name)}</div>
+                    <div class="cls-item-meta">${uniE(s.type)} &middot; ${uniE(s.size)}</div>
+                  </div>
+                  <span class="die-chip">${uniE(s.speed)}</span>
+                </button>`).join('') || '<p style="color:var(--muted);padding:12px;">No species match.</p>'}
+            </section>
+            <div>
+              <section class="panel cls-hero">
+                <div class="cls-hero-grid">
+                  <div class="cls-hero-main">
+                    <div>
+                      <div class="eyebrow">Species</div>
+                      <h2>${uniE(cur.name)}</h2>
+                      <p class="cls-tag">${uniE(cur.sizeText ? 'Size: ' + cur.sizeText : cur.tagline)}</p>
+                    </div>
+                    <div class="cls-plaques compact">
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Creature Type</span><b>${uniE(cur.type)}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Size</span><b>${uniE(cur.size)}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Speed</span><b class="gold">${uniE(cur.speed)}</b></div></div>
+                      <div class="cls-pwrap"><div class="cls-pbox"><span>Darkvision</span><b>${uniE(cur.darkvision)}</b></div></div>
+                    </div>
+                  </div>
+                  <div class="cls-portrait" title="${uniE(cur.name)}">
+                    <div class="cls-portrait-core is-placeholder">
+                      <div style="font-family:var(--fd);font-size:38px;font-weight:700;line-height:1;">${uniE(cur.initials)}</div><span>Artwork</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section class="panel">
+                <div class="cls-tabs" role="tablist">
+                  <button class="cls-tab${UNI.spTab === 'traits' ? ' is-active' : ''}" data-sp-tab="traits" type="button">Species Traits (${cur.traits.length})</button>
+                  <button class="cls-tab${UNI.spTab === 'lineages' ? ' is-active' : ''}" data-sp-tab="lineages" type="button">Lineages &amp; Choices${cur.lineages.length ? ` (${cur.lineages.length})` : ''}</button>
+                </div>
+                <div class="cls-body">${tabBody}</div>
+              </section>
+            </div>
+          </div>
+          ${LIVE.siteFooter || ''}`;
+      }
+
+      // ---- every other category: the prototype's filters, list and reader
+      function uniRich(info) {
+        const cat = UNI.cat; const ico = UNI_ICONS[cat] || UNI_ICONS.backgrounds;
+        const cfg = UNI.shelves[cat];
+        if (!cfg) return uniBack() + uniLoadingPanel();
+        const items = cfg.items || [];
+        const q = UNI.browseQ.trim().toLowerCase();
+        const vals = (f) => (f ? [...new Set(items.map((x) => x.f && x.f[f.key]).filter(Boolean))] : []);
+        const f1Vals = vals(cfg.f1); const f2Vals = vals(cfg.f2);
+        const filtered = items.filter((x) => {
+          if (cfg.f1 && UNI.catF1 && (!x.f || x.f[cfg.f1.key] !== UNI.catF1)) return false;
+          if (cfg.f2 && UNI.catF2 && (!x.f || x.f[cfg.f2.key] !== UNI.catF2)) return false;
+          if (q && !`${x.name} ${x.sub || ''} ${x.group} ${(x.blocks || []).map((b) => b[1]).join(' ')}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const groups = [...new Set(filtered.map((x) => x.group))];
+        const sel = filtered.find((x) => x.slug === UNI.sel || x.name === UNI.sel) || filtered[0] || null;
+        const hasF = !!(q || UNI.catF1 || UNI.catF2);
+        // an entry whose words are on its page: that page's text, read once
+        let pageText = '';
+        if (sel && sel.key) {
+          const rk = cat + '/' + sel.key; const rd = UNI.readers[rk];
+          if (!rd) uniReader(cat, { key: sel.key }).then(renderUniverse);
+          pageText = `<div class="lore-block"><h4>Description</h4><div class="reader-text is-page">${rd && rd.body ? rd.body : (rd && rd.missing ? '<p>This entry could not be read.</p>' : '<p class="muted">Reading…</p>')}</div></div>`;
+        }
+        const blocksHtml = (bs) => (bs || []).map(([h, txt]) => `<div class="lore-block"><h4>${uniE(h)}</h4><div class="reader-text is-page">${txt}</div></div>`).join('');
+        const chip = (x) => (x.badge ? `<span class="chip-pill chip-${uniE(x.tone || 'gold')}">${uniE(x.badge)}</span>` : '');
+        let reader = '<p style="color:var(--muted);margin:0;">Select an entry on the left to inspect its details.</p>';
+        if (sel && cat === 'campaign-templates') {
+          const pl = Object.fromEntries((sel.plaques || []).map(([k, v]) => [k, v]));
+          const teaser = (sel.blocks && sel.blocks[0]) ? sel.blocks[0][1] : '';
+          const lvls = pl.Levels ? `Levels ${uniE(pl.Levels)}` : uniE(sel.badge);
+          const sess = pl.Sessions ? uniE(pl.Sessions) : '';
+          reader = `
+                    <div class="camp-tpl-hero">
+                      <div class="camp-tpl-hero-top">
+                        <h3 class="camp-tpl-title">${uniE(sel.name)}</h3>
+                        <p class="camp-tpl-sub">${[lvls, sess].filter(Boolean).join(' &middot; ')}</p>
+                        ${pl.Themes ? `<span class="camp-tpl-pill">${uniE(pl.Themes)}</span>` : ''}
+                      </div>
+                      <div class="camp-tpl-hero-bot">
+                        <div class="camp-tpl-by"><span class="camp-tpl-by-ico">${UNI_ICONS['campaign-templates']}</span><span>${uniE(sel.group)}</span></div>
+                        <span class="camp-tpl-art-hint">Scene Artwork Slot</span>
+                      </div>
+                    </div>
+                    ${teaser ? `<p class="camp-tpl-teaser">${teaser}</p>` : ''}
+                    ${blocksHtml((sel.blocks || []).slice(1))}
+                    ${pageText}
+                    <div class="camp-tpl-foot">
+                      <div class="camp-tpl-foot-meta">${[lvls, sess].filter(Boolean).join(' &middot; ')}</div>
+                      <div class="camp-tpl-foot-btns">
+                        <div class="camp-tpl-foot-left"></div>
+                        <a class="btn gold" href="/universe/campaign-templates/${encodeURIComponent(sel.slug)}">Use Template</a>
+                      </div>
+                    </div>`;
+        } else if (sel) {
+          const hasArtSlot = ['backgrounds', 'conditions', 'magic-items', 'weapons', 'armor', 'gear', 'tools', 'mounts-vehicles'].includes(cat);
+          const plaque = ([k, v]) => `<div class="cls-pwrap"><div class="cls-pbox"><span>${uniE(k)}</span><b>${uniE(v)}</b></div></div>`;
+          const plaquesHtml = (sel.plaques || []).length ? `<div class="r-plaques cls-plaques compact" style="margin:0;">${sel.plaques.map(plaque).join('')}</div>` : '';
+          const headHtml = hasArtSlot ? `
+                    <div class="cls-hero-grid" style="margin-bottom:14px;">
+                      <div class="cls-hero-main">
+                        <div>
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                            <span class="eyebrow" style="margin:0;">${uniE(sel.group)}</span>
+                            ${chip(sel)}
+                          </div>
+                          <h3>${uniE(sel.name)}</h3>
+                          <div class="reader-meta" style="margin-bottom:0;">${uniE(sel.sub)}</div>
+                        </div>
+                        ${plaquesHtml}
+                      </div>
+                      <div class="cls-portrait" title="${uniE(sel.name)} artwork">
+                        <div class="cls-portrait-core${sel.img ? '' : ' is-placeholder'}">
+                          ${sel.img ? `<img src="${uniE(sel.img)}" alt="${uniE(sel.name)}" />` : `${ico}<span>Artwork</span>`}
+                        </div>
+                      </div>
+                    </div>` : `
+                    <div class="item-head" style="margin-bottom:${(sel.plaques || []).length ? '12px' : '14px'};">
+                      <div style="min-width:0;flex:1;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                          <span class="eyebrow" style="margin:0;">${uniE(sel.group)}</span>
+                          ${chip(sel)}
+                        </div>
+                        <h3>${uniE(sel.name)}</h3>
+                        <div class="reader-meta" style="margin-bottom:0;">${uniE(sel.sub)}</div>
+                      </div>
+                    </div>
+                    ${(sel.plaques || []).length ? `<div class="r-plaques">${sel.plaques.map(plaque).join('')}</div>` : ''}`;
+          reader = `
+                  ${headHtml}
+                  ${(sel.pills || []).length ? `<div class="hab-row">${sel.pills.map((p) => `<span class="hab-pill">${uniE(p)}</span>`).join('')}</div>` : ''}
+                  ${blocksHtml(sel.blocks)}
+                  ${pageText}`;
+        }
+        return `
+          ${uniBack(`<span style="font-size:12px;color:var(--muted);">Showing <b style="color:var(--text)">${filtered.length}</b> of ${items.length} entries</span>`)}
+          <section class="panel uni-hero" style="margin-bottom:14px;">
             <div>
               <div class="eyebrow">Universe Compendium</div>
-              <h1><span class="hero-cat-ico">${UNI_ICONS[info.key] || UNI_ICONS.backgrounds}</span>${info.name}</h1>
-              <p>${info.desc || ''}</p>
+              <h1><span class="hero-cat-ico">${ico}</span>${uniE(info.name)}</h1>
+              <p>${uniE(info.desc || '')}</p>
             </div>
-            <div class="browse-toolbar" style="margin:0;flex:1 1 280px;max-width:400px;">
-              <input id="uni-browse-q" type="search" value="${esc(UNI.browseQ)}" placeholder="Filter ${String(info.name).toLowerCase()}…" />
-            </div>
+          </section>
+          <section class="panel filter-panel">
+            <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Search ${uniE(String(info.name).toLowerCase())} by name or text…" />
+            ${cfg.f1 ? `<select id="uni-cat-f1"><option value="">All ${uniE(uniPlural(cfg.f1.label))}</option>${f1Vals.map((v) => `<option value="${uniE(v)}"${UNI.catF1 === v ? ' selected' : ''}>${uniE(v)}</option>`).join('')}</select>` : ''}
+            ${cfg.f2 ? `<select id="uni-cat-f2"><option value="">All ${uniE(uniPlural(cfg.f2.label))}</option>${f2Vals.map((v) => `<option value="${uniE(v)}"${UNI.catF2 === v ? ' selected' : ''}>${uniE(v)}</option>`).join('')}</select>` : ''}
+            ${hasF ? '<button class="btn" data-uni-reset="cat" type="button">Reset</button>' : ''}
           </section>
           <div class="browser-split">
             <section class="panel" style="overflow:hidden;">
-              ${groups.length ? groups.map((g) => `
-                ${g ? `<div class="group-h">${g}</div>` : ''}
-                ${items.filter((x) => x.group === g).map((x) => `
-                  <div class="entry-row${sel === x ? ' is-active' : ''}" data-uni-pick="${esc(x.name)}">
-                    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-                      ${UNI.cat === 'monsters' ? uniMonTok(x) : ''}
-                      <div style="min-width:0;"><div class="entry-name">${x.name}${x.tags.map(uniTagHtml).join('')}</div><div class="entry-meta">${x.meta}</div></div>
-                    </div>
-                    <span style="color:var(--gold-b);font-size:12px;white-space:nowrap;">Read &rarr;</span>
-                  </div>`).join('')}`).join('')
-                : `<div class="uni-empty">${loaded ? (q ? 'No entries match that filter.' : 'No entries in this category.') : 'Reading the compendium…'}</div>`}
+              <div class="list-scroll">
+                ${groups.length ? groups.map((g) => {
+                  const list = filtered.filter((x) => x.group === g);
+                  return `
+                    <div class="mon-group-h">${uniE(g)} <span>${list.length}</span></div>
+                    <div class="mon-card-list">
+                      ${list.map((x) => `
+                        <button class="mon-card${sel && sel.slug === x.slug ? ' is-active' : ''}" data-uni-sel="${uniE(x.slug)}" type="button">
+                          <div class="cat-ico" style="width:38px;height:38px;border-radius:9px;">${ico}</div>
+                          <div class="mon-card-body">
+                            <div class="mon-card-name">${uniE(x.name)}</div>
+                            <div class="mon-card-sub">${uniE(x.sub)}</div>
+                          </div>
+                          ${chip(x)}
+                        </button>`).join('')}
+                    </div>`;
+                }).join('') : '<p style="color:var(--muted);padding:16px 4px;">No entries match your current filters.</p>'}
+              </div>
             </section>
             <section class="panel pad reader-card">${reader}</section>
           </div>
           ${LIVE.siteFooter || ''}`;
       }
+      function uniCategory() {
+        const info = uniCat(UNI.cat) || { key: UNI.cat, name: UNI.cat, desc: '', count: '' };
+        if (UNI.cat === 'monsters') return uniMonsters(info);
+        if (UNI.cat === 'classes') return uniClasses();
+        if (UNI.cat === 'species') return uniSpecies();
+        return uniRich(info);
+      }
       function renderUniverse() {
         const box = document.getElementById('universe-container');
         if (!box) return;
-        if (UNI.cat && !UNI.lists[UNI.cat]) uniLoad(UNI.cat).then(renderUniverse);
+        if (UNI.cat === 'classes' && !UNI.classes) uniClassLoad().then(renderUniverse);
+        else if (UNI.cat === 'species' && !UNI.species) uniSpeciesLoad().then(renderUniverse);
+        else if (UNI.cat && UNI.cat !== 'classes' && UNI.cat !== 'species' && !UNI.shelves[UNI.cat]) uniShelf(UNI.cat).then(renderUniverse);
         if (!UNI.cat && !UNI.lists.rules) uniLoad('rules').then(() => { if (!UNI.cat && state.tab === 'universe') renderUniverse(); }); // the glossary's count
         box.innerHTML = UNI.cat ? uniCategory() : uniHub();
       }
       function uniOpen(cat, name) { // a category (and an entry in it), with its own address
-        UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = '';
+        UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = ''; UNI.catF1 = ''; UNI.catF2 = '';
+        UNI.monType = ''; UNI.monSize = ''; UNI.monLetter = ''; UNI.monTab = 'lore'; UNI.clsTab = 'overview'; UNI.clsRole = 'all'; UNI.spTab = 'traits'; UNI.spFilter = 'all';
         renderUniverse(); syncAddr();
         const v = document.getElementById('view-universe'); if (v) v.scrollTop = 0;
       }
@@ -3619,13 +4291,33 @@
         if (!e.target.closest('#view-universe')) return;
         const c = e.target.closest('[data-uni-cat]');
         if (c && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); uniOpen(c.dataset.uniCat); return; }
-        const lt = e.target.closest('[data-uni-lore]');
-        if (lt) { UNI.loreTab = Number(lt.dataset.uniLore); renderUniverse(); return; }
-        const pk = e.target.closest('[data-uni-pick]');
-        if (pk) { UNI.sel = pk.dataset.uniPick; renderUniverse(); return; }
+        const d = e.target.closest('[data-uni-sel],[data-mon-group],[data-mon-letter],[data-mon-tab],[data-cls-role],[data-cls-tab],[data-sp-filter],[data-sp-tab],[data-uni-reset]');
+        if (d) {
+          const ds = d.dataset;
+          if (ds.uniSel !== undefined) { UNI.sel = ds.uniSel; renderUniverse(); syncAddr(); return; }
+          if (ds.monGroup !== undefined) { UNI.monGroup = ds.monGroup; if (ds.monGroup !== 'az') UNI.monLetter = ''; }
+          else if (ds.monLetter !== undefined) UNI.monLetter = ds.monLetter;
+          else if (ds.monTab !== undefined) UNI.monTab = ds.monTab;
+          else if (ds.clsRole !== undefined) UNI.clsRole = ds.clsRole;
+          else if (ds.clsTab !== undefined) UNI.clsTab = ds.clsTab;
+          else if (ds.spFilter !== undefined) UNI.spFilter = ds.spFilter;
+          else if (ds.spTab !== undefined) UNI.spTab = ds.spTab;
+          else if (ds.uniReset) { UNI.browseQ = ''; UNI.catF1 = ''; UNI.catF2 = ''; UNI.monType = ''; UNI.monSize = ''; UNI.monLetter = ''; }
+          renderUniverse(); return;
+        }
         const jp = e.target.closest('[data-uni-jump]');
         if (jp) { uniOpen(jp.dataset.uniJump, jp.dataset.uniName); return; }
         if (e.target.closest('#uni-clear-q')) { UNI.globalQ = ''; renderUniverse(); }
+      });
+      document.addEventListener('change', (e) => {
+        if (!e.target.closest || !e.target.closest('#view-universe')) return;
+        const id = e.target.id;
+        if (id === 'uni-mon-type') UNI.monType = e.target.value;
+        else if (id === 'uni-mon-size') UNI.monSize = e.target.value;
+        else if (id === 'uni-cat-f1') UNI.catF1 = e.target.value;
+        else if (id === 'uni-cat-f2') UNI.catF2 = e.target.value;
+        else return;
+        renderUniverse();
       });
       document.addEventListener('input', (e) => {
         const refocus = (id) => { const el = document.getElementById(id); if (el) { el.focus(); const n = el.value.length; el.setSelectionRange(n, n); } };

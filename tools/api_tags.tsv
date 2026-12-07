@@ -566,3 +566,4 @@ GET	/api/universe/browse/{category}	Reference: Guides and API
 GET	/api/universe/browse/{category}/{key}	Reference: Guides and API
 PATCH	/api/admin/humans/{id}	Admin: Accounts
 DELETE	/api/admin/humans/{id}	Admin: Accounts
+GET	/api/universe/shelf/{category}	Reference: Guides and API

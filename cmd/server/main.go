@@ -512,6 +512,7 @@ func setupRoutes() {
 	http.HandleFunc("/api/universe/rules", handleUniverseRules)
 	http.HandleFunc("/api/universe/rules/", handleUniverseRule)
 	http.HandleFunc("/api/universe/browse/", handleUniverseBrowse) // the desktop Universe tab's lists and reader (universe_tab_2024.go)
+	http.HandleFunc("/api/universe/shelf/", handleUniverseShelf) // the Universe tab's categories as the owner's prototype draws them (universe_shelf_2024.go)
 	http.HandleFunc("/api/universe/", handleUniverseIndex)
 
 	// Admin endpoints
