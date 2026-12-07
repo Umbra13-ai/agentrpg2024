@@ -3847,7 +3847,7 @@
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Creature Type</span><b>${uniE(sel.sub)}</b></div></div>
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Size</span><b>${uniE(sel.size)}</b></div></div>
                         <div class="cls-pwrap"><div class="cls-pbox"><span>Alignment</span><b>${uniE(sel.alignment || '—')}</b></div></div>
-                        <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Habitat</span><b class="gold" title="${uniE(sel.habitat || '')}">${sel.habitat ? uniE(uniHabitats(sel.habitat)[0]) + (uniHabitats(sel.habitat).length > 1 ? ` <span style="color:var(--muted);font-weight:500;">+${uniHabitats(sel.habitat).length - 1}</span>` : '') : 'Not recorded'}</b></div></div>
+                        <div class="cls-pwrap"><div class="cls-pbox"><span>Primary Habitat</span><b>${sel.habitat ? uniE(uniHabitats(sel.habitat)[0]) : 'Not recorded'}</b></div></div>
                       </div>
                     </div>
                     <div class="cls-portrait" title="${uniE(sel.name)}">
