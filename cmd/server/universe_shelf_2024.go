@@ -295,6 +295,9 @@ func buildShelf(category string) (*shelf, bool) {
 				}
 				it.Blocks = append(it.Blocks, [2]string{head, shelfHTML(h)})
 			}
+			if sb, ok := d["statblock"].(map[string]interface{}); ok { // the stat block a summoning spell prints (Find Steed, Summon Dragon ...)
+				it.Blocks = append(it.Blocks, [2]string{shStr(sb, "name"), shelfStatblockHTML(sb)})
+			}
 			s.Items = append(s.Items, it)
 		}
 		sort.SliceStable(s.Items, func(i, j int) bool {
@@ -721,3 +724,46 @@ func handleUniverseShelf(w http.ResponseWriter, r *http.Request) {
 
 // shText is a page's HTML as plain text, its entities read ("wizard&#39;s": "wizard's").
 func shText(s string) string { return html.UnescapeString(utText(s)) }
+
+// shelfStatblockHTML: a spell's stat block as the SRD prints it: its type line, the stats, the ability table and each section's entries.
+func shelfStatblockHTML(sb map[string]interface{}) string {
+	esc := html.EscapeString
+	var b strings.Builder
+	b.WriteString(`<p><em>` + esc(shStr(sb, "type")) + `</em></p>`)
+	if stats, ok := sb["stats"].([]interface{}); ok {
+		for _, x := range stats {
+			if m, ok := x.(map[string]interface{}); ok {
+				b.WriteString(`<p><strong>` + esc(shStr(m, "label")) + `</strong> ` + esc(shStr(m, "text")) + `</p>`)
+			}
+		}
+	}
+	if abil, ok := sb["abilities"].([]interface{}); ok && len(abil) > 0 {
+		b.WriteString(`<table><thead><tr><th></th><th>Score</th><th>Mod</th><th>Save</th></tr></thead><tbody>`)
+		for _, x := range abil {
+			if m, ok := x.(map[string]interface{}); ok {
+				b.WriteString(`<tr><td><strong>` + esc(shStr(m, "ability")) + `</strong></td><td>` + esc(toString(m["score"])) + `</td><td>` +
+					esc(shStr(m, "mod")) + `</td><td>` + esc(shStr(m, "save")) + `</td></tr>`)
+			}
+		}
+		b.WriteString(`</tbody></table>`)
+	}
+	if secs, ok := sb["sections"].([]interface{}); ok {
+		for _, x := range secs {
+			sec, ok := x.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if t := shStr(sec, "title"); t != "" {
+				b.WriteString(`<h4>` + esc(t) + `</h4>`)
+			}
+			if es, ok := sec["entries"].([]interface{}); ok {
+				for _, y := range es {
+					if e, ok := y.(map[string]interface{}); ok {
+						b.WriteString(`<p><strong><em>` + esc(shStr(e, "name")) + `.</em></strong> ` + esc(shStr(e, "text")) + `</p>`)
+					}
+				}
+			}
+		}
+	}
+	return b.String()
+}
