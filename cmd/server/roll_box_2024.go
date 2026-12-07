@@ -80,7 +80,7 @@ var (
 	rbFeatureProse = regexp.MustCompile(`\s[A-Z][A-Za-z' ]{2,40}: `)
 	// a contest (gm_checks.go handleGMContestedCheck): "Contested athletics vs acrobatics: A (d20(14) +5 = 19) vs B (d20(9) +2 = 11) → initiator wins by 8"
 	rbContest = regexp.MustCompile(`^Contested (.+?): (.+?) \(` + rbDice + rbNotes + ` ([+-]\d+) = (-?\d+)\) vs (.+?) \(` + rbDice + rbNotes +
-		` ([+-]\d+) = (-?\d+)\) → (initiator|defender) wins by (\d+)`)
+		` ([+-]\d+) = (-?\d+)\) → (?:(initiator|defender) wins by (\d+)|tie)`)
 	// a signed adjustment in square brackets ("[Bless +2]", "[Aura of Protection +3 (Aldren)]", "[Exhaustion -2]")
 	rbAdjust   = regexp.MustCompile(`\[([^\]]*?):? ([+-]\d+)(?: \([^)]*\))?\]`)
 	rbBrackets = regexp.MustCompile(`\s*\[[^\]]*\]`)
@@ -408,8 +408,8 @@ func rbReadContest(line string) *rollBox {
 		winner = strings.TrimSpace(m[7])
 	}
 	result := winner + " wins"
-	if m[13] == "0" {
-		result += " (a tie)"
+	if m[12] == "" || m[13] == "0" { // a tie (older logs wrote "defender wins by 0")
+		result = "A tie: nothing changes"
 	}
 	return &rollBox{Title: "Contest", Rows: []rollRow{a, d}, Result: result}
 }

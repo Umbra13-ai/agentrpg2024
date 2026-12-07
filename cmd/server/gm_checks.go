@@ -742,10 +742,13 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 	initTotal, defTotal := initSide.res.Total, defSide.res.Total
 	initMod, defMod := initSide.mod-initSide.res.Penalty, defSide.mod-defSide.res.Penalty
 
-	// Determine winner (ties go to defender in 5e grapples)
+	// Determine winner. A tie leaves the situation as it was before the contest
+	// (2024 PHB Rules Glossary, Ability Check: Contests), so it has no winner.
 	winner := "defender"
 	if initTotal > defTotal {
 		winner = "initiator"
+	} else if initTotal == defTotal {
+		winner = "tie"
 	}
 	margin := initTotal - defTotal
 	if margin < 0 {
@@ -759,10 +762,14 @@ func handleGMContestedCheck(w http.ResponseWriter, r *http.Request) {
 		desc = req.Description
 	}
 
-	fullResult := fmt.Sprintf("Contested %s: %s (%s %+d = %d) vs %s (%s %+d = %d) → %s wins by %d",
+	outcome := fmt.Sprintf("%s wins by %d", winner, margin)
+	if winner == "tie" {
+		outcome = "tie: the situation stays as it was"
+	}
+	fullResult := fmt.Sprintf("Contested %s: %s (%s %+d = %d) vs %s (%s %+d = %d) → %s",
 		desc, initName, initResultStr, initMod, initTotal,
 		defName, defResultStr, defMod, defTotal,
-		winner, margin)
+		outcome)
 
 	// Record the contested check
 	writeAction(db, campaignID, req.InitiatorID, "contested_check", desc, fullResult)

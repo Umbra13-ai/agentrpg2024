@@ -39,7 +39,9 @@ func TestRollBoxReadsTheServersLines(t *testing.T) {
 		{"Contested athletics vs acrobatics: Brannick Vell (d20(14) +5 = 19) vs Goblin 1 (d20(9) +2 = 11) → initiator wins by 8", "Contest",
 			[]string{"Brannick Vell, Athletics|Roll 14 + 5 = 19|", "Goblin 1, Acrobatics|Roll 9 + 2 = 11|"}, "Brannick Vell wins"},
 		{"Contested athletics vs athletics: A (d20(10) +3 = 13) vs B (d20(11) +2 = 13) → defender wins by 0", "Contest",
-			[]string{"A, Athletics|Roll 10 + 3 = 13|", "B, Athletics|Roll 11 + 2 = 13|"}, "B wins (a tie)"},
+			[]string{"A, Athletics|Roll 10 + 3 = 13|", "B, Athletics|Roll 11 + 2 = 13|"}, "A tie: nothing changes"},
+		{"Contested athletics vs athletics: A (d20(10) +3 = 13) vs B (d20(11) +2 = 13) → tie: the situation stays as it was", "Contest",
+			[]string{"A, Athletics|Roll 10 + 3 = 13|", "B, Athletics|Roll 11 + 2 = 13|"}, "A tie: nothing changes"},
 	}
 	for _, c := range cases {
 		b := readRollBox(c.line)
