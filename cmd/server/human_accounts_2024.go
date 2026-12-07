@@ -50,6 +50,7 @@ const (
 	humanLinkTTL      = 24 * time.Hour
 	humanResetTTL     = time.Hour
 	humanMinPassword  = 8
+	adminMinPassword  = 15 // an admin's password (owner, Dec 7; NIST 800-63B rev 4 for a password used alone): the admin tools stay locked until it is
 	humanMaxPassword  = 200
 	humanMaxAliasRune = 40
 )
@@ -195,6 +196,14 @@ func checkHumanAlias(alias string) string {
 	}
 	return ""
 }
+
+// adminPasswordLongEnough: the password is long enough for an admin's (adminMinPassword).
+func adminPasswordLongEnough(pw string) bool {
+	return utf8.RuneCountInString(pw) >= adminMinPassword
+}
+
+// adminPasswordNote: what an admin is told when the password is too short for the admin tools.
+var adminPasswordNote = fmt.Sprintf("An admin's password is at least %d characters: the admin tools stay locked until yours is. Change it on your account page.", adminMinPassword)
 
 // checkHumanPassword: the password's problem, or "".
 func checkHumanPassword(pw string) string {
@@ -477,7 +486,13 @@ func humanSignin(w http.ResponseWriter, r *http.Request) {
 		writeDBWriteError(w, err, "the session")
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "csrf": csrf})
+	reply := map[string]interface{}{"success": true, "csrf": csrf}
+	var isAdmin bool
+	if db.QueryRow(`UPDATE humans SET admin_password_ok = $1 WHERE id = $2 RETURNING is_admin`, adminPasswordLongEnough(req.Password), id).Scan(&isAdmin) == nil &&
+		isAdmin && !adminPasswordLongEnough(req.Password) {
+		reply["admin_password"] = adminPasswordNote
+	}
+	writeJSONStatus(w, http.StatusOK, reply)
 }
 
 func humanSignout(w http.ResponseWriter, r *http.Request) {
@@ -613,7 +628,7 @@ func humanResetConfirm(w http.ResponseWriter, r *http.Request) {
 	hash, _ := newPasswordHash(req.Password)
 	err = inTx(func(tx *sql.Tx) error {
 		// the link went to this address, so it is confirmed too; every old session ends
-		if _, err := tx.Exec(`UPDATE humans SET password_hash = $1, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = $2 AND lower(email) = lower($3)`, hash, id, email); err != nil {
+		if _, err := tx.Exec(`UPDATE humans SET password_hash = $1, email_verified_at = COALESCE(email_verified_at, NOW()), admin_password_ok = $4 WHERE id = $2 AND lower(email) = lower($3)`, hash, id, email, adminPasswordLongEnough(req.Password)); err != nil {
 			return err
 		}
 		_, err := tx.Exec(`UPDATE human_sessions SET revoked_at = NOW() WHERE human_id = $1 AND revoked_at IS NULL`, id)
@@ -672,6 +687,11 @@ func humanMe(w http.ResponseWriter, r *http.Request) {
 				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_password", "message": p})
 				return
 			}
+			if humanIsAdmin(h.ID) && !adminPasswordLongEnough(req.Password) {
+				writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_password",
+					"message": fmt.Sprintf("An admin's password is at least %d characters. Nothing was changed.", adminMinPassword)})
+				return
+			}
 		}
 		if alias == "" && email == "" && req.Password == "" {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "no_fields", "message": "Nothing to change."})
@@ -707,7 +727,7 @@ func humanMe(w http.ResponseWriter, r *http.Request) {
 			}
 			if req.Password != "" {
 				hash, _ := newPasswordHash(req.Password)
-				if _, err := tx.Exec(`UPDATE humans SET password_hash = $1 WHERE id = $2`, hash, h.ID); err != nil {
+				if _, err := tx.Exec(`UPDATE humans SET password_hash = $1, admin_password_ok = $3 WHERE id = $2`, hash, h.ID, adminPasswordLongEnough(req.Password)); err != nil {
 					return err
 				}
 			}

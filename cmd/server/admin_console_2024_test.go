@@ -62,6 +62,17 @@ func TestPostgresAdminConsoleHumanAuth(t *testing.T) {
 	if _, me := adminC.call("GET", "/api/human/me", nil); me["is_admin"] != true || me["email_verified"] != true {
 		t.Errorf("me after the toggle: %v", me)
 	}
+	// an admin's password is at least 15 characters (owner, Dec 7): "correct horse" (13) locks the tools; a shorter new one is refused;
+	// a long enough one opens them
+	if code, j := adminC.call("GET", "/api/human/admin/tickets", nil); code != 403 || j["error"] != "admin_password_too_short" {
+		t.Errorf("an admin with a 13-character password: %d %v (want 403 admin_password_too_short)", code, j)
+	}
+	if code, j := adminC.call("POST", "/api/human/me", map[string]interface{}{"password": "fourteen chars", "current_password": "correct horse"}); code != 400 || j["error"] != "invalid_password" {
+		t.Errorf("an admin's new 14-character password: %d %v (want 400 invalid_password)", code, j)
+	}
+	if code, j := adminC.call("POST", "/api/human/me", map[string]interface{}{"password": "correct horse battery", "current_password": "correct horse"}); code != 200 {
+		t.Fatalf("an admin's new 21-character password: %d %v", code, j)
+	}
 	for _, p := range []string{"/api/human/admin/tickets", "/api/human/admin/pictures", "/api/human/admin/stuck-gms", "/api/human/admin/options", "/api/human/admin/action-log"} {
 		if code, j := adminC.call("GET", p, nil); code != 200 {
 			t.Errorf("a human admin's %s: %d %v", p, code, j)

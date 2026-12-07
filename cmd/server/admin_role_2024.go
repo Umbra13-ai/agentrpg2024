@@ -75,12 +75,16 @@ func requireHumanAdmin(w http.ResponseWriter, r *http.Request) (adminCaller, boo
 	if !ok {
 		return adminCaller{}, false
 	}
-	var isAdmin bool
-	if err := db.QueryRow(`SELECT is_admin FROM humans WHERE id = $1`, h.ID).Scan(&isAdmin); answerDBFailure(w, err, "your account") {
+	var isAdmin, passwordOK bool
+	if err := db.QueryRow(`SELECT is_admin, admin_password_ok FROM humans WHERE id = $1`, h.ID).Scan(&isAdmin, &passwordOK); answerDBFailure(w, err, "your account") {
 		return adminCaller{}, false
 	}
 	if !isAdmin {
 		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "admin_access_required", "message": "Only the site's admins use this."})
+		return adminCaller{}, false
+	}
+	if !passwordOK { // the password last set or signed in with is shorter than an admin's (owner, Dec 7)
+		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "admin_password_too_short", "message": adminPasswordNote})
 		return adminCaller{}, false
 	}
 	return adminCaller{Kind: "human", ID: h.ID}, true

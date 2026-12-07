@@ -254,7 +254,7 @@ func TestPostgresHumanTicketsAndAdmin(t *testing.T) {
 	// c2 made an admin: lists, changes, reads the settings; the change needs the CSRF token
 	var hid int
 	db.QueryRow(`SELECT filer_id FROM tickets WHERE id = $1`, id).Scan(&hid)
-	pgExec(t, `UPDATE humans SET is_admin = true WHERE id = (SELECT id FROM humans WHERE lower(alias) = lower($1))`, mustAlias(t, c2))
+	pgExec(t, `UPDATE humans SET is_admin = true, admin_password_ok = true WHERE id = (SELECT id FROM humans WHERE lower(alias) = lower($1))`, mustAlias(t, c2))
 	if code, j := c2.call("GET", "/api/human/admin/tickets?status=active", nil); code != 200 || !strings.Contains(fmt.Sprint(j["tickets"]), "Can't sign in") {
 		t.Errorf("a human admin's list: %d %.300v", code, j)
 	}
