@@ -382,6 +382,7 @@ var schemaSteps = []schemaStep{
 	// the where-you-are line (where_you_are_2024.go): the hour the story began (8: the morning) and the GM's place and travel note
 	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS start_hour INT NOT NULL DEFAULT 8`},
 	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS where_now JSONB`},
+	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS clock_offset_min BIGINT NOT NULL DEFAULT 0`}, // the GM's day and hour set outright
 	// the Universe's role for each class (the owner's Universe design), seeded with the class (class_skills_2024.go)
 	{"class_skills_2024.go", `ALTER TABLE classes ADD COLUMN IF NOT EXISTS role TEXT`},
 	// where a monster dwells (monsters_2024.go: the 2024 Monster Manual's habitats, seeded with the monster)

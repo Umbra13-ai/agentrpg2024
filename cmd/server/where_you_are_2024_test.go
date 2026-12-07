@@ -23,7 +23,7 @@ func TestStoryDayTime(t *testing.T) {
 		{8 * 600, 22, "day 2, dawn"},
 	}
 	for _, c := range cases {
-		if got := storyWhen(c.rounds, c.start); got != c.want {
+		if got := storyWhen(c.rounds, int64(c.start)*60); got != c.want {
 			t.Errorf("storyWhen(%d rounds, start %d) = %q, want %q", c.rounds, c.start, got, c.want)
 		}
 	}
@@ -52,8 +52,8 @@ func TestPostgresWhereYouAre(t *testing.T) {
 	}
 	c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The road bends north.",
 		"place": "the north road", "travel": "two days' ride to Phandalin", "start_hour": 99})
-	if c != 400 || j["error"] != "invalid_start_hour" {
-		t.Errorf("start_hour 99: %d %v, want 400 invalid_start_hour", c, j)
+	if c != 400 || j["error"] != "invalid_clock" {
+		t.Errorf("start_hour 99: %d %v, want 400 invalid_clock", c, j)
 	}
 	c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The road bends north.",
 		"place": "the north road", "travel": "two days' ride to Phandalin"})
@@ -80,6 +80,25 @@ func TestPostgresWhereYouAre(t *testing.T) {
 	l, _ = line()
 	if !strings.HasPrefix(l, "Day 2, dawn.") || !strings.Contains(l, "Place: the Stonehill Inn.") || strings.Contains(l, "Travel") {
 		t.Errorf("the line after the scene and a start hour of 20: %q", l)
+	}
+	// the GM sets the day outright (owner, Dec 6: a forgotten pass-time had no fix): only the calendar moves, not the story clock
+	var roundsBefore int64
+	db.QueryRow(`SELECT story_rounds FROM lobbies WHERE id = $1`, camp).Scan(&roundsBefore)
+	c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "Three days on the road.", "day": 5, "hour": 18})
+	if c != 200 || !strings.HasPrefix(fmt.Sprint(j["where_you_are"]), "Day 5, evening.") || j["clock_note"] == nil {
+		t.Errorf("narrate with day 5, hour 18: %d %v", c, j)
+	}
+	var roundsAfter int64
+	db.QueryRow(`SELECT story_rounds FROM lobbies WHERE id = $1`, camp).Scan(&roundsAfter)
+	if roundsAfter != roundsBefore {
+		t.Errorf("setting the day moved the story clock: %d -> %d", roundsBefore, roundsAfter)
+	}
+	if c, j = pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "x", "day": 0}); c != 400 || j["error"] != "invalid_clock" {
+		t.Errorf("day 0: %d %v, want 400 invalid_clock", c, j)
+	}
+	pgCall(t, "POST", "/api/gm/pass-time", gm, map[string]interface{}{"campaign_id": camp, "minutes": 360})
+	if l, _ = line(); !strings.HasPrefix(l, "Day 6, night.") {
+		t.Errorf("six hours after day 5, evening: %q, want day 6, night", l)
 	}
 	if _, full := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), tok, nil); full["situation"].(map[string]interface{})["summary"] == nil {
 		t.Errorf("the full view lost the campaign's summary")

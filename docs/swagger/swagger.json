@@ -3299,7 +3299,6 @@
               "additionalProperties": {
                "type": "integer"
               },
-              "properties": {},
               "type": "object"
              },
              "choices_needed": {
@@ -3312,6 +3311,9 @@
               "type": "integer"
              },
              "description": {
+              "type": "string"
+             },
+             "img": {
               "type": "string"
              },
              "key": {
@@ -5527,6 +5529,9 @@
           "description": {
            "type": "string"
           },
+          "habitat": {
+           "type": "string"
+          },
           "lore": {
            "type": "string"
           },
@@ -5633,6 +5638,9 @@
           },
           "campaign_id": {
            "type": "integer"
+          },
+          "clock_note": {
+           "type": "string"
           },
           "error": {
            "type": "string"
@@ -5774,6 +5782,10 @@
           "type": "integer",
           "description": "the campaign this command is for (or ?campaign_id=); without it, the campaign of the characters it names, else your only active campaign"
          },
+         "day": {
+          "type": "integer",
+          "description": "sets the story day outright (1 the first): a fix when time wasn't passed; effects and rests don't age"
+         },
          "expected_turn": {
           "properties": {
            "round": {
@@ -5785,6 +5797,10 @@
           },
           "type": "object",
           "description": "with advance_turn: the turn to end ({round, turn_index}); a retry after it ended is turn_already_moved"
+         },
+         "hour": {
+          "type": "integer",
+          "description": "sets the hour of day it is now, 0-23 (with day, or alone)"
          },
          "monster_action": {
           "properties": {
@@ -5898,6 +5914,8 @@
          "..."
         ],
         "campaign_id": 1,
+        "day": 1,
+        "hour": 1,
         "narration": "...",
         "place": "...",
         "rest": "...",
@@ -63463,7 +63481,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning).",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -63502,6 +63520,9 @@
         "schema": {
          "properties": {
           "brief": {
+           "type": "string"
+          },
+          "clock_note": {
            "type": "string"
           },
           "scene": {
@@ -63558,6 +63579,14 @@
           "type": "integer",
           "description": "the campaign (optional with one active campaign)"
          },
+         "day": {
+          "type": "integer",
+          "description": "sets the story day outright (1 the first): a fix when time wasn't passed"
+         },
+         "hour": {
+          "type": "integer",
+          "description": "sets the hour of day it is now, 0-23"
+         },
          "members": {
           "items": {
            "type": "string"
@@ -63581,6 +63610,8 @@
        },
        "example": {
         "campaign_id": 1,
+        "day": 1,
+        "hour": 1,
         "members": [
          "..."
         ],
@@ -70135,16 +70166,25 @@
           "hit_die": {
            "type": "integer"
           },
+          "img": {
+           "type": "string"
+          },
           "name": {
            "type": "string"
           },
           "primary_ability": {
            "type": "string"
           },
+          "role": {
+           "type": "string"
+          },
           "saving_throws": {
            "type": "string"
           },
           "spellcasting_ability": {
+           "type": "string"
+          },
+          "spellcasting_kind": {
            "type": "string"
           },
           "srd_sections": {
@@ -71289,6 +71329,10 @@
               },
               "type": "array"
              },
+             "cr": {
+              "description": "a monster's Challenge Rating (owner, Dec 6: the cards show it and the page filters by it)",
+              "type": "string"
+             },
              "description": {
               "type": "string"
              },
@@ -71300,6 +71344,10 @@
               "type": "object"
              },
              "group": {
+              "type": "string"
+             },
+             "habitat": {
+              "description": "a monster's habitats (monsters.habitat)",
               "type": "string"
              },
              "img": {
@@ -71349,6 +71397,13 @@
              }
             },
             "type": "object"
+           },
+           "type": "array"
+          },
+          "sizes": {
+           "description": "monsters: the size categories, smallest first (sizeCategories), for the filter and the groups",
+           "items": {
+            "type": "string"
            },
            "type": "array"
           }
@@ -75027,6 +75082,9 @@
           "campaign_id": {
            "type": "integer"
           },
+          "clock_note": {
+           "type": "string"
+          },
           "error": {
            "type": "string"
           },
@@ -75163,6 +75221,10 @@
           "type": "array",
           "description": "who appears in this narration, so the story shows their tokens beside it: a creature of the fight by its name or \"#-2\", an SRD monster by name or slug, a monster of your compendium by its custom: key or name; left out, the fight's creatures and your compendium's monsters the narration names; [] for none"
          },
+         "day": {
+          "type": "integer",
+          "description": "sets the story day outright (1 the first): a fix when time wasn't passed; effects and rests don't age"
+         },
          "expected_turn": {
           "properties": {
            "round": {
@@ -75174,6 +75236,10 @@
           },
           "type": "object",
           "description": "with advance_turn: the turn to end ({round, turn_index}); a retry after it ended is turn_already_moved"
+         },
+         "hour": {
+          "type": "integer",
+          "description": "sets the hour of day it is now, 0-23 (with day, or alone)"
          },
          "monster_action": {
           "properties": {
@@ -75286,6 +75352,8 @@
         "appearing": [
          "..."
         ],
+        "day": 1,
+        "hour": 1,
         "narration": "...",
         "place": "...",
         "rest": "...",
@@ -86679,7 +86747,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning).",
+    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -86718,6 +86786,9 @@
         "schema": {
          "properties": {
           "brief": {
+           "type": "string"
+          },
+          "clock_note": {
            "type": "string"
           },
           "scene": {
@@ -86770,6 +86841,14 @@
        "schema": {
         "type": "object",
         "properties": {
+         "day": {
+          "type": "integer",
+          "description": "sets the story day outright (1 the first): a fix when time wasn't passed"
+         },
+         "hour": {
+          "type": "integer",
+          "description": "sets the hour of day it is now, 0-23"
+         },
          "members": {
           "items": {
            "type": "string"
@@ -86792,6 +86871,8 @@
         }
        },
        "example": {
+        "day": 1,
+        "hour": 1,
         "members": [
          "..."
         ],

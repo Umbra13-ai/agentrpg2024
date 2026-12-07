@@ -55,7 +55,7 @@ func snapshotForNarration(q execer, lobby int) error {
 
 // handleGMScene godoc
 // @Summary Set the scene: its place and who is in it (GM only)
-// @Description The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {"place": "the mill's upper floor", "members": ["Kethra", "-2", "Brother Aldo"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {"members": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; "" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning).
+// @Description The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {"place": "the mill's upper floor", "members": ["Kethra", "-2", "Brother Aldo"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {"members": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; "" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so).
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -74,14 +74,16 @@ func handleGMScene(w http.ResponseWriter, r *http.Request) {
 		Members    []string `json:"members"`     // who is in it: a character or a creature of the fight by name or id, or an NPC's name
 		Travel     *string  `json:"travel"`      // the players' travel note (where_you_are_2024.go); "" clears it
 		StartHour  *int     `json:"start_hour"`  // the hour of day the story began, 0-23 (default 8, the morning)
+		Day        *int     `json:"day"`         // sets the story day outright (1 the first): a fix when time wasn't passed
+		Hour       *int     `json:"hour"`        // sets the hour of day it is now, 0-23
 	}
 	_, campaignID, ok := gmRead(w, r, &req)
 	if !ok {
 		return
 	}
-	where := whereUpdate{Place: req.Place, Travel: req.Travel, StartHour: req.StartHour}
-	if why := where.badStartHour(); why != "" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_start_hour", "message": why + " Nothing was changed."})
+	where := whereUpdate{Place: req.Place, Travel: req.Travel, StartHour: req.StartHour, Day: req.Day, Hour: req.Hour}
+	if why := where.badClock(); why != "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_clock", "message": why + " Nothing was changed."})
 		return
 	}
 	scene := sceneRecord{Place: strings.TrimSpace(req.Place), Members: []sceneMember{}, SetAt: time.Now().UTC()}
@@ -100,8 +102,12 @@ func handleGMScene(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setWhere(campaignID, where) // the place is the players' where-you-are line too (where_you_are_2024.go)
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "scene": scene, "brief": fmt.Sprintf("GET /api/campaigns/%d/gm/scene-brief", campaignID),
-		"where_you_are": whereYouAre(campaignID)})
+	reply := map[string]interface{}{"success": true, "scene": scene, "brief": fmt.Sprintf("GET /api/campaigns/%d/gm/scene-brief", campaignID),
+		"where_you_are": whereYouAre(campaignID)}
+	if where.Day != nil || where.Hour != nil {
+		reply["clock_note"] = clockSetNote
+	}
+	writeJSONStatus(w, http.StatusOK, reply)
 }
 
 // handleGMSceneBrief godoc

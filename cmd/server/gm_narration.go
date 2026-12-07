@@ -1495,6 +1495,8 @@ type gmNarrateRequest struct {
 	Place     string  `json:"place"`      // where the party is now, in your words (left out: as before)
 	Travel    *string `json:"travel"`     // the journey as the party knows it ("two days' ride north to Phandalin, the first half done"); "" clears it
 	StartHour *int    `json:"start_hour"` // the hour of day the story began, 0-23 (default 8, the morning): sets the clock's time of day
+	Day       *int    `json:"day"`        // sets the story day outright (1 the first): a fix when time wasn't passed; effects and rests don't age
+	Hour      *int    `json:"hour"`       // sets the hour of day it is now, 0-23 (with day, or alone)
 }
 
 // validateGMNarrateRequest keeps a successful narration response meaningful.
@@ -1529,7 +1531,7 @@ func recordGMAction(database *sql.DB, campaignID int, actionType, description, r
 
 // handleGMNarrate godoc
 // @Summary Submit GM narration and monster actions
-// @Description GM submits narrative text and optionally runs a monster action. Before the campaign starts (recruiting) a narration sets the opening scene; monster actions and advance_turn wait for the start (campaign_not_active). Attacks resolve mechanically; positioning beats (for example, reposition) are narration-only. monster_action: {"monster", "action" (an action of its stat block, "Multiattack", or a named attack), "target" (a character's name or id, or a companion's name, nickname or combat id), "target_ids" (characters in a saving throw effect), "use" (a choice the entry needs, such as Command's word: approach, drop, flee, grovel or halt; or a spell the entry offers, such as one of a Lich's spells; or the option of an entry that can replace part of itself: a Multiattack's "Sleep Breath" or "Scorching Ray" in place of one attack, the Pit Fiend's "Hold Monster" in place of one Fireball, which takes the first target while the other Fireball takes the rest; the GM's stat block lists them under action_choices, and any other word is refused), "point": [x, y] (aims an area at a grid square; every character in a monster's area on the map is affected, listed or not), "apply_damage" (default true: hits and effects are dealt to the targets; false only rolls and reports)}. A Multiattack also resolves the actions without an attack roll it names (a Vampire's Bite). The monster action runs first: one that is refused (not recharged, Incapacitated, a use it doesn't offer: 409 monster_action_refused; at 0 Hit Points: 409 monster_down) or that names nothing in the stat block (400 unknown_monster_action, with monster_actions) records nothing, the narration included (narration_recorded false). advance_turn: true ends the current turn after the narration (as POST /api/campaigns/{id}/combat/next); with it, optional expected_turn {"round": R, "turn_index": I} names the turn to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/campaigns/{id}/gm/status: combat.round, combat.current_turn_index). Optional place, travel and start_hour set the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place and your travel note, each with its age in story time): place in your words, travel as the party knows the journey ("" clears it), start_hour the hour of day the story began (0-23; default 8, the morning). The server never works out a place or a distance. Once that turn has ended (a retry after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id), narration_recorded false: nothing is recorded or changed.
+// @Description GM submits narrative text and optionally runs a monster action. Before the campaign starts (recruiting) a narration sets the opening scene; monster actions and advance_turn wait for the start (campaign_not_active). Attacks resolve mechanically; positioning beats (for example, reposition) are narration-only. monster_action: {"monster", "action" (an action of its stat block, "Multiattack", or a named attack), "target" (a character's name or id, or a companion's name, nickname or combat id), "target_ids" (characters in a saving throw effect), "use" (a choice the entry needs, such as Command's word: approach, drop, flee, grovel or halt; or a spell the entry offers, such as one of a Lich's spells; or the option of an entry that can replace part of itself: a Multiattack's "Sleep Breath" or "Scorching Ray" in place of one attack, the Pit Fiend's "Hold Monster" in place of one Fireball, which takes the first target while the other Fireball takes the rest; the GM's stat block lists them under action_choices, and any other word is refused), "point": [x, y] (aims an area at a grid square; every character in a monster's area on the map is affected, listed or not), "apply_damage" (default true: hits and effects are dealt to the targets; false only rolls and reports)}. A Multiattack also resolves the actions without an attack roll it names (a Vampire's Bite). The monster action runs first: one that is refused (not recharged, Incapacitated, a use it doesn't offer: 409 monster_action_refused; at 0 Hit Points: 409 monster_down) or that names nothing in the stat block (400 unknown_monster_action, with monster_actions) records nothing, the narration included (narration_recorded false). advance_turn: true ends the current turn after the narration (as POST /api/campaigns/{id}/combat/next); with it, optional expected_turn {"round": R, "turn_index": I} names the turn to end, as GET /api/campaigns/{id}/combat shows it (round, current_turn_index; GET /api/campaigns/{id}/gm/status: combat.round, combat.current_turn_index). Optional place, travel and start_hour set the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place and your travel note, each with its age in story time): place in your words, travel as the party knows the journey ("" clears it), start_hour the hour of day the story began (0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so). The server never works out a place or a distance. Once that turn has ended (a retry after the first request finished) the reply is 409 turn_already_moved with the turn it is now (round, turn_index, current_turn, current_turn_id), narration_recorded false: nothing is recorded or changed.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -1577,9 +1579,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	where := whereUpdate{Place: req.Place, Travel: req.Travel, StartHour: req.StartHour} // the where-you-are line (where_you_are_2024.go)
-	if why := where.badStartHour(); why != "" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_start_hour", "narration_recorded": false, "message": why + " Nothing was recorded."})
+	where := whereUpdate{Place: req.Place, Travel: req.Travel, StartHour: req.StartHour, Day: req.Day, Hour: req.Hour} // the where-you-are line (where_you_are_2024.go)
+	if why := where.badClock(); why != "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_clock", "narration_recorded": false, "message": why + " Nothing was recorded."})
 		return
 	}
 
@@ -1769,6 +1771,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		}
 		if setWhere(campaignID, where) { // the players' where-you-are line (where_you_are_2024.go)
 			response["where_you_are"] = whereYouAre(campaignID)
+			if where.Day != nil || where.Hour != nil {
+				response["clock_note"] = clockSetNote
+			}
 		}
 		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)
 			response["questions_answered"] = answered

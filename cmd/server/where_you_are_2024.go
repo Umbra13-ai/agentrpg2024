@@ -8,6 +8,9 @@ package main
 //     clock crosses midnight: a Long Rest is 8 hours on the clock, not a new day by itself.
 //   - The place and the travel note are the GM's words, as written (lobbies.where_now): narrate's place and travel, or the scene's place.
 //     Each keeps the story time it was set at; when the GM hasn't set one lately the line carries the last one with its age in story time.
+//   - The GM can set the day (and the hour) outright with day and hour (owner, Dec 6: a GM who forgot to pass time had no way to
+//     put the calendar right). That moves only the calendar the line shows (lobbies.clock_offset_min); the story clock that ages
+//     effects and rest limits moves only with pass-time, travel and rests, so a corrected day never ends a spell by itself.
 //   - The server never works out a distance or a place: it only shows what the GM wrote.
 
 import (
@@ -27,20 +30,24 @@ type whereRecord struct {
 	TravelRound int64  `json:"travel_round"`
 }
 
-// whereState: the campaign's record, clock and start hour.
-func whereState(lobby int) (rec whereRecord, rounds int64, startHour int) {
+// whereState: the campaign's record, clock, and where its calendar starts (minutes: the start hour plus the GM's correction).
+func whereState(lobby int) (rec whereRecord, rounds int64, startMin int64) {
 	var raw []byte
-	startHour = defaultStartHour
-	db.QueryRow(`SELECT where_now, COALESCE(story_rounds, 0), COALESCE(start_hour, $2) FROM lobbies WHERE id = $1`, lobby, defaultStartHour).Scan(&raw, &rounds, &startHour)
+	startHour, offset := int64(defaultStartHour), int64(0)
+	db.QueryRow(`SELECT where_now, COALESCE(story_rounds, 0), COALESCE(start_hour, $2), COALESCE(clock_offset_min, 0) FROM lobbies WHERE id = $1`, lobby, defaultStartHour).
+		Scan(&raw, &rounds, &startHour, &offset)
 	if len(raw) > 0 {
 		json.Unmarshal(raw, &rec)
 	}
-	return rec, rounds, startHour
+	return rec, rounds, startHour*60 + offset
 }
 
-// storyDayTime: the story day (1 the first) and hour (0-23) the clock reads.
-func storyDayTime(rounds int64, startHour int) (day, hour int) {
-	minutes := int64(startHour)*60 + rounds/10
+// storyDayTime: the story day (1 the first) and hour (0-23) the clock reads, from where the calendar starts (minutes).
+func storyDayTime(rounds int64, startMin int64) (day, hour int) {
+	minutes := startMin + rounds/10
+	if minutes < 0 {
+		minutes = 0
+	}
 	return int(minutes/1440) + 1, int(minutes%1440) / 60
 }
 
@@ -62,8 +69,8 @@ func partOfDay(hour int) string {
 }
 
 // storyWhen: "day 2, evening".
-func storyWhen(rounds int64, startHour int) string {
-	day, hour := storyDayTime(rounds, startHour)
+func storyWhen(rounds int64, startMin int64) string {
+	day, hour := storyDayTime(rounds, startMin)
 	return fmt.Sprintf("day %d, %s", day, partOfDay(hour))
 }
 
@@ -96,12 +103,20 @@ type whereUpdate struct {
 	Place     string
 	Travel    *string
 	StartHour *int
+	Day       *int // the GM sets the story day outright (1 the first)
+	Hour      *int // with day, or alone: the hour of day it is now, 0-23 (left out with day: the hour stays)
 }
 
-// badStartHour: the refusal for a start hour outside 0-23 ("" when it is fine or not sent).
-func (u whereUpdate) badStartHour() string {
+// badClock: the refusal for a start hour, day or hour out of range ("" when they are fine or not sent).
+func (u whereUpdate) badClock() string {
 	if u.StartHour != nil && (*u.StartHour < 0 || *u.StartHour > 23) {
 		return "start_hour is the hour of day the story began, 0 to 23 (8 is the morning, the default)."
+	}
+	if u.Day != nil && *u.Day < 1 {
+		return "day is the story's day, 1 or more (1 is the first)."
+	}
+	if u.Hour != nil && (*u.Hour < 0 || *u.Hour > 23) {
+		return "hour is the hour of day it is now, 0 to 23."
 	}
 	return ""
 }
@@ -110,7 +125,7 @@ func (u whereUpdate) badStartHour() string {
 // says whether anything changed.
 func setWhere(lobby int, u whereUpdate) bool {
 	place := strings.TrimSpace(u.Place)
-	if place == "" && u.Travel == nil && u.StartHour == nil {
+	if place == "" && u.Travel == nil && u.StartHour == nil && u.Day == nil && u.Hour == nil {
 		return false
 	}
 	rec, rounds, _ := whereState(lobby)
@@ -122,8 +137,24 @@ func setWhere(lobby int, u whereUpdate) bool {
 	}
 	raw, _ := json.Marshal(rec)
 	if u.StartHour != nil {
-		_, err := db.Exec(`UPDATE lobbies SET where_now = $2, start_hour = $3 WHERE id = $1`, lobby, raw, *u.StartHour)
-		return err == nil
+		if _, err := db.Exec(`UPDATE lobbies SET start_hour = $2 WHERE id = $1`, lobby, *u.StartHour); err != nil {
+			return false
+		}
+	}
+	if u.Day != nil || u.Hour != nil { // the calendar set outright: the correction is the difference from what it reads now
+		_, _, startMin := whereState(lobby)
+		day, hour := storyDayTime(rounds, startMin)
+		if u.Day != nil {
+			day = *u.Day
+		}
+		if u.Hour != nil {
+			hour = *u.Hour
+		}
+		now := startMin + rounds/10
+		want := int64(day-1)*1440 + int64(hour)*60 + now%60
+		if _, err := db.Exec(`UPDATE lobbies SET clock_offset_min = COALESCE(clock_offset_min, 0) + $2 WHERE id = $1`, lobby, want-now); err != nil {
+			return false
+		}
 	}
 	_, err := db.Exec(`UPDATE lobbies SET where_now = $2 WHERE id = $1`, lobby, raw)
 	return err == nil
@@ -137,3 +168,7 @@ func timeOfDayNote(lobby int, before int64) string {
 	}
 	return "Time is now " + storyWhen(after, start) + "."
 }
+
+// clockSetNote: the reply's words when the GM sets the day or hour outright.
+const clockSetNote = "The calendar now reads as you set it. Only the day and time the players see moved: spell effects, conditions and rest limits " +
+	"didn't age. If that time really passed in the story, send POST /api/campaigns/{id}/gm/pass-time instead (it moves the calendar too)."
