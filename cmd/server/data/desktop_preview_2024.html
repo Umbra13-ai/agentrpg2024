@@ -730,7 +730,10 @@
     .uni24 .mon-card-body { flex: 1; min-width: 0; }
     .uni24 .mon-card-name { font-family: var(--fd); font-size: 14.5px; font-weight: 700; color: #fff; line-height: 1.2; }
     .uni24 .mon-card.is-active .mon-card-name { color: var(--gold-b); }
-    .uni24 .mon-card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .uni24 .mon-card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .uni24 .mon-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .uni24 .mon-card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+    .uni24 .mon-card-cr { font-family: var(--fd); font-size: 12.5px; font-weight: 700; color: var(--gold-b); white-space: nowrap; }
     .uni24 .type-pill { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: rgba(244, 63, 94, 0.12); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); white-space: nowrap; flex-shrink: 0; }
     .uni24 .hab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .uni24 .hab-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(148, 163, 184, 0.1); color: var(--soft); border: 1px solid var(--line); }
@@ -3607,7 +3610,7 @@
       ];
       const UNI = { cat: new URLSearchParams(location.search).get('cat') || '', globalQ: '', browseQ: '', sel: new URLSearchParams(location.search).get('slug') || null,
         lists: {}, readers: {}, loading: {}, shelves: {}, classes: null, species: null, catF1: '', catF2: '',
-        monType: '', monSize: '', monGroup: 'type', monLetter: '', monTab: 'lore', clsRole: 'all', clsTab: 'overview', spFilter: 'all', spTab: 'traits' };
+        monType: '', monSize: '', monCR: '', monGroup: 'type', monLetter: '', monTab: 'lore', clsRole: 'all', clsTab: 'overview', spFilter: 'all', spTab: 'traits' };
       const uniCats = () => (LIVE.compendium || []).filter((c) => c.key);
       const uniCat = (k) => uniCats().find((c) => c.key === k);
       // a category's count: the number the Universe gives ("339 spells": 339), else its list's length once read
@@ -3741,10 +3744,13 @@
         const allTypes = [...new Set(allMon.map((m) => m.type))].sort();
         const sizeOrder = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
         const allSizes = sizeOrder.filter((sz) => allMon.some((m) => m.size === sz));
+        const crNum = (c) => { const [a, b] = String(c).split('/'); return b ? Number(a) / Number(b) : Number(a); };
+        const allCRs = [...new Set(allMon.map((m) => m.cr).filter((c) => c !== undefined && c !== ''))].sort((a, b) => crNum(a) - crNum(b));
         const q = UNI.browseQ.trim().toLowerCase();
         const filtered = allMon.filter((m) => {
           if (UNI.monType && m.type !== UNI.monType) return false;
           if (UNI.monSize && m.size !== UNI.monSize) return false;
+          if (UNI.monCR && m.cr !== UNI.monCR) return false;
           if (UNI.monLetter && m.name.charAt(0).toUpperCase() !== UNI.monLetter) return false;
           if (q && !`${m.name} ${m.sub} ${m.size} ${m.description || ''} ${m.lore || ''}`.toLowerCase().includes(q)) return false;
           return true;
@@ -3754,7 +3760,7 @@
         const rawGroups = [...new Set(filtered.map(groupKey))];
         const groups = UNI.monGroup === 'size' ? rawGroups.sort((a, b) => sizeOrder.indexOf(a) - sizeOrder.indexOf(b)) : rawGroups.sort();
         const sel = filtered.find((m) => m.slug === UNI.sel || m.name === UNI.sel) || filtered[0] || null;
-        const hasFilters = !!(q || UNI.monType || UNI.monSize || UNI.monLetter);
+        const hasFilters = !!(q || UNI.monType || UNI.monSize || UNI.monCR || UNI.monLetter);
         const tok = (m) => `<div class="mon-tok"><div class="mon-tok-core">${m.img ? `<img src="${uniE(m.img)}" alt="${uniE(m.name)}" />` : UNI_ICONS.monsters}</div></div>`;
         const body = !sel ? '' : (UNI.monTab === 'lore'
           ? `${sel.description ? `
@@ -3789,6 +3795,10 @@
               <option value="">All Sizes</option>
               ${allSizes.map((sz) => `<option value="${sz}"${UNI.monSize === sz ? ' selected' : ''}>${sz}</option>`).join('')}
             </select>
+            <select id="uni-mon-cr" aria-label="Filter by Challenge Rating">
+              <option value="">All CRs</option>
+              ${allCRs.map((c) => `<option value="${uniE(c)}"${UNI.monCR === c ? ' selected' : ''}>CR ${uniE(c)}</option>`).join('')}
+            </select>
             <div class="seg-group" role="group" aria-label="Group monsters by">
               ${[['type', 'By Type'], ['az', 'A–Z'], ['size', 'By Size']].map(([k, lbl]) => `<button class="seg-btn${UNI.monGroup === k ? ' is-active' : ''}" data-mon-group="${k}" type="button">${lbl}</button>`).join('')}
             </div>
@@ -3811,10 +3821,13 @@
                         <button class="mon-card${sel === m ? ' is-active' : ''}" data-uni-sel="${uniE(m.slug)}" type="button">
                           ${tok(m)}
                           <div class="mon-card-body">
-                            <div class="mon-card-name">${uniE(m.name)}</div>
-                            <div class="mon-card-sub">${uniE(m.size)} ${uniE(m.sub)}${m.alignment ? ` &middot; ${uniE(m.alignment)}` : ''}</div>
+                            <div class="mon-card-name" title="${uniE(m.name)}">${uniE(m.name)}</div>
+                            <div class="mon-card-sub">${uniE(m.alignment || 'Unaligned')}</div>
                           </div>
-                          <span class="type-pill">${uniE(m.type)}</span>
+                          <div class="mon-card-side">
+                            ${m.cr ? `<span class="mon-card-cr">CR ${uniE(m.cr)}</span>` : ''}
+                            <span class="type-pill">${uniE(m.type)}</span>
+                          </div>
                         </button>`).join('')}
                     </div>`;
                 }).join('') : '<p style="color:var(--muted);padding:16px 4px;">No creatures match your current filters.</p>'}
@@ -4283,7 +4296,7 @@
       }
       function uniOpen(cat, name) { // a category (and an entry in it), with its own address
         UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = ''; UNI.catF1 = ''; UNI.catF2 = '';
-        UNI.monType = ''; UNI.monSize = ''; UNI.monLetter = ''; UNI.monTab = 'lore'; UNI.clsTab = 'overview'; UNI.clsRole = 'all'; UNI.spTab = 'traits'; UNI.spFilter = 'all';
+        UNI.monType = ''; UNI.monSize = ''; UNI.monCR = ''; UNI.monLetter = ''; UNI.monTab = 'lore'; UNI.clsTab = 'overview'; UNI.clsRole = 'all'; UNI.spTab = 'traits'; UNI.spFilter = 'all';
         renderUniverse(); syncAddr();
         const v = document.getElementById('view-universe'); if (v) v.scrollTop = 0;
       }
@@ -4302,7 +4315,7 @@
           else if (ds.clsTab !== undefined) UNI.clsTab = ds.clsTab;
           else if (ds.spFilter !== undefined) UNI.spFilter = ds.spFilter;
           else if (ds.spTab !== undefined) UNI.spTab = ds.spTab;
-          else if (ds.uniReset) { UNI.browseQ = ''; UNI.catF1 = ''; UNI.catF2 = ''; UNI.monType = ''; UNI.monSize = ''; UNI.monLetter = ''; }
+          else if (ds.uniReset) { UNI.browseQ = ''; UNI.catF1 = ''; UNI.catF2 = ''; UNI.monType = ''; UNI.monSize = ''; UNI.monCR = ''; UNI.monLetter = ''; }
           renderUniverse(); return;
         }
         const jp = e.target.closest('[data-uni-jump]');
@@ -4314,6 +4327,7 @@
         const id = e.target.id;
         if (id === 'uni-mon-type') UNI.monType = e.target.value;
         else if (id === 'uni-mon-size') UNI.monSize = e.target.value;
+        else if (id === 'uni-mon-cr') UNI.monCR = e.target.value;
         else if (id === 'uni-cat-f1') UNI.catF1 = e.target.value;
         else if (id === 'uni-cat-f2') UNI.catF2 = e.target.value;
         else return;

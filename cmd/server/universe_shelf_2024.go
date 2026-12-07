@@ -43,6 +43,7 @@ type shelfItem struct {
 	Type      string `json:"type,omitempty"`
 	Size      string `json:"size,omitempty"`
 	Alignment string `json:"alignment,omitempty"`
+	CR        string `json:"cr,omitempty"` // a monster's Challenge Rating (owner, Dec 6: the cards show it and the page filters by it)
 	Desc      string `json:"description,omitempty"`
 	Lore      string `json:"lore,omitempty"`
 }
@@ -305,6 +306,16 @@ func buildShelf(category string) (*shelf, bool) {
 		})
 	case "monsters":
 		_, _, groups := shelfBrowseGroups("monsters")
+		crs := map[string]string{}
+		if rows, err := db.Query(`SELECT slug, COALESCE(cr, '') FROM monsters`); err == nil {
+			for rows.Next() {
+				var slug, cr string
+				if rows.Scan(&slug, &cr) == nil {
+					crs[slug] = cr
+				}
+			}
+			rows.Close()
+		}
 		for _, g := range groups {
 			for _, e := range g.Entries {
 				var d map[string]interface{}
@@ -317,7 +328,7 @@ func buildShelf(category string) (*shelf, bool) {
 					base = base[:i]
 				}
 				s.Items = append(s.Items, shelfItem{Slug: e.Key, Name: shStr(d, "name"), Group: base, Type: base, Sub: typ, Size: titleWords(shStr(d, "size")),
-					Alignment: shStr(d, "alignment"), Desc: shStr(d, "description"), Lore: shStr(d, "lore"), Img: e.Img})
+					Alignment: shStr(d, "alignment"), Desc: shStr(d, "description"), Lore: shStr(d, "lore"), Img: e.Img, CR: crs[e.Key]})
 			}
 		}
 	case "magic-items":
