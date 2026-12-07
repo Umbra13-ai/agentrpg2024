@@ -3742,7 +3742,7 @@
         if (!sh) return uniBack() + uniLoadingPanel();
         const allMon = sh.items || [];
         const allTypes = [...new Set(allMon.map((m) => m.type))].sort();
-        const sizeOrder = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
+        const sizeOrder = sh.sizes || []; // the server's size categories, smallest first
         const allSizes = sizeOrder.filter((sz) => allMon.some((m) => m.size === sz));
         const crNum = (c) => { const [a, b] = String(c).split('/'); return b ? Number(a) / Number(b) : Number(a); };
         const allCRs = [...new Set(allMon.map((m) => m.cr).filter((c) => c !== undefined && c !== ''))].sort((a, b) => crNum(a) - crNum(b));
@@ -3871,11 +3871,6 @@
       }
 
       // ---- classes: each class's own page data (GET /api/universe/classes/{slug}); the role and spellcasting labels are the prototype's
-      const UNI_CLASS_ROLE = {
-        barbarian: ['Martial', 'None'], bard: ['Full Caster', 'Full (CHA)'], cleric: ['Full Caster', 'Full (WIS)'], druid: ['Full Caster', 'Full (WIS)'],
-        fighter: ['Martial', 'None'], monk: ['Martial', 'None'], paladin: ['Half Caster', 'Half (CHA)'], ranger: ['Half Caster', 'Half (WIS)'],
-        rogue: ['Expert', 'None'], sorcerer: ['Full Caster', 'Full (CHA)'], warlock: ['Full Caster', 'Pact (CHA)'], wizard: ['Full Caster', 'Full (INT)'],
-      };
       const UNI_ABBR = { Strength: 'STR', Dexterity: 'DEX', Constitution: 'CON', Intelligence: 'INT', Wisdom: 'WIS', Charisma: 'CHA' };
       function uniClassLoad() {
         if (UNI.classes || UNI.loading.classes) return Promise.resolve();
@@ -3907,14 +3902,15 @@
         const equip = kv['Starting Equipment'] || '';
         const em = /\(A\)\s*(.+?);\s*or\s*\(B\)\s*(.+)$/.exec(equip);
         const saves = (kv['Saving Throw Proficiencies'] || c.saving_throws || '').split(/\s+and\s+|,\s*/).map((x) => UNI_ABBR[x.trim()] || x.trim()).filter(Boolean).join(' · ');
-        const role = UNI_CLASS_ROLE[slug] || ['', ''];
-        return { slug, name: c.name, role: role[0], casting: role[1], die: 'd' + c.hit_die, primary: c.primary_ability || kv['Primary Ability'] || '', saves,
+        const kind = { full: 'Full', half: 'Half', pact: 'Pact' }[c.spellcasting_kind] || '';
+        const casting = kind ? `${kind} (${UNI_ABBR[c.spellcasting_ability] || c.spellcasting_ability || ''})`.replace(' ()', '') : 'None';
+        return { slug, name: c.name, role: c.role || '', casting, img: c.img || '', die: 'd' + c.hit_die, primary: c.primary_ability || kv['Primary Ability'] || '', saves,
           tagline: c.brief || '', armor: { light: /\bLight\b/i.test(armorText), medium: /\bMedium\b/i.test(armorText), heavy: /\bHeavy\b/i.test(armorText), shields: /\bShields?\b/i.test(armorText) },
           armorText, weapons: kv['Weapon Proficiencies'] || '', tools: kv['Tool Proficiencies'] || '', skills: kv['Skill Proficiencies'] || '',
           equipA: em ? em[1] : equip, equipB: em ? em[2] : '', table, features, subclass, level1: level1 ? uniBlocks(level1.blocks) : '' };
       }
       function uniClassTok(c, portrait) {
-        const inner = `<img src="/assets/class-${uniE(c.slug)}.webp" alt="${uniE(c.name)}" />`;
+        const inner = c.img ? `<img src="${uniE(c.img)}" alt="${uniE(c.name)}" />` : `<span style="font-family:var(--fd);font-weight:700;">${uniE(String(c.name || '?').slice(0, 2).toUpperCase())}</span>`;
         return portrait ? `<div class="cls-portrait"><div class="cls-portrait-core">${inner}</div></div>` : `<div class="cls-ico"><div class="cls-ico-core">${inner}</div></div>`;
       }
       function uniClasses() {

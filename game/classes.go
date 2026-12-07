@@ -61,16 +61,36 @@ func SpellSlots(class string, level int) map[int]int {
 		}
 	}
 
-	switch class {
-	case "bard", "cleric", "druid", "sorcerer", "wizard":
+	switch CasterKind(class) {
+	case CasterFull:
 		return fullCasterSlots(level)
-	case "paladin", "ranger":
+	case CasterHalf:
 		return halfCasterSlots(level)
-	case "warlock":
+	case CasterPact:
 		return warlockSlots(level)
 	}
 
 	return map[int]int{} // Non-casters have no slots
+}
+
+// The kinds of spellcasting a class has: full (slots to level 9), half (Paladin, Ranger), pact (the Warlock's Pact Magic), "" none.
+const (
+	CasterFull = "full"
+	CasterHalf = "half"
+	CasterPact = "pact"
+)
+
+// CasterKind: the class's kind of spellcasting (the one owner: SpellSlots and the Universe's class pages read it).
+func CasterKind(class string) string {
+	switch strings.ToLower(class) {
+	case "bard", "cleric", "druid", "sorcerer", "wizard":
+		return CasterFull
+	case "paladin", "ranger":
+		return CasterHalf
+	case "warlock":
+		return CasterPact
+	}
+	return ""
 }
 
 // fullCasterSlots returns spell slots for full casters (Bard, Cleric, Druid, Sorcerer, Wizard)

@@ -76,6 +76,7 @@ func retryStartup(what string, step func() error) error {
 func seedAndLoad() error {
 	seedCampaignTemplates()
 	seedClasses2024()     // the 12 classes of the SRD 5.2.1
+	seedUniverseArt()     // the Universe's artwork into universe_art (universe_art_2024.go)
 	ensureAvatarOfDeath() // the Mysterious Deck's Skull card and the Figurine's Ebony Fly as monsters the GM can add (F207)
 	ensureGiantFly()
 	syncArmorToSRDTable()

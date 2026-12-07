@@ -66,9 +66,14 @@ func handleUniverseSpeciesList(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	names := []string{}
 	var details []map[string]interface{}
+	art := universeArtOf("species") // the owner's artwork (universe_art_2024.go)
 	for _, sp := range game.AllSpecies() {
 		names = append(names, sp.Key)
-		details = append(details, speciesWithText(sp))
+		d := speciesWithText(sp)
+		if img := art[sp.Key]; img != "" {
+			d["img"] = img
+		}
+		details = append(details, d)
 	}
 	json.NewEncoder(w).Encode(map[string]interface{}{"names": names, "species": details, "count": len(names), "ruleset": "2024 (SRD 5.2.1)"})
 }
@@ -86,9 +91,6 @@ func speciesWithText(sp game.Species) map[string]interface{} {
 	}
 	if it, ok := originByName(srdOrigins().Species.Items, sp.Name); ok {
 		m["srd_fields"], m["srd_text"] = it.Fields, it.Blocks
-	}
-	if img := universeArt("species", sp.Key); img != "" { // the owner's artwork (universe_shelf_2024.go)
-		m["img"] = img
 	}
 	return m
 }

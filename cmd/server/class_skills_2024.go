@@ -36,29 +36,30 @@ var classCoreTraits2024 = []struct {
 	Primary    string
 	Saves      string
 	Casting    string
+	Role       string // the Universe's role (the owner's Universe design: Martial, Full Caster, Half Caster, Expert)
 }{
-	{"barbarian", "Barbarian", 12, "Strength", "STR, CON", ""},
-	{"bard", "Bard", 8, "Charisma", "DEX, CHA", "CHA"},
-	{"cleric", "Cleric", 8, "Wisdom", "WIS, CHA", "WIS"},
-	{"druid", "Druid", 8, "Wisdom", "INT, WIS", "WIS"},
-	{"fighter", "Fighter", 10, "Strength or Dexterity", "STR, CON", ""},
-	{"monk", "Monk", 8, "Dexterity and Wisdom", "STR, DEX", ""},
-	{"paladin", "Paladin", 10, "Strength and Charisma", "WIS, CHA", "CHA"},
-	{"ranger", "Ranger", 10, "Dexterity and Wisdom", "STR, DEX", "WIS"},
-	{"rogue", "Rogue", 8, "Dexterity", "DEX, INT", ""},
-	{"sorcerer", "Sorcerer", 6, "Charisma", "CON, CHA", "CHA"},
-	{"warlock", "Warlock", 8, "Charisma", "WIS, CHA", "CHA"},
-	{"wizard", "Wizard", 6, "Intelligence", "INT, WIS", "INT"},
+	{"barbarian", "Barbarian", 12, "Strength", "STR, CON", "", "Martial"},
+	{"bard", "Bard", 8, "Charisma", "DEX, CHA", "CHA", "Full Caster"},
+	{"cleric", "Cleric", 8, "Wisdom", "WIS, CHA", "WIS", "Full Caster"},
+	{"druid", "Druid", 8, "Wisdom", "INT, WIS", "WIS", "Full Caster"},
+	{"fighter", "Fighter", 10, "Strength or Dexterity", "STR, CON", "", "Martial"},
+	{"monk", "Monk", 8, "Dexterity and Wisdom", "STR, DEX", "", "Martial"},
+	{"paladin", "Paladin", 10, "Strength and Charisma", "WIS, CHA", "CHA", "Half Caster"},
+	{"ranger", "Ranger", 10, "Dexterity and Wisdom", "STR, DEX", "WIS", "Half Caster"},
+	{"rogue", "Rogue", 8, "Dexterity", "DEX, INT", "", "Expert"},
+	{"sorcerer", "Sorcerer", 6, "Charisma", "CON, CHA", "CHA", "Full Caster"},
+	{"warlock", "Warlock", 8, "Charisma", "WIS, CHA", "CHA", "Full Caster"},
+	{"wizard", "Wizard", 6, "Intelligence", "INT, WIS", "INT", "Full Caster"},
 }
 
 // seedClasses2024 writes the 12 SRD 5.2.1 classes into the classes table (and their skill choices).
 func seedClasses2024() {
 	for _, c := range classCoreTraits2024 {
-		if _, err := db.Exec(`INSERT INTO classes (slug, name, hit_die, primary_ability, saving_throws, spellcasting_ability)
-			VALUES ($1,$2,$3,$4,$5,$6)
+		if _, err := db.Exec(`INSERT INTO classes (slug, name, hit_die, primary_ability, saving_throws, spellcasting_ability, role)
+			VALUES ($1,$2,$3,$4,$5,$6,$7)
 			ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, hit_die = EXCLUDED.hit_die, primary_ability = EXCLUDED.primary_ability,
-				saving_throws = EXCLUDED.saving_throws, spellcasting_ability = EXCLUDED.spellcasting_ability`,
-			c.Slug, c.Name, c.HitDie, c.Primary, c.Saves, c.Casting); err != nil {
+				saving_throws = EXCLUDED.saving_throws, spellcasting_ability = EXCLUDED.spellcasting_ability, role = EXCLUDED.role`,
+			c.Slug, c.Name, c.HitDie, c.Primary, c.Saves, c.Casting, c.Role); err != nil {
 			log.Printf("class %s: %v", c.Slug, err)
 		}
 	}

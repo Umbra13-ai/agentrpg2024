@@ -382,6 +382,11 @@ var schemaSteps = []schemaStep{
 	// the where-you-are line (where_you_are_2024.go): the hour the story began (8: the morning) and the GM's place and travel note
 	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS start_hour INT NOT NULL DEFAULT 8`},
 	{"where_you_are_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS where_now JSONB`},
+	// the Universe's role for each class (the owner's Universe design), seeded with the class (class_skills_2024.go)
+	{"class_skills_2024.go", `ALTER TABLE classes ADD COLUMN IF NOT EXISTS role TEXT`},
+	// the Universe's artwork (universe_art_2024.go): one row an entry, the image's /assets path
+	{"universe_art_2024.go", `CREATE TABLE IF NOT EXISTS universe_art (category TEXT NOT NULL, slug TEXT NOT NULL, path TEXT NOT NULL,
+		PRIMARY KEY (category, slug))`},
 	{"combat_handlers.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS last_long_rest_story BIGINT`},
 	// whether a record of the action log was written by its character's own player (writeAction, from requestAuthor): the GM's
 	// records under a character's name (travel, a dismount, an item the story used) are not the character's own action

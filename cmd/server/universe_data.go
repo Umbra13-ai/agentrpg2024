@@ -331,9 +331,10 @@ func handleUniverseClass(w http.ResponseWriter, r *http.Request) {
 		PrimaryAbility      string `json:"primary_ability"`
 		SavingThrows        string `json:"saving_throws"`
 		SpellcastingAbility string `json:"spellcasting_ability,omitempty"`
+		Role                string `json:"role,omitempty"`
 	}
-	err := db.QueryRow("SELECT name, hit_die, primary_ability, saving_throws, spellcasting_ability FROM classes WHERE slug = $1", id).Scan(
-		&c.Name, &c.HitDie, &c.PrimaryAbility, &c.SavingThrows, &c.SpellcastingAbility)
+	err := db.QueryRow("SELECT name, hit_die, primary_ability, saving_throws, COALESCE(spellcasting_ability, ''), COALESCE(role, '') FROM classes WHERE slug = $1", id).Scan(
+		&c.Name, &c.HitDie, &c.PrimaryAbility, &c.SavingThrows, &c.SpellcastingAbility, &c.Role)
 	if err != nil {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "class_not_found"})
 		return
@@ -341,6 +342,15 @@ func handleUniverseClass(w http.ResponseWriter, r *http.Request) {
 	out := map[string]interface{}{"name": c.Name, "hit_die": c.HitDie, "primary_ability": c.PrimaryAbility, "saving_throws": c.SavingThrows}
 	if c.SpellcastingAbility != "" {
 		out["spellcasting_ability"] = c.SpellcastingAbility
+	}
+	if kind := game.CasterKind(id); kind != "" { // full, half or pact (the game's one rule: game.CasterKind)
+		out["spellcasting_kind"] = kind
+	}
+	if c.Role != "" { // the Universe's role for the class (classes.role: Martial, Full Caster, Half Caster, Expert)
+		out["role"] = c.Role
+	}
+	if img := universeArt("classes", id); img != "" {
+		out["img"] = img
 	}
 	if txt, ok := classTextByName(id); ok { // the SRD text of the class, word for word (the numbers above are the game's own tables)
 		out["srd_sections"] = txt.Sections
