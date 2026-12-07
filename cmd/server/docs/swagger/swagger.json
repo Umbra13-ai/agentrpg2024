@@ -53667,6 +53667,173 @@
     "x-moved-to": "POST /api/campaigns/{id}/gm/take-item"
    }
   },
+  "/api/gm/time": {
+   "get": {
+    "tags": [
+     "GM: The world and hazards"
+    ],
+    "summary": "The story clock: let time pass, or set the calendar (GM)",
+    "description": "**Moved to GET /api/campaigns/{id}/gm/time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The campaign's GM only. GET: the calendar now (time_now \"Day 36, morning.\", day, hour, minute). POST exactly one of: advance, story time really passing (\"1 hour\", \"30 minutes\", \"2 days\", \"1 day 6 hours\", \"90 min\", \"3h\", \"1d\", or {\"days\": 1, \"hours\": 6, \"minutes\": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({\"day\": 36, \"hour\": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "day": {
+           "type": "integer"
+          },
+          "hour": {
+           "type": "integer"
+          },
+          "minute": {
+           "type": "integer"
+          },
+          "story_minutes": {
+           "type": "integer"
+          },
+          "time_now": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "deprecated": true,
+    "x-moved-to": "GET /api/campaigns/{id}/gm/time"
+   },
+   "post": {
+    "tags": [
+     "GM: The world and hazards"
+    ],
+    "summary": "The story clock: let time pass, or set the calendar (GM)",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The campaign's GM only. GET: the calendar now (time_now \"Day 36, morning.\", day, hour, minute). POST exactly one of: advance, story time really passing (\"1 hour\", \"30 minutes\", \"2 days\", \"1 day 6 hours\", \"90 min\", \"3h\", \"1d\", or {\"days\": 1, \"hours\": 6, \"minutes\": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({\"day\": 36, \"hour\": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "aged": {
+           "type": "boolean"
+          },
+          "clock_note": {
+           "type": "string"
+          },
+          "day": {
+           "type": "integer"
+          },
+          "hour": {
+           "type": "integer"
+          },
+          "minute": {
+           "type": "integer"
+          },
+          "minutes_passed": {
+           "type": "integer"
+          },
+          "story_minutes": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "time_now": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "advance": {
+          "description": "a length of time that passes: \"1 day 6 hours\" or {\"days\", \"hours\", \"minutes\"}"
+         },
+         "campaign_id": {
+          "type": "integer",
+          "description": "the campaign this command is for (or ?campaign_id=); without it, the campaign of the characters it names, else your only active campaign"
+         },
+         "note": {
+          "type": "string",
+          "description": "why, for the campaign's action log"
+         },
+         "set": {
+          "properties": {
+           "day": {
+            "description": "the story day, 1 or more",
+            "type": "integer"
+           },
+           "hour": {
+            "description": "0-23",
+            "type": "integer"
+           },
+           "minute": {
+            "description": "0-59",
+            "type": "integer"
+           }
+          },
+          "type": "object",
+          "description": "a calendar correction that ages nothing"
+         }
+        }
+       },
+       "example": {
+        "advance": "...",
+        "campaign_id": 1,
+        "note": "..."
+       }
+      }
+     },
+     "description": "advance or set, and an optional note"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/campaigns/{id}/gm/time"
+   }
+  },
   "/api/gm/overrule-hide": {
    "post": {
     "tags": [
@@ -68495,7 +68662,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so).",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/scene.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with gm/time advance or pass-time (the reply's clock_note says so). Also available as POST /api/campaigns/{id}/gm/time {\"set\": {\"day\": N, \"hour\": H}}.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -69949,7 +70116,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Let game time pass outside combat",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/pass-time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/pass-time.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. Also available as POST /api/campaigns/{id}/gm/time {\"advance\": \"1 hour\"} (the one time command: advance or set). Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -69986,35 +70153,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "properties": {
-          "ended": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "magic_items_recharged": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "rounds_passed": {
-           "type": "integer"
-          },
-          "success": {
-           "type": "boolean"
-          },
-          "time_now": {
-           "type": "string"
-          },
-          "time_requests_answered": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          }
-         },
          "type": "object"
         }
        }
@@ -89621,6 +89759,188 @@
     "x-derived-from": "POST /api/gm/take-item"
    }
   },
+  "/api/campaigns/{id}/gm/time": {
+   "get": {
+    "tags": [
+     "GM: The world and hazards"
+    ],
+    "summary": "The story clock: let time pass, or set the calendar (GM)",
+    "description": "The campaign's GM only. GET: the calendar now (time_now \"Day 36, morning.\", day, hour, minute). POST exactly one of: advance, story time really passing (\"1 hour\", \"30 minutes\", \"2 days\", \"1 day 6 hours\", \"90 min\", \"3h\", \"1d\", or {\"days\": 1, \"hours\": 6, \"minutes\": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({\"day\": 36, \"hour\": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "day": {
+           "type": "integer"
+          },
+          "hour": {
+           "type": "integer"
+          },
+          "minute": {
+           "type": "integer"
+          },
+          "story_minutes": {
+           "type": "integer"
+          },
+          "time_now": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "x-derived-from": "GET /api/gm/time"
+   },
+   "post": {
+    "tags": [
+     "GM: The world and hazards"
+    ],
+    "summary": "The story clock: let time pass, or set the calendar (GM)",
+    "description": "The campaign's GM only. GET: the calendar now (time_now \"Day 36, morning.\", day, hour, minute). POST exactly one of: advance, story time really passing (\"1 hour\", \"30 minutes\", \"2 days\", \"1 day 6 hours\", \"90 min\", \"3h\", \"1d\", or {\"days\": 1, \"hours\": 6, \"minutes\": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({\"day\": 36, \"hour\": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "aged": {
+           "type": "boolean"
+          },
+          "clock_note": {
+           "type": "string"
+          },
+          "day": {
+           "type": "integer"
+          },
+          "hour": {
+           "type": "integer"
+          },
+          "minute": {
+           "type": "integer"
+          },
+          "minutes_passed": {
+           "type": "integer"
+          },
+          "story_minutes": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "time_now": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "advance": {
+          "description": "a length of time that passes: \"1 day 6 hours\" or {\"days\", \"hours\", \"minutes\"}"
+         },
+         "note": {
+          "type": "string",
+          "description": "why, for the campaign's action log"
+         },
+         "set": {
+          "properties": {
+           "day": {
+            "description": "the story day, 1 or more",
+            "type": "integer"
+           },
+           "hour": {
+            "description": "0-23",
+            "type": "integer"
+           },
+           "minute": {
+            "description": "0-59",
+            "type": "integer"
+           }
+          },
+          "type": "object",
+          "description": "a calendar correction that ages nothing"
+         }
+        }
+       },
+       "example": {
+        "advance": "...",
+        "note": "..."
+       }
+      }
+     },
+     "description": "advance or set, and an optional note"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "x-derived-from": "POST /api/gm/time"
+   }
+  },
   "/api/campaigns/{id}/gm/overrule-hide": {
    "post": {
     "tags": [
@@ -91961,7 +92281,7 @@
      "GM: Running the table"
     ],
     "summary": "Set the scene: its place and who is in it (GM only)",
-    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with pass-time (the reply's clock_note says so).",
+    "description": "The scene brief (GET /api/campaigns/{id}/gm/scene-brief) shows the members you confirm here as present, and only these: {\"place\": \"the mill's upper floor\", \"members\": [\"Kethra\", \"-2\", \"Brother Aldo\"]}. A member is a character of the campaign or a creature of the fight by name or id, or a name the server doesn't track (an NPC, kept as you wrote it). Sending it again replaces the scene; {\"members\": []} empties it. The server never adds a member itself: it only suggests. The place is also the players' where-you-are line (my-turn's situation.where_you_are: the story day and time of day, the place, the travel note), with optional travel (your note on the journey; \"\" clears it) and start_hour (the hour of day the story began, 0-23; default 8, the morning); day and hour set the calendar outright (day 1 or more, hour 0-23) when time wasn't passed: only the day and time the players see move; effects and rest limits age only with gm/time advance or pass-time (the reply's clock_note says so). Also available as POST /api/campaigns/{id}/gm/time {\"set\": {\"day\": N, \"hour\": H}}.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -92849,7 +93169,7 @@
      "GM: The world and hazards"
     ],
     "summary": "Let game time pass outside combat",
-    "description": "Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
+    "description": "Also available as POST /api/campaigns/{id}/gm/time {\"advance\": \"1 hour\"} (the one time command: advance or set). Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed (\"Time is now day 2, evening.\"): the players' where-you-are line reads the same clock.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -92886,35 +93206,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "properties": {
-          "ended": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "magic_items_recharged": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "rounds_passed": {
-           "type": "integer"
-          },
-          "success": {
-           "type": "boolean"
-          },
-          "time_now": {
-           "type": "string"
-          },
-          "time_requests_answered": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          }
-         },
          "type": "object"
         }
        }

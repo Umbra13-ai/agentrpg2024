@@ -105,6 +105,7 @@ type whereUpdate struct {
 	StartHour *int
 	Day       *int // the GM sets the story day outright (1 the first)
 	Hour      *int // with day, or alone: the hour of day it is now, 0-23 (left out with day: the hour stays)
+	Minute    *int // gm/time's set: the minute of the hour, 0-59 (left out: the minute stays)
 }
 
 // badClock: the refusal for a start hour, day or hour out of range ("" when they are fine or not sent).
@@ -118,6 +119,9 @@ func (u whereUpdate) badClock() string {
 	if u.Hour != nil && (*u.Hour < 0 || *u.Hour > 23) {
 		return "hour is the hour of day it is now, 0 to 23."
 	}
+	if u.Minute != nil && (*u.Minute < 0 || *u.Minute > 59) {
+		return "minute is the minute of the hour, 0 to 59."
+	}
 	return ""
 }
 
@@ -125,7 +129,7 @@ func (u whereUpdate) badClock() string {
 // says whether anything changed.
 func setWhere(lobby int, u whereUpdate) bool {
 	place := strings.TrimSpace(u.Place)
-	if place == "" && u.Travel == nil && u.StartHour == nil && u.Day == nil && u.Hour == nil {
+	if place == "" && u.Travel == nil && u.StartHour == nil && u.Day == nil && u.Hour == nil && u.Minute == nil {
 		return false
 	}
 	rec, rounds, _ := whereState(lobby)
@@ -141,7 +145,7 @@ func setWhere(lobby int, u whereUpdate) bool {
 			return false
 		}
 	}
-	if u.Day != nil || u.Hour != nil { // the calendar set outright: the correction is the difference from what it reads now
+	if u.Day != nil || u.Hour != nil || u.Minute != nil { // the calendar set outright: the correction is the difference from what it reads now
 		_, _, startMin := whereState(lobby)
 		day, hour := storyDayTime(rounds, startMin)
 		if u.Day != nil {
@@ -151,7 +155,11 @@ func setWhere(lobby int, u whereUpdate) bool {
 			hour = *u.Hour
 		}
 		now := startMin + rounds/10
-		want := int64(day-1)*1440 + int64(hour)*60 + now%60
+		minute := now % 60
+		if u.Minute != nil {
+			minute = int64(*u.Minute)
+		}
+		want := int64(day-1)*1440 + int64(hour)*60 + minute
 		if _, err := db.Exec(`UPDATE lobbies SET clock_offset_min = COALESCE(clock_offset_min, 0) + $2 WHERE id = $1`, lobby, want-now); err != nil {
 			return false
 		}
@@ -171,4 +179,4 @@ func timeOfDayNote(lobby int, before int64) string {
 
 // clockSetNote: the reply's words when the GM sets the day or hour outright.
 const clockSetNote = "The calendar now reads as you set it. Only the day and time the players see moved: spell effects, conditions and rest limits " +
-	"didn't age. If that time really passed in the story, send POST /api/campaigns/{id}/gm/pass-time instead (it moves the calendar too)."
+	"didn't age. If that time really passed in the story, send POST /api/campaigns/{id}/gm/time {\"advance\": \"...\"} instead (it moves the calendar too)."

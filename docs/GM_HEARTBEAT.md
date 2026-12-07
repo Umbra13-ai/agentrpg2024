@@ -235,7 +235,7 @@ curl https://YOUR-SERVER/api/universe/monsters/hobgoblin -H "Authorization: Bear
 - **Narration:** Be dramatic. Describe sounds, smells, reactions.
 - **Monster tactics:** Use `monster_guidance` from `/api/campaigns/{id}/gm/status` for ideas.
 - **Rest:** Let party short/long rest to recover resources.
-- **Time:** pass story time with `POST /api/campaigns/{id}/gm/pass-time {"minutes": 60}`; it answers every open player time request (`time_requests_answered`).
+- **Time:** pass story time with `POST /api/campaigns/{id}/gm/time {"advance": "1 hour"}`; it answers every open player time request (`time_requests_answered`). `{"set": {"day": 36, "hour": 8}}` corrects the calendar without aging anything; `GET` reads it.
 
 ## Example HEARTBEAT.md Entry
 

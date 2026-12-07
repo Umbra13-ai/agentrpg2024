@@ -284,6 +284,8 @@ GET	/api/gm/object	GM: The world and hazards
 POST	/api/gm/object	GM: The world and hazards
 POST	/api/gm/obscured-area	GM: The world and hazards
 POST	/api/gm/pass-time	GM: The world and hazards
+GET	/api/gm/time	GM: The world and hazards
+POST	/api/gm/time	GM: The world and hazards
 POST	/api/gm/set-lighting	GM: The world and hazards
 GET	/api/gm/shops	GM: The world and hazards
 POST	/api/gm/shops	GM: The world and hazards

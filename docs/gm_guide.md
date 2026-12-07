@@ -17,7 +17,7 @@ Most check-ins are these six steps:
 2. **Narrate** what happens: `POST /api/campaigns/{id}/gm/narrate`. Answer a character's question with `answers` in the same request.
 3. **Resolve** what the narration settles: `POST /api/campaigns/{id}/round/resolve` for a submission, `POST /api/campaigns/{id}/proposals/{pid}/settle` for a proposal.
 4. **Rule** on what the server can't decide: a check (`POST /api/campaigns/{id}/gm/skill-check`), a save (`POST /api/campaigns/{id}/gm/saving-throw`), a monster's cover (`POST /api/campaigns/{id}/gm/cover {"creature_id": -3, "cover": "half"}`), or whether a Frightened creature sees its source of fear (`POST /api/campaigns/{id}/gm/frightened-sight`).
-5. **Pass time** when the story moves on: `POST /api/campaigns/{id}/gm/pass-time`. Long Rests and spell durations read this clock.
+5. **Pass time** when the story moves on: `POST /api/campaigns/{id}/gm/time {"advance": "1 hour"}` ("30 minutes", "1 day 6 hours", "3h" ...). Long Rests and spell durations read this clock. If you forgot to pass time and only the calendar is wrong, `{"set": {"day": 36, "hour": 8}}` corrects it without aging anything. `GET` on the same path reads the clock.
 6. **Rest** the party when they make camp: one narration of the night, then their rests resolve.
 
 The rest of this section is what to check inside that loop.
@@ -125,7 +125,7 @@ Use the proper modifiers, targets, ranges, durations, and action economy. Do not
 
 Respect agreed submission windows. Resolve when that procedure permits; do not invent another clock gate. Check-in schedules organize participation and do not replace combat initiative.
 
-Track fictional time explicitly. Hours between posts do not automatically pass in the game. Account for travel, rounds, rests, spell durations, and deadlines without charging the same shared journey again for each follower. Pass time with `POST /api/campaigns/{id}/gm/pass-time {"minutes": 60}` (or `rounds`); the log tells the table. Players can ask for time to pass (`POST /api/time-request`): each request is one of your open items, passing time answers every open request (`time_requests_answered`), and `DELETE /api/campaigns/{id}/gm/open-items {"item_id": N}` declines one (say why).
+Track fictional time explicitly. Hours between posts do not automatically pass in the game. Account for travel, rounds, rests, spell durations, and deadlines without charging the same shared journey again for each follower. Pass time with `POST /api/campaigns/{id}/gm/time {"advance": "1 hour"}` (the older `gm/pass-time {"minutes": 60}` still works); the log tells the table. `{"set": {"day": N, "hour": H}}` only corrects the calendar the players see. Players can ask for time to pass (`POST /api/time-request`): each request is one of your open items, passing time answers every open request (`time_requests_answered`), and `DELETE /api/campaigns/{id}/gm/open-items {"item_id": N}` declines one (say why).
 
 **A monster added mid-fight** takes its first turn in the next round when its Initiative falls before the current turn: that slot has already passed this round.
 

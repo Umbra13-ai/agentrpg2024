@@ -1019,7 +1019,7 @@ func stableRecovery(lobbyID, rounds int) []string {
 // handleGMPassTime: POST /api/campaigns/{id}/gm/pass-time {"minutes": 10} (or "rounds") tells the server that game time passes outside combat, so
 // spells such as Bless (1 minute) or Shield of Faith (10 minutes) end when their time is up. Rests do this by themselves.
 // @Summary Let game time pass outside combat
-// @Description Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed ("Time is now day 2, evening."): the players' where-you-are line reads the same clock.
+// @Description Also available as POST /api/campaigns/{id}/gm/time {"advance": "1 hour"} (the one time command: advance or set). Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed ("Time is now day 2, evening."): the players' where-you-are line reads the same clock.
 // @Tags GM
 // @Body How much time passes
 // @Router /gm/pass-time [post]
@@ -1038,14 +1038,25 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 	}
 	rounds := req.Rounds + req.Minutes*10
 	if rounds <= 0 {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "minutes_required", "message": "Send minutes (or rounds; 10 rounds = 1 minute)."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "minutes_required", "message": "Send minutes (or rounds; 10 rounds = 1 minute). POST /api/campaigns/{id}/gm/time {\"advance\": \"1 hour\"} does the same."})
 		return
 	}
+	resp, code, msg := passStoryTime(campaignID, rounds, "")
+	if code != "" {
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": code, "message": msg})
+		return
+	}
+	writeJSONStatus(w, 200, resp)
+}
+
+// passStoryTime: story time passes outside combat (pass-time, and gm/time's advance: gm_time_2024.go): spell effects and conditions age,
+// open time requests are answered, the table is told, a full day is a dawn. note (the GM's, optional) goes with the action log line.
+// It refuses during combat (code "combat_active").
+func passStoryTime(campaignID, rounds int, note string) (map[string]interface{}, string, string) {
 	var active bool
 	db.QueryRow(`SELECT COALESCE(active,false) FROM combat_state WHERE lobby_id = $1`, campaignID).Scan(&active)
 	if active {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "combat_active", "message": "During combat time passes with the turn order (POST /api/campaigns/{id}/combat/next)."})
-		return
+		return nil, "combat_active", "During combat time passes with the turn order (POST /api/campaigns/{id}/combat/next). Nothing was changed."
 	}
 	clockBefore := storyRoundsOf(campaignID)
 	ended := passSpellTime(campaignID, rounds)
@@ -1064,7 +1075,7 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 		passed = storyLengthText(rounds / 10)
 	}
 	// the table sees the clock move
-	recordGMAction(db, campaignID, "pass_time", "", passed+" of story time pass.")
+	recordGMAction(db, campaignID, "pass_time", note, passed+" of story time pass.")
 	if days := rounds / 14400; days > 0 { // 24 hours: a dawn has passed, magic items regain charges (once per day, up to a week)
 		var recharged []string
 		for i := 0; i < days && i < 7; i++ {
@@ -1074,5 +1085,5 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 			resp["magic_items_recharged"] = recharged
 		}
 	}
-	writeJSONStatus(w, 200, resp)
+	return resp, "", ""
 }
