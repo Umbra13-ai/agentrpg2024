@@ -169,4 +169,12 @@ func TestPostgresEveryLongRestEatsARation(t *testing.T) {
 	if !strings.Contains(line, "Ate one ration") {
 		t.Errorf("the feed line doesn't say the ration was eaten: %q", line)
 	}
+	// the table rule food_and_water "assumed": food isn't tracked, so a Long Rest eats nothing (Penumbra, Dec 7)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/table-rules", camp), gm, map[string]interface{}{"food_and_water": "assumed"}); c != 200 {
+		t.Fatalf("table rule: %d %v", c, j)
+	}
+	c, j = pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", hero), gm, map[string]interface{}{"type": "long", "advance_time": false})
+	if c != 200 || rationsLeft(hero) != 2 || !strings.Contains(fmt.Sprint(j["ration"]), "assumed") {
+		t.Errorf("a Long Rest with food assumed: %d, %d rations left (want 2), reply %v", c, rationsLeft(hero), j["ration"])
+	}
 }

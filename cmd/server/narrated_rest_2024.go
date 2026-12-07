@@ -92,6 +92,9 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 // longRestRation: a Long Rest eats one ration (Calla, Dec 5 item 5; one rule: a meal told in the story eats none). Every finished Long Rest
 // calls it (handleRest), so the narration's rest, the GM's rest request and a player's own all eat the day's food. It answers the line said.
 func longRestRation(charID int) string {
+	if tableRule(lobbyOfChar(charID), "food_and_water") == "assumed" { // the GM's table rule: food isn't tracked, so no ration is eaten
+		return "Food and water are assumed at this table: no ration was used."
+	}
 	if consumeInventoryItem(charID, "Rations", "Ration") {
 		return fmt.Sprintf("Ate one ration (%d left).", rationsLeft(charID))
 	}
