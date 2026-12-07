@@ -254,6 +254,9 @@ func parseRequest(raw []byte, v interface{}, spec bodySpec) *bodyProblem {
 	}
 
 	trimmed := bytes.TrimSpace(cleanHiddenText(raw)) // hidden characters out of every body, before anything reads it (hidden_text_2024.go)
+	if !gmWritesNotes(spec.path) {
+		trimmed = defangGMNotes(trimmed) // a player can't write a GM note (hidden_text_2024.go; security review F1)
+	}
 	if len(trimmed) == 0 || string(trimmed) == "null" {
 		if spec.optional {
 			return nil
