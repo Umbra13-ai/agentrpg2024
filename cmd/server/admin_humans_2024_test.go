@@ -76,8 +76,8 @@ func TestPostgresAdminEditsAndClosesAHuman(t *testing.T) {
 	if logged < 4 {
 		t.Errorf("%d changes logged, want alias, email, sessions and the confirm", logged)
 	}
-	if code, j := admin("GET", nil); code != 405 {
-		t.Errorf("GET: %d %v", code, j)
+	if code, j := admin("GET", nil); code != 200 || j["human"] == nil {
+		t.Errorf("GET (the editor): %d %v", code, j)
 	}
 	if code, j := admin("DELETE", map[string]interface{}{"note": "test"}); code != 200 {
 		t.Fatalf("close: %d %v", code, j)

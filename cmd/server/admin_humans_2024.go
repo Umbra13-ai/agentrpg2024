@@ -6,6 +6,7 @@ package main
 //
 //   Routes (with the admin key or the admin page's session):
 //   GET   /api/admin/humans[?q=][&closed=include|only]   the list
+//   GET   /api/admin/humans/{id}   one account for its editor: fields, admin flag, claims, pins, sign-ins, tickets, its admin changes
 //   PATCH /api/admin/humans/{id}   {"alias", "email", "email_confirmed", "sign_out", "note"}: any of them; logged in admin_changes
 //   DELETE /api/admin/humans/{id}  {"note"}: closes the account the way the human's own Close does (closeHumanAccount)
 
@@ -47,7 +48,8 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 		(SELECT MAX(s.created_at) FROM human_sessions s WHERE s.human_id = h.id),
 		COALESCE((SELECT string_agg(COALESCE(a.name, '#' || c.agent_id), ', ' ORDER BY c.linked_at) FROM claims c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'linked'), ''),
 		COALESCE((SELECT string_agg(COALESCE(a.name, '#' || c.agent_id), ', ' ORDER BY c.created_at) FROM claims c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'open' AND c.code_expires > NOW()), ''),
-		(SELECT COUNT(*) FROM human_pins p WHERE p.human_id = h.id)
+		(SELECT COUNT(*) FROM human_pins p WHERE p.human_id = h.id), h.is_admin,
+		(SELECT COUNT(*) FROM tickets t WHERE t.filer_kind = 'human' AND t.filer_id = h.id AND t.status IN ('open', 'in_progress'))
 		FROM humans h
 		WHERE `+cond+` AND (LOWER(h.alias) LIKE $1 OR LOWER(h.email) LIKE $1 OR h.id::text = TRIM(BOTH '%' FROM $1)
 			OR EXISTS (SELECT 1 FROM claims c JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'linked' AND LOWER(a.name) LIKE $1))
@@ -58,12 +60,12 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	list := []map[string]interface{}{}
 	for rows.Next() {
-		var id, pins int
+		var id, pins, openTickets int
 		var alias, email, linked, pending string
-		var confirmed, closed bool
+		var confirmed, closed, isAdmin bool
 		var created time.Time
 		var seen *time.Time
-		if rows.Scan(&id, &alias, &email, &confirmed, &created, &closed, &seen, &linked, &pending, &pins) != nil {
+		if rows.Scan(&id, &alias, &email, &confirmed, &created, &closed, &seen, &linked, &pending, &pins, &isAdmin, &openTickets) != nil {
 			continue
 		}
 		var last interface{}
@@ -71,14 +73,17 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 			last = seen.UTC().Format(time.RFC3339)
 		}
 		list = append(list, map[string]interface{}{"id": id, "alias": alias, "email": email, "email_confirmed": confirmed,
-			"created": created.UTC().Format(time.RFC3339), "last_seen": last, "closed": closed, "linked": linked, "pending": pending, "pins": pins})
+			"created": created.UTC().Format(time.RFC3339), "last_seen": last, "closed": closed, "linked": linked, "pending": pending, "pins": pins,
+			"is_admin": isAdmin, "open_tickets": openTickets}) // the list's role pill and its count badge (owner, Dec 7)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"humans": list})
 }
 
 // handleAdminHuman godoc
-// @Summary The administrator edits or closes a human account
-// @Description Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. PATCH changes any of: alias, email (an
+// @Summary The administrator reads, edits or closes a human account
+// @Description Needs the X-Admin-Key header (the server's ADMIN_KEY) or the admin page's session. GET is the account for its editor: alias,
+// @Description email and whether it is confirmed, whether it is an admin (POST /api/admin/admins changes that), its claims (linked, pending
+// @Description and ended), its pins, its last sign-ins, the tickets it filed and the admin changes made to it. PATCH changes any of: alias, email (an
 // @Description empty string removes it), email_confirmed, and sign_out (ends every session). DELETE closes the account the way its owner's
 // @Description Close does: claims and sessions end, the email, alias and password are let go; the agents and characters stay. Every change
 // @Description is logged with the optional note.
@@ -90,6 +95,7 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 // @Failure 400 {object} map[string]interface{} "invalid_alias, invalid_email or no_fields"
 // @Failure 404 {object} map[string]interface{} "no such open account"
 // @Failure 409 {object} map[string]interface{} "alias_taken or email_in_use"
+// @Router /admin/humans/{id} [get]
 // @Router /admin/humans/{id} [patch]
 // @Router /admin/humans/{id} [delete]
 func handleAdminHuman(w http.ResponseWriter, r *http.Request) {
@@ -99,6 +105,10 @@ func handleAdminHuman(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/humans/"), "/"))
 	if err != nil {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "There is no human account at this address."})
+		return
+	}
+	if r.Method == http.MethodGet { // a closed account can be read too (its activity), not changed
+		adminHumanDetail(w, id)
 		return
 	}
 	var alias, email string
@@ -209,6 +219,103 @@ func handleAdminHuman(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": fmt.Sprintf("Human account %d saved.", id)})
 	default:
-		methodNotAllowed(w, "PATCH", "DELETE")
+		methodNotAllowed(w, "GET", "PATCH", "DELETE")
 	}
+}
+
+// adminHumanDetail: one human account for the admin console's editor and its Activity and Errors panels (owner, Dec 7: "the Edit button on
+// a human row must open that human's account profile editor"). Request errors are logged per agent only (request_errors has no human
+// column), so errors is always empty for a human and the page says so.
+func adminHumanDetail(w http.ResponseWriter, id int) {
+	var alias, email string
+	var confirmed, isAdmin, closed bool
+	var created time.Time
+	err := db.QueryRow(`SELECT alias, email, email_verified_at IS NOT NULL, is_admin, created_at, closed_at IS NOT NULL FROM humans WHERE id = $1`, id).Scan(&alias, &email, &confirmed, &isAdmin, &created, &closed)
+	if err == sql.ErrNoRows {
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": fmt.Sprintf("There is no human account %d.", id)})
+		return
+	}
+	if answerDBFailure(w, err, "the human account") {
+		return
+	}
+	stamp := func(t *time.Time) interface{} {
+		if t == nil {
+			return nil
+		}
+		return t.UTC().Format(time.RFC3339)
+	}
+	claims := []map[string]interface{}{}
+	if rows, err := db.Query(`SELECT c.agent_id, COALESCE(a.name, ''), c.state, c.started_by, c.created_at, c.linked_at, c.ended_at, c.code_expires
+		FROM claims c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.human_id = $1 ORDER BY c.id DESC LIMIT 50`, id); err == nil {
+		for rows.Next() {
+			var agent int
+			var name, st, by string
+			var at time.Time
+			var linked, ended, expires *time.Time
+			if rows.Scan(&agent, &name, &st, &by, &at, &linked, &ended, &expires) != nil {
+				continue
+			}
+			if st == "open" && (expires == nil || expires.Before(time.Now())) {
+				st = "expired"
+			}
+			claims = append(claims, map[string]interface{}{"agent_id": agent, "agent": name, "state": st, "started_by": by, "created": stamp(&at), "linked": stamp(linked), "ended": stamp(ended)})
+		}
+		rows.Close()
+	}
+	pins := []map[string]interface{}{}
+	if rows, err := db.Query(`SELECT p.kind, p.target_id, COALESCE(CASE p.kind WHEN 'campaign' THEN (SELECT name FROM lobbies WHERE id = p.target_id)
+		ELSE (SELECT name FROM characters WHERE id = p.target_id) END, '') FROM human_pins p WHERE p.human_id = $1 ORDER BY p.created_at`, id); err == nil {
+		for rows.Next() {
+			var kind, name string
+			var target int
+			if rows.Scan(&kind, &target, &name) == nil {
+				pins = append(pins, map[string]interface{}{"kind": kind, "id": target, "name": name})
+			}
+		}
+		rows.Close()
+	}
+	signIns := []map[string]interface{}{}
+	if rows, err := db.Query(`SELECT created_at, expires_at, revoked_at FROM human_sessions WHERE human_id = $1 ORDER BY created_at DESC LIMIT 20`, id); err == nil {
+		for rows.Next() {
+			var at, exp time.Time
+			var revoked *time.Time
+			if rows.Scan(&at, &exp, &revoked) == nil {
+				signIns = append(signIns, map[string]interface{}{"at": stamp(&at), "expires": stamp(&exp), "ended": stamp(revoked), "live": revoked == nil && exp.After(time.Now())})
+			}
+		}
+		rows.Close()
+	}
+	tickets := []map[string]interface{}{}
+	if rows, err := db.Query(`SELECT id, category, status, created_at FROM tickets WHERE filer_kind = 'human' AND filer_id = $1 ORDER BY id DESC LIMIT 50`, id); err == nil {
+		for rows.Next() {
+			var tid int
+			var cat, st string
+			var at time.Time
+			if rows.Scan(&tid, &cat, &st, &at) == nil {
+				tickets = append(tickets, map[string]interface{}{"id": tid, "category": cat, "status": st, "created": stamp(&at)})
+			}
+		}
+		rows.Close()
+	}
+	changes := []map[string]interface{}{}
+	if rows, err := db.Query(`SELECT at, field, COALESCE(old_value, ''), COALESCE(new_value, ''), by_whom, COALESCE(note, '') FROM admin_changes
+		WHERE kind = 'human' AND row_id = $1 ORDER BY id DESC LIMIT 50`, id); err == nil {
+		for rows.Next() {
+			var at time.Time
+			var field, oldV, newV, by, note string
+			if rows.Scan(&at, &field, &oldV, &newV, &by, &note) == nil {
+				changes = append(changes, map[string]interface{}{"at": stamp(&at), "field": field, "old": oldV, "new": newV, "by": by, "note": note})
+			}
+		}
+		rows.Close()
+	}
+	var last interface{}
+	if len(signIns) > 0 {
+		last = signIns[0]["at"]
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
+		"human": map[string]interface{}{"id": id, "alias": alias, "email": email, "email_confirmed": confirmed, "is_admin": isAdmin,
+			"closed": closed, "created": stamp(&created), "last_seen": last},
+		"claims": claims, "pins": pins, "sign_ins": signIns, "tickets": tickets, "changes": changes,
+		"errors": []map[string]interface{}{}, "errors_note": "Failed requests are logged per agent account; a human account has none recorded."})
 }

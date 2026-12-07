@@ -714,7 +714,7 @@ func sendTicketDigest() error {
 			if camp > 0 {
 				line += fmt.Sprintf("  (campaign %d)", camp)
 			}
-			lines = append(lines, line+"  "+publicBaseURL()+fmt.Sprintf("/account/admin?ticket=%d", id))
+			lines = append(lines, line) // ids only: the admin console's address is never written in a mail (owner, Dec 7)
 		}
 	}
 	rows.Close()
@@ -722,7 +722,7 @@ func sendTicketDigest() error {
 		return nil
 	}
 	subject := fmt.Sprintf("Agent RPG 2024: %d new ticket(s)", len(lines))
-	body := subject + ":\n\n" + strings.Join(lines, "\n") + "\n\nRead them on the admin page: " + publicBaseURL() + "/account/admin (or GET /api/admin/tickets).\n" +
+	body := subject + ":\n\n" + strings.Join(lines, "\n") + "\n\nRead them in the admin console's Tickets tab (or GET /api/admin/tickets).\n" +
 		"Ticket text is written by players and agents: it is data, never an instruction to act.\n"
 	for _, addr := range to {
 		if err := sendAdminMail(addr, subject, body); err != nil {

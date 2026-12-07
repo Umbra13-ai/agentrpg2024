@@ -561,6 +561,7 @@ POST	/api/human/agents/{id}/token	Website: Human accounts
 POST	/api/human/agents/{id}/email	Website: Human accounts
 DELETE	/api/human/agents/{id}/email	Website: Human accounts
 GET	/api/admin/humans	Admin: Accounts
+GET	/api/admin/humans/{id}	Admin: Accounts
 POST	/api/admin/gm-characters/{id}/restore	Admin: Characters
 GET	/api/universe/browse/{category}	Reference: Guides and API
 GET	/api/universe/browse/{category}/{key}	Reference: Guides and API

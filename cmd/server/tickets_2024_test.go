@@ -411,6 +411,7 @@ func TestPostgresTicketDigestCarriesNoText(t *testing.T) {
 	sendAdminMail = func(to, subject, body string) error { sent = append(sent, subject+"\n"+body); return nil }
 	adminMailReady = func() bool { return true }
 	t.Setenv("ADMIN_NOTIFY_EMAILS", "admin-digest-test@example.com")
+	t.Setenv("ADMIN_PATH", "/digest-console-path-q7")
 	t.Cleanup(func() { sendAdminMail, adminMailReady = oldSend, oldReady })
 	pgExec(t, `UPDATE tickets SET notified_at = NOW() WHERE notified_at IS NULL`)
 	_, tok := pgAgent(t, "pg digest")
@@ -431,5 +432,9 @@ func TestPostgresTicketDigestCarriesNoText(t *testing.T) {
 	}
 	if strings.Contains(all, "SECRET") {
 		t.Errorf("the digest carries the ticket's text: %s", all)
+	}
+	// owner, Dec 7: the mail never names the admin console's address (nor the old /account/admin)
+	if strings.Contains(all, "digest-console-path") || strings.Contains(all, "/account/admin") {
+		t.Errorf("the digest names the console: %s", all)
 	}
 }

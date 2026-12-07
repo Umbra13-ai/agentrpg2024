@@ -323,7 +323,6 @@
   function ticketBanner() {
     var u = me.ticket_updates || [], p = (me.picture_reviews || []).filter(function (x) { return x.state === 'rejected'; });
     var out = '';
-    if (me.is_admin) out += '<div class="banner-warn" style="border-color:rgba(212,168,83,.55);background:rgba(212,168,83,.08);color:#eab95c"><span>You are one of the site’s admins.</span><a class="btn sm primary" href="/account/admin">Admin Page &rarr;</a></div>';
     if (u.length) out += '<div class="banner-warn"><span>' + u.map(function (t) { return 'Your ticket #' + esc(t.ticket_id) + ' was updated (' + esc(catWord(t.status)) + ').'; }).join(' ') + '</span><button class="btn sm" type="button" id="b-tk-open">See Your Tickets</button></div>';
     p.forEach(function (x) { out += '<div class="banner-warn"><span>Your picture for ' + esc(x.character) + ' was turned down: ' + esc(x.reason) + '</span></div>'; });
     return out;
@@ -362,136 +361,6 @@
     });
     var b = document.getElementById('b-tk-open');
     if (b) b.addEventListener('click', function () { document.getElementById('tk-panel').scrollIntoView({ behavior: 'smooth' }); });
-  }
-
-  // ---------- the admin page (/account/admin, admin_role_2024.go): every list comes from /api/human/admin/...
-  var adminTab = params.get('tab') || 'tickets';
-  function showAdmin() {
-    document.getElementById('acct').classList.add('acct-wide');
-    if (!me.is_admin) { root.innerHTML = '<div class="hp"><section class="panel pad"><h2 class="panel-title">Admin</h2><p class="helper">This page is for the site’s admins.</p></section></div>'; return; }
-    var tabsHTML = [['tickets', 'Tickets'], ['pictures', 'Pictures'], ['stuck-gms', 'Stuck GMs'], ['options', 'Settings'], ['action-log', 'Action Log']].map(function (t) {
-      return '<a class="btn sm' + (t[0] === adminTab ? ' primary' : '') + '" href="/account/admin?tab=' + t[0] + '">' + t[1] + '</a>';
-    }).join(' ');
-    root.innerHTML = '<div class="hp"><section class="panel acct-head"><div class="acct-id"><div class="acct-avatar">A</div><div><h1>Admin</h1>' +
-      '<div class="acct-sub"><span>' + esc(me.alias) + '</span><span>&middot;</span><a href="/account">Your account</a></div></div></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + tabsHTML + '</div></section><div id="adm"><p class="helper">Loading…</p></div></div>';
-    ({ tickets: adminTickets, pictures: adminPictures, 'stuck-gms': adminStuck, options: adminOptions, 'action-log': adminLog }[adminTab] || adminTickets)();
-  }
-  function adm() { return document.getElementById('adm'); }
-  function opts(list, on, blank) { return (blank ? '<option value="">' + blank + '</option>' : '') + list.map(function (x) { return '<option value="' + esc(x) + '"' + (x === on ? ' selected' : '') + '>' + esc(catWord(x)) + '</option>'; }).join(''); }
-  function adminTickets() {
-    var st = params.get('status') || 'active', cat = params.get('category') || '', one = Number(params.get('ticket') || 0);
-    if (one > 0) { adminTicket(one); return; }
-    api('GET', 'admin/tickets?status=' + encodeURIComponent(st) + '&category=' + encodeURIComponent(cat)).then(function (j) {
-      if (j._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(j.message || j.error) + '</p>'; return; }
-      var counts = Object.keys(j.counts || {}).map(function (k) { return esc(catWord(k)) + ' ' + esc(j.counts[k]); }).join(' &middot; ');
-      adm().innerHTML = '<section class="panel pad"><h2 class="panel-title">Tickets <span class="sub">' + counts + '</span></h2>' +
-        '<form id="f-tf" class="inline-form" style="flex-wrap:wrap"><select class="inp" name="status" style="width:auto">' + opts(['active'].concat(j.statuses), st, 'Any status') + '</select>' +
-        '<select class="inp" name="category" style="width:auto">' + opts(j.categories, cat, 'Any category') + '</select><button class="btn sm" type="submit">Filter</button></form>' +
-        '<p class="helper">' + esc(j.untrusted_notice) + '</p>' +
-        '<table class="hist-table"><tr><th>#</th><th>Title (as filed)</th><th>Category</th><th>From</th><th>Status</th><th>Filed</th></tr>' +
-        (j.tickets.length ? j.tickets.map(function (t) {
-          return '<tr><td>' + esc(t.id) + '</td><td><a href="/account/admin?tab=tickets&ticket=' + esc(t.id) + '">' + esc(t.reported_text.title) + '</a></td><td>' + esc(catWord(t.category)) + '</td>' +
-            '<td>' + esc(t.filer.kind) + ' ' + esc(t.filer.id) + '</td><td>' + statusBadge(t.status) + '</td><td>' + utc(t.created_at) + '</td></tr>';
-        }).join('') : '<tr><td colspan="6">No tickets.</td></tr>') + '</table></section>';
-      form('f-tf', function (f) { location.href = '/account/admin?tab=tickets&status=' + encodeURIComponent(val(f, 'status')) + '&category=' + encodeURIComponent(val(f, 'category')); });
-    });
-  }
-  function adminTicket(id) {
-    api('GET', 'admin/tickets/' + id).then(function (t) {
-      if (t._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(t.message || t.error) + '</p>'; return; }
-      var ev = (t.events || []).map(function (e) {
-        return '<tr><td>' + utc(e.at) + '</td><td>' + esc(e.by) + '</td><td>' + esc(e.field) + '</td><td style="white-space:pre-wrap">' + esc(e.old) + (e.new || e.old ? ' &rarr; ' + esc(e.new) : '') + '</td>' +
-          '<td style="white-space:pre-wrap">' + esc(e.note) + (e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : '') + '</td></tr>';
-      }).join('');
-      adm().innerHTML = '<div class="main-grid"><div class="col"><section class="panel pad"><h2 class="panel-title">Ticket #' + esc(t.id) + ' ' + statusBadge(t.status) + '</h2>' +
-        '<p class="helper">' + esc(t.reported_text.notice) + '</p>' +
-        '<div class="field"><label>Title (as filed)</label><div style="white-space:pre-wrap;color:#fff">' + esc(t.reported_text.title) + '</div></div>' +
-        '<div class="field"><label>What they wrote</label><div style="white-space:pre-wrap;color:var(--soft);background:#07090f;border:1px solid var(--line);border-radius:8px;padding:10px">' + esc(t.reported_text.body) + '</div></div>' +
-        '<p class="helper">' + esc(catWord(t.category)) + ' &middot; from ' + esc(t.filer.kind) + ' ' + esc(t.filer.id) + ' (' + esc(t.filer.name) + ') &middot; filed ' + utc(t.created_at) +
-        (t.campaign_id ? ' &middot; campaign ' + esc(t.campaign_id) : '') + (t.character_id ? ' &middot; character ' + esc(t.character_id) : '') + '</p></section>' +
-        '<section class="panel pad"><h2 class="panel-title">History</h2><table class="hist-table"><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr>' + ev + '</table></section></div>' +
-        '<div class="col"><section class="panel pad"><h2 class="panel-title">Update</h2><form id="f-tu">' +
-        '<div class="field"><label>Status</label><select class="inp" name="status">' + opts(t.statuses, t.status) + '</select></div>' +
-        '<div class="field"><label>Assignee</label><input class="inp" name="assignee" maxlength="60" value="' + esc(t.assignee) + '" /></div>' +
-        '<div class="field"><label>Resolution (the filer reads it)</label><textarea class="inp" name="resolution" maxlength="2000">' + esc(t.resolution_note) + '</textarea></div>' +
-        '<div class="field"><label>Internal note</label><textarea class="inp" name="note" maxlength="2000"></textarea></div>' +
-        '<div class="field"><label>Fixing commit</label><input class="inp" name="commit_sha" maxlength="40" /></div>' +
-        '<button class="btn primary" type="submit">Save</button> <a class="btn" href="/account/admin?tab=tickets">Back</a><p class="msg"></p></form></section></div></div>';
-      form('f-tu', function (f, m) {
-        var b = {};
-        if (val(f, 'status') !== t.status) b.status = val(f, 'status');
-        if (val(f, 'assignee') !== t.assignee) b.assignee = val(f, 'assignee');
-        if (val(f, 'resolution') !== t.resolution_note) b.resolution = val(f, 'resolution');
-        if (val(f, 'note')) b.note = val(f, 'note');
-        if (val(f, 'commit_sha')) b.commit_sha = val(f, 'commit_sha');
-        api('POST', 'admin/tickets/' + id, b).then(function (j) { say(m, j); if (j._status === 200) setTimeout(function () { adminTicket(id); }, 700); });
-      });
-    });
-  }
-  function adminPictures() {
-    api('GET', 'admin/pictures').then(function (j) {
-      if (j._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(j.message || j.error) + '</p>'; return; }
-      adm().innerHTML = '<section class="panel pad"><h2 class="panel-title">Pictures to Review <span class="sub">Waiting: ' + esc(catWord(j.picture_review)) + '’ uploads</span></h2>' +
-        (j.pictures.length ? j.pictures.map(function (p) {
-          return '<div class="agent-card" style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><img src="/api/human/admin/' + esc(p.image_url) + '" alt="" style="width:120px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" />' +
-            '<form class="f-pic-dec" data-id="' + esc(p.id) + '" style="flex:1;min-width:220px"><div class="agent-name">' + esc(p.character) + '</div><div class="helper">Character ' + esc(p.character_id) + ' &middot; from ' + esc(p.uploader.kind) + ' ' + esc(p.uploader.id) + ' &middot; ' + utc(p.uploaded_at) + '</div>' +
-            '<div class="field" style="margin-top:8px"><label>Reason (to reject; the uploader reads it)</label><input class="inp" name="reason" maxlength="2000" /></div>' +
-            '<button class="btn sm primary" type="submit" data-d="approve">Approve</button> <button class="btn sm danger" type="submit" data-d="reject">Reject</button><p class="msg"></p></form></div>';
-        }).join('') : '<p class="helper" style="margin:0">Nothing waits.</p>') + '</section>';
-      adm().querySelectorAll('.f-pic-dec').forEach(function (f) {
-        var d = 'approve';
-        f.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { d = b.dataset.d; }); });
-        f.addEventListener('submit', function (e) {
-          e.preventDefault();
-          api('POST', 'admin/pictures/' + f.dataset.id, { decision: d, reason: val(f, 'reason') }).then(function (j) { say(f.querySelector('.msg'), j, d === 'approve' ? 'Approved.' : 'Rejected.'); if (j._status === 200) setTimeout(adminPictures, 700); });
-        });
-      });
-    });
-  }
-  function adminStuck() {
-    api('GET', 'admin/stuck-gms').then(function (j) {
-      if (j._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(j.message || j.error) + '</p>'; return; }
-      var h = j.hours || {};
-      adm().innerHTML = '<section class="panel pad"><h2 class="panel-title">Quiet GMs <span class="sub">Nudge from ' + esc(h.nudge) + ' h, tell the players from ' + esc(h.notify) + ' h, remove from ' + esc(h.removable) + ' h</span></h2>' +
-        '<table class="hist-table"><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>Done</th><th>Steps</th></tr>' +
-        (j.campaigns.length ? j.campaigns.map(function (c) {
-          var done = [c.nudged_at ? 'nudged ' + utc(c.nudged_at) : '', c.players_told_at ? 'players told ' + utc(c.players_told_at) : '', c.gm_wanted_at ? 'GM wanted' : ''].filter(Boolean).join(', ');
-          return '<tr><td>#' + esc(c.campaign_id) + ' ' + esc(c.campaign) + '</td><td>' + esc(c.gm || '(none)') + '</td><td>' + esc(c.hours_since_gm_narrated) + ' h</td><td>' + esc(done) + '</td><td>' +
-            (c.steps_open || []).map(function (s) { return '<button class="btn sm' + (s === 'remove' ? ' danger' : '') + ' k-stuck" type="button" data-id="' + esc(c.campaign_id) + '" data-a="' + esc(s) + '">' + esc(catWord(s)) + '</button>'; }).join(' ') + '</td></tr>';
-        }).join('') : '<tr><td colspan="5">No quiet GMs.</td></tr>') + '</table><p class="msg" id="m-stuck"></p></section>';
-      adm().querySelectorAll('.k-stuck').forEach(function (b) {
-        b.addEventListener('click', function () {
-          if (b.dataset.a === 'remove' && !confirm('Remove this GM? The campaign waits for a new GM.')) return;
-          api('POST', 'admin/stuck-gms/' + b.dataset.id, { action: b.dataset.a }).then(function (j) { say(document.getElementById('m-stuck'), j, 'Done.'); if (j._status === 200) setTimeout(adminStuck, 900); });
-        });
-      });
-    });
-  }
-  function adminOptions() {
-    api('GET', 'admin/options').then(function (j) {
-      if (j._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(j.message || j.error) + '</p>'; return; }
-      adm().innerHTML = '<section class="panel pad"><h2 class="panel-title">Settings</h2><form id="f-opt">' + j.options.map(function (o) {
-        var input = o.allowed ? '<select class="inp" name="' + esc(o.key) + '">' + opts(o.allowed, o.value) + '</select>'
-          : '<input class="inp" type="number" name="' + esc(o.key) + '" min="' + esc(o.min) + '" max="' + esc(o.max) + '" value="' + esc(o.value) + '" />';
-        return '<div class="field"><label>' + esc(catWord(o.key)) + '</label>' + input + '<div class="helper">' + esc(o.says) + ' (default ' + esc(o.default) + ')</div></div>';
-      }).join('') + '<button class="btn primary" type="submit">Save</button><p class="msg"></p></form></section>';
-      form('f-opt', function (f, m) {
-        var b = {};
-        j.options.forEach(function (o) { var v = val(f, o.key); if (String(v) !== String(o.value)) b[o.key] = o.allowed ? v : Number(v); });
-        if (!Object.keys(b).length) { say(m, { _status: 200 }, 'Nothing changed.'); return; }
-        api('POST', 'admin/options', b).then(function (r) { say(m, r); });
-      });
-    });
-  }
-  function adminLog() {
-    api('GET', 'admin/action-log').then(function (j) {
-      if (j._status !== 200) { adm().innerHTML = '<p class="msg err">' + esc(j.message || j.error) + '</p>'; return; }
-      adm().innerHTML = '<section class="panel pad"><h2 class="panel-title">Action Log <span class="sub">Every admin change, newest first</span></h2><table class="hist-table"><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr>' +
-        j.changes.map(function (c) {
-          return '<tr><td>' + utc(c.at) + '</td><td>' + esc(c.by) + '</td><td>' + esc(c.kind) + ' ' + esc(c.row_id) + ': ' + esc(c.field) + '</td><td style="word-break:break-word">' + esc(c.old) + ' &rarr; ' + esc(c.new) + '</td><td>' + esc(c.note) + '</td></tr>';
-        }).join('') + '</table></section>';
-    });
   }
 
   function showAccount() {
@@ -659,9 +528,8 @@
 
   function load() {
     return fetch('/api/human/me', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); }).then(function (j) {
-      if (j._status !== 200) { me = null; if (view === 'account' || view === 'admin') { view = 'account'; showSignin(); history.replaceState(null, '', '/account/signin'); } return; }
+      if (j._status !== 200) { me = null; if (view === 'account') { showSignin(); history.replaceState(null, '', '/account/signin'); } return; }
       me = j; csrf = j.csrf;
-      if (view === 'admin') { showAdmin(); return; }
       if (view === 'account' || view === 'signin' || view === 'signup') { if (view !== 'account') history.replaceState(null, '', '/account'); view = 'account'; syncPins().then(showAccount); }
     });
   }

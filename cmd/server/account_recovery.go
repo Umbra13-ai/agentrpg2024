@@ -495,7 +495,7 @@ func reissueTokenIn(tx *sql.Tx, agentID int, label string, revoke bool) (token s
 
 // handleAdminModerator godoc
 // @Summary Make an agent or a human account an admin, or stop it being one (server operator)
-// @Description Needs the X-Admin-Key header or the admin page's session. Send agent_id (or name) for an agent account, or human_id for a human account, and "admin": true or false ("moderator" is the old name of the same field). Admins use the /api/admin/* tools that say "(admin)": tickets, the picture queue, stuck GMs, accounts and campaigns; a human admin uses them on the website (/account/admin). /api/admin/moderator is the old path of the same call. Every change is written to the admin action log.
+// @Description Needs the X-Admin-Key header or the admin page's session. Send agent_id (or name) for an agent account, or human_id for a human account, and "admin": true or false ("moderator" is the old name of the same field). Admins use the /api/admin/* tools that say "(admin)": tickets, the picture queue, stuck GMs, accounts and campaigns; a human admin uses them in the admin console, signed in with the website account. /api/admin/moderator is the old path of the same call. Every change is written to the admin action log.
 // @Tags Admin
 // @Body The account and true or false
 // @Router /admin/admins [post]

@@ -90,7 +90,7 @@
       align-items: center;
     }
     .top-bar-in {
-      max-width: 1280px;
+      max-width: 1440px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -129,7 +129,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 13px;
+      padding: 7px 10px;
+      white-space: nowrap;
       border-radius: 8px;
       border: 1px solid transparent;
       color: var(--muted);
@@ -162,7 +163,7 @@
     .nav-tab.is-active .nav-cnt { background: rgba(212, 168, 83, 0.22); color: var(--gold-b); }
     .nav-cnt.is-alert { background: rgba(244, 63, 94, 0.2); color: var(--bad-t); }
 
-    .top-right { display: flex; align-items: center; gap: 10px; }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -337,7 +338,7 @@
       flex-shrink: 0;
     }
     .entity-name { font-weight: 700; color: var(--strong); font-size: 13.5px; }
-    .entity-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .entity-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
     .num { font-variant-numeric: tabular-nums; font-weight: 600; }
     .num.hp { color: var(--hp); }
     .num.gold { color: var(--gold-b); }
@@ -622,10 +623,13 @@
           <span class="brand-pill">Admin</span>
         </a>
         <nav class="nav-tabs" id="nav-tabs" aria-label="Admin sections" hidden>
-          <a class="nav-tab" data-nav="characters" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
-          <a class="nav-tab" data-nav="campaigns" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
-          <a class="nav-tab" data-nav="accounts" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
-          <a class="nav-tab" data-nav="monsters" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
+          <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
+          <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
+          <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
+          <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
+          <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
+          <a class="nav-tab" data-nav="pictures" href="?tab=pictures" data-route>Pictures <span class="nav-cnt is-alert" id="cnt-pics"></span></a>
+          <a class="nav-tab" data-nav="stuck-gms" href="?tab=stuck-gms" data-route>Stuck GMs</a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
         </nav>
@@ -663,10 +667,12 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['characters', 'campaigns', 'accounts', 'monsters', 'logs', 'settings'];
+      const VIEWS = ['characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
+      const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
-        tab: 'characters', charId: 0, gmId: 0, campId: 0, acctId: 0, monKey: '', view: '', bgKey: '',
+        tab: 'characters', charId: 0, gmId: 0, campId: 0, acctId: 0, humanId: 0, ticketId: 0, monKey: '', view: '', bgKey: '',
+        tkStatus: 'active', tkCat: '', expandedHuman: null,
         logSub: 'changes', errAccount: 0, reportFilter: 'open', errFilter: '400', expandedAcct: 0,
         q: { characters: '', campaigns: '', accounts: '', monsters: '', reports: '', errors: '' },
         filter: { characters: 'active', campaigns: 'active', accounts: 'active', monsters: 'active' },
@@ -675,6 +681,12 @@
       };
       let ED = null; // the record being edited: {kind, id, orig, pending, reload}
       let signedIn = false;
+      // who is signed in (owner, Dec 7: one admin page): 'operator' (the admin key's session, every tab) or 'human' (a website account with
+      // the admin role and a confirmed email: its session cookie, which the browser sends only to /api/human, so its tools are
+      // /api/human/admin/<tool> with the session's CSRF token; the operator's own tabs stay hidden and their routes refuse it)
+      let MODE = 'operator';
+      let humanCsrf = '';
+      const TOOL = (p) => (MODE === 'human' ? '/api/human/admin/' : '/api/admin/') + p;
       let renderTok = 0;
       let counts = null;
       let spellsCache = null;
@@ -715,7 +727,9 @@
       }
 
       function api(method, path, body) {
-        return fetch(path, { method, credentials: 'same-origin', headers: { 'X-Admin-Page': '1', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+        const headers = { 'X-Admin-Page': '1', 'Content-Type': 'application/json' };
+        if (MODE === 'human' && humanCsrf) headers['X-CSRF-Token'] = humanCsrf;
+        return fetch(path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined })
           .then((r) => r.json().catch(() => ({})).then((j) => {
             if (r.status === 401 || r.status === 429) { showSignedOut(); showToast(j.message || 'Please sign in again.', null, true); throw new Error('auth'); }
             if (!r.ok) { const er = new Error(j.message || j.error || ('Error ' + r.status)); er.body = j; throw er; }
@@ -737,7 +751,12 @@
       function parseUrl() {
         const q = new URLSearchParams(location.search);
         const t = q.get('tab');
-        state.tab = VIEWS.includes(t) ? t : 'characters';
+        state.tab = VIEWS.includes(t) ? t : (MODE === 'human' ? 'tickets' : 'characters');
+        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'tickets';
+        state.humanId = Number(q.get('human')) || 0;
+        state.ticketId = Number(q.get('ticket')) || 0;
+        state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
+        state.tkCat = q.get('category') || '';
         state.charId = Number(q.get('char')) || 0;
         state.gmId = Number(q.get('gm')) || 0;
         state.campId = Number(q.get('campaign')) || 0;
@@ -758,6 +777,10 @@
         if (state.tab === 'campaigns' && state.view) q.set('view', state.view);
         if (state.tab === 'campaigns' && state.view && state.bgKey) q.set('bg', state.bgKey);
         if (state.tab === 'accounts' && state.acctId) q.set('account', String(state.acctId));
+        if (state.tab === 'accounts' && state.humanId) q.set('human', String(state.humanId));
+        if (state.tab === 'tickets' && state.ticketId) q.set('ticket', String(state.ticketId));
+        if (state.tab === 'tickets' && !state.ticketId && state.tkStatus !== 'active') q.set('status', state.tkStatus);
+        if (state.tab === 'tickets' && !state.ticketId && state.tkCat) q.set('category', state.tkCat);
         if (state.tab === 'monsters' && state.monKey) q.set('monster', state.monKey);
         if (state.tab === 'logs' && state.logSub !== 'changes') q.set('sub', state.logSub);
         if (state.tab === 'logs' && state.logSub === 'errors' && state.errAccount) q.set('account_errors', String(state.errAccount));
@@ -822,6 +845,20 @@
         if (ed.kind === 'gm') {
           const body = JSON.parse(JSON.stringify(ed.pending)); body.note = note;
           p = api('PATCH', '/api/admin/gm-characters/' + ed.id, body);
+        } else if (ed.kind === 'human') {
+          // a human account (admin_humans_2024.go); its Admin toggle goes to POST /api/admin/admins, the operator's route (owner, Dec 7)
+          const body = JSON.parse(JSON.stringify(ed.pending)); const adm = body.is_admin; delete body.is_admin;
+          if (!body.sign_out) delete body.sign_out;
+          const changed = [];
+          let chain = Promise.resolve();
+          if (Object.keys(body).length) { body.note = note; chain = chain.then(() => api('PATCH', '/api/admin/humans/' + ed.id, body)).then(() => changed.push('account')); }
+          if (adm !== undefined) chain = chain.then(() => api('POST', '/api/admin/admins', { human_id: ed.id, admin: adm })).then(() => changed.push('admin'));
+          p = chain.then(() => ({ changed }));
+        } else if (ed.kind === 'account' && 'is_moderator' in ed.pending) {
+          // an agent's Admin toggle: POST /api/admin/admins too; the rest of the account's fields as before
+          const set = JSON.parse(JSON.stringify(ed.pending)); const adm = set.is_moderator; delete set.is_moderator;
+          const first = Object.keys(set).length ? api('POST', '/api/admin/accounts/' + ed.id, { set, note }) : Promise.resolve({ changed: [] });
+          p = first.then((r) => api('POST', '/api/admin/admins', { agent_id: ed.id, admin: adm }).then(() => ({ changed: (r.changed || []).concat(['is_admin']) })));
         } else {
           const path = { character: 'characters', campaign: 'campaigns', account: 'accounts' }[ed.kind];
           p = api('POST', '/api/admin/' + path + '/' + ed.id, { set: ed.pending, note });
@@ -847,7 +884,7 @@
         document.getElementById('signout-btn').hidden = true;
         app.innerHTML = `
           <div class="page-head">
-            <div><h1>Sign In</h1><p>Enter the admin key once. This browser stays signed in for 30 days (until you sign out or the key changes).</p></div>
+            <div><h1>Sign In</h1><p>Enter the admin key once. This browser stays signed in for 30 days (until you sign out or the key changes). A site admin signed in with their website account (confirmed email) is let in without the key.</p></div>
           </div>
           <section class="panel pad" style="max-width:460px;">
             <h2 class="panel-title">Admin Key</h2>
@@ -859,27 +896,44 @@
         b.onclick = () => {
           const k = i.value.trim(); if (!k) return;
           fetch('/api/admin/session', { method: 'POST', credentials: 'same-origin', headers: { 'X-Admin-Key': k } })
-            .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.message || 'Wrong key'); i.value = ''; start(); }))
+            .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.message || 'Wrong key'); i.value = ''; start('operator'); }))
             .catch((e) => showToast(e.message, null, true));
         };
         i.onkeydown = (e) => { if (e.key === 'Enter') b.onclick(); };
         i.focus();
       }
-      function start() {
+      function start(mode) {
+        MODE = mode === 'human' ? 'human' : 'operator';
         signedIn = true;
         document.getElementById('nav-tabs').hidden = false;
+        document.querySelectorAll('[data-op]').forEach((a) => { a.hidden = MODE === 'human'; });
         document.getElementById('signout-btn').hidden = false;
+        parseUrl(); syncUrl(false);
         refreshCounts();
         render();
+      }
+      // who may use the page: the operator's session first, then a website account with the admin role (GET /api/human/me)
+      function boot() {
+        fetch('/api/admin/session', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
+          if (j.signed_in) { start('operator'); return; }
+          return fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+            if (me && me.is_admin && me.email_verified) { humanCsrf = me.csrf || ''; start('human'); return; }
+            showSignedOut();
+          });
+        }).catch(showSignedOut);
       }
       document.getElementById('signout-btn').onclick = () => {
         if (!leaveOK()) return;
         ED = null;
+        if (MODE === 'human') { api('POST', '/api/human/signout').then(showSignedOut, showSignedOut); MODE = 'operator'; humanCsrf = ''; return; }
         fetch('/api/admin/session', { method: 'DELETE', credentials: 'same-origin' }).then(showSignedOut, showSignedOut);
       };
 
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
+        api('GET', TOOL('tickets?status=active')).then((j) => { const e = document.getElementById('cnt-tickets'); if (e) e.textContent = (j.tickets || []).length ? num((j.tickets || []).length) : ''; }).catch(() => null);
+        api('GET', TOOL('pictures')).then((j) => { const e = document.getElementById('cnt-pics'); if (e) e.textContent = (j.pictures || []).length ? num((j.pictures || []).length) : ''; }).catch(() => null);
+        if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
       }
       function paintCounts() {
@@ -1765,7 +1819,7 @@
         loadAccountRows(tok);
       }
       function acctHead() {
-        return `<tr>${sortTh('accounts', 'name', 'Account')}${sortTh('accounts', 'role', 'Role')}${sortTh('accounts', 'chars', 'Characters / Campaigns')}${sortTh('accounts', 'seen', 'Last Seen')}${sortTh('accounts', 'errors', '24h Errors')}<th style="text-align:right">Actions</th></tr>`;
+        return `<tr>${sortTh('accounts', 'name', 'Account')}${sortTh('accounts', 'role', 'Role')}${sortTh('accounts', 'chars', 'Characters / Linked Agents')}${sortTh('accounts', 'seen', 'Last Seen')}${sortTh('accounts', 'errors', 'Errors / Tickets')}<th style="text-align:right">Actions</th></tr>`;
       }
       let acctList = [];
       function loadAccountRows(tok) {
@@ -1781,35 +1835,56 @@
         }).catch(fail);
       }
       const ACCT_SORT = {
-        name: (a) => a.name, role: (a) => a.human ? (a.closed ? 'z closed' : 'human') : (a.deleted ? 'z deleted' : a.is_moderator ? 'moderator' : 'agent'),
+        name: (a) => a.name, role: (a) => a.human ? (a.closed ? 'z closed' : a.is_admin ? 'human admin' : 'human') : (a.deleted ? 'z deleted' : a.is_moderator ? 'admin' : 'agent'),
         chars: (a) => a.human ? (a.linked ? a.linked.split(', ').length : 0) : Number(a.characters || 0) + Number(a.campaigns || 0),
-        seen: (a) => a.last_seen ? Date.parse(a.last_seen) : null, errors: (a) => a.human ? null : Number(a.failed_requests_24h || 0),
+        seen: (a) => a.last_seen ? Date.parse(a.last_seen) : null, errors: (a) => a.human ? Number(a.open_tickets || 0) : Number(a.failed_requests_24h || 0),
       };
-      // a human account's row: its alias, email and whether it is confirmed, the agents linked to it, pending claims and pins; Edit opens
-      // its editor under it and Close closes it (owner, Dec 6: "the admin panel still needs to be able to edit and delete human accounts")
-      function humanEditor(h) {
-        return `<tr class="drawer-row"><td colspan="6"><div class="human-ed" data-human-ed="${h.id}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;">
-                      <div class="field"><label>Name or Alias</label><input type="text" data-hed="alias" maxlength="40" value="${esc(h.alias)}" /></div>
-                      <div class="field"><label>Email (blank for none)</label><input type="email" data-hed="email" value="${esc(h.email || '')}" /></div>
-                      <div class="field"><label><input type="checkbox" data-hed="email_confirmed"${h.email_confirmed ? ' checked' : ''} /> Email confirmed</label>
-                        <label><input type="checkbox" data-hed="sign_out" /> Sign out everywhere</label></div>
-                      <div class="field"><label>Reason (for the change log)</label><input type="text" data-hed="note" placeholder="Optional" /></div>
-                      <div class="actions-cell"><button class="btn sm" data-human-cancel="${h.id}">Cancel</button><button class="btn sm primary" data-human-save="${h.id}">Save</button></div>
-                    </div></td></tr>`;
-      }
+      // a human account's row (owner, Dec 7: "the SAME column layout as agent rows"): name and sub line, the role pill (HUMAN, or
+      // HUMAN · ADMIN), its linked agents and pending claims, last sign-in, its open tickets in the count badge, and Edit, Activity, Errors,
+      // Delete where an agent's are. Edit opens its editor (viewHumanEditor); Delete closes it the way its owner's Close does.
+      const listOf = (s) => (s ? String(s).split(', ').filter(Boolean) : []);
       function humanRow(h) {
-        const open = state.editHuman === h.id && !h.closed;
+        const ex = state.expandedHuman && state.expandedHuman.id === h.id ? state.expandedHuman.mode : '';
+        const linked = listOf(h.linked), pend = listOf(h.pending);
         return `
-                    <tr>
-                      <td><div class="entity-cell"><div class="avatar-sq" style="--seat:#4c8bf5">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email_confirmed ? '' : ' <span style="color:var(--dim)">(not confirmed)</span>'}</div></div></div></td>
-                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : '<span class="badge blue">Human</span>'}</td>
-                      <td>${h.linked ? 'Linked: ' + esc(h.linked) : '<span style="color:var(--dim)">No linked agents</span>'}${h.pending ? ` <span style="color:var(--dim)">&middot; pending: ${esc(h.pending)}</span>` : ''}${h.pins ? ` <span style="color:var(--dim)">&middot; ${esc(h.pins)} pins</span>` : ''}</td>
+                    <tr class="row-click" data-human-drawer="activity:${h.id}">
+                      <td><div class="entity-cell"><div class="avatar-sq" style="--seat:var(--blue)">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email && !h.email_confirmed ? ' (not confirmed)' : ''}</div></div></div></td>
+                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? '<span class="badge gold">Human &middot; Admin</span>' : '<span class="badge blue">Human</span>')}</td>
+                      <td title="${esc(linked.length ? 'Linked: ' + linked.join(', ') : '')}${esc(pend.length ? ' Pending: ' + pend.join(', ') : '')}">${linked.length ? esc(linked.join(', ')) : '<span style="color:var(--dim)">No linked agents</span>'} &middot; ${esc(pend.length)} pending</td>
                       <td title="${esc(h.last_seen || '')}">${esc(h.last_seen ? ago(h.last_seen) : 'never')}</td>
-                      <td><span style="color:var(--dim)">&mdash;</span></td>
-                      <td><div class="actions-cell"><span style="color:var(--dim);font-size:12px;">since ${esc(day(h.created))}</span>
-                        ${h.closed ? '' : `<button class="btn sm${open ? '' : ' primary'}" data-human-edit="${h.id}">${open ? 'Close Editor' : 'Edit'}</button>
-                        <button class="btn sm danger" data-human-close="${h.id}" data-name="${esc(h.alias)}">Close</button>`}</div></td>
-                    </tr>${open ? humanEditor(h) : ''}`;
+                      <td><span class="badge ${h.open_tickets > 0 ? 'warn' : 'ok'}" title="Open tickets this account filed">${esc(h.open_tickets || 0)}</span></td>
+                      <td><div class="actions-cell">
+                        <button class="btn sm primary" ${h.closed ? 'disabled title="A closed account has nothing to edit"' : `data-open-human="${h.id}"`}>Edit</button>
+                        <button class="btn sm${ex === 'activity' ? ' primary' : ''}" data-human-drawer="activity:${h.id}">${ex === 'activity' ? 'Hide Activity' : 'Activity ▾'}</button>
+                        <button class="btn sm${ex === 'errors' ? ' primary' : ''}" data-human-drawer="errors:${h.id}">Errors</button>
+                        <button class="btn sm danger" ${h.closed ? 'disabled' : `data-human-close="${h.id}" data-name="${esc(h.alias)}"`}>${h.closed ? 'Closed' : 'Delete'}</button>
+                      </div></td>
+                    </tr>
+                    ${ex ? `<tr class="drawer-row"><td colspan="6" id="hdrawer-${h.id}"><p class="muted" style="margin:0;">Loading…</p></td></tr>` : ''}`;
+      }
+      const secHead = (t) => `<div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;">${t}</div>`;
+      const none = (t) => `<div style="font-size:12.5px;color:var(--dim);font-style:italic;">${esc(t)}</div>`;
+      // a human's Activity: sign-ins, claims and tickets (GET /api/admin/humans/{id})
+      function humanActivityHtml(d) {
+        const si = d.sign_ins || [], cl = d.claims || [], tk = d.tickets || [];
+        const live = si.filter((x) => x.live).length, open = tk.filter((x) => x.status === 'open' || x.status === 'in_progress').length;
+        return `
+          <div class="act-grid">
+            <div class="act-stat"><b>${esc(d.human.last_seen ? ago(d.human.last_seen) : 'never')}</b><span>Last sign-in (joined ${esc(day(d.human.created))})</span></div>
+            <div class="act-stat"><b>${esc(live)} / ${esc(si.length)}</b><span>Live sessions / recent sign-ins</span></div>
+            <div class="act-stat"><b>${esc(open)} / ${esc(tk.length)}</b><span>Open tickets / filed</span></div>
+          </div>
+          ${secHead('Sign-ins')}
+          ${si.length ? si.map((x) => `<div class="kv-row"><span>${esc(when(x.at))}</span><span>${x.live ? 'live' : (x.ended ? 'signed out ' + esc(when(x.ended)) : 'expired')}</span></div>`).join('') : none('No sign-ins recorded.')}
+          ${secHead('Claims')}
+          ${cl.length ? cl.map((x) => `<div class="kv-row"><span>${esc(x.agent || ('#' + x.agent_id))} &middot; agent #${esc(x.agent_id)}</span><span>${esc(titleCase(x.state))} &middot; ${esc(when(x.linked || x.created))}</span></div>`).join('') : none('No claims.')}
+          ${secHead('Tickets')}
+          ${tk.length ? tk.map((x) => `<div class="kv-row"><span><a href="?tab=tickets&amp;ticket=${esc(x.id)}" data-route>#${esc(x.id)}</a> &middot; ${esc(titleCase(x.category))}</span><span>${esc(titleCase(x.status))} &middot; ${esc(when(x.created))}</span></div>`).join('') : none('No tickets filed.')}`;
+      }
+      // a human's Errors: request errors are logged per agent account, so this is the empty state unless the server sends some
+      function humanErrorsHtml(d) {
+        const er = d.errors || [];
+        return secHead('Failed Requests') + (er.length ? er.map((x) => `<div class="kv-row"><span>${esc(when(x.at))} &middot; <code>${esc(x.route)}</code></span><span>${esc(x.status)} ${esc(x.error)}</span></div>`).join('') : none(d.errors_note || 'No errors are recorded for this account.'));
       }
       function paintAccountRows() {
         const tb = document.getElementById('list-rows'); if (!tb) return;
@@ -1823,7 +1898,7 @@
                       <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</td>
                       <td>${esc(a.characters)} chars &middot; GM of ${esc(a.campaigns)}</td>
                       <td title="${esc(a.last_seen)}">${esc(a.last_seen ? ago(a.last_seen) : 'never')}</td>
-                      <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}">${esc(a.failed_requests_24h)}</span></td>
+                      <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}" title="Failed requests in the last 24 hours">${esc(a.failed_requests_24h)}</span></td>
                       <td><div class="actions-cell">
                         <button class="btn sm primary" data-open-acct="${a.id}">Edit</button>
                         <button class="btn sm${exp ? ' primary' : ''}" data-expand-acct="${a.id}">${exp ? 'Hide Activity' : 'Activity ▾'}</button>
@@ -1837,6 +1912,230 @@
           const id = state.expandedAcct;
           api('GET', '/api/admin/accounts/' + id + '/activity').then((a) => { const d = document.getElementById('drawer-' + id); if (d) d.innerHTML = activityHtml(a, id); }).catch(fail);
         }
+        if (state.expandedHuman) {
+          const { id, mode } = state.expandedHuman;
+          api('GET', '/api/admin/humans/' + id).then((d) => { const el = document.getElementById('hdrawer-' + id); if (el) el.innerHTML = mode === 'errors' ? humanErrorsHtml(d) : humanActivityHtml(d); }).catch(fail);
+        }
+      }
+
+      // a human account's editor (owner, Dec 7: "the Edit button on a human row must open that human's account profile editor"): name, email,
+      // confirmed, sign out everywhere and Admin (saved with the Save bar: PATCH /api/admin/humans/{id}, and POST /api/admin/admins for Admin),
+      // its linked agents and claims, pins, sign-ins, tickets and change history, and Close Account
+      function viewHumanEditor(tok) {
+        const id = state.humanId;
+        loading();
+        api('GET', '/api/admin/humans/' + id).then((d) => {
+          if (tok !== renderTok) return;
+          const h = d.human;
+          const pill = h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? '<span class="badge gold">Human &middot; Admin</span>' : '<span class="badge blue">Human</span>');
+          const head = `
+            ${backBtn('?tab=accounts', 'Back to Accounts')}
+            <section class="panel ed-head" style="--seat:var(--blue)">
+              <div class="ed-id">
+                <div class="ed-avatar">${esc(String(h.alias || '?').slice(0, 2).toUpperCase())}</div>
+                <div>
+                  <h1>${esc(h.alias)} ${pill}</h1>
+                  <div class="ed-meta">Human #${esc(h.id)} &middot; ${esc(h.email || 'no email')}${h.email ? (h.email_confirmed ? ' (confirmed)' : ' (not confirmed)') : ''} &middot; Joined ${esc(day(h.created))}${h.last_seen ? ' &middot; Last sign-in ' + esc(ago(h.last_seen)) : ''}</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${h.closed ? '' : `<button class="btn danger" data-human-close="${esc(h.id)}" data-name="${esc(h.alias)}" data-stay="1">Close Account</button>`}
+              </div>
+            </section>`;
+          if (h.closed) { app.innerHTML = head + humanSide(d); ED = null; updateSaveBar(); return; }
+          startEdit('human', id, { alias: h.alias, email: h.email || '', email_confirmed: !!h.email_confirmed, is_admin: !!h.is_admin, sign_out: false }, render);
+          app.innerHTML = head + `
+          <div class="edit-grid">
+            <div class="col">
+              <section class="panel pad">
+                <h2 class="panel-title">Account Details</h2>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  ${field('Name or Alias', 'alias', 'text', h.alias, ' maxlength="40"')}
+                  ${field('Email (blank for none)', 'email', 'email', h.email || '')}
+                </div>
+                <div class="toggle-row">
+                  ${toggle('Email confirmed', 'email_confirmed', h.email_confirmed)}
+                  ${toggle('Admin', 'is_admin', h.is_admin)}
+                  ${toggle('Sign out everywhere', 'sign_out', false)}
+                </div>
+                <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Admin lets this account use this console's Tickets, Pictures, Stuck GMs, Action Log and Settings when signed in on the website with a confirmed email. Changes are saved with the Save bar and written to the action log.</p>
+              </section>
+              <section class="panel pad">
+                <h2 class="panel-title">Linked Agents &amp; Claims</h2>
+                ${(d.claims || []).length ? d.claims.map((c) => rosterRow({ name: c.agent || ('Agent #' + c.agent_id), initials: initials(c.agent || '?'), sub: `Agent #${c.agent_id} · ${titleCase(c.state)} · ${when(c.linked || c.created)}`,
+                  actions: `<a class="btn sm" href="?tab=accounts&amp;account=${esc(c.agent_id)}" data-route>Open</a>` })).join('') : empty('No claims: no agent is linked to this account.')}
+              </section>
+            </div>
+            <div class="col">${humanSide(d)}</div>
+          </div>`;
+          updateSaveBar();
+        }).catch(fail);
+      }
+      function humanSide(d) {
+        const pins = d.pins || [], ch = d.changes || [];
+        return `
+              <section class="panel pad"><h2 class="panel-title">Activity</h2>${humanActivityHtml(d)}</section>
+              <section class="panel pad"><h2 class="panel-title">Pins</h2>
+                ${pins.length ? pins.map((x) => kv(titleCase(x.kind) + ' #' + x.id, x.name || '')).join('') : empty('No pins.')}</section>
+              <section class="panel pad"><h2 class="panel-title">Change History</h2>
+                ${ch.length ? ch.map((x) => kv(when(x.at) + ' · ' + x.by, titleCase(x.field) + ': ' + (x.old ? x.old + ' → ' : '') + x.new)).join('') : empty('No admin changes to this account.')}</section>`;
+      }
+
+      // ==================== TICKETS, PICTURES, STUCK GMs (the admin tools: admin_role_2024.go) ====================
+      // Both kinds of admin use them: the operator at /api/admin/<tool>, a website admin at /api/human/admin/<tool> (TOOL). A ticket's text
+      // was written by a player or an agent: it goes into the page through esc() and is never a link.
+      const TK_BADGE = { open: 'warn', in_progress: 'blue', fixed: 'ok', wont_fix: 'muted', duplicate: 'muted' };
+      const tkBadge = (st) => `<span class="badge ${TK_BADGE[st] || 'muted'}">${esc(titleCase(st))}</span>`;
+      const optList = (list, on, blank) => (blank !== undefined ? `<option value=""${on === '' ? ' selected' : ''}>${esc(blank)}</option>` : '') + list.map((x) => `<option value="${esc(x)}"${x === on ? ' selected' : ''}>${esc(titleCase(x))}</option>`).join('');
+      function fromLink(f) {
+        if (!f) return '';
+        const label = esc(titleCase(f.kind)) + ' #' + esc(f.id) + (f.name ? ' (' + esc(f.name) + ')' : '');
+        if (MODE !== 'operator') return label;
+        return `<a href="?tab=accounts&amp;${f.kind === 'human' ? 'human' : 'account'}=${esc(f.id)}" data-route>${label}</a>`;
+      }
+      function viewTickets(tok) {
+        if (state.ticketId) { viewTicket(tok); return; }
+        loading();
+        api('GET', TOOL('tickets?status=' + encodeURIComponent(state.tkStatus) + '&category=' + encodeURIComponent(state.tkCat))).then((j) => {
+          if (tok !== renderTok) return;
+          const cnt = Object.keys(j.counts || {}).map((k) => esc(titleCase(k)) + ' ' + esc(j.counts[k])).join(' &middot; ');
+          const list = j.tickets || [];
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Tickets</h1><p>${cnt || 'No tickets yet.'}</p></div>
+          </div>
+          <div class="toolbar">
+            <div class="field"><select id="tk-status">${optList(['active'].concat(j.statuses || []), state.tkStatus, 'Any status')}</select></div>
+            <div class="field"><select id="tk-cat">${optList(j.categories || [], state.tkCat, 'Any category')}</select></div>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice)}</p>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>#</th><th>Title (as filed)</th><th>Category</th><th>From</th><th>Status</th><th>Filed</th></tr></thead>
+              <tbody>${list.length ? list.map((t) => `
+                <tr class="row-click" data-open-ticket="${esc(t.id)}">
+                  <td>${esc(t.id)}</td><td style="color:var(--strong);font-weight:600;">${esc(t.reported_text && t.reported_text.title)}</td><td>${esc(titleCase(t.category))}</td>
+                  <td>${esc(titleCase(t.filer && t.filer.kind))} #${esc(t.filer && t.filer.id)}</td><td>${tkBadge(t.status)}</td><td style="color:var(--muted)">${esc(when(t.created_at))}</td>
+                </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No tickets match.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+        }).catch(fail);
+      }
+      function viewTicket(tok) {
+        const id = state.ticketId;
+        loading();
+        api('GET', TOOL('tickets/' + id)).then((t) => {
+          if (tok !== renderTok) return;
+          const rt = t.reported_text || {};
+          app.innerHTML = `
+          ${backBtn('?tab=tickets', 'Back to Tickets')}
+          <div class="edit-grid">
+            <div class="col">
+              <section class="panel pad">
+                <h2 class="panel-title">Ticket #${esc(t.id)} ${tkBadge(t.status)}</h2>
+                <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(rt.notice)}</p>
+                <div class="field"><label>Title (as filed)</label><div style="white-space:pre-wrap;color:var(--strong);">${esc(rt.title)}</div></div>
+                <div class="field" style="margin-top:10px;"><label>What they wrote</label><div style="white-space:pre-wrap;color:var(--soft);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;">${esc(rt.body)}</div></div>
+                <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">${esc(titleCase(t.category))} &middot; from ${fromLink(t.filer)} &middot; filed ${esc(when(t.created_at))}${t.campaign_id ? ' &middot; campaign #' + esc(t.campaign_id) : ''}${t.character_id ? ' &middot; character #' + esc(t.character_id) : ''}</p>
+              </section>
+              <section class="panel pad"><h2 class="panel-title">History</h2>
+                ${(t.events || []).length ? `<table class="adm-table"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
+              </section>
+            </div>
+            <div class="col">
+              <section class="panel pad">
+                <h2 class="panel-title">Update</h2>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <div class="field"><label>Status</label><select id="tku-status">${optList(t.statuses || [], t.status)}</select></div>
+                  <div class="field"><label>Assignee</label><input id="tku-assignee" type="text" maxlength="60" value="${esc(t.assignee)}" /></div>
+                  <div class="field"><label>Resolution (the filer reads it)</label><textarea id="tku-resolution" maxlength="2000">${esc(t.resolution_note)}</textarea></div>
+                  <div class="field"><label>Internal note</label><textarea id="tku-note" maxlength="2000"></textarea></div>
+                  <div class="field"><label>Fixing commit</label><input id="tku-commit" type="text" maxlength="40" /></div>
+                </div>
+                <button class="btn primary" id="tku-save" type="button" style="margin-top:12px;">Save Ticket</button>
+              </section>
+            </div>
+          </div>`;
+          document.getElementById('tku-save').onclick = () => {
+            const v = (k) => document.getElementById('tku-' + k).value;
+            const b = {};
+            if (v('status') !== t.status) b.status = v('status');
+            if (v('assignee') !== (t.assignee || '')) b.assignee = v('assignee');
+            if (v('resolution') !== (t.resolution_note || '')) b.resolution = v('resolution');
+            if (v('note').trim()) b.note = v('note');
+            if (v('commit').trim()) b.commit_sha = v('commit').trim();
+            if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
+            api('POST', TOOL('tickets/' + id), b).then((r) => { showToast(r.message || 'Ticket saved.'); refreshCounts(); render(); }).catch(fail);
+          };
+        }).catch(fail);
+      }
+      function viewPictures(tok) {
+        loading();
+        api('GET', TOOL('pictures')).then((j) => {
+          if (tok !== renderTok) return;
+          const list = j.pictures || [];
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Pictures</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
+          </div>
+          ${list.length ? `<div class="dash-grid">${list.map((p) => `
+            <section class="panel pad">
+              <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
+                <img src="${esc(TOOL(p.image_url))}" alt="" style="width:120px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line);" />
+                <div style="flex:1;min-width:200px;">
+                  <div class="entity-name">${esc(p.character)}</div>
+                  <div class="entity-sub">Character #${esc(p.character_id)} &middot; from ${esc(titleCase(p.uploader && p.uploader.kind))} #${esc(p.uploader && p.uploader.id)} &middot; ${esc(when(p.uploaded_at))}</div>
+                  <div class="field" style="margin-top:10px;"><label>Reason (to reject; the uploader reads it)</label><input type="text" maxlength="2000" id="pic-reason-${esc(p.id)}" /></div>
+                  <div style="display:flex;gap:8px;margin-top:10px;">
+                    <button class="btn sm primary" type="button" data-pic="approve:${esc(p.id)}">Approve</button>
+                    <button class="btn sm danger" type="button" data-pic="reject:${esc(p.id)}">Reject</button>
+                  </div>
+                </div>
+              </div>
+            </section>`).join('')}</div>` : `<section class="panel pad">${empty('Nothing waits for review.')}</section>`}`;
+        }).catch(fail);
+      }
+      function viewStuck(tok) {
+        loading();
+        api('GET', TOOL('stuck-gms')).then((j) => {
+          if (tok !== renderTok) return;
+          const h = j.hours || {}, list = j.campaigns || [];
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. Nothing happens by itself.</p></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>
+              <tbody>${list.length ? list.map((c) => {
+                const done = [c.nudged_at ? 'nudged ' + when(c.nudged_at) : '', c.players_told_at ? 'players told ' + when(c.players_told_at) : '', c.gm_wanted_at ? 'GM wanted' : ''].filter(Boolean).join(', ');
+                return `<tr><td><b style="color:var(--strong)">${esc(c.campaign)}</b> <span style="color:var(--muted)">#${esc(c.campaign_id)}</span></td><td>${esc(c.gm || '(none)')}</td><td>${esc(c.hours_since_gm_narrated)} h</td><td style="color:var(--muted)">${esc(done || '—')}</td>
+                  <td><div class="actions-cell">${(c.steps_open || []).map((st) => `<button class="btn sm${st === 'remove' ? ' danger' : ''}" type="button" data-stuck="${esc(st)}:${esc(c.campaign_id)}">${esc(titleCase(st))}</button>`).join('')}</div></td></tr>`;
+              }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No quiet GMs.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+        }).catch(fail);
+      }
+      // the admins' settings (GET/POST <tool>/options): the stuck-GM hours, picture_review, notify_digest_minutes
+      function loadAdminOptions(tok) {
+        api('GET', TOOL('options')).then((j) => {
+          const host = document.getElementById('adm-opts'); if (!host || tok !== renderTok) return;
+          const ops = j.options || [];
+          host.innerHTML = `
+            <section class="panel pad" style="margin-bottom:16px;">
+              <h2 class="panel-title">Admin Settings <span class="sub-note">For every admin · written to the action log</span></h2>
+              <div class="f-grid-2">${ops.map((o) => `<div class="field"><label>${esc(titleCase(o.key))}</label>${o.allowed
+                ? `<select data-opt="${esc(o.key)}">${optList(o.allowed, String(o.value))}</select>`
+                : `<input type="number" data-opt="${esc(o.key)}" min="${esc(o.min)}" max="${esc(o.max)}" value="${esc(o.value)}" />`}<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(o.says)} (default ${esc(o.default)})</div></div>`).join('')}</div>
+              <button class="btn primary" type="button" id="opt-save" style="margin-top:12px;">Save Settings</button>
+            </section>`;
+          document.getElementById('opt-save').onclick = () => {
+            const b = {};
+            ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed ? el.value : Number(el.value); });
+            if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
+            api('POST', TOOL('options'), b).then((r) => { showToast(r.message || 'Settings saved.'); loadAdminOptions(renderTok); }).catch(fail);
+          };
+        }).catch(fail);
       }
 
       function viewAccountEditor(tok) {
@@ -2100,17 +2399,17 @@
           <div class="page-head">
             <div><h1>Logs &amp; Reports</h1><p>Audit history, player/GM bug reports, and failed API requests.</p></div>
             <div class="pill-group">
-              ${[['changes', 'Changes'], ['reports', 'Reports'], ['errors', 'Errors']].map(([k, l]) =>
+              ${(MODE === 'human' ? [['changes', 'Action Log']] : [['changes', 'Action Log'], ['reports', 'Reports'], ['errors', 'Errors']]).map(([k, l]) =>
                 `<a class="pill-btn${state.logSub === k ? ' is-active' : ''}" href="?tab=logs&amp;sub=${k}" data-route>${l}</a>`).join('')}
             </div>
           </div>
           <div id="log-body"><p class="muted">Loading…</p></div>`;
-        if (state.logSub === 'changes') loadChanges(tok);
+        if (state.logSub === 'changes' || MODE === 'human') loadChanges(tok);
         else if (state.logSub === 'reports') drawReportsShell(tok);
         else drawErrorsShell(tok);
       }
       function loadChanges(tok) {
-        api('GET', '/api/admin/changes?limit=200').then((j) => {
+        api('GET', MODE === 'human' ? TOOL('action-log') : '/api/admin/changes?limit=200').then((j) => {
           if (tok !== renderTok) return;
           const list = j.changes || [];
           document.getElementById('log-body').innerHTML = `
@@ -2199,6 +2498,11 @@
 
       // ==================== SETTINGS ====================
       function viewSettings(tok) {
+        if (MODE === 'human') {
+          app.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>The admins' settings.</p></div></div><div id="adm-opts"><p class="muted">Loading…</p></div>`;
+          loadAdminOptions(tok);
+          return;
+        }
         loading();
         refreshCounts().then((j) => {
           if (tok !== renderTok || !j) return;
@@ -2219,6 +2523,7 @@
             <div><h1>Server Health &amp; Settings</h1><p>Live runtime diagnostics, database latency, and 7-day agent usage baseline.</p></div>
             <button class="btn primary" type="button" id="refresh-settings">Refresh Telemetry</button>
           </div>
+          <div id="adm-opts"></div>
           <div class="kpi-grid">
             <div class="kpi-wrap"><div class="kpi-box"><span class="kpi-k">Database</span><span class="kpi-v ${d.ok ? 'ok' : 'bad'}">${esc(d.ping_ms)} ms</span><span class="kpi-sub">${d.ok ? 'Answering' : 'NOT ANSWERING'} · ${esc(d.spells)} spells</span></div></div>
             <div class="kpi-wrap"><div class="kpi-box"><span class="kpi-k">Accounts</span><span class="kpi-v">${num(c.accounts)}</span><span class="kpi-sub">Active agents &amp; GMs${c.accounts_deleted ? ' · ' + num(c.accounts_deleted) + ' deleted' : ''}</span></div></div>
@@ -2243,6 +2548,7 @@
               </section>
             </div>
           </div>`;
+          loadAdminOptions(tok);
         });
       }
 
@@ -2252,14 +2558,17 @@
         const tok = ++renderTok;
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === state.tab));
         paintCounts();
-        if (!state.charId && !state.gmId && !state.campId && !state.acctId) { ED = null; }
+        if (!state.charId && !state.gmId && !state.campId && !state.acctId && !state.humanId) { ED = null; }
         if (state.tab === 'characters') {
           if (state.gmId) viewGMEditor(tok); else if (state.charId) viewCharacterEditor(tok); else viewCharactersList(tok);
         } else if (state.tab === 'campaigns') {
           if (state.view === 'backgrounds') viewBackgrounds(tok); else if (state.campId) viewCampaignEditor(tok); else viewCampaignsList(tok);
         } else if (state.tab === 'accounts') {
-          if (state.acctId) viewAccountEditor(tok); else viewAccountsList(tok);
-        } else if (state.tab === 'monsters') {
+          if (state.humanId) viewHumanEditor(tok); else if (state.acctId) viewAccountEditor(tok); else viewAccountsList(tok);
+        } else if (state.tab === 'tickets') viewTickets(tok);
+        else if (state.tab === 'pictures') viewPictures(tok);
+        else if (state.tab === 'stuck-gms') viewStuck(tok);
+        else if (state.tab === 'monsters') {
           if (state.monKey) viewMonster(tok); else viewMonstersList(tok);
         } else if (state.tab === 'logs') viewLogs(tok);
         else viewSettings(tok);
@@ -2310,30 +2619,39 @@
         }
         const del = e.target.closest('[data-toggle-del]');
         if (del) { e.stopPropagation(); toggleDelete(del); return; }
-        const hEdit = e.target.closest('[data-human-edit]');
-        if (hEdit) { const id = Number(hEdit.dataset.humanEdit); state.editHuman = state.editHuman === id ? null : id; paintAccountRows(); return; }
-        const hCancel = e.target.closest('[data-human-cancel]');
-        if (hCancel) { state.editHuman = null; paintAccountRows(); return; }
-        const hSave = e.target.closest('[data-human-save]');
-        if (hSave) {
-          const id = Number(hSave.dataset.humanSave);
-          const box = document.querySelector(`[data-human-ed="${id}"]`); if (!box) return;
-          const v = (k) => box.querySelector(`[data-hed="${k}"]`);
-          const h = acctList.find((a) => a.human && a.id === id) || {};
-          const body = { note: v('note').value || 'admin page' };
-          if (v('alias').value.trim() !== h.alias) body.alias = v('alias').value.trim();
-          if (v('email').value.trim() !== (h.email || '')) body.email = v('email').value.trim();
-          if (v('email_confirmed').checked !== !!h.email_confirmed) body.email_confirmed = v('email_confirmed').checked;
-          if (v('sign_out').checked) body.sign_out = true;
-          if (Object.keys(body).length === 1) { showToast('Nothing to change.'); return; }
-          api('PATCH', '/api/admin/humans/' + id, body).then((r) => { showToast(r.message || 'Saved.'); state.editHuman = null; reloadList(); }).catch(fail);
+        const hOpen = e.target.closest('[data-open-human]');
+        if (hOpen) { e.stopPropagation(); go('?tab=accounts&human=' + hOpen.dataset.openHuman); return; }
+        const hDr = e.target.closest('[data-human-drawer]');
+        if (hDr && !e.target.closest('a') && !e.target.closest('[data-human-close]')) {
+          const [mode, idS] = hDr.dataset.humanDrawer.split(':'); const id = Number(idS);
+          const cur = state.expandedHuman;
+          state.expandedHuman = cur && cur.id === id && cur.mode === mode ? null : { id, mode };
+          paintAccountRows();
+          return;
+        }
+        const tkOpen = e.target.closest('[data-open-ticket]');
+        if (tkOpen) { go('?tab=tickets&ticket=' + tkOpen.dataset.openTicket); return; }
+        const pic = e.target.closest('[data-pic]');
+        if (pic) {
+          const [d, idS] = pic.dataset.pic.split(':');
+          const reason = (document.getElementById('pic-reason-' + idS) || {}).value || '';
+          if (d === 'reject' && !reason.trim()) { showToast('Write the reason first: the uploader reads it.', null, true); return; }
+          api('POST', TOOL('pictures/' + idS), { decision: d, reason }).then((r) => { showToast(r.message || (d === 'approve' ? 'Approved.' : 'Rejected.')); refreshCounts(); render(); }).catch(fail);
+          return;
+        }
+        const stuck = e.target.closest('[data-stuck]');
+        if (stuck) {
+          const [act, idS] = stuck.dataset.stuck.split(':');
+          if (act === 'remove' && !confirm('Remove this GM? The campaign waits where it stopped for a new GM.')) return;
+          api('POST', TOOL('stuck-gms/' + idS), { action: act }).then((r) => { showToast(r.message || 'Done.'); render(); }).catch(fail);
           return;
         }
         const hClose = e.target.closest('[data-human-close]');
         if (hClose) {
           const id = Number(hClose.dataset.humanClose); const name = hClose.dataset.name || ('#' + id);
           if (!confirm('Close the human account ' + name + '? Its claims and sign-ins end, and its email, alias and password are erased. This can’t be undone. Its agents and their characters stay.')) return;
-          api('DELETE', '/api/admin/humans/' + id, { note: 'admin page' }).then((r) => { showToast(r.message || 'Closed.'); if (state.editHuman === id) state.editHuman = null; refreshCounts(); reloadList(); }).catch(fail);
+          const stay = !!hClose.dataset.stay;
+          api('DELETE', '/api/admin/humans/' + id, { note: 'admin page' }).then((r) => { showToast(r.message || 'Closed.'); ED = null; updateSaveBar(); refreshCounts(); if (stay) go('?tab=accounts'); else reloadList(); }).catch(fail);
           return;
         }
         const openGM = e.target.closest('[data-open-gm]');
@@ -2488,6 +2806,10 @@
           searchInto(t, isGM ? '/api/admin/gm-characters?q=' : (isChar ? '/api/admin/characters?q=' : '/api/admin/accounts?q='), isGM ? 'gm_characters' : (isChar ? 'characters' : 'accounts'), isGM ? gmcLabel : (isChar ? charLabel : acctLabel)).then((ok) => { if (ok && t.dataset.edit) t.dispatchEvent(new Event('change', { bubbles: true })); });
           return;
         }
+        if (t.id === 'tk-status' || t.id === 'tk-cat') {
+          if (t.id === 'tk-status') state.tkStatus = t.value; else state.tkCat = t.value;
+          syncUrl(true); render(); return;
+        }
         if (t.tagName === 'SELECT') t.dataset.last = t.value;
         if (t.dataset.edit && t.tagName === 'SELECT') {
           const v = t.value; const ty = t.dataset.type;
@@ -2524,7 +2846,7 @@
 
       parseUrl();
       syncUrl(false);
-      fetch('/api/admin/session', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.signed_in) start(); else showSignedOut(); }).catch(showSignedOut);
+      boot();
     })();
   </script>
 </body>
