@@ -35,7 +35,9 @@ func TestPostgresLongCastingTakesTurns(t *testing.T) {
 		pgExec(t, `UPDATE characters SET action_used = false WHERE id = $1`, c)
 		return pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"character_id": c, "action": "cast", "spell_slug": "identify", "description": "I cast identify on the amulet"})
 	}
-	next := func() { pgExec(t, `UPDATE combat_state SET round_number = round_number + 1 WHERE lobby_id = $1 AND active = true`, camp) }
+	next := func() {
+		pgExec(t, `UPDATE combat_state SET round_number = round_number + 1 WHERE lobby_id = $1 AND active = true`, camp)
+	}
 	code, j := cast()
 	if code != 200 || !strings.Contains(fmt.Sprint(j["result"]), "You begin casting Identify") || used() != 0 || characterConcentration(c) != "Casting Identify" {
 		t.Fatalf("the first turn: %d %v (slots used %d, concentration %q)", code, j, used(), characterConcentration(c))

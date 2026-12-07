@@ -93,7 +93,7 @@ func (c *saveCtx) roll() game.SaveResult {
 	}
 	label := game.AbilityName(c.ability) + " saving throw"
 	asked, inspire := askInspiration(c.saver, label, r.Natural, r.Total, fmt.Sprintf("DC %d", r.Save.DC), outcome) // the player decides now (inspiration_prompt_2024.go)
-	if !asked { // else the request's standing choice: a failure is rerolled
+	if !asked {                                                                                                    // else the request's standing choice: a failure is rerolled
 		inspire = !r.Success && c.inspiration
 	}
 	inspire = inspire && spendHeroicInspiration(c.saver)

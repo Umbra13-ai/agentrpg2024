@@ -52,7 +52,9 @@ func loadLongCasting(charID int) (longCasting, bool) {
 	return l, err == nil
 }
 
-func dropLongCasting(charID int) { db.Exec(`DELETE FROM long_castings WHERE character_id = $1`, charID) }
+func dropLongCasting(charID int) {
+	db.Exec(`DELETE FROM long_castings WHERE character_id = $1`, charID)
+}
 
 // longCastingFailure: why a casting in progress has failed ("" while it holds): the Concentration on it ended, or a round passed without
 // the Magic action. round is the fight's round now (0 outside a fight: the fight ended).

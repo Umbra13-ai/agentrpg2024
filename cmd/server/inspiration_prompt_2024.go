@@ -16,10 +16,10 @@ package main
 // monster's roll, a character without Heroic Inspiration. There the action's use_inspiration (a standing choice) still applies.
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"bytes"
 	"fmt"
 	"io"
 	"net/http"
@@ -60,8 +60,8 @@ type inspirationSession struct {
 
 var (
 	inspirationOpen    atomic.Int64 // requests running behind the gate now: none, and a roll asks nobody without reading anything
-	inspirationByAgent sync.Map // agent id -> *inspirationSession while its request runs
-	inspirationByID    sync.Map // decision id -> *inspirationSession, until a while after it finished
+	inspirationByAgent sync.Map     // agent id -> *inspirationSession while its request runs
+	inspirationByID    sync.Map     // decision id -> *inspirationSession, until a while after it finished
 )
 
 func newDecisionID() string {

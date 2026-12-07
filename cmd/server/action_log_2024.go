@@ -151,7 +151,7 @@ func countActions(f actionFilter) (int, error) {
 func readActions(f actionFilter) ([]actionRecord, error) {
 	where, args := f.where()
 	q := `SELECT a.id, COALESCE(a.character_id, 0), COALESCE(c.name, g.name, 'GM'), COALESCE(a.action_type, ''),
-		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, `+byPlayerSQL("a")+`, COALESCE(a.creatures, '[]'::jsonb)
+		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, ` + byPlayerSQL("a") + `, COALESCE(a.creatures, '[]'::jsonb)
 		FROM actions a
 		LEFT JOIN characters c ON c.id = a.character_id
 		LEFT JOIN lobbies l ON l.id = a.lobby_id

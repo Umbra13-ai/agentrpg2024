@@ -48,7 +48,7 @@ func bodyLimitFor(path string) int64 {
 
 // withProtections caps the request body and sets the security headers.
 func withProtections(next http.Handler) http.Handler {
-	next = roundGate(next) // a game action in a round outside a fight is saved as a submission (round_effects_2024.go)
+	next = roundGate(next)                                                                 // a game action in a round outside a fight is saved as a submission (round_effects_2024.go)
 	return inspirationGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // a d20 asks a holder of Heroic Inspiration (inspiration_prompt_2024.go)
 		r = overrideMethod(r) // a POST that stands for DELETE, PATCH or PUT (method_override_2024.go)
 		limit := bodyLimitFor(r.URL.Path)

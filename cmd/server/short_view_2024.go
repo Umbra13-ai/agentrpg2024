@@ -111,6 +111,12 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 			out[k] = v
 		}
 	}
+	if full["combat"] == nil { // outside a fight now is names and one line each (where-you-are plan part 2, owner Dec 6: the example bodies
+		// were read every hour and never used); a fight shows them in full, and the full view always does
+		if now, ok := out["now"].([]map[string]interface{}); ok {
+			out["now"] = leanNow(now)
+		}
+	}
 	out["scene"] = shortScene(full, since, q.Get("since"), charID)
 	if you := shortYou(full, charID); len(you) > 0 {
 		out["you"] = you
@@ -125,6 +131,9 @@ func shortTurn(full map[string]interface{}, charID, lobbyID int, since []actionR
 	if send := howToSend(full); send != "" { // where to send the turn: now's entries are example bodies, not requests (I-SERVER-3)
 		if full["combat"] != nil { // in a fight, a queued turn's options by name, their meaning in the guide (owner, Nov 30: players never found these from here)
 			send += " " + queuedTurnOptions
+		}
+		if full["combat"] == nil {
+			send += " " + leanNowNote
 		}
 		out["how_to_send"] = send
 	}
@@ -301,7 +310,6 @@ func shortYou(full map[string]interface{}, charID int) map[string]interface{} {
 	return you
 }
 
-
 // shortChat: the party chat (out of character, not the scene): the lines of the last 6 hours newer than the player's chat_since (the id of
 // the last line it read), else the newest few, oldest first, with how many are new and the request for the rest.
 func shortChat(full map[string]interface{}, lobbyID int, after string) map[string]interface{} {
@@ -370,4 +378,21 @@ func nothingToSay(v interface{}) bool {
 		return len(x) == 0
 	}
 	return false
+}
+
+// leanNowNote: where the short view's lean now (outside a fight) leaves the example bodies.
+const leanNowNote = `Outside a fight, now lists each action word with what it does; send {"action": "<word>", "description": "..."} plus the fields it takes. ` +
+	`The full view (GET /api/my-turn without view=short) shows each entry's example body as use.`
+
+// leanNow: now outside a fight, without the example bodies: each entry's name, action word, cost, uses and one line of what it does.
+func leanNow(now []map[string]interface{}) []map[string]interface{} {
+	out := make([]map[string]interface{}, 0, len(now))
+	for _, e := range now {
+		l := pick(e, "name", "action", "cost", "uses_left", "uses_max")
+		if t, ok := lookupActionType(fmt.Sprint(e["action"])); ok && t.What != "" && fmt.Sprint(e["name"]) != t.What {
+			l["what"] = t.What
+		}
+		out = append(out, l)
+	}
+	return out
 }
