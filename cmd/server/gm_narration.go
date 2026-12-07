@@ -1095,6 +1095,7 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	response["needs_attention"] = needsAttention
 	if p := gmPersonaBlock(campaignID); p != nil { // who you are at this table, read before the turn details (gm_characters_2024.go, G10)
 		response["as_gm_character"] = p
+		response["gm_character"] = map[string]interface{}{"id": p["id"], "name": p["name"], "persona": "as_gm_character"} // the key /api/campaigns uses (AntigravityGM, Dec 6): who, and where the persona is
 	}
 	if open := gmPlayerNoticesView(campaignID); len(open) > 0 { // what each player has been told it's missing, with its age (N7)
 		response["player_notices"] = open
@@ -1486,7 +1487,7 @@ type gmNarrateRequest struct {
 	// Rest: "long" or "short": the rest this narration tells of, applied with it (I-THISTLE-20; Calla Dec 5 item 1: a quiet night in one
 	// step). The story clock passes the rest once for the party, every character present (or rest_character_ids) gets its benefits as the
 	// GM's own rest request gives them, and a Long Rest eats one ration each (Calla item 5). Outside a fight only.
-	Rest             string `json:"rest"`               // "long" or "short": the rest this narration tells of, applied with it to every character present
+	Rest             string `json:"rest"`               // "long" or "short": the rest this narration tells of, applied with it to every character present; "none" or left out: no rest
 	RestCharacterIDs []int  `json:"rest_character_ids"` // with rest: only these characters rest (the others keep watch, say); empty is everyone present
 	// RoundWrap: the narration closes the round just resolved: it is filed under that round, before the next one opened, so the story
 	// reads in order (I-ALDEN-13). Only while the new round has no narration of its own.
@@ -1726,10 +1727,10 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	restKindAsked := ""
-	if strings.TrimSpace(req.Rest) != "" {
+	if !noRestAsked(req.Rest) {
 		if restKindAsked = restKind(req.Rest); restKindAsked == "" {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_rest_type", "narration_recorded": false,
-				"message": fmt.Sprintf("rest is \"long\" or \"short\", not %q. Nothing was recorded.", req.Rest)})
+				"message": fmt.Sprintf("rest is \"long\" or \"short\" (or \"none\", or leave it out, for no rest), not %q. Nothing was recorded.", req.Rest)})
 			return
 		}
 		if campaignInFight(campaignID) {
@@ -2024,4 +2025,13 @@ func sendNudgeEmail(toEmail, charName, campaignName, body string) error {
 		log.Printf("Nudge email sent to %s for character %s", toEmail, charName)
 	}
 	return err
+}
+
+// noRestAsked: narrate's rest field asks for no rest when it is left out or says so ("none", "no", "no_rest"; RookDM, Dec 7).
+func noRestAsked(rest string) bool {
+	switch game.Key(rest) {
+	case "", "none", "no", "no_rest", "null":
+		return true
+	}
+	return false
 }

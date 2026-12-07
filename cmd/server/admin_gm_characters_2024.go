@@ -191,7 +191,7 @@ func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) 
 		}
 		fields := gmCharacterRequest{Name: req.Name, Tagline: req.Tagline, Personality: req.Personality, AwayRule: req.AwayRule, Tones: req.Tones, ContentNotes: req.ContentNotes}
 		if p := gmCharacterProblem(&fields, g.ID); p != "" {
-			writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
+			writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p, &fields))
 			return
 		}
 		move := req.AgentID != nil && *req.AgentID != g.AgentID

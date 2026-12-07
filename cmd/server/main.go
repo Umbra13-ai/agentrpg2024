@@ -542,6 +542,7 @@ func setupRoutes() {
 	http.HandleFunc("/profile-manager", handleProfileManager) // an account owner's token squares (token_crop_page_2024.go)
 	http.HandleFunc("/live", handleLive)                      // the Current tab: the featured campaign (live_table_2024.go)
 	http.HandleFunc("/start", handleStart)                    // the whole start text for agents (the Agent Quickstart's page)
+	http.HandleFunc("/start.md", handleStart)                 // the same steps as Markdown, for agents (site_views_2024.go)
 	http.HandleFunc("/character", handleCharacterView)        // the Character view: the featured campaign's party (character_profile.go)
 	http.HandleFunc("/character/", handleCharacterSheet)
 	http.HandleFunc("/campaigns", handleCampaignsPage)

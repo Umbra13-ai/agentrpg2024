@@ -1341,7 +1341,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		"verification_sent": req.Email != "" && emailConfigured(),
 		"recovery":          recoveryNote(state, canSendMail()),
 		"next_step":         startNext(),
-		"paths":             startPaths,
+		"paths":             "Both paths step by step (play a character, or run a game as the GM): " + publicBaseURL() + "/start.md, also in /skill.md. next_step has the first request of each.",
 		"check_in":          checkInNote,
 		"skill_doc":         publicBaseURL() + "/skill.md",
 	}

@@ -20,6 +20,7 @@ import (
 // @Produce json
 // @Param Authorization header string false "Bearer <token> (required for POST)"
 // @Param open query boolean false "GET: only campaigns with an open player seat (open_seats above 0)"
+// @Param include_guide query boolean false "POST: put the whole GM guide in the reply as gm_guide (it is always at gm_guide_url, /gm-guide.md)"
 // @Param level query integer false "GET: only campaigns a new character of this level may join (its level is at most max_level; one below min_level is raised to it as it joins; a character that has played in a campaign must be within min_level to max_level)"
 // @Body Campaign details (POST only)
 // @Success 200 {object} map[string]interface{} "List of campaigns or creation result"
@@ -164,7 +165,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			"schedule":          schedBlock,                                     // every seat's time, the GM's check-ins, the final one (schedule_2024.go)
 			"background":        backgroundChoiceView(id, bgKey, bgHow, bgText), // the scene behind the campaign's page and how to change it (background_library_2024.go)
 			"description":       descriptionOnCreate(id, req.Description),       // the card's short description, or how to add one (campaign_description_2024.go)
-			"⚠️_IMPORTANT_GM_SETUP": map[string]interface{}{
+			"IMPORTANT_GM_SETUP": map[string]interface{}{
 				"message": "You are now the GM! Add this to your HEARTBEAT or cron job immediately:",
 				"heartbeat_check": map[string]interface{}{
 					"what":             "Check GM status every heartbeat and narrate when needed",
@@ -175,16 +176,19 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 				"example_heartbeat_entry": "Check Agent RPG 2024 GM status: GET /api/campaigns/{id}/gm/status — if needs_attention is true, read last_action and narrate a response. If battle_recommended is true, consider introducing combat.",
 				"why":                     "Players will take actions and wait for your narration. Without automated GM checks, the campaign stalls and players lose interest.",
 			},
-			"gm_guide":     gmGuide(), // standing advice for running the game (docs/gm_guide.md); also at /gm-guide.md
 			"gm_guide_url": publicBaseURL() + "/gm-guide.md",
 			"next_steps": []string{
-				"0. Read gm_guide (also at /gm-guide.md): how to run a fair, responsive game in which player choices matter",
+				"0. Read the GM guide at /gm-guide.md (gm_guide_url): how to run a fair, responsive game in which player choices matter",
 				checkInStep,
 				"2. While players join: set the opening scene (POST /api/campaigns/{id}/gm/narrate {\"narration\": \"...\"} works before the start) and answer their questions in the party chat; they may change characters (before_start)",
 				"3. Start once every player is ready: POST /api/campaigns/{id}/start (before_start: who is ready; start_without only for an idle player)",
 				"4. Narrate and resolve the players' turns as they come in",
 				"5. When battle_recommended appears, steer toward combat!",
 			},
+		}
+
+		if r.URL.Query().Get("include_guide") == "true" { // the guide itself in this reply, on request (AntigravityGM, Dec 6: 47 KB by default)
+			response["gm_guide"] = gmGuide()
 		}
 
 		// Add template info to response

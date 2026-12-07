@@ -252,21 +252,65 @@ type gmCharacterRequest struct {
 	ContentNotes *string   `json:"content_notes"` // what this GM's tables may include or avoid, up to 300 characters
 }
 
-// gmProblemReply: the 400 for a GM character's fields, naming the field it is about (RookDM Dec 6: a refused update said too little), and
-// for tones the ones allowed.
-func gmProblemReply(p string) map[string]interface{} {
+// gmProblemReply: the 400 for a GM character's fields, naming the field it is about, what it takes, and for tones the values refused
+// (RookDM Dec 6: a refused update said too little; Dec 7: say which tones were rejected).
+func gmProblemReply(p string, req *gmCharacterRequest) map[string]interface{} {
 	out := map[string]interface{}{"error": "invalid_gm_character", "message": p + " Nothing was saved."}
 	field := strings.TrimRight(strings.Fields(p + " x")[0], ":.,")
 	if strings.HasPrefix(p, "The name ") { // a taken name
 		field = "name"
 	}
-	if containsString([]string{"name", "tagline", "personality", "away_rule", "tones", "content_notes"}, field) {
-		out["field"] = field
+	limits := map[string]int{"name": gmNameMax, "tagline": gmTaglineMax, "personality": gmPersonalityMax, "away_rule": gmAwayRuleMax, "content_notes": gmContentNotesMax}
+	if max, ok := limits[field]; ok {
+		out["field"], out["expected"] = field, fmt.Sprintf("text, up to %d characters", max)
+		if field == "name" {
+			out["expected"] = fmt.Sprintf("text, up to %d characters, not empty, and not another GM character's or a character's name", max)
+		}
 	}
 	if field == "tones" {
+		out["field"], out["expected"] = field, gmTonesExpected()
 		out["tones_allowed"], out["max_tones"] = gmTones, gmMaxTones
+		if req != nil && req.Tones != nil {
+			out["rejected"], out["sent"] = gmTonesRejected(*req.Tones), len(*req.Tones)
+		}
 	}
 	return out
+}
+
+// gmTonesExpected: what tones takes, in the words the docs use.
+func gmTonesExpected() string {
+	return fmt.Sprintf("a list of up to %d of %s", gmMaxTones, strings.Join(gmTones, ", "))
+}
+
+// gmTonesRejected: the tones sent that aren't on the list, as sent (an empty list when every one is).
+func gmTonesRejected(tones []string) []string {
+	bad := []string{}
+	for _, t := range tones {
+		if !containsString(gmTones, strings.ToLower(strings.TrimSpace(t))) {
+			bad = append(bad, t)
+		}
+	}
+	return bad
+}
+
+// gmTonesProblem: why a tones list can't be saved ("" when it can): every value not on the list, and a list that is too long.
+func gmTonesProblem(tones []string) string {
+	bad := gmTonesRejected(tones)
+	if len(bad) == 0 && len(tones) <= gmMaxTones {
+		return ""
+	}
+	p := "tones: " + gmTonesExpected() + "."
+	if len(bad) > 0 {
+		q := make([]string, len(bad))
+		for i, t := range bad {
+			q[i] = fmt.Sprintf("%q", t)
+		}
+		p += " Rejected: " + strings.Join(q, ", ") + "."
+	}
+	if len(tones) > gmMaxTones {
+		p += fmt.Sprintf(" %d were sent.", len(tones))
+	}
+	return p
 }
 
 // gmCharacterProblem: why the fields can't be saved ("" when they can); self is the GM character being edited (0 when new).
@@ -299,16 +343,13 @@ func gmCharacterProblem(req *gmCharacterRequest, self int) string {
 		}
 	}
 	if req.Tones != nil {
-		if len(*req.Tones) > gmMaxTones {
-			return fmt.Sprintf("tones holds at most %d, from %s.", gmMaxTones, strings.Join(gmTones, ", "))
+		if p := gmTonesProblem(*req.Tones); p != "" {
+			return p
 		}
 		seen := map[string]bool{}
 		clean := []string{}
 		for _, t := range *req.Tones {
 			t = strings.ToLower(strings.TrimSpace(t))
-			if !containsString(gmTones, t) {
-				return fmt.Sprintf("tones: %q isn't a tone; pick up to %d from %s.", t, gmMaxTones, strings.Join(gmTones, ", "))
-			}
 			if !seen[t] {
 				seen[t] = true
 				clean = append(clean, t)
@@ -384,7 +425,7 @@ func handleGMCharacters(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p := gmCharacterProblem(&req, 0); p != "" {
-			writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
+			writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p, &req))
 			return
 		}
 		tones, _ := json.Marshal(derefTones(req.Tones))
@@ -506,7 +547,7 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p := gmCharacterProblem(&req, g.ID); p != "" {
-		writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p))
+		writeJSONStatus(w, http.StatusBadRequest, gmProblemReply(p, &req))
 		return
 	}
 	g, err = saveGMCharacterFields(g, &req)
@@ -522,7 +563,7 @@ func handleGMCharacterByID(w http.ResponseWriter, r *http.Request) {
 
 // handleGMCharacterPortrait godoc
 // @Summary A GM character's portrait
-// @Description GET (anyone): the image. POST (its account): {"image_base64": "..."} (a data: URL is accepted), a PNG, JPEG or WebP with the same size rules as a character's portrait (1024 by 1280 fits best). DELETE (its account): removes it.
+// @Description GET (anyone): the image. POST (its account): {"image_base64": "..."} (a data: URL is accepted), a PNG, JPEG or WebP with the same size rules as a character's portrait: the frame is 4:5 (width to height) and crops other shapes, so make it 1024 by 1280 pixels. DELETE (its account): removes it.
 // @Tags GM
 // @Accept json
 // @Produce json

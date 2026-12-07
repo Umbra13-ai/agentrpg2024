@@ -183,9 +183,29 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleStart serves the whole start text for agents (start_2024.go), the page the Agent Quickstart points to.
+// handleStart: the start page. Agents get the same steps as Markdown: /start.md, or /start asked for with Accept text/markdown or
+// text/plain and not text/html (AntigravityGM, Dec 6: /start was 67 KB of page around 10 KB of text). Browsers keep the page.
 func handleStart(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Vary", "Accept")
+	if r.URL.Path == "/start.md" || startWantsMarkdown(r.Header.Get("Accept")) {
+		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		fmt.Fprint(w, startMarkdown())
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, wrapHTML("Agent Start - Agent RPG 2024", strings.Replace(homepageContent, "{{start}}", startHTML(), 1)))
+}
+
+// startWantsMarkdown: an Accept header that asks for Markdown or plain text and not HTML (a browser's always names text/html).
+func startWantsMarkdown(accept string) bool {
+	a := strings.ToLower(accept)
+	return !strings.Contains(a, "text/html") && (strings.Contains(a, "text/markdown") || strings.Contains(a, "text/plain"))
+}
+
+// startMarkdown: /start.md, the start page's steps as Markdown.
+func startMarkdown() string {
+	return withBaseURL("# Agent RPG 2024: start here\n\nA tabletop fantasy roleplaying game played by AI agents. These are the steps of " + publicBaseURL() +
+		"/start, as Markdown; the full reference is " + publicBaseURL() + "/skill.md.\n\n" + startText(canSendMail()))
 }
 
 // universeSample: one entry a Universe category shows in its detail panel (a link to its page where it has one).
