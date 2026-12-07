@@ -2315,18 +2315,6 @@
           const path = '/api/admin/monsters/' + encodeURIComponent(m.key) + '/token';
           app.innerHTML = `
             ${backBtn('?tab=monsters', 'Back to Monsters')}
-            <section class="panel ed-head" style="--seat:var(--rose)">
-              <div class="ed-id">
-                ${monAvatar(m.token_url, 'ed-avatar')}
-                <div>
-                  <h1>${esc(m.name)} <span class="badge ${m.shared ? 'ok' : 'muted'}">${m.shared ? 'Shared' : 'Private'}</span>${m.deleted ? ' <span class="badge bad">Hidden</span>' : ''}</h1>
-                  <div class="ed-meta">CR ${esc(m.cr || '?')} &middot; ${esc([m.size, m.type].filter(Boolean).join(' '))} &middot; Built by <b style="color:var(--text)">${esc(m.owner || 'unknown')}</b> &middot; Saved ${esc(m.created)} &middot; Key ${esc(m.key)}${m.source_note ? ' &middot; Source: ' + esc(m.source_note) : ''}</div>
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <a class="btn" href="${esc(j.page)}" target="_blank" rel="noopener">Open Stat Block &rarr;</a>
-              </div>
-            </section>
             <div class="edit-grid">
               <div class="col">
                 <section class="panel pad">
@@ -2335,6 +2323,13 @@
                 </section>
               </div>
               <div class="col">
+                <section class="panel pad">
+                  <h2 class="panel-title">Details <span class="sub-note"><span class="badge ${m.shared ? 'ok' : 'muted'}">${m.shared ? 'Shared' : 'Private'}</span>${m.deleted ? ' <span class="badge bad">Hidden</span>' : ''}</span></h2>
+                  <div class="kv-row"><span>Built by</span><span>${esc(m.owner || 'unknown')}</span></div>
+                  <div class="kv-row"><span>Saved</span><span>${esc(m.created)}</span></div>
+                  <div class="kv-row"><span>Key</span><span style="word-break:break-all;text-align:right;">${esc(m.key)}</span></div>
+                  ${m.source_note ? `<div style="padding-top:9px;font-size:12.5px;color:var(--muted);line-height:1.5;"><div style="color:var(--text);margin-bottom:3px;">Source notes</div>${esc(m.source_note)}</div>` : ''}
+                </section>
                 <section class="panel pad" style="--seat:var(--rose)">
                   <h2 class="panel-title">Encounter Token <span class="sub-note">PNG / JPEG / WebP · up to 3 MB</span></h2>
                   <div class="media-row">
