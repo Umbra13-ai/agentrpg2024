@@ -176,8 +176,9 @@ func TestShortTurnNothingForYouAndOwnLine(t *testing.T) {
 	}
 }
 
-// TestPostgresShortNowLeanOutsideAFight (where-you-are plan part 2, owner Dec 6): outside a fight the short view's now is each action's
-// name, word and one line of what it does, without the example bodies; in a fight, and in the full view, the bodies stay.
+// TestPostgresShortNowLeanOutsideAFight (where-you-are plan part 2, owner Dec 6; Calla Dec 6: the what paragraphs were 7 KB an hour):
+// outside a fight the short view's now is each action's word, name and cost, without the example bodies or the explanations; in a fight,
+// and in the full view, the bodies stay. Outside a fight the short view stays under 8 KB.
 func TestPostgresShortNowLeanOutsideAFight(t *testing.T) {
 	testPostgres(t)
 	gm, toks, camp, _, _ := pgFightWith(t, "lean now", 1)
@@ -201,13 +202,16 @@ func TestPostgresShortNowLeanOutsideAFight(t *testing.T) {
 		t.Errorf("in a fight the short view's now has %d of %d entries with a body, want them", w, n)
 	}
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
-	if w, n, whats := uses("view=short&"); n == 0 || w != 0 || whats == 0 {
-		t.Errorf("outside a fight the short view's now: %d entries, %d with a body (want 0), %d with what (want some)", n, w, whats)
+	if w, n, whats := uses("view=short&"); n == 0 || w != 0 || whats != 0 {
+		t.Errorf("outside a fight the short view's now: %d entries, %d with a body (want 0), %d with what (want 0)", n, w, whats)
 	}
 	if w, n, _ := uses(""); n == 0 || w == 0 {
 		t.Errorf("the full view's now outside a fight: %d of %d with a body, want them", w, n)
 	}
 	_, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?view=short&campaign_id=%d", camp), tok, nil)
+	if b, _ := json.Marshal(mt); len(b) > 8000 {
+		t.Errorf("the short view outside a fight is %d bytes, want under 8000", len(b))
+	}
 	if !strings.Contains(fmt.Sprint(mt["how_to_send"]), "full view") {
 		t.Errorf("how_to_send doesn't say where the bodies are: %v", mt["how_to_send"])
 	}

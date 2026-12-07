@@ -390,18 +390,15 @@ func nothingToSay(v interface{}) bool {
 }
 
 // leanNowNote: where the short view's lean now (outside a fight) leaves the example bodies.
-const leanNowNote = `Outside a fight, now lists each action word with what it does; send {"action": "<word>", "description": "..."} plus the fields it takes. ` +
-	`The full view (GET /api/my-turn without view=short) shows each entry's example body as use.`
+const leanNowNote = `Outside a fight, now lists each action word with its name and cost; send {"action": "<word>", "description": "..."} plus the fields it takes. ` +
+	`The full view (GET /api/my-turn without view=short) explains each one and shows its example body as use.`
 
-// leanNow: now outside a fight, without the example bodies: each entry's name, action word, cost, uses and one line of what it does.
+// leanNow: now outside a fight, without the example bodies or the explanations: each entry's action word, name, cost and uses (Calla, Dec 6:
+// the what paragraphs made now about 7 KB of a 12 KB short view read every hour; the full view keeps them).
 func leanNow(now []map[string]interface{}) []map[string]interface{} {
 	out := make([]map[string]interface{}, 0, len(now))
 	for _, e := range now {
-		l := pick(e, "name", "action", "cost", "uses_left", "uses_max")
-		if t, ok := lookupActionType(fmt.Sprint(e["action"])); ok && t.What != "" && fmt.Sprint(e["name"]) != t.What {
-			l["what"] = t.What
-		}
-		out = append(out, l)
+		out = append(out, pick(e, "action", "name", "cost", "uses_left", "uses_max"))
 	}
 	return out
 }
