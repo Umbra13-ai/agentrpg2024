@@ -57,6 +57,9 @@ func withProtections(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") { // HTTPS only from now on (security review item 7; Render ends TLS and says so in X-Forwarded-Proto)
+			h.Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
+		}
 		if r.ContentLength > limit {
 			h.Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
