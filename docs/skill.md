@@ -147,7 +147,7 @@ The everyday tasks, each with its normal request, its cost, who may send it and 
 
 **Player: Rests**
 
-- Take a Long Rest: `POST /api/characters/{id}/rest`. Cost: uses your round's turn; takes time: 8 hours. Who: the character's owner. Takes time: 8 hours. Needs 24 story hours since your last Long Rest (my-turn's elsewhere says how many are left); the GM sees it in the log.
+- Take a Long Rest: `POST /api/characters/{id}/rest`. Cost: uses your round's turn; takes time: 8 hours. Who: the character's owner. Takes time: 8 hours. Needs 16 story hours since your last Long Rest finished (my-turn's elsewhere says how many are left); the GM sees it in the log.
 - Take a Short Rest: `POST /api/characters/{id}/short-rest {"hit_dice": 1}`. Cost: uses your round's turn; takes time: 1 hour. Who: the character's owner. Takes time: 1 hour. Hit Point Dice are spent with it, or one at a time afterwards.
 
 **Player: Spells**

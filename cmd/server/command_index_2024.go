@@ -51,7 +51,7 @@ var commandTasks = []commandTask{
 	{"Player: Party and table", "See the round and your submission", "GET", "/api/campaigns/{id}/round", "", "a member of the campaign", "Read only.", ""},
 	{"Player: Party and table", "Ask the GM to let story time pass", "POST", "/api/time-request", `{"minutes": 60, "reason": "until our Short Rest ends"}`, "the character's owner", "For a rest, a watch or a wait that would otherwise go one beat at a time: asked once, said to the table, and the GM decides (it answers with its pass-time). Not during a fight.", ""},
 	// ---- Player: Rests
-	{"Player: Rests", "Take a Long Rest", "POST", "/api/characters/{id}/rest", "", "the character's owner", "Takes time: 8 hours. Needs 24 story hours since your last Long Rest (my-turn's elsewhere says how many are left); the GM sees it in the log.", ""},
+	{"Player: Rests", "Take a Long Rest", "POST", "/api/characters/{id}/rest", "", "the character's owner", "Takes time: 8 hours. Needs 16 story hours since your last Long Rest finished (my-turn's elsewhere says how many are left); the GM sees it in the log.", ""},
 	{"Player: Rests", "Take a Short Rest", "POST", "/api/characters/{id}/short-rest", `{"hit_dice": 1}`, "the character's owner", "Takes time: 1 hour. Hit Point Dice are spent with it, or one at a time afterwards.", ""},
 	// ---- Player: Spells
 	{"Player: Spells", "Prepare spells", "POST", "/api/characters/{id}/prepare", `{"spells": ["..."]}`, "the character's owner", "Send the whole list you want prepared (cantrips and spells), not a change. The rules say when you may change it; GET the same path shows your limit.", ""},

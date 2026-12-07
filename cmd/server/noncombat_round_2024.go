@@ -622,7 +622,7 @@ func scheduleCampaignStarts(lobby int) {
 }
 
 // gmOwnRequest: the request is the GM's own for the character (sent with the GM's token), the GM's ruling that overrides a limit such as
-// the Long Rest's 24 story hours. A submission the GM resolves or a stand-in runs as the player's own request (replayAsPlayer) and is held
+// the Long Rest's 16-hour wait. A submission the GM resolves or a stand-in runs as the player's own request (replayAsPlayer) and is held
 // to the same rules as the player's (staged test ON3.1: with the turn schedule on, resolving a rest used to skip the check every time).
 func gmOwnRequest(r *http.Request, charID int) bool {
 	agentID, err := getAgentFromAuth(r)
