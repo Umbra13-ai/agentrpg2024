@@ -4288,7 +4288,12 @@
         else if (UNI.cat === 'species' && !UNI.species) uniSpeciesLoad().then(renderUniverse);
         else if (UNI.cat && UNI.cat !== 'classes' && UNI.cat !== 'species' && !UNI.shelves[UNI.cat]) uniShelf(UNI.cat).then(renderUniverse);
         if (!UNI.cat && !UNI.lists.rules) uniLoad('rules').then(() => { if (!UNI.cat && state.tab === 'universe') renderUniverse(); }); // the glossary's count
+        // the lists keep where they were scrolled when the same category draws again (owner, Dec 6: a click lower in a list jumped it to the top)
+        const sameCat = box.dataset.cat === (UNI.cat || '');
+        const kept = sameCat ? [...box.querySelectorAll('.list-scroll, .cls-rail')].map((el) => el.scrollTop) : [];
         box.innerHTML = UNI.cat ? uniCategory() : uniHub();
+        box.dataset.cat = UNI.cat || '';
+        if (kept.length) box.querySelectorAll('.list-scroll, .cls-rail').forEach((el, i) => { if (kept[i]) el.scrollTop = kept[i]; });
       }
       function uniOpen(cat, name) { // a category (and an entry in it), with its own address
         UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = ''; UNI.catF1 = ''; UNI.catF2 = '';
