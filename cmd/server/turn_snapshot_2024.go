@@ -154,7 +154,16 @@ func spentBetween(before, after map[string]interface{}) []string {
 // snapshotOwnAction: the action request's hook. It reads the state before the action and returns what saves the pair after it, for every
 // action of the player's own (one that changed nothing too: the strip's baseline is the last own action); a stand-in is the GM's, never the player's own (stand_in_spend_2024.go).
 func snapshotOwnAction(charID int, action string) func() {
-	if charID <= 0 || standingInFor(charID) || actionIsImmediate(action) { // talk is no turn (directTurnOf skips it too: Gemini Carbon F-08)
+	if actionIsImmediate(action) { // talk is no turn (directTurnOf skips it too: Gemini Carbon F-08)
+		return func() {}
+	}
+	return snapshotOwnRequest(charID)
+}
+
+// snapshotOwnRequest: snapshotOwnAction for a request of the player's own that is its action without being an action word (a time
+// request: time_request_2024.go).
+func snapshotOwnRequest(charID int) func() {
+	if charID <= 0 || standingInFor(charID) {
 		return func() {}
 	}
 	before := characterState(charID)

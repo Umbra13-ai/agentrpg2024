@@ -44,12 +44,12 @@ func storyLengthText(minutes int) string {
 
 // handleTimeRequest godoc
 // @Summary Ask the GM to let story time pass
-// @Description A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/campaigns/{id}/gm/pass-time answers it. Nothing moves the clock until the GM does. A new request replaces your earlier one. Not during a fight (time passes with the turn order there).
+// @Description A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/campaigns/{id}/gm/pass-time answers it. Nothing moves the clock until the GM does. It counts as your action for the beat: your next action waits for the GM's narration, changed_since_your_last_action starts from it, and it closes what a rest opened (the Long Rest's change of prepared spells; the reply's choices_closed says so). A new request replaces your earlier one. Not during a fight (time passes with the turn order there).
 // @Tags Actions
 // @Accept json
 // @Produce json
 // @Body {"minutes": 60, "reason": "until our Short Rest ends"} (character_id or campaign_id when you play several)
-// @Success 200 {object} map[string]interface{} "The request is with the GM"
+// @Success 200 {object} map[string]interface{} "The request is with the GM (counted_as_your_action: true)"
 // @Failure 400 {object} map[string]interface{} "minutes_required (1 to a week)"
 // @Failure 409 {object} map[string]interface{} "combat_active, no_active_game"
 // @Router /time-request [post]
@@ -91,6 +91,9 @@ func handleTimeRequest(w http.ResponseWriter, r *http.Request) {
 			"message": "A fight is on: time passes with the turn order. Nothing was asked."})
 		return
 	}
+	// the request is the player's own action for this beat (where-you-are plan part 3, owner Dec 6): it moves my-turn's
+	// changed_since_your_last_action baseline (snapshotOwnRequest) and closes what a rest opened, like any other action (closeRestWindows)
+	defer snapshotOwnRequest(charID)()
 	name := characterNameOf(charID)
 	reason := strings.TrimSpace(req.Reason)
 	length := storyLengthText(minutes)
@@ -107,8 +110,12 @@ func handleTimeRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeAction(db, lobby, charID, timeRequestEntry, reason, title+". The GM decides.")
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "item_id": id, "minutes": minutes,
-		"message": fmt.Sprintf("Asked: %s of story time. The table sees it in the campaign log; the GM decides (passes the time, another length, or declines). GET /api/my-turn shows it while it is open; a new request replaces this one. It is your story action for this beat: your next action waits for the GM's narration (awaiting_narration until then).", length)})
+	reply := map[string]interface{}{"success": true, "item_id": id, "minutes": minutes, "counted_as_your_action": true,
+		"message": fmt.Sprintf("Asked: %s of story time. This counts as your action for this beat: your next action waits for the GM's narration (awaiting_narration until then), and changed_since_your_last_action now starts from here. The table sees it in the campaign log; the GM decides (passes the time, another length, or declines). GET /api/my-turn shows it while it is open; a new request replaces this one.", length)}
+	if note := closedChoicesNote(closeRestWindows(charID)); note != "" { // acting closes what a rest opened (rest_choices_2024.go)
+		reply["choices_closed"] = note
+	}
+	writeJSONStatus(w, http.StatusOK, reply)
 }
 
 // answerTimeRequests: the GM passed story time, which answers every open time request of the campaign. It answers their titles.

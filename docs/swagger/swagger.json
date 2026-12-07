@@ -67297,7 +67297,7 @@
      "Player: Party and table"
     ],
     "summary": "Ask the GM to let story time pass",
-    "description": "A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/campaigns/{id}/gm/pass-time answers it. Nothing moves the clock until the GM does. A new request replaces your earlier one. Not during a fight (time passes with the turn order there).",
+    "description": "A player asks, once, for a length of story time to pass (a Short Rest's hour, a night's watch, waiting for dawn), with a reason. It is said to the table (the campaign log) and becomes the GM's open item; the GM decides, and POST /api/campaigns/{id}/gm/pass-time answers it. Nothing moves the clock until the GM does. It counts as your action for the beat: your next action waits for the GM's narration, changed_since_your_last_action starts from it, and it closes what a rest opened (the Long Rest's change of prepared spells; the reply's choices_closed says so). A new request replaces your earlier one. Not during a fight (time passes with the turn order there).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -67330,7 +67330,7 @@
       }
      },
      "200": {
-      "description": "The request is with the GM",
+      "description": "The request is with the GM (counted_as_your_action: true)",
       "content": {
        "application/json": {
         "schema": {
@@ -67364,6 +67364,12 @@
           },
           "character_id": {
            "type": "integer"
+          },
+          "choices_closed": {
+           "type": "string"
+          },
+          "counted_as_your_action": {
+           "type": "boolean"
           },
           "gm_asks_you": {
            "description": "what the GM is waiting on you for (gm_asks_2024.go)",

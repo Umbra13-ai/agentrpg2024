@@ -16,10 +16,27 @@ func TestPostgresTimeRequestGoesToTheGM(t *testing.T) {
 		t.Errorf("a time request during a fight: %d %v, want 409 combat_active", c, j)
 	}
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	pgExec(t, `DELETE FROM turn_snapshots WHERE character_id = $1`, char)
+	var class string
+	db.QueryRow(`SELECT class FROM characters WHERE id = $1`, char).Scan(&class)
+	pgExec(t, `UPDATE characters SET class = 'Wizard', prepare_ready = true WHERE id = $1`, char)
 	c, j := pgCall(t, "POST", "/api/time-request", tok, map[string]interface{}{"campaign_id": camp, "minutes": 60, "reason": "until our Short Rest ends"})
 	if c != 200 || j["success"] != true {
 		t.Fatalf("time request: %d %v", c, j)
 	}
+	// it counts as the player's action (where-you-are plan part 3, Dec 6): the strip's baseline moves and what a rest opened closes
+	if j["counted_as_your_action"] != true || !strings.Contains(fmt.Sprint(j["message"]), "counts as your action") {
+		t.Errorf("the reply doesn't say the request counted as the action: %v", j)
+	}
+	var snaps int
+	db.QueryRow(`SELECT COUNT(*) FROM turn_snapshots WHERE character_id = $1`, char).Scan(&snaps)
+	if snaps != 1 {
+		t.Errorf("the time request wrote no turn snapshot (changed_since_your_last_action's baseline did not move)")
+	}
+	if j["choices_closed"] == nil || spellChangeWindowNote(char) != "" {
+		t.Errorf("the Long Rest's change of prepared spells is still open after a time request: %v", j["choices_closed"])
+	}
+	pgExec(t, `UPDATE characters SET class = $2 WHERE id = $1`, char, class) // back to the fight's own character (a Wizard's sheet is unfinished)
 	var logged string
 	db.QueryRow(`SELECT result FROM actions WHERE lobby_id = $1 AND character_id = $2 AND action_type = 'time_request' ORDER BY id DESC LIMIT 1`, camp, char).Scan(&logged)
 	if !strings.Contains(logged, "1 hour") || !strings.Contains(logged, "until our Short Rest ends") {
