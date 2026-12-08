@@ -557,6 +557,8 @@ var schemaSteps = []schemaStep{
 	{"scene_brief_2024.go", sceneBriefSchema},
 	// party observations in the turn (owner's go, Dec 8): the GM's hide, the target's flag, shown once in my-turn, the Long Rest prompt
 	{"party_observations_2024.go", partyObservationsSchema},
+	// absent players and free care (admin spec §4b, Dec 8): the Rations and heals a character got, for the admins' ticket
+	{"absent_players_2024.go", careEventsSchema},
 	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
 	{"private_notes_2024.go", privateNotesSchema},
 	// GM characters (Dec 5, proposal G1-G12): the faces a GM account runs campaigns as, and a default for every account running one
@@ -705,6 +707,19 @@ const privateNotesSchema = `
 
 // sceneBriefSchema: the GM's scene on the campaign and the narration snapshots.
 // party observations in the turn (party_observations_2024.go): the GM's hide, the target's flag, shown once in my-turn, the Long Rest prompt
+// care_events: the Rations the GM gave and the Hit Points healed in a scheduled campaign (absent_players_2024.go).
+const careEventsSchema = `
+	CREATE TABLE IF NOT EXISTS care_events (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL,
+		kind TEXT NOT NULL CHECK (kind IN ('ration', 'heal')),
+		amount INTEGER NOT NULL,
+		giver TEXT NOT NULL DEFAULT '',
+		at TIMESTAMP NOT NULL,
+		real_at TIMESTAMP NOT NULL DEFAULT NOW());
+	CREATE INDEX IF NOT EXISTS care_events_character ON care_events (character_id, at);`
+
 const partyObservationsSchema = `
 	ALTER TABLE observations ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
 	ALTER TABLE observations ADD COLUMN IF NOT EXISTS flagged_at TIMESTAMP;

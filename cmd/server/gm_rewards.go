@@ -712,6 +712,9 @@ func handleGMGiveItem(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the character's pack") {
 		return
 	}
+	if isRations(req.ItemName) {
+		recordCare(req.CharacterID, "ration", req.Quantity, "the GM") // absent players' free care (absent_players_2024.go)
+	}
 
 	// Log action
 	givenName := req.ItemName // the shared log names it as the players know it

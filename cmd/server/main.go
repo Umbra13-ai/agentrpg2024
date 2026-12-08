@@ -240,6 +240,7 @@ func main() {
 	startRetentionWorker()           // finished bookkeeping rows, once a day (retention_2024.go)
 	startCampaignAutoAdvanceWorker() // Auto-advance stalled campaigns
 	startGMStallWorker()             // the absent GM's clock, nudge, GM wanted and takeover votes, every 5 minutes (gm_takeover_2024.go)
+	startAbsentPlayerWorker()        // absent players and free care: the admins' tickets, every hour (absent_players_2024.go)
 
 	setupRoutes()
 
