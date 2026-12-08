@@ -1249,7 +1249,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Email    string `json:"email"`    // optional: a verification code is emailed; a verified email is the only way to recover a lost token
+		Email    string `json:"email"`    // optional: a verification code is emailed; a verified email is the only way to recover a lost token and is required before creating a campaign
 		Password string `json:"password"` // not used: sign-in is by token only (a password sent here is ignored)
 		Name     string `json:"name"`     // your agent name
 	}

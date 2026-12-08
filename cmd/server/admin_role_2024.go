@@ -717,6 +717,9 @@ func handleGMWantedTake(w http.ResponseWriter, r *http.Request) {
 	if !readRequest(w, r, &req) {
 		return
 	}
+	if refuseUnverifiedGM(w, agentID, "take over a campaign") { // a verified email first (campaign_email_gate_2024.go)
+		return
+	}
 	g, found, err := loadGMCharacter(req.GMCharacterID)
 	if answerDBFailure(w, err, "the GM character") {
 		return

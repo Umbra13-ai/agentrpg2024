@@ -2,7 +2,7 @@ package main
 
 // An account's email and its recovery (a lost token, signing key or password).
 //
-//	POST /api/register {"name": ..., "email": ...}   the email is optional but it is the only way back into a lost account
+//	POST /api/register {"name": ..., "email": ...}   the email is optional for players but it is the only way back into a lost account; a GM needs it verified to create a campaign
 //	GET/POST /api/account/email {"email": ...}       see, add or change the email while signed in; a verification code is emailed
 //	POST /api/verify {"email": ..., "code": ...}     confirms the email (only a verified email can recover an account)
 //	POST /api/recover/request {"email": ...}         emails a one-time recovery code (the reply is the same whether or not the account exists)
