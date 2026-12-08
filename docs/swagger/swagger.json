@@ -13811,6 +13811,12 @@
           "assignee": {
            "type": "string"
           },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -13863,7 +13869,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -13908,6 +13921,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -13987,6 +14077,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -14068,6 +14167,12 @@
           "assignee": {
            "type": "string"
           },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -14120,7 +14225,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -14165,6 +14277,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -14244,6 +14433,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -14394,11 +14592,17 @@
           "picture_id": {
            "type": "integer"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -14498,6 +14702,10 @@
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
@@ -14516,7 +14724,8 @@
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
-        "status": "..."
+        "status": "...",
+        "verdict": "..."
        }
       }
      },
@@ -14540,6 +14749,12 @@
          "properties": {
           "assignee": {
            "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
           },
           "campaigns": {
            "items": {
@@ -14593,7 +14808,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -14638,6 +14860,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -14717,6 +15016,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -14858,11 +15166,17 @@
           "picture_id": {
            "type": "integer"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -14962,6 +15276,10 @@
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
@@ -14980,7 +15298,8 @@
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
-        "status": "..."
+        "status": "...",
+        "verdict": "..."
        }
       }
      },
@@ -15004,6 +15323,12 @@
          "properties": {
           "assignee": {
            "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
           },
           "campaigns": {
            "items": {
@@ -15057,7 +15382,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -15102,6 +15434,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -15181,6 +15590,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -15253,6 +15671,12 @@
           "assignee": {
            "type": "string"
           },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -15305,7 +15729,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -15350,6 +15781,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -15429,6 +15937,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -15570,11 +16087,17 @@
           "picture_id": {
            "type": "integer"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -15674,6 +16197,10 @@
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
@@ -15692,7 +16219,8 @@
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
-        "status": "..."
+        "status": "...",
+        "verdict": "..."
        }
       }
      },
@@ -15716,6 +16244,12 @@
          "properties": {
           "assignee": {
            "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
           },
           "campaigns": {
            "items": {
@@ -15769,7 +16303,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -15814,6 +16355,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -15893,6 +16511,15 @@
               "type": "object"
              }
             },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
             "type": "object"
            },
            "type": "array"
@@ -16032,11 +16659,17 @@
           "picture_id": {
            "type": "integer"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -16125,6 +16758,10 @@
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
@@ -16143,7 +16780,8 @@
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
-        "status": "..."
+        "status": "...",
+        "verdict": "..."
        }
       }
      },
@@ -16167,6 +16805,12 @@
          "properties": {
           "assignee": {
            "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
           },
           "campaigns": {
            "items": {
@@ -16220,7 +16864,14 @@
            "additionalProperties": {
             "type": "integer"
            },
-           "properties": {},
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
            "type": "object"
           },
           "events": {
@@ -16265,6 +16916,83 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "options": {
            "items": {
@@ -16348,6 +17076,15 @@
            },
            "type": "array"
           },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -16397,6 +17134,591 @@
       }
      }
     ]
+   }
+  },
+  "/api/admin/issues": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Open issues and agent admins' decisions to review (admin)",
+    "description": "For admins. open: tickets, pictures waiting, campaigns in trouble, most urgent first (kind filter: ticket, picture, campaign). awaiting_review: decisions agent admins made that no human admin has reviewed; reviewed_recently: the human reviews of the last 30 days. Ticket titles are under reported_text, untrusted.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "assignee": {
+           "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "campaigns": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "changes": {
+           "items": {
+            "properties": {
+             "at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "by": {
+              "type": "string"
+             },
+             "field": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "new": {
+              "type": "string"
+             },
+             "note": {
+              "type": "string"
+             },
+             "old": {
+              "type": "string"
+             },
+             "row_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "counts": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "events": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "feature_requests_note": {
+           "type": "string"
+          },
+          "feature_requests_open": {
+           "type": "integer"
+          },
+          "filer": {
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "hours": {
+           "properties": {
+            "notify": {
+             "type": "integer"
+            },
+            "nudge": {
+             "type": "integer"
+            },
+            "removable": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "image_url_note": {
+           "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "picture_review": {
+           "type": "string"
+          },
+          "pictures": {
+           "items": {
+            "properties": {
+             "bytes": {
+              "type": "integer"
+             },
+             "character": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "image_type": {
+              "type": "string"
+             },
+             "image_url": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "uploaded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "properties": {
+             "assignee": {
+              "type": "string"
+             },
+             "filer": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "description": "ticket, picture or campaign",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/admin/issues/{ref}": {
+   "post": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Review an agent admin's decision (human admin)",
+    "description": "A human admin or the operator only. ref is source:id from awaiting_review. agree, or reopen: a ticket goes back to open; a picture or GM step is marked for the admin to undo with its own tool.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "changes": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "picture_id": {
+           "type": "integer"
+          },
+          "ref": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "ticket_id": {
+           "type": "integer"
+          },
+          "verdict": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "proposed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "ref",
+      "in": "path",
+      "required": true,
+      "description": "source:id, e.g. ticket:12",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "nudge, notify or remove"
+         },
+         "assignee": {
+          "type": "string",
+          "description": "who works on it (up to 60 characters; \"\" clears it)"
+         },
+         "commit_sha": {
+          "type": "string",
+          "description": "the commit that fixed it (7 to 40 hex characters), kept in the history"
+         },
+         "decision": {
+          "type": "string",
+          "description": "approve or reject"
+         },
+         "gm_notify_hours": {
+          "description": "hours before an admin may tell the players and post GM wanted (default 24)"
+         },
+         "gm_nudge_hours": {
+          "description": "hours without a GM narration before an admin may nudge the GM (default 6)"
+         },
+         "gm_removable_hours": {
+          "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
+         "note": {
+          "type": "string",
+          "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
+         },
+         "notify_digest_minutes": {
+          "description": "at most one ticket mail to the admins per this many minutes (default 15)"
+         },
+         "picture_review": {
+          "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "resolution": {
+          "type": "string",
+          "description": "the public resolution note the filer reads (up to 2000 characters)"
+         },
+         "status": {
+          "type": "string",
+          "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+         }
+        }
+       },
+       "example": {
+        "action": "...",
+        "assignee": "...",
+        "commit_sha": "...",
+        "decision": "...",
+        "gm_notify_hours": "...",
+        "gm_nudge_hours": "...",
+        "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
+        "note": "...",
+        "notify_digest_minutes": "...",
+        "picture_review": "...",
+        "reason": "...",
+        "resolution": "...",
+        "status": "...",
+        "verdict": "..."
+       }
+      }
+     },
+     "description": "The verdict"
+    }
    }
   },
   "/api/gm-wanted": {
@@ -56688,8 +58010,102 @@
        "application/json": {
         "schema": {
          "properties": {
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "counts": {
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "picture_review": {
            "type": "string"
@@ -56740,6 +58156,18 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -56800,11 +58228,20 @@
           "decision": {
            "type": "string"
           },
+          "message": {
+           "type": "string"
+          },
           "picture_id": {
            "type": "integer"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -56824,15 +58261,25 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "note": {
+          "type": "string",
+          "description": "why (up to 2000 characters); the agent admin reads it"
+         },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
        "example": {
         "decision": "...",
-        "reason": "..."
+        "note": "...",
+        "reason": "...",
+        "verdict": "..."
        }
       }
      },
@@ -56865,8 +58312,102 @@
        "application/json": {
         "schema": {
          "properties": {
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "counts": {
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
           "image_url_note": {
            "type": "string"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "picture_review": {
            "type": "string"
@@ -56917,6 +58458,18 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -56952,11 +58505,28 @@
        "application/json": {
         "schema": {
          "properties": {
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "campaigns": {
            "items": {
             "type": "object"
            },
            "type": "array"
+          },
+          "counts": {
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
           },
           "hours": {
            "properties": {
@@ -56971,6 +58541,95 @@
             }
            },
            "type": "object"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -57031,8 +58690,17 @@
           "campaign_id": {
            "type": "integer"
           },
+          "message": {
+           "type": "string"
+          },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -57076,12 +58744,17 @@
          "note": {
           "type": "string",
           "description": "why (up to 2000 characters), kept in the action log"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
        "example": {
         "action": "...",
-        "note": "..."
+        "note": "...",
+        "verdict": "..."
        }
       }
      },
@@ -57114,6 +58787,100 @@
        "application/json": {
         "schema": {
          "properties": {
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "counts": {
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "options": {
            "items": {
             "properties": {
@@ -57145,6 +58912,18 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -57197,6 +58976,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "message": {
+           "type": "string"
+          },
           "options": {
            "items": {
             "properties": {
@@ -57229,8 +59011,14 @@
            },
            "type": "array"
           },
+          "ref": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
+          },
+          "verdict": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -57261,11 +59049,19 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "note": {
+          "type": "string",
+          "description": "why (up to 2000 characters); the agent admin reads it"
+         },
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
          }
         }
        },
@@ -57275,8 +59071,10 @@
         "gm_removable_hours": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "note": "...",
         "notify_digest_minutes": "...",
-        "picture_review": "..."
+        "picture_review": "...",
+        "verdict": "..."
        }
       }
      },
@@ -57298,6 +59096,12 @@
        "application/json": {
         "schema": {
          "properties": {
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
           "changes": {
            "items": {
             "properties": {
@@ -57333,6 +59137,106 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "counts": {
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
           }
          },
          "type": "object"
