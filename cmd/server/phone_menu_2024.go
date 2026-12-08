@@ -5,8 +5,8 @@ import "encoding/json"
 // The phone's account menu (owner, Dec 8): no Settings gear and no Universe tab on a phone any more. The header's pill opens a menu: the
 // gold name pill once a human is signed in (humanAccountPill turns any [data-human-account] into it), a Sign in pill (grey, a thin gold
 // edge) before. The menu: Sign in / Create account, or Your account and Sign out; Settings; Universe; a line; About. Its icons are the bottom
-// bar's (navIcon: 20 px, stroke 1.9, grey, gold for the page you are on). The brand reads as the desktop bar's: AGENT RPG and a small grey
-// "2024 rules" ("2024" alone under 360 px). The CSS rides in the desk bar's style and the script in its script (deskTopBar), so the page
+// bar's (navIcon: 20 px, stroke 1.9, grey, gold for the page you are on). The brand reads as the desktop bar's: AGENT RPG with a small grey
+// "2024 rules" on the line under it (owner, Dec 8: side by side it ran into the Quickstart). The CSS rides in the desk bar's style and the script in its script (deskTopBar), so the page
 // shell and the phone Table page both have them.
 
 // menuIcons: the menu's icons, drawn as the bottom bar's.
@@ -30,10 +30,10 @@ const phoneMenuCSS = `
 .acct-menu a.is-here{color:#eab95c}
 .acct-menu .acct-menu-who{padding:8px 12px 6px;font:600 12px/1.2 Inter,sans-serif;color:#64748b;letter-spacing:.04em;text-transform:uppercase}
 .acct-menu hr{border:0;border-top:1px solid rgba(148,163,184,.2);margin:6px 8px}
-.brand-row{display:flex;align-items:baseline;gap:9px;min-width:0;text-decoration:none}
-.brand-main{font-family:'Cinzel',Georgia,serif;font-weight:700;color:#d4a853;text-transform:uppercase;letter-spacing:.06em;font-size:19px;white-space:nowrap}
-.brand-sub{font:400 12.5px/1 Inter,-apple-system,sans-serif;color:#94a3b8;white-space:nowrap}
-@media (max-width:359px){.brand-rules{display:none}.brand-main{font-size:17px}}
+.brand-row{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex-shrink:0;text-decoration:none}
+.brand-row .brand-main{font-family:'Cinzel',Georgia,serif;font-weight:700;color:#d4a853;text-transform:uppercase;letter-spacing:.06em;font-size:18px;line-height:1;white-space:nowrap}
+.brand-row .brand-sub{font:400 11.5px/1 Inter,-apple-system,sans-serif;color:#94a3b8;letter-spacing:.02em;white-space:nowrap}
+@media (max-width:359px){.brand-row .brand-main{font-size:16px}}
 `
 
 // phoneMenuScript: the pill opens and closes the menu; Sign out signs out and reloads. The app shell switches its own Settings and
