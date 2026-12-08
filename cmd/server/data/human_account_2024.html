@@ -120,6 +120,7 @@
 .hp .msg:empty { display: none; }
 .hp .msg.err { color: #fda4af; } .hp .msg.ok { color: #6ee7b7; }
 @media (max-width: 1023px) { .hp .main-grid, .hp .claim-grid { grid-template-columns: 1fr; } .hp .head-stats { flex-wrap: wrap; } }
+@media (max-width: 640px) { .acct.acct-wide { padding: 12px 0 32px; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
 </style>
 
 <div class="acct" id="acct" data-view="{{VIEW}}">

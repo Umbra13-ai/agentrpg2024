@@ -20,9 +20,9 @@ var menuIcons = map[string]string{
 
 // phoneMenuCSS: the pill, the menu and the brand (inside the desk bar's style block, outside its desktop media rule).
 const phoneMenuCSS = `
-.acct-btn{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,168,83,.45);background:rgba(148,163,184,.08);color:#94a3b8;font:600 13px/1.2 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer}
+.acct-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(212,168,83,.6);background:transparent;color:#94a3b8;font:600 13px/1 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer}
+.acct-btn.acct-pill{background:rgba(212,168,83,.14);color:#eab95c}
 .acct-btn:hover,.acct-btn[aria-expanded="true"]{border-color:rgba(212,168,83,.8);color:#eab95c}
-.acct-btn.acct-pill{cursor:pointer}
 .acct-menu{position:fixed;z-index:60;min-width:220px;padding:6px;border-radius:14px;background:rgba(11,14,22,.97);border:1px solid rgba(148,163,184,.22);box-shadow:0 18px 40px rgba(0,0,0,.55);font-family:Inter,-apple-system,sans-serif}
 .acct-menu[hidden]{display:none}
 .acct-menu a,.acct-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:9px;border:0;background:none;color:#94a3b8;font:500 14px/1.2 Inter,-apple-system,sans-serif;text-decoration:none;text-align:left;cursor:pointer}
@@ -53,7 +53,7 @@ return m}
 function close(){var m=document.getElementById('acct-menu');if(m)m.hidden=true;document.querySelectorAll('[data-acct-menu]').forEach(function(b){b.setAttribute('aria-expanded','false')})}
 function open(btn){var m=menu(),signed=btn.classList.contains('acct-pill');
 m.querySelector('[data-out]').hidden=signed;m.querySelector('[data-in]').hidden=!signed;
-if(signed)m.querySelector('.acct-menu-who').textContent=btn.textContent.trim().replace(/^\S\s*/,'');
+if(signed)m.querySelector('.acct-menu-who').textContent=btn.textContent.trim();
 var p=location.pathname;m.querySelectorAll('a').forEach(function(a){var h=a.getAttribute('href');a.classList.toggle('is-here',p===h||(h!=='/account'&&p.indexOf(h+'/')===0))});
 var r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,window.innerWidth-r.right)+'px';m.hidden=false;btn.setAttribute('aria-expanded','true')}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-acct-menu]');var m=document.getElementById('acct-menu');

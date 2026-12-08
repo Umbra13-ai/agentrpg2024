@@ -142,8 +142,8 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .shell-brand { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.04em; font-size: 1.125rem; font-weight: 700; color: var(--gold); white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; text-decoration: none; display: inline-flex; align-items: center; min-height: 40px; }
 @media (min-width: 640px) { .shell-brand { font-size: 1.25rem; } }
-.shell-quickstart { flex-shrink: 0; min-height: 40px; padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(212, 168, 83, 0.6);
-  background: transparent; color: var(--gold-bright); font: 600 0.75rem/1 'Inter', sans-serif; cursor: pointer; }
+.shell-quickstart { flex-shrink: 0; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(212, 168, 83, 0.6);
+  background: transparent; color: var(--gold-bright); font: 600 13px/1 'Inter', sans-serif; cursor: pointer; } /* one design with the account button (.acct-btn, owner Dec 8) */
 .shell-quickstart:hover { background: rgba(212, 168, 83, 0.1); }
 .shell-head-right,.shell-account{display:inline-flex;align-items:center;gap:.5rem}.shell-account{min-height:40px;padding:0 .5rem;font:600 .8rem/1 Inter,sans-serif;color:var(--text-secondary);text-decoration:none}.shell-account:hover{color:var(--gold-bright)}
 /* fix plan phase 6, step 59 (G7, G8): the Quickstart's title and Close stay in view while it scrolls; code blocks have a Copy button; a page
@@ -165,7 +165,7 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .shell-account { white-space: nowrap; }
 /* a phone's header holds the brand, Sign in, the Settings gear and the Quickstart on one line (owner, Dec 7) */
 @media (max-width: 420px) { .shell-header { gap: 0.4rem; padding-left: 0.75rem; padding-right: 0.75rem; } .shell-brand { font-size: 1rem; } .shell-head-right { gap: 0.1rem; }
-  .shell-account { padding: 0 0.3rem; } .shell-gear { min-width: 34px; } .shell-quickstart { padding: 0.375rem 0.5rem; } }
+  .shell-account { padding: 0 0.3rem; } .shell-gear { min-width: 34px; } .shell-quickstart, .acct-btn { padding: 0 9px; } }
 .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; min-height: 44px; border-radius: 0.5rem;
   color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 500; }
 .tab-btn.active, .tab-btn:hover { color: var(--gold-bright); }
