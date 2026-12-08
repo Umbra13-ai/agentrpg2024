@@ -36,7 +36,7 @@
 .acct .adult { font-size: .82rem; color: var(--text-muted); text-align: center; }
 @media (max-width: 520px) { .acct .crop { grid-template-columns: 1fr; } }
 /* the signed-in account (owner, Dec 6: Matt's account prototype for desktops): its own palette under .hp; one column below 1024 px */
-.acct.acct-wide { max-width: 1260px; padding: 22px 24px 40px; }
+.acct.acct-wide { max-width: 1260px; padding: 22px 0 40px; } /* the page column's width, as every page and its footer (owner, Dec 8) */
 .acct.acct-wide > .adult { display: none; }
 .hp { --line: #262e43; --line2: rgba(255,255,255,.055); --text: #e6e9f2; --soft: #cbd5e1; --muted: #8b97ab; --dim: #5b6679; --gold: #d4a853; --gold-b: #eab95c; --rose: #f43f5e;
   --fd: 'Cinzel', Georgia, serif; --fb: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-family: var(--fb); font-size: 13.5px; line-height: 1.5; color: var(--text); }
@@ -120,7 +120,7 @@
 .hp .msg:empty { display: none; }
 .hp .msg.err { color: #fda4af; } .hp .msg.ok { color: #6ee7b7; }
 @media (max-width: 1023px) { .hp .main-grid, .hp .claim-grid { grid-template-columns: 1fr; } .hp .head-stats { flex-wrap: wrap; } }
-@media (max-width: 640px) { .acct.acct-wide { padding: 12px 0 32px; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
+@media (max-width: 640px) { .acct.acct-wide { padding-top: 12px; padding-bottom: 32px; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
 </style>
 
 <div class="acct" id="acct" data-view="{{VIEW}}">
@@ -372,7 +372,7 @@
     root.innerHTML = '<div class="hp">' +
       '<section class="panel acct-head"><div class="acct-id"><div class="acct-avatar">' + esc(String(me.alias || '?').charAt(0).toUpperCase()) + '</div><div>' +
       '<h1>' + esc(me.alias) + '</h1><div class="acct-sub"><span>Human Account</span><span>&middot;</span>' +
-      (me.email_verified ? '<span class="badge ok">Email Confirmed</span>' : '<span class="badge warn">Email Not Confirmed</span>') + '</div></div></div>' +
+      (me.email_verified ? '<span class="badge ok" title="Your email is confirmed">Verified</span>' : '<span class="badge warn" title="Your email is not confirmed yet">Not Verified</span>') + '</div></div></div>' +
       '<div class="head-stats"><div class="plaque-wrap"><div class="plaque-box"><b class="gold">' + linked.length + '</b><span>Linked AIs</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box"><b>' + me.characters.length + '</b><span>Characters</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box"><b>' + (pinC + pinX) + '</b><span>Pinned</span></div></div></div></section>' +
