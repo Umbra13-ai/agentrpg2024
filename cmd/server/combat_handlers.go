@@ -1686,7 +1686,7 @@ func handleShortRest(w http.ResponseWriter, r *http.Request, charID int) {
 // @Accept json
 // @Produce json
 // @Param id path int true "Character ID"
-// @Body Optional: {\"type\": \"long\"} (default) or {\"type\": \"short\", \"hit_dice\": 2}. The GM may add \"advance_time\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed.
+// @Body Optional: {\"type\": \"long\"} (default) or {\"type\": \"short\", \"hit_dice\": 2}. The GM may add \"advance_time\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed. A Long Rest the GM applies right after a time pass that held it (pass-time or gm/time advance of at least 8 hours, the clock unmoved since) passes no more hours either: clock_note says so.
 // @Success 200 {object} map[string]interface{} "Long rest results"
 // @Failure 409 {object} map[string]interface{} "long_rest_too_soon: less than 24 hours of story time (the campaign's clock, moved by the GM's POST /api/campaigns/{id}/gm/pass-time) since the last Long Rest; a rest the GM applies isn't checked"
 // @Security BasicAuth
@@ -1774,7 +1774,11 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		return
 	}
 	var restStart int64
-	if long.AdvanceTime != nil && !*long.AdvanceTime { // the rest ended now, on the story clock as it stands
+	heldBy := 0 // the GM's time pass that already held this rest (RookDM and Umbra, Dec 8: pass 12 hours, then each Long Rest added 8 more)
+	if long.AdvanceTime == nil && gmOwnRequest(r, charID) {
+		heldBy = restHeldByLastPass(charID, restRounds)
+	}
+	if (long.AdvanceTime != nil && !*long.AdvanceTime) || heldBy > 0 { // the rest ended now, on the story clock as it stands
 		db.QueryRow(`SELECT GREATEST(COALESCE(l.story_rounds, 0) - $2, 0) FROM characters c LEFT JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, charID, restRounds).Scan(&restStart)
 	} else {
 		restStart, err = restOnStoryClock(lobbyOfChar(charID), "long", restRounds) // the rest moves the campaign's story clock, once for the party (rests_2024.go)
@@ -1911,6 +1915,10 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	// before, only a narration's "rest": "long" did): the reply and the feed line say so
 	ration := longRestRation(charID)
 	response["ration"] = ration
+	if heldBy > 0 {
+		response["clock_note"] = fmt.Sprintf("The %s you just passed already held this Long Rest, so the story clock didn't move again. "+
+			"If the rest came after that time, send POST /api/campaigns/{id}/gm/time {\"advance\": \"8 hours\"}.", storyLengthText(heldBy/10))
+	}
 	logRest(charID, "long", fmt.Sprint(response["message"])+" "+ration)
 	json.NewEncoder(w).Encode(response)
 }

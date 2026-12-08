@@ -607,6 +607,9 @@ var schemaSteps = []schemaStep{
 	// code review N10 (Dec 2): how far a party rest's effects have been aged (restOnStoryClock); a rest the clock already passed is aged
 	{"rests_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS party_rest_aged BIGINT CHECK (party_rest_aged IS NULL OR party_rest_aged >= 0);
 		UPDATE lobbies SET party_rest_aged = party_rest_to WHERE party_rest_to IS NOT NULL AND party_rest_aged IS NULL AND story_rounds >= party_rest_to`},
+	// RookDM and Umbra, Dec 8: the end of the GM's last time pass and its length, so a Long Rest the GM applies right after a pass that held it
+	// doesn't move the clock a second time (restHeldByLastPass, rests_2024.go)
+	{"rests_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS last_pass_end BIGINT, ADD COLUMN IF NOT EXISTS last_pass_rounds INTEGER`},
 	// SRD-GL-Magic-2/3 (Dec 6): a spell of 1 minute or longer cast in a fight, turn by turn (long_casting_2024.go)
 	{"long_casting_2024.go", `CREATE TABLE IF NOT EXISTS long_castings (character_id INTEGER PRIMARY KEY, lobby_id INTEGER NOT NULL, spell_slug TEXT NOT NULL,
 		turns_needed INTEGER NOT NULL, turns_done INTEGER NOT NULL DEFAULT 1, last_round INTEGER NOT NULL, concentration TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`},

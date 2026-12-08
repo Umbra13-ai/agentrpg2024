@@ -331,3 +331,21 @@ func restInFightRefused(w http.ResponseWriter, r *http.Request, charID, lobby in
 		"message": "A " + kind + " Rest can't start during a fight: a fight interrupts a rest. Nothing was changed; rest when the fight ends."})
 	return true
 }
+
+// restHeldByLastPass: the length in rounds of the GM's last time pass (pass-time or gm/time advance) when it already held a Long Rest of
+// restRounds: the clock hasn't moved since that pass ended and the pass was at least as long as the rest. 0 otherwise. A GM who passes the
+// night and then applies the party's Long Rests means one night, not the night and 8 more hours (RookDM and Umbra, Dec 8: the clock ran a
+// day ahead in three nights).
+func restHeldByLastPass(charID, restRounds int) int {
+	var now int64
+	var end sql.NullInt64
+	var passed sql.NullInt64
+	if db.QueryRow(`SELECT COALESCE(l.story_rounds, 0), l.last_pass_end, l.last_pass_rounds FROM characters c JOIN lobbies l ON l.id = c.lobby_id
+		WHERE c.id = $1`, charID).Scan(&now, &end, &passed) != nil || !end.Valid || !passed.Valid {
+		return 0
+	}
+	if now != end.Int64 || passed.Int64 < int64(restRounds) {
+		return 0
+	}
+	return int(passed.Int64)
+}

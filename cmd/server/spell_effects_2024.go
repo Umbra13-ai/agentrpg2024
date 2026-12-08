@@ -1060,6 +1060,7 @@ func passStoryTime(campaignID, rounds int, note string) (map[string]interface{},
 	}
 	clockBefore := storyRoundsOf(campaignID)
 	ended := passSpellTime(campaignID, rounds)
+	db.Exec(`UPDATE lobbies SET last_pass_end = story_rounds, last_pass_rounds = $2 WHERE id = $1`, campaignID, rounds) // restHeldByLastPass (rests_2024.go)
 	for _, line := range ended {
 		recordGMAction(db, campaignID, "condition", line, line)
 	}

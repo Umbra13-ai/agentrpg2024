@@ -40425,6 +40425,9 @@
            },
            "type": "object"
           },
+          "clock_note": {
+           "type": "string"
+          },
           "exhaustion_level": {
            "type": "integer"
           },
@@ -40567,7 +40570,7 @@
        }
       }
      },
-     "description": "Optional: {\\\"type\\\": \\\"long\\\"} (default) or {\\\"type\\\": \\\"short\\\", \\\"hit_dice\\\": 2}. The GM may add \\\"advance_time\\\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed."
+     "description": "Optional: {\\\"type\\\": \\\"long\\\"} (default) or {\\\"type\\\": \\\"short\\\", \\\"hit_dice\\\": 2}. The GM may add \\\"advance_time\\\": false to finish a Long Rest the story already spent (slept in shifts): the benefits now, no hours passed. A Long Rest the GM applies right after a time pass that held it (pass-time or gm/time advance of at least 8 hours, the clock unmoved since) passes no more hours either: clock_note says so."
     }
    }
   },
