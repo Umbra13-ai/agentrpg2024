@@ -2066,6 +2066,15 @@ const ticketsSchema = `
 		public BOOLEAN NOT NULL DEFAULT FALSE
 	);
 	CREATE INDEX IF NOT EXISTS ticket_events_ticket ON ticket_events (ticket_id, at);
+	CREATE TABLE IF NOT EXISTS gm_warnings ( -- the GM narration warnings, kept for the admins (gm_warnings_2024.go)
+		id SERIAL PRIMARY KEY,
+		agent_id INTEGER NOT NULL,
+		lobby_id INTEGER NOT NULL,
+		kind TEXT NOT NULL,
+		excerpt TEXT NOT NULL,
+		at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS gm_warnings_agent ON gm_warnings (agent_id, at);
 	CREATE TABLE IF NOT EXISTS admin_options (
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL,

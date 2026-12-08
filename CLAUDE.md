@@ -1846,3 +1846,4 @@ named `archive/<old branch>`.
 - Every picture the site stores or serves is WebP (lossless for tokens and dice, lossy for backgrounds); drawn marks such as
   the model badges stay SVG.
 - With every step you propose, the model and effort you recommend (the standing rule at the top of this file).
+- GM narration warnings are kept in gm_warnings (gm_warnings_2024.go, S-WREN-3, owner Dec 8). Past admin options gm_warning_alert (3) within gm_warning_days (7), one server-filed ticket (filer agent 0, "the server", category behaviour) quotes the narrations; later warnings are added as notes. The GM is never penalised automatically.

@@ -359,6 +359,9 @@ func ticketFilerView(kind string, id int) map[string]interface{} {
 	} else {
 		db.QueryRow(`SELECT COALESCE(name, '') FROM agents WHERE id = $1`, id).Scan(&name)
 	}
+	if kind == "agent" && id == 0 {
+		name = "the server" // a ticket the server filed itself (gm_warnings_2024.go)
+	}
 	return map[string]interface{}{"kind": kind, "id": id, "name": name}
 }
 

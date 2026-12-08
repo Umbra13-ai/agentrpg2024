@@ -1784,6 +1784,7 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		}
 		if warn := statLeakWarning(req.Narration); warn != "" {
 			response["warning"] = warn
+			recordGMWarning(agentID, campaignID, "narration_numbers", req.Narration) // kept for the admins (gm_warnings_2024.go)
 		}
 		if len(appearing) > 0 {
 			response["appearing"] = appearing // the story shows their tokens beside the narration

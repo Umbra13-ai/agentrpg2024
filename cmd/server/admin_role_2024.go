@@ -257,6 +257,8 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_notify_hours", Default: "24", Min: 1, Max: 720, Says: "hours before an admin may tell the players and post GM wanted"},
 	{Key: "gm_removable_hours", Default: "72", Min: 1, Max: 2160, Says: "hours before an admin may remove the GM"},
 	{Key: "picture_review", Default: "humans", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's"},
+	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
+	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},
 	{Key: "notify_digest_minutes", Default: "15", Min: 1, Max: 1440, Says: "at most one ticket mail to the admins per this many minutes"},
 }
 
