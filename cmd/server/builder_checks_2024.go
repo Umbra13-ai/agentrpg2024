@@ -1494,8 +1494,10 @@ func draftSummary(body map[string]interface{}, wc map[string]interface{}) []stri
 		}
 	}
 	var scores []string
+	final := map[string]int{}
 	for _, k := range abilityKeys6 {
 		base := bint(body, k)
+		final[k] = base + inc[k]
 		s := fmt.Sprintf("%s %d", strings.ToUpper(k[:1])+k[1:], base+inc[k])
 		if inc[k] > 0 {
 			s += fmt.Sprintf(" (%d +%d)", base, inc[k])
@@ -1504,6 +1506,7 @@ func draftSummary(body map[string]interface{}, wc map[string]interface{}) []stri
 	}
 	out = append(out, "Ability scores: "+strings.Join(scores, ", "))
 	add("Hit Points", wc["hp"])
+	out = append(out, draftSheetLines(body, class, bg, sp, sc, final)...)
 	add("Skills", wc["skills"])
 	add("Expertise", wc["expertise"])
 	add("Tools", wc["tools"])
@@ -1553,6 +1556,102 @@ func draftSummary(body map[string]interface{}, wc map[string]interface{}) []stri
 	}
 	if s := bstr(body, "appearance"); s != "" {
 		add("Appearance", "written")
+	}
+	return out
+}
+
+// draftSheetLines: the numbers a level 1 sheet opens with (Dec 8 builder feedback: no Armor Class, Speed or saves before creation):
+// Armor Class, Initiative, Speed, Size, Darkvision and the saving throws, worked out as creation does (the class package's armor and
+// Shield, Unarmored Defense, the species with its choices, the Alert feat). Lines it can't work out yet are left out.
+func draftSheetLines(body map[string]interface{}, class string, bg *game.Background, sp *game.Species, sc map[string]interface{}, final map[string]int) []string {
+	var out []string
+	mod := func(k string) int { return game.Modifier(final[k]) }
+	signed := func(n int) string { return fmt.Sprintf("%+d", n) }
+	const pb = 2 // level 1
+	if _, ok := classStartingEquipment[class]; ok {
+		armorName, shield := "", false
+		if o, ok := classStartingEquipment[class][firstNonEmpty(strings.ToLower(bstr(body, "starting_equipment")), "a")]; ok {
+			for _, it := range o.Items {
+				switch {
+				case it.Name == "Shield":
+					shield = true
+				case isArmorName(it.Name):
+					armorName = it.Name
+				}
+			}
+		}
+		natural := 10 // Unarmored Defense: the better calculation counts
+		if class == "barbarian" {
+			natural = maxInt(natural, 10+mod("con"))
+		}
+		if class == "monk" && !shield {
+			natural = maxInt(natural, 10+mod("wis"))
+		}
+		ac := calculateArmorACWithNatural(mod("dex"), armorSlugFor(armorName), shield, natural)
+		var worn []string
+		if armorName != "" {
+			worn = append(worn, armorName)
+		}
+		if shield {
+			worn = append(worn, "Shield")
+		}
+		how := "no armor"
+		if len(worn) > 0 {
+			how = strings.Join(worn, " and ")
+		} else if natural > 10 {
+			how = "Unarmored Defense"
+		}
+		out = append(out, fmt.Sprintf("Armor Class: %d (%s)", ac, how))
+	}
+	feats := []string{}
+	if bg != nil {
+		feats = append(feats, game.Key(bg.Feat))
+	}
+	if sp != nil && sp.Key == "human" {
+		feats = append(feats, game.Key(bstr(sc, "feat")))
+	}
+	init := mod("dex")
+	for _, f := range feats {
+		if f == "alert" {
+			init += pb // Alert: add your Proficiency Bonus to Initiative
+		}
+	}
+	out = append(out, "Initiative: "+signed(init))
+	if sp != nil {
+		choices := map[string]string{}
+		for k, v := range sc {
+			if s, ok := v.(string); ok {
+				choices[k] = s
+			}
+		}
+		speed, size, dark := sp.Speed, strings.Join(sp.Sizes, " or "), sp.Darkvision
+		if r, err := game.ResolveSpecies(sp.Key, choices); err == nil && r != nil {
+			speed, dark = r.Speed, r.Darkvision
+			if r.Size != "" {
+				size = r.Size
+			}
+		}
+		out = append(out, fmt.Sprintf("Speed: %d feet", speed), "Size: "+titleWords(size))
+		if dark > 0 {
+			out = append(out, fmt.Sprintf("Darkvision: %d feet", dark))
+		} else {
+			out = append(out, "Darkvision: none")
+		}
+	}
+	if c, ok := srdClasses[class]; ok {
+		prof := map[string]bool{}
+		for _, s := range c.Saves {
+			prof[normAbility(strings.ToLower(s))] = true
+		}
+		var saves []string
+		for _, k := range abilityKeys6 {
+			n := mod(k)
+			if prof[k] {
+				n += pb
+			}
+			saves = append(saves, fmt.Sprintf("%s %s", strings.ToUpper(k[:1])+k[1:], signed(n)))
+		}
+		out = append(out, "Saving throws: "+strings.Join(saves, ", ")+" (proficient: "+strings.Join(c.Saves, ", ")+")")
 	}
 	return out
 }
