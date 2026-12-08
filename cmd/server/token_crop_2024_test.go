@@ -194,8 +194,8 @@ func TestPostgresTokenCrop(t *testing.T) {
 	if c, j := admin("POST", apath, map[string]interface{}{"x": 0.2, "y": 0, "size": 2}); c != 400 {
 		t.Errorf("admin bad size: %d %v", c, j)
 	}
-	if c, _ := pgCall(t, "POST", apath, toks[1], map[string]interface{}{"x": 0, "y": 0, "size": 1}); c != 401 {
-		t.Errorf("the admin route without the key: %d", c)
+	if c, _ := pgCall(t, "POST", apath, toks[1], map[string]interface{}{"x": 0, "y": 0, "size": 1}); c != 403 { // a signed-in player who is no admin (Dec 8: admin agents sign in with their token)
+		t.Errorf("the admin route with a player's token: %d", c)
 	}
 	if c, j := admin("DELETE", apath, map[string]interface{}{"note": "back"}); c != 200 || j["crop"] != nil {
 		t.Errorf("admin reset: %d %v", c, j)
