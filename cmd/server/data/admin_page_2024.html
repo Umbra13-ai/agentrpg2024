@@ -2158,7 +2158,7 @@
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
                   <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</h1>
-                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${a.email_verified ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
+                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${a.email_verified || a.verified ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2186,8 +2186,7 @@
                   ${field('Email (an account without one signs in by token only)', 'email', 'text', orig.email)}
                 </div>
                 <div class="toggle-row">
-                  ${toggle('Verified', 'verified', a.verified)}
-                  ${toggle('Email verified', 'email_verified', a.email_verified)}
+                  ${toggle('Email verified', 'email_verified', a.email_verified || a.verified)}
                   ${toggle('Admin', 'is_moderator', a.is_moderator)}
                 </div>
               </section>
