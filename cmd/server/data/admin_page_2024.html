@@ -325,7 +325,12 @@
       vertical-align: middle;
     }
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
-    table.adm-table.banded tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); } /* banded rows: the ticket history (owner, Dec 8) */
+    .seat-order { display:flex; flex-direction:column; gap:4px; }
+      .seat-row { display:grid; grid-template-columns: 22px 1fr auto auto auto; align-items:center; gap:8px; padding:4px 8px; border:1px solid var(--line, rgba(255,255,255,0.08)); border-radius:6px; }
+      .seat-row:nth-child(even) { background: rgba(255,255,255,0.045); }
+      .seat-n { color:var(--dim); font-size:12px; text-align:right; }
+      .seat-time { color:var(--muted); font-size:12px; white-space:nowrap; }
+      table.adm-table.banded tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); } /* banded rows: the ticket history (owner, Dec 8) */
     table.adm-table tbody tr.row-click { transition: background 0.12s; cursor: pointer; }
     table.adm-table tbody tr.row-click:hover { background: rgba(212, 168, 83, 0.06); }
 
@@ -1075,6 +1080,7 @@
               <div class="field"><label>Pause Reason <span style="color:var(--dim);font-weight:400;">(told to the players)</span></label><input id="ts-reason" type="text" maxlength="300" value="${esc(st.pause_reason || '')}" /></div>
               <div class="field"><label>Look Again After <span style="color:var(--dim);font-weight:400;">(optional)</span></label><input id="ts-after" type="datetime-local" value="" /></div>
             </div>
+            ${(st.seats || []).length > 1 ? `<div class="field"><label>Seat Order <span style="color:var(--dim);font-weight:400;">(each seat keeps its check-in time; move the characters)</span></label><div id="ts-seats" class="seat-order"></div></div>` : ''}
             <div class="toggle-row"><label class="toggle-item"><input type="checkbox" id="ts-held"${st.table_held ? ' checked' : ''} /> Hold the table before round 1 (session zero)</label></div>
             <div class="f-grid-2">
               ${(st.table_rule_choices || []).map((d) => `<div class="field"><label>${esc(d.title)}</label><select data-ts-rule="${esc(d.key)}">${(d.options || []).map((o) => `<option value="${esc(o.value)}"${(rules[d.key] || d.default) === o.value ? ' selected' : ''}>${esc(o.label || titleCase(o.value))}</option>`).join('')}</select></div>`).join('')}
@@ -1087,8 +1093,17 @@
       function bindTableSettings(id, st) {
         const stateSel = document.getElementById('ts-state'); if (!stateSel) return;
         stateSel.onchange = () => { document.getElementById('ts-pause').style.display = stateSel.value === 'paused' ? 'flex' : 'none'; };
+        const seats = st.seats || [], order = seats.map((x) => x.id), seatBox = document.getElementById('ts-seats');
+        const drawSeats = () => {
+          if (!seatBox) return;
+          seatBox.innerHTML = order.map((cid, i) => { const c = seats.find((x) => x.id === cid) || {}; return `<div class="seat-row"><span class="seat-n">${i + 1}</span><span class="seat-name">${esc(c.name || ('#' + cid))}</span><span class="seat-time">${esc(seats[i].check_in || '')}</span><button class="btn sm" type="button" data-seat-up="${i}"${i === 0 ? ' disabled' : ''} aria-label="Move up">&uarr;</button><button class="btn sm" type="button" data-seat-down="${i}"${i === order.length - 1 ? ' disabled' : ''} aria-label="Move down">&darr;</button></div>`; }).join('');
+          seatBox.querySelectorAll('[data-seat-up]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.seatUp); [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawSeats(); }; });
+          seatBox.querySelectorAll('[data-seat-down]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.seatDown); [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawSeats(); }; });
+        };
+        drawSeats();
         document.getElementById('ts-save').onclick = () => {
           const body = {}, rules = {}, cur = st.table_rules || {};
+          if (order.join(',') !== seats.map((x) => x.id).join(',')) body.seat_order = order.slice();
           if (stateSel.value !== st.state) body.state = stateSel.value;
           const cap = Number(document.getElementById('ts-cap').value);
           if (cap !== Number(st.pending_capacity != null ? st.pending_capacity : st.capacity)) body.capacity = cap;

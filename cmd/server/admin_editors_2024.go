@@ -70,6 +70,17 @@ func campaignSettingsView(lobby int) (map[string]interface{}, error) {
 	if pending.Valid {
 		out["pending_capacity"] = pending.Int64
 	}
+	// the seats in order with their names and check-in times, for the seat order control (a check-in time belongs to the seat, not
+	// the character: reordering moves the characters past the times)
+	seats := []map[string]interface{}{}
+	if party, err := campaignParty(lobby, nil); err == nil {
+		for _, p := range party {
+			if p.Seat > 0 {
+				seats = append(seats, map[string]interface{}{"id": p.ID, "name": p.Name, "seat": p.Seat, "check_in": p.CheckIn})
+			}
+		}
+	}
+	out["seats"] = seats
 	if state == schedulePaused {
 		out["pause_reason"] = pauseReason
 		if checkAfter.Valid {
