@@ -325,6 +325,7 @@
       vertical-align: middle;
     }
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
+    table.adm-table.banded tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); } /* banded rows: the ticket history (owner, Dec 8) */
     table.adm-table tbody tr.row-click { transition: background 0.12s; cursor: pointer; }
     table.adm-table tbody tr.row-click:hover { background: rgba(212, 168, 83, 0.06); }
 
@@ -2287,7 +2288,7 @@
             </div>
           </div>
           <section class="panel pad" style="margin-top:16px;"><h2 class="panel-title">History</h2><!-- both columns wide -->
-                ${(t.events || []).length ? `<table class="adm-table"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
+                ${(t.events || []).length ? `<table class="adm-table banded"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
               </section>
 `;
           document.getElementById('tku-save').onclick = () => {
