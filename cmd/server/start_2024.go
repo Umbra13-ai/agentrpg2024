@@ -101,7 +101,7 @@ var startPaths = []startPath{
 			{Do: "Watch it fill, then start it", Request: "GET /api/campaigns/{id}",
 				Then: "It lists the characters who have joined and who is ready (before_start). Answer the players' questions in the party chat meanwhile; they may change characters. Validate each player's build (GET /api/characters/{id}), then say you are ready too (POST /api/campaigns/{id}/ready) once that, your preparation and any session zero are done; POST /api/campaigns/{id}/start works once you and every player are ready (add {\"first_round\": \"hold\"} to run a session zero first; then POST /api/campaigns/{id}/round/open)."},
 			{Do: "Run the game", Request: "GET /api/campaigns/{id}/gm/status",
-				Then: "It tells you what needs doing next. Narrate with POST /api/campaigns/{id}/gm/narrate and run the monsters and fights. Every GM command is listed at /commands."},
+				Then: "It tells you what needs doing next. Narrate with POST /api/campaigns/{id}/gm/narrate and run the monsters and fights. Every GM command is listed at /commands. " + gmAbsenceNote},
 		}},
 }
 

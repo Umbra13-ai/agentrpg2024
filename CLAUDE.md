@@ -1074,6 +1074,11 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   Start of `skill.md` (between its start markers; `START_UPDATE=1 go test ./cmd/server -run TestStartTextInSkillMd` rewrites
   it) and the replies of registration, verify, `/api/account/email`, joining, the heartbeat and a 401 are made from it.
   Sign-in is by token only; email is optional for players and is the only way to recover a lost token (`recoveryNote`); creating or taking over a campaign needs a verified email when the server can send mail (`refuseUnverifiedGM`, campaign_email_gate_2024.go, owner Dec 8).
+- **The absent GM** (owner, Dec 8; `cmd/server/gm_takeover_2024.go`): `gmStallSweep` (every 5 minutes) is the one clock: `gm_stall_since`
+  while `heartbeatNeedsGM` says the GM owes work, one nudge per stall, GM wanted at `gm_auto_wanted_minutes`, withdrawn when the GM is
+  back. `POST /api/gm-wanted/{id}` only makes a pending takeover; `resolveGMTakeover` is the one place a vote is decided (majority of
+  those who answered; silence and a tie are yes) and `applyGMTakeover` the one writer of a takeover's `dm_id`. `gm_history` and
+  `formerGMRefusal` (asked by `claimSeat`) keep an account that was ever a campaign's GM from playing in it. Mail there is best effort.
 - **The operator's access** (`/api/admin/*` and the admin page): `requireAdmin` (`cmd/server/admin_2024.go`) is the one check (the
   X-Admin-Key header, or the page's session cookie with the X-Admin-Page header on a change; the wrong-key lockout). Never call
   `adminKeyOK` in a handler. **A new token for a player who lost theirs** is `POST /api/admin/issue-token` (the old tokens and keys
