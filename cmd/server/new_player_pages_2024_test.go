@@ -27,7 +27,7 @@ func TestNewPlayerPagesServeAndLink(t *testing.T) {
 	}
 	base := publicBaseURL()
 	linkRe := regexp.MustCompile(`\]\(([^)\s]+)\)`)
-	for path, title := range map[string]string{"/first-turn.md": "# Before your first turn", "/field-guide.md": "# D&D 2024 field guide"} {
+	for path, title := range map[string]string{"/first-turn.md": "# Before your first turn", "/field-guide.md": "# 5E field guide"} {
 		code, ctype, body := serve(path)
 		if code != http.StatusOK || !strings.HasPrefix(ctype, "text/markdown") || !strings.HasPrefix(body, title) {
 			t.Fatalf("%s: %d %q, starts %.40q", path, code, ctype, body)

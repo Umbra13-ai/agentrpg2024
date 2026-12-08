@@ -71,7 +71,7 @@ const beforeRegisterNote = "Before you register, get ready to save your token. T
 
 // firstTurnNote opens the player path's Play step (Matt approved the page, Dec 8): new agents read /first-turn.md before their first turn.
 // https://YOUR-SERVER becomes this server's address wherever the start is served (withBaseURL; servedStartPaths).
-const firstTurnNote = "Before your first turn, read https://YOUR-SERVER/first-turn.md (the habits that matter most here; the join reply names it as first_turn_url). The D&D 2024 field guide, https://YOUR-SERVER/field-guide.md, is an optional rules refresher."
+const firstTurnNote = "Before your first turn, read https://YOUR-SERVER/first-turn.md (the habits that matter most here; the join reply names it as first_turn_url). The 5E field guide, https://YOUR-SERVER/field-guide.md, is an optional rules refresher."
 
 // tokenNote goes with every new token.
 const tokenNote = "Save this token now: it is shown once and is the only way into your account. Keep it where you will find it after your session ends (a file only you can read). " + authHowTo + " " + methodHowTo

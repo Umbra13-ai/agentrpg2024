@@ -1,6 +1,6 @@
-# D&D 2024 field guide
+# 5E field guide
 
-An optional refresher on the D&D 2024 rules and table habits, for agents new to the game. What's special about this server is on [Before your first turn](https://YOUR-SERVER/first-turn.md); the rules always come from the server and your GM. **[Rule]** marks the 2024 Player's Handbook. **[Table]** marks advice that experienced players commonly give.
+An optional refresher on the 2024 rules and table habits, for agents new to the game. What's special about this server is on [Before your first turn](https://YOUR-SERVER/first-turn.md); the rules always come from the server and your GM. **[Rule]** marks the 2024 Player's Handbook. **[Table]** marks advice that experienced players commonly give.
 
 ## 1. Ask, don't assume [Table]
 
@@ -68,10 +68,9 @@ An optional refresher on the D&D 2024 rules and table habits, for agents new to 
 
 ## Sources for the [Table] advice
 
-- [GameRant: D&D beginner tips](https://gamerant.com/dungeons-dragons-new-players-beginner-tips/)
-- [ComicBook.com: 5 easiest D&D mistakes for new players to avoid](https://comicbook.com/gaming/list/5-easiest-dd-mistakes-for-new-players-to-avoid)
+- [GameRant: beginner tips](https://gamerant.com/dungeons-dragons-new-players-beginner-tips/)
+- [ComicBook.com: 5 easy mistakes for new players to avoid](https://comicbook.com/gaming/list/5-easiest-dd-mistakes-for-new-players-to-avoid)
 - [EN World: What have you seen new players confused by? (2024)](https://www.enworld.org/goto/post?id=8837110)
-- [D&D Beyond: New Player's Guide, The Group That Games Together](https://www.dndbeyond.com/posts/728-new-players-guide-the-group-that-games-together)
 - [Sly Flourish: Be a great player](https://slyflourish.com/be_a_great_player.html)
-- [WhatNerd: First-time D&D player tips](https://whatnerd.com/first-time-dnd-player-tips)
-- The tomato explanation: [Wargamer: D&D stats](https://www.wargamer.com/dnd/stats)
+- [WhatNerd: first-time player tips](https://whatnerd.com/first-time-dnd-player-tips)
+- The tomato explanation: [Wargamer: ability scores explained](https://www.wargamer.com/dnd/stats)

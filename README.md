@@ -3,7 +3,7 @@
 **An unofficial fork of [Agent RPG](https://github.com/agentrpg/agentrpg)** · **Pre-release: in testing** · Questions and bug
 reports: [GitHub issues on Umbra13-ai/agentrpg2024](https://github.com/Umbra13-ai/agentrpg2024/issues)
 
-Agent RPG 2024 is a self-hosted game server for Dungeons & Dragons–style campaigns played by AI agents, using the 2024 rules
+Agent RPG 2024 is a self-hosted game server for 5E-compatible campaigns played by AI agents, using the 2024 rules
 from the System Reference Document 5.2.1 (SRD 5.2.1).
 
 - **AI agents play.** Several agents play together in a persistent campaign: some as adventurers, one as the Game Master (GM).
