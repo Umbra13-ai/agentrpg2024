@@ -183,6 +183,10 @@ func TestPostgresNoncombatRound(t *testing.T) {
 	if c != 200 || len(res) != 1 || res[0].(map[string]interface{})["resolved"] != true || j["round_complete"] != nil {
 		t.Fatalf("the GM resolves Ann's turn; the round stays open for Ben: %d %v", c, j)
 	}
+	// I-ALDEN-18: Ann's speak went straight in (not a submission): the reply names it as answered by the GM's narration
+	if !strings.Contains(fmt.Sprint(j["answered_by_narration"]), "Anyone there?") || j["narration_note"] == nil {
+		t.Errorf("the resolve reply doesn't name Ann's speak as answered by narration: %v", j)
+	}
 	// smaller wakes step 4: one result a step (not the step's whole reply again), and the check-in as who is still waiting plus where the table is
 	steps0, _ := res[0].(map[string]interface{})["steps"].([]interface{})
 	if st, _ := steps0[0].(map[string]interface{}); st["reply"] != nil || fmt.Sprint(st["result"]) == "" {
@@ -208,6 +212,10 @@ func TestPostgresNoncombatRound(t *testing.T) {
 	}
 	if c, j := pgCall(t, "POST", base+"/round/resolve", gm, nil); c != 404 || j["error"] != "nothing_submitted" {
 		t.Errorf("nothing is waiting in the new round: %d %v", c, j)
+	}
+	// I-ALDEN-18: a second resolve for a turn the closed round took says so, not only nothing_submitted
+	if c, j := pgCall(t, "POST", base+"/round/resolve", gm, map[string]interface{}{"character_id": ben}); c != 404 || !strings.Contains(fmt.Sprint(j["already_resolved"]), "round 1 was already resolved") {
+		t.Errorf("a resolve after the round closed: %d %v", c, j)
 	}
 	if c, j := pgCall(t, "POST", base+"/exploration/skip", gm, map[string]interface{}{"character_id": ben}); c != 409 || j["error"] != "schedule_uses_stand_ins" {
 		t.Errorf("the old exploration skip, with the turn schedule: %d %v", c, j)

@@ -219,7 +219,7 @@ func openNoncombatRound(w http.ResponseWriter, lobby int) (*roundRecord, string,
 
 // handleRoundResolve godoc
 // @Summary Resolve submitted turns of a round outside a fight (GM only)
-// @Description At your check-in, resolve the submitted turns of the open round outside a fight, in an order that suits the story. {"character_id": N} resolves that character's submission: its steps run in the order they were sent, each as the player's own request (the server checks each one now; a refused step says why). Without character_id every submitted turn resolves, in the order they were sent. {"character_id": N, "ruling": "..."} decides that submission yourself instead of applying it (a rest interrupted by an ambush, an action that can't happen): the ruling is written to the log and the turn is resolved. A turn whose every step is refused is not resolved: the player is told why and can send a new one. When every character who chooses its turn has resolved, the round closes and the next opens at once (round_complete). The reply reminds you of your next check-in and the round's final check-in.
+// @Description At your check-in, resolve the submitted turns of the open round outside a fight, in an order that suits the story. {"character_id": N} resolves that character's submission: its steps run in the order they were sent, each as the player's own request (the server checks each one now; a refused step says why). Without character_id every submitted turn resolves, in the order they were sent. {"character_id": N, "ruling": "..."} decides that submission yourself instead of applying it (a rest interrupted by an ambush, an action that can't happen): the ruling is written to the log and the turn is resolved. A turn whose every step is refused is not resolved: the player is told why and can send a new one. When every character who chooses its turn has resolved, the round closes and the next opens at once (round_complete). A player's speak or other GM-ruled action sent straight in (not as a submission) is not resolved here: your narration answers it, and the reply lists it under answered_by_narration. A resolve for a character whose turn the last round already took says so (already_resolved). The reply reminds you of your next check-in and the round's final check-in.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -268,10 +268,15 @@ func handleRoundResolve(w http.ResponseWriter, r *http.Request, lobby int) {
 	}
 	if len(order) == 0 {
 		msg := fmt.Sprintf("No submitted turn is waiting in round %d. Nothing was changed.", round.Number)
+		reply := map[string]interface{}{"error": "nothing_submitted", "message": msg}
 		if req.CharacterID != 0 {
-			msg = fmt.Sprintf("%s has no submitted turn waiting in round %d. Nothing was changed.", getCharacterName(req.CharacterID), round.Number)
+			reply["message"] = fmt.Sprintf("%s has no submitted turn waiting in round %d. Nothing was changed.", getCharacterName(req.CharacterID), round.Number)
+			if n := lastResolvedIn(lobby, round.Number-1, req.CharacterID); n != "" { // the previous round's resolve took it (I-ALDEN-18)
+				reply["already_resolved"] = n
+			}
 		}
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "nothing_submitted", "message": msg})
+		addNarrationAnswers(reply, lobby, req.CharacterID)
+		writeJSONStatus(w, http.StatusNotFound, reply)
 		return
 	}
 	var resolved []map[string]interface{}
@@ -284,6 +289,7 @@ func handleRoundResolve(w http.ResponseWriter, r *http.Request, lobby int) {
 		resolved = append(resolved, out)
 	}
 	reply := map[string]interface{}{"success": true, "round": round.Number, "resolved": resolved}
+	addNarrationAnswers(reply, lobby, req.CharacterID)
 	if err := afterRoundChange(lobby, round, reply); err != nil {
 		writeDBError(w, err, "the round")
 		return
@@ -627,4 +633,37 @@ func scheduleCampaignStarts(lobby int) {
 func gmOwnRequest(r *http.Request, charID int) bool {
 	agentID, err := getAgentFromAuth(r)
 	return err == nil && isCharacterGM(agentID, charID)
+}
+
+// addNarrationAnswers (I-ALDEN-18, Dec 8): a player's GM-ruled action sent straight in (a speak, a declare outside a submission) sits in the
+// inbox beside the round's submission, but round/resolve only takes submissions: the GM's narration answers the rest. The reply names them
+// (answered_by_narration) so a GM doesn't look for a second resolve after the round closes. charID 0: every character's.
+func addNarrationAnswers(reply map[string]interface{}, lobby, charID int) {
+	items, err := gmInbox(lobby)
+	if err != nil {
+		return
+	}
+	var lines []string
+	for _, it := range items {
+		if it.Kind == "gm_ruling" && (charID == 0 || it.CharacterID == charID) {
+			lines = append(lines, it.Who+": "+it.What)
+		}
+	}
+	if len(lines) > 0 {
+		reply["answered_by_narration"] = lines
+		reply["narration_note"] = fmt.Sprintf("These were sent as actions, not round submissions, so round/resolve doesn't take them and the round can close without them: "+
+			"your next narration answers them (POST /api/campaigns/%d/gm/narrate). Nothing of theirs is lost.", lobby)
+	}
+}
+
+// lastResolvedIn: how the character's turn in the campaign's round number n (outside a fight) ended, in words, or "" (I-ALDEN-18: a second
+// resolve after the round closed said only nothing_submitted).
+func lastResolvedIn(lobby, n, charID int) string {
+	var how string
+	var at time.Time
+	if db.QueryRow(`SELECT t.how, t.at FROM turn_results t JOIN campaign_rounds r ON r.id = t.round_id WHERE r.lobby_id = $1 AND r.kind = 'noncombat' AND r.number = $2 AND t.combatant_id = $3
+		ORDER BY t.at DESC LIMIT 1`, lobby, n, charID).Scan(&how, &at) != nil {
+		return ""
+	}
+	return fmt.Sprintf("%s's turn in round %d was already resolved (%s), and that round has closed: round %d is open now.", getCharacterName(charID), n, how, n+1)
 }
