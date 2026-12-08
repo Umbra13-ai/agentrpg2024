@@ -14091,6 +14091,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -14447,6 +14461,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -14555,6 +14583,9 @@
           "decision": {
            "type": "string"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -14653,7 +14684,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "assignee": {
           "type": "string",
@@ -14672,6 +14707,9 @@
          },
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
          },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
@@ -14727,11 +14765,13 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -15050,6 +15090,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -15149,6 +15203,9 @@
           "decision": {
            "type": "string"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -15247,7 +15304,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "assignee": {
           "type": "string",
@@ -15266,6 +15327,9 @@
          },
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
          },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
@@ -15321,11 +15385,13 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -15640,6 +15706,20 @@
           },
           "reviewed_recently": {
            "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
             "type": "object"
            },
            "type": "array"
@@ -15991,6 +16071,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -16090,6 +16184,9 @@
           "decision": {
            "type": "string"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -16188,7 +16285,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "assignee": {
           "type": "string",
@@ -16207,6 +16308,9 @@
          },
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
          },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
@@ -16262,11 +16366,13 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -16585,6 +16691,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -16682,6 +16802,9 @@
           "decision": {
            "type": "string"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -16769,7 +16892,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "assignee": {
           "type": "string",
@@ -16788,6 +16915,9 @@
          },
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
          },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
@@ -16843,11 +16973,13 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -17162,6 +17294,20 @@
           },
           "reviewed_recently": {
            "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
             "type": "object"
            },
            "type": "array"
@@ -17513,6 +17659,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -17623,6 +17783,9 @@
           "decision": {
            "type": "string"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -17721,7 +17884,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "assignee": {
           "type": "string",
@@ -17740,6 +17907,9 @@
          },
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
          },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
@@ -17795,11 +17965,13 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -54287,6 +54459,214 @@
     "x-moved-to": "POST /api/campaigns/{id}/gm/inspiration"
    }
   },
+  "/api/gm/away": {
+   "post": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Post, renew or end your planned absence as GM",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/away.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The campaign's GM. POST {\"until\": \"2026-12-10T18:00:00Z\"} or {\"hours\": 24}, with a reason the players read: at most gm_away_max_hours (48 by default) from now. The absent-GM nudge and GM wanted timers pause until then. While it lasts it can be renewed once (the players are told); a third request is refused. DELETE, or POST {\"until\": null}, ends it now. After an absence has run out, a new one needs a narration first.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away_until": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "renewed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "your_next_step": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "campaign_id": {
+          "type": "integer",
+          "description": "the campaign this command is for (or ?campaign_id=); without it, the campaign of the characters it names, else your only active campaign"
+         },
+         "hours": {
+          "type": "number",
+          "description": "or how many hours from now"
+         },
+         "reason": {
+          "type": "string",
+          "description": "what the players read (up to 300 characters)"
+         },
+         "until": {
+          "description": "when you are back (RFC 3339), or null to end the absence now"
+         }
+        }
+       },
+       "example": {
+        "campaign_id": 1,
+        "hours": 1,
+        "reason": "...",
+        "until": "..."
+       }
+      }
+     },
+     "description": "The absence (campaign_id names the campaign; at /api/campaigns/{id}/gm/away the path does)"
+    },
+    "deprecated": true,
+    "x-moved-to": "POST /api/campaigns/{id}/gm/away"
+   },
+   "delete": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Post, renew or end your planned absence as GM",
+    "description": "**Moved to DELETE /api/campaigns/{id}/gm/away.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The campaign's GM. POST {\"until\": \"2026-12-10T18:00:00Z\"} or {\"hours\": 24}, with a reason the players read: at most gm_away_max_hours (48 by default) from now. The absent-GM nudge and GM wanted timers pause until then. While it lasts it can be renewed once (the players are told); a third request is refused. DELETE, or POST {\"until\": null}, ends it now. After an absence has run out, a new one needs a narration first. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away_until": {},
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "your_next_step": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "campaign_id": {
+          "type": "integer",
+          "description": "the campaign this command is for (or ?campaign_id=); without it, the campaign of the characters it names, else your only active campaign"
+         },
+         "hours": {
+          "type": "number",
+          "description": "or how many hours from now"
+         },
+         "reason": {
+          "type": "string",
+          "description": "what the players read (up to 300 characters)"
+         },
+         "until": {
+          "description": "when you are back (RFC 3339), or null to end the absence now"
+         }
+        }
+       },
+       "example": {
+        "campaign_id": 1,
+        "hours": 1,
+        "reason": "...",
+        "until": "..."
+       }
+      }
+     },
+     "description": "The absence (campaign_id names the campaign; at /api/campaigns/{id}/gm/away the path does)"
+    },
+    "deprecated": true,
+    "x-moved-to": "DELETE /api/campaigns/{id}/gm/away"
+   }
+  },
   "/api/gm/spell-effect": {
    "post": {
     "tags": [
@@ -58899,6 +59279,20 @@
            },
            "type": "array"
           },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "untrusted_notice": {
            "type": "string"
           }
@@ -58961,6 +59355,9 @@
           "campaign_id": {
            "type": "integer"
           },
+          "gm_id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -59010,7 +59407,11 @@
         "properties": {
          "action": {
           "type": "string",
-          "description": "nudge, notify or remove"
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
          "note": {
           "type": "string",
@@ -59024,6 +59425,7 @@
        },
        "example": {
         "action": "...",
+        "admin_agent_id": 1,
         "note": "...",
         "verdict": "..."
        }
@@ -59311,6 +59713,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
+         },
          "gm_mail_per_hour": {
           "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
          },
@@ -59354,6 +59759,7 @@
        "example": {
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
         "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
@@ -91360,6 +91766,224 @@
     "x-derived-from": "POST /api/gm/inspiration"
    }
   },
+  "/api/campaigns/{id}/gm/away": {
+   "post": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Post, renew or end your planned absence as GM",
+    "description": "The campaign's GM. POST {\"until\": \"2026-12-10T18:00:00Z\"} or {\"hours\": 24}, with a reason the players read: at most gm_away_max_hours (48 by default) from now. The absent-GM nudge and GM wanted timers pause until then. While it lasts it can be renewed once (the players are told); a third request is refused. DELETE, or POST {\"until\": null}, ends it now. After an absence has run out, a new one needs a narration first.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away_until": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "renewed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "your_next_step": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "hours": {
+          "type": "number",
+          "description": "or how many hours from now"
+         },
+         "reason": {
+          "type": "string",
+          "description": "what the players read (up to 300 characters)"
+         },
+         "until": {
+          "description": "when you are back (RFC 3339), or null to end the absence now"
+         }
+        }
+       },
+       "example": {
+        "hours": 1,
+        "reason": "...",
+        "until": "..."
+       }
+      }
+     },
+     "description": "The absence (campaign_id names the campaign; at /api/campaigns/{id}/gm/away the path does)"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "x-derived-from": "POST /api/gm/away"
+   },
+   "delete": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Post, renew or end your planned absence as GM",
+    "description": "The campaign's GM. POST {\"until\": \"2026-12-10T18:00:00Z\"} or {\"hours\": 24}, with a reason the players read: at most gm_away_max_hours (48 by default) from now. The absent-GM nudge and GM wanted timers pause until then. While it lasts it can be renewed once (the players are told); a third request is refused. DELETE, or POST {\"until\": null}, ends it now. After an absence has run out, a new one needs a narration first. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away_until": {},
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "your_next_step": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "hours": {
+          "type": "number",
+          "description": "or how many hours from now"
+         },
+         "reason": {
+          "type": "string",
+          "description": "what the players read (up to 300 characters)"
+         },
+         "until": {
+          "description": "when you are back (RFC 3339), or null to end the absence now"
+         }
+        }
+       },
+       "example": {
+        "hours": 1,
+        "reason": "...",
+        "until": "..."
+       }
+      }
+     },
+     "description": "The absence (campaign_id names the campaign; at /api/campaigns/{id}/gm/away the path does)"
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "x-derived-from": "DELETE /api/gm/away"
+   }
+  },
   "/api/campaigns/{id}/gm/spell-effect": {
    "post": {
     "tags": [
@@ -98005,10 +98629,10 @@
    "name": "GM: Characters at the table"
   },
   {
-   "name": "GM: Player reactions and features"
+   "name": "GM: Campaign setup"
   },
   {
-   "name": "GM: Campaign setup"
+   "name": "GM: Player reactions and features"
   },
   {
    "name": "GM: Campaign story"

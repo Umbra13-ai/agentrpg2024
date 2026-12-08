@@ -288,6 +288,7 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_auto_nudge_minutes", Default: "60", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server nudges the GM once (a GM notice and an email)"},
 	{Key: "gm_auto_wanted_minutes", Default: "180", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server posts GM wanted and tells the players"},
 	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
+	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},
 	{Key: "gm_max_campaigns", Default: "3", Min: 1, Max: 100, Says: "active campaigns a GM may run before it can't accept a GM-wanted campaign"},
 }
 
@@ -520,41 +521,68 @@ func myPictureReviews(kind string, id int) []map[string]interface{} {
 
 // ---- stuck GMs
 
-// stuckGM: an active campaign and how long its GM has been quiet.
+// stuckGM: an active campaign, how long its GM has been quiet, and the state of its seat (part B, owner, Dec 8: a stand-in, the GM before
+// the last change, the GM's planned absence, a takeover vote).
 type stuckGM struct {
 	ID                   int
 	Name, GM             string
 	GMID                 sql.NullInt64
 	Hours                float64
 	Nudged, Told, Wanted sql.NullTime
+	StandIn              sql.NullTime
+	PrevGM               sql.NullInt64
+	PrevName             string
+	SeatChanged          sql.NullTime
+	AwayUntil            sql.NullTime
+	AwayReason           string
+	Takeover             int // a pending takeover's id, 0 for none
 }
 
 const stuckGMSelect = `SELECT l.id, l.name, l.dm_id, COALESCE(a.name, ''), l.gm_nudged_at, l.gm_players_told_at, l.gm_wanted_at,
-	EXTRACT(EPOCH FROM (NOW() - COALESCE((SELECT MAX(x.created_at) FROM actions x WHERE x.lobby_id = l.id AND x.action_type = 'narration'), l.created_at)))/3600
+	EXTRACT(EPOCH FROM (NOW() - COALESCE((SELECT MAX(x.created_at) FROM actions x WHERE x.lobby_id = l.id AND x.action_type = 'narration'), l.created_at)))/3600,
+	l.gm_stand_in_since, l.gm_prev_dm_id, COALESCE((SELECT p.name FROM agents p WHERE p.id = l.gm_prev_dm_id), ''), l.gm_seat_changed_at,
+	CASE WHEN l.gm_away_until > NOW() THEN l.gm_away_until END, l.gm_away_reason,
+	COALESCE((SELECT t.id FROM gm_takeovers t WHERE t.lobby_id = l.id AND t.state = 'pending'), 0)
 	FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.deleted_at IS NULL AND l.status = 'active'`
 
 func scanStuckGM(sc interface{ Scan(...interface{}) error }) (stuckGM, error) {
 	var s stuckGM
-	err := sc.Scan(&s.ID, &s.Name, &s.GMID, &s.GM, &s.Nudged, &s.Told, &s.Wanted, &s.Hours)
+	err := sc.Scan(&s.ID, &s.Name, &s.GMID, &s.GM, &s.Nudged, &s.Told, &s.Wanted, &s.Hours,
+		&s.StandIn, &s.PrevGM, &s.PrevName, &s.SeatChanged, &s.AwayUntil, &s.AwayReason, &s.Takeover)
 	return s, err
 }
 
-// steps: the steps open now, by the settings' hours.
+// steps: the steps open now: the quiet-GM steps by the settings' hours (not for a stand-in, a GM-less campaign or a GM away), and the
+// seat steps (gm_seat_2024.go): stand in at any time, release a stand-in, restore the GM before the last change.
 func (s stuckGM) steps() []string {
 	out := []string{}
-	if !s.GMID.Valid {
-		return out // no GM: it waits for one (POST /api/gm-wanted/{id})
+	if s.GMID.Valid && !s.StandIn.Valid && !s.AwayUntil.Valid {
+		if s.Hours >= float64(adminOptionInt("gm_nudge_hours")) {
+			out = append(out, "nudge")
+		}
+		if s.Hours >= float64(adminOptionInt("gm_notify_hours")) {
+			out = append(out, "notify")
+		}
+		if s.Hours >= float64(adminOptionInt("gm_removable_hours")) {
+			out = append(out, "remove")
+		}
 	}
-	if s.Hours >= float64(adminOptionInt("gm_nudge_hours")) {
-		out = append(out, "nudge")
+	if s.StandIn.Valid {
+		out = append(out, "release")
+	} else {
+		out = append(out, "stand_in")
 	}
-	if s.Hours >= float64(adminOptionInt("gm_notify_hours")) {
-		out = append(out, "notify")
-	}
-	if s.Hours >= float64(adminOptionInt("gm_removable_hours")) {
-		out = append(out, "remove")
+	if s.PrevGM.Valid && (!s.GMID.Valid || s.PrevGM.Int64 != s.GMID.Int64) {
+		out = append(out, "restore")
 	}
 	return out
+}
+
+// listed: the campaign belongs on the Stuck GMs list (and the open issues): quiet, wanted, without a GM, a stand-in, a vote, an
+// absence, or a change of GM in the last 30 days (which an admin may still reverse).
+func (s stuckGM) listed() bool {
+	return s.Hours >= float64(adminOptionInt("gm_nudge_hours")) || s.Wanted.Valid || !s.GMID.Valid || s.StandIn.Valid || s.Takeover != 0 ||
+		s.AwayUntil.Valid || (s.PrevGM.Valid && s.SeatChanged.Valid && time.Since(s.SeatChanged.Time) < 30*24*time.Hour)
 }
 
 func (s stuckGM) view() map[string]interface{} {
@@ -564,8 +592,24 @@ func (s stuckGM) view() map[string]interface{} {
 		}
 		return nil
 	}
-	return map[string]interface{}{"campaign_id": s.ID, "campaign": s.Name, "gm": s.GM, "gm_id": nullID(s.GMID), "hours_since_gm_narrated": int(s.Hours),
-		"nudged_at": t(s.Nudged), "players_told_at": t(s.Told), "gm_wanted_at": t(s.Wanted), "steps_open": s.steps()}
+	v := map[string]interface{}{"campaign_id": s.ID, "campaign": s.Name, "gm": s.GM, "gm_id": nullID(s.GMID), "hours_since_gm_narrated": int(s.Hours),
+		"nudged_at": t(s.Nudged), "players_told_at": t(s.Told), "gm_wanted_at": t(s.Wanted), "steps_open": s.steps(),
+		"stand_in_since": t(s.StandIn), "away_until": t(s.AwayUntil), "away_reason": s.AwayReason, "gm_changed_at": t(s.SeatChanged), "takeover": nil}
+	if s.PrevGM.Valid {
+		v["previous_gm"] = map[string]interface{}{"id": s.PrevGM.Int64, "name": s.PrevName}
+	} else {
+		v["previous_gm"] = nil
+	}
+	if s.Takeover != 0 {
+		if tl, err := gmTakeoverTally(s.Takeover); err == nil {
+			var closes time.Time
+			var applicant string
+			db.QueryRow(`SELECT t.closes_at, COALESCE(a.name, '') FROM gm_takeovers t LEFT JOIN agents a ON a.id = t.applicant_id WHERE t.id = $1`, s.Takeover).Scan(&closes, &applicant)
+			v["takeover"] = map[string]interface{}{"id": s.Takeover, "applicant": applicant, "applicant_id": tl.Applicant, "yes": tl.Yes, "no": tl.No,
+				"not_answered": tl.Voters - tl.Yes - tl.No, "closes_at": closes.UTC()}
+		}
+	}
+	return v
 }
 
 func adminListStuckGMs(w http.ResponseWriter) {
@@ -574,7 +618,6 @@ func adminListStuckGMs(w http.ResponseWriter) {
 		return
 	}
 	defer rows.Close()
-	nudge := float64(adminOptionInt("gm_nudge_hours"))
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		s, err := scanStuckGM(rows)
@@ -582,12 +625,13 @@ func adminListStuckGMs(w http.ResponseWriter) {
 			answerDBFailure(w, err, "the campaigns")
 			return
 		}
-		if s.Hours >= nudge || s.Wanted.Valid || !s.GMID.Valid {
+		if s.listed() {
 			list = append(list, s.view())
 		}
 	}
+	rows.Close()
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaigns": list, "hours": map[string]interface{}{"nudge": adminOptionInt("gm_nudge_hours"),
-		"notify": adminOptionInt("gm_notify_hours"), "removable": adminOptionInt("gm_removable_hours")}})
+		"notify": adminOptionInt("gm_notify_hours"), "removable": adminOptionInt("gm_removable_hours")}, "stand_in_accounts": standInAccounts()})
 }
 
 // adminNoticeKind: a player notice from the site's admins (player_notices_2024.go shows it "From the site's admins"; a GM can't post it).
@@ -595,8 +639,9 @@ const adminNoticeKind = "admin"
 
 // stuckGMStep: an admin's step on a quiet GM.
 type stuckGMStep struct {
-	Action string `json:"action"` // nudge, notify or remove
-	Note   string `json:"note"`   // why (up to 2000 characters), kept in the action log
+	Action       string `json:"action"`         // nudge, notify, remove, stand_in, release or restore
+	AdminAgentID int    `json:"admin_agent_id"` // stand_in: the agent admin account that takes the seat (an agent admin: itself)
+	Note         string `json:"note"`           // why (up to 2000 characters), kept in the action log
 }
 
 func adminStuckGMAction(w http.ResponseWriter, r *http.Request, id int, by adminCaller) {
@@ -609,8 +654,12 @@ func adminStuckGMAction(w http.ResponseWriter, r *http.Request, id int, by admin
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_note", "message": "The note " + why + ". Nothing was changed."})
 		return
 	}
+	if req.Action == "stand_in" || req.Action == "release" || req.Action == "restore" { // the seat steps (gm_seat_2024.go)
+		adminGMSeatAction(w, id, req, note, by)
+		return
+	}
 	if req.Action != "nudge" && req.Action != "notify" && req.Action != "remove" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_action", "message": "action is nudge, notify or remove. Nothing was changed."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_action", "message": "action is nudge, notify, remove, stand_in, release or restore. Nothing was changed."})
 		return
 	}
 	s, err := scanStuckGM(db.QueryRow(stuckGMSelect+` AND l.id = $1`, id))
@@ -647,7 +696,9 @@ func adminStuckGMAction(w http.ResponseWriter, r *http.Request, id int, by admin
 			return
 		}
 		err = inTx(func(tx *sql.Tx) error {
-			res, err := tx.Exec(`UPDATE lobbies SET dm_id = NULL, gm_character_id = NULL, gm_wanted_at = COALESCE(gm_wanted_at, NOW()) WHERE id = $1 AND dm_id = $2`, id, s.GMID.Int64)
+			// the GM before this change is kept, so an admin may restore them (gm_seat_2024.go)
+			res, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = dm_id, gm_prev_character_id = gm_character_id, gm_seat_changed_at = NOW(),
+				dm_id = NULL, gm_character_id = NULL, gm_wanted_at = COALESCE(gm_wanted_at, NOW()) WHERE id = $1 AND dm_id = $2`, id, s.GMID.Int64)
 			if err != nil {
 				return err
 			}

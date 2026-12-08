@@ -401,6 +401,7 @@ func setupRoutes() {
 	gmRoute("/api/gm/forced-movement", handleGMForcedMovement)
 	gmRoute("/api/gm/update-character", handleGMUpdateCharacter)
 	gmRoute("/api/gm/award-xp", handleGMAwardXP)
+	gmRoute("/api/gm/away", handleGMAway)           // the GM's planned absence: the absent-GM timers pause (gm_seat_2024.go)
 	gmRoute("/api/gm/milestone", handleGMMilestone) // a level at a milestone, in a campaign that doesn't use XP (advancement_2024.go)
 	gmRoute("/api/gm/gold", handleGMGold)
 	gmRoute("/api/gm/give-item", handleGMGiveItem)

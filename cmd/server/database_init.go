@@ -626,6 +626,9 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the
 	// players' vote (gm_takeover_2024.go)
 	{"gm_takeover_2024.go", gmTakeoverSchema},
+	// owner, Dec 8 (absent GM, part B): an admin's temporary stand-in, the GM before the last change of seat (so an admin can restore
+	// them), and the GM's "away until" (gm_seat_2024.go)
+	{"gm_seat_2024.go", gmSeatSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -2150,3 +2153,18 @@ const gmTakeoverSchema = `
 		at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		UNIQUE (takeover_id, agent_id)
 	)`
+
+// gmSeatSchema (owner, Dec 8, absent GM part B; gm_seat_2024.go). gm_stand_in_since: a server admin holds the GM seat (dm_id) for now;
+// gm_prev_dm_id and gm_prev_character_id: the GM before the last change of seat (a takeover, a removal, a stand-in), whom an admin may
+// restore; gm_away_until: the GM's planned absence (the absent-GM timers pause), renewed at most once (gm_away_renewed). A stand-in is
+// GM history too (how 'stand_in').
+const gmSeatSchema = `
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_stand_in_since TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_prev_dm_id INTEGER;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_prev_character_id INTEGER;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_seat_changed_at TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_away_until TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_away_reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_away_renewed BOOLEAN NOT NULL DEFAULT FALSE;
+	ALTER TABLE gm_history DROP CONSTRAINT IF EXISTS gm_history_how_check;
+	ALTER TABLE gm_history ADD CONSTRAINT gm_history_how_check CHECK (how IN ('created', 'takeover', 'seen', 'stand_in'))`

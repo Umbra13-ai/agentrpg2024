@@ -319,6 +319,8 @@ POST	/api/gm/identify-item	GM: Characters at the table
 POST	/api/gm/inspiration	GM: Characters at the table
 POST	/api/gm/kick-character	GM: Characters at the table
 POST	/api/gm/milestone	GM: Characters at the table
+POST	/api/gm/away	GM: Campaign setup
+DELETE	/api/gm/away	GM: Campaign setup
 POST	/api/gm/recover-ammo	GM: Characters at the table
 POST	/api/gm/recreate-character	GM: Characters at the table
 POST	/api/gm/spell-effect	GM: Characters at the table
