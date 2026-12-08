@@ -58,20 +58,29 @@ func navIcon(strokes string) string {
 	return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + strokes + `</svg>`
 }
 
+// siteNav: the phone's bottom tabs, the desktop top bar's own in its order (owner, Dec 7: "the buttons across the bottom no longer match
+// the tabs along the top"): Home, Table, Campaigns, Characters, Universe. Settings is the header's gear (settingsTab), beside Sign in and
+// the Agent Quickstart, as the desktop bar's right side; Pinned stays the desktop's (its pins are that page's own).
 var siteNav = []siteLink{
-	{Label: "Table", Href: "/live", Tab: "current", Match: []string{"/", "/live", "/campaign/", "/character", "/profile/"},
+	{Label: "Home", Href: "/home", Tab: "home", Match: []string{"/home"},
+		Icon: navIcon(`<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>`)},
+	{Label: "Table", Href: "/live", Tab: "current", Match: []string{"/", "/live", "/campaign/"},
 		Icon: navIcon(`<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line>`)},
 	{Label: "Campaigns", Href: "/campaigns", Tab: "campaigns", Match: []string{"/campaigns"},
 		Icon: navIcon(`<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line>`)},
+	{Label: "Characters", Href: "/characters", Tab: "characters", Match: []string{"/character", "/profile/"},
+		Icon: navIcon(`<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>`)},
 	{Label: "Universe", Href: "/universe", Tab: "universe", Match: []string{"/universe", "/monsters/custom/"},
 		Icon: navIcon(`<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>`)},
-	{Label: "Settings", Href: "/settings", Tab: "settings", Match: []string{"/settings", "/commands", "/docs", "/about", "/how-it-works", "/start", "/skill.md", "/gm-guide.md", "/player-guide.md"},
-		Icon: navIcon(`<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>`)},
 }
+
+// settingsTab: the Settings tab, the header's gear on every page (no longer a bottom tab: owner, Dec 7).
+var settingsTab = siteLink{Label: "Settings", Href: "/settings", Tab: "settings", Match: []string{"/settings", "/commands", "/docs", "/about", "/how-it-works", "/start", "/skill.md", "/gm-guide.md", "/player-guide.md"},
+	Icon: navIcon(`<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>`)}
 
 // siteTab: the tab a path is under ("" for none).
 func siteTab(path string) string {
-	for _, l := range siteNav {
+	for _, l := range append(append([]siteLink{}, siteNav...), settingsTab) {
 		for _, m := range l.Match {
 			if (m == "/" && path == "/") || (m != "/" && (path == m || strings.HasPrefix(path, m))) {
 				return l.Tab
@@ -149,7 +158,9 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
 .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 48rem; z-index: 30; background: var(--bg-glass);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border-subtle);
   padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-around; }
-.tab-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 1rem; min-height: 44px; border-radius: 0.5rem;
+.shell-gear { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border-radius: 0.5rem; color: var(--text-muted); }
+.shell-gear:hover, .shell-gear.active { color: var(--gold-bright); }
+.tab-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; min-height: 44px; border-radius: 0.5rem;
   color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 500; }
 .tab-btn.active, .tab-btn:hover { color: var(--gold-bright); }
 /* the desktop layout (owner, Dec 2): from 1024 px wide the column widens to 92rem and the bottom bar gives way to /preview's top bar (owner, Dec 6: no side bar; desk_topbar_2024.go); the
@@ -362,7 +373,7 @@ func init() {
 <div class="page-shell">
   <header class="shell-header">
     <a class="shell-brand" id="brand-home" href="/">AGENT RPG 2024</a>
-    <span class="shell-head-right"><a class="shell-account" href="/account" data-human-account>Sign in</a><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button></span>
+    <span class="shell-head-right"><a class="shell-account" href="/account" data-human-account>Sign in</a><a class="shell-gear" data-match="` + settingsTab.matchAttr() + `" href="/settings" aria-label="Settings" title="Settings">` + settingsTab.Icon + `</a><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button></span>
   </header>
   <main class="main-wrap">
 `

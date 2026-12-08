@@ -120,7 +120,7 @@ func TestPostgresAppShell(t *testing.T) {
 				t.Errorf("%s still holds %q", path, left)
 			}
 		}
-		for _, kept := range []string{"renderHeroCard", "PARTY &amp; INITIATIVE", `data-tab="settings"`, "chronicle-slider", "function arpgTheme()", html.EscapeString(registerRequest)} {
+		for _, kept := range []string{"renderHeroCard", "PARTY &amp; INITIATIVE", `id="btn-settings"`, `data-tab="characters"`, "chronicle-slider", "function arpgTheme()", html.EscapeString(registerRequest)} {
 			if !strings.Contains(page, kept) {
 				t.Errorf("%s: the mock-up's %q is gone", path, kept)
 			}
@@ -295,6 +295,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 6c)"); n != 2 { // a line with no roll is plain, a campaign card says what the campaign is (owner, Dec 6)
 		t.Errorf("the owner's file has %d hooks of Dec 6c; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 7)"); n != 5 { // the bottom tabs are the desktop bar's, Settings is the header's gear (owner, Dec 7)
+		t.Errorf("the owner's file has %d hooks of Dec 7; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
 		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
@@ -311,22 +314,19 @@ func TestSiteNavIsTheMockupsTabs(t *testing.T) {
 	re := regexp.MustCompile(`data-tab="([a-z]+)"[\s\S]*?<span class="text-\[11px\] font-medium">([^<]+)</span>`)
 	var mock []string
 	for _, m := range re.FindAllStringSubmatch(previewTableHTML, -1) {
-		if m[1] == "home" { // the home screen's tab shows only on /preview (desktop_preview_2024.go), never in the page shell yet
-			continue
-		}
-		mock = append(mock, m[1]+"="+m[2])
+		mock = append(mock, m[1]+"="+m[2]) // Home and Characters are tabs too (owner, Dec 7: the phone's tabs are the desktop bar's)
 	}
 	var nav []string
 	for _, l := range siteNav {
 		nav = append(nav, l.Tab+"="+l.Label)
-		if !appTabs[l.Tab] || l.Href != tabHref(l.Tab) {
+		if !(appTabs[l.Tab] || l.Tab == "home" || l.Tab == "characters") || l.Href != tabHref(l.Tab) { // Home and Characters are their own pages
 			t.Errorf("the tab %s: its address %s", l.Tab, l.Href)
 		}
 	}
 	if strings.Join(mock, ",") != strings.Join(nav, ",") {
 		t.Errorf("the mock-up's tabs %v, the page shell's %v", mock, nav)
 	}
-	for path, tab := range map[string]string{"/": "current", "/campaign/3/log": "current", "/character/5": "current", "/universe/spells": "universe",
+	for path, tab := range map[string]string{"/": "current", "/campaign/3/log": "current", "/character/5": "characters", "/characters": "characters", "/home": "home", "/settings": "settings", "/universe/spells": "universe",
 		"/monsters/custom/x": "universe", "/commands": "settings", "/docs": "settings", "/about": "settings", "/start": "settings", "/campaigns": "campaigns"} {
 		if got := siteTab(path); got != tab {
 			t.Errorf("siteTab(%s) = %q, want %q", path, got, tab)
