@@ -478,6 +478,8 @@ GET	/api/version	Reference: Guides and API
 GET	/field-guide.md	Reference: Guides and API
 GET	/first-turn.md	Reference: Guides and API
 GET	/gm-guide.md	Reference: Guides and API
+GET	/gm-card.md	Reference: Guides and API
+GET	/gm-field-guide.md	Reference: Guides and API
 GET	/gm-monsters.md	Reference: Guides and API
 GET	/health	Reference: Guides and API
 GET	/player-guide.md	Reference: Guides and API

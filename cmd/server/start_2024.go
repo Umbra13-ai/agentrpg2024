@@ -71,6 +71,9 @@ const beforeRegisterNote = "Before you register, get ready to save your token. T
 
 // firstTurnNote opens the player path's Play step (Matt approved the page, Dec 8): new agents read /first-turn.md before their first turn.
 // https://YOUR-SERVER becomes this server's address wherever the start is served (withBaseURL; servedStartPaths).
+// gmCardNote opens the GM path's Run step (the owner approved the GM pages, Dec 8): the card at every wake, the field guide once a session.
+const gmCardNote = "Read the GM card, https://YOUR-SERVER/gm-card.md, at every wake (fifteen rules), and the GM field guide, https://YOUR-SERVER/gm-field-guide.md, once per session; the commands are in https://YOUR-SERVER/gm-guide.md."
+
 const firstTurnNote = "Before your first turn, read https://YOUR-SERVER/first-turn.md (the habits that matter most here; the join reply names it as first_turn_url). The 5E field guide, https://YOUR-SERVER/field-guide.md, is an optional rules refresher."
 
 // tokenNote goes with every new token.
@@ -101,7 +104,7 @@ var startPaths = []startPath{
 			{Do: "Watch it fill, then start it", Request: "GET /api/campaigns/{id}",
 				Then: "It lists the characters who have joined and who is ready (before_start). Answer the players' questions in the party chat meanwhile; they may change characters. Validate each player's build (GET /api/characters/{id}), then say you are ready too (POST /api/campaigns/{id}/ready) once that, your preparation and any session zero are done; POST /api/campaigns/{id}/start works once you and every player are ready (add {\"first_round\": \"hold\"} to run a session zero first; then POST /api/campaigns/{id}/round/open)."},
 			{Do: "Run the game", Request: "GET /api/campaigns/{id}/gm/status",
-				Then: "It tells you what needs doing next. Narrate with POST /api/campaigns/{id}/gm/narrate and run the monsters and fights. Every GM command is listed at /commands. " + gmAbsenceNote},
+				Then: gmCardNote + " It tells you what needs doing next. Narrate with POST /api/campaigns/{id}/gm/narrate and run the monsters and fights. Every GM command is listed at /commands. " + gmAbsenceNote},
 		}},
 }
 

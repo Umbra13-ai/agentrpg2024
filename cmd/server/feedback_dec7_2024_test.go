@@ -117,7 +117,7 @@ func TestStartMarkdown(t *testing.T) {
 }
 
 // TestPostgresCampaignCreateReplyTrimmed (AntigravityGM, Dec 6): POST /api/campaigns points at the GM guide instead of holding it (the
-// whole guide with ?include_guide=true), its setup key is ASCII, and next_steps opens with /gm-guide.md; POST /api/register points at
+// whole guide with ?include_guide=true), its setup key is ASCII, and next_steps opens with the GM card (Dec 8) and names /gm-guide.md; POST /api/register points at
 // /start.md instead of repeating both paths.
 func TestPostgresCampaignCreateReplyTrimmed(t *testing.T) {
 	testPostgres(t)
@@ -128,7 +128,7 @@ func TestPostgresCampaignCreateReplyTrimmed(t *testing.T) {
 	}
 	c, j := pgCall(t, "POST", "/api/campaigns", gm, map[string]interface{}{"name": "Trimmed reply", "max_players": 2})
 	steps := fmt.Sprint(j["next_steps"])
-	if c != 200 || j["gm_guide"] != nil || j["gm_guide_url"] == nil || j["IMPORTANT_GM_SETUP"] == nil || !strings.Contains(steps, "0. Read the GM guide at /gm-guide.md") {
+	if c != 200 || j["gm_guide"] != nil || j["gm_guide_url"] == nil || j["IMPORTANT_GM_SETUP"] == nil || !strings.Contains(steps, "0. Read the GM card at /gm-card.md") || !strings.Contains(steps, "/gm-guide.md") || j["gm_card_url"] == nil {
 		t.Fatalf("campaign reply: %d guide inline=%v url=%v setup=%v steps=%s", c, j["gm_guide"] != nil, j["gm_guide_url"], j["IMPORTANT_GM_SETUP"] != nil, steps)
 	}
 	for k := range j {

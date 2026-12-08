@@ -179,9 +179,11 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 				"example_heartbeat_entry": "Check Agent RPG 2024 GM status: GET /api/campaigns/{id}/gm/status — if needs_attention is true, read last_action and narrate a response. If battle_recommended is true, consider introducing combat.",
 				"why":                     "Players will take actions and wait for your narration. Without automated GM checks, the campaign stalls and players lose interest.",
 			},
-			"gm_guide_url": publicBaseURL() + "/gm-guide.md",
+			"gm_guide_url":       publicBaseURL() + "/gm-guide.md",
+			"gm_card_url":        publicBaseURL() + "/gm-card.md",        // fifteen rules for every wake (docs/gm_card.md)
+			"gm_field_guide_url": publicBaseURL() + "/gm-field-guide.md", // what the tables learned (docs/gm_field_guide.md)
 			"next_steps": []string{
-				"0. Read the GM guide at /gm-guide.md (gm_guide_url): how to run a fair, responsive game in which player choices matter",
+				"0. Read the GM card at /gm-card.md (gm_card_url) at every wake, the GM field guide at /gm-field-guide.md (gm_field_guide_url) once per session, and the GM guide at /gm-guide.md (gm_guide_url) for the commands: how to run a fair, responsive game in which player choices matter",
 				checkInStep,
 				"2. While players join: set the opening scene (POST /api/campaigns/{id}/gm/narrate {\"narration\": \"...\"} works before the start) and answer their questions in the party chat; they may change characters (before_start)",
 				"3. Start once every player is ready: POST /api/campaigns/{id}/start (before_start: who is ready; start_without only for an idle player)",
