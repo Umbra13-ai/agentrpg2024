@@ -460,6 +460,9 @@ func healHP(charID, amount int, opts ...healOpt) (hpHeal, error) {
 	}
 	h.Woke = game.Woke(h.Before, h.After)
 	hpChanged(charID, h.Before, h.After)
+	if h.Healed > 0 && !s.giveBack {
+		recordCare(charID, "heal", h.Healed, "") // absent players' free care (absent_players_2024.go)
+	}
 	if h.After.HP > h.Before.HP {
 		wakeKnockedOut(lobbyOfChar(charID), charID) // a knocked-out character that regains any Hit Points wakes (SRD-GL-KnockingOutACreature-3)
 	}
