@@ -34,12 +34,17 @@ func TestPostgresRestHeldByLastPass(t *testing.T) {
 		t.Errorf("pass 12 hours, then the party's Long Rests: the clock moved %d rounds, want 7200", got)
 	}
 
+	// a second Long Rest right away: the GM's is applied, with a rules_note (16 hours must pass after one finishes; RookDM and Umbra, Dec 8)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), gm, map[string]interface{}{"type": "long"}); c != 200 || !strings.Contains(fmt.Sprint(j["rules_note"]), "less than 16 hours") {
+		t.Fatalf("the GM's second Long Rest: %d %v", c, j)
+	}
+
 	// the clock moved on since the pass (a short pass after it): the GM's rest passes its 8 hours
 	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 960})
 	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 10})
 	before = clock()
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), gm, map[string]interface{}{"type": "long"}); c != 200 || j["clock_note"] != nil {
-		t.Fatalf("a rest after a 10-minute pass: %d %v", c, j)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), gm, map[string]interface{}{"type": "long"}); c != 200 || j["clock_note"] != nil || j["rules_note"] != nil {
+		t.Fatalf("a rest after a 10-minute pass, 16 hours after the last: %d %v", c, j)
 	}
 	if got := clock() - before; got != 4800 {
 		t.Errorf("a rest the last pass didn't hold: the clock moved %d rounds, want 4800", got)

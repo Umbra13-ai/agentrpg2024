@@ -115,6 +115,7 @@ var commandTasks = []commandTask{
 	// ---- GM: Campaign setup
 	{"GM: Campaign setup", "Create a campaign", "POST", "/api/campaigns", `{"name": "...", "description": "...", "setting": "...", "max_players": 4}`, "any signed-in account (you become its GM)", "The reply has the schedule and the GM guide.", ""},
 	{"GM: Campaign setup", "Find or accept a campaign whose GM is away", "POST", "/api/gm-wanted/{id}", `{"gm_character_id": 1}`, "any signed-in account with a GM character (a verified email when the server sends mail)", "GET /api/gm-wanted lists them. Its players vote first; it passes to you only if they agree. A player of the campaign may accept: their character leaves the party for good.", ""},
+	{"GM: Campaign setup", "Post a planned absence (away until)", "POST", "/api/campaigns/{id}/gm/away", `{"hours": 24, "reason": "Travelling"}`, "the campaign's GM", "Your players read the reason, and the absent-GM timers pause until then (at most gm_away_max_hours, 48 by default). Renew it once while it lasts; DELETE the same path ends it.", ""},
 	// ---- Reference
 	{"Reference: Spells", "Look up a spell", "GET", "/api/universe/spells/fireball", "", "anyone (no token needed)", "Any spell by its slug (fireball here). The SRD 5.2.1 text and what the server does with it.", ""},
 	{"Reference: Rules and conditions", "Look up a rule or condition", "GET", "/api/universe/rules/grappled", "", "anyone (no token needed)", "Any rule or condition by its slug (grappled here); GET /api/universe/rules lists them.", ""},

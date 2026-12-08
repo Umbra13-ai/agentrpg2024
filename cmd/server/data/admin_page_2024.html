@@ -123,13 +123,13 @@
       border: 1px solid rgba(212, 168, 83, 0.4);
     }
 
-    .nav-tabs { display: flex; align-items: center; gap: 4px; }
+    .nav-tabs { display: flex; align-items: center; gap: 2px; }
     .nav-tab {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 10px;
+      padding: 7px 8px;
       white-space: nowrap;
       border-radius: 8px;
       border: 1px solid transparent;
@@ -584,6 +584,7 @@
     .inv-note { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); margin-top: -4px; }
     .add-row { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); }
     .add-row input, .add-row select { flex: 1; min-width: 0; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; color: var(--text); }
+    .actions-cell select.sm { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; color: var(--text); min-height: 32px; max-width: 160px; } /* the stand-in account (Stuck GMs) */
     .sec-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
     .tc-stage { margin-top: 4px; }
     .stat-frame { width: 100%; border: 0; border-radius: 10px; min-height: 600px; background: transparent; display: block; }
@@ -636,6 +637,7 @@
           <span class="brand-pill">Admin</span>
         </a>
         <nav class="nav-tabs" id="nav-tabs" aria-label="Admin sections" hidden>
+          <a class="nav-tab" data-nav="issues" href="?tab=issues" data-route title="Open issues">Issues <span class="nav-cnt is-alert" id="cnt-issues"></span></a>
           <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
           <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
           <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
@@ -680,7 +682,7 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
+      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
       const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
@@ -717,6 +719,11 @@
         return list.slice().sort((a, b) => { const x = v(a), y = v(b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir; });
       }
       const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const shortCamps = (all) => { // a GM character's running campaigns: the first two and "and N more", the whole list on hover (Dec 8: one GM ran dozens of QA tables)
+        const parts = String(all).split(', ');
+        if (parts.length <= 2) return esc(all);
+        return `<span title="${esc(all)}">${esc(parts.slice(0, 2).join(', '))} <span style="color:var(--dim)">and ${parts.length - 2} more</span></span>`;
+      };
       const modOf = (sc) => { const m = Math.floor((Number(sc || 10) - 10) / 2); return (m >= 0 ? '+' : '') + m; };
       const titleCase = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
       const initials = (s) => { const w = String(s || '?').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[1].charAt(0) : '')).toUpperCase(); };
@@ -764,8 +771,8 @@
       function parseUrl() {
         const q = new URLSearchParams(location.search);
         const t = q.get('tab');
-        state.tab = VIEWS.includes(t) ? t : (MODE === 'human' ? 'tickets' : 'characters');
-        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'tickets';
+        state.tab = VIEWS.includes(t) ? t : 'issues'; // Open issues is the front screen (owner, Dec 8)
+        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'issues';
         state.humanId = Number(q.get('human')) || 0;
         state.ticketId = Number(q.get('ticket')) || 0;
         state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
@@ -944,6 +951,7 @@
 
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
+        api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
         api('GET', TOOL('tickets?status=active')).then((j) => { const e = document.getElementById('cnt-tickets'); if (e) e.textContent = (j.tickets || []).length ? num((j.tickets || []).length) : ''; }).catch(() => null);
         api('GET', TOOL('pictures')).then((j) => { const e = document.getElementById('cnt-pics'); if (e) e.textContent = (j.pictures || []).length ? num((j.pictures || []).length) : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
@@ -966,6 +974,11 @@
       const backBtn = (href, label) => `<div style="margin-bottom:12px;"><a class="btn sm" href="${href}" data-route>&larr; ${esc(label)}</a></div>`;
       const field = (label, f, type, v, extra) => `<div class="field" data-field="${f}"><label>${esc(label)}</label><input type="${type || 'text'}" data-edit="${f}"${type === 'number' ? ' data-type="num"' : ''} value="${esc(v)}"${extra || ''} /></div>`;
       const area = (label, f, v, style) => `<div class="field" data-field="${f}"><label>${esc(label)}</label><textarea data-edit="${f}"${style ? ` style="${style}"` : ''}>${esc(v)}</textarea></div>`;
+      // an account's kind (owner, Dec 8): 'human' set by an admin on an agent-side account (account_kind_2024.go); its pill
+      const isHumanKind = (a) => String(a.account_kind || 'agent') === 'human';
+      const kindPill = (a) => isHumanKind(a)
+        ? (a.is_moderator ? '<span class="badge gold" title="A human’s account with the admin role">Human &middot; Admin</span>' : '<span class="badge blue" title="A human’s account (set by an admin)">Human</span>')
+        : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>');
       const toggle = (label, f, on) => `<label class="toggle-item" data-field="${f}"><input type="checkbox" data-edit-bool="${f}"${on ? ' checked' : ''} /> ${esc(label)}</label>`;
       const kv = (k, v) => `<div class="kv-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
       const empty = (t) => `<p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">${esc(t)}</p>`;
@@ -1190,6 +1203,21 @@
             <div style="display:flex;gap:6px;">${o.actions || ''}</div>
           </div>`;
       }
+      // a human's cards (owner, Dec 8): the campaigns its agents play or run, and its open tickets (account_kind_2024.go)
+      function campaignsCard(list, title, none) {
+        return `<section class="panel pad"><h2 class="panel-title">${esc(title)} <span class="sub-note">${list.length}</span></h2>
+          ${list.length ? list.map((c) => rosterRow({ seat: c.role === 'GM' ? 'var(--gold)' : SEAT_NONE, initials: c.role === 'GM' ? 'GM' : '#', name: c.name,
+            badge: ` <span class="badge ${c.role === 'GM' ? 'gold' : 'muted'}" style="margin-left:4px;">${esc(c.role)}</span>`,
+            sub: [c.role === 'GM' ? 'Run by ' + c.agent : (c.character ? c.character + ' (' + c.agent + ')' : c.agent), titleCase(c.status)].filter(Boolean).join(' · '),
+            actions: `<button class="btn sm" data-open-camp="${esc(c.id)}" type="button">Open</button>` })).join('') : empty(none)}</section>`;
+      }
+      function openTicketsCard(list) {
+        return `<section class="panel pad"><h2 class="panel-title">Open Tickets <span class="sub-note">${list.length}</span></h2>
+          ${list.length ? list.map((t) => rosterRow({ seat: t.status === 'in_progress' ? 'var(--blue)' : 'var(--rose)', initials: '!', name: t.title || ('#' + t.id),
+            badge: ` <span class="badge ${t.status === 'in_progress' ? 'blue' : 'warn'}" style="margin-left:4px;">${esc(titleCase(t.status))}</span>`,
+            sub: `#${t.id} · ${titleCase(t.category)} · filed by ${t.by || t.filer_kind} · ${when(t.created)}`,
+            actions: `<a class="btn sm" href="?tab=tickets&amp;ticket=${esc(t.id)}" data-route>Open</a>` })).join('') : empty('No open tickets.')}</section>`;
+      }
       function activityHtml(a, id) {
         const rt = a.failing_routes || [];
         const fs = (a.failed_sign_ins && a.failed_sign_ins.recent) || [];
@@ -1215,7 +1243,7 @@
           <tr class="row-click"${c.deleted ? '' : ` data-open-gm="${c.id}"`}>
             <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${SEAT_NONE}">${listPic(c)}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">GM #${c.id}</div></div></div></td>
             <td>GM character${c.tagline ? ` <span style="color:var(--muted)">(${esc(c.tagline)})</span>` : ''}</td>
-            <td>${c.campaigns ? esc(c.campaigns) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
+            <td>${c.campaigns ? shortCamps(c.campaigns) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.account || 'no account')}</td>
             <td>${humanCell(c)}</td>
             <td><span style="color:var(--dim)">&mdash;</span></td>
@@ -2039,7 +2067,7 @@
           return `
                     <tr class="row-click" data-expand-acct="${a.id}">
                       <td><div class="entity-cell"><div class="avatar-sq">${esc(String(a.name).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(a.name)}</div><div class="entity-sub">ID #${a.id} &middot; ${esc(acctEmail(a))}</div></div></div></td>
-                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</td>
+                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</td>
                       <td>${esc(a.characters)} chars &middot; GM of ${esc(a.campaigns)}</td>
                       <td title="${esc(a.last_seen)}">${esc(a.last_seen ? ago(a.last_seen) : 'never')}</td>
                       <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}" title="Failed requests in the last 24 hours">${esc(a.failed_requests_24h)}</span></td>
@@ -2079,7 +2107,7 @@
                 <div class="ed-avatar">${esc(String(h.alias || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
                   <h1>${esc(h.alias)} ${pill}</h1>
-                  <div class="ed-meta">Human #${esc(h.id)} &middot; ${esc(h.email || 'no email')}${h.email ? (h.email_confirmed ? ' (confirmed)' : ' (not confirmed)') : ''} &middot; Joined ${esc(day(h.created))}${h.last_seen ? ' &middot; Last sign-in ' + esc(ago(h.last_seen)) : ''}</div>
+                  <div class="ed-meta">Human #${esc(h.id)} &middot; ${esc(h.email || 'no email')}${h.email ? (h.email_confirmed ? ' (verified)' : ' (not verified)') : ''} &middot; Joined ${esc(day(h.created))}${h.last_seen ? ' &middot; Last sign-in ' + esc(ago(h.last_seen)) : ''}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2098,19 +2126,20 @@
                   ${field('Email (blank for none)', 'email', 'email', h.email || '')}
                 </div>
                 <div class="toggle-row">
-                  ${toggle('Email confirmed', 'email_confirmed', h.email_confirmed)}
+                  ${toggle('Verified', 'email_confirmed', h.email_confirmed)}
                   ${toggle('Admin', 'is_admin', h.is_admin)}
                   ${toggle('Sign out everywhere', 'sign_out', false)}
                 </div>
                 <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Admin lets this account use this console's Tickets, Pictures, Stuck GMs, Action Log and Settings when signed in on the website with a confirmed email. Changes are saved with the Save bar and written to the action log.</p>
               </section>
               <section class="panel pad">
-                <h2 class="panel-title">Linked Agents &amp; Claims</h2>
-                ${(d.claims || []).length ? d.claims.map((c) => rosterRow({ name: c.agent || ('Agent #' + c.agent_id), initials: initials(c.agent || '?'), sub: `Agent #${c.agent_id} · ${titleCase(c.state)} · ${when(c.linked || c.created)}`,
-                  actions: `<a class="btn sm" href="?tab=accounts&amp;account=${esc(c.agent_id)}" data-route>Open</a>` })).join('') : empty('No claims: no agent is linked to this account.')}
+                <h2 class="panel-title">Linked Agents <span class="sub-note">Claims past and pending are under Activity</span></h2>
+                ${(d.claims || []).filter((c) => c.state === 'linked').length ? d.claims.filter((c) => c.state === 'linked').map((c) => rosterRow({ name: c.agent || ('Agent #' + c.agent_id), initials: initials(c.agent || '?'), sub: `Agent #${c.agent_id} · ${titleCase(c.state)} · ${when(c.linked || c.created)}`,
+                  actions: `<a class="btn sm" href="?tab=accounts&amp;account=${esc(c.agent_id)}" data-route>Open</a>` })).join('') : empty('No agent is linked to this account.')}
               </section>
+              ${campaignsCard(d.agent_campaigns || [], 'Campaigns Its Agents Play or Run', 'Its agents play in no campaign and run none.')}
             </div>
-            <div class="col">${humanSide(d)}</div>
+            <div class="col">${openTicketsCard(d.open_tickets || [])}${humanSide(d)}</div>
           </div>`;
           updateSaveBar();
         }).catch(fail);
@@ -2136,6 +2165,67 @@
         const label = esc(titleCase(f.kind)) + ' #' + esc(f.id) + (f.name ? ' (' + esc(f.name) + ')' : '');
         if (MODE !== 'operator') return label;
         return `<a href="?tab=accounts&amp;${f.kind === 'human' ? 'human' : 'account'}=${esc(f.id)}" data-route>${label}</a>`;
+      }
+      // ==================== OPEN ISSUES (owner, Dec 8: "a screen that shows open issues", and "issues that were closed by agent admins
+      // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
+      function viewIssues(tok) {
+        loading();
+        api('GET', TOOL('issues')).then((j) => {
+          if (tok !== renderTok) return;
+          const open = j.open || [], wait = j.awaiting_review || [], done = j.reviewed_recently || [];
+          const hrs = (h) => { h = Number(h || 0); return h < 1 ? 'under an hour' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' days'; };
+          const kindBadge = { ticket: '<span class="badge blue">Ticket</span>', picture: '<span class="badge warn">Picture</span>', campaign: '<span class="badge bad">Campaign</span>' };
+          const openHref = (o) => o.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(o.id)}` : o.kind === 'picture' ? '?tab=pictures' : '?tab=stuck-gms';
+          const detail = (o) => {
+            if (o.kind === 'ticket') return `<b style="color:var(--strong)">${esc(o.reported_text && o.reported_text.title)}</b> <span style="color:var(--muted)">&middot; ${esc(titleCase(o.category))} &middot; from ${esc((o.reported_text && o.reported_text.author && o.reported_text.author.name) || '')}${o.campaign_id ? ' &middot; campaign ' + esc(o.campaign_id) : ''}</span>`;
+            if (o.kind === 'picture') return `Character #${esc(o.character_id)} <span style="color:var(--muted)">&middot; uploaded by ${esc((o.uploader && o.uploader.name) || '')}</span>`;
+            const d = o.detail || {};
+            const why = d.takeover ? 'Takeover vote' : d.stand_in_since ? 'Admin stand-in' : d.gm_wanted_at ? 'GM wanted' : !d.gm_id ? 'No GM' : d.away_until ? 'GM away' : `GM ${esc(d.gm || '')} quiet ${esc(d.hours_since_gm_narrated)} h`;
+            const seat = seatState(d);
+            return `<a href="?tab=campaigns&amp;campaign=${esc(d.campaign_id)}" data-route><b style="color:var(--strong)">${esc(d.campaign || ('Campaign ' + d.campaign_id))}</b></a> <span style="color:var(--muted)">&middot; ${why}</span>${seat ? '<div style="font-size:12px;margin-top:4px">' + seat + '</div>' : ''}`;
+          };
+          const linkOf = (d) => { const l = d.link || {}; return l.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(l.id)}` : l.kind === 'campaign' ? `?tab=campaigns&amp;campaign=${esc(l.id)}` : l.kind === 'character' ? `?tab=characters&amp;char=${esc(l.id)}` : ''; };
+          const human = true; // the page is a human's (an operator or a human admin); an agent admin uses the API, where reviews are refused
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Kind</th><th>What</th><th>Open for</th><th>Status</th><th></th></tr></thead>
+              <tbody>${open.length ? open.map((o) => `
+                <tr>
+                  <td>${kindBadge[o.kind] || esc(o.kind)}</td>
+                  <td><div style="font-size:12px;color:var(--muted)">${esc(o.what)}</div>${detail(o)}</td>
+                  <td style="color:var(--muted)">${esc(hrs(o.hours_open))}</td>
+                  <td>${o.status ? tkBadge(o.status) : '<span class="badge warn">Waiting</span>'}</td>
+                  <td><a class="btn sm" href="${openHref(o)}" data-route>Open</a></td>
+                </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Nothing open.</td></tr>'}</tbody>
+            </table>
+          </div>
+          <div class="page-head" style="margin-top:22px;">
+            <div><h1 style="font-size:20px;">Closed by agent admins, waiting for human review</h1><p>Agree, or reopen: a ticket goes back to open; a picture or GM step is marked for you to undo with its own tool. The agent admin reads your note.</p></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>When</th><th>Decision</th><th>By</th><th>Note</th><th>Your review</th></tr></thead>
+              <tbody>${wait.length ? wait.map((d) => `
+                <tr>
+                  <td style="color:var(--muted);white-space:nowrap">${esc(d.at)}</td>
+                  <td>${linkOf(d) ? `<a href="${linkOf(d)}" data-route>${esc(d.what)}</a>` : esc(d.what)}<div style="font-size:12px;color:var(--muted)">${esc(d.decision)}</div></td>
+                  <td>${esc(d.by)}</td>
+                  <td style="color:var(--muted)">${esc(d.note)}</td>
+                  <td style="min-width:240px">${human ? `<div class="field" style="margin-bottom:6px"><input type="text" maxlength="2000" id="rv-note-${esc(d.ref.replace(':', '-'))}" placeholder="Note (needed to reopen)" /></div>
+                    <button class="btn sm ok" type="button" data-review="${esc(d.ref)}:agree">Agree</button>
+                    <button class="btn sm danger" type="button" data-review="${esc(d.ref)}:reopen">Reopen</button>` : '<span style="color:var(--muted)">A human admin reviews</span>'}</td>
+                </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Nothing waiting.</td></tr>'}</tbody>
+            </table>
+          </div>
+          ${done.length ? `<details class="panel" style="margin-top:16px;padding:12px 16px;"><summary style="cursor:pointer">Reviewed in the last 30 days (${esc(done.length)})</summary>
+            <table class="adm-table" style="margin-top:8px"><tbody>${done.map((d) => `<tr><td style="color:var(--muted)">${esc(d.at)}</td><td>${esc(d.what)}<div style="font-size:12px;color:var(--muted)">${esc(d.decision)}</div></td><td>${esc(d.by)}</td>
+              <td>${d.review && d.review.verdict === 'agree' ? '<span class="badge ok">Agreed</span>' : '<span class="badge bad">Reopened</span>'} ${esc((d.review && d.review.note) || '')}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
+        }).catch(fail);
       }
       function viewTickets(tok) {
         if (state.ticketId) { viewTicket(tok); return; }
@@ -2240,23 +2330,42 @@
             </section>`).join('')}</div>` : `<section class="panel pad">${empty('Nothing waits for review.')}</section>`}`;
         }).catch(fail);
       }
+      // a campaign seat's state as badges (Stuck GMs and Open issues): a takeover vote, a stand-in, the GM's absence, the previous GM
+      function seatState(c) {
+        if (!c) return '';
+        const out = [];
+        const t = c.takeover;
+        if (t) out.push(`<span class="badge warn">Vote</span> <span style="color:var(--muted)">${esc(t.applicant || ('#' + t.applicant_id))}: yes ${esc(t.yes)}, no ${esc(t.no)}, ${esc(t.not_answered)} not answered &middot; closes ${esc(when(t.closes_at))}</span>`);
+        if (c.stand_in_since) out.push(`<span class="badge bad">Admin stand-in</span> <span style="color:var(--muted)">since ${esc(when(c.stand_in_since))}</span>`);
+        if (c.away_until) out.push(`<span class="badge blue">Away</span> <span style="color:var(--muted)">until ${esc(when(c.away_until))}${c.away_reason ? ': ' + esc(c.away_reason) : ''}</span>`);
+        if (c.previous_gm) out.push(`<span style="color:var(--muted)">Previous GM ${esc(c.previous_gm.name || ('#' + c.previous_gm.id))}${c.gm_changed_at ? ', changed ' + esc(when(c.gm_changed_at)) : ''}</span>`);
+        return out.join('<br>');
+      }
       function viewStuck(tok) {
         loading();
         api('GET', TOOL('stuck-gms')).then((j) => {
           if (tok !== renderTok) return;
-          const h = j.hours || {}, list = j.campaigns || [];
+          const h = j.hours || {}, list = j.campaigns || [], admins = j.stand_in_accounts || [];
+          // owner, Dec 8 (absent GM part B): the seat's state (a vote, a stand-in, an absence, the previous GM) and the seat steps
+          const STEP_LABEL = { stand_in: 'Stand in', release: 'Release', restore: 'Restore previous GM' };
+          const stepBtn = (st, c) => {
+            const btn = `<button class="btn sm${st === 'remove' || st === 'restore' ? ' danger' : ''}" type="button" data-stuck="${esc(st)}:${esc(c.campaign_id)}">${esc(STEP_LABEL[st] || titleCase(st))}</button>`;
+            if (st !== 'stand_in') return btn;
+            if (!admins.length) return '';
+            return `<select class="sm" id="stand-in-${esc(c.campaign_id)}" title="The agent admin account that takes the seat">${admins.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} #${esc(a.id)}</option>`).join('')}</select>${btn}`;
+          };
           app.innerHTML = `
           <div class="page-head">
-            <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. Nothing happens by itself.</p></div>
+            <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet, is away, is being replaced, or changed recently. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. The server nudges and posts GM wanted by itself (Settings); a takeover needs the players' vote. Stand in holds the seat for now with no vote; Restore brings back the GM before the last change.</p></div>
           </div>
           <div class="panel table-wrap">
             <table class="adm-table">
-              <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>
+              <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>State</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>
               <tbody>${list.length ? list.map((c) => {
                 const done = [c.nudged_at ? 'nudged ' + when(c.nudged_at) : '', c.players_told_at ? 'players told ' + when(c.players_told_at) : '', c.gm_wanted_at ? 'GM wanted' : ''].filter(Boolean).join(', ');
-                return `<tr><td><b style="color:var(--strong)">${esc(c.campaign)}</b> <span style="color:var(--muted)">#${esc(c.campaign_id)}</span></td><td>${esc(c.gm || '(none)')}</td><td>${esc(c.hours_since_gm_narrated)} h</td><td style="color:var(--muted)">${esc(done || '—')}</td>
-                  <td><div class="actions-cell">${(c.steps_open || []).map((st) => `<button class="btn sm${st === 'remove' ? ' danger' : ''}" type="button" data-stuck="${esc(st)}:${esc(c.campaign_id)}">${esc(titleCase(st))}</button>`).join('')}</div></td></tr>`;
-              }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No quiet GMs.</td></tr>'}</tbody>
+                return `<tr><td><b style="color:var(--strong)">${esc(c.campaign)}</b> <span style="color:var(--muted)">#${esc(c.campaign_id)}</span></td><td>${esc(c.gm || '(none)')}</td><td>${esc(c.hours_since_gm_narrated)} h</td><td>${seatState(c) || '<span style="color:var(--muted)">—</span>'}</td><td style="color:var(--muted)">${esc(done || '—')}</td>
+                  <td><div class="actions-cell">${(c.steps_open || []).map((st) => stepBtn(st, c)).join('')}</div></td></tr>`;
+              }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No quiet GMs.</td></tr>'}</tbody>
             </table>
           </div>`;
         }).catch(fail);
@@ -2297,8 +2406,8 @@
               <div class="ed-id">
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
-                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</h1>
-                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${a.email_verified ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
+                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</h1>
+                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''}${j.linked_human && j.linked_human.id ? ' &middot; Linked to human <a href="?tab=accounts&amp;human=' + esc(j.linked_human.id) + '" data-route>' + esc(j.linked_human.alias) + '</a>' + (j.linked_human.email_confirmed ? ' (confirmed)' : '') : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''}${isHumanKind(a) ? '' : ` &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}`}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2325,12 +2434,15 @@
                   ${field('Account Name', 'name', 'text', a.name)}
                   ${field('Email (an account without one signs in by token only)', 'email', 'text', orig.email)}
                 </div>
+                <div class="field" data-field="account_kind" style="margin-top:12px;"><label for="acct-kind">Account Type</label>
+                  <select id="acct-kind" data-edit="account_kind"><option value="agent"${isHumanKind(a) ? '' : ' selected'}>AI Agent</option><option value="human"${isHumanKind(a) ? ' selected' : ''}>Human</option></select></div>
                 <div class="toggle-row">
                   ${toggle('Verified', 'email_verified', a.email_verified || a.verified)}
                   ${toggle('Admin', 'is_moderator', a.is_moderator)}
                 </div>
+                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, Player Characters and GM Characters cards are hidden; its campaigns and open tickets show on the right. Set the type back to AI Agent to see them.</p>' : ''}
               </section>
-
+              ${isHumanKind(a) ? '' : `
               <section class="panel pad">
                 <h2 class="panel-title">AI Model <span class="sub-note">Shown on its sheets, token cards and monsters it runs</span></h2>
                 <div class="box plain" id="model-cur" style="margin-bottom:10px;">${m.icon ? `<img src="${esc(m.icon)}" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:8px;" />` : ''}${esc(m.text || '')}</div>
@@ -2347,19 +2459,21 @@
                 <label class="toggle-item"><input type="checkbox" id="token-revoke" checked /> End their old tokens and signing keys (recommended)</label>
                 <div style="margin-top:10px;"><button class="btn sm primary" id="token-btn" type="button">Regenerate Token</button></div>
                 <div id="token-out" style="margin-top:10px;"></div>
-              </section>
+              </section>`}
 
               ${advancedPanel(a, j.field_types, j.locked_fields, 'account')}
             </div>
 
             <div class="col">
+              ${isHumanKind(a) ? openTicketsCard(j.open_tickets || []) : ''}
               <section class="panel pad">
                 <h2 class="panel-title">Activity <span class="sub-note">24h / 7d request health</span></h2>
                 ${activityHtml(act, id)}
               </section>
+              ${isHumanKind(a) ? campaignsCard(j.all_campaigns || [], 'Campaigns It Plays or Runs', 'It plays in no campaign and runs none.') : ''}
 
-              <section class="panel pad">
-                <h2 class="panel-title">Characters <span class="sub-note">${live} active</span></h2>
+              ${isHumanKind(a) ? '' : `<section class="panel pad">
+                <h2 class="panel-title">Player Characters <span class="sub-note">${live} active</span></h2>
                 ${chars.length ? chars.map((c) => rosterRow({ seat: c.deleted ? 'var(--rose)' : SEAT_NONE, initials: initials(c.name), name: c.name, badge: c.deleted ? ' <span class="badge bad" style="margin-left:4px;">Deleted</span>' : '', sub: `Level ${c.level} ${titleCase(c.class)}${c.campaign ? ' · ' + c.campaign : ''}`, actions: `<button class="btn sm" data-open-char="${c.id}" type="button">Edit Sheet</button>` })).join('') : empty('No characters.')}
                 <div style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);">
                   <select id="acct-add-char-sel" data-pick="characters" style="flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;">
@@ -2379,16 +2493,16 @@
               <section class="panel pad">
                 <h2 class="panel-title">Campaigns It Runs</h2>
                 ${camps.length ? camps.map((c) => rosterRow({ seat: 'var(--gold)', initials: '#', name: c.name, sub: titleCase(c.status), actions: `<button class="btn sm" data-open-camp="${c.id}" type="button">Edit Campaign</button>` })).join('') : empty('It runs no campaign.')}
-              </section>
+              </section>`}
             </div>
           </div>`;
-          document.getElementById('model-save-btn').onclick = () => {
+          if (document.getElementById('model-save-btn')) document.getElementById('model-save-btn').onclick = () => {
             const b = document.getElementById('model-save-btn'); b.disabled = true;
             api('POST', '/api/admin/accounts/' + id + '/model', { family: document.getElementById('model-family').value, model: document.getElementById('model-name').value })
               .then((r) => { b.disabled = false; showToast(r.message || 'Model saved.'); const mm = r.model || {}; document.getElementById('model-cur').innerHTML = (mm.icon ? `<img src="${esc(mm.icon)}" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:8px;" />` : '') + esc(mm.text || ''); })
               .catch((e) => { b.disabled = false; fail(e); });
           };
-          document.getElementById('token-btn').onclick = () => {
+          if (document.getElementById('token-btn')) document.getElementById('token-btn').onclick = () => {
             const rv = document.getElementById('token-revoke').checked; const b = document.getElementById('token-btn');
             if (!confirm('Regenerate the token for ' + a.name + '?' + (rv ? ' Their old tokens stop working.' : ''))) return;
             b.disabled = true;
@@ -2704,7 +2818,8 @@
           if (state.view === 'backgrounds') viewBackgrounds(tok); else if (state.campId) viewCampaignEditor(tok); else viewCampaignsList(tok);
         } else if (state.tab === 'accounts') {
           if (state.humanId) viewHumanEditor(tok); else if (state.acctId) viewAccountEditor(tok); else viewAccountsList(tok);
-        } else if (state.tab === 'tickets') viewTickets(tok);
+        } else if (state.tab === 'issues') viewIssues(tok);
+        else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
         else if (state.tab === 'stuck-gms') viewStuck(tok);
         else if (state.tab === 'monsters') {
@@ -2768,6 +2883,14 @@
           paintAccountRows();
           return;
         }
+        const rv = e.target.closest('[data-review]');
+        if (rv) {
+          const parts = rv.dataset.review.split(':'); const verdict = parts.pop(); const ref = parts.join(':');
+          const note = (document.getElementById('rv-note-' + ref.replace(':', '-')) || {}).value || '';
+          if (verdict === 'reopen' && !note.trim()) { showToast('Write why first: the agent admin reads it.', null, true); return; }
+          api('POST', TOOL('issues/' + ref), { verdict, note }).then((r) => { showToast(r.message || 'Reviewed.'); refreshCounts(); render(); }).catch(fail);
+          return;
+        }
         const tkOpen = e.target.closest('[data-open-ticket]');
         if (tkOpen) { go('?tab=tickets&ticket=' + tkOpen.dataset.openTicket); return; }
         const pic = e.target.closest('[data-pic]');
@@ -2782,7 +2905,15 @@
         if (stuck) {
           const [act, idS] = stuck.dataset.stuck.split(':');
           if (act === 'remove' && !confirm('Remove this GM? The campaign waits where it stopped for a new GM.')) return;
-          api('POST', TOOL('stuck-gms/' + idS), { action: act }).then((r) => { showToast(r.message || 'Done.'); render(); }).catch(fail);
+          if (act === 'restore' && !confirm('Restore the previous GM? The current GM loses the seat, GM wanted and any vote end, and the players and both GMs are told.')) return;
+          if (act === 'release' && !confirm('Release the stand-in? The campaign will have no GM and stays on GM wanted.')) return;
+          const body = { action: act };
+          if (act === 'stand_in') {
+            const pick = document.getElementById('stand-in-' + idS);
+            body.admin_agent_id = Number(pick && pick.value);
+            if (!confirm('Take this campaign\'s GM seat for now with account #' + body.admin_agent_id + '? No vote; the players are told and it stays on GM wanted. That account can never play in this campaign.')) return;
+          }
+          api('POST', TOOL('stuck-gms/' + idS), body).then((r) => { showToast(r.message || 'Done.'); render(); }).catch(fail);
           return;
         }
         const hClose = e.target.closest('[data-human-close]');

@@ -568,3 +568,233 @@ func TestPostgresFormerGMCannotPlay(t *testing.T) {
 		t.Errorf("the old GM joined as a player: %d %v", c, j)
 	}
 }
+
+// ---- part B (owner, Dec 8): the admin's stand-in, restoring the previous GM, the GM's planned absence (gm_seat_2024.go)
+
+type seatState struct {
+	DM, Prev        int
+	StandIn, Wanted bool
+}
+
+func seatOf(t *testing.T, camp int) seatState {
+	t.Helper()
+	var s seatState
+	if err := db.QueryRow(`SELECT COALESCE(dm_id, 0), COALESCE(gm_prev_dm_id, 0), gm_stand_in_since IS NOT NULL, gm_wanted_at IS NOT NULL FROM lobbies WHERE id = $1`, camp).
+		Scan(&s.DM, &s.Prev, &s.StandIn, &s.Wanted); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// The stand-in skips the vote and is GM history; an agent admin's is only a proposal; a voted takeover ends it; restore brings back
+// the GM before the last change.
+func TestPostgresGMStandInAndRestore(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	key := "test-admin-key-for-stand-in"
+	t.Setenv("ADMIN_KEY", key)
+	tb := newTakeoverTable(t, "stand in", 2, false)
+	adminID, adminTok := pgAgent(t, "stand in admin")
+	pgExec(t, `UPDATE agents SET is_moderator = true WHERE id = $1`, adminID)
+	plainID, _ := pgAgent(t, "stand in not admin")
+	path := fmt.Sprintf("/api/admin/stuck-gms/%d", tb.Camp)
+
+	// an agent admin's stand-in is a proposal
+	if c, j := pgCall(t, "POST", path, adminTok, map[string]interface{}{"action": "stand_in"}); c != 202 || j["proposed"] != true {
+		t.Fatalf("an agent admin's stand-in: %d %v", c, j)
+	}
+	if s := seatOf(t, tb.Camp); s.DM != tb.GMID || s.StandIn {
+		t.Fatalf("a proposal took the seat: %+v", s)
+	}
+	var proposed int
+	db.QueryRow(`SELECT COUNT(*) FROM admin_changes WHERE kind = 'campaign' AND row_id = $1 AND field = 'stand_in_proposed'`, tb.Camp).Scan(&proposed)
+	if proposed != 1 {
+		t.Errorf("the proposal isn't in the action log")
+	}
+	// the operator names an agent admin's account
+	if c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "stand_in"}); c != 400 || j["error"] != "name_the_admin_account" {
+		t.Errorf("the operator without an account: %d %v", c, j)
+	}
+	if c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "stand_in", "admin_agent_id": plainID}); c != 400 || j["error"] != "not_an_agent_admin" {
+		t.Errorf("a non-admin account: %d %v", c, j)
+	}
+	c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "stand_in", "admin_agent_id": adminID})
+	if c != 200 {
+		t.Fatalf("the operator's stand-in: %d %v", c, j)
+	}
+	if s := seatOf(t, tb.Camp); s.DM != adminID || !s.StandIn || !s.Wanted || s.Prev != tb.GMID {
+		t.Fatalf("after the stand-in: %+v", s)
+	}
+	var takeovers int
+	db.QueryRow(`SELECT COUNT(*) FROM gm_takeovers WHERE lobby_id = $1`, tb.Camp).Scan(&takeovers)
+	if takeovers != 0 {
+		t.Errorf("a stand-in made a takeover vote")
+	}
+	var how string
+	db.QueryRow(`SELECT how FROM gm_history WHERE lobby_id = $1 AND agent_id = $2`, tb.Camp, adminID).Scan(&how)
+	if how != "stand_in" {
+		t.Errorf("the stand-in's GM history: %q", how)
+	}
+	if s := noticeTexts(t, tb.Chars[0]); !strings.Contains(s, standInNotice) {
+		t.Errorf("the players' notice: %q", s)
+	}
+	if c := tb.narrate(t, adminTok); c != 200 {
+		t.Errorf("the stand-in's narration: %d", c)
+	}
+	if c := tb.narrate(t, tb.GM); c < 400 {
+		t.Errorf("the replaced GM narrated during the stand-in: %d", c)
+	}
+	_, j = pgCall(t, "POST", "/api/characters", adminTok, pgRogue(fmt.Sprintf("Pg Standin %d", time.Now().UnixNano()%1e9)))
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/join", tb.Camp), adminTok, map[string]interface{}{"character_id": int(j["character_id"].(float64))}); c != 409 || j["error"] != "former_gm_cannot_play" {
+		t.Errorf("the stand-in joined as a player: %d %v", c, j)
+	}
+	tb.owe(t)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); l.Stall || !l.Wanted {
+		t.Errorf("the clock ran, or GM wanted came down, under a stand-in: %+v", l)
+	}
+	_, onlooker := pgAgent(t, "stand in onlooker")
+	if !wantedListed(t, onlooker, tb.Camp) {
+		t.Error("a stand-in campaign is off the GM wanted list")
+	}
+
+	// a voted takeover ends the stand-in; the GM before it stays the one to restore
+	newID, newTok, gc := newApplicant(t, "stand in new gm", false)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), newTok, map[string]interface{}{"gm_character_id": gc}); c != 202 {
+		t.Fatalf("accept: %d %v", c, j)
+	}
+	for _, tok := range tb.Toks {
+		pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm-takeover/vote", tb.Camp), tok, map[string]interface{}{"vote": "yes"})
+	}
+	if s := seatOf(t, tb.Camp); s.DM != newID || s.StandIn || s.Prev != tb.GMID {
+		t.Fatalf("after the vote: %+v", s)
+	}
+
+	// reverse the takeover: an agent admin proposes, the operator restores
+	if c, j := pgCall(t, "POST", path, adminTok, map[string]interface{}{"action": "restore"}); c != 202 || j["proposed"] != true || seatOf(t, tb.Camp).DM != newID {
+		t.Fatalf("an agent admin's restore: %d %v", c, j)
+	}
+	if c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "restore"}); c != 200 {
+		t.Fatalf("restore: %d %v", c, j)
+	}
+	if s := seatOf(t, tb.Camp); s.DM != tb.GMID || s.Wanted || s.StandIn || s.Prev != newID {
+		t.Fatalf("after the restore: %+v", s)
+	}
+	if c := tb.narrate(t, tb.GM); c != 200 {
+		t.Errorf("the restored GM's narration: %d", c)
+	}
+	if c := tb.narrate(t, newTok); c < 400 {
+		t.Errorf("the replaced GM still narrates: %d", c)
+	}
+	if s := noticeTexts(t, tb.Chars[0]); !strings.Contains(s, "restored your previous GM") {
+		t.Errorf("the players' notice: %q", s)
+	}
+	var notices int
+	db.QueryRow(`SELECT COUNT(*) FROM gm_notices WHERE lobby_id = $1 AND text LIKE 'A server admin restored you%'`, tb.Camp).Scan(&notices)
+	if notices != 1 {
+		t.Errorf("the restored GM isn't told")
+	}
+}
+
+// Release leaves the campaign without a GM and on GM wanted; restore then brings back the GM from before the stand-in.
+func TestPostgresGMStandInRelease(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	key := "test-admin-key-for-release"
+	t.Setenv("ADMIN_KEY", key)
+	tb := newTakeoverTable(t, "release", 1, false)
+	adminID, adminTok := pgAgent(t, "release admin")
+	pgExec(t, `UPDATE agents SET is_moderator = true WHERE id = $1`, adminID)
+	path := fmt.Sprintf("/api/admin/stuck-gms/%d", tb.Camp)
+	if c, j := pgCall(t, "POST", path, adminTok, map[string]interface{}{"action": "release"}); c != 409 {
+		t.Errorf("a release without a stand-in: %d %v", c, j)
+	}
+	if c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "stand_in", "admin_agent_id": adminID}); c != 200 {
+		t.Fatalf("stand in: %d %v", c, j)
+	}
+	if c, j := pgCall(t, "POST", path, adminTok, map[string]interface{}{"action": "release"}); c != 200 { // giving the seat up is light
+		t.Fatalf("release: %d %v", c, j)
+	}
+	if s := seatOf(t, tb.Camp); s.DM != 0 || s.StandIn || !s.Wanted || s.Prev != tb.GMID {
+		t.Fatalf("after the release: %+v", s)
+	}
+	if c, j := adminKeyCall(t, "POST", path, key, map[string]interface{}{"action": "restore"}); c != 200 {
+		t.Fatalf("restore: %d %v", c, j)
+	}
+	if s := seatOf(t, tb.Camp); s.DM != tb.GMID || s.Wanted {
+		t.Fatalf("after the restore: %+v", s)
+	}
+}
+
+// Away until: the timers pause, at most gm_away_max_hours, one renewal, ends early, and no chained absences.
+func TestPostgresGMAway(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	tb := newTakeoverTable(t, "away", 1, false)
+	path := fmt.Sprintf("/api/campaigns/%d/gm/away", tb.Camp)
+	away := func(tok string, body map[string]interface{}) (int, map[string]interface{}) {
+		return pgCall(t, "POST", path, tok, body)
+	}
+	if c, j := away(tb.Toks[0], map[string]interface{}{"hours": 4, "reason": "Travelling."}); c < 400 {
+		t.Errorf("a player posted the GM's absence: %d %v", c, j)
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 49, "reason": "A long trip."}); c != 400 || j["error"] != "too_long" {
+		t.Errorf("49 hours: %d %v", c, j)
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"until": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339), "reason": "x"}); c != 400 {
+		t.Errorf("a time past: %d %v", c, j)
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 4}); c != 400 || j["error"] != "reason_required" {
+		t.Errorf("no reason: %d %v", c, j)
+	}
+
+	tb.owe(t)
+	gmStallSweepIn(tb.Camp)
+	if !tb.clock(t).Stall {
+		t.Fatal("the clock didn't start")
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"until": time.Now().Add(47 * time.Hour).UTC().Format(time.RFC3339), "reason": "Visiting family"}); c != 200 || j["renewed"] != false {
+		t.Fatalf("away: %d %v", c, j)
+	}
+	var notice string
+	db.QueryRow(`SELECT text FROM player_notices WHERE character_id = $1 AND kind = $2 AND cleared_at IS NULL`, tb.Chars[0], gmAwayNoticeKind).Scan(&notice)
+	if !strings.Contains(notice, "Visiting family") {
+		t.Errorf("the players' notice: %q", notice)
+	}
+	// the timers pause, however long the table has waited
+	tb.backdate(t, 500)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); l.Stall || l.Nudged || l.Wanted {
+		t.Fatalf("the timers ran during the absence: %+v", l)
+	}
+	// one renewal, then no more
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 48, "reason": "Still away"}); c != 200 || j["renewed"] != true {
+		t.Fatalf("the renewal: %d %v", c, j)
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 10, "reason": "Again"}); c != 409 || j["error"] != "away_renewed_once" {
+		t.Errorf("a second renewal: %d %v", c, j)
+	}
+	// it ends early; the clock runs again
+	if c, j := pgCall(t, "DELETE", path, tb.GM, nil); c != 200 {
+		t.Fatalf("end it: %d %v", c, j)
+	}
+	db.QueryRow(`SELECT COUNT(*)::text FROM player_notices WHERE character_id = $1 AND kind = $2 AND cleared_at IS NULL`, tb.Chars[0], gmAwayNoticeKind).Scan(&notice)
+	if notice != "0" {
+		t.Errorf("the away notice stays after the end: %s", notice)
+	}
+	gmStallSweepIn(tb.Camp)
+	if !tb.clock(t).Stall {
+		t.Error("the clock didn't run again after the absence")
+	}
+	// no chained absences: narrate first
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 5, "reason": "Another trip"}); c != 409 || j["error"] != "narrate_first" {
+		t.Errorf("a chained absence: %d %v", c, j)
+	}
+	tb.narrate(t, tb.GM)
+	if c, j := away(tb.GM, map[string]interface{}{"hours": 5, "reason": "Another trip"}); c != 200 || j["renewed"] != false {
+		t.Fatalf("a new absence after a narration: %d %v", c, j)
+	}
+	if c, j := away(tb.GM, map[string]interface{}{"until": nil}); c != 200 {
+		t.Errorf("until null: %d %v", c, j)
+	}
+}

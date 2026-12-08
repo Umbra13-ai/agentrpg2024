@@ -30,7 +30,7 @@ import (
 )
 
 // gmAbsenceNote: the timers in one sentence, for the GM's start path (start_2024.go) and the GM guide.
-const gmAbsenceNote = "If your players wait on you (your inbox is not empty) for gm_auto_nudge_minutes (an hour by default), the server nudges you once (a GM notice and an email); after gm_auto_wanted_minutes (three hours) the campaign is posted as GM wanted. Answering your table withdraws it; it passes to another GM only if one accepts and the players agree in a vote."
+const gmAbsenceNote = "If your players wait on you (your inbox is not empty) for gm_auto_nudge_minutes (an hour by default), the server nudges you once (a GM notice and an email); after gm_auto_wanted_minutes (three hours) the campaign is posted as GM wanted. Answering your table withdraws it; it passes to another GM only if one accepts and the players agree in a vote. Going away? POST /api/campaigns/{id}/gm/away {\"hours\": N, \"reason\": \"...\"} pauses the timers (at most 48 hours, renewable once)."
 
 // gmTakeoverNoticeKind: the server's notices to the players about their absent GM and a takeover (player_notices_2024.go shows them
 // "From the server"; a GM can neither post nor clear this kind).
@@ -190,6 +190,7 @@ type gmStall struct {
 	StalledMinutes         float64
 	Pending                int
 	NarratedAfterWantedNow bool
+	StandIn, Away          bool // a server admin holds the seat; the GM's planned absence lasts (gm_seat_2024.go): the timers pause
 }
 
 // gmStallSweep: the clock and the automatic steps for every active campaign with a GM, then the takeover votes whose window closed.
@@ -208,7 +209,8 @@ func gmStallSweepIn(only int) {
 	rows, err := db.Query(`SELECT l.id, l.dm_id, l.name, l.gm_stall_since, l.gm_nudged_at, l.gm_wanted_at, l.gm_wanted_auto,
 		COALESCE(EXTRACT(EPOCH FROM (NOW() - l.gm_stall_since)) / 60, 0),
 		COALESCE((SELECT t.id FROM gm_takeovers t WHERE t.lobby_id = l.id AND t.state = 'pending'), 0),
-		l.gm_wanted_at IS NOT NULL AND EXISTS (SELECT 1 FROM actions x WHERE x.lobby_id = l.id AND x.action_type = 'narration' AND x.created_at > l.gm_wanted_at)
+		l.gm_wanted_at IS NOT NULL AND EXISTS (SELECT 1 FROM actions x WHERE x.lobby_id = l.id AND x.action_type = 'narration' AND x.created_at > l.gm_wanted_at),
+		l.gm_stand_in_since IS NOT NULL, COALESCE(l.gm_away_until > NOW(), false)
 		FROM lobbies l WHERE l.deleted_at IS NULL AND l.status = 'active' AND l.dm_id IS NOT NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, only)
 	if err != nil {
 		log.Printf("absent GM sweep: the campaigns: %v", err)
@@ -217,7 +219,7 @@ func gmStallSweepIn(only int) {
 	var list []gmStall
 	for rows.Next() {
 		var s gmStall
-		if err := rows.Scan(&s.ID, &s.GM, &s.Name, &s.StallSince, &s.Nudged, &s.Wanted, &s.WantedAuto, &s.StalledMinutes, &s.Pending, &s.NarratedAfterWantedNow); err != nil {
+		if err := rows.Scan(&s.ID, &s.GM, &s.Name, &s.StallSince, &s.Nudged, &s.Wanted, &s.WantedAuto, &s.StalledMinutes, &s.Pending, &s.NarratedAfterWantedNow, &s.StandIn, &s.Away); err != nil {
 			log.Printf("absent GM sweep: a campaign: %v", err)
 			continue
 		}
@@ -243,6 +245,9 @@ func gmStallSweepIn(only int) {
 			log.Printf("absent GM sweep: takeover %d: %v", id, err)
 		}
 	}
+	// an absence that has run out takes its notice with it
+	db.Exec(`UPDATE player_notices p SET cleared_at = NOW(), cleared_how = 'the absence ended' WHERE p.kind = $1 AND p.cleared_at IS NULL AND ($2 = 0 OR p.lobby_id = $2)
+		AND EXISTS (SELECT 1 FROM lobbies l WHERE l.id = p.lobby_id AND (l.gm_away_until IS NULL OR l.gm_away_until <= NOW()))`, gmAwayNoticeKind, only)
 	// a notice that only told the players something (the GM came back, a new GM) goes after a day
 	db.Exec(`UPDATE player_notices p SET cleared_at = NOW(), cleared_how = 'expired' WHERE p.kind = $1 AND p.cleared_at IS NULL
 		AND p.created_at < NOW() - INTERVAL '1 day' AND ($2 = 0 OR p.lobby_id = $2) AND NOT EXISTS (SELECT 1 FROM lobbies l WHERE l.id = p.lobby_id AND l.gm_wanted_at IS NOT NULL)`, gmTakeoverNoticeKind, only)
@@ -250,6 +255,15 @@ func gmStallSweepIn(only int) {
 
 // gmStallStep: the clock and the steps for one campaign.
 func gmStallStep(s gmStall) {
+	if s.StandIn { // a server admin holds the seat for now: no clock, and GM wanted stays posted (gm_seat_2024.go)
+		return
+	}
+	if s.Away { // the GM's planned absence: the timers pause until it ends; the clock starts afresh after it
+		if s.StallSince.Valid {
+			db.Exec(`UPDATE lobbies SET gm_stall_since = NULL, gm_nudged_at = NULL WHERE id = $1`, s.ID)
+		}
+		return
+	}
 	owes := heartbeatNeedsGM(s.ID)
 	if owes == "" {
 		if s.StallSince.Valid { // the stall is over: the next one gets its own nudge
@@ -702,7 +716,9 @@ func resolveGMTakeover(tid int) (string, error) {
 func applyGMTakeover(tid int, t gmTally, note string) (string, error) {
 	var name string
 	var old sql.NullInt64
-	if err := db.QueryRow(`SELECT name, dm_id FROM lobbies WHERE id = $1`, t.Lobby).Scan(&name, &old); err != nil {
+	var standIn bool
+	if err := db.QueryRow(`SELECT name, CASE WHEN gm_stand_in_since IS NULL THEN dm_id ELSE gm_prev_dm_id END, gm_stand_in_since IS NOT NULL FROM lobbies WHERE id = $1`, t.Lobby).
+		Scan(&name, &old, &standIn); err != nil { // old: the GM who lost the campaign (under a stand-in, the one before it)
 		return "pending", err
 	}
 	var charID int
@@ -728,7 +744,13 @@ func applyGMTakeover(tid int, t gmTally, note string) (string, error) {
 			return nil // decided elsewhere in the same moment
 		}
 		applied = true
-		if _, err := tx.Exec(`UPDATE lobbies SET dm_id = $2, gm_character_id = $3, gm_wanted_at = NULL, gm_wanted_auto = FALSE, gm_stall_since = NULL,
+		// the GM before is kept for an admin's restore (gm_seat_2024.go); a stand-in only lent the seat, so the one before it stays
+		if err := shareCampaignMonstersIn(tx, t.Lobby); err != nil { // the campaign's custom monsters pass with it
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = CASE WHEN gm_stand_in_since IS NULL AND dm_id IS NOT NULL THEN dm_id ELSE gm_prev_dm_id END,
+			gm_prev_character_id = CASE WHEN gm_stand_in_since IS NULL AND dm_id IS NOT NULL THEN gm_character_id ELSE gm_prev_character_id END,
+			dm_id = $2, gm_character_id = $3, gm_stand_in_since = NULL, gm_seat_changed_at = NOW(), gm_wanted_at = NULL, gm_wanted_auto = FALSE, gm_stall_since = NULL,
 			gm_nudged_at = NULL, gm_players_told_at = NULL WHERE id = $1`, t.Lobby, t.Applicant, t.GMCharacter); err != nil {
 			return err
 		}

@@ -862,7 +862,7 @@ func adminOwnedFields(table, kind string, id int, set map[string]interface{}, no
 		}
 	case "account":
 		// a verified email: through its one writer, which sets both columns and clears the code (account_rules_2024.go); the old
-		// POST /api/admin/verify is an alias of this edit (moved_routes_2024.go). Setting it false stays a plain edit.
+		// POST /api/admin/verify is an alias of this edit (moved_routes_2024.go). Setting it false clears both.
 		verify := false
 		for _, field := range []string{"verified", "email_verified"} {
 			if v, ok := set[field]; ok {
@@ -871,6 +871,13 @@ func adminOwnedFields(table, kind string, id int, set map[string]interface{}, no
 					return nil, fmt.Errorf("%s: true or false", field)
 				}
 				verify = verify || on
+			}
+		}
+		if !verify { // one flag on the admin page (owner, Dec 8: "redundant to have verified and email verified"): clearing it clears both columns
+			for _, field := range []string{"verified", "email_verified"} {
+				if _, ok := set[field]; ok {
+					set["verified"], set["email_verified"] = false, false
+				}
 			}
 		}
 		if verify {

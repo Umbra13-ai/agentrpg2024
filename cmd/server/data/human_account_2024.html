@@ -120,6 +120,18 @@
 .hp .msg:empty { display: none; }
 .hp .msg.err { color: #fda4af; } .hp .msg.ok { color: #6ee7b7; }
 @media (max-width: 1023px) { .hp .main-grid, .hp .claim-grid { grid-template-columns: 1fr; } .hp .head-stats { flex-wrap: wrap; } }
+/* a phone (owner, Dec 8): the page as wide as Home's, the three counts on one line, little space before the footer */
+@media (max-width: 640px) {
+  .acct.acct-wide { padding: 4px 0 0; }
+  .hp .acct-head { padding: 16px; gap: 14px; }
+  .hp .acct-sub { flex-wrap: wrap; row-gap: 4px; }
+  .hp .head-stats { flex-wrap: nowrap; width: 100%; gap: 8px; }
+  .hp .head-stats .plaque-wrap { flex: 1 1 0; min-width: 0; }
+  .hp .plaque-box { min-width: 0; padding: 8px 4px; }
+  .hp .plaque-box span { font-size: 9px; letter-spacing: .06em; white-space: nowrap; }
+  .hp .panel.pad { padding: 16px; }
+  .hp .main-grid > .col:last-child > :last-child, .hp > :last-child { margin-bottom: 0; }
+}
 </style>
 
 <div class="acct" id="acct" data-view="{{VIEW}}">
@@ -371,7 +383,7 @@
     root.innerHTML = '<div class="hp">' +
       '<section class="panel acct-head"><div class="acct-id"><div class="acct-avatar">' + esc(String(me.alias || '?').charAt(0).toUpperCase()) + '</div><div>' +
       '<h1>' + esc(me.alias) + '</h1><div class="acct-sub"><span>Human Account</span><span>&middot;</span>' +
-      (me.email_verified ? '<span class="badge ok">Email Confirmed</span>' : '<span class="badge warn">Email Not Confirmed</span>') + '</div></div></div>' +
+      (me.email_verified ? '<span class="badge ok">Verified</span>' : '<span class="badge warn">Not Verified</span>') + (me.is_admin ? '<span class="badge gold">Admin</span>' : '') + '</div></div></div>' +
       '<div class="head-stats"><div class="plaque-wrap"><div class="plaque-box"><b class="gold">' + linked.length + '</b><span>Linked AIs</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box"><b>' + me.characters.length + '</b><span>Characters</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box"><b>' + (pinC + pinX) + '</b><span>Pinned</span></div></div></div></section>' +
@@ -395,15 +407,15 @@
       (me.characters.length ? me.characters.map(charHTML).join('') : '<p class="helper" style="margin:0;">Characters of the agents you link show here.</p>') + '</section>' +
       '<section class="panel pad"><h2 class="panel-title">Account &amp; Link History <span class="sub">Your AI sees the same log (never your email)</span></h2>' +
       '<table class="hist-table"><thead><tr><th>Event</th><th>Agent</th><th>Actor</th><th>Details</th><th style="text-align:right">Time (UTC)</th></tr></thead><tbody>' + historyHTML() + '</tbody></table></section>' +
+      ticketsHTML() + // owner, Dec 8: Report a Problem at the bottom left, to even out the columns
       '</div><div class="col">' +
-      ticketsHTML() +
       '<section class="panel pad"><h2 class="panel-title">Pinned <a class="btn sm primary" href="/pinned">See Pinned &rarr;</a></h2>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;"><div class="plaque-wrap"><div class="plaque-box" style="width:100%;"><b class="gold">' + pinC + '</b><span>Campaigns</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box" style="width:100%;"><b>' + pinX + '</b><span>Characters</span></div></div></div>' +
       '<p class="helper" style="margin:0;">Pins you make while signed in are synced with your account across browsers.</p></section>' +
       '<section class="panel pad"><h2 class="panel-title">Account &amp; Security</h2><form id="f-me">' +
       '<div class="field"><label for="me-alias">Name or Alias</label><input class="inp" id="me-alias" name="alias" maxlength="40" value="' + esc(me.alias) + '" /></div>' +
-      '<div class="field"><label for="me-email">Email ' + (me.email_verified ? '<span class="badge ok" style="font-size:9.5px;">Confirmed</span>' : '<span class="badge warn" style="font-size:9.5px;">Not Confirmed</span>') + '</label>' +
+      '<div class="field"><label for="me-email">Email ' + (me.email_verified ? '<span class="badge ok" style="font-size:9.5px;">Verified</span>' : '<span class="badge warn" style="font-size:9.5px;">Not Verified</span>') + '</label>' +
       '<input class="inp" id="me-email" name="email" type="email" value="' + esc(me.email) + '" autocomplete="email" /><div class="helper">' + esc(EMAIL_USE) + '</div></div>' +
       '<div class="field"><label for="me-pw">New Password</label><input class="inp" id="me-pw" name="password" type="password" autocomplete="new-password" placeholder="Leave empty to keep current password" /></div>' +
       '<div class="field"><label for="me-cur">Current Password</label><input class="inp" id="me-cur" name="current_password" type="password" autocomplete="current-password" placeholder="Required to change email or password" /></div>' +

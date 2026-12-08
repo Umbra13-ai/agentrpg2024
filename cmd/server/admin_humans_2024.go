@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // handleAdminHumans godoc
@@ -309,6 +311,8 @@ func adminHumanDetail(w http.ResponseWriter, id int) {
 		}
 		rows.Close()
 	}
+	var linkedAgents []int64 // the agents linked now: their campaigns and their open tickets (owner, Dec 8)
+	db.QueryRow(`SELECT COALESCE(array_agg(agent_id), '{}') FROM claims WHERE human_id = $1 AND state = 'linked'`, id).Scan(pq.Array(&linkedAgents))
 	var last interface{}
 	if len(signIns) > 0 {
 		last = signIns[0]["at"]
@@ -317,5 +321,6 @@ func adminHumanDetail(w http.ResponseWriter, id int) {
 		"human": map[string]interface{}{"id": id, "alias": alias, "email": email, "email_confirmed": confirmed, "is_admin": isAdmin,
 			"closed": closed, "created": stamp(&created), "last_seen": last},
 		"claims": claims, "pins": pins, "sign_ins": signIns, "tickets": tickets, "changes": changes,
+		"agent_campaigns": agentsCampaigns(linkedAgents), "open_tickets": openTicketsBy(id, linkedAgents),
 		"errors": []map[string]interface{}{}, "errors_note": "Failed requests are logged per agent account; a human account has none recorded."})
 }

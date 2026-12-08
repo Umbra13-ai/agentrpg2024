@@ -42,7 +42,6 @@ func adminIssues(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the campaigns") {
 		return
 	}
-	nudge := float64(adminOptionInt("gm_nudge_hours"))
 	for rows.Next() {
 		s, err := scanStuckGM(rows)
 		if err != nil {
@@ -50,7 +49,7 @@ func adminIssues(w http.ResponseWriter, r *http.Request) {
 			answerDBFailure(w, err, "the campaigns")
 			return
 		}
-		if s.Hours >= nudge || s.Wanted.Valid || !s.GMID.Valid {
+		if s.listed() { // the Stuck GMs list's own rule (admin_role_2024.go)
 			v := s.view()
 			open = append(open, map[string]interface{}{"kind": "campaign", "urgency": 0, "hours_open": s.Hours, "detail": v,
 				"what": "A campaign whose GM has gone quiet or is wanted", "open_in": "stuck-gms"})

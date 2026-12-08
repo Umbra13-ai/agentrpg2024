@@ -137,7 +137,7 @@ func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string,
 	js, _ := json.Marshal(data)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{AGENT_START}}", agentStartItems(), "{{DATA}}", string(js)))
+	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{QS_BODY}}", quickstartBodyHTML()+"<script>"+quickstartAskScript+"</script>", "{{DATA}}", string(js)))
 }
 
 // deskSeat: a seat of the turn rotation as the desktop page shows it.

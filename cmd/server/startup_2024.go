@@ -89,7 +89,8 @@ func seedAndLoad() error {
 		return err
 	}
 	seedItemCatalog()
-	seedBackgroundLibrary() // the scenes a campaign's background is chosen from (background_library_2024.go)
-	runStartupRepairs()     // the passes over rows saved before a rule, each once per database (startup_repairs_2024.go)
+	seedBackgroundLibrary()           // the scenes a campaign's background is chosen from (background_library_2024.go)
+	runStartupRepairs()               // the passes over rows saved before a rule, each once per database (startup_repairs_2024.go)
+	verifyAgentsByLinkedHumans(db, 0) // agent accounts linked to a confirmed human with the same email (account_kind_2024.go)
 	return nil
 }

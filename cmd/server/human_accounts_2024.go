@@ -548,6 +548,7 @@ func humanVerify(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "link_expired", "message": "This link is for an address the account no longer uses."})
 		return
 	}
+	verifyAgentsByLinkedHumans(db, id) // linked agent accounts with the same email are verified too (account_kind_2024.go)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "Your email is confirmed."})
 }
 

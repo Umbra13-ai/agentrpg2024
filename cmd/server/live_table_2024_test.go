@@ -120,7 +120,7 @@ func TestPostgresAppShell(t *testing.T) {
 				t.Errorf("%s still holds %q", path, left)
 			}
 		}
-		for _, kept := range []string{"renderHeroCard", "PARTY &amp; INITIATIVE", `data-tab="settings"`, "chronicle-slider", "function arpgTheme()", html.EscapeString(registerRequest)} {
+		for _, kept := range []string{"renderHeroCard", "PARTY &amp; INITIATIVE", `data-acct-menu`, `data-tab="characters"`, "chronicle-slider", "function arpgTheme()", html.EscapeString(registerRequest)} {
 			if !strings.Contains(page, kept) {
 				t.Errorf("%s: the mock-up's %q is gone", path, kept)
 			}
@@ -253,7 +253,7 @@ func TestPostgresAppShell(t *testing.T) {
 // TestOwnerFileChangesAreHooks: every change to the owner's file is a marked hook: the file's script keeps the mock-up's own render
 // functions, and each line the site added carries the mark (counted, so a new unmarked change shows up as a different count).
 func TestOwnerFileChangesAreHooks(t *testing.T) {
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 39 {
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 26)"); n != 38 { // 38 since Dec 8: the Quickstart shows the one start (quickstart_ask_2024.go), not the page's own
 		t.Errorf("the owner's file has %d marked hooks; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 29)"); n != 3 { // the Chronicle's newest pages (code review E5)
@@ -274,7 +274,7 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30e)"); n != 5 { // Listen says what it is doing, a cut entry can be read whole (fix plan phase 6, step 60)
 		t.Errorf("the owner's file has %d hooks of Nov 30e; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
-	if n := strings.Count(previewTableHTML, "hook (site, Nov 30d)"); n != 2 { // the Quickstart's title stays in view and its request blocks copy (fix plan phase 6, step 59)
+	if n := strings.Count(previewTableHTML, "hook (site, Nov 30d)"); n != 1 { // the Quickstart's title stays in view (fix plan phase 6, step 59; its request block has its own Copy since Dec 8)
 		t.Errorf("the owner's file has %d hooks of Nov 30d; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
 	if n := strings.Count(previewTableHTML, "hook (site, Nov 30c)"); n != 5 { // a defeated or unknown creature is grey, a picture that fails shows the silhouette (fix plan phase 6, step 58)
@@ -295,6 +295,12 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 6c)"); n != 2 { // a line with no roll is plain, a campaign card says what the campaign is (owner, Dec 6)
 		t.Errorf("the owner's file has %d hooks of Dec 6c; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 7)"); n != 2 { // the bottom tabs are the desktop bar's (owner, Dec 7; the gear went to the account menu Dec 8)
+		t.Errorf("the owner's file has %d hooks of Dec 7; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 8)"); n != 5 { // the name as the desktop's, the account pill and its menu (Settings, Universe, About), the one Quickstart; the phone header's Sign in (owner, Dec 8: humans had no way to register or sign in); the Quickstart's Send your AI to play
+		t.Errorf("the owner's file has %d hooks of Dec 8; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
 		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
@@ -311,22 +317,19 @@ func TestSiteNavIsTheMockupsTabs(t *testing.T) {
 	re := regexp.MustCompile(`data-tab="([a-z]+)"[\s\S]*?<span class="text-\[11px\] font-medium">([^<]+)</span>`)
 	var mock []string
 	for _, m := range re.FindAllStringSubmatch(previewTableHTML, -1) {
-		if m[1] == "home" { // the home screen's tab shows only on /preview (desktop_preview_2024.go), never in the page shell yet
-			continue
-		}
-		mock = append(mock, m[1]+"="+m[2])
+		mock = append(mock, m[1]+"="+m[2]) // Home and Characters are tabs too (owner, Dec 7: the phone's tabs are the desktop bar's)
 	}
 	var nav []string
 	for _, l := range siteNav {
 		nav = append(nav, l.Tab+"="+l.Label)
-		if !appTabs[l.Tab] || l.Href != tabHref(l.Tab) {
+		if !(appTabs[l.Tab] || l.Tab == "home" || l.Tab == "characters") || l.Href != tabHref(l.Tab) { // Home and Characters are their own pages
 			t.Errorf("the tab %s: its address %s", l.Tab, l.Href)
 		}
 	}
 	if strings.Join(mock, ",") != strings.Join(nav, ",") {
 		t.Errorf("the mock-up's tabs %v, the page shell's %v", mock, nav)
 	}
-	for path, tab := range map[string]string{"/": "current", "/campaign/3/log": "current", "/character/5": "current", "/universe/spells": "universe",
+	for path, tab := range map[string]string{"/": "current", "/campaign/3/log": "current", "/character/5": "characters", "/characters": "characters", "/home": "home", "/settings": "settings", "/universe/spells": "universe",
 		"/monsters/custom/x": "universe", "/commands": "settings", "/docs": "settings", "/about": "settings", "/start": "settings", "/campaigns": "campaigns"} {
 		if got := siteTab(path); got != tab {
 			t.Errorf("siteTab(%s) = %q, want %q", path, got, tab)
@@ -345,7 +348,7 @@ func tabHref(tab string) string {
 // themes; nothing of the Nov 21 frame is left.
 func TestPageShellFrame(t *testing.T) {
 	page := wrapHTML("About <b>x</b>", "<p>Hello</p>")
-	for _, want := range []string{`class="shell-header"`, "AGENT RPG 2024", `class="tab-bar"`, `href="/settings"`, "function arpgTheme()", `[data-theme="parchment"]`,
+	for _, want := range []string{`class="shell-header"`, `class="brand-main">Agent RPG<`, `class="tab-bar"`, `href="/settings"`, "function arpgTheme()", `[data-theme="parchment"]`,
 		`[data-theme="contrast"]`, "<title>About &lt;b&gt;x&lt;/b&gt;</title>", `id="quickstart-modal"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page shell has no %q", want)

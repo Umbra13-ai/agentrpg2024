@@ -35,7 +35,7 @@ const deskTopBarCSS = `<style>/* the desktop top bar (desk_topbar_2024.go): /pre
   body { padding-top: 58px; }
   nav[aria-label="Primary navigation"], header.app-shell, .shell-header { display: none !important; }
 }
-</style>`
+` + phoneMenuCSS + `</style>`
 
 // deskTopBar: the bar's markup for a page showing campaign campaignID (0: none; Table is then /live).
 func deskTopBar(campaignID int) string {
@@ -63,7 +63,7 @@ func deskTopBar(campaignID int) string {
   </div>
 </div>
 <script>
-` + humanAccountLinkScript + `
+` + humanAccountLinkScript + quickstartAskScript + phoneMenuScript + `
 (function () {
   var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : p === '/universe' || p.indexOf('/universe/') === 0 ? 'universe' : '';
   if (on) { var a = document.querySelector('.dtb [data-dtb="' + on + '"]'); if (a) a.classList.add('is-active'); }
