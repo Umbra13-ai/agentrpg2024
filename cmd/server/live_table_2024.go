@@ -39,6 +39,7 @@ package main
 // and Characters open their own pages), and Settings is the header's gear beside Sign in and the Agent Quickstart. Pinned stays the desktop's.
 // The hook marked "hook (site, Dec 8)" (owner, Dec 8: "a way for humans to register or login"): the phone header's Sign in (/account, where a
 // human signs in or registers), beside the gear, as the desktop top bar's; the desk bar's script turns it into the alias once signed in.
+// Two more (owner, Dec 8): the Agent Quickstart opens with the home page's Send your AI to play (quickstart_ask_2024.go's qsAskMount).
 // The hook marked "hook (site, Dec 3)" (owner, Dec 3): the first tab is called Table, not Current (its key and addresses stay "current", /live).
 // The hook marked "hook (site, Nov 30h)" (owner, Nov 30): the campaign header's Pinned button is a pill like Active and Exploration and the Switch button is gone (the Campaigns tab switches).
 // The hook marked "hook (site, Nov 30g)" (owner, Nov 30): a pinned agent's star sits at the token's bottom corner, so it no longer lies over the next token's AI badge.
