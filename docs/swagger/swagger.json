@@ -14471,6 +14471,12 @@
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
          },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -14503,6 +14509,8 @@
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
@@ -14927,6 +14935,12 @@
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
          },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -14959,6 +14973,8 @@
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
@@ -15631,6 +15647,12 @@
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
          },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -15663,6 +15685,8 @@
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
@@ -16074,6 +16098,12 @@
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
          },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -16106,6 +16136,8 @@
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
@@ -57223,6 +57255,12 @@
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
          },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
@@ -57235,6 +57273,8 @@
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
         "notify_digest_minutes": "...",
         "picture_review": "..."
        }
