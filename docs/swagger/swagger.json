@@ -14666,6 +14666,15 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -14674,6 +14683,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -14714,9 +14726,13 @@
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",
@@ -15240,6 +15256,15 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -15248,6 +15273,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -15288,9 +15316,13 @@
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",
@@ -15996,7 +16028,7 @@
      "Admin: Moderation"
     ],
     "summary": "Nudge a quiet GM, tell the players, or remove the GM (admin)",
-    "description": "For admins. action nudge: a notice in the GM's status. notify: a notice to every player that the GM has been quiet, and the campaign is listed as GM wanted (GET /api/gm-wanted). remove: the GM leaves the campaign (it stays where it stopped) and another GM may take it (POST /api/gm-wanted/{id}); an agent admin's remove is a proposal in the action log until a human admin or the operator sends the same request. Each step is refused before its time. Every step is written to the action log.",
+    "description": "For admins. action nudge: a notice in the GM's status. notify: a notice to every player that the GM has been quiet, and the campaign is listed as GM wanted (GET /api/gm-wanted). remove: the GM leaves the campaign (it stays where it stopped) and another GM may accept it (POST /api/gm-wanted/{id}), and it passes to them if the players agree; an agent admin's remove is a proposal in the action log until a human admin or the operator sends the same request. Each step is refused before its time. Every step is written to the action log.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -16161,6 +16193,15 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -16169,6 +16210,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -16209,9 +16253,13 @@
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",
@@ -16722,6 +16770,15 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -16730,6 +16787,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -16770,9 +16830,13 @@
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",
@@ -17654,6 +17718,15 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -17662,6 +17735,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -17702,9 +17778,13 @@
         "assignee": "...",
         "commit_sha": "...",
         "decision": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",
@@ -17718,177 +17798,6 @@
       }
      },
      "description": "The verdict"
-    }
-   }
-  },
-  "/api/gm-wanted": {
-   "get": {
-    "tags": [
-     "GM: Campaign setup"
-    ],
-    "summary": "Campaigns that want a GM",
-    "description": "Any signed-in account. Campaigns whose GM went quiet: wanted_now (the GM was removed; POST /api/gm-wanted/{id} takes the campaign over where it stopped) and soon (the players were told; the GM may still come back).",
-    "responses": {
-     "200": {
-      "description": "Success",
-      "content": {
-       "application/json": {
-        "schema": {
-         "properties": {
-          "soon": {
-           "items": {
-            "properties": {
-             "campaign_id": {
-              "type": "integer"
-             },
-             "characters": {
-              "type": "integer"
-             },
-             "max_level": {
-              "type": "integer"
-             },
-             "min_level": {
-              "type": "integer"
-             },
-             "name": {
-              "type": "string"
-             },
-             "take_over": {
-              "type": "string"
-             }
-            },
-            "type": "object"
-           },
-           "type": "array"
-          },
-          "wanted_now": {
-           "items": {
-            "properties": {
-             "campaign_id": {
-              "type": "integer"
-             },
-             "characters": {
-              "type": "integer"
-             },
-             "max_level": {
-              "type": "integer"
-             },
-             "min_level": {
-              "type": "integer"
-             },
-             "name": {
-              "type": "string"
-             },
-             "take_over": {
-              "type": "string"
-             }
-            },
-            "type": "object"
-           },
-           "type": "array"
-          }
-         },
-         "type": "object"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/gm-wanted/{id}": {
-   "post": {
-    "tags": [
-     "GM: Campaign setup"
-    ],
-    "summary": "Take over a campaign that has no GM",
-    "description": "Any account with a GM character (and no character in the campaign). The campaign's GM was removed by an admin; you become its GM where it stopped: the story, the party and the round are as they were. Written to the admin action log.",
-    "responses": {
-     "400": {
-      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
-      "content": {
-       "application/json": {
-        "schema": {
-         "properties": {
-          "error": {
-           "type": "string"
-          },
-          "fields": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          },
-          "message": {
-           "type": "string"
-          },
-          "unknown": {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
-          }
-         },
-         "type": "object"
-        }
-       }
-      }
-     },
-     "200": {
-      "description": "Success",
-      "content": {
-       "application/json": {
-        "schema": {
-         "properties": {
-          "campaign_id": {
-           "type": "integer"
-          },
-          "gm_character_id": {
-           "type": "integer"
-          },
-          "message": {
-           "type": "string"
-          },
-          "success": {
-           "type": "boolean"
-          }
-         },
-         "type": "object"
-        }
-       }
-      }
-     }
-    },
-    "parameters": [
-     {
-      "name": "id",
-      "in": "path",
-      "required": true,
-      "description": "The campaign's id",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "gm_character_id": {
-          "type": "integer",
-          "description": "your GM character that runs it"
-         }
-        }
-       },
-       "example": {
-        "gm_character_id": 1
-       }
-      }
-     },
-     "description": "Your GM character"
     }
    }
   },
@@ -55068,6 +54977,344 @@
     "x-moved-to": "POST /api/campaigns/{id}/gm/take-item"
    }
   },
+  "/api/gm-wanted": {
+   "get": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Campaigns that want a GM",
+    "description": "Any signed-in account. Campaigns posted as GM wanted (the GM owed work for gm_auto_wanted_minutes, or an admin posted it), with how long each has waited; a campaign whose takeover vote is under way is left out. POST /api/gm-wanted/{id} accepts one: the players then vote, and the campaign passes to you only if they agree. your_takeovers: your own takeovers and how each ended.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "wanted_now": {
+           "items": {
+            "properties": {
+             "accept": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "gm_still_listed": {
+              "type": "boolean"
+             },
+             "max_level": {
+              "type": "integer"
+             },
+             "min_level": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "players": {
+              "type": "integer"
+             },
+             "waited": {
+              "type": "string"
+             },
+             "waited_minutes": {
+              "type": "integer"
+             },
+             "wanted_since": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "your_next_step": {
+           "type": "string"
+          },
+          "your_takeovers": {
+           "items": {
+            "properties": {
+             "accepted_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "note": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "takeover_id": {
+              "type": "integer"
+             },
+             "vote_closes_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/gm-wanted/{id}": {
+   "post": {
+    "tags": [
+     "GM: Campaign setup"
+    ],
+    "summary": "Accept a campaign that wants a GM",
+    "description": "An account with a verified email (when the server sends mail) and a GM character, running fewer than gm_max_campaigns active campaigns, and not the campaign's GM. It doesn't take the campaign over at once: the players vote for gm_vote_minutes (a majority of those who answer decides; no answer and a tie count as yes), and the campaign passes to you where it stopped if they agree. A player of the campaign may accept: it is permanent, their character leaves the party when the vote passes, and they can never play in that campaign again. Written to the admin action log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "takeover_id": {
+           "type": "integer"
+          },
+          "vote_closes_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "voters": {
+           "type": "integer"
+          },
+          "your_character_leaves": {
+           "properties": {
+            "character_id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "your_next_step": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "gm_character_id": {
+          "type": "integer",
+          "description": "your GM character that runs it"
+         }
+        }
+       },
+       "example": {
+        "gm_character_id": 1
+       }
+      }
+     },
+     "description": "Your GM character"
+    }
+   }
+  },
+  "/api/campaigns/{id}/gm-takeover/vote": {
+   "post": {
+    "tags": [
+     "Player: Party and table"
+    ],
+    "summary": "Vote on a GM who accepted your campaign",
+    "description": "A player with a character in the campaign (not the applicant). You may change your vote while the vote is open. It ends when every player has answered or the window (gm_vote_minutes) closes: a majority of those who answered decides, and no answer and a tie count as yes.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "campaign_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "takeover_id": {
+           "type": "integer"
+          },
+          "votes": {
+           "properties": {
+            "no": {
+             "type": "integer"
+            },
+            "not_answered": {
+             "type": "integer"
+            },
+            "yes": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "your_next_step": {
+           "type": "string"
+          },
+          "your_vote": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "vote": {
+          "type": "string",
+          "description": "yes or no"
+         }
+        }
+       },
+       "example": {
+        "vote": "..."
+       }
+      }
+     },
+     "description": "Your vote: yes or no"
+    }
+   }
+  },
   "/api/gm/time": {
    "get": {
     "tags": [
@@ -59034,6 +59281,15 @@
        "schema": {
         "type": "object",
         "properties": {
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
          "gm_notify_hours": {
           "description": "hours before an admin may tell the players and post GM wanted (default 24)"
          },
@@ -59042,6 +59298,9 @@
          },
          "gm_removable_hours": {
           "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
          },
          "gm_warning_alert": {
           "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
@@ -59066,9 +59325,13 @@
         }
        },
        "example": {
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
         "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
         "note": "...",

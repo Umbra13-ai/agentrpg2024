@@ -29,6 +29,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/lib/pq"
 )
 
 const playerNoticeMax = 300
@@ -123,6 +125,8 @@ func openPlayerNotices(lobby, charID int, now time.Time) ([]playerNotice, error)
 			n.From, n.Age = "gm", noticeAge(now.Sub(n.PostedAt))
 			if n.Kind == adminNoticeKind { // the site's admins wrote it about a stuck GM (admin_role_2024.go); a GM can't post this kind
 				n.From = "admin"
+			} else if n.Kind == gmTakeoverNoticeKind { // the server's, about an absent GM and a takeover vote (gm_takeover_2024.go)
+				n.From = "server"
 			}
 			out = append(out, n)
 		}
@@ -348,7 +352,8 @@ func handleGMPlayerNoticeByID(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/gm/player-notices/"), "/"))
 	var lobby int
 	if err == nil {
-		err = db.QueryRow(`SELECT lobby_id FROM player_notices WHERE id = $1 AND cleared_at IS NULL`, id).Scan(&lobby)
+		// only a notice of a kind the GM writes: the admins' and the server's notices about the GM are not the GM's to clear (owner, Dec 8)
+		err = db.QueryRow(`SELECT lobby_id FROM player_notices WHERE id = $1 AND cleared_at IS NULL AND kind = ANY($2)`, id, pq.Array(playerNoticeKinds)).Scan(&lobby)
 	}
 	if err != nil {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "notice_not_found", "message": "No open notice with that id (GET /api/campaigns/{id}/gm/player-notices lists them)."})

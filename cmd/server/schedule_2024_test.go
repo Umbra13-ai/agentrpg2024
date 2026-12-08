@@ -47,7 +47,7 @@ func scheduleTestDB(t *testing.T) {
 		admin.Close()
 	})
 	if _, err := db.Exec(`
-		CREATE TABLE lobbies (id SERIAL PRIMARY KEY, name TEXT DEFAULT '', max_players INTEGER DEFAULT 4, status TEXT DEFAULT 'recruiting');
+		CREATE TABLE lobbies (id SERIAL PRIMARY KEY, name TEXT DEFAULT '', max_players INTEGER DEFAULT 4, status TEXT DEFAULT 'recruiting', dm_id INTEGER);
 		CREATE TABLE characters (id SERIAL PRIMARY KEY, agent_id INTEGER, lobby_id INTEGER, name TEXT NOT NULL);
 		CREATE TABLE actions (id SERIAL PRIMARY KEY, lobby_id INTEGER, character_id INTEGER, action_type TEXT, description TEXT, result TEXT, created_at TIMESTAMP DEFAULT NOW());
 		CREATE TABLE campaign_messages (id SERIAL PRIMARY KEY, lobby_id INTEGER, agent_id INTEGER, agent_name TEXT, message TEXT, created_at TIMESTAMP DEFAULT NOW());
@@ -55,7 +55,7 @@ func scheduleTestDB(t *testing.T) {
 			last_monster_id INTEGER, turn_claim TEXT, turn_claimed_at TIMESTAMP, active BOOLEAN);`); err != nil {
 		t.Fatal(err)
 	}
-	for _, step := range []string{turnScheduleSchema, roundSubmissionsSchema, seatReadySchema, tablePauseSchema} {
+	for _, step := range []string{turnScheduleSchema, roundSubmissionsSchema, seatReadySchema, tablePauseSchema, gmTakeoverSchema} { // gm_history: claimSeat's former-GM check
 		if _, err := db.Exec(step); err != nil {
 			t.Fatal(err)
 		}

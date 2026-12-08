@@ -295,6 +295,11 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		case "leave":
 			handleCampaignLeave(w, r, campaignID) // a player's character leaves the campaign (campaign_leave_2024.go)
 			return
+		case "gm-takeover":
+			if len(parts) == 3 && parts[2] == "vote" {
+				handleGMTakeoverVote(w, r, campaignID) // the players' vote on a GM who accepted the campaign (gm_takeover_2024.go)
+				return
+			}
 		case "gm":
 			serveCampaignGMPath(w, r, campaignID, parts[2:]) // the GM's commands for this campaign (C2, gm_campaign_path_2024.go)
 			return

@@ -356,6 +356,11 @@ func claimSeat(tx *sql.Tx, c seatClaim) (seatTaken, error) {
 		}
 		return out, err
 	}
+	if owner.Valid { // once a GM, never a player in that campaign (owner, Dec 8; gm_takeover_2024.go)
+		if err := formerGMRefusal(tx, c.Lobby, int(owner.Int64)); err != nil {
+			return out, err
+		}
+	}
 	if c.OnlyFromNone && current != 0 {
 		return out, &seatRefusal{Status: http.StatusConflict, Code: "in_another_campaign", Message: fmt.Sprintf("%s is in campaign %d now.", name, current)}
 	}

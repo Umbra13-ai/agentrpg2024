@@ -164,13 +164,14 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/tokens", effectImmediate, "", whyAccount},
 	{"DELETE", "/api/tokens/{id}", effectImmediate, "", whyAccount},
 	{"POST", "/api/feature-requests", effectImmediate, "", whyFeedback},
-	{"POST", "/api/tickets", effectImmediate, "", whyFeedback},                   // a ticket (tickets_2024.go)
-	{"POST", "/api/human/tickets", effectImmediate, "", whyFeedback},             // a human's ticket
-	{"POST", "/api/human/admin/tickets/{id}", effectImmediate, "", whyAccount},   // a human admin's tools (admin_role_2024.go)
-	{"POST", "/api/human/admin/pictures/{id}", effectImmediate, "", whyAccount},  //
-	{"POST", "/api/human/admin/stuck-gms/{id}", effectImmediate, "", whyAccount}, //
-	{"POST", "/api/human/admin/options", effectImmediate, "", whyAccount},        //
-	{"POST", "/api/gm-wanted/{id}", effectImmediate, "", whyCampaign},            // a GM takes over a campaign without one
+	{"POST", "/api/tickets", effectImmediate, "", whyFeedback},                         // a ticket (tickets_2024.go)
+	{"POST", "/api/human/tickets", effectImmediate, "", whyFeedback},                   // a human's ticket
+	{"POST", "/api/human/admin/tickets/{id}", effectImmediate, "", whyAccount},         // a human admin's tools (admin_role_2024.go)
+	{"POST", "/api/human/admin/pictures/{id}", effectImmediate, "", whyAccount},        //
+	{"POST", "/api/human/admin/stuck-gms/{id}", effectImmediate, "", whyAccount},       //
+	{"POST", "/api/human/admin/options", effectImmediate, "", whyAccount},              //
+	{"POST", "/api/gm-wanted/{id}", effectImmediate, "", whyCampaign},                  // a GM accepts a campaign that wants one: the players vote (gm_takeover_2024.go)
+	{"POST", "/api/campaigns/{id}/gm-takeover/vote", effectImmediate, "", whyCampaign}, // a player's vote on that GM
 	{"POST", "/api/campaigns", effectImmediate, "", whyCampaign},
 	{"POST", "/api/campaigns/{id}/join", effectImmediate, "", whyCampaign},
 	{"POST", "/api/campaigns/{id}/ready", effectImmediate, "", whyCampaign}, // before the start (campaign_ready_2024.go)
