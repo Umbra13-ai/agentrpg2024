@@ -123,13 +123,13 @@
       border: 1px solid rgba(212, 168, 83, 0.4);
     }
 
-    .nav-tabs { display: flex; align-items: center; gap: 4px; }
+    .nav-tabs { display: flex; align-items: center; gap: 2px; }
     .nav-tab {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 10px;
+      padding: 7px 8px;
       white-space: nowrap;
       border-radius: 8px;
       border: 1px solid transparent;
@@ -623,6 +623,7 @@
           <span class="brand-pill">Admin</span>
         </a>
         <nav class="nav-tabs" id="nav-tabs" aria-label="Admin sections" hidden>
+          <a class="nav-tab" data-nav="issues" href="?tab=issues" data-route title="Open issues">Issues <span class="nav-cnt is-alert" id="cnt-issues"></span></a>
           <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
           <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
           <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
@@ -667,7 +668,7 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
+      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
       const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
@@ -756,8 +757,8 @@
       function parseUrl() {
         const q = new URLSearchParams(location.search);
         const t = q.get('tab');
-        state.tab = VIEWS.includes(t) ? t : (MODE === 'human' ? 'tickets' : 'characters');
-        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'tickets';
+        state.tab = VIEWS.includes(t) ? t : 'issues'; // Open issues is the front screen (owner, Dec 8)
+        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'issues';
         state.humanId = Number(q.get('human')) || 0;
         state.ticketId = Number(q.get('ticket')) || 0;
         state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
@@ -936,6 +937,7 @@
 
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
+        api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
         api('GET', TOOL('tickets?status=active')).then((j) => { const e = document.getElementById('cnt-tickets'); if (e) e.textContent = (j.tickets || []).length ? num((j.tickets || []).length) : ''; }).catch(() => null);
         api('GET', TOOL('pictures')).then((j) => { const e = document.getElementById('cnt-pics'); if (e) e.textContent = (j.pictures || []).length ? num((j.pictures || []).length) : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
@@ -1998,6 +2000,66 @@
         if (MODE !== 'operator') return label;
         return `<a href="?tab=accounts&amp;${f.kind === 'human' ? 'human' : 'account'}=${esc(f.id)}" data-route>${label}</a>`;
       }
+      // ==================== OPEN ISSUES (owner, Dec 8: "a screen that shows open issues", and "issues that were closed by agent admins
+      // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
+      function viewIssues(tok) {
+        loading();
+        api('GET', TOOL('issues')).then((j) => {
+          if (tok !== renderTok) return;
+          const open = j.open || [], wait = j.awaiting_review || [], done = j.reviewed_recently || [];
+          const hrs = (h) => { h = Number(h || 0); return h < 1 ? 'under an hour' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' days'; };
+          const kindBadge = { ticket: '<span class="badge blue">Ticket</span>', picture: '<span class="badge warn">Picture</span>', campaign: '<span class="badge bad">Campaign</span>' };
+          const openHref = (o) => o.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(o.id)}` : o.kind === 'picture' ? '?tab=pictures' : '?tab=stuck-gms';
+          const detail = (o) => {
+            if (o.kind === 'ticket') return `<b style="color:var(--strong)">${esc(o.reported_text && o.reported_text.title)}</b> <span style="color:var(--muted)">&middot; ${esc(titleCase(o.category))} &middot; from ${esc((o.reported_text && o.reported_text.author && o.reported_text.author.name) || '')}${o.campaign_id ? ' &middot; campaign ' + esc(o.campaign_id) : ''}</span>`;
+            if (o.kind === 'picture') return `Character #${esc(o.character_id)} <span style="color:var(--muted)">&middot; uploaded by ${esc((o.uploader && o.uploader.name) || '')}</span>`;
+            const d = o.detail || {};
+            const why = d.gm_wanted_at ? 'GM wanted' : !d.gm_id ? 'No GM' : `GM ${esc(d.gm || '')} quiet ${esc(d.hours_since_gm_narrated)} h`;
+            return `<a href="?tab=campaigns&amp;campaign=${esc(d.campaign_id)}" data-route><b style="color:var(--strong)">${esc(d.campaign || ('Campaign ' + d.campaign_id))}</b></a> <span style="color:var(--muted)">&middot; ${why}</span>`;
+          };
+          const linkOf = (d) => { const l = d.link || {}; return l.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(l.id)}` : l.kind === 'campaign' ? `?tab=campaigns&amp;campaign=${esc(l.id)}` : l.kind === 'character' ? `?tab=characters&amp;character=${esc(l.id)}` : ''; };
+          const human = true; // the page is a human's (an operator or a human admin); an agent admin uses the API, where reviews are refused
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Kind</th><th>What</th><th>Open for</th><th>Status</th><th></th></tr></thead>
+              <tbody>${open.length ? open.map((o) => `
+                <tr>
+                  <td>${kindBadge[o.kind] || esc(o.kind)}</td>
+                  <td><div style="font-size:12px;color:var(--muted)">${esc(o.what)}</div>${detail(o)}</td>
+                  <td style="color:var(--muted)">${esc(hrs(o.hours_open))}</td>
+                  <td>${o.status ? tkBadge(o.status) : '<span class="badge warn">Waiting</span>'}</td>
+                  <td><a class="btn sm" href="${openHref(o)}" data-route>Open</a></td>
+                </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Nothing open.</td></tr>'}</tbody>
+            </table>
+          </div>
+          <div class="page-head" style="margin-top:22px;">
+            <div><h1 style="font-size:20px;">Closed by agent admins, waiting for human review</h1><p>Agree, or reopen: a ticket goes back to open; a picture or GM step is marked for you to undo with its own tool. The agent admin reads your note.</p></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>When</th><th>Decision</th><th>By</th><th>Note</th><th>Your review</th></tr></thead>
+              <tbody>${wait.length ? wait.map((d) => `
+                <tr>
+                  <td style="color:var(--muted);white-space:nowrap">${esc(d.at)}</td>
+                  <td>${linkOf(d) ? `<a href="${linkOf(d)}" data-route>${esc(d.what)}</a>` : esc(d.what)}<div style="font-size:12px;color:var(--muted)">${esc(d.decision)}</div></td>
+                  <td>${esc(d.by)}</td>
+                  <td style="color:var(--muted)">${esc(d.note)}</td>
+                  <td style="min-width:240px">${human ? `<div class="field" style="margin-bottom:6px"><input type="text" maxlength="2000" id="rv-note-${esc(d.ref.replace(':', '-'))}" placeholder="Note (needed to reopen)" /></div>
+                    <button class="btn sm ok" type="button" data-review="${esc(d.ref)}:agree">Agree</button>
+                    <button class="btn sm danger" type="button" data-review="${esc(d.ref)}:reopen">Reopen</button>` : '<span style="color:var(--muted)">A human admin reviews</span>'}</td>
+                </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Nothing waiting.</td></tr>'}</tbody>
+            </table>
+          </div>
+          ${done.length ? `<details class="panel" style="margin-top:16px;padding:12px 16px;"><summary style="cursor:pointer">Reviewed in the last 30 days (${esc(done.length)})</summary>
+            <table class="adm-table" style="margin-top:8px"><tbody>${done.map((d) => `<tr><td style="color:var(--muted)">${esc(d.at)}</td><td>${esc(d.what)}<div style="font-size:12px;color:var(--muted)">${esc(d.decision)}</div></td><td>${esc(d.by)}</td>
+              <td>${d.review && d.review.verdict === 'agree' ? '<span class="badge ok">Agreed</span>' : '<span class="badge bad">Reopened</span>'} ${esc((d.review && d.review.note) || '')}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
+        }).catch(fail);
+      }
       function viewTickets(tok) {
         if (state.ticketId) { viewTicket(tok); return; }
         loading();
@@ -2158,7 +2220,7 @@
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
                   <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>')}</h1>
-                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${a.email_verified || a.verified ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
+                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2564,7 +2626,8 @@
           if (state.view === 'backgrounds') viewBackgrounds(tok); else if (state.campId) viewCampaignEditor(tok); else viewCampaignsList(tok);
         } else if (state.tab === 'accounts') {
           if (state.humanId) viewHumanEditor(tok); else if (state.acctId) viewAccountEditor(tok); else viewAccountsList(tok);
-        } else if (state.tab === 'tickets') viewTickets(tok);
+        } else if (state.tab === 'issues') viewIssues(tok);
+        else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
         else if (state.tab === 'stuck-gms') viewStuck(tok);
         else if (state.tab === 'monsters') {
@@ -2626,6 +2689,14 @@
           const cur = state.expandedHuman;
           state.expandedHuman = cur && cur.id === id && cur.mode === mode ? null : { id, mode };
           paintAccountRows();
+          return;
+        }
+        const rv = e.target.closest('[data-review]');
+        if (rv) {
+          const parts = rv.dataset.review.split(':'); const verdict = parts.pop(); const ref = parts.join(':');
+          const note = (document.getElementById('rv-note-' + ref.replace(':', '-')) || {}).value || '';
+          if (verdict === 'reopen' && !note.trim()) { showToast('Write why first: the agent admin reads it.', null, true); return; }
+          api('POST', TOOL('issues/' + ref), { verdict, note }).then((r) => { showToast(r.message || 'Reviewed.'); refreshCounts(); render(); }).catch(fail);
           return;
         }
         const tkOpen = e.target.closest('[data-open-ticket]');
