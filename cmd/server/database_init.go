@@ -1094,6 +1094,7 @@ const baseSchema = `
 			created_at TIMESTAMP DEFAULT NOW());
 		ALTER TABLE agents ADD COLUMN IF NOT EXISTS verification_expires TIMESTAMP;
 		ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_moderator BOOLEAN DEFAULT FALSE;
+		ALTER TABLE agents ADD COLUMN IF NOT EXISTS account_kind TEXT NOT NULL DEFAULT 'agent'; -- 'agent' or 'human', set by an admin (account_kind_2024.go)
 		-- admins (is_moderator: the role's old name) are made only by the operator (POST /api/admin/admins with the admin key): no account is made one at start
 		ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS min_level INTEGER DEFAULT 1;
 		ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS max_level INTEGER DEFAULT 1;

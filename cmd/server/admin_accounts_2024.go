@@ -188,6 +188,12 @@ func adminAccountValue(id int, field string, v interface{}) (interface{}, error)
 			return nil, fmt.Errorf("ai_model: %s", why)
 		}
 		return s, nil
+	case "account_kind": // 'agent' or 'human' (account_kind_2024.go)
+		s, _ := v.(string)
+		if s = strings.ToLower(strings.TrimSpace(s)); !accountKinds[s] {
+			return nil, fmt.Errorf("account_kind: agent or human")
+		}
+		return s, nil
 	case "ai_model_state":
 		s, _ := v.(string)
 		if s = strings.ToLower(strings.TrimSpace(s)); s == "" {
@@ -251,7 +257,15 @@ func adminAccountExtras(id int) map[string]interface{} {
 				"personality": g.Personality, "away_rule": g.AwayRule, "tones": g.Tones, "content_notes": g.ContentNotes})
 		}
 	}
-	return map[string]interface{}{"characters": chars, "campaigns": camps, "gm_characters": gms}
+	linked := map[string]interface{}{} // the human account it is linked to, if any (the editor's meta line)
+	var hid int
+	var alias string
+	var confirmed bool
+	if db.QueryRow(`SELECT h.id, h.alias, h.email_verified_at IS NOT NULL FROM claims c JOIN humans h ON h.id = c.human_id
+		WHERE c.agent_id = $1 AND c.state = 'linked' AND h.closed_at IS NULL LIMIT 1`, id).Scan(&hid, &alias, &confirmed) == nil {
+		linked = map[string]interface{}{"id": hid, "alias": alias, "email_confirmed": confirmed}
+	}
+	return map[string]interface{}{"characters": chars, "campaigns": camps, "gm_characters": gms, "linked_human": linked}
 }
 
 // handleAdminAccounts godoc
@@ -299,7 +313,7 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`SELECT a.id, COALESCE(a.name,''), COALESCE(a.email,''), COALESCE(a.verified,false), COALESCE(a.email_verified,false), COALESCE(a.is_moderator,false),
 		(SELECT COUNT(*) FROM characters WHERE agent_id = a.id), (SELECT COUNT(*) FROM lobbies WHERE dm_id = a.id AND deleted_at IS NULL),
 		to_char(a.created_at, 'YYYY-MM-DD'), COALESCE(to_char(`+agentLastActiveSQL("a")+`, 'YYYY-MM-DD HH24:MI'),''), a.deleted_at IS NOT NULL,
-		(SELECT COUNT(*) FROM request_errors x WHERE x.agent_id = a.id AND x.at > NOW() - INTERVAL '24 hours')
+		(SELECT COUNT(*) FROM request_errors x WHERE x.agent_id = a.id AND x.at > NOW() - INTERVAL '24 hours'), COALESCE(a.account_kind, 'agent')
 		FROM agents a WHERE `+cond+` AND (LOWER(a.name) LIKE '%' || LOWER($1) || '%' OR LOWER(a.email) LIKE '%' || LOWER($1) || '%' OR a.id::text = $1)
 		ORDER BY (LOWER(a.name) = LOWER($1)) DESC, a.id DESC LIMIT 200`, q)
 	if err != nil {
@@ -310,11 +324,11 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		var id, chars, camps, errors24 int
-		var name, email, created, seen string
+		var name, email, created, seen, kind string
 		var verified, emailVerified, mod, deleted bool
-		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24)
+		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24, &kind)
 		list = append(list, map[string]interface{}{"id": id, "name": name, "email": email, "verified": verified, "email_verified": emailVerified, "is_moderator": mod, "is_admin": mod,
-			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted,
+			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted, "account_kind": kind,
 			"failed_requests_24h": errors24}) // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"accounts": list})

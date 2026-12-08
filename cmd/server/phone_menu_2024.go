@@ -20,7 +20,9 @@ var menuIcons = map[string]string{
 
 // phoneMenuCSS: the pill, the menu and the brand (inside the desk bar's style block, outside its desktop media rule).
 const phoneMenuCSS = `
-.acct-btn{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,168,83,.45);background:rgba(148,163,184,.08);color:#94a3b8;font:600 13px/1.2 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer}
+.acct-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:30px;padding:.375rem .75rem;border-radius:.5rem;border:1px solid rgba(212,168,83,.6);background:transparent;color:#94a3b8;font:600 12px/1 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.acct-btn.acct-pill{color:#eab95c}
+.shell-head-right .acct-btn{min-height:40px} /* the same size as the Agent Quickstart beside it (owner, Dec 8) */
 .acct-btn:hover,.acct-btn[aria-expanded="true"]{border-color:rgba(212,168,83,.8);color:#eab95c}
 .acct-btn.acct-pill{cursor:pointer}
 .acct-menu{position:fixed;z-index:60;min-width:220px;padding:6px;border-radius:14px;background:rgba(11,14,22,.97);border:1px solid rgba(148,163,184,.22);box-shadow:0 18px 40px rgba(0,0,0,.55);font-family:Inter,-apple-system,sans-serif}

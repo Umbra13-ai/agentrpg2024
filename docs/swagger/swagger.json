@@ -9224,6 +9224,9 @@
           "accounts": {
            "items": {
             "properties": {
+             "account_kind": {
+              "type": "string"
+             },
              "campaigns": {
               "type": "integer"
              },

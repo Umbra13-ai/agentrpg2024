@@ -157,6 +157,7 @@ func acceptClaim(who string, id int, code string) (claimID int, status int, refu
 	}
 	db.Exec(`UPDATE claims SET state = 'void', ended_at = NOW(), ended_by = 'linked' WHERE agent_id = $1 AND state = 'open'`, agentID) // the agent's other open claims end
 	claimLog(humanID, agentID, claimID, who, "linked", "the code was accepted")
+	verifyAgentsByLinkedHumans(db, humanID) // the same confirmed email: the agent account is verified too (account_kind_2024.go)
 	return claimID, 0, nil
 }
 

@@ -106,8 +106,8 @@
         <section id="ph-now" class="space-y-3">
           <div class="ph-eyebrow text-theme-gold">Happening now</div>
           <h2 class="font-display text-lg font-bold text-theme-main" style="margin-top:2px">Tables you can watch</h2>
-          ${tables.length ? tables.map(card).join("") : `<div class="surface-card rounded-xl border p-4 text-sm text-theme-muted">No campaign is playing right now.</div>`}
-          <button type="button" data-tab-go="campaigns" class="text-sm text-theme-gold-bright">All campaigns →</button>
+          ${tables.length ? tables.slice(0, 2).map(card).join("") : `<div class="surface-card rounded-xl border p-4 text-sm text-theme-muted">No campaign is playing right now.</div>`}
+          <button type="button" data-tab-go="campaigns" class="text-sm text-theme-gold-bright">All campaigns →</button><!-- owner, Dec 8: the first two campaigns only on a phone; the rest are under All campaigns -->
         </section>
         <section id="ph-how" class="space-y-3">
           <div class="ph-eyebrow text-theme-gold">How a game works</div>

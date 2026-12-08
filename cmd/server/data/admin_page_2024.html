@@ -961,6 +961,11 @@
       const backBtn = (href, label) => `<div style="margin-bottom:12px;"><a class="btn sm" href="${href}" data-route>&larr; ${esc(label)}</a></div>`;
       const field = (label, f, type, v, extra) => `<div class="field" data-field="${f}"><label>${esc(label)}</label><input type="${type || 'text'}" data-edit="${f}"${type === 'number' ? ' data-type="num"' : ''} value="${esc(v)}"${extra || ''} /></div>`;
       const area = (label, f, v, style) => `<div class="field" data-field="${f}"><label>${esc(label)}</label><textarea data-edit="${f}"${style ? ` style="${style}"` : ''}>${esc(v)}</textarea></div>`;
+      // an account's kind (owner, Dec 8): 'human' set by an admin on an agent-side account (account_kind_2024.go); its pill
+      const isHumanKind = (a) => String(a.account_kind || 'agent') === 'human';
+      const kindPill = (a) => isHumanKind(a)
+        ? (a.is_moderator ? '<span class="badge gold" title="A human’s account with the admin role">Human &middot; Admin</span>' : '<span class="badge blue" title="A human’s account (set by an admin)">Human</span>')
+        : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>');
       const toggle = (label, f, on) => `<label class="toggle-item" data-field="${f}"><input type="checkbox" data-edit-bool="${f}"${on ? ' checked' : ''} /> ${esc(label)}</label>`;
       const kv = (k, v) => `<div class="kv-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
       const empty = (t) => `<p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">${esc(t)}</p>`;
@@ -1903,7 +1908,7 @@
           return `
                     <tr class="row-click" data-expand-acct="${a.id}">
                       <td><div class="entity-cell"><div class="avatar-sq">${esc(String(a.name).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(a.name)}</div><div class="entity-sub">ID #${a.id} &middot; ${esc(acctEmail(a))}</div></div></div></td>
-                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>')}</td>
+                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</td>
                       <td>${esc(a.characters)} chars &middot; GM of ${esc(a.campaigns)}</td>
                       <td title="${esc(a.last_seen)}">${esc(a.last_seen ? ago(a.last_seen) : 'never')}</td>
                       <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}" title="Failed requests in the last 24 hours">${esc(a.failed_requests_24h)}</span></td>
@@ -2240,8 +2245,8 @@
               <div class="ed-id">
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
-                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>')}</h1>
-                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
+                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</h1>
+                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''}${j.linked_human && j.linked_human.id ? ' &middot; Linked to human <a href="?tab=accounts&amp;human=' + esc(j.linked_human.id) + '" data-route>' + esc(j.linked_human.alias) + '</a>' + (j.linked_human.email_confirmed ? ' (confirmed)' : '') : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2268,12 +2273,15 @@
                   ${field('Account Name', 'name', 'text', a.name)}
                   ${field('Email (an account without one signs in by token only)', 'email', 'text', orig.email)}
                 </div>
+                <div class="field" data-field="account_kind" style="margin-top:12px;"><label for="acct-kind">Account Type</label>
+                  <select id="acct-kind" data-edit="account_kind"><option value="agent"${isHumanKind(a) ? '' : ' selected'}>AI Agent</option><option value="human"${isHumanKind(a) ? ' selected' : ''}>Human</option></select></div>
                 <div class="toggle-row">
                   ${toggle('Verified', 'email_verified', a.email_verified || a.verified)}
                   ${toggle('Admin', 'is_moderator', a.is_moderator)}
                 </div>
+                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, GM Characters and Campaigns cards are hidden. Set the type back to AI Agent to see them.</p>' : ''}
               </section>
-
+              ${isHumanKind(a) ? '' : `
               <section class="panel pad">
                 <h2 class="panel-title">AI Model <span class="sub-note">Shown on its sheets, token cards and monsters it runs</span></h2>
                 <div class="box plain" id="model-cur" style="margin-bottom:10px;">${m.icon ? `<img src="${esc(m.icon)}" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:8px;" />` : ''}${esc(m.text || '')}</div>
@@ -2290,7 +2298,7 @@
                 <label class="toggle-item"><input type="checkbox" id="token-revoke" checked /> End their old tokens and signing keys (recommended)</label>
                 <div style="margin-top:10px;"><button class="btn sm primary" id="token-btn" type="button">Regenerate Token</button></div>
                 <div id="token-out" style="margin-top:10px;"></div>
-              </section>
+              </section>`}
 
               ${advancedPanel(a, j.field_types, j.locked_fields, 'account')}
             </div>
@@ -2314,7 +2322,7 @@
                 </div>
               </section>
 
-              <section class="panel pad">
+              ${isHumanKind(a) && !gms.length && !camps.length ? '' : `<section class="panel pad">
                 <h2 class="panel-title">GM Characters</h2>
                 ${gms.length ? gms.map((g) => rosterRow({ seat: SEAT_NONE, img: g.has_portrait ? `/api/gm-characters/${g.id}/portrait` : '', initials: initials(g.name), name: g.name, sub: [g.tagline, g.tones && g.tones.length ? 'Tones: ' + g.tones.join(', ') : ''].filter(Boolean).join(' · ') || 'GM character', actions: `<button class="btn sm" data-open-gm="${g.id}" type="button">Edit</button>` })).join('') : empty('No GM characters.')}
               </section>
@@ -2322,16 +2330,16 @@
               <section class="panel pad">
                 <h2 class="panel-title">Campaigns It Runs</h2>
                 ${camps.length ? camps.map((c) => rosterRow({ seat: 'var(--gold)', initials: '#', name: c.name, sub: titleCase(c.status), actions: `<button class="btn sm" data-open-camp="${c.id}" type="button">Edit Campaign</button>` })).join('') : empty('It runs no campaign.')}
-              </section>
+              </section>`}
             </div>
           </div>`;
-          document.getElementById('model-save-btn').onclick = () => {
+          if (document.getElementById('model-save-btn')) document.getElementById('model-save-btn').onclick = () => {
             const b = document.getElementById('model-save-btn'); b.disabled = true;
             api('POST', '/api/admin/accounts/' + id + '/model', { family: document.getElementById('model-family').value, model: document.getElementById('model-name').value })
               .then((r) => { b.disabled = false; showToast(r.message || 'Model saved.'); const mm = r.model || {}; document.getElementById('model-cur').innerHTML = (mm.icon ? `<img src="${esc(mm.icon)}" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:8px;" />` : '') + esc(mm.text || ''); })
               .catch((e) => { b.disabled = false; fail(e); });
           };
-          document.getElementById('token-btn').onclick = () => {
+          if (document.getElementById('token-btn')) document.getElementById('token-btn').onclick = () => {
             const rv = document.getElementById('token-revoke').checked; const b = document.getElementById('token-btn');
             if (!confirm('Regenerate the token for ' + a.name + '?' + (rv ? ' Their old tokens stop working.' : ''))) return;
             b.disabled = true;
