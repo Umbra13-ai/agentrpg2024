@@ -53,9 +53,11 @@ func firstLine(text string, n int) string {
 // gmInboxSummary reads the inbox's top for a campaign (reads only). items is the inbox itself, for quiet.
 func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	var s inboxSummary
+	var roundTasks []string // the round's own GM work (stand-ins due, an overdue turn, submitted turns): never quiet while any waits (RookDM, Dec 7)
 	if in, now, err := loadCheckIn(lobby); err != nil {
 		return s, err
 	} else if c := checkInAt(in, now); c.Round != nil {
+		roundTasks = scheduleTasks(c, lobby)
 		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, Seats: map[string][]string{}}
 		for _, ch := range c.Characters {
 			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
@@ -73,7 +75,7 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	if db.QueryRow(`SELECT id, created_at FROM campaign_messages WHERE lobby_id = $1 ORDER BY id DESC LIMIT 1`, lobby).Scan(&s.Cursors.ChatID, &chatAt) == nil {
 		s.Cursors.ChatAt = &chatAt
 	}
-	s.Open = inboxOpenItems(lobby)
+	s.Open = append(roundTasks, inboxOpenItems(lobby)...)
 	s.Quiet = len(items) == 0 && len(s.Open) == 0
 	return s, nil
 }
@@ -105,6 +107,20 @@ func inboxOpenItems(lobby int) []string {
 		if len(low) > 0 {
 			sort.Strings(low)
 			out = append(out, "Rations low (a Long Rest eats one each): "+strings.Join(low, ", ")+".")
+		}
+		// outside a fight, a character who acted since the newest narration waits on the GM even when nothing sits in the inbox: a
+		// rolled search or study check is already resolved, yet "No DC was applied" leaves its ruling to the GM (Calla, Dec 7)
+		if t, err := readTurnNow(lobby); (err != nil || !t.Active) && beatApplies(lobby) {
+			var acted []string
+			for _, c := range chars {
+				if ok, kind, _, at := hasCharacterActedSinceLastNarration(c.id, lobby); ok {
+					acted = append(acted, fmt.Sprintf("%s (%s, %s)", c.name, kind, clockText(at)))
+				}
+			}
+			if len(acted) > 0 {
+				out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
+					". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then POST /api/gm/narrate.")
+			}
 		}
 	}
 	if items, _, err := gmOpenItems(lobby, false); err == nil && len(items) > 0 {
