@@ -63,7 +63,7 @@
 .hp .acct-id { display: flex; align-items: center; gap: 16px; }
 .hp .acct-avatar { width: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--gold); background: radial-gradient(circle at 50% 25%, #24304d, #111625 85%); display: grid; place-items: center; font-family: var(--fd); font-size: 26px; font-weight: 700; color: var(--gold-b); flex-shrink: 0; }
 .hp .acct-head h1 { margin: 0; font-family: var(--fd); font-size: 25px; color: #fff; line-height: 1.15; letter-spacing: 0; }
-.hp .acct-sub { font-size: 13px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+.hp .acct-sub { font-size: 13px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } /* an admin's Admin badge beside Verified (owner, Dec 8; /api/human/me's is_admin) */
 .hp .head-stats { display: flex; align-items: stretch; gap: 10px; }
 .hp .plaque-wrap { padding: 1px; background: linear-gradient(180deg, rgba(212,168,83,.4), rgba(148,163,184,.16)); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); display: grid; }
 .hp .plaque-box { min-width: 104px; padding: 8px 14px; background: linear-gradient(180deg, #1b2339, #121726); clip-path: polygon(7.5px 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% calc(100% - 7.5px), calc(100% - 7.5px) 100%, 7.5px 100%, 0 calc(100% - 7.5px), 0 7.5px); display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -120,7 +120,7 @@
 .hp .msg:empty { display: none; }
 .hp .msg.err { color: #fda4af; } .hp .msg.ok { color: #6ee7b7; }
 @media (max-width: 1023px) { .hp .main-grid, .hp .claim-grid { grid-template-columns: 1fr; } .hp .head-stats { flex-wrap: wrap; } }
-@media (max-width: 640px) { .acct.acct-wide { padding-top: 12px; padding-bottom: 32px; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
+@media (max-width: 640px) { .acct.acct-wide { padding-top: 12px; padding-bottom: 0; } .hp .head-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; } .hp .head-stats .plaque-box { min-width: 0; padding: 7px 4px; } .hp .head-stats .plaque-box b { font-size: 18px; } .hp .head-stats .plaque-box span { font-size: 9px; letter-spacing: .05em; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
 </style>
 
 <div class="acct" id="acct" data-view="{{VIEW}}">
@@ -371,7 +371,7 @@
     document.getElementById('acct').classList.add('acct-wide');
     root.innerHTML = '<div class="hp">' +
       '<section class="panel acct-head"><div class="acct-id"><div class="acct-avatar">' + esc(String(me.alias || '?').charAt(0).toUpperCase()) + '</div><div>' +
-      '<h1>' + esc(me.alias) + '</h1><div class="acct-sub"><span>Human Account</span><span>&middot;</span>' +
+      '<h1>' + esc(me.alias) + '</h1><div class="acct-sub"><span>Human Account</span><span>&middot;</span>' + (me.is_admin ? '<span class="badge gold" title="This account is an admin of the site">Admin</span>' : '') +
       (me.email_verified ? '<span class="badge ok" title="Your email is confirmed">Verified</span>' : '<span class="badge warn" title="Your email is not confirmed yet">Not Verified</span>') + '</div></div></div>' +
       '<div class="head-stats"><div class="plaque-wrap"><div class="plaque-box"><b class="gold">' + linked.length + '</b><span>Linked AIs</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box"><b>' + me.characters.length + '</b><span>Characters</span></div></div>' +

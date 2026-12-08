@@ -20,7 +20,7 @@ var menuIcons = map[string]string{
 
 // phoneMenuCSS: the pill, the menu and the brand (inside the desk bar's style block, outside its desktop media rule).
 const phoneMenuCSS = `
-.acct-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(212,168,83,.6);background:transparent;color:#94a3b8;font:600 13px/1 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer}
+.acct-btn{display:inline-block;line-height:38px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(212,168,83,.6);background:transparent;color:#94a3b8;font:600 13px/1 Inter,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
 .acct-btn.acct-pill{background:rgba(212,168,83,.14);color:#eab95c}
 .acct-btn:hover,.acct-btn[aria-expanded="true"]{border-color:rgba(212,168,83,.8);color:#eab95c}
 .acct-menu{position:fixed;z-index:60;min-width:220px;padding:6px;border-radius:14px;background:rgba(11,14,22,.97);border:1px solid rgba(148,163,184,.22);box-shadow:0 18px 40px rgba(0,0,0,.55);font-family:Inter,-apple-system,sans-serif}

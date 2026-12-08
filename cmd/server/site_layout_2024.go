@@ -182,6 +182,7 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
   #character-sheet-container .vitals-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .shell-site-foot { padding: 0 1rem 1.5rem; max-width: 1280px; margin: 0 auto; width: 100%; }
+@media (max-width: 640px) { .shell-site-foot { padding-bottom: 0; } } /* a phone: the bottom bar's own space is enough below the footer (owner, Dec 8) */
 /* The ability and save names keep the mock-up's whole words at the 12 px floor on a phone. */
 @media (max-width: 480px) { .ddb-ability { padding-left: 0.12rem; padding-right: 0.12rem; } .ddb-ability-name, .save-name { letter-spacing: 0; font-weight: 600; } .save-pill { gap: 0.3rem; padding-left: 0.4rem; } }
 a { color: var(--accent-gold); }
