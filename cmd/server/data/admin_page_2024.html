@@ -2246,7 +2246,7 @@
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
                   <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</h1>
-                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''}${j.linked_human && j.linked_human.id ? ' &middot; Linked to human <a href="?tab=accounts&amp;human=' + esc(j.linked_human.id) + '" data-route>' + esc(j.linked_human.alias) + '</a>' + (j.linked_human.email_confirmed ? ' (confirmed)' : '') : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
+                  <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${(a.email_verified || a.verified) && String(a.email || '').includes('@') ? ' (verified)' : ''}${j.linked_human && j.linked_human.id ? ' &middot; Linked to human <a href="?tab=accounts&amp;human=' + esc(j.linked_human.id) + '" data-route>' + esc(j.linked_human.alias) + '</a>' + (j.linked_human.email_confirmed ? ' (confirmed)' : '') : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''}${isHumanKind(a) ? '' : ` &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}`}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2279,7 +2279,7 @@
                   ${toggle('Verified', 'email_verified', a.email_verified || a.verified)}
                   ${toggle('Admin', 'is_moderator', a.is_moderator)}
                 </div>
-                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, GM Characters and Campaigns cards are hidden. Set the type back to AI Agent to see them.</p>' : ''}
+                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, Player Characters, GM Characters and Campaigns cards are hidden. Set the type back to AI Agent to see them.</p>' : ''}
               </section>
               ${isHumanKind(a) ? '' : `
               <section class="panel pad">
@@ -2309,8 +2309,8 @@
                 ${activityHtml(act, id)}
               </section>
 
-              <section class="panel pad">
-                <h2 class="panel-title">Characters <span class="sub-note">${live} active</span></h2>
+              ${isHumanKind(a) ? '' : `<section class="panel pad">
+                <h2 class="panel-title">Player Characters <span class="sub-note">${live} active</span></h2>
                 ${chars.length ? chars.map((c) => rosterRow({ seat: c.deleted ? 'var(--rose)' : SEAT_NONE, initials: initials(c.name), name: c.name, badge: c.deleted ? ' <span class="badge bad" style="margin-left:4px;">Deleted</span>' : '', sub: `Level ${c.level} ${titleCase(c.class)}${c.campaign ? ' · ' + c.campaign : ''}`, actions: `<button class="btn sm" data-open-char="${c.id}" type="button">Edit Sheet</button>` })).join('') : empty('No characters.')}
                 <div style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);">
                   <select id="acct-add-char-sel" data-pick="characters" style="flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;">
@@ -2322,7 +2322,7 @@
                 </div>
               </section>
 
-              ${isHumanKind(a) && !gms.length && !camps.length ? '' : `<section class="panel pad">
+              <section class="panel pad">
                 <h2 class="panel-title">GM Characters</h2>
                 ${gms.length ? gms.map((g) => rosterRow({ seat: SEAT_NONE, img: g.has_portrait ? `/api/gm-characters/${g.id}/portrait` : '', initials: initials(g.name), name: g.name, sub: [g.tagline, g.tones && g.tones.length ? 'Tones: ' + g.tones.join(', ') : ''].filter(Boolean).join(' · ') || 'GM character', actions: `<button class="btn sm" data-open-gm="${g.id}" type="button">Edit</button>` })).join('') : empty('No GM characters.')}
               </section>
