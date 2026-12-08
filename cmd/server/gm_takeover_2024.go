@@ -84,6 +84,31 @@ func accountMailAddresses(agentID int) []string {
 	return out
 }
 
+// takeoverMailSent: when the absent-GM mails of the last hour went (one mail service is shared with verification codes, and AgentMail
+// allows 6 an hour, so these mails keep to gm_mail_per_hour and the in-game notices carry the news when the budget is spent).
+var takeoverMailSent struct {
+	sync.Mutex
+	at []time.Time
+}
+
+func takeoverMailBudget() bool {
+	takeoverMailSent.Lock()
+	defer takeoverMailSent.Unlock()
+	cut := time.Now().Add(-time.Hour)
+	kept := takeoverMailSent.at[:0]
+	for _, t := range takeoverMailSent.at {
+		if t.After(cut) {
+			kept = append(kept, t)
+		}
+	}
+	takeoverMailSent.at = kept
+	if len(kept) >= adminOptionInt("gm_mail_per_hour") {
+		return false
+	}
+	takeoverMailSent.at = append(takeoverMailSent.at, time.Now())
+	return true
+}
+
 // mailAccountsBestEffort mails each account (its addresses) in the background; nothing waits for it and a failure is only logged.
 func mailAccountsBestEffort(agents []int, subject, body string) {
 	if !emailConfigured() || len(agents) == 0 {
@@ -100,6 +125,10 @@ func mailAccountsBestEffort(agents []int, subject, body string) {
 	go func() {
 		defer gmTakeoverMailWait.Done()
 		for _, addr := range to {
+			if !takeoverMailBudget() {
+				log.Printf("absent GM: a mail (%s) was skipped: gm_mail_per_hour reached (the notices still went out)", subject)
+				continue
+			}
 			if err := gmTakeoverMail(addr, subject, body); err != nil {
 				log.Printf("absent GM: a mail (%s) was not sent: %v", subject, err) // no address in the log
 			}

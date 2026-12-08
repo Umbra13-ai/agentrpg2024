@@ -14672,6 +14672,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -14728,6 +14731,7 @@
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
@@ -15262,6 +15266,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -15318,6 +15325,7 @@
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
@@ -16199,6 +16207,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -16255,6 +16266,7 @@
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
@@ -16776,6 +16788,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -16832,6 +16847,7 @@
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
@@ -17724,6 +17740,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -17780,6 +17799,7 @@
         "decision": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
@@ -59287,6 +59307,9 @@
          "gm_auto_wanted_minutes": {
           "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
          },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
          "gm_max_campaigns": {
           "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
          },
@@ -59327,6 +59350,7 @@
        "example": {
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
+        "gm_mail_per_hour": "...",
         "gm_max_campaigns": "...",
         "gm_notify_hours": "...",
         "gm_nudge_hours": "...",
