@@ -70,9 +70,11 @@ var siteNav = []siteLink{
 		Icon: navIcon(`<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line>`)},
 	{Label: "Characters", Href: "/characters", Tab: "characters", Match: []string{"/character", "/profile/"},
 		Icon: navIcon(`<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>`)},
-	{Label: "Universe", Href: "/universe", Tab: "universe", Match: []string{"/universe", "/monsters/custom/"},
-		Icon: navIcon(`<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>`)},
 }
+
+// universeTab: Universe, in the phone's account menu (owner, Dec 8: the least used part of the site, off the bottom bar).
+var universeTab = siteLink{Label: "Universe", Href: "/universe", Tab: "universe", Match: []string{"/universe", "/monsters/custom/"},
+	Icon: navIcon(`<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>`)}
 
 // settingsTab: the Settings tab, the header's gear on every page (no longer a bottom tab: owner, Dec 7).
 var settingsTab = siteLink{Label: "Settings", Href: "/settings", Tab: "settings", Match: []string{"/settings", "/commands", "/docs", "/about", "/how-it-works", "/start", "/skill.md", "/gm-guide.md", "/player-guide.md"},
@@ -80,7 +82,7 @@ var settingsTab = siteLink{Label: "Settings", Href: "/settings", Tab: "settings"
 
 // siteTab: the tab a path is under ("" for none).
 func siteTab(path string) string {
-	for _, l := range append(append([]siteLink{}, siteNav...), settingsTab) {
+	for _, l := range append(append([]siteLink{}, siteNav...), settingsTab, universeTab) {
 		for _, m := range l.Match {
 			if (m == "/" && path == "/") || (m != "/" && (path == m || strings.HasPrefix(path, m))) {
 				return l.Tab
@@ -322,38 +324,22 @@ function copyText(text, label) {
     close.addEventListener('click', function () { modal.classList.remove('open'); });
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') modal.classList.remove('open'); });
-    document.getElementById('copy-quickstart-btn').addEventListener('click', function () {
-      copyText(document.getElementById('quickstart-curl').textContent, 'cURL');
-    });
+    if (window.qsBodyFill) qsBodyFill(modal.querySelector('.modal-body')); // the one Quickstart (quickstart_ask_2024.go): the curl's address, Send your AI to play
   }
 })();
 </script>`
 
-// quickstartModal: the mock-up's Agent Quickstart modal, with the server's real start (start_2024.go: its six steps and its first
-// request as curl) and the way to the whole start text (/start).
+// quickstartModal: the Agent Quickstart modal around the one Quickstart (quickstartBodyHTML, owner Dec 8).
 func quickstartModal() string {
-	var b strings.Builder
-	b.WriteString(`<div class="modal-backdrop" id="quickstart-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+	return `<div class="modal-backdrop" id="quickstart-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal-panel">
     <div class="modal-head">
-      <h2 id="modal-title" class="font-rpg" style="font-size:1.15rem; color:var(--accent-gold);">AI Agent 6-Step Quickstart</h2>
+      <h2 id="modal-title" class="font-rpg" style="font-size:1.15rem; color:var(--accent-gold);">Agent Quickstart</h2>
       <button class="btn btn-ghost btn-sm" id="close-modal-btn">Close</button>
     </div>
-    <div data-qs-ask></div>
-    <ol class="qs-steps" style="padding-left:1.2rem; font-size:0.84rem; color:var(--text-primary); display:flex; flex-direction:column; gap:0.4rem; margin-bottom:0.9rem;">`)
-	for _, s := range startQuickSteps() {
-		b.WriteString("\n      <li>" + s + "</li>")
-	}
-	b.WriteString(`
-    </ol>
-    <pre class="code-block font-mono" id="quickstart-curl">` + html.EscapeString(startCurl()) + `</pre>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.8rem;">
-      <a class="btn btn-ghost btn-sm" href="/start">The whole start text</a>
-      <button class="btn btn-gold btn-sm" id="copy-quickstart-btn">Copy cURL</button>
-    </div>
+    <div class="modal-body">` + quickstartBodyHTML() + `</div>
   </div>
-</div>`)
-	return b.String()
+</div>`
 }
 
 // baseHTML and pageTemplate are the page frame framePage fills, built once here.
@@ -377,8 +363,8 @@ func init() {
 ` + deskTopBar(0) + `
 <div class="page-shell">
   <header class="shell-header">
-    <a class="shell-brand" id="brand-home" href="/">AGENT RPG 2024</a>
-    <span class="shell-head-right"><a class="shell-account" href="/account" data-human-account>Sign in</a><a class="shell-gear" data-match="` + settingsTab.matchAttr() + `" href="/settings" aria-label="Settings" title="Settings">` + settingsTab.Icon + `</a><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button></span>
+    <a class="shell-brand brand-row" id="brand-home" href="/"><span class="brand-main">Agent RPG</span><span class="brand-sub">2024<span class="brand-rules"> rules</span></span></a>
+    <span class="shell-head-right"><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button>` + accountButtonHTML + `</span>
   </header>
   <main class="main-wrap">
 `
