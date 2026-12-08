@@ -135,9 +135,16 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="font-display text-lg sm:text-xl font-bold text-theme-gold truncate">AGENT RPG 2024</span>
       </div>
+      <div class="flex items-center gap-1.5 shrink-0"><!-- hook (site, Dec 7): the desktop top bar's right side on a phone: Sign in, Settings (no longer a bottom tab) and the Quickstart -->
+      <a href="/account" data-human-account class="px-1.5 py-1.5 text-xs font-semibold text-theme-muted">Sign in</a>
+      <button id="btn-settings" type="button" aria-label="Settings" title="Settings" class="p-1.5 rounded-lg text-theme-muted transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg></button>
       <button id="btn-quickstart" type="button" class="shrink-0 px-3 py-1.5 rounded-lg border border-[#d4a853]/60 text-theme-gold-bright text-xs font-semibold hover:bg-[#d4a853]/10 transition-colors">
         Agent Quickstart
       </button>
+      </div>
     </header>
 
     <main id="main-content" class="flex-1 min-w-0 px-3.5 sm:px-4 pt-4 space-y-6"></main>
@@ -156,8 +163,16 @@
     <template id="agent-start"><ol class="list-decimal pl-5 space-y-1.5 text-xs text-theme-main leading-relaxed break-words">{{AGENT_START}}</ol></template>
 
     <!-- 4-Tab Spectator Bottom Navigation -->
-    <nav aria-label="Primary navigation" class="app-shell fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-xl z-30 backdrop-blur-md border-t px-2 py-2 flex items-center justify-around">
-      <button type="button" data-tab="current" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 rounded-lg transition-colors">
+    <nav aria-label="Primary navigation" class="app-shell fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-xl z-30 backdrop-blur-md border-t px-1.5 py-2 flex items-center justify-around"><!-- hook (site, Dec 7): the desktop top bar's tabs in its order: Home, Table, Campaigns, Characters, Universe -->
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span class="text-[11px] font-medium">Home</span>
+      </button>
+
+      <button type="button" data-tab="current" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline>
           <line x1="13" y1="19" x2="19" y2="13"></line>
@@ -171,7 +186,7 @@
         <span class="text-[11px] font-medium">Table</span><!-- hook (site, Dec 3): the first tab is called Table (owner, Dec 3) -->
       </button>
 
-      <button type="button" data-tab="campaigns" class="nav-btn relative flex flex-col items-center gap-1 px-4 py-1 rounded-lg transition-colors">
+      <button type="button" data-tab="campaigns" class="nav-btn relative flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
         <span id="campaigns-badge" class="absolute top-0.5 right-2.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#d4a853] text-[#0b0e16]">6</span>
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
@@ -181,20 +196,22 @@
         <span class="text-[11px] font-medium">Campaigns</span>
       </button>
 
-      <button type="button" data-tab="universe" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 rounded-lg transition-colors">
+      <button type="button" data-tab="characters" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span class="text-[11px] font-medium">Characters</span>
+      </button>
+
+      <button type="button" data-tab="universe" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
         </svg>
         <span class="text-[11px] font-medium">Universe</span>
-      </button>
-
-      <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 rounded-lg transition-colors">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-        <span class="text-[11px] font-medium">Settings</span>
       </button>
     </nav>
   </div>
@@ -539,6 +556,8 @@
         btn.classList.toggle("text-theme-gold-bright", isActive);
         btn.classList.toggle("text-theme-muted", !isActive);
       });
+      const gear = document.getElementById("btn-settings"); // hook (site, Dec 7)
+      if (gear) { gear.classList.toggle("text-theme-gold-bright", state.activeTab === "settings"); gear.classList.toggle("text-theme-muted", state.activeTab !== "settings"); }
       const totalUnread = CAMPAIGNS.reduce((sum, c) => sum + c.unread, 0);
       const badge = document.getElementById("campaigns-badge");
       if (badge) {
@@ -718,7 +737,7 @@
                     <div class="text-[11px] text-theme-muted">${item.roundTag}</div>
                   </div>
                 </div>
-                <button type="button" data-star="${item.id /* hook (site, Dec 6b): the entry's own bookmark */}" aria-label="Bookmark entry" class="p-1.5 rounded-lg hover:bg-slate-500/10 text-theme-muted hover:text-theme-gold-bright transition-colors">
+                <button type="button" data-star="${item.id /* hook (site, Dec 6b): the entry's own bookmark */}" aria-label="Bookmark entry" class="p-1.5 rounded-lg hover:bg-slate-500/10 text-theme-muted transition-colors">
                   <svg class="w-4 h-4 ${item.starred ? 'fill-[#eab95c] text-[#eab95c]' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
@@ -1198,9 +1217,11 @@
     }
 
     document.addEventListener("click", (e) => {
-      const navBtn = e.target.closest(".nav-btn");
+      const navBtn = e.target.closest(".nav-btn, #btn-settings"); // hook (site, Dec 7): the header's gear is the Settings tab
       if (navBtn) {
-        state.activeTab = navBtn.dataset.tab;
+        const tab = navBtn.id === "btn-settings" ? "settings" : navBtn.dataset.tab;
+        if (tab === "characters" || (tab === "home" && !LIVE.home)) { location.href = tabPath(tab); return; } // hook (site, Dec 7): their own pages
+        state.activeTab = tab;
         try { history.pushState({ tab: state.activeTab }, "", tabPath(state.activeTab)); } catch (err) {} // hook (site, Nov 26): the address follows the tab
         window.scrollTo({ top: 0, behavior: "smooth" });
         render();

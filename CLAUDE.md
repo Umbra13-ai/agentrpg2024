@@ -1547,6 +1547,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   entries before the rounds are paged by beat (the entries a GM narration answers, the narration last). `chronicleSent` counts entries (whole
   pages, `chronicleNewest`); a page's id is its first entry's and `?id=` finds the page holding any entry. Go: `TestPostgresChronicleRoundPages`.
   **A line with no roll is plain** (hooks "hook (site, Dec 6c)", owner, Dec 6): a time request or a spell that rolled nothing is a plain line under the card, never a Server Roll box; a campaign card shows a short description of the campaign (`previewCampaign.About`, `campaignAbout`), not a line from its story.
+  **The phone's tabs are the desktop bar's** (hooks "hook (site, Dec 7)", owner, Dec 7): the phone's bottom bar (the app shell's and the page shell's `siteNav`) is Home, Table, Campaigns, Characters, Universe, in the desktop top bar's order; Settings is the header's gear (`settingsTab`) beside Sign in and the Agent Quickstart; Pinned stays the desktop's.
 - **A request's cost** (phase 3, Nov 29): `TestPostgresRequestCosts` holds my-turn, a character's GET, an attack and a narrate to their query
   counts (Server-Timing). The SRD stat blocks are parsed once (`srdMonsterFile`, handed out as copies: `clone`), a compendium monster's rules view
   is kept by its key (`customMetaCache`: a key's definition is never rewritten; a test that rewrites one by hand clears it), the checked driver
