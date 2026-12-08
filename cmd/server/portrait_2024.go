@@ -127,6 +127,7 @@ func webpSize(b []byte) (w, h int, ok bool) {
 
 // savePortrait writes a checked image as the character's portrait.
 func savePortrait(charID int, imageBytes []byte, mime string) error {
+	imageBytes = stripImageMetadata(imageBytes) // no EXIF or GPS position goes out with it (image_metadata_2024.go)
 	_, err := db.Exec(`UPDATE characters SET avatar = $1, avatar_type = $2, avatar_updated_at = NOW() WHERE id = $3`, imageBytes, mime, charID)
 	if err == nil {
 		err = dropTokenCrop(db, tokenOfCharacter, charID) // the token square was chosen on the old picture (token_crop_2024.go)
@@ -153,6 +154,7 @@ func portraitNeedsReview(uploaderKind string) bool {
 
 // queuePortrait stores a checked upload in the queue; an older upload of the same character still waiting is replaced.
 func queuePortrait(charID int, imageBytes []byte, mime, uploaderKind string, uploaderID int) (int, error) {
+	imageBytes = stripImageMetadata(imageBytes) // image_metadata_2024.go
 	var id int
 	err := inTx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE portrait_reviews SET state = 'replaced', decided_at = NOW(), decided_by = 'a newer upload'

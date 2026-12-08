@@ -95,6 +95,7 @@ func handleCharacterPortrait(w http.ResponseWriter, r *http.Request, charID int)
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "no_portrait"})
 			return
 		}
+		data = stripImageMetadata(data) // a picture stored before the upload stripped it (image_metadata_2024.go)
 		w.Header().Set("Content-Type", mime.String)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; sandbox")

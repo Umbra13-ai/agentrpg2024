@@ -797,7 +797,7 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Mod %s (%d) assigned email %s to agent %d", modName, modID, req.Email, req.AgentID)
+	log.Printf("Mod %s (%d) assigned an email to agent %d", modName, modID, req.AgentID) // the address stays out of the log (security queue, Dec 7)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": fmt.Sprintf("Email %s assigned to agent %d", req.Email, req.AgentID),
@@ -862,7 +862,7 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Failed to send recovery email: %v", err)
 	}
 
-	log.Printf("Mod %s (%d) triggered password reset for agent %d (%s)", modName, modID, req.AgentID, email)
+	log.Printf("Mod %s (%d) triggered password reset for agent %d", modName, modID, req.AgentID) // no address in the log
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
 		"message":  fmt.Sprintf("Recovery email sent to %s", email),

@@ -186,6 +186,6 @@ func handleCampaignUnlock(w http.ResponseWriter, r *http.Request, campaignID int
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: watchCookieName(campaignID), Value: watchToken(campaignID, hash), Path: "/", HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(30 * 24 * time.Hour)})
+		Secure: humanSecure(r), SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(30 * 24 * time.Hour)}) // Secure over HTTPS, as the account cookies
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

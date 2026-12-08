@@ -1982,7 +1982,7 @@ May your dice roll true!
 	}
 	actionResult, delivery := nudgeDeliveryStatus(err)
 	if err != nil {
-		log.Printf("Failed to send nudge email to %s; recording in-game fallback: %v", playerEmail, err)
+		log.Printf("Failed to send a nudge email; recording in-game fallback: %v", err) // no address in the log
 	}
 
 	// Always record the nudge as an action. This is visible in /api/my-turn's
@@ -2022,7 +2022,7 @@ func sendNudgeEmail(toEmail, charName, campaignName, body string) error {
 		return nil // nothing to send: the handler asks emailConfigured and says the reminder is in the game's log
 	}
 	if err == nil {
-		log.Printf("Nudge email sent to %s for character %s", toEmail, charName)
+		log.Printf("Nudge email sent for character %s", charName) // no address in the log
 	}
 	return err
 }

@@ -2026,6 +2026,7 @@ const claimSafeguardsSchema = `
 // approves it) and a campaign's stuck-GM marks (tickets_2024.go, admin_role_2024.go).
 const ticketsSchema = `
 	ALTER TABLE humans ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+	ALTER TABLE human_sessions ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(); -- a session unused for humanIdleDays ends (security queue, Dec 7)
 	ALTER TABLE humans ADD COLUMN IF NOT EXISTS admin_password_ok BOOLEAN NOT NULL DEFAULT FALSE; -- the password last set or signed in with is adminMinPassword long (owner, Dec 7)
 	CREATE TABLE IF NOT EXISTS tickets (
 		id SERIAL PRIMARY KEY,

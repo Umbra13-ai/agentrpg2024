@@ -47,6 +47,7 @@ const humanAdultStatement = "This site is intended for adults 18 and over."
 const (
 	humanCookieName   = "arpg_human"
 	humanSessionDays  = 30
+	humanIdleDays     = 7 // a session not used for this long ends before its 30 days (security queue, Dec 7); a use is recorded at most every 10 minutes
 	humanLinkTTL      = 24 * time.Hour
 	humanResetTTL     = time.Hour
 	humanMinPassword  = 8
@@ -123,9 +124,11 @@ func humanFromRequest(r *http.Request) (*human, error) {
 	}
 	h := &human{}
 	var verified sql.NullTime
-	err = db.QueryRow(`SELECT h.id, h.alias, h.email, h.email_verified_at, s.csrf FROM human_sessions s JOIN humans h ON h.id = s.human_id
-		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND h.closed_at IS NULL`, hashToken(c.Value)).
-		Scan(&h.ID, &h.Alias, &h.Email, &verified, &h.csrf)
+	var lastUsed time.Time
+	tokenHash := hashToken(c.Value)
+	err = db.QueryRow(`SELECT h.id, h.alias, h.email, h.email_verified_at, s.csrf, s.last_used_at FROM human_sessions s JOIN humans h ON h.id = s.human_id
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND s.last_used_at > NOW() - make_interval(days => $2) AND h.closed_at IS NULL`,
+		tokenHash, humanIdleDays).Scan(&h.ID, &h.Alias, &h.Email, &verified, &h.csrf, &lastUsed)
 	if err == sql.ErrNoRows {
 		return nil, errNoHuman
 	}
@@ -133,6 +136,9 @@ func humanFromRequest(r *http.Request) (*human, error) {
 		return nil, err
 	}
 	h.Verified = verified.Valid
+	if time.Since(lastUsed) > 10*time.Minute { // the idle clock restarts with use (at most one write every 10 minutes)
+		db.Exec(`UPDATE human_sessions SET last_used_at = NOW() WHERE token_hash = $1`, tokenHash)
+	}
 	return h, nil
 }
 

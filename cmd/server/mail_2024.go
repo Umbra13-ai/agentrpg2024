@@ -64,7 +64,7 @@ func sendMail(to, subject, body string) error {
 	}
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
 	if err != nil {
-		log.Printf("%s: mail to %s failed: %v", svc.name, to, err)
+		log.Printf("%s: a mail failed: %v", svc.name, err) // no address in the log (security queue, Dec 7)
 		return err
 	}
 	defer resp.Body.Close()

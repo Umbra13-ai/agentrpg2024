@@ -423,6 +423,7 @@ func adminPictureImage(w http.ResponseWriter, id int) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 		return
 	}
+	img = stripImageMetadata(img) // image_metadata_2024.go
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")

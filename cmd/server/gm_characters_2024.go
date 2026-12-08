@@ -581,7 +581,10 @@ func handleGMCharacterPortrait(w http.ResponseWriter, r *http.Request, g gmChara
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "no_portrait"})
 			return
 		}
+		img = stripImageMetadata(img) // a picture stored before the upload stripped it (image_metadata_2024.go)
 		w.Header().Set("Content-Type", mime.String)
+		w.Header().Set("X-Content-Type-Options", "nosniff") // as the character portrait's reply (character_profile.go)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; sandbox")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		w.Write(img)
 		return
@@ -693,6 +696,7 @@ func saveGMCharacterFields(g gmCharacter, req *gmCharacterRequest) (gmCharacter,
 // saveGMPortrait and clearGMPortrait: the one writer of a GM character's portrait columns (its account's route and the administrator's).
 // The token square was chosen on the old picture, so it goes (token_crop_2024.go).
 func saveGMPortrait(id int, img []byte, mime string) error {
+	img = stripImageMetadata(img) // image_metadata_2024.go
 	if _, err := db.Exec(`UPDATE gm_characters SET portrait = $2, portrait_type = $3, portrait_updated_at = NOW() WHERE id = $1`, id, img, mime); err != nil {
 		return err
 	}
