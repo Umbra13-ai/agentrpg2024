@@ -282,6 +282,7 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "picture_review", Default: "humans", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's"},
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
 	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},
+	{Key: "gm_mail_per_hour", Default: "3", Min: 0, Max: 100, Says: "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go"},
 	{Key: "notify_digest_minutes", Default: "15", Min: 1, Max: 1440, Says: "at most one ticket mail to the admins per this many minutes"},
 	// the automatic steps on an absent GM (owner, Dec 8; gm_takeover_2024.go): counted from when the GM began to owe work (gm_stall_since)
 	{Key: "gm_auto_nudge_minutes", Default: "60", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server nudges the GM once (a GM notice and an email)"},
