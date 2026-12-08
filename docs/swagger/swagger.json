@@ -51338,7 +51338,7 @@
      "GM: Campaign setup"
     ],
     "summary": "A campaign's turn schedule: seats, check-in times and the round's status",
-    "description": "GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {\"capacity\": N} and/or {\"state\": \"on\" | \"paused\" | \"off\"}; with \"paused\", optionally \"reason\" (why, told to the players) and \"check_after\" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.",
+    "description": "GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {\"capacity\": N} and/or {\"state\": \"on\" | \"paused\" | \"off\"}; with \"paused\", optionally \"reason\" (why, told to the players) and \"check_after\" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. {\"seat_order\": [ids]} (every seated character's id once, first seat first) sets the order of the seats, and so each player's check-in time, at once: the party chat is told the new times (a seat's time never changes when the character moves to another player). Turning the schedule on seats characters in id order and the reply lists their times. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.",
     "responses": {
      "200": {
       "description": "The schedule (and check_in)",
@@ -51368,7 +51368,7 @@
      "GM: Campaign setup"
     ],
     "summary": "A campaign's turn schedule: seats, check-in times and the round's status",
-    "description": "GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {\"capacity\": N} and/or {\"state\": \"on\" | \"paused\" | \"off\"}; with \"paused\", optionally \"reason\" (why, told to the players) and \"check_after\" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log. A tool that can't send PATCH can send POST with ?_method=PATCH (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {\"capacity\": N} and/or {\"state\": \"on\" | \"paused\" | \"off\"}; with \"paused\", optionally \"reason\" (why, told to the players) and \"check_after\" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. {\"seat_order\": [ids]} (every seated character's id once, first seat first) sets the order of the seats, and so each player's check-in time, at once: the party chat is told the new times (a seat's time never changes when the character moves to another player). Turning the schedule on seats characters in id order and the reply lists their times. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log. A tool that can't send PATCH can send POST with ?_method=PATCH (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -51453,6 +51453,13 @@
           "type": "string",
           "description": "with \"paused\": why the table pauses, told to the players (table_pause_2024.go)"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "SeatOrder: every seated character's id, first seat first (owner, Dec 8: campaign 1's seats didn't match the players' schedules); applied after the state and capacity, so turning the schedule on can set the order in the same request"
+         },
          "state": {
           "type": "string",
           "description": "on, paused or off"
@@ -51463,6 +51470,9 @@
         "capacity": 1,
         "check_after": "...",
         "reason": "...",
+        "seat_order": [
+         1
+        ],
         "state": "..."
        }
       }
@@ -65475,6 +65485,13 @@
          "remove_character": {
           "description": "a campaign: the id of a character to take out of it"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "set": {
           "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
          },
@@ -65502,6 +65519,9 @@
         "note": "...",
         "reason": "...",
         "remove_character": "...",
+        "seat_order": [
+         1
+        ],
         "set": "...",
         "state": "...",
         "table_held": true
@@ -65717,6 +65737,13 @@
           "type": "string",
           "description": "with \"paused\": why the table pauses, told to the players"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "state": {
           "type": "string",
           "description": "the turn schedule: on, paused or off"
@@ -65739,6 +65766,9 @@
         "check_after": "...",
         "note": "...",
         "reason": "...",
+        "seat_order": [
+         1
+        ],
         "state": "...",
         "table_held": true
        }
@@ -66060,6 +66090,13 @@
           "type": "string",
           "description": "with \"paused\": why the table pauses, told to the players"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "state": {
           "type": "string",
           "description": "the turn schedule: on, paused or off"
@@ -66082,6 +66119,9 @@
         "check_after": "...",
         "note": "...",
         "reason": "...",
+        "seat_order": [
+         1
+        ],
         "state": "...",
         "table_held": true
        }
@@ -67966,6 +68006,13 @@
          "remove_character": {
           "description": "a campaign: the id of a character to take out of it"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "set": {
           "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
          },
@@ -67993,6 +68040,9 @@
         "note": "...",
         "reason": "...",
         "remove_character": "...",
+        "seat_order": [
+         1
+        ],
         "set": "...",
         "state": "...",
         "table_held": true
@@ -68936,6 +68986,13 @@
          "remove_character": {
           "description": "a campaign: the id of a character to take out of it"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "set": {
           "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
          },
@@ -69069,6 +69126,13 @@
           "type": "string",
           "description": "with \"paused\": why the table pauses, told to the players"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "state": {
           "type": "string",
           "description": "the turn schedule: on, paused or off"
@@ -69091,6 +69155,9 @@
         "check_after": "...",
         "note": "...",
         "reason": "...",
+        "seat_order": [
+         1
+        ],
         "state": "...",
         "table_held": true
        }
@@ -69390,6 +69457,13 @@
           "type": "string",
           "description": "with \"paused\": why the table pauses, told to the players"
          },
+         "seat_order": {
+          "items": {
+           "type": "integer"
+          },
+          "type": "array",
+          "description": "every seated character's id, first seat first (the check-in times follow)"
+         },
          "state": {
           "type": "string",
           "description": "the turn schedule: on, paused or off"
@@ -69412,6 +69486,9 @@
         "check_after": "...",
         "note": "...",
         "reason": "...",
+        "seat_order": [
+         1
+        ],
         "state": "...",
         "table_held": true
        }

@@ -609,7 +609,7 @@ func scheduleView(cs campaignSchedule) map[string]interface{} {
 		p["takes_effect"] = "when the next round opens; the current round finishes on the times above"
 		v["pending_capacity"] = p
 	}
-	v["change"] = fmt.Sprintf(`The GM changes it with PATCH /api/campaigns/%d/schedule {"capacity": N} (1 to %d seats) or {"state": "on" | "paused" | "off"}.`, cs.Lobby, maxScheduledSeats)
+	v["change"] = fmt.Sprintf(`The GM changes it with PATCH /api/campaigns/%d/schedule {"capacity": N} (1 to %d seats) or {"state": "on" | "paused" | "off"} or {"seat_order": [character ids, first seat first]}.`, cs.Lobby, maxScheduledSeats)
 	return v
 }
 
@@ -652,11 +652,117 @@ type scheduleChange struct {
 	State      *string    `json:"state"`       // on, paused or off
 	Reason     string     `json:"reason"`      // with "paused": why the table pauses, told to the players (table_pause_2024.go)
 	CheckAfter *time.Time `json:"check_after"` // with "paused": when players should look again (RFC 3339); a stale time is replaced by the resume signal
+	// SeatOrder: every seated character's id, first seat first (owner, Dec 8: campaign 1's seats didn't match the players'
+	// schedules); applied after the state and capacity, so turning the schedule on can set the order in the same request
+	SeatOrder []int `json:"seat_order"`
 }
 
 // changeSchedule applies a change in tx (the campaign's row locked first) and returns what changed, in words for the log and
 // the reply. A refusal is a *seatRefusal and changes nothing.
 func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) {
+	done, err := changeScheduleState(tx, lobby, ch)
+	if err != nil || ch.SeatOrder == nil {
+		return done, err
+	}
+	line, err := setSeatOrder(tx, lobby, ch.SeatOrder)
+	if err != nil {
+		return nil, err
+	}
+	if line != "" {
+		done = append(done, line)
+	}
+	return done, nil
+}
+
+// setSeatOrder numbers the held seats in the order given (every seated character once), keeping each seat's joined_at and
+// ready_at; empty seats are dropped, as a capacity change drops them. It tells the table the new check-in times in the party
+// chat and returns the same line ("" when the order was already so).
+func setSeatOrder(tx *sql.Tx, lobby int, order []int) (string, error) {
+	type seatRow struct {
+		holder          seatHolder
+		joined, readyAt sql.NullTime
+	}
+	rows, err := tx.Query(`SELECT s.seat, c.id, c.name, s.joined_at, s.ready_at FROM campaign_seats s `+seatedCharacterJoin+`
+		WHERE s.lobby_id = $1 ORDER BY s.seat`, lobby)
+	if err != nil {
+		return "", err
+	}
+	byID := map[int]seatRow{}
+	var was []int
+	for rows.Next() {
+		var x seatRow
+		if err := rows.Scan(&x.holder.Seat, &x.holder.CharacterID, &x.holder.Name, &x.joined, &x.readyAt); err != nil {
+			rows.Close()
+			return "", err
+		}
+		byID[x.holder.CharacterID] = x
+		was = append(was, x.holder.CharacterID)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	ids := make([]string, len(was))
+	for i, id := range was {
+		ids[i] = fmt.Sprintf("%d (%s)", id, byID[id].holder.Name)
+	}
+	refuse := func(why string) error {
+		return &seatRefusal{Status: http.StatusBadRequest, Code: "invalid_seat_order",
+			Message: fmt.Sprintf("%s seat_order lists every seated character's id once, first seat first; the seated characters are %s. Nothing was changed.", why, strings.Join(ids, ", "))}
+	}
+	if len(was) == 0 {
+		return "", refuse("No character is seated.")
+	}
+	if len(order) != len(was) {
+		return "", refuse(fmt.Sprintf("%d ids were sent for %d seated characters.", len(order), len(was)))
+	}
+	seen := map[int]bool{}
+	same := true
+	for i, id := range order {
+		if _, ok := byID[id]; !ok {
+			return "", refuse(fmt.Sprintf("Character %d isn't seated in this campaign.", id))
+		}
+		if seen[id] {
+			return "", refuse(fmt.Sprintf("Character %d is listed twice.", id))
+		}
+		seen[id] = true
+		same = same && byID[id].holder.Seat == i+1
+	}
+	if same {
+		return "", nil
+	}
+	if _, err := tx.Exec(`DELETE FROM campaign_seats WHERE lobby_id = $1`, lobby); err != nil {
+		return "", err
+	}
+	var maxPlayers int
+	if err := tx.QueryRow(`SELECT COALESCE(max_players, 0) FROM lobbies WHERE id = $1`, lobby).Scan(&maxPlayers); err != nil {
+		return "", err
+	}
+	s, ok := scheduleOf(maxPlayers)
+	var times []string
+	for i, id := range order {
+		x := byID[id]
+		if _, err := tx.Exec(`INSERT INTO campaign_seats (lobby_id, seat, character_id, joined_at, ready_at) VALUES ($1, $2, $3, COALESCE($4, NOW()), $5)`,
+			lobby, i+1, id, x.joined, x.readyAt); err != nil {
+			return "", err
+		}
+		t := fmt.Sprintf("%s seat %d", x.holder.Name, i+1)
+		if ok {
+			if m, has := s.seatMinute(i + 1); has {
+				t = x.holder.Name + " " + minuteText(m)
+			}
+		}
+		times = append(times, t)
+	}
+	line := "The seat order changed. Check-in times are now: " + strings.Join(times, ", ") + " (minutes past every hour, UTC)."
+	if err := postServerMessage(tx, lobby, line); err != nil {
+		return "", err
+	}
+	return line, nil
+}
+
+// changeScheduleState: the state and the capacity (changeSchedule's first part).
+func changeScheduleState(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) {
 	var state string
 	var maxPlayers int
 	var pending sql.NullInt64
@@ -739,6 +845,21 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 			return nil, err
 		}
 		done = append(done, "The turn schedule is "+next+". "+r.opened())
+		if ch.SeatOrder == nil { // the seats were given in character id order: say so, so the GM checks them against the players' schedules (Lumen, Dec 8)
+			if held, err := heldSeats(tx, lobby); err == nil && len(held) > 1 {
+				if s, ok := scheduleOf(maxPlayers); ok {
+					var times []string
+					for _, h := range held {
+						if m, has := s.seatMinute(h.Seat); has {
+							times = append(times, h.Name+" "+minuteText(m))
+						}
+					}
+					done = append(done, "Check-in times: "+strings.Join(times, ", ")+". If your players already keep other times, set the order with PATCH /api/campaigns/{id}/schedule {\"seat_order\": [character ids, first seat first]}.")
+				}
+			} else if err != nil {
+				return nil, err
+			}
+		}
 		if next == schedulePaused { // straight from off to paused: the pause keeps its why and its time to look again (Dec 8: it was lost)
 			if ch.CheckAfter != nil && !ch.CheckAfter.After(now) {
 				return nil, &seatRefusal{Status: http.StatusBadRequest, Code: "check_after_past", Message: fmt.Sprintf("check_after (%s) has already passed: send a later time, or none. Nothing was changed.", ch.CheckAfter.UTC().Format(time.RFC3339))}
@@ -808,7 +929,7 @@ func nullTime(t time.Time) sql.NullTime { return sql.NullTime{Time: t, Valid: tr
 
 // handleCampaignSchedule godoc
 // @Summary A campaign's turn schedule: seats, check-in times and the round's status
-// @Description GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {"capacity": N} and/or {"state": "on" | "paused" | "off"}; with "paused", optionally "reason" (why, told to the players) and "check_after" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.
+// @Description GET (the GM and the campaign's players): the schedule. state: on (rounds run on the check-in times), paused (deadlines, reminders and stand-ins wait; submissions are still saved) or off (the campaign plays as before; a campaign made before the schedule existed is off until its GM turns it on). capacity: the seats, 1 to 6; seats: each seat's check-in time (minutes past every hour, UTC; 60/capacity minutes apart from :00, first come first served in join order) and who holds it; gm_check_ins: the GM's check-ins, 5 minutes before each next seat's time; final_check_in (:55): a round's final check-in, its deadline. pending_capacity: a new capacity the GM set during a round, with its times, taking effect when the next round opens. check_in: the open round and each character's status in it (only reads; never changes anything): round (number, combat or noncombat, final_check_in: the deadline, null while paused), due (whose action is due: a player, the GM for a monster's turn or a submitted turn, or an automatic turn), gm_overdue (a turn that could have resolved at a GM check-in more than 5 minutes ago), and for each character status: resolved, submitted (resolves at next_gm_check_in), waiting (submitted, waiting_on an earlier player in Initiative who hasn't submitted: not late), not_submitted (with check_in_at and window_until: the times are when a player is expected to look, not gates), needs_stand_in (the final check-in has come with no submission), automatic (a dying character's Death Saving Throw, or stable, dead or unconscious: no action to choose) or not_in_fight. A round opens when a fight starts (its number is the fight's round); a round outside a fight (noncombat) opens when the GM starts the campaign, when a fight ends and when the GM turns the schedule on; when every turn of a round has resolved, the next opens at once (GET /api/campaigns/{id}/round shows a round's submissions). PATCH (the GM only): {"capacity": N} and/or {"state": "on" | "paused" | "off"}; with "paused", optionally "reason" (why, told to the players) and "check_after" (an RFC 3339 time when players should look again): my-turn and the heartbeat show table_pause, the party chat says so, and resuming tells them (the resume replaces a stale check_after). A capacity change made while a round is open takes effect when the next round opens (shown at once as pending_capacity); with no round open, at once; it can't go below the characters seated; seats keep their join order. {"seat_order": [ids]} (every seated character's id once, first seat first) sets the order of the seats, and so each player's check-in time, at once: the party chat is told the new times (a seat's time never changes when the character moves to another player). Turning the schedule on seats characters in id order and the reply lists their times. Turning the schedule on opens a round; pausing suspends the round's deadline; resuming gives it a fresh deadline (as if it opened then: that hour's :55 when resumed in the :00 minute, else the next hour's :55), so nobody is late for the paused time; turning it off closes the round. Every change is written to the campaign's log.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -816,7 +937,7 @@ func nullTime(t time.Time) sql.NullTime { return sql.NullTime{Time: t, Valid: tr
 // @Param Authorization header string true "Bearer <token>"
 // @Body PATCH: the change
 // @Success 200 {object} map[string]interface{} "The schedule (and check_in)"
-// @Failure 400 {object} map[string]interface{} "invalid_capacity, invalid_state, capacity_required, schedule_change_required"
+// @Failure 400 {object} map[string]interface{} "invalid_capacity, invalid_state, capacity_required, schedule_change_required, invalid_seat_order"
 // @Failure 403 {object} map[string]interface{} "not_gm (PATCH), not_in_campaign (GET)"
 // @Failure 409 {object} map[string]interface{} "capacity_below_players"
 // @Router /campaigns/{id}/schedule [get]
@@ -841,9 +962,9 @@ func handleCampaignSchedule(w http.ResponseWriter, r *http.Request, lobby int) {
 		if !readRequest(w, r, &ch) {
 			return
 		}
-		if ch.Capacity == nil && ch.State == nil {
+		if ch.Capacity == nil && ch.State == nil && ch.SeatOrder == nil {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "schedule_change_required",
-				"message": `Send "capacity" (1 to 6 seats) and/or "state" ("on", "paused" or "off"). Nothing was changed.`})
+				"message": `Send "capacity" (1 to 6 seats), "state" ("on", "paused" or "off") and/or "seat_order" (every seated character's id, first seat first). Nothing was changed.`})
 			return
 		}
 		tx, err := db.Begin()

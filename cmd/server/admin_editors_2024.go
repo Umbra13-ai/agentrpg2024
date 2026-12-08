@@ -48,6 +48,7 @@ type campaignSettings struct {
 	Reason     string            `json:"reason"`      // with "paused": why the table pauses, told to the players
 	CheckAfter *time.Time        `json:"check_after"` // with "paused": when players should look again (RFC 3339)
 	TableHeld  *bool             `json:"table_held"`  // hold the table before round 1 (session zero), or release it
+	SeatOrder  []int             `json:"seat_order"`  // every seated character's id, first seat first (the check-in times follow)
 	TableRules map[string]string `json:"table_rules"` // the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them
 	Note       string            `json:"note"`        // why: the change log and the table's notice (an admin agent must send it)
 }
@@ -64,7 +65,7 @@ func campaignSettingsView(lobby int) (map[string]interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]interface{}{"state": state, "capacity": capacity, "table_held": held, "table_rules": campaignTableRules(lobby),
+	out := map[string]interface{}{"state": state, "capacity": capacity, "table_held": held, "table_rules": campaignTableRules(lobby), "seat_order": seatOrderText(lobby),
 		"table_rule_choices": tableRuleDefs, "states": []string{"on", "paused", "off"}}
 	if pending.Valid {
 		out["pending_capacity"] = pending.Int64
@@ -136,8 +137,8 @@ func (e settingsRefusal) isRefusal()    {}
 // change-log fields changed; a refusal changes nothing (each part is checked before the first is written, except a seat refusal
 // from the schedule, which changes nothing of the schedule).
 func applyCampaignSettings(lobby int, s campaignSettings, note, by string) ([]string, error) {
-	if s.State == nil && s.Capacity == nil && s.TableHeld == nil && len(s.TableRules) == 0 {
-		return nil, settingsRefusal(`send "state", "capacity", "table_held" or "table_rules".`)
+	if s.State == nil && s.Capacity == nil && s.SeatOrder == nil && s.TableHeld == nil && len(s.TableRules) == 0 {
+		return nil, settingsRefusal(`send "state", "capacity", "seat_order", "table_held" or "table_rules".`)
 	}
 	// the table rules: each key and value checked first, as the GM's route checks them
 	rules := map[string]string{}
@@ -172,7 +173,8 @@ func applyCampaignSettings(lobby int, s campaignSettings, note, by string) ([]st
 		}
 	}
 	// the turn schedule: the GM's PATCH /api/campaigns/{id}/schedule
-	if s.State != nil || s.Capacity != nil {
+	if s.State != nil || s.Capacity != nil || s.SeatOrder != nil {
+		oldOrder := seatOrderText(lobby)
 		var oldState string
 		var oldCap int
 		if err := db.QueryRow(`SELECT COALESCE(schedule_state, 'off'), COALESCE(pending_capacity, max_players, 0) FROM lobbies WHERE id = $1`, lobby).Scan(&oldState, &oldCap); err != nil {
@@ -187,7 +189,7 @@ func applyCampaignSettings(lobby int, s campaignSettings, note, by string) ([]st
 		if reason == "" && s.State != nil && *s.State == schedulePaused {
 			reason = note
 		}
-		done, err := changeSchedule(tx, lobby, scheduleChange{Capacity: s.Capacity, State: s.State, Reason: reason, CheckAfter: s.CheckAfter})
+		done, err := changeSchedule(tx, lobby, scheduleChange{Capacity: s.Capacity, State: s.State, Reason: reason, CheckAfter: s.CheckAfter, SeatOrder: s.SeatOrder})
 		if err != nil {
 			return nil, err
 		}
@@ -204,6 +206,7 @@ func applyCampaignSettings(lobby int, s campaignSettings, note, by string) ([]st
 		db.QueryRow(`SELECT COALESCE(schedule_state, 'off'), COALESCE(pending_capacity, max_players, 0) FROM lobbies WHERE id = $1`, lobby).Scan(&newState, &newCap)
 		logIt("schedule_state", oldState, newState)
 		logIt("capacity", strconv.Itoa(oldCap), strconv.Itoa(newCap))
+		logIt("seat_order", oldOrder, seatOrderText(lobby))
 		told = append(told, done...)
 	}
 	if s.TableHeld != nil {
@@ -395,6 +398,13 @@ func undoAdminChange(id int) (string, int, error) {
 				return "", http.StatusConflict, fmt.Errorf("change %d keeps no number to put back.", id)
 			}
 			s.Capacity = &n
+		case f == "seat_order":
+			now = fmt.Sprint(view["seat_order"])
+			order, err := parseSeatOrder(oldV)
+			if err != nil {
+				return "", http.StatusConflict, fmt.Errorf("change %d keeps no seat order to put back.", id)
+			}
+			s.SeatOrder = order
 		case f == "table_held":
 			now = fmt.Sprint(view["table_held"])
 			b := oldV == "true"
@@ -492,4 +502,30 @@ func undoAdminChange(id int) (string, int, error) {
 	db.Exec(`UPDATE admin_changes SET undo_of = $1 WHERE note = $2 AND undo_of IS NULL AND id > $1`, id, note)
 	db.Exec(`UPDATE admin_changes SET undone_at = NOW() WHERE id = $1`, id)
 	return fmt.Sprintf("Undid change %d: %s is %s again.", id, field, oldV), http.StatusOK, nil
+}
+
+// seatOrderText: the campaign's seated character ids in seat order, "4,5,2,3" (the change log's form of seat_order).
+func seatOrderText(lobby int) string {
+	held, err := heldSeats(db, lobby)
+	if err != nil {
+		return ""
+	}
+	ids := make([]string, len(held))
+	for i, h := range held {
+		ids[i] = strconv.Itoa(h.CharacterID)
+	}
+	return strings.Join(ids, ",")
+}
+
+// parseSeatOrder reads seatOrderText's form back.
+func parseSeatOrder(text string) ([]int, error) {
+	var out []int
+	for _, p := range strings.Split(text, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(p))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, nil
 }
