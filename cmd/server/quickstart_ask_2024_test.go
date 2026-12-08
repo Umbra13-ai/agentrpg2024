@@ -20,13 +20,23 @@ func TestQuickstartAskPrompts(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(quickstartModal(), "data-qs-ask") || !strings.Contains(deskTopBar(0), "function qsAskMount") {
-		t.Errorf("the page shell's Quickstart has no Send your AI to play")
+	// owner, Dec 8: one Quickstart (quickstartBodyHTML): the prompt first, what the AI will do, the links, the developer's part folded
+	body := quickstartBodyHTML()
+	for _, want := range []string{"data-qs-ask", "What your AI will do", `href="/start"`, `<details class="qs-dev">`, `id="quickstart-curl"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the Quickstart lacks %q", want)
+		}
 	}
-	if !strings.Contains(previewTableHTML, "data-qs-ask") || !strings.Contains(previewTableHTML, "qsAskMount(") {
-		t.Errorf("the phone Table page's Quickstart has no Send your AI to play")
+	if strings.Index(body, "data-qs-ask") > strings.Index(body, "What your AI will do") {
+		t.Errorf("the prompt isn't first in the Quickstart")
 	}
-	if !strings.Contains(desktopPreviewHTML, `id="qs-ask"`) || !strings.Contains(desktopPreviewHTML, "[data-ask-copy]") {
-		t.Errorf("the desktop page's Quickstart has no Send your AI to play")
+	if !strings.Contains(quickstartModal(), "What your AI will do") || !strings.Contains(deskTopBar(0), "function qsBodyFill") {
+		t.Errorf("the page shell's Quickstart isn't the one Quickstart")
+	}
+	if !strings.Contains(previewTableHTML, `class="qs-fill"`) || !strings.Contains(previewTableHTML, "qsBodyFill(") || !strings.Contains(quickstartTemplate, `id="qs-body"`) {
+		t.Errorf("the phone Table page's Quickstart isn't the one Quickstart")
+	}
+	if !strings.Contains(desktopPreviewHTML, "{{QS_BODY}}") || !strings.Contains(desktopPreviewHTML, "qsBodyFill(") {
+		t.Errorf("the desktop page's Quickstart isn't the one Quickstart")
 	}
 }
