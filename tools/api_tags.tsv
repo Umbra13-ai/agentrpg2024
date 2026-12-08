@@ -592,6 +592,8 @@ POST	/api/admin/stuck-gms/{id}	Admin: Moderation
 GET	/api/admin/options	Admin: Moderation
 POST	/api/admin/options	Admin: Moderation
 GET	/api/admin/action-log	Admin: Moderation
+GET	/api/admin/issues	Admin: Moderation
+POST	/api/admin/issues/{ref}	Admin: Moderation
 POST	/api/tickets	Player: Account
 GET	/api/tickets/{id}	Player: Account
 GET	/api/gm-wanted	GM: Campaign setup

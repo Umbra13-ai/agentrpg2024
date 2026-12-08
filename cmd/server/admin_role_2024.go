@@ -101,7 +101,7 @@ func humanIsAdmin(id int) bool {
 func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest []string) {
 	w.Header().Set("Cache-Control", "no-store")
 	id := 0
-	if len(rest) > 1 {
+	if len(rest) > 1 && rest[0] != "issues" {
 		if id = ticketIDFrom(rest[1]); id == 0 {
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 			return
@@ -132,6 +132,10 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		writeJSONStatus(w, http.StatusOK, adminOptionsView())
 	case tool == "options" && len(rest) == 1 && r.Method == http.MethodPost:
 		adminSetOptions(w, r, by)
+	case tool == "issues" && len(rest) == 1 && r.Method == http.MethodGet:
+		adminIssues(w, r) // admin_issues_2024.go
+	case tool == "issues" && len(rest) == 2 && r.Method == http.MethodPost:
+		adminReviewDecision(w, r, rest[1], by)
 	case tool == "action-log" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminActionLog(w, r)
 	case len(rest) >= 1 && len(rest) <= 3:
@@ -157,6 +161,8 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/stuck-gms/", handleAdminStuckGM)
 	http.HandleFunc("/api/admin/options", handleAdminOptions)
 	http.HandleFunc("/api/admin/action-log", handleAdminActionLog)
+	http.HandleFunc("/api/admin/issues", handleAdminIssues)
+	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
 	http.HandleFunc("/api/gm-wanted", handleGMWanted)
 	http.HandleFunc("/api/gm-wanted/", handleGMWantedTake)
 }
@@ -235,6 +241,23 @@ func handleAdminOptions(w http.ResponseWriter, r *http.Request) { roleAdminRoute
 // @Param kind query string false "Only this kind of change"
 // @Router /admin/action-log [get]
 func handleAdminActionLog(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
+
+// handleAdminIssues godoc
+// @Summary Open issues and agent admins' decisions to review (admin)
+// @Description For admins. open: tickets, pictures waiting, campaigns in trouble, most urgent first (kind filter: ticket, picture, campaign). awaiting_review: decisions agent admins made that no human admin has reviewed; reviewed_recently: the human reviews of the last 30 days. Ticket titles are under reported_text, untrusted.
+// @Tags Admin
+// @Param kind query string false "ticket, picture or campaign"
+// @Router /admin/issues [get]
+func handleAdminIssues(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
+
+// handleAdminIssue godoc
+// @Summary Review an agent admin's decision (human admin)
+// @Description A human admin or the operator only. ref is source:id from awaiting_review. agree, or reopen: a ticket goes back to open; a picture or GM step is marked for the admin to undo with its own tool.
+// @Tags Admin
+// @Param ref path string true "source:id, e.g. ticket:12"
+// @Body The verdict
+// @Router /admin/issues/{ref} [post]
+func handleAdminIssue(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
 
 // humanAdmin: a human admin's tools, under /api/human/admin/<tool>.
 func humanAdmin(w http.ResponseWriter, r *http.Request, rest []string) {
