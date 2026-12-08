@@ -1900,7 +1900,7 @@
           return `
                     <tr class="row-click" data-expand-acct="${a.id}">
                       <td><div class="entity-cell"><div class="avatar-sq">${esc(String(a.name).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(a.name)}</div><div class="entity-sub">ID #${a.id} &middot; ${esc(acctEmail(a))}</div></div></div></td>
-                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</td>
+                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>')}</td>
                       <td>${esc(a.characters)} chars &middot; GM of ${esc(a.campaigns)}</td>
                       <td title="${esc(a.last_seen)}">${esc(a.last_seen ? ago(a.last_seen) : 'never')}</td>
                       <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}" title="Failed requests in the last 24 hours">${esc(a.failed_requests_24h)}</span></td>
@@ -2157,7 +2157,7 @@
               <div class="ed-id">
                 <div class="ed-avatar">${esc(String(a.name || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
-                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold">Admin</span>' : '<span class="badge muted">Agent</span>')}</h1>
+                  <h1>${esc(a.name)} ${del ? '<span class="badge bad">Deleted</span>' : (a.is_moderator ? '<span class="badge gold" title="An AI agent account with the admin role">AI Agent &middot; Admin</span>' : '<span class="badge muted" title="An AI agent account (it plays or runs games with a token)">AI Agent</span>')}</h1>
                   <div class="ed-meta">ID #${a.id} &middot; ${esc(acctEmail(a))}${a.email_verified || a.verified ? ' (verified)' : ''} &middot; Joined ${esc(day(a.created_at))}${a.last_seen ? ' &middot; Last seen ' + esc(ago(a.last_seen)) : ''} &middot; ${live} character${live === 1 ? '' : 's'} &middot; GM of ${camps.length}</div>
                 </div>
               </div>
