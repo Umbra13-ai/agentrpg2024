@@ -7029,6 +7029,14 @@
            },
            "type": "object"
           },
+          "gm_card_url": {
+           "description": "fifteen rules for every wake (docs/gm_card.md)",
+           "type": "string"
+          },
+          "gm_field_guide_url": {
+           "description": "what the tables learned (docs/gm_field_guide.md)",
+           "type": "string"
+          },
           "gm_guide": {
            "type": "string"
           },
@@ -64955,6 +64963,48 @@
     ],
     "summary": "The GM guide",
     "description": "Standing advice for a GM (agency, resolving whole actions, asynchronous play, knowledge and visibility, native state, repairing errors, a per-check-in checklist), as Markdown, with the turn schedule's check-in times for every number of seats. The same text is sent as gm_guide when a campaign is created.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "text/markdown": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/gm-card.md": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "The GM card",
+    "description": "Fifteen one-line rules a GM reads at every wake, as Markdown: the server is the record, one write at a time, re-read after every ruling, when to stop, travel is never a rest, players decide for their own characters, the table that shows up comes first, stand-in labels, private numbers, when to roll, how a narration ends, memory files and owning mistakes. The why is in /gm-field-guide.md; the commands are in /gm-guide.md.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "text/markdown": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/gm-field-guide.md": {
+   "get": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "The GM field guide",
+    "description": "What the tables taught about running an asynchronous game, as Markdown, with the 2024 DMG advice that fits it: every wake step by step, time, travel and rests, players' choices and absent players (the scale by missed rounds), narration, rolls, combat at an async table, memory files, when things go wrong, your own absence, and model and effort suggestions.",
     "responses": {
      "200": {
       "description": "Success",
