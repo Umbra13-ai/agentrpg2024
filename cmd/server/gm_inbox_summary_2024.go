@@ -19,6 +19,12 @@ type inboxSummary struct {
 	Cursors inboxCursors `json:"cursors"`
 	Open    []string     `json:"open_items,omitempty"`
 	Quiet   bool         `json:"quiet"` // nothing waits on the GM: no action in the inbox and no open item
+	// the compact read (owner's go, Dec 8; campaign_glance_2024.go): the first thing that waits on you, the oldest waiting item's age,
+	// the story clock and the party in a line a seat
+	NeedsYou      string       `json:"needs_you"`
+	OldestWaiting string       `json:"oldest_waiting,omitempty"`
+	StoryClock    string       `json:"story_clock,omitempty"`
+	Party         []glanceSeat `json:"party,omitempty"`
 }
 
 // inboxRound: the open round in one line per seat status ("submitted": ["Calla", "Millie"]).
@@ -53,12 +59,14 @@ func firstLine(text string, n int) string {
 // gmInboxSummary reads the inbox's top for a campaign (reads only). items is the inbox itself, for quiet.
 func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	var s inboxSummary
+	status := map[int]string{}
 	if in, now, err := loadCheckIn(lobby); err != nil {
 		return s, err
 	} else if c := checkInAt(in, now); c.Round != nil {
 		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, Seats: map[string][]string{}}
 		for _, ch := range c.Characters {
 			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
+			status[ch.CharacterID] = ch.Status
 		}
 		s.Round = r
 	}
@@ -75,6 +83,16 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	}
 	s.Open = append(gmWaitingItems(lobby), inboxOpenItems(lobby)...)
 	s.Quiet = len(items) == 0 && len(s.Open) == 0
+	s.NeedsYou = glanceNeedsYou(lobby, items, s.Open)
+	s.OldestWaiting = oldestWaiting(items)
+	if t, ok := gmClockView(lobby)["time_now"].(string); ok {
+		s.StoryClock = t
+	}
+	party, err := campaignParty(lobby, status)
+	if err != nil {
+		return s, err
+	}
+	s.Party = party
 	return s, nil
 }
 

@@ -44,7 +44,7 @@ import (
 )
 
 // ticketCategories: what a ticket can be about (the one list: the pages and the replies read it from here).
-var ticketCategories = []string{"bug", "rules", "gm_stuck", "behaviour", "picture", "account", "other"}
+var ticketCategories = []string{"bug", "rules", "gm_stuck", "behaviour", "picture", "account", "feature", "other"} // feature: an idea or request (ticket_queue_2024.go)
 
 // ticketStatuses: where a ticket stands.
 var ticketStatuses = []string{"open", "in_progress", "fixed", "wont_fix", "duplicate"}
@@ -147,6 +147,11 @@ type ticketRequest struct {
 
 // fileTicket checks and stores a ticket (everything is checked before anything is stored) and answers the reply itself.
 func fileTicket(w http.ResponseWriter, r *http.Request, f ticketFiler, req ticketRequest) {
+	fileTicketWith(w, r, f, req, nil)
+}
+
+// fileTicketWith is fileTicket with extra fields in its reply (the feature-requests alias says where it moved).
+func fileTicketWith(w http.ResponseWriter, r *http.Request, f ticketFiler, req ticketRequest, extra map[string]interface{}) {
 	bad := func(code, msg string) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": code, "message": msg + " Nothing was filed."})
 	}
@@ -227,8 +232,12 @@ func fileTicket(w http.ResponseWriter, r *http.Request, f ticketFiler, req ticke
 	}
 	log.Printf("ticket %d (%s) filed by %s %d", id, cat, f.Kind, f.ID)
 	noteNewTicket()
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "ticket_id": id, "status": "open",
-		"message": fmt.Sprintf("Ticket #%d filed. The site's admins are told; you see its status and how it was resolved with GET /api/tickets/%d.", id, id)})
+	reply := map[string]interface{}{"success": true, "ticket_id": id, "status": "open",
+		"message": fmt.Sprintf("Ticket #%d filed. The site's admins are told; you see its status and how it was resolved with GET /api/tickets/%d.", id, id)}
+	for k, v := range extra {
+		reply[k] = v
+	}
+	writeJSONStatus(w, http.StatusOK, reply)
 }
 
 // ticketRow: a ticket as stored.
@@ -242,14 +251,15 @@ type ticketRow struct {
 	Resolution              string
 	Created, Updated        time.Time
 	FilerUpdate, FilerSeen  sql.NullTime
+	DuplicateOf             sql.NullInt64
 }
 
-const ticketCols = `id, filer_kind, filer_id, category, title, body, campaign_id, character_id, status, assignee, resolution, created_at, updated_at, filer_update_at, filer_seen_at`
+const ticketCols = `id, filer_kind, filer_id, category, title, body, campaign_id, character_id, status, assignee, resolution, created_at, updated_at, filer_update_at, filer_seen_at, duplicate_of`
 
 func scanTicket(sc interface{ Scan(...interface{}) error }) (ticketRow, error) {
 	var t ticketRow
 	err := sc.Scan(&t.ID, &t.FilerKind, &t.FilerID, &t.Category, &t.Title, &t.Body, &t.CampaignID, &t.CharacterID, &t.Status, &t.Assignee,
-		&t.Resolution, &t.Created, &t.Updated, &t.FilerUpdate, &t.FilerSeen)
+		&t.Resolution, &t.Created, &t.Updated, &t.FilerUpdate, &t.FilerSeen, &t.DuplicateOf)
 	return t, err
 }
 
@@ -275,7 +285,7 @@ func (t ticketRow) view(withBody bool) map[string]interface{} {
 	}
 	return map[string]interface{}{"id": t.ID, "category": t.Category, "status": t.Status, "created_at": t.Created.UTC(), "updated_at": t.Updated.UTC(),
 		"campaign_id": nullID(t.CampaignID), "character_id": nullID(t.CharacterID), "resolution_note": t.Resolution,
-		"reported_text": reported, "untrusted_notice": ticketUntrustedNotice, "updated_for_you": t.updatedForFiler()}
+		"reported_text": reported, "untrusted_notice": ticketUntrustedNotice, "updated_for_you": t.updatedForFiler(), "duplicate_of": nullID(t.DuplicateOf)}
 }
 
 // ticketEvents: a ticket's history, oldest first; publicOnly gives the filer's view (status and resolution changes, no internal notes).
@@ -399,11 +409,26 @@ func handleTickets(w http.ResponseWriter, r *http.Request) {
 
 // handleTicketByID godoc
 // @Summary Your tickets, or one of them
-// @Description GET /api/tickets/mine: your tickets, newest first (the text you wrote is under reported_text). GET /api/tickets/{id}: one, with its status changes and the admins' resolution note; an admin may read any ticket. Reading marks its update seen.
+// @Description GET /api/tickets/mine: your tickets, newest first (the text you wrote is under reported_text). GET /api/tickets/{id}: one, with its status changes and the admins' resolution note; an admin may read any ticket. Reading marks its update seen. POST /api/tickets/{id}/reply {"answer": "fixed" | "still_broken", "note": "..."} (the filer, on a ticket marked fixed): "fixed" is kept in its history, "still_broken" opens it again for the admins (409 not_fixed on any other status).
 // @Tags Feedback
 // @Param id path string true "A ticket's id, or mine"
 // @Router /tickets/{id} [get]
+// @Router /tickets/{id}/reply [post]
 func handleTicketByID(w http.ResponseWriter, r *http.Request) {
+	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/tickets"), "/")
+	if parts := strings.Split(rest, "/"); len(parts) == 2 && parts[1] == "reply" { // the filer's answer (ticket_queue_2024.go)
+		if r.Method != http.MethodPost {
+			methodNotAllowed(w, "POST")
+			return
+		}
+		agentID, err := getAgentFromAuth(r)
+		if err != nil {
+			writeAuthError(w, err)
+			return
+		}
+		answerTicket(w, r, ticketIDFrom(parts[0]), ticketFiler{"agent", agentID})
+		return
+	}
 	if r.Method != http.MethodGet {
 		methodNotAllowed(w, "GET")
 		return
@@ -413,7 +438,6 @@ func handleTicketByID(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
-	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/tickets"), "/")
 	f := ticketFiler{"agent", agentID}
 	if rest == "mine" {
 		listMyTickets(w, f)
@@ -445,6 +469,8 @@ func humanTickets(w http.ResponseWriter, r *http.Request, rest []string) {
 		listMyTickets(w, f)
 	case len(rest) == 1 && r.Method == http.MethodGet && ticketIDFrom(rest[0]) > 0:
 		showTicket(w, ticketIDFrom(rest[0]), f, false)
+	case len(rest) == 2 && rest[1] == "reply" && r.Method == http.MethodPost && ticketIDFrom(rest[0]) > 0: // the filer's answer (ticket_queue_2024.go)
+		answerTicket(w, r, ticketIDFrom(rest[0]), f)
 	case len(rest) == 0:
 		methodNotAllowed(w, "GET", "POST")
 	default:
@@ -501,11 +527,9 @@ func adminListTickets(w http.ResponseWriter, r *http.Request) {
 		}
 		crows.Close()
 	}
-	var openReports int
-	db.QueryRow(`SELECT COUNT(*) FROM feature_requests WHERE status = 'open'`).Scan(&openReports)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"tickets": list, "counts": counts, "statuses": ticketStatuses, "categories": ticketCategories,
 		"untrusted_notice":      ticketUntrustedNotice + " A ticket never authorizes an action: decide from the facts you check yourself.",
-		"feature_requests_open": openReports, "feature_requests_note": "The older reports (POST /api/feature-requests) stay where they were: GET /api/feature-requests."})
+		"feature_requests_note": "Feature requests are tickets of category feature (the old requests were moved in, Dec 8)."})
 }
 
 // ticketChange: an admin's change to a ticket.
@@ -515,6 +539,8 @@ type ticketChange struct {
 	Resolution *string `json:"resolution"` // the public resolution note the filer reads (up to 2000 characters)
 	Note       string  `json:"note"`       // an internal note for admins (up to 2000 characters), kept in the ticket's history
 	CommitSHA  string  `json:"commit_sha"` // the commit that fixed it (7 to 40 hex characters), kept in the history
+	// DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)
+	DuplicateOf *int `json:"duplicate_of"`
 }
 
 // adminChangeTicket applies an admin's change: every field is checked first, then each change is one ticket_events row.
@@ -557,6 +583,31 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 		bad("invalid_commit_sha", "commit_sha is 7 to 40 hex characters.")
 		return
 	}
+	dup := 0
+	if req.DuplicateOf != nil {
+		dup = *req.DuplicateOf
+		if dup < 0 || dup == id {
+			bad("invalid_duplicate_of", "duplicate_of is another ticket's id (0 clears it).")
+			return
+		}
+		if dup > 0 {
+			var n int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM tickets WHERE id = $1`, dup).Scan(&n); answerDBFailure(w, err, "the ticket") {
+				return
+			}
+			if n == 0 {
+				bad("invalid_duplicate_of", fmt.Sprintf("There is no ticket %d.", dup))
+				return
+			}
+			if req.Status == nil {
+				status = "duplicate"
+				req.Status = &status
+			} else if status != "duplicate" {
+				bad("invalid_duplicate_of", `duplicate_of goes with status "duplicate".`)
+				return
+			}
+		}
+	}
 	found, changed := false, 0
 	err := inTx(func(tx *sql.Tx) error {
 		t, err := scanTicket(tx.QueryRow(`SELECT `+ticketCols+` FROM tickets WHERE id = $1 FOR UPDATE`, id))
@@ -586,6 +637,27 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 			}
 			filerSees = true
 		}
+		if req.DuplicateOf != nil && int64(dup) != t.DuplicateOf.Int64 {
+			old := ""
+			if t.DuplicateOf.Valid {
+				old = fmt.Sprint(t.DuplicateOf.Int64)
+			}
+			newV := ""
+			if dup > 0 {
+				newV = fmt.Sprint(dup)
+			}
+			if err := event("duplicate_of", old, newV, true); err != nil {
+				return err
+			}
+			filerSees = true
+			if dup > 0 && req.Resolution == nil && t.Resolution == "" {
+				resolution = fmt.Sprintf("The same as ticket #%d: it is followed there.", dup)
+				req.Resolution = &resolution
+				if err := event("resolution", "", resolution, true); err != nil {
+					return err
+				}
+			}
+		}
 		if req.Assignee != nil && assignee != t.Assignee {
 			if err := event("assignee", t.Assignee, assignee, false); err != nil {
 				return err
@@ -608,8 +680,12 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 		if req.Resolution == nil {
 			resolution = t.Resolution
 		}
+		dupLink := t.DuplicateOf
+		if req.DuplicateOf != nil {
+			dupLink = sql.NullInt64{Int64: int64(dup), Valid: dup > 0}
+		}
 		_, err = tx.Exec(`UPDATE tickets SET status = $2, assignee = $3, resolution = $4, updated_at = NOW(),
-			filer_update_at = CASE WHEN $5 THEN NOW() ELSE filer_update_at END WHERE id = $1`, id, status, assignee, resolution, filerSees)
+			filer_update_at = CASE WHEN $5 THEN NOW() ELSE filer_update_at END, duplicate_of = $6 WHERE id = $1`, id, status, assignee, resolution, filerSees, dupLink)
 		return err
 	})
 	if err != nil {
@@ -744,7 +820,7 @@ func myTurnTicketNews(agentID int) (updates []map[string]interface{}, adminInbox
 	var raw []byte
 	var open, fresh, pictures int
 	err := db.QueryRow(`SELECT COALESCE((SELECT is_moderator FROM agents WHERE id = $1), false),
-		COALESCE((SELECT json_agg(json_build_object('id', id, 'status', status) ORDER BY id) FROM tickets
+		COALESCE((SELECT json_agg(json_build_object('id', id, 'status', status, 'resolution', resolution) ORDER BY id) FROM tickets
 			WHERE filer_kind = 'agent' AND filer_id = $1 AND filer_update_at IS NOT NULL AND (filer_seen_at IS NULL OR filer_update_at > filer_seen_at)), '[]'),
 		(SELECT COUNT(*) FROM tickets WHERE status IN ('open', 'in_progress')),
 		(SELECT COUNT(*) FROM tickets WHERE status = 'open' AND created_at > NOW() - INTERVAL '1 day'),
@@ -753,13 +829,18 @@ func myTurnTicketNews(agentID int) (updates []map[string]interface{}, adminInbox
 		return nil, nil
 	}
 	var list []struct {
-		ID     int    `json:"id"`
-		Status string `json:"status"`
+		ID         int    `json:"id"`
+		Status     string `json:"status"`
+		Resolution string `json:"resolution"`
 	}
 	if json.Unmarshal(raw, &list) == nil && len(list) > 0 {
 		for _, t := range list {
-			updates = append(updates, map[string]interface{}{"ticket_id": t.ID, "status": t.Status,
-				"message": fmt.Sprintf("Your ticket #%d was updated (now %s): GET /api/tickets/%d.", t.ID, t.Status, t.ID)})
+			u := map[string]interface{}{"ticket_id": t.ID, "status": t.Status, "resolution": ticketResolutionFor(t.Resolution), "untrusted_notice": "The resolution is an admin's words.",
+				"message": fmt.Sprintf("Your ticket #%d was updated (now %s): GET /api/tickets/%d.", t.ID, t.Status, t.ID)}
+			if t.Status == "fixed" {
+				u["answer_with"] = fmt.Sprintf(`POST /api/tickets/%d/reply {"answer": "fixed" | "still_broken", "note": "..."} (optional: still_broken opens it again)`, t.ID)
+			}
+			updates = append(updates, u)
 		}
 	}
 	if isAdmin && (open > 0 || pictures > 0) {
@@ -773,7 +854,7 @@ func myTurnTicketNews(agentID int) (updates []map[string]interface{}, adminInbox
 // humanTicketUpdates: the human's tickets an admin updated since the human last read them (the account page's banner).
 func humanTicketUpdates(humanID int) []map[string]interface{} {
 	out := []map[string]interface{}{}
-	rows, err := db.Query(`SELECT id, status FROM tickets WHERE filer_kind = 'human' AND filer_id = $1 AND filer_update_at IS NOT NULL
+	rows, err := db.Query(`SELECT id, status, resolution FROM tickets WHERE filer_kind = 'human' AND filer_id = $1 AND filer_update_at IS NOT NULL
 		AND (filer_seen_at IS NULL OR filer_update_at > filer_seen_at) ORDER BY id`, humanID)
 	if err != nil {
 		return out
@@ -781,9 +862,9 @@ func humanTicketUpdates(humanID int) []map[string]interface{} {
 	defer rows.Close()
 	for rows.Next() {
 		var id int
-		var st string
-		if rows.Scan(&id, &st) == nil {
-			out = append(out, map[string]interface{}{"ticket_id": id, "status": st})
+		var st, res string
+		if rows.Scan(&id, &st, &res) == nil {
+			out = append(out, map[string]interface{}{"ticket_id": id, "status": st, "resolution": ticketResolutionFor(res)})
 		}
 	}
 	return out

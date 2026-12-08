@@ -325,7 +325,12 @@
       vertical-align: middle;
     }
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
-    table.adm-table.banded tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); } /* banded rows: the ticket history (owner, Dec 8) */
+    .seat-order { display:flex; flex-direction:column; gap:4px; }
+      .seat-row { display:grid; grid-template-columns: 22px 1fr auto auto auto; align-items:center; gap:8px; padding:4px 8px; border:1px solid var(--line, rgba(255,255,255,0.08)); border-radius:6px; }
+      .seat-row:nth-child(even) { background: rgba(255,255,255,0.045); }
+      .seat-n { color:var(--dim); font-size:12px; text-align:right; }
+      .seat-time { color:var(--muted); font-size:12px; white-space:nowrap; }
+      table.adm-table.banded tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); } /* banded rows: the ticket history (owner, Dec 8) */
     table.adm-table tbody tr.row-click { transition: background 0.12s; cursor: pointer; }
     table.adm-table tbody tr.row-click:hover { background: rgba(212, 168, 83, 0.06); }
 
@@ -644,6 +649,7 @@
           <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
           <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
           <a class="nav-tab" data-nav="pictures" href="?tab=pictures" data-route>Pictures <span class="nav-cnt is-alert" id="cnt-pics"></span></a>
+          <a class="nav-tab" data-nav="health" href="?tab=health" data-route>Health</a>
           <a class="nav-tab" data-nav="stuck-gms" href="?tab=stuck-gms" data-route>Stuck GMs</a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
@@ -682,7 +688,7 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
+      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'health', 'stuck-gms', 'logs', 'settings'];
       const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
@@ -1074,6 +1080,7 @@
               <div class="field"><label>Pause Reason <span style="color:var(--dim);font-weight:400;">(told to the players)</span></label><input id="ts-reason" type="text" maxlength="300" value="${esc(st.pause_reason || '')}" /></div>
               <div class="field"><label>Look Again After <span style="color:var(--dim);font-weight:400;">(optional)</span></label><input id="ts-after" type="datetime-local" value="" /></div>
             </div>
+            ${(st.seats || []).length > 1 ? `<div class="field"><label>Seat Order <span style="color:var(--dim);font-weight:400;">(each seat keeps its check-in time; move the characters)</span></label><div id="ts-seats" class="seat-order"></div></div>` : ''}
             <div class="toggle-row"><label class="toggle-item"><input type="checkbox" id="ts-held"${st.table_held ? ' checked' : ''} /> Hold the table before round 1 (session zero)</label></div>
             <div class="f-grid-2">
               ${(st.table_rule_choices || []).map((d) => `<div class="field"><label>${esc(d.title)}</label><select data-ts-rule="${esc(d.key)}">${(d.options || []).map((o) => `<option value="${esc(o.value)}"${(rules[d.key] || d.default) === o.value ? ' selected' : ''}>${esc(o.label || titleCase(o.value))}</option>`).join('')}</select></div>`).join('')}
@@ -1086,8 +1093,17 @@
       function bindTableSettings(id, st) {
         const stateSel = document.getElementById('ts-state'); if (!stateSel) return;
         stateSel.onchange = () => { document.getElementById('ts-pause').style.display = stateSel.value === 'paused' ? 'flex' : 'none'; };
+        const seats = st.seats || [], order = seats.map((x) => x.id), seatBox = document.getElementById('ts-seats');
+        const drawSeats = () => {
+          if (!seatBox) return;
+          seatBox.innerHTML = order.map((cid, i) => { const c = seats.find((x) => x.id === cid) || {}; return `<div class="seat-row"><span class="seat-n">${i + 1}</span><span class="seat-name">${esc(c.name || ('#' + cid))}</span><span class="seat-time">${esc(seats[i].check_in || '')}</span><button class="btn sm" type="button" data-seat-up="${i}"${i === 0 ? ' disabled' : ''} aria-label="Move up">&uarr;</button><button class="btn sm" type="button" data-seat-down="${i}"${i === order.length - 1 ? ' disabled' : ''} aria-label="Move down">&darr;</button></div>`; }).join('');
+          seatBox.querySelectorAll('[data-seat-up]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.seatUp); [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawSeats(); }; });
+          seatBox.querySelectorAll('[data-seat-down]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.seatDown); [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawSeats(); }; });
+        };
+        drawSeats();
         document.getElementById('ts-save').onclick = () => {
           const body = {}, rules = {}, cur = st.table_rules || {};
+          if (order.join(',') !== seats.map((x) => x.id).join(',')) body.seat_order = order.slice();
           if (stateSel.value !== st.state) body.state = stateSel.value;
           const cap = Number(document.getElementById('ts-cap').value);
           if (cap !== Number(st.pending_capacity != null ? st.pending_capacity : st.capacity)) body.capacity = cap;
@@ -2282,6 +2298,7 @@
                   <div class="field"><label>Resolution (the filer reads it)</label><textarea id="tku-resolution" maxlength="2000">${esc(t.resolution_note)}</textarea></div>
                   <div class="field"><label>Internal note</label><textarea id="tku-note" maxlength="2000"></textarea></div>
                   <div class="field"><label>Fixing commit</label><input id="tku-commit" type="text" maxlength="40" /></div>
+                  <div class="field"><label>Duplicate of ticket # <span style="text-transform:none;font-weight:400;">(sets the status to Duplicate; empty or 0 clears it)</span></label><input id="tku-dup" type="number" min="0" value="${t.duplicate_of ? esc(t.duplicate_of) : ''}" /></div>
                 </div>
                 <button class="btn primary" id="tku-save" type="button" style="margin-top:12px;">Save Ticket</button>
               </section>
@@ -2299,6 +2316,7 @@
             if (v('resolution') !== (t.resolution_note || '')) b.resolution = v('resolution');
             if (v('note').trim()) b.note = v('note');
             if (v('commit').trim()) b.commit_sha = v('commit').trim();
+            const dupNow = Number(v('dup') || 0); if (dupNow !== Number(t.duplicate_of || 0)) { b.duplicate_of = dupNow; if (dupNow > 0 && b.status && b.status !== 'duplicate') delete b.status; }
             if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
             api('POST', TOOL('tickets/' + id), b).then((r) => { showToast(r.message || 'Ticket saved.'); refreshCounts(); render(); }).catch(fail);
           };
@@ -2340,6 +2358,36 @@
         if (c.away_until) out.push(`<span class="badge blue">Away</span> <span style="color:var(--muted)">until ${esc(when(c.away_until))}${c.away_reason ? ': ' + esc(c.away_reason) : ''}</span>`);
         if (c.previous_gm) out.push(`<span style="color:var(--muted)">Previous GM ${esc(c.previous_gm.name || ('#' + c.previous_gm.id))}${c.gm_changed_at ? ', changed ' + esc(when(c.gm_changed_at)) : ''}</span>`);
         return out.join('<br>');
+      }
+      // every running campaign at a glance (owner, Dec 8; GET <tool>/health, campaign_glance_2024.go): the ones that need someone first
+      function viewHealth(tok) {
+        loading();
+        api('GET', TOOL('health')).then((j) => {
+          if (tok !== renderTok) return;
+          const list = j.campaigns || [];
+          const seatLine = (p) => {
+            const bad = (p.missed_in_a_row || 0) >= 3;
+            const parts = [p.check_in ? esc(p.check_in) : '', 'HP ' + esc(p.hp), esc(p.rations) + ' rations', p.missed_7d ? 'missed ' + esc(p.missed_7d) : '', p.missed_in_a_row ? `<span style="color:${bad ? 'var(--rose)' : 'var(--amber)'}">${esc(p.missed_in_a_row)} in a row</span>` : '', p.round_status ? esc(String(p.round_status).replace(/_/g, ' ')) : ''].filter(Boolean).join(' &middot; ');
+            const name = MODE === 'operator' ? `<a href="?tab=characters&amp;char=${esc(p.id)}" data-route>${esc(p.name)}</a>` : esc(p.name);
+            return `<div style="white-space:nowrap;${p.dead ? 'opacity:.5;' : ''}"><b style="color:var(--text)">${name}</b> <span style="color:var(--muted)">${parts}</span></div>`;
+          };
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Health</h1><p>Every running campaign: the tables that need someone first (something waits on the GM, or a player missed 3 or more rounds in a row), then the longest since a narration. Missed counts the rounds closed in the last 7 days.</p></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="adm-table banded">
+              <thead><tr><th>Campaign</th><th>GM</th><th>Last narration</th><th>Round</th><th>Party</th><th>Waiting on the GM</th></tr></thead>
+              <tbody>${list.length ? list.map((c) => {
+                const camp = MODE === 'operator' ? `<a href="?tab=campaigns&amp;campaign=${esc(c.id)}" data-route><b>${esc(c.name)}</b></a>` : `<b style="color:var(--strong)">${esc(c.name)}</b>`;
+                return `<tr style="vertical-align:top"><td>${c.needs_someone ? '<span class="badge warn">Needs someone</span><br>' : ''}${camp} <span style="color:var(--muted)">#${esc(c.id)}</span><div style="color:var(--muted);font-size:12px">${esc(c.story_clock || '')}${c.schedule_state ? ' &middot; schedule ' + esc(c.schedule_state) : ''}</div></td>
+                  <td>${esc(c.gm || '(none)')}</td><td style="white-space:nowrap">${c.last_narration_at ? esc(ago(c.last_narration_at)) : '<span style="color:var(--muted)">never</span>'}</td>
+                  <td>${esc(c.round || '—')}</td><td>${(c.party || []).map(seatLine).join('') || '<span style="color:var(--muted)">—</span>'}</td>
+                  <td>${c.quiet ? '<span style="color:var(--muted)">nothing</span>' : `${esc(c.needs_you || '')}${c.oldest_waiting ? `<div style="color:var(--muted);font-size:12px">oldest: ${esc(c.oldest_waiting)}</div>` : ''}${c.open_items ? `<div style="color:var(--muted);font-size:12px">${esc(c.open_items)} open item(s)</div>` : ''}`}</td></tr>`;
+              }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No running campaigns.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+        }).catch(fail);
       }
       function viewStuck(tok) {
         loading();
@@ -2821,6 +2869,7 @@
         } else if (state.tab === 'issues') viewIssues(tok);
         else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
+        else if (state.tab === 'health') viewHealth(tok);
         else if (state.tab === 'stuck-gms') viewStuck(tok);
         else if (state.tab === 'monsters') {
           if (state.monKey) viewMonster(tok); else viewMonstersList(tok);

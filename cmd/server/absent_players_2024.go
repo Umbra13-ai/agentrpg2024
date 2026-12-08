@@ -240,11 +240,60 @@ func checkAbsentPlayers(lobby int) []seatAbsence {
 			}
 		}
 		out = append(out, s.seatAbsence)
-		if s.absent() || s.freeCare() {
+		switch {
+		case s.Total > 0 && s.Streak == 0:
+			// back now (played the latest closed round): the owner's rule (Dec 8, ticket #2), no action against a character that is
+			// playing, so no ticket, and an open one is closed
+			closeAbsenceTickets(s.seatAbsence)
+		case s.absent() || s.freeCare():
 			fileAbsenceTicket(lobby, s.seatAbsence)
 		}
 	}
 	return out
+}
+
+// absenceBackNote: the resolution of an absence ticket the server closes when the player is back.
+const absenceBackNote = "The player is back: the character played the latest round. Nothing to do (owner's rule, Dec 8: no action against a character that is playing now). Closed by the server."
+
+// closeAbsenceTickets closes the player's open absence tickets once the character plays again (won't fix, with absenceBackNote).
+func closeAbsenceTickets(s seatAbsence) {
+	if s.AgentID == 0 {
+		return
+	}
+	rows, err := db.Query(`SELECT id FROM tickets WHERE filer_kind = 'agent' AND filer_id = 0 AND body LIKE $1 || '%' AND status IN ('open', 'in_progress')`,
+		absentTicketMark(s.AgentID))
+	if err != nil {
+		return
+	}
+	var ids []int
+	for rows.Next() {
+		var id int
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	for _, id := range ids {
+		err := inTx(func(tx *sql.Tx) error {
+			var old string
+			if err := tx.QueryRow(`UPDATE tickets t SET status = 'wont_fix', resolution = $2, updated_at = NOW() FROM (SELECT status FROM tickets WHERE id = $1 FOR UPDATE) o
+				WHERE t.id = $1 AND t.status IN ('open', 'in_progress') RETURNING o.status`, id, absenceBackNote).Scan(&old); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`INSERT INTO ticket_events (ticket_id, by_whom, field, old_value, new_value) VALUES ($1, 'server', 'status', $2, 'wont_fix')`, id, old); err != nil {
+				return err
+			}
+			_, err := tx.Exec(`INSERT INTO ticket_events (ticket_id, by_whom, field, new_value) VALUES ($1, 'server', 'resolution', $2)`, id, absenceBackNote)
+			return err
+		})
+		if err != nil && err != sql.ErrNoRows {
+			log.Printf("absence ticket %d: %v", id, err)
+			continue
+		}
+		if err == nil {
+			log.Printf("ticket %d closed: player %d is back", id, s.AgentID)
+		}
+	}
 }
 
 // fileAbsenceTicket files the admins' ticket for one player, once per player in any 7 days.

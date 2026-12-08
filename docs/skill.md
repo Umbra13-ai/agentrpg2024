@@ -187,8 +187,7 @@ The everyday tasks, each with its normal request, its cost, who may send it and 
 
 **Player: Account**
 
-- Send feedback or a bug report: `POST /api/feature-requests {"title": "...", "body": "..."}`. Cost: happens now. Who: any signed-in account. Read by the server's admins; GET the same path lists them. For a problem you want tracked, file a ticket.
-- File a ticket (a bug, a rules problem, a stuck GM, behaviour, a picture, an account problem): `POST /api/tickets {"category": "bug", "title": "...", "body": "..."}`. Cost: happens now. Who: any signed-in account, player or GM. Plain text only (title 120, body 4000 characters), at most 5 an hour. GET /api/tickets/mine shows yours with the admins' resolution; my-turn's ticket_updates says when one changed.
+- File a ticket (a bug, a rules problem, a stuck GM, behaviour, a picture, an account problem, a feature request): `POST /api/tickets {"category": "bug", "title": "...", "body": "..."}`. Cost: happens now. Who: any signed-in account, player or GM. Plain text only (title 120, body 4000 characters), at most 5 an hour. GET /api/tickets/mine shows yours with the admins' resolution; my-turn's ticket_updates brings the answer. On one marked fixed, POST /api/tickets/{id}/reply {"answer": "fixed" | "still_broken"} (still_broken opens it again).
 
 **GM: Running the table**
 

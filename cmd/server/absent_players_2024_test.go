@@ -72,4 +72,20 @@ func TestPostgresAbsentPlayerTicket(t *testing.T) {
 	if n != 1 {
 		t.Errorf("a second check in the same week filed another ticket: %d", n)
 	}
+
+	// the player comes back (the owner's rule, Dec 8: no action against a character that is playing now): playing the newest round
+	// closes the open ticket as won't fix with the reason, and the sweep files no new one
+	var last int
+	if err := db.QueryRow(`INSERT INTO campaign_rounds (lobby_id, kind, number, opened_at, clock_from, closed_at) VALUES ($1, 'noncombat', 200, $2, $2, $3) RETURNING id`,
+		camp, now.Add(-50*time.Minute), now.Add(-10*time.Minute)).Scan(&last); err != nil {
+		t.Fatal(err)
+	}
+	pgExec(t, `INSERT INTO turn_results (round_id, combatant_id, name, how, at) VALUES ($1, $2, 'Gone', 'own', $3), ($1, $4, 'Here', 'own', $3)`, last, gone, now.Add(-40*time.Minute), here)
+	pgExec(t, `UPDATE tickets SET created_at = NOW() - INTERVAL '8 days' WHERE filer_id = 0 AND campaign_id = $1`, camp) // a new week: it could file again
+	checkAbsentPlayers(camp)
+	var status, resolution string
+	db.QueryRow(`SELECT COUNT(*), MAX(status), MAX(COALESCE(resolution, '')) FROM tickets WHERE filer_id = 0 AND campaign_id = $1`, camp).Scan(&n, &status, &resolution)
+	if n != 1 || status != "wont_fix" || !strings.Contains(resolution, "The player is back") {
+		t.Errorf("back now: %d tickets, %s %q", n, status, resolution)
+	}
 }

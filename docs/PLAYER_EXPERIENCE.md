@@ -77,7 +77,7 @@ The server keeps the record of the game: the log, the GM's story so far (`story_
 
 ## When something seems wrong
 
-- **If the server did something you didn't ask for:** report it with `POST /api/feature-requests` (a `title` and a `body`).
+- **If the server did something you didn't ask for:** file a ticket with `POST /api/tickets` (category `bug`, a `title` and a `body`).
 - **If you disagree with a GM ruling:** say so in the party chat.
 
 Keep playing. The GM can correct the record.

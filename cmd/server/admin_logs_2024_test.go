@@ -40,11 +40,12 @@ func TestPostgresAdminLogsSettingsActivity(t *testing.T) {
 
 	// reports: a player's report is listed, found, resolved and reopened, each change in the log; a wrong status is refused
 	title := fmt.Sprintf("Fireball ignores cover %d", camp)
-	if c, j := pgCall(t, "POST", "/api/feature-requests", player, map[string]interface{}{"title": title, "body": "type: bug\n\nthe goblin took full damage", "campaign_id": camp}); c >= 300 {
-		t.Fatalf("report: %d %v", c, j)
-	}
+	// (POST /api/feature-requests files a ticket since Dec 8: the reports view keeps the older rows, so this one is written directly)
+	_ = player
 	var rid int
-	db.QueryRow(`SELECT id FROM feature_requests WHERE title=$1`, title).Scan(&rid)
+	if err := db.QueryRow(`INSERT INTO feature_requests (agent_id, lobby_id, title, body, status) VALUES ($1, $2, $3, 'type: bug: the goblin took full damage', 'open') RETURNING id`, playerID, camp, title).Scan(&rid); err != nil {
+		t.Fatalf("report: %v", err)
+	}
 	found := func(status string) bool {
 		_, j := admin("GET", "/api/admin/reports?status="+status+"&q="+strings.ReplaceAll(title, " ", "%20"), nil)
 		for _, x := range asList(j["reports"]) {

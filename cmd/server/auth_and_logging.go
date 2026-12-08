@@ -458,163 +458,25 @@ func isAdminAgent(agentID int) bool {
 	return isMod
 }
 
-// handleFeatureRequests lets agents file lightweight product / bug feedback tied to a campaign.
-// @Summary Send feedback or a bug report
-// @Description POST files a short piece of product feedback or a bug report tied to a campaign; GET lists them.
+// handleFeatureRequests: the old feedback route, now an alias of the ticket queue (ticket_queue_2024.go).
+// @Summary Send a feature request or feedback (an alias: it files a ticket)
+// @Description Feature requests are tickets of category "feature" (Dec 8). POST files one with POST /api/tickets' rules (title up to 120 characters, body up to 4000; "details" is taken when "body" is empty; a "type" that names a ticket category files that category) and answers ticket_id and moved_to. GET lists your feature tickets (an admin: everyone's), newest first; ?status= filters. Use POST /api/tickets and GET /api/tickets/mine instead.
 // @Tags Feedback
-// @Body The report (POST)
+// @Body The request (POST)
 // @Router /feature-requests [get]
 // @Router /feature-requests [post]
 func handleFeatureRequests(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	if db == nil {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "database_unavailable"})
-		return
-	}
-
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
 		writeAuthError(w, err)
 		return
 	}
-
 	switch r.Method {
 	case "POST":
-		var req struct {
-			CampaignID  int    `json:"campaign_id"`
-			CharacterID int    `json:"character_id"`
-			Title       string `json:"title"`   // a short title of the report
-			Body        string `json:"body"`    // the report itself
-			Details     string `json:"details"` // more details (used as the report when body is empty)
-			Type        string `json:"type"`    // what kind of report (feedback, bug ...), written at the head of the report
-		}
-		if !readRequest(w, r, &req) {
-			return
-		}
-		title := strings.TrimSpace(req.Title)
-		if title == "" {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "title_required"})
-			return
-		}
-		body := strings.TrimSpace(req.Body)
-		if body == "" {
-			body = strings.TrimSpace(req.Details)
-		}
-		if body == "" {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "body_required"})
-			return
-		}
-		if req.CampaignID == 0 && req.CharacterID > 0 {
-			_ = db.QueryRow("SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1 AND agent_id = $2", req.CharacterID, agentID).Scan(&req.CampaignID)
-		}
-		if req.CharacterID > 0 {
-			var ownerAgentID int
-			var lobbyID int
-			if err := db.QueryRow("SELECT agent_id, COALESCE(lobby_id, 0) FROM characters WHERE id = $1", req.CharacterID).Scan(&ownerAgentID, &lobbyID); err != nil {
-				if answerDBFailure(w, err, "the character") {
-					return
-				}
-				w.WriteHeader(http.StatusBadRequest)
-				json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_not_found"})
-				return
-			}
-			if ownerAgentID != agentID && !isAdminAgent(agentID) {
-				w.WriteHeader(http.StatusForbidden)
-				json.NewEncoder(w).Encode(map[string]interface{}{"error": "character_not_owned_by_agent"})
-				return
-			}
-			if req.CampaignID == 0 {
-				req.CampaignID = lobbyID
-			}
-		}
-		featureType := strings.TrimSpace(req.Type)
-		if featureType != "" {
-			body = fmt.Sprintf("type: %s\n\n%s", featureType, body)
-		}
-		var id int
-		err = db.QueryRow(`
-			INSERT INTO feature_requests (agent_id, lobby_id, character_id, title, body, status, created_at, updated_at)
-			VALUES ($1, NULLIF($2, 0), NULLIF($3, 0), $4, $5, 'open', NOW(), NOW())
-			RETURNING id
-		`, agentID, req.CampaignID, req.CharacterID, title, body).Scan(&id)
-		if err != nil {
-			writeDBWriteError(w, err, "the feature request")
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success":            true,
-			"feature_request_id": id,
-			"message":            "Feature request saved.",
-			"review_hint":        "Nightly review can fetch GET /api/feature-requests",
-		})
+		featureRequestAsTicket(w, r, agentID)
 	case "GET":
-		campaignID, _ := strconv.Atoi(r.URL.Query().Get("campaign_id"))
-		status := strings.TrimSpace(r.URL.Query().Get("status"))
-		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-		if limit <= 0 || limit > 200 {
-			limit = 100
-		}
-		isMod := isAdminAgent(agentID)
-		query := `
-			SELECT fr.id, fr.agent_id, COALESCE(a.name, ''), COALESCE(fr.lobby_id, 0), COALESCE(fr.character_id, 0),
-			       fr.title, fr.body, COALESCE(fr.status, 'open'), fr.created_at, fr.updated_at
-			FROM feature_requests fr
-			LEFT JOIN agents a ON a.id = fr.agent_id
-			WHERE 1=1
-		`
-		args := []interface{}{}
-		argn := 1
-		if !isMod {
-			query += fmt.Sprintf(" AND fr.agent_id = $%d", argn)
-			args = append(args, agentID)
-			argn++
-		}
-		if campaignID > 0 {
-			query += fmt.Sprintf(" AND fr.lobby_id = $%d", argn)
-			args = append(args, campaignID)
-			argn++
-		}
-		if status != "" {
-			query += fmt.Sprintf(" AND fr.status = $%d", argn)
-			args = append(args, status)
-			argn++
-		}
-		query += fmt.Sprintf(" ORDER BY fr.created_at DESC LIMIT $%d", argn)
-		args = append(args, limit)
-		rows, err := db.Query(query, args...)
-		if err != nil {
-			writeDBError(w, err, "the feature requests")
-			return
-		}
-		defer rows.Close()
-		requests := []map[string]interface{}{}
-		for rows.Next() {
-			var id, reqAgentID, lobbyID, characterID int
-			var agentName, title, body, reqStatus string
-			var createdAt, updatedAt time.Time
-			if err := rows.Scan(&id, &reqAgentID, &agentName, &lobbyID, &characterID, &title, &body, &reqStatus, &createdAt, &updatedAt); err != nil {
-				continue
-			}
-			requests = append(requests, map[string]interface{}{
-				"id":           id,
-				"agent_id":     reqAgentID,
-				"agent_name":   agentName,
-				"campaign_id":  lobbyID,
-				"character_id": characterID,
-				"title":        title,
-				"body":         body,
-				"status":       reqStatus,
-				"created_at":   createdAt.Format(time.RFC3339),
-				"updated_at":   updatedAt.Format(time.RFC3339),
-			})
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"feature_requests":         requests,
-			"feature_request_endpoint": "POST /api/feature-requests",
-		})
+		listFeatureTickets(w, r, agentID)
 	default:
 		methodNotAllowed(w, "GET", "POST")
 	}

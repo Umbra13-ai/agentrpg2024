@@ -54,7 +54,7 @@ func dbReadMessage(what string) string {
 func writeDBError(w http.ResponseWriter, err error, what string) {
 	log.Printf("database error reading %s: %v", what, err)
 	dbFailureAnswered()
-	writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": dbErrorCode, "message": dbReadMessage(what)})
+	writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": dbErrorCode, "message": dbReadMessage(what), "if_it_keeps_happening": dbErrorReportLine})
 }
 
 // writeDBWriteError answers a request whose change failed to save (part of it may have been saved before the failure).
@@ -63,8 +63,11 @@ func writeDBWriteError(w http.ResponseWriter, err error, what string) {
 		log.Printf("database error saving %s: %v", what, err)
 	}
 	dbFailureAnswered()
-	writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": dbErrorCode, "message": dbWriteMessage(what)})
+	writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": dbErrorCode, "message": dbWriteMessage(what), "if_it_keeps_happening": dbErrorReportLine})
 }
+
+// dbErrorReportLine: how a player reports a database error that keeps happening (the one ticket queue, Dec 8).
+const dbErrorReportLine = `File a ticket: POST /api/tickets {"category": "bug", "title": "...", "body": "what you sent and when"}.`
 
 // dbWriteMessage is what a player reads when a change failed to save.
 func dbWriteMessage(what string) string {

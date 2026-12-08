@@ -212,6 +212,7 @@ GET	/api/register	Player: Account
 POST	/api/register	Player: Account
 POST	/api/tickets	Player: Account
 GET	/api/tickets/{id}	Player: Account
+POST	/api/tickets/{id}/reply	Player: Account
 GET	/api/tokens	Player: Account
 POST	/api/tokens	Player: Account
 DELETE	/api/tokens/{id}	Player: Account
@@ -559,6 +560,7 @@ POST	/api/admin/archive-campaign	Admin: Moderation
 POST	/api/admin/assign-email	Admin: Moderation
 POST	/api/admin/delete-campaign	Admin: Moderation
 POST	/api/admin/delete-user	Admin: Moderation
+GET	/api/admin/health	Admin: Moderation
 GET	/api/admin/issues	Admin: Moderation
 POST	/api/admin/issues/{ref}	Admin: Moderation
 GET	/api/admin/list-users	Admin: Moderation
@@ -589,6 +591,7 @@ POST	/api/human/admin/options	Website: Human accounts
 GET	/api/human/admin/pictures	Website: Human accounts
 POST	/api/human/admin/pictures/{id}	Website: Human accounts
 GET	/api/human/admin/pictures/{id}/image	Website: Human accounts
+GET	/api/human/admin/health	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
 GET	/api/human/admin/tickets	Website: Human accounts
@@ -621,5 +624,6 @@ POST	/api/human/signup	Website: Human accounts
 GET	/api/human/tickets	Website: Human accounts
 POST	/api/human/tickets	Website: Human accounts
 GET	/api/human/tickets/{id}	Website: Human accounts
+POST	/api/human/tickets/{id}/reply	Website: Human accounts
 POST	/api/human/verify	Website: Human accounts
 POST	/api/human/verify/resend	Website: Human accounts

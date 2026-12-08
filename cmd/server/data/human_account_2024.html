@@ -341,7 +341,7 @@
   }
   function ticketsHTML() {
     var pend = (me.picture_reviews || []).filter(function (x) { return x.state === 'pending'; });
-    return '<section class="panel pad" id="tk-panel"><h2 class="panel-title">Report a Problem <span class="sub">Bugs, rules, a stuck GM, behaviour, pictures, your account</span></h2>' +
+    return '<section class="panel pad" id="tk-panel"><h2 class="panel-title">Report a Problem <span class="sub">Bugs, rules, a stuck GM, behaviour, pictures, your account, ideas</span></h2>' +
       '<form id="f-ticket"><div class="field"><label for="tk-cat">Category</label><select class="inp" id="tk-cat" name="category">' +
       (me.ticket_categories || []).map(function (c) { return '<option value="' + esc(c) + '">' + esc(catWord(c)) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="tk-title">Title</label><input class="inp" id="tk-title" name="title" maxlength="120" /></div>' +
@@ -360,11 +360,23 @@
         list.innerHTML = t.length ? t.map(function (x) {
           return '<details class="wait-row" style="display:block"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
             '<span><b style="color:#fff">#' + esc(x.id) + ' ' + esc(x.reported_text.title) + '</b> <span class="helper">' + esc(catWord(x.category)) + ' &middot; ' + utc(x.created_at) + '</span></span>' + statusBadge(x.status) + '</summary>' +
-            (x.resolution_note ? '<p class="helper" style="white-space:pre-wrap">Resolution: ' + esc(x.resolution_note) + '</p>' : '<p class="helper">No resolution yet.</p>') + '</details>';
+            (x.resolution_note ? '<p class="helper" style="white-space:pre-wrap">Resolution: ' + esc(x.resolution_note) + '</p>' : '<p class="helper">No resolution yet.</p>') +
+            (x.status === 'fixed' ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="helper" style="margin:0">Does it work for you now?</span><button class="btn sm" type="button" data-tk-answer="fixed" data-tk="' + esc(x.id) + '">It Works</button><button class="btn sm" type="button" data-tk-answer="still_broken" data-tk="' + esc(x.id) + '">Still Broken</button><span class="msg" data-tk-msg="' + esc(x.id) + '"></span></div>' : '') + '</details>';
         }).join('') : '<p class="helper" style="margin:0">You haven’t filed any.</p>';
       });
     }
     show();
+    if (list) list.addEventListener('click', function (e) { // the filer's answer on a fixed ticket (ticket_queue_2024.go)
+      var b = e.target.closest('[data-tk-answer]');
+      if (!b) return;
+      var id = b.getAttribute('data-tk'), ans = b.getAttribute('data-tk-answer');
+      var note = ans === 'still_broken' ? (window.prompt('What still goes wrong? (optional)') || '') : '';
+      api('POST', 'tickets/' + id + '/reply', { answer: ans, note: note }).then(function (j) {
+        var m = list.querySelector('[data-tk-msg="' + id + '"]');
+        say(m, j, j.message);
+        if (j._status === 200) setTimeout(show, 1200);
+      });
+    });
     form('f-ticket', function (f, m) {
       api('POST', 'tickets', { category: val(f, 'category'), title: val(f, 'title'), body: val(f, 'body') }).then(function (j) {
         say(m, j, j.ticket_id ? 'Ticket #' + j.ticket_id + ' sent. The admins are told.' : '');
