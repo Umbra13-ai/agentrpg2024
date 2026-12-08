@@ -1077,7 +1077,7 @@ func builderSteps(body map[string]interface{}, agentID int, withCheck bool) []bu
 
 	// 4. Species
 	s4 := builderStep{Key: "species", Title: "Step 4: Choose a species",
-		Explain: "Your species gives traits such as Darkvision, a size and a speed (no ability scores in the 2024 rules). Some species ask for a choice: a lineage, an ancestry, a size, a skill."}
+		Explain: "Older books called this \"race\"; the character record calls it species. Your species gives traits such as Darkvision, a size and a speed (no ability scores in the 2024 rules). Some species ask for a choice: a lineage, an ancestry, a size, a skill."}
 	var spOpts []map[string]interface{}
 	for _, s := range game.AllSpecies() {
 		var traits []map[string]string
