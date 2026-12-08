@@ -224,7 +224,8 @@ func checkHumanPassword(pw string) string {
 func humanTaken(alias, email string, except int) (string, error) {
 	var a, e bool
 	err := db.QueryRow(`SELECT
-		EXISTS (SELECT 1 FROM humans WHERE closed_at IS NULL AND id <> $3 AND $1 <> '' AND lower(alias) = lower($1)),
+		EXISTS (SELECT 1 FROM humans WHERE closed_at IS NULL AND id <> $3 AND $1 <> '' AND lower(alias) = lower($1))
+			OR EXISTS (SELECT 1 FROM agents WHERE $1 <> '' AND lower(name) = lower($1)), -- one name across humans and agents (owner, Dec 8: "prevent using the same username")
 		EXISTS (SELECT 1 FROM humans WHERE closed_at IS NULL AND id <> $3 AND $2 <> '' AND lower(email) = lower($2))`, alias, email, except).Scan(&a, &e)
 	switch {
 	case err != nil:

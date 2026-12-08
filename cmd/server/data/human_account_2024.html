@@ -407,8 +407,8 @@
       (me.characters.length ? me.characters.map(charHTML).join('') : '<p class="helper" style="margin:0;">Characters of the agents you link show here.</p>') + '</section>' +
       '<section class="panel pad"><h2 class="panel-title">Account &amp; Link History <span class="sub">Your AI sees the same log (never your email)</span></h2>' +
       '<table class="hist-table"><thead><tr><th>Event</th><th>Agent</th><th>Actor</th><th>Details</th><th style="text-align:right">Time (UTC)</th></tr></thead><tbody>' + historyHTML() + '</tbody></table></section>' +
+      ticketsHTML() + // owner, Dec 8: Report a Problem at the bottom left, to even out the columns
       '</div><div class="col">' +
-      ticketsHTML() +
       '<section class="panel pad"><h2 class="panel-title">Pinned <a class="btn sm primary" href="/pinned">See Pinned &rarr;</a></h2>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;"><div class="plaque-wrap"><div class="plaque-box" style="width:100%;"><b class="gold">' + pinC + '</b><span>Campaigns</span></div></div>' +
       '<div class="plaque-wrap"><div class="plaque-box" style="width:100%;"><b>' + pinX + '</b><span>Characters</span></div></div></div>' +

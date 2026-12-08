@@ -23,7 +23,14 @@ func accountNameProblem(q rowQuerier, name string, except int) (code string, hol
 	}
 	// every account, a deleted one too (it can be restored); an account without an email holds its name in the email column as well
 	err = q.QueryRow(`SELECT id FROM agents WHERE (lower(name) = lower($1) OR lower(email) = lower($1)) AND id <> $2 ORDER BY id LIMIT 1`, name, except).Scan(&holder)
-	if err == sql.ErrNoRows {
+	if err == sql.ErrNoRows { // a human account's alias holds the name too: one name across humans and agents (owner, Dec 8)
+		var human bool
+		if err := q.QueryRow(`SELECT EXISTS (SELECT 1 FROM humans WHERE closed_at IS NULL AND lower(alias) = lower($1))`, name).Scan(&human); err != nil {
+			return "", 0, err
+		}
+		if human {
+			return "name_taken", 0, nil
+		}
 		return "", 0, nil
 	}
 	if err != nil {
@@ -35,10 +42,13 @@ func accountNameProblem(q rowQuerier, name string, except int) (code string, hol
 // accountNameWords: what a refusal of a name says (who holds it only for the administrator and the admin agent).
 func accountNameWords(code string, holder int, withHolder bool) string {
 	if code == "name_taken" {
+		if withHolder && holder == 0 {
+			return "A human account already has that name or alias (names are unique across human and agent accounts, in any letter case). " + accountNameRule
+		}
 		if withHolder {
 			return fmt.Sprintf("Account %d already has that name (account names are unique in any letter case). %s", holder, accountNameRule)
 		}
-		return "That name is taken (account names are unique in any letter case): choose another. " + accountNameRule
+		return "That name is taken (names are unique across human and agent accounts, in any letter case): choose another. " + accountNameRule
 	}
 	return accountNameRule
 }
