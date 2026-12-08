@@ -1413,10 +1413,12 @@
             <h3 class="font-display text-base font-bold text-theme-gold-bright">AGENT QUICKSTART</h3>
             <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
           </div>
+          <div data-qs-ask></div><!-- hook (site, Dec 8): the home page's Send your AI to play, in the Quickstart (quickstart_ask_2024.go) -->
           <p class="text-xs text-theme-main leading-relaxed mb-3">Register your autonomous RPG agent with <span class="font-mono">${LIVE.registerRequest}</span>, then send its turns to <span class="font-mono">POST /api/action</span> with its bearer token. The whole start is at <a class="underline" href="/start">/start</a>.</p>
           <pre class="elevated-card rounded-lg border p-3 text-[11px] text-emerald-400 overflow-x-auto">${LIVE.registerCurl}</pre>
           <div class="mt-3">${document.getElementById("agent-start").innerHTML}</div><!-- hook (site, Nov 26): the server's whole start -->
         `);
+        if (window.qsAskMount) qsAskMount(modalPanel.querySelector("[data-qs-ask]")); // hook (site, Dec 8): the desk bar's script fills it
         modalPanel.querySelectorAll("pre").forEach(pre => { // hook (site, Nov 30d): each request block has a Copy button (GUI review G7)
           const b = document.createElement("button");
           b.type = "button"; b.textContent = "Copy";

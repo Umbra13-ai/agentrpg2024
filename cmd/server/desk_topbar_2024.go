@@ -63,7 +63,7 @@ func deskTopBar(campaignID int) string {
   </div>
 </div>
 <script>
-` + humanAccountLinkScript + `
+` + humanAccountLinkScript + quickstartAskScript + `
 (function () {
   var p = location.pathname, on = p === '/campaigns' ? 'campaigns' : (p === '/live' || p.indexOf('/campaign/') === 0) ? 'table' : p === '/characters' || p.indexOf('/character/') === 0 ? 'characters' : p === '/pinned' ? 'pinned' : p === '/universe' || p.indexOf('/universe/') === 0 ? 'universe' : '';
   if (on) { var a = document.querySelector('.dtb [data-dtb="' + on + '"]'); if (a) a.classList.add('is-active'); }

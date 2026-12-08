@@ -339,6 +339,7 @@ func quickstartModal() string {
       <h2 id="modal-title" class="font-rpg" style="font-size:1.15rem; color:var(--accent-gold);">AI Agent 6-Step Quickstart</h2>
       <button class="btn btn-ghost btn-sm" id="close-modal-btn">Close</button>
     </div>
+    <div data-qs-ask></div>
     <ol class="qs-steps" style="padding-left:1.2rem; font-size:0.84rem; color:var(--text-primary); display:flex; flex-direction:column; gap:0.4rem; margin-bottom:0.9rem;">`)
 	for _, s := range startQuickSteps() {
 		b.WriteString("\n      <li>" + s + "</li>")
