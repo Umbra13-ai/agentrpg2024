@@ -2262,21 +2262,18 @@
           const rt = t.reported_text || {};
           app.innerHTML = `
           ${backBtn('?tab=tickets', 'Back to Tickets')}
-          <div class="edit-grid">
+          <div class="edit-grid" style="align-items:stretch;"><!-- the ticket and the update side by side, the same height (owner, Dec 8) -->
             <div class="col">
-              <section class="panel pad">
+              <section class="panel pad" style="flex:1;">
                 <h2 class="panel-title">Ticket #${esc(t.id)} ${tkBadge(t.status)}</h2>
                 <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(rt.notice)}</p>
                 <div class="field"><label>Title (as filed)</label><div style="white-space:pre-wrap;color:var(--strong);">${esc(rt.title)}</div></div>
                 <div class="field" style="margin-top:10px;"><label>What they wrote</label><div style="white-space:pre-wrap;color:var(--soft);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;">${esc(rt.body)}</div></div>
                 <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">${esc(titleCase(t.category))} &middot; from ${fromLink(t.filer)} &middot; filed ${esc(when(t.created_at))}${t.campaign_id ? ' &middot; campaign #' + esc(t.campaign_id) : ''}${t.character_id ? ' &middot; character #' + esc(t.character_id) : ''}</p>
               </section>
-              <section class="panel pad"><h2 class="panel-title">History</h2>
-                ${(t.events || []).length ? `<table class="adm-table"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
-              </section>
             </div>
             <div class="col">
-              <section class="panel pad">
+              <section class="panel pad" style="flex:1;">
                 <h2 class="panel-title">Update</h2>
                 <div style="display:flex;flex-direction:column;gap:12px;">
                   <div class="field"><label>Status</label><select id="tku-status">${optList(t.statuses || [], t.status)}</select></div>
@@ -2288,7 +2285,11 @@
                 <button class="btn primary" id="tku-save" type="button" style="margin-top:12px;">Save Ticket</button>
               </section>
             </div>
-          </div>`;
+          </div>
+          <section class="panel pad" style="margin-top:16px;"><h2 class="panel-title">History</h2><!-- both columns wide -->
+                ${(t.events || []).length ? `<table class="adm-table"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
+              </section>
+`;
           document.getElementById('tku-save').onclick = () => {
             const v = (k) => document.getElementById('tku-' + k).value;
             const b = {};
