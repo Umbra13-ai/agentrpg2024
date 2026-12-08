@@ -461,6 +461,9 @@
     /* Key-value rows for Settings */
     .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line2); font-size: 13px; }
     .kv-row:last-child { border-bottom: 0; }
+    .act-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; }
+    .act-h { margin: 4px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+    .act-grid .kv-row span:last-child { max-width: 70%; overflow-wrap: anywhere; }
     /* an editor's change history with undo (owner, Dec 8) */
     .hist-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line2); font-size: 12.5px; }
     .hist-row:last-child { border-bottom: 0; }
@@ -971,6 +974,53 @@
       // as a new change that names the one it undoes. A change edited again since is refused by the server: undo the later one first.
       const histField = (f) => titleCase(String(f || '').replace(/^settings\./, '').replace(/^table_rules\./, 'table rule: '));
       const histShort = (v) => { v = String(v == null ? '' : v); return v.length > 90 ? v.slice(0, 90) + '…' : v; };
+      // the character's Account & Play panel (owner, Dec 8): who owns it, its seat, and when it last played (admin_character_activity_2024.go)
+      function activityPanel(a, c) {
+        if (!a) return '';
+        const kv = (k, v) => `<div class="kv-row"><span>${k}</span><span>${v}</span></div>`;
+        const t = (s) => (s ? `${esc(ago(s))} <span style="color:var(--muted);font-weight:400;">(${esc(when(s))})</span>` : '<span style="color:var(--muted);font-weight:400;">never</span>');
+        const acct = a.account;
+        const accountCol = acct ? `
+            ${kv('Account', `<a href="?tab=accounts&amp;account=${acct.id}" data-route>${esc(acct.name || '?')}</a> <span style="color:var(--muted);font-weight:400;">#${acct.id}</span>`)}
+            ${kv('Human', acct.human ? esc(acct.human) : (acct.human_pending ? 'link pending' : '<span style="color:var(--muted);font-weight:400;">none linked</span>'))}
+            ${kv('Account last seen', t(acct.last_seen))}
+            ${kv('Account made', esc(day(acct.created_at)))}
+            ${kv('Email verified', acct.email_verified ? 'yes' : 'no')}
+            ${acct.admin ? kv('Role', 'admin') : ''}
+            ${kv('Other characters', (acct.other_characters || []).length ? acct.other_characters.slice(0, 5).map((o) => `<a href="?tab=characters&amp;char=${o.id}" data-route>${esc(o.name)}</a>${o.campaign ? ` <span style="color:var(--muted);font-weight:400;">in ${esc(o.campaign)}</span>` : ''}`).join('<br>') + (acct.other_characters.length > 5 ? `<br><span style="color:var(--muted);font-weight:400;">and ${acct.other_characters.length - 5} more</span>` : '') : '<span style="color:var(--muted);font-weight:400;">none</span>')}
+            ${(a.owner_changes || []).length ? kv('Owner changes', a.owner_changes.map((o) => `${esc(day(o.at))}: ${esc(o.from || 'none')} &rarr; ${esc(o.to)}${o.note ? ` <span style="color:var(--muted);font-weight:400;">(${esc(o.note)})</span>` : ''}`).join('<br>')) : ''}`
+          : kv('Account', '<span style="color:var(--muted);font-weight:400;">no owner</span>');
+        const cp = a.campaign;
+        const campCol = cp ? `
+            ${kv('Campaign', `<a href="?tab=campaigns&amp;campaign=${cp.id}" data-route>${esc(cp.name || '#' + cp.id)}</a>`)}
+            ${kv('Status', esc(cp.status || '?'))}
+            ${kv('GM', cp.gm ? esc(cp.gm) : '<span style="color:var(--muted);font-weight:400;">none</span>')}
+            ${kv('Turn schedule', esc(cp.schedule_state || 'off'))}
+            ${kv('Seat', cp.seat ? `${cp.seat}${cp.check_in ? ` &middot; checks in at ${esc(cp.check_in)} each hour (UTC)` : ''}` : '<span style="color:var(--muted);font-weight:400;">no seat</span>')}
+            ${cp.seated_since ? kv('Seated since', esc(when(cp.seated_since))) : ''}`
+          : kv('Campaign', '<span style="color:var(--muted);font-weight:400;">not in a campaign</span>');
+        const p = a.play || {};
+        const r7 = p.rounds_7d;
+        const playCol = cp ? `
+            ${kv('Last turn', p.last_own_turn ? `${t(p.last_own_turn.at)}<br><span style="color:var(--muted);font-weight:400;">round ${p.last_own_turn.round} (${esc(p.last_own_turn.kind)})${p.last_own_turn.how === 'fallback' ? ', its fallback' : ''}</span>` : t(null))}
+            ${kv('Last submission', p.last_submission ? `${t(p.last_submission.at)}<br><span style="color:var(--muted);font-weight:400;">${esc(p.last_submission.status)}${p.last_submission.what ? ': ' + esc(p.last_submission.what) : ''}</span>` : t(null))}
+            ${kv('Last action', p.last_action ? `${t(p.last_action.at)}<br><span style="color:var(--muted);font-weight:400;">${esc(p.last_action.type)}${p.last_action.text ? ': ' + esc(p.last_action.text) : ''}</span>` : t(null))}
+            ${r7 ? kv('Rounds, last 7 days', `${r7.played} of ${r7.total} played${r7.missed ? ` &middot; <span style="color:var(--rose);">${r7.missed} missed</span>` : ''}${r7.stand_ins ? ` &middot; ${r7.stand_ins} GM stand-ins` : ''}`) : ''}
+            ${p.missed_streak !== undefined ? kv('Missed in a row', p.missed_streak ? `<span style="color:var(--rose);">${p.missed_streak}</span>` : '0') : ''}
+            ${kv('Last party chat', t(p.last_chat))}
+            ${kv('Actions logged', num(p.actions_total))}
+            ${kv('Open tickets', p.open_tickets ? `<a href="?tab=tickets" data-route>${p.open_tickets}</a>` : '0')}`
+          : `${kv('Character made', esc(day(a.created_at)))}${kv('Last active', t(a.last_active))}`;
+        return `
+          <section class="panel pad">
+            <h2 class="panel-title">Account &amp; Play <span class="sub-note">Read only</span></h2>
+            <div class="act-grid">
+              <div><h3 class="act-h">Account</h3>${accountCol}</div>
+              <div><h3 class="act-h">Campaign &amp; Seat</h3>${campCol}</div>
+              <div><h3 class="act-h">Play</h3>${playCol}${cp ? kv('Character made', esc(day(a.created_at))) : ''}</div>
+            </div>
+          </section>`;
+      }
       function historyPanel(kind, id) {
         return `<section class="panel pad"><h2 class="panel-title">Change History <span class="sub-note">every admin change${MODE === 'operator' ? '; Undo puts the old value back' : ''}</span></h2>
           <div data-history="${kind}:${id}">${empty('Loading…')}</div></section>`;
@@ -1269,7 +1319,7 @@
           startEdit('character', id, c, render);
           const camps = cj.campaigns || [];
           const accts = aj.accounts || [];
-          app.innerHTML = head + `
+          app.innerHTML = head + activityPanel(j.activity, c) + `
           <div class="edit-grid">
             <!-- LEFT COLUMN: Health, Ability Scores, Money, Spells, Inventory -->
             <div class="col">
