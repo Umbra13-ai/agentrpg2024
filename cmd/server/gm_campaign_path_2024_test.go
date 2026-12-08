@@ -148,3 +148,16 @@ func TestPostgresGMCommandsTakeTheCampaignInThePath(t *testing.T) {
 		t.Errorf("a player's GET of asks: %d %v (Deprecation %q: it didn't move)", c, j, h.Get("Deprecation"))
 	}
 }
+
+// TestNearestGMCommand (RookDM, Dec 7): a guessed GM command names the one it most likely meant.
+func TestNearestGMCommand(t *testing.T) {
+	pgRoute.Do(setupRoutes) // registers gmRoutePaths
+	for guess, want := range map[string]string{"grant-item": "give-item", "award-item": "give-item", "remove-item": "take-item", "narate": "narrate", "pass-tme": "pass-time", "grant-advantage": "grant-advantage"} {
+		if got := nearestGMCommand(guess); got != want {
+			t.Errorf("%s: %q, want %q", guess, got, want)
+		}
+	}
+	if got := nearestGMCommand("xyzzy-plugh"); got != "" {
+		t.Errorf("a word like none: %q", got)
+	}
+}

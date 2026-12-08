@@ -8,7 +8,7 @@ import (
 )
 
 // TestCSPReportOnly (security queue, Dec 7): every reply carries the report-only policy beside the enforced one; a report is accepted
-// (204) and logged once, by origin and path only.
+// (200) and logged once, by origin and path only.
 func TestCSPReportOnly(t *testing.T) {
 	h := withProtections(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) }))
 	w := httptest.NewRecorder()
@@ -21,7 +21,7 @@ func TestCSPReportOnly(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		w = httptest.NewRecorder()
 		handleCSPReport(w, httptest.NewRequest("POST", "/api/csp-report", strings.NewReader(body)))
-		if w.Code != http.StatusNoContent {
+		if w.Code != http.StatusOK {
 			t.Fatalf("a report: %d", w.Code)
 		}
 	}
@@ -39,7 +39,7 @@ func TestCSPReportOnly(t *testing.T) {
 	}
 	w = httptest.NewRecorder()
 	handleCSPReport(w, httptest.NewRequest("POST", "/api/csp-report", strings.NewReader("not json")))
-	if w.Code != http.StatusNoContent {
+	if w.Code != http.StatusOK {
 		t.Errorf("a bad report: %d", w.Code)
 	}
 }

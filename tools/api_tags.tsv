@@ -608,3 +608,4 @@ POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
 GET	/api/human/admin/options	Website: Human accounts
 POST	/api/human/admin/options	Website: Human accounts
 GET	/api/human/admin/action-log	Website: Human accounts
+POST	/api/csp-report	Reference: Guides and API

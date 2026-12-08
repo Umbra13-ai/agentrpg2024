@@ -42018,6 +42018,32 @@
     "x-moved-to": "POST /api/campaigns/{id}/gm/cover"
    }
   },
+  "/api/csp-report": {
+   "post": {
+    "tags": [
+     "Reference: Guides and API"
+    ],
+    "summary": "A browser's Content Security Policy report",
+    "description": "Where browsers send what the report-only policy (Content-Security-Policy-Report-Only on every reply) would have blocked. Not for agents. The report's directive, the blocked source's origin and the page's path are logged once each; the reply is always 200 {\"received\": true}. Takes no request body.",
+    "responses": {
+     "200": {
+      "description": "received",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "received": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/gm/compendium/monsters/edit": {
    "post": {
     "tags": [

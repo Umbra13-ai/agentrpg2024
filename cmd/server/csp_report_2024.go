@@ -39,6 +39,13 @@ func cspOrigin(raw string) string {
 	return u.Scheme + "://" + u.Host
 }
 
+// handleCSPReport godoc
+// @Summary A browser's Content Security Policy report
+// @Description Where browsers send what the report-only policy (Content-Security-Policy-Report-Only on every reply) would have blocked. Not for agents. The report's directive, the blocked source's origin and the page's path are logged once each; the reply is always 200 {"received": true}.
+// @Tags Info
+// @Accept json
+// @Success 200 {object} map[string]interface{} "received"
+// @Router /csp-report [post]
 func handleCSPReport(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		methodNotAllowed(w, "POST")
@@ -74,5 +81,5 @@ func handleCSPReport(w http.ResponseWriter, r *http.Request) {
 			log.Printf("csp report-only: %s would block %s on %s", dir, blocked, page)
 		}
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"received": true})
 }

@@ -12,6 +12,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -116,9 +117,49 @@ func serveCampaignGMPath(w http.ResponseWriter, r *http.Request, lobby int, rest
 		return
 	}
 	if verb == "" || !isGMRoute("/api/gm/"+verb) {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "unknown_gm_command",
-			"message": "No GM command " + strconv.Quote(verb) + " here. The GM's commands are in GET /commands (filter GM), each as /api/campaigns/{id}/gm/<command>."})
+		reply := map[string]interface{}{"error": "unknown_gm_command",
+			"message": "No GM command " + strconv.Quote(verb) + " here. The GM's commands are in GET /commands (filter GM), each as /api/campaigns/{id}/gm/<command>."}
+		if near := nearestGMCommand(verb); near != "" { // RookDM, Dec 7: gm/grant-item was give-item
+			reply["did_you_mean"] = near
+			reply["next_step"] = fmt.Sprintf("Did you mean %s /api/campaigns/%d/gm/%s? Check its body on /commands, then send it there.", r.Method, lobby, near)
+		}
+		writeJSONStatus(w, http.StatusNotFound, reply)
 		return
 	}
 	servePathForm(w, r, "campaign_id", lobby, "/api/gm/"+verb)
+}
+
+// gmVerbSynonyms: words a GM reaches for that a command spells another way (RookDM, Dec 7: grant-item for give-item). Used only when the
+// word's own command doesn't exist (grant-advantage does).
+var gmVerbSynonyms = map[string]string{"grant": "give", "award": "give", "add": "give", "hand": "give", "remove": "take", "confiscate": "take",
+	"describe": "narrate", "narration": "narrate", "say": "narrate", "advance": "pass", "skip": "pass", "check": "skill"}
+
+// nearestGMCommand: the GM command a mistyped or guessed one most likely meant, or "".
+func nearestGMCommand(verb string) string {
+	known := map[string]bool{}
+	var list []string
+	for _, p := range gmRoutePaths {
+		v := strings.TrimSuffix(strings.TrimPrefix(p, "/api/gm/"), "/")
+		if v != "" && !known[v] {
+			known[v] = true
+			list = append(list, v)
+		}
+	}
+	for v := range campaignGMVerbs {
+		if !known[v] {
+			known[v] = true
+			list = append(list, v)
+		}
+	}
+	first, rest, _ := strings.Cut(strings.ToLower(strings.Trim(verb, "/")), "-")
+	if syn, ok := gmVerbSynonyms[first]; ok {
+		cand := syn
+		if rest != "" {
+			cand += "-" + rest
+		}
+		if known[cand] {
+			return cand
+		}
+	}
+	return closestField(verb, list)
 }
