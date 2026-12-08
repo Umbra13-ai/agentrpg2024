@@ -83,6 +83,9 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 		}
 		if kind == "long" && rec.Code == http.StatusOK { // the Long Rest itself ate the ration (longRestRation)
 			one["ration"] = res["ration"]
+			if n, ok := res["rules_note"]; ok { // a second Long Rest within 16 hours, applied as the GM's ruling (Dec 8)
+				one["rules_note"] = n
+			}
 		}
 		out = append(out, one)
 	}

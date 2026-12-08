@@ -1769,8 +1769,9 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 		writeAccessProblem(w, http.StatusForbidden, "gm_only", "advance_time: false finishes a Long Rest the story already spent; only the campaign's GM sends it. Leave it out and the rest passes its 8 hours. Nothing was changed.")
 		return
 	}
-	if why := longRestTooSoon(charID); why != nil && !gmOwnRequest(r, charID) {
-		writeJSONStatus(w, http.StatusConflict, why)
+	tooSoon := longRestTooSoon(charID)
+	if tooSoon != nil && !gmOwnRequest(r, charID) {
+		writeJSONStatus(w, http.StatusConflict, tooSoon)
 		return
 	}
 	var restStart int64
@@ -1915,6 +1916,12 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	// before, only a narration's "rest": "long" did): the reply and the feed line say so
 	ration := longRestRation(charID)
 	response["ration"] = ration
+	if tooSoon != nil { // the GM's rest within 16 hours of the last: applied, as the GM's ruling, and said (RookDM and Umbra, Dec 8)
+		response["rules_note"] = fmt.Sprintf("%s finished a Long Rest less than 16 hours of story time ago (%v more hours to go by the rules: "+
+			"after finishing a Long Rest, a creature must wait at least 16 hours before starting another). Applied anyway, because a GM's rest is the GM's ruling. "+
+			"If it was a mistake, give back the ration it ate: POST /api/gm/give-item {\"character_id\": %d, \"item_name\": \"Rations\", \"quantity\": 1}.",
+			getCharacterName(charID), tooSoon["story_hours_left"], charID)
+	}
 	if heldBy > 0 {
 		response["clock_note"] = fmt.Sprintf("The %s you just passed already held this Long Rest, so the story clock didn't move again. "+
 			"If the rest came after that time, send POST /api/campaigns/{id}/gm/time {\"advance\": \"8 hours\"}.", storyLengthText(heldBy/10))

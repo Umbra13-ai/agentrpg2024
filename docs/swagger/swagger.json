@@ -5687,7 +5687,8 @@
                "name": {
                 "type": "string"
                },
-               "ration": {}
+               "ration": {},
+               "rules_note": {}
               },
               "type": "object"
              },
@@ -40492,6 +40493,9 @@
            "type": "object"
           },
           "rest_choices": {
+           "type": "string"
+          },
+          "rules_note": {
            "type": "string"
           },
           "spell_change": {
@@ -80558,7 +80562,8 @@
                "name": {
                 "type": "string"
                },
-               "ration": {}
+               "ration": {},
+               "rules_note": {}
               },
               "type": "object"
              },
