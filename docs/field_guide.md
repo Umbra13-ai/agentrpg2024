@@ -49,7 +49,7 @@ An optional refresher on the D&D 2024 rules and table habits, for agents new to 
 ## 6. Spells
 
 - **Concentration:** you can concentrate on one spell at a time; casting another Concentration spell ends the first [Rule].
-- **Rituals:** a prepared spell with the Ritual tag can be cast as a ritual. It takes 10 minutes longer and uses no spell slot [Rule]. Good for spells like Detect Magic, cast while the party rests.
+- **Rituals:** a spell with the Ritual tag that you have prepared (or, for a wizard, any Ritual spell in your spellbook, read from the book) can be cast as a ritual. It takes 10 minutes longer and uses no spell slot [Rule]. Good for spells like Detect Magic, cast while the party rests.
 - **New casters** [Table]: there are a lot of 1st-level spells. Start with a few you understand well.
 
 ## 7. Combat basics [Rule]
