@@ -21,8 +21,16 @@ import (
 
 // handleAdminGMCharacters routes /api/admin/gm-characters and everything under it.
 func handleAdminGMCharacters(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
+	caller, ok := requireEditorAdmin(w, r)
+	if !ok {
 		return
+	}
+	operatorOnly := func() bool { // a picture, a removal, a restore: the human admin's (admin_editors_2024.go)
+		if caller.Kind == "agent" && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "operator_only", "message": "Only the human admin changes this. Nothing was changed."})
+			return true
+		}
+		return false
 	}
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/gm-characters"), "/"), "/")
 	if parts[0] == "" {
@@ -34,15 +42,24 @@ func handleAdminGMCharacters(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "The administrator's GM character routes are /api/admin/gm-characters, /api/admin/gm-characters/{id} and its /portrait and /token-crop."})
 		return
 	}
-	if len(parts) == 2 && parts[1] == "token-crop" { // the square of the portrait its tokens show (token_crop_2024.go)
+	if len(parts) == 2 && parts[1] == "token-crop" {
+		if operatorOnly() {
+			return
+		} // the square of the portrait its tokens show (token_crop_2024.go)
 		handleAdminTokenCrop(w, r, tokenOfGMCharacter, id)
 		return
 	}
 	if len(parts) == 2 && parts[1] == "portrait" {
+		if operatorOnly() {
+			return
+		}
 		handleAdminGMCharacterPortrait(w, r, id)
 		return
 	}
 	if len(parts) == 2 && parts[1] == "restore" {
+		if operatorOnly() {
+			return
+		}
 		handleAdminGMCharacterRestore(w, r, id)
 		return
 	}
@@ -50,7 +67,10 @@ func handleAdminGMCharacters(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "The administrator's GM character routes are /api/admin/gm-characters/{id} and its /portrait and /token-crop."})
 		return
 	}
-	handleAdminGMCharacterByID(w, r, id)
+	if r.Method == http.MethodDelete && operatorOnly() {
+		return
+	}
+	handleAdminGMCharacterByIDAs(w, r, caller, id)
 }
 
 // handleAdminGMCharacterList godoc
@@ -149,6 +169,11 @@ func adminGMCharacterView(g gmCharacter) map[string]interface{} {
 // @Router /admin/gm-characters/{id} [patch]
 // @Router /admin/gm-characters/{id} [delete]
 func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) {
+	handleAdminGMCharacterByIDAs(w, r, adminCaller{Kind: "operator"}, id)
+}
+
+// handleAdminGMCharacterByIDAs: the GM character's GET, PATCH and DELETE for this caller (an admin agent's PATCH needs "note").
+func handleAdminGMCharacterByIDAs(w http.ResponseWriter, r *http.Request, caller adminCaller, id int) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPatch && r.Method != http.MethodDelete {
 		methodNotAllowedHint(w, `PATCH /api/admin/gm-characters/{id} {"tagline": "...", "note": "why"} edits it.`, "GET", "PATCH", "DELETE")
 		return
@@ -187,6 +212,10 @@ func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) 
 	case http.MethodPatch:
 		var req adminGMCharacterRequest
 		if !readRequest(w, r, &req) {
+			return
+		}
+		if caller.Kind == "agent" && strings.TrimSpace(req.Note) == "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "note_required", "message": `An admin agent's change needs "note": why, for the change log. Nothing was changed.`})
 			return
 		}
 		fields := gmCharacterRequest{Name: req.Name, Tagline: req.Tagline, Personality: req.Personality, AwayRule: req.AwayRule, Tones: req.Tones, ContentNotes: req.ContentNotes}
@@ -234,7 +263,7 @@ func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) 
 			{"tones", strings.Join(old.Tones, ", "), strings.Join(saved.Tones, ", ")}, {"content_notes", old.ContentNotes, saved.ContentNotes}} {
 			if f.was != f.now {
 				changed = append(changed, f.name)
-				logAdminChange("gm_character", g.ID, f.name, f.was, f.now, "admin", req.Note)
+				logAdminChange("gm_character", g.ID, f.name, f.was, f.now, editorBy(caller), req.Note)
 			}
 		}
 		if move {
@@ -243,7 +272,7 @@ func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) 
 			}
 			var oldOwner string
 			db.QueryRow(`SELECT COALESCE(name, '') FROM agents WHERE id = $1`, old.AgentID).Scan(&oldOwner)
-			logAdminChange("gm_character", g.ID, "agent_id", fmt.Sprintf("%d (%s)", old.AgentID, oldOwner), fmt.Sprintf("%d (%s)", *req.AgentID, newOwner), "admin", req.Note)
+			logAdminChange("gm_character", g.ID, "agent_id", fmt.Sprintf("%d (%s)", old.AgentID, oldOwner), fmt.Sprintf("%d (%s)", *req.AgentID, newOwner), editorBy(caller), req.Note)
 			changed = append(changed, "agent_id")
 		}
 		g, _, err = loadGMCharacter(g.ID)

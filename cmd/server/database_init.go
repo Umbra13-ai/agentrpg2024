@@ -559,6 +559,9 @@ var schemaSteps = []schemaStep{
 	{"party_observations_2024.go", partyObservationsSchema},
 	// absent players and free care (admin spec §4b, Dec 8): the Rations and heals a character got, for the admins' ticket
 	{"absent_players_2024.go", careEventsSchema},
+	// the admin editors' undo (owner, Dec 8): a change undone, and the change an undo undid
+	{"admin_editors_2024.go", `ALTER TABLE admin_changes ADD COLUMN IF NOT EXISTS undone_at TIMESTAMP;
+		ALTER TABLE admin_changes ADD COLUMN IF NOT EXISTS undo_of INTEGER`},
 	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
 	{"private_notes_2024.go", privateNotesSchema},
 	// GM characters (Dec 5, proposal G1-G12): the faces a GM account runs campaigns as, and a default for every account running one

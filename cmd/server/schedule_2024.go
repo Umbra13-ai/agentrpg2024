@@ -739,6 +739,14 @@ func changeSchedule(tx *sql.Tx, lobby int, ch scheduleChange) ([]string, error) 
 			return nil, err
 		}
 		done = append(done, "The turn schedule is "+next+". "+r.opened())
+		if next == schedulePaused { // straight from off to paused: the pause keeps its why and its time to look again (Dec 8: it was lost)
+			if ch.CheckAfter != nil && !ch.CheckAfter.After(now) {
+				return nil, &seatRefusal{Status: http.StatusBadRequest, Code: "check_after_past", Message: fmt.Sprintf("check_after (%s) has already passed: send a later time, or none. Nothing was changed.", ch.CheckAfter.UTC().Format(time.RFC3339))}
+			}
+			if err := pauseTable(tx, lobby, now, ch.Reason, ch.CheckAfter); err != nil {
+				return nil, err
+			}
+		}
 		return done, nil
 	case next == scheduleOff:
 		if err := closeOpenRound(tx, lobby, now, "the GM turned the turn schedule off"); err != nil {

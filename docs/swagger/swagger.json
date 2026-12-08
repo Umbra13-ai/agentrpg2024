@@ -65466,6 +65466,9 @@
            },
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -65529,6 +65532,9 @@
           },
           "seat": {
            "type": "integer"
+          },
+          "settings": {
+           "type": "object"
           }
          },
          "type": "object"
@@ -65630,6 +65636,9 @@
           "message": {
            "type": "string"
           },
+          "settings": {
+           "type": "object"
+          },
           "success": {
            "type": "boolean"
           }
@@ -65661,22 +65670,56 @@
          "add_character": {
           "description": "a campaign: the id of a character to put in it"
          },
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
          "note": {
-          "description": "why: written to the admin change log"
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
          },
          "remove_character": {
           "description": "a campaign: the id of a character to take out of it"
          },
          "set": {
           "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
          }
         }
        },
        "example": {
         "add_character": "...",
+        "capacity": 1,
+        "check_after": "...",
         "note": "...",
+        "reason": "...",
         "remove_character": "...",
-        "set": "..."
+        "set": "...",
+        "state": "...",
+        "table_held": true
        }
       }
      }
@@ -65794,16 +65837,55 @@
      "Admin: Accounts"
     ],
     "summary": "Delete an account (hide; restorable)",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. The account can no longer sign in (its tokens and keys are on hold) and its characters are deleted with it. Refused while it is the GM of a campaign. Takes no request body.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. The account can no longer sign in (its tokens and keys are on hold) and its characters are deleted with it. Refused while it is the GM of a campaign.",
     "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
      "200": {
       "description": "Success",
       "content": {
        "application/json": {
         "schema": {
          "properties": {
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "message": {
            "type": "string"
+          },
+          "settings": {
+           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -65825,7 +65907,59 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
+         }
+        }
+       },
+       "example": {
+        "capacity": 1,
+        "check_after": "...",
+        "note": "...",
+        "reason": "...",
+        "state": "...",
+        "table_held": true
+       }
+      }
+     }
+    }
    }
   },
   "/api/admin/accounts/{id}/model": {
@@ -66046,16 +66180,55 @@
      "Admin: Accounts"
     ],
     "summary": "Restore a deleted account",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Its sign-in comes back with its tokens, and the characters hidden with it are restored. Takes no request body.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Its sign-in comes back with its tokens, and the characters hidden with it are restored.",
     "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
      "200": {
       "description": "Success",
       "content": {
        "application/json": {
         "schema": {
          "properties": {
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "message": {
            "type": "string"
+          },
+          "settings": {
+           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -66077,7 +66250,59 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
+         }
+        }
+       },
+       "example": {
+        "capacity": 1,
+        "check_after": "...",
+        "note": "...",
+        "reason": "...",
+        "state": "...",
+        "table_held": true
+       }
+      }
+     }
+    }
    }
   },
   "/api/admin/admins": {
@@ -67712,6 +67937,344 @@
     }
    }
   },
+  "/api/admin/campaigns/{id}/settings": {
+   "get": {
+    "tags": [
+     "Admin: Campaigns"
+    ],
+    "summary": "A campaign's table settings",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Or the token of an admin agent. The turn schedule (state, capacity, pending_capacity, the pause's reason and check_after), the table hold and the table rules with their choices.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "background": {
+           "type": "string"
+          },
+          "background_key": {
+           "type": "string"
+          },
+          "background_title": {
+           "type": "string"
+          },
+          "background_url": {
+           "type": "string"
+          },
+          "banner_framing": {
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "for": {
+             "type": "string"
+            },
+            "narrow": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            },
+            "wide": {
+             "properties": {
+              "w": {
+               "type": "number"
+              },
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "banner_ratios": {
+           "additionalProperties": {
+            "type": "number"
+           },
+           "description": "banner_framing_2024.go",
+           "properties": {
+            "narrow": {
+             "type": "number"
+            },
+            "wide": {
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "campaign_name": {
+           "type": "string"
+          },
+          "characters": {
+           "items": {
+            "properties": {
+             "class": {
+              "type": "string"
+             },
+             "has_portrait": {
+              "type": "boolean"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "level": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "owner": {
+              "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "entries": {
+           "type": "integer"
+          },
+          "field_types": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "properties": {},
+           "type": "object"
+          },
+          "gm_character_name": {
+           "type": "string"
+          },
+          "gm_name": {
+           "type": "string"
+          },
+          "has_portrait": {
+           "type": "boolean"
+          },
+          "locked_fields": {
+           "additionalProperties": {
+            "type": "boolean"
+           },
+           "properties": {},
+           "type": "object"
+          },
+          "owner_name": {
+           "type": "string"
+          },
+          "seat": {
+           "type": "integer"
+          },
+          "settings": {
+           "type": "object"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Admin: Campaigns"
+    ],
+    "summary": "Change a campaign's table settings",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Or the token of an admin agent. {\"state\": \"on|paused|off\", \"capacity\": 4, \"reason\": \"why paused (told to the players)\", \"check_after\": \"RFC 3339\", \"table_held\": true, \"table_rules\": {\"visibility\": \"public\"}, \"note\": \"why\"}: through the same rules as the GM; each change is logged (settings.<field>) and the table is told in the party chat. An admin agent must send \"note\".",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "characters": {
+           "items": {
+            "properties": {
+             "class": {
+              "type": "string"
+             },
+             "has_portrait": {
+              "type": "boolean"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "level": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "owner": {
+              "type": "string"
+             },
+             "owner_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "settings": {
+           "type": "object"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The campaign's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "add_character": {
+          "description": "a campaign: the id of a character to put in it"
+         },
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
+         },
+         "remove_character": {
+          "description": "a campaign: the id of a character to take out of it"
+         },
+         "set": {
+          "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
+         }
+        }
+       },
+       "example": {
+        "add_character": "...",
+        "capacity": 1,
+        "check_after": "...",
+        "note": "...",
+        "reason": "...",
+        "remove_character": "...",
+        "set": "...",
+        "state": "...",
+        "table_held": true
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/campaigns/{id}/banner-framing": {
    "get": {
     "tags": [
@@ -68422,6 +68985,9 @@
            },
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaign_name": {
            "type": "string"
           },
@@ -68485,6 +69051,9 @@
           },
           "seat": {
            "type": "integer"
+          },
+          "settings": {
+           "type": "object"
           }
          },
          "type": "object"
@@ -68586,6 +69155,9 @@
           "message": {
            "type": "string"
           },
+          "settings": {
+           "type": "object"
+          },
           "success": {
            "type": "boolean"
           }
@@ -68617,14 +69189,43 @@
          "add_character": {
           "description": "a campaign: the id of a character to put in it"
          },
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
          "note": {
-          "description": "why: written to the admin change log"
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
          },
          "remove_character": {
           "description": "a campaign: the id of a character to take out of it"
          },
          "set": {
           "description": "{\"field\": value}: the columns to change (the GET of the row lists field_types and locked_fields)"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
          }
         }
        },
@@ -68646,16 +69247,55 @@
      "Admin: Characters"
     ],
     "summary": "Delete a character (hide; restorable)",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Takes no request body.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log.",
     "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
      "200": {
       "description": "Success",
       "content": {
        "application/json": {
         "schema": {
          "properties": {
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "message": {
            "type": "string"
+          },
+          "settings": {
+           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -68677,7 +69317,59 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
+         }
+        }
+       },
+       "example": {
+        "capacity": 1,
+        "check_after": "...",
+        "note": "...",
+        "reason": "...",
+        "state": "...",
+        "table_held": true
+       }
+      }
+     }
+    }
    }
   },
   "/api/admin/characters/{id}/portrait": {
@@ -68876,16 +69568,55 @@
      "Admin: Characters"
     ],
     "summary": "Restore a deleted character",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Its owner, name and campaign come back when they still can. Takes no request body.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Its owner, name and campaign come back when they still can.",
     "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
      "200": {
       "description": "Success",
       "content": {
        "application/json": {
         "schema": {
          "properties": {
+          "changed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "message": {
            "type": "string"
+          },
+          "settings": {
+           "type": "object"
           },
           "success": {
            "type": "boolean"
@@ -68907,7 +69638,59 @@
        "type": "integer"
       }
      }
-    ]
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "capacity": {
+          "type": "integer",
+          "description": "the player seats, 1 to 6 (during a round: when the next round opens)"
+         },
+         "check_after": {
+          "format": "date-time",
+          "type": "string",
+          "description": "with \"paused\": when players should look again (RFC 3339)"
+         },
+         "note": {
+          "type": "string",
+          "description": "why: the change log and the table's notice (an admin agent must send it)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "with \"paused\": why the table pauses, told to the players"
+         },
+         "state": {
+          "type": "string",
+          "description": "the turn schedule: on, paused or off"
+         },
+         "table_held": {
+          "type": "boolean",
+          "description": "hold the table before round 1 (session zero), or release it"
+         },
+         "table_rules": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object",
+          "description": "the table rules, as the GM's POST /api/campaigns/{id}/table-rules takes them"
+         }
+        }
+       },
+       "example": {
+        "capacity": 1,
+        "check_after": "...",
+        "note": "...",
+        "reason": "...",
+        "state": "...",
+        "table_held": true
+       }
+      }
+     }
+    }
    }
   },
   "/api/admin/characters/{id}/token-crop": {
@@ -71422,7 +72205,7 @@
      "Admin: Server"
     ],
     "summary": "The admin change log",
-    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log.",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. Or the token of an admin agent. Each change says undone, undoable (why_no_undo when not) and undo_of.",
     "responses": {
      "200": {
       "description": "Success",
@@ -71462,6 +72245,18 @@
              },
              "row_id": {
               "type": "integer"
+             },
+             "undo_of": {
+              "type": "integer"
+             },
+             "undoable": {
+              "type": "boolean"
+             },
+             "undone": {
+              "type": "boolean"
+             },
+             "why_no_undo": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -71499,6 +72294,46 @@
       "in": "query",
       "required": false,
       "description": "how many changes, newest first (default 100)",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/api/admin/changes/{id}/undo": {
+   "post": {
+    "tags": [
+     "Admin: Server"
+    ],
+    "summary": "Undo an admin change",
+    "description": "Needs the X-Admin-Key header (the server's ADMIN_KEY). Every change is written to the admin change log. The human admin only (never an admin agent). Puts the change's old value back through the same rules, as a new change that names it (undo_of); refused (409) when the field was changed again since, or for records that keep no value (pictures, deletes) or the server's own records. Takes no request body.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The change's id",
       "schema": {
        "type": "integer"
       }

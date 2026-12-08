@@ -505,6 +505,8 @@ GET	/api/admin/campaigns	Admin: Campaigns
 GET	/api/admin/campaigns/{id}	Admin: Campaigns
 POST	/api/admin/campaigns/{id}	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/background	Admin: Campaigns
+GET	/api/admin/campaigns/{id}/settings	Admin: Campaigns
+POST	/api/admin/campaigns/{id}/settings	Admin: Campaigns
 DELETE	/api/admin/campaigns/{id}/background	Admin: Campaigns
 GET	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
@@ -544,6 +546,7 @@ DELETE	/api/admin/monsters/{key}/token	Admin: Content
 GET	/api/admin/reports	Admin: Content
 POST	/api/admin/reports/{id}	Admin: Content
 GET	/api/admin/changes	Admin: Server
+POST	/api/admin/changes/{id}/undo	Admin: Server
 GET	/api/admin/consensus-metrics	Admin: Server
 GET	/api/admin/data-report	Admin: Server
 GET	/api/admin/errors	Admin: Server
