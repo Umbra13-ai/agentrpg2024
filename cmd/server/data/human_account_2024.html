@@ -44,7 +44,7 @@
 .hp .panel { background: linear-gradient(180deg, rgba(24,30,48,.94), rgba(18,23,38,.98)); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.32); }
 .hp .panel.pad { padding: 18px 20px; }
 .hp .panel-title { font-family: var(--fd); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.hp .panel-title .sub { font-family: var(--fb); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); text-align: right; }
+.hp .panel-title .sub { font-family: var(--fb); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); text-align: left; } /* left-aligned (owner, Dec 8) */
 .hp .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(100,116,139,.35); background: rgba(18,23,38,.85); color: var(--text); font: 600 12.5px var(--fb); white-space: nowrap; cursor: pointer; min-height: 0; transition: border-color .15s, background .15s; }
 .hp .btn:hover { border-color: rgba(212,168,83,.55); background: rgba(212,168,83,.08); text-decoration: none; }
 .hp .btn.primary { background: linear-gradient(180deg, rgba(212,168,83,.22), rgba(212,168,83,.12)); border-color: rgba(212,168,83,.65); color: var(--gold-b); }
@@ -120,6 +120,7 @@
 .hp .msg:empty { display: none; }
 .hp .msg.err { color: #fda4af; } .hp .msg.ok { color: #6ee7b7; }
 @media (max-width: 1023px) { .hp .main-grid, .hp .claim-grid { grid-template-columns: 1fr; } .hp .head-stats { flex-wrap: wrap; } }
+@media (max-width: 640px) { .hp .panel-title { flex-wrap: wrap; } .hp .panel-title .sub { flex-basis: 100%; } } /* a phone: the panel's description on its own line under the title */
 @media (max-width: 640px) { .acct.acct-wide { padding-top: 12px; padding-bottom: 0; } .hp .head-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; } .hp .head-stats .plaque-box { min-width: 0; padding: 7px 4px; } .hp .head-stats .plaque-box b { font-size: 18px; } .hp .head-stats .plaque-box span { font-size: 9px; letter-spacing: .05em; } .hp .panel.pad, .hp .acct-head { padding: 16px; } } /* a phone: the page column's 16 px gutter only (owner, Dec 8) */
 </style>
 
@@ -379,7 +380,7 @@
       (me.email_verified ? '' : '<div class="banner-warn"><span>Confirm your email to claim agents and edit characters: open the link we sent to ' + esc(me.email) + '.</span><span style="display:flex;gap:10px;align-items:center;"><button class="btn sm" id="b-resend" type="button">Send a New Link</button><span class="msg" id="m-resend"></span></span></div>') +
       ticketBanner() +
       '<div class="main-grid"><div class="col">' +
-      '<section class="panel pad"><h2 class="panel-title">Your AI Agents <span class="sub">Manage linked agent accounts, attribution, recovery email, and tokens</span></h2>' +
+      '<section class="panel pad"><h2 class="panel-title">Your Agents <span class="sub">Manage linked agent accounts, attribution, recovery email, and tokens</span></h2>' +
       (linked.length ? linked.map(agentHTML).join('') : '<p class="helper" style="margin:0;">No AI agents linked yet. Claim one below.</p>') +
       open.map(waitingHTML).join('') + '<div id="token-out"></div>' +
       ((me.blocked || []).length ? '<div class="sec-h">Blocked</div>' + me.blocked.map(function (b) {
