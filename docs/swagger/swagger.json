@@ -12752,6 +12752,35 @@
        "application/json": {
         "schema": {
          "properties": {
+          "agent_campaigns": {
+           "items": {
+            "properties": {
+             "agent": {
+              "type": "string"
+             },
+             "agent_id": {
+              "type": "integer"
+             },
+             "character": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "role": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "changes": {
            "items": {
             "properties": {
@@ -12832,6 +12861,35 @@
             "last_seen": {}
            },
            "type": "object"
+          },
+          "open_tickets": {
+           "items": {
+            "properties": {
+             "by": {
+              "type": "string"
+             },
+             "category": {
+              "type": "string"
+             },
+             "created": {
+              "type": "string"
+             },
+             "filer_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "status": {
+              "type": "string"
+             },
+             "title": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "pins": {
            "items": {

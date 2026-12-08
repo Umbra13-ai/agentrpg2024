@@ -64,7 +64,20 @@ func TestPostgresAccountKindAndLinkedVerify(t *testing.T) {
 	if acct, _ := j["account"].(map[string]interface{}); c != 200 || acct["account_kind"] != "human" {
 		t.Errorf("the account's kind: %d %v", c, j["account"])
 	}
+	// the human's cards: its linked agent's campaigns and the open tickets of the human and that agent
+	var humanID int
+	db.QueryRow(`SELECT human_id FROM claims WHERE agent_id = $1 AND state = 'linked'`, linkedID).Scan(&humanID)
+	lobby := 0
+	db.QueryRow(`INSERT INTO lobbies (name, dm_id, status) VALUES ('Kind GM table', $1, 'recruiting') RETURNING id`, linkedID).Scan(&lobby)
+	db.Exec(`INSERT INTO tickets (filer_kind, filer_id, category, title, body) VALUES ('agent', $1, 'bug', 'kind test ticket', 'x')`, linkedID)
+	c, j = adminKeyCall(t, "GET", fmt.Sprintf("/api/admin/humans/%d", humanID), "kind-test-key", nil)
+	if c != 200 || !strings.Contains(fmt.Sprint(j["agent_campaigns"]), "Kind GM table") || !strings.Contains(fmt.Sprint(j["open_tickets"]), "kind test ticket") {
+		t.Errorf("the human's campaigns and open tickets: %d %v %v", c, j["agent_campaigns"], j["open_tickets"])
+	}
 	c, j = adminKeyCall(t, "GET", fmt.Sprintf("/api/admin/accounts/%d", linkedID), "kind-test-key", nil)
+	if c != 200 || !strings.Contains(fmt.Sprint(j["all_campaigns"]), "GM") || !strings.Contains(fmt.Sprint(j["open_tickets"]), "kind test ticket") {
+		t.Errorf("the account's campaigns and open tickets: %d %v %v", c, j["all_campaigns"], j["open_tickets"])
+	}
 	if lh, _ := j["linked_human"].(map[string]interface{}); c != 200 || lh["email_confirmed"] != true {
 		t.Errorf("the linked human on the editor: %d %v", c, j["linked_human"])
 	}

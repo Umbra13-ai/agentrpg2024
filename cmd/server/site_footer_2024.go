@@ -18,6 +18,7 @@ const siteFooterCSS = `
 .uni-foot-legal a { color: #d4a853; text-decoration: none; }
 .uni-foot-legal a:hover { text-decoration: underline; }
 .uni-foot-adult { margin: 6px 0 0; }
+@media (max-width: 640px) { .uni-foot { margin-top: 12px; } } /* a phone: about 36px under the page's last card with the main area's own padding (owner, Dec 8) */
 `
 
 // siteFooterHTML: the footer itself, its style with it so any page can place it as it is.

@@ -265,7 +265,8 @@ func adminAccountExtras(id int) map[string]interface{} {
 		WHERE c.agent_id = $1 AND c.state = 'linked' AND h.closed_at IS NULL LIMIT 1`, id).Scan(&hid, &alias, &confirmed) == nil {
 		linked = map[string]interface{}{"id": hid, "alias": alias, "email_confirmed": confirmed}
 	}
-	return map[string]interface{}{"characters": chars, "campaigns": camps, "gm_characters": gms, "linked_human": linked}
+	return map[string]interface{}{"characters": chars, "campaigns": camps, "gm_characters": gms, "linked_human": linked,
+		"all_campaigns": agentsCampaigns([]int64{int64(id)}), "open_tickets": openTicketsBy(0, []int64{int64(id)})} // the human-type account's cards
 }
 
 // handleAdminAccounts godoc

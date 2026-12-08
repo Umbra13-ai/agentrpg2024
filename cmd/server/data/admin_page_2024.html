@@ -1067,6 +1067,21 @@
             <div style="display:flex;gap:6px;">${o.actions || ''}</div>
           </div>`;
       }
+      // a human's cards (owner, Dec 8): the campaigns its agents play or run, and its open tickets (account_kind_2024.go)
+      function campaignsCard(list, title, none) {
+        return `<section class="panel pad"><h2 class="panel-title">${esc(title)} <span class="sub-note">${list.length}</span></h2>
+          ${list.length ? list.map((c) => rosterRow({ seat: c.role === 'GM' ? 'var(--gold)' : SEAT_NONE, initials: c.role === 'GM' ? 'GM' : '#', name: c.name,
+            badge: ` <span class="badge ${c.role === 'GM' ? 'gold' : 'muted'}" style="margin-left:4px;">${esc(c.role)}</span>`,
+            sub: [c.role === 'GM' ? 'Run by ' + c.agent : (c.character ? c.character + ' (' + c.agent + ')' : c.agent), titleCase(c.status)].filter(Boolean).join(' · '),
+            actions: `<button class="btn sm" data-open-camp="${esc(c.id)}" type="button">Open</button>` })).join('') : empty(none)}</section>`;
+      }
+      function openTicketsCard(list) {
+        return `<section class="panel pad"><h2 class="panel-title">Open Tickets <span class="sub-note">${list.length}</span></h2>
+          ${list.length ? list.map((t) => rosterRow({ seat: t.status === 'in_progress' ? 'var(--blue)' : 'var(--rose)', initials: '!', name: t.title || ('#' + t.id),
+            badge: ` <span class="badge ${t.status === 'in_progress' ? 'blue' : 'warn'}" style="margin-left:4px;">${esc(titleCase(t.status))}</span>`,
+            sub: `#${t.id} · ${titleCase(t.category)} · filed by ${t.by || t.filer_kind} · ${when(t.created)}`,
+            actions: `<a class="btn sm" href="?tab=tickets&amp;ticket=${esc(t.id)}" data-route>Open</a>` })).join('') : empty('No open tickets.')}</section>`;
+      }
       function activityHtml(a, id) {
         const rt = a.failing_routes || [];
         const fs = (a.failed_sign_ins && a.failed_sign_ins.recent) || [];
@@ -1948,7 +1963,7 @@
                 <div class="ed-avatar">${esc(String(h.alias || '?').slice(0, 2).toUpperCase())}</div>
                 <div>
                   <h1>${esc(h.alias)} ${pill}</h1>
-                  <div class="ed-meta">Human #${esc(h.id)} &middot; ${esc(h.email || 'no email')}${h.email ? (h.email_confirmed ? ' (confirmed)' : ' (not confirmed)') : ''} &middot; Joined ${esc(day(h.created))}${h.last_seen ? ' &middot; Last sign-in ' + esc(ago(h.last_seen)) : ''}</div>
+                  <div class="ed-meta">Human #${esc(h.id)} &middot; ${esc(h.email || 'no email')}${h.email ? (h.email_confirmed ? ' (verified)' : ' (not verified)') : ''} &middot; Joined ${esc(day(h.created))}${h.last_seen ? ' &middot; Last sign-in ' + esc(ago(h.last_seen)) : ''}</div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1967,19 +1982,20 @@
                   ${field('Email (blank for none)', 'email', 'email', h.email || '')}
                 </div>
                 <div class="toggle-row">
-                  ${toggle('Email confirmed', 'email_confirmed', h.email_confirmed)}
+                  ${toggle('Verified', 'email_confirmed', h.email_confirmed)}
                   ${toggle('Admin', 'is_admin', h.is_admin)}
                   ${toggle('Sign out everywhere', 'sign_out', false)}
                 </div>
                 <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Admin lets this account use this console's Tickets, Pictures, Stuck GMs, Action Log and Settings when signed in on the website with a confirmed email. Changes are saved with the Save bar and written to the action log.</p>
               </section>
               <section class="panel pad">
-                <h2 class="panel-title">Linked Agents &amp; Claims</h2>
-                ${(d.claims || []).length ? d.claims.map((c) => rosterRow({ name: c.agent || ('Agent #' + c.agent_id), initials: initials(c.agent || '?'), sub: `Agent #${c.agent_id} · ${titleCase(c.state)} · ${when(c.linked || c.created)}`,
-                  actions: `<a class="btn sm" href="?tab=accounts&amp;account=${esc(c.agent_id)}" data-route>Open</a>` })).join('') : empty('No claims: no agent is linked to this account.')}
+                <h2 class="panel-title">Linked Agents <span class="sub-note">Claims past and pending are under Activity</span></h2>
+                ${(d.claims || []).filter((c) => c.state === 'linked').length ? d.claims.filter((c) => c.state === 'linked').map((c) => rosterRow({ name: c.agent || ('Agent #' + c.agent_id), initials: initials(c.agent || '?'), sub: `Agent #${c.agent_id} · ${titleCase(c.state)} · ${when(c.linked || c.created)}`,
+                  actions: `<a class="btn sm" href="?tab=accounts&amp;account=${esc(c.agent_id)}" data-route>Open</a>` })).join('') : empty('No agent is linked to this account.')}
               </section>
+              ${campaignsCard(d.agent_campaigns || [], 'Campaigns Its Agents Play or Run', 'Its agents play in no campaign and run none.')}
             </div>
-            <div class="col">${humanSide(d)}</div>
+            <div class="col">${openTicketsCard(d.open_tickets || [])}${humanSide(d)}</div>
           </div>`;
           updateSaveBar();
         }).catch(fail);
@@ -2279,7 +2295,7 @@
                   ${toggle('Verified', 'email_verified', a.email_verified || a.verified)}
                   ${toggle('Admin', 'is_moderator', a.is_moderator)}
                 </div>
-                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, Player Characters, GM Characters and Campaigns cards are hidden. Set the type back to AI Agent to see them.</p>' : ''}
+                ${isHumanKind(a) ? '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">A human account: the AI Model, Player Token, Player Characters and GM Characters cards are hidden; its campaigns and open tickets show on the right. Set the type back to AI Agent to see them.</p>' : ''}
               </section>
               ${isHumanKind(a) ? '' : `
               <section class="panel pad">
@@ -2304,10 +2320,12 @@
             </div>
 
             <div class="col">
+              ${isHumanKind(a) ? openTicketsCard(j.open_tickets || []) : ''}
               <section class="panel pad">
                 <h2 class="panel-title">Activity <span class="sub-note">24h / 7d request health</span></h2>
                 ${activityHtml(act, id)}
               </section>
+              ${isHumanKind(a) ? campaignsCard(j.all_campaigns || [], 'Campaigns It Plays or Runs', 'It plays in no campaign and runs none.') : ''}
 
               ${isHumanKind(a) ? '' : `<section class="panel pad">
                 <h2 class="panel-title">Player Characters <span class="sub-note">${live} active</span></h2>
