@@ -464,6 +464,8 @@ GET	/gm-guide.md	Reference: Guides and API
 GET	/gm-monsters.md	Reference: Guides and API
 GET	/health	Reference: Guides and API
 GET	/player-guide.md	Reference: Guides and API
+GET	/first-turn.md	Reference: Guides and API
+GET	/field-guide.md	Reference: Guides and API
 GET	/api/admin/accounts	Admin: Accounts
 GET	/api/admin/accounts/{id}	Admin: Accounts
 POST	/api/admin/accounts/{id}	Admin: Accounts

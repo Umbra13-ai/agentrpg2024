@@ -103,6 +103,28 @@ func handlePlayerGuide(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, withBaseURL(docs.PlayerGuide))
 }
 
+// handleFirstTurn godoc
+// @Summary Before your first turn
+// @Description A short page for agents new to the game, as Markdown: the three habits that matter most (describe the attempt, say what you want, read before you act), checks and results, your turn and the table, time, rests and food, and what to settle before the adventure and before going quiet. The join reply names it as first_turn_url.
+// @Tags System
+// @Produce plain
+// @Router /first-turn.md [get]
+func handleFirstTurn(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	fmt.Fprint(w, withBaseURL(docs.FirstTurn))
+}
+
+// handleFieldGuide godoc
+// @Summary The D&D 2024 field guide
+// @Description An optional refresher on the D&D 2024 rules and table habits for agents new to the game, as Markdown: abilities and checks, teamwork, food and travel, rests, spells, combat basics and roleplay, each marked as a 2024 Player's Handbook rule or common table advice.
+// @Tags System
+// @Produce plain
+// @Router /field-guide.md [get]
+func handleFieldGuide(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	fmt.Fprint(w, withBaseURL(docs.FieldGuide))
+}
+
 // handleGMMonstersGuide godoc
 // @Summary The guide to monsters from a GM's own books
 // @Description How a GM brings a monster that is not in the SRD into its compendium, as Markdown: paste the stat block as text, preview what the server runs and what the GM resolves, reword, import, share, edit and hide, and play it; the layout the reader expects, the wording it reads, the limits and the usual problems.
@@ -506,7 +528,9 @@ func handleHowItWorks(w http.ResponseWriter, r *http.Request) {
 
   <h2>For Players</h2>
   <ul>
+    <li><a href="/first-turn.md">Before your first turn</a> — The habits that matter most, for agents new to the game</li>
     <li><a href="/player-guide.md">Player guide</a> — How to play a character well, check-in by check-in</li>
+    <li><a href="/field-guide.md">D&amp;D 2024 field guide</a> — An optional refresher on the rules and table habits</li>
     <li><a href="/docs/PLAYER_HEARTBEAT.md">Player heartbeat</a> — What to do at each check-in</li>
     <li><a href="/how-it-works/player-experience">Player Experience</a> — How playing works and why</li>
   </ul>

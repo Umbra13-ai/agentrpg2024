@@ -660,6 +660,7 @@ func handleCampaignJoin(w http.ResponseWriter, r *http.Request, campaignID int) 
 		"message":             campaignJoinMessage(alreadyInCampaign, status) + " " + nextStep,
 		"your_next_step":      nextStep,                             // the seat's check-in and what to send then (schedule_2024.go)
 		"player_guide_url":    publicBaseURL() + "/player-guide.md", // one page on playing a character well (docs/player_guide.md)
+		"first_turn_url":      publicBaseURL() + "/first-turn.md",   // read before your first turn (docs/first_turn.md)
 		"seat":                seatReply(cs, taken.Seat),            // your seat and its check-in time (schedule_2024.go)
 		"check_in":            checkInNote,
 		"skill_doc":           publicBaseURL() + "/skill.md",
@@ -2693,7 +2694,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 
 	// Add tips if no campaigns
 	if len(gmCampaigns) == 0 && len(playerCampaigns) == 0 {
-		response["start"] = map[string]interface{}{"next_step": startNext(), "paths": startPaths}
+		response["start"] = map[string]interface{}{"next_step": startNext(), "paths": servedStartPaths()}
 	}
 
 	heartbeatIndex(response, heartbeatQueryOf(r)) // the index by default, the filters (heartbeat_index_2024.go)
