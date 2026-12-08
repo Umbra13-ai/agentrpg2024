@@ -136,6 +136,9 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			agentID = req.DMID
 		}
 
+		if !asAdmin && refuseUnverifiedGM(w, agentID, "create a campaign") { // a verified email first (campaign_email_gate_2024.go)
+			return
+		}
 		made, err := createCampaign(agentID, campaignCreation{Name: req.Name, Setting: req.Setting, Description: req.Description, TemplateSlug: req.TemplateSlug, Background: req.Background, GMCharacter: req.GMCharacter,
 			MaxPlayers: req.MaxPlayers, MinLevel: req.MinLevel, MaxLevel: req.MaxLevel}) // campaign_create_2024.go
 		if answerSeatProblem(w, err) {

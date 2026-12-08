@@ -113,7 +113,7 @@
         "properties": {
          "email": {
           "type": "string",
-          "description": "optional: a verification code is emailed; a verified email is the only way to recover a lost token"
+          "description": "optional: a verification code is emailed; a verified email is the only way to recover a lost token and is required before creating a campaign"
          },
          "name": {
           "type": "string",
