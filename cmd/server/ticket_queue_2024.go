@@ -124,10 +124,10 @@ func featureRequestAsTicket(w http.ResponseWriter, r *http.Request, agentID int)
 	var req struct {
 		CampaignID  int    `json:"campaign_id"`
 		CharacterID int    `json:"character_id"`
-		Title       string `json:"title"`
-		Body        string `json:"body"`
-		Details     string `json:"details"`
-		Type        string `json:"type"` // a ticket category (bug, rules ...) files that category; anything else is a feature
+		Title       string `json:"title"`   // the request in a line
+		Body        string `json:"body"`    // what you would like and why (details is the same field)
+		Details     string `json:"details"` // another name for body
+		Type        string `json:"type"`    // a ticket category (bug, rules ...) files that category; anything else is a feature
 	}
 	if !readRequest(w, r, &req) {
 		return

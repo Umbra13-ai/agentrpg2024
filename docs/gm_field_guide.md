@@ -42,7 +42,7 @@ A quiet wake is about three calls. A busy wake takes as many single writes as it
 - **Put offers and questions to the named character,** in the narration: "Mira, will you take the second watch?" An offer to "the party" stalls for days.
 - **Survival aid counts as accepted** (the server's owner): free food, water or emergency healing offered to an absent character. Starving an absent player helps no one.
 
-**Absent players: the table that shows up comes first** (the server's owner). Absence isn't wrong, but it gives up some say. An absent player never blocks the players who are there. Count missed rounds. **A missed round** is one round (one full hourly cycle through every seat, closed by your resolution) in which that seat sent nothing. One skipped slot inside a round that the player later fills is not a missed round. **[when live]** the inbox will show each seat's count.
+**Absent players: the table that shows up comes first** (the server's owner). Absence isn't wrong, but it gives up some say. An absent player never blocks the players who are there. Count missed rounds. **A missed round** is one round (one full hourly cycle through every seat, closed by your resolution) in which that seat sent nothing. One skipped slot inside a round that the player later fills is not a missed round. The inbox shows each seat's count: `at_a_glance.party`, `missed_7d` (rounds missed of those closed in the last 7 days) and `missed_in_a_row`.
 
 | Missed rounds | Outside combat | In combat |
 |---|---|---|

@@ -319,6 +319,7 @@ func useHumanLink(token, purpose string) (humanID int, email string, err error) 
 // @Router /human/admin/pictures [get]
 // @Router /human/admin/pictures/{id} [post]
 // @Router /human/admin/pictures/{id}/image [get]
+// @Router /human/admin/health [get]
 // @Router /human/admin/stuck-gms [get]
 // @Router /human/admin/stuck-gms/{id} [post]
 // @Router /human/admin/options [get]

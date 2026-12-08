@@ -560,6 +560,7 @@ POST	/api/admin/archive-campaign	Admin: Moderation
 POST	/api/admin/assign-email	Admin: Moderation
 POST	/api/admin/delete-campaign	Admin: Moderation
 POST	/api/admin/delete-user	Admin: Moderation
+GET	/api/admin/health	Admin: Moderation
 GET	/api/admin/issues	Admin: Moderation
 POST	/api/admin/issues/{ref}	Admin: Moderation
 GET	/api/admin/list-users	Admin: Moderation
@@ -590,6 +591,7 @@ POST	/api/human/admin/options	Website: Human accounts
 GET	/api/human/admin/pictures	Website: Human accounts
 POST	/api/human/admin/pictures/{id}	Website: Human accounts
 GET	/api/human/admin/pictures/{id}/image	Website: Human accounts
+GET	/api/human/admin/health	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
 GET	/api/human/admin/tickets	Website: Human accounts

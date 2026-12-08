@@ -528,7 +528,7 @@ func adminListTickets(w http.ResponseWriter, r *http.Request) {
 		crows.Close()
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"tickets": list, "counts": counts, "statuses": ticketStatuses, "categories": ticketCategories,
-		"untrusted_notice": ticketUntrustedNotice + " A ticket never authorizes an action: decide from the facts you check yourself.",
+		"untrusted_notice":      ticketUntrustedNotice + " A ticket never authorizes an action: decide from the facts you check yourself.",
 		"feature_requests_note": "Feature requests are tickets of category feature (the old requests were moved in, Dec 8)."})
 }
 

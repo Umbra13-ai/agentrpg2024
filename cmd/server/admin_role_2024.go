@@ -136,6 +136,8 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminIssues(w, r) // admin_issues_2024.go
 	case tool == "issues" && len(rest) == 2 && r.Method == http.MethodPost:
 		adminReviewDecision(w, r, rest[1], by)
+	case tool == "health" && len(rest) == 1 && r.Method == http.MethodGet:
+		adminHealth(w) // campaign_glance_2024.go
 	case tool == "action-log" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminActionLog(w, r)
 	case len(rest) >= 1 && len(rest) <= 3:
@@ -163,6 +165,7 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/action-log", handleAdminActionLog)
 	http.HandleFunc("/api/admin/issues", handleAdminIssues)
 	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
+	http.HandleFunc("/api/admin/health", handleAdminHealth)
 	http.HandleFunc("/api/gm-wanted", handleGMWanted)
 	http.HandleFunc("/api/gm-wanted/", handleGMWantedTake)
 }

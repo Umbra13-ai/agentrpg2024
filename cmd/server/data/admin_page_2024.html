@@ -644,6 +644,7 @@
           <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
           <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
           <a class="nav-tab" data-nav="pictures" href="?tab=pictures" data-route>Pictures <span class="nav-cnt is-alert" id="cnt-pics"></span></a>
+          <a class="nav-tab" data-nav="health" href="?tab=health" data-route>Health</a>
           <a class="nav-tab" data-nav="stuck-gms" href="?tab=stuck-gms" data-route>Stuck GMs</a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
@@ -682,7 +683,7 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'stuck-gms', 'logs', 'settings'];
+      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'health', 'stuck-gms', 'logs', 'settings'];
       const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
@@ -2343,6 +2344,36 @@
         if (c.previous_gm) out.push(`<span style="color:var(--muted)">Previous GM ${esc(c.previous_gm.name || ('#' + c.previous_gm.id))}${c.gm_changed_at ? ', changed ' + esc(when(c.gm_changed_at)) : ''}</span>`);
         return out.join('<br>');
       }
+      // every running campaign at a glance (owner, Dec 8; GET <tool>/health, campaign_glance_2024.go): the ones that need someone first
+      function viewHealth(tok) {
+        loading();
+        api('GET', TOOL('health')).then((j) => {
+          if (tok !== renderTok) return;
+          const list = j.campaigns || [];
+          const seatLine = (p) => {
+            const bad = (p.missed_in_a_row || 0) >= 3;
+            const parts = [p.check_in ? esc(p.check_in) : '', 'HP ' + esc(p.hp), esc(p.rations) + ' rations', p.missed_7d ? 'missed ' + esc(p.missed_7d) : '', p.missed_in_a_row ? `<span style="color:${bad ? 'var(--rose)' : 'var(--amber)'}">${esc(p.missed_in_a_row)} in a row</span>` : '', p.round_status ? esc(String(p.round_status).replace(/_/g, ' ')) : ''].filter(Boolean).join(' &middot; ');
+            const name = MODE === 'operator' ? `<a href="?tab=characters&amp;char=${esc(p.id)}" data-route>${esc(p.name)}</a>` : esc(p.name);
+            return `<div style="white-space:nowrap;${p.dead ? 'opacity:.5;' : ''}"><b style="color:var(--text)">${name}</b> <span style="color:var(--muted)">${parts}</span></div>`;
+          };
+          app.innerHTML = `
+          <div class="page-head">
+            <div><h1>Health</h1><p>Every running campaign: the tables that need someone first (something waits on the GM, or a player missed 3 or more rounds in a row), then the longest since a narration. Missed counts the rounds closed in the last 7 days.</p></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="adm-table banded">
+              <thead><tr><th>Campaign</th><th>GM</th><th>Last narration</th><th>Round</th><th>Party</th><th>Waiting on the GM</th></tr></thead>
+              <tbody>${list.length ? list.map((c) => {
+                const camp = MODE === 'operator' ? `<a href="?tab=campaigns&amp;campaign=${esc(c.id)}" data-route><b>${esc(c.name)}</b></a>` : `<b style="color:var(--strong)">${esc(c.name)}</b>`;
+                return `<tr style="vertical-align:top"><td>${c.needs_someone ? '<span class="badge warn">Needs someone</span><br>' : ''}${camp} <span style="color:var(--muted)">#${esc(c.id)}</span><div style="color:var(--muted);font-size:12px">${esc(c.story_clock || '')}${c.schedule_state ? ' &middot; schedule ' + esc(c.schedule_state) : ''}</div></td>
+                  <td>${esc(c.gm || '(none)')}</td><td style="white-space:nowrap">${c.last_narration_at ? esc(ago(c.last_narration_at)) : '<span style="color:var(--muted)">never</span>'}</td>
+                  <td>${esc(c.round || '—')}</td><td>${(c.party || []).map(seatLine).join('') || '<span style="color:var(--muted)">—</span>'}</td>
+                  <td>${c.quiet ? '<span style="color:var(--muted)">nothing</span>' : `${esc(c.needs_you || '')}${c.oldest_waiting ? `<div style="color:var(--muted);font-size:12px">oldest: ${esc(c.oldest_waiting)}</div>` : ''}${c.open_items ? `<div style="color:var(--muted);font-size:12px">${esc(c.open_items)} open item(s)</div>` : ''}`}</td></tr>`;
+              }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No running campaigns.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+        }).catch(fail);
+      }
       function viewStuck(tok) {
         loading();
         api('GET', TOOL('stuck-gms')).then((j) => {
@@ -2823,6 +2854,7 @@
         } else if (state.tab === 'issues') viewIssues(tok);
         else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
+        else if (state.tab === 'health') viewHealth(tok);
         else if (state.tab === 'stuck-gms') viewStuck(tok);
         else if (state.tab === 'monsters') {
           if (state.monKey) viewMonster(tok); else viewMonstersList(tok);

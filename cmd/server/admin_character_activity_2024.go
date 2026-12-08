@@ -98,16 +98,15 @@ func characterActivity(id int) map[string]interface{} {
 	// play
 	play := map[string]interface{}{}
 	var at sql.NullTime
-	var kind, text string
-	if db.QueryRow(`SELECT created_at, COALESCE(action_type, ''), COALESCE(description, '') FROM actions WHERE lobby_id = $1 AND character_id = $2 ORDER BY id DESC LIMIT 1`, lobby, id).
-		Scan(&at, &kind, &text) == nil {
+	played := actionFilter{lobby: lobby, character: id, skipTypes: notPlayTypes}
+	if last, ok := lastAction(played); ok {
+		text := strings.TrimSpace(last.Description)
 		if len([]rune(text)) > 160 {
 			text = string([]rune(text)[:160]) + "…"
 		}
-		play["last_action"] = map[string]interface{}{"at": activityTime(at), "type": kind, "text": strings.TrimSpace(text)}
+		play["last_action"] = map[string]interface{}{"at": activityTime(sql.NullTime{Time: last.At, Valid: !last.At.IsZero()}), "type": last.Type, "text": text}
 	}
-	var n int
-	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1 AND character_id = $2`, lobby, id).Scan(&n)
+	n, _ := countActions(played)
 	play["actions_total"] = n
 	var rnum int
 	var rkind, how string
