@@ -391,7 +391,8 @@ func TestPostgresStuckGM(t *testing.T) {
 			t.Fatalf("no GM character: %v", j)
 		}
 	}
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", camp), newTok, map[string]interface{}{"gm_character_id": gc}); c != 200 {
+	// owner, Dec 8: accepting starts the players' vote; this campaign has no players, so it is decided at once (gm_takeover_2024.go)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", camp), newTok, map[string]interface{}{"gm_character_id": gc}); c != 202 || j["state"] != "accepted" {
 		t.Fatalf("take over: %d %v", c, j)
 	}
 	db.QueryRow(`SELECT COALESCE(dm_id, 0) FROM lobbies WHERE id = $1`, camp).Scan(&dm)

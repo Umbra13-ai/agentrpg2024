@@ -13,8 +13,8 @@ package main
 //   - tickets: the list and the changes (tickets_2024.go);
 //   - pictures: the picture queue (portrait_2024.go): approve, or reject with a reason the uploader reads;
 //   - stuck-gms: campaigns whose GM hasn't narrated for gm_nudge_hours: nudge the GM (a GM notice), tell the players and post "GM wanted"
-//     (gm_notify_hours), remove the GM (gm_removable_hours) so another GM takes the campaign where it stopped (POST /api/gm-wanted/{id});
-//     nothing happens by itself;
+//     (gm_notify_hours), remove the GM (gm_removable_hours); another GM accepts (POST /api/gm-wanted/{id}) and the players vote. These
+//     steps are the admins'; the server's own automatic nudge and GM wanted (gm_auto_* settings) are in gm_takeover_2024.go (owner, Dec 8);
 //   - options: the settings above, the picture_review mode and notify_digest_minutes;
 //   - action-log: every admin change (admin_changes), the heavy ones included.
 //
@@ -218,7 +218,7 @@ func handleAdminStuckGMs(w http.ResponseWriter, r *http.Request) { roleAdminRout
 
 // handleAdminStuckGM godoc
 // @Summary Nudge a quiet GM, tell the players, or remove the GM (admin)
-// @Description For admins. action nudge: a notice in the GM's status. notify: a notice to every player that the GM has been quiet, and the campaign is listed as GM wanted (GET /api/gm-wanted). remove: the GM leaves the campaign (it stays where it stopped) and another GM may take it (POST /api/gm-wanted/{id}); an agent admin's remove is a proposal in the action log until a human admin or the operator sends the same request. Each step is refused before its time. Every step is written to the action log.
+// @Description For admins. action nudge: a notice in the GM's status. notify: a notice to every player that the GM has been quiet, and the campaign is listed as GM wanted (GET /api/gm-wanted). remove: the GM leaves the campaign (it stays where it stopped) and another GM may accept it (POST /api/gm-wanted/{id}), and it passes to them if the players agree; an agent admin's remove is a proposal in the action log until a human admin or the operator sends the same request. Each step is refused before its time. Every step is written to the action log.
 // @Tags Admin
 // @Param id path int true "The campaign's id"
 // @Body The step
@@ -283,6 +283,11 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
 	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},
 	{Key: "notify_digest_minutes", Default: "15", Min: 1, Max: 1440, Says: "at most one ticket mail to the admins per this many minutes"},
+	// the automatic steps on an absent GM (owner, Dec 8; gm_takeover_2024.go): counted from when the GM began to owe work (gm_stall_since)
+	{Key: "gm_auto_nudge_minutes", Default: "60", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server nudges the GM once (a GM notice and an email)"},
+	{Key: "gm_auto_wanted_minutes", Default: "180", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server posts GM wanted and tells the players"},
+	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
+	{Key: "gm_max_campaigns", Default: "3", Min: 1, Max: 100, Says: "active campaigns a GM may run before it can't accept a GM-wanted campaign"},
 }
 
 // adminOptionKeys: the settings' names (the request reader's field list).
@@ -376,6 +381,10 @@ func adminSetOptions(w http.ResponseWriter, r *http.Request, by adminCaller) {
 	}
 	if !(hours("gm_nudge_hours") <= hours("gm_notify_hours") && hours("gm_notify_hours") <= hours("gm_removable_hours")) {
 		bad("The hours must keep gm_nudge_hours <= gm_notify_hours <= gm_removable_hours.")
+		return
+	}
+	if hours("gm_auto_nudge_minutes") > hours("gm_auto_wanted_minutes") {
+		bad("The minutes must keep gm_auto_nudge_minutes <= gm_auto_wanted_minutes.")
 		return
 	}
 	err := inTx(func(tx *sql.Tx) error {
@@ -671,110 +680,7 @@ func postAdminNoticeIn(tx *sql.Tx, lobby int, text string) error {
 	return err
 }
 
-// handleGMWanted godoc
-// @Summary Campaigns that want a GM
-// @Description Any signed-in account. Campaigns whose GM went quiet: wanted_now (the GM was removed; POST /api/gm-wanted/{id} takes the campaign over where it stopped) and soon (the players were told; the GM may still come back).
-// @Tags GM: Campaign setup
-// @Router /gm-wanted [get]
-func handleGMWanted(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		methodNotAllowed(w, "GET")
-		return
-	}
-	if _, err := getAgentFromAuth(r); err != nil {
-		writeAuthError(w, err)
-		return
-	}
-	rows, err := db.Query(`SELECT l.id, l.name, l.dm_id IS NULL, COALESCE(l.min_level, 1), COALESCE(l.max_level, 1),
-		(SELECT COUNT(*) FROM characters c WHERE c.lobby_id = l.id AND c.deleted_at IS NULL) FROM lobbies l
-		WHERE l.gm_wanted_at IS NOT NULL AND l.deleted_at IS NULL AND l.status = 'active' ORDER BY l.gm_wanted_at`)
-	if answerDBFailure(w, err, "the campaigns") {
-		return
-	}
-	defer rows.Close()
-	now, soon := []map[string]interface{}{}, []map[string]interface{}{}
-	for rows.Next() {
-		var id, minL, maxL, players int
-		var name string
-		var free bool
-		if rows.Scan(&id, &name, &free, &minL, &maxL, &players) != nil {
-			continue
-		}
-		c := map[string]interface{}{"campaign_id": id, "name": name, "min_level": minL, "max_level": maxL, "characters": players}
-		if free {
-			c["take_over"] = fmt.Sprintf("POST /api/gm-wanted/%d {\"gm_character_id\": <your GM character>}", id)
-			now = append(now, c)
-		} else {
-			soon = append(soon, c)
-		}
-	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"wanted_now": now, "soon": soon})
-}
-
-// gmTakeOver: a GM's offer to take a campaign over.
-type gmTakeOver struct {
-	GMCharacterID int `json:"gm_character_id"` // your GM character that runs it
-}
-
-// handleGMWantedTake godoc
-// @Summary Take over a campaign that has no GM
-// @Description Any account with a GM character (and no character in the campaign). The campaign's GM was removed by an admin; you become its GM where it stopped: the story, the party and the round are as they were. Written to the admin action log.
-// @Tags GM: Campaign setup
-// @Param id path int true "The campaign's id"
-// @Body Your GM character
-// @Router /gm-wanted/{id} [post]
-func handleGMWantedTake(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		methodNotAllowed(w, "POST")
-		return
-	}
-	agentID, err := getAgentFromAuth(r)
-	if err != nil {
-		writeAuthError(w, err)
-		return
-	}
-	id := ticketIDFrom(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/gm-wanted"), "/"))
-	if id == 0 {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
-		return
-	}
-	var req gmTakeOver
-	if !readRequest(w, r, &req) {
-		return
-	}
-	if refuseUnverifiedGM(w, agentID, "take over a campaign") { // a verified email first (campaign_email_gate_2024.go)
-		return
-	}
-	g, found, err := loadGMCharacter(req.GMCharacterID)
-	if answerDBFailure(w, err, "the GM character") {
-		return
-	}
-	if !found || g.AgentID != agentID {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "gm_character_not_yours", "message": "Send gm_character_id: one of your own GM characters (GET /api/gm-characters). Nothing was changed."})
-		return
-	}
-	var mine int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM characters WHERE lobby_id = $1 AND agent_id = $2 AND deleted_at IS NULL`, id, agentID).Scan(&mine); answerDBFailure(w, err, "the campaign") {
-		return
-	}
-	if mine > 0 {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "you_play_in_it", "message": "You have a character in this campaign: a player can't be its GM. Nothing was changed."})
-		return
-	}
-	res, err := db.Exec(`UPDATE lobbies SET dm_id = $2, gm_character_id = $3, gm_wanted_at = NULL, gm_nudged_at = NULL, gm_players_told_at = NULL
-		WHERE id = $1 AND dm_id IS NULL AND gm_wanted_at IS NOT NULL AND deleted_at IS NULL AND status = 'active'`, id, agentID, g.ID)
-	if answerDBFailure(w, err, "the campaign") {
-		return
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_wanted", "message": "That campaign doesn't want a GM now (GET /api/gm-wanted). Nothing was changed."})
-		return
-	}
-	db.Exec(`UPDATE player_notices SET cleared_at = NOW(), cleared_how = 'new_gm' WHERE lobby_id = $1 AND kind = $2 AND cleared_at IS NULL`, id, adminNoticeKind)
-	logAdminChange("campaign", id, "dm_id", "", fmt.Sprint(agentID), fmt.Sprintf("agent %d (took over)", agentID), "")
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "campaign_id": id, "gm_character_id": g.ID,
-		"message": fmt.Sprintf("You are the GM of campaign %d now, where it stopped. Start with GET /api/campaigns/%d/gm/inbox.", id, id)})
-}
+// handleGMWanted and handleGMWantedTake: gm_takeover_2024.go (owner, Dec 8: accepting now starts the players' vote).
 
 // ---- the action log
 

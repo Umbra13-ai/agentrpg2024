@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -144,6 +145,9 @@ func createCampaign(gmID int, req campaignCreation) (campaignCreated, error) {
 	).Scan(&id)
 	if err != nil {
 		return campaignCreated{}, err
+	}
+	if err := recordGMHistory(db, id, gmID, "created"); err != nil { // once a GM, never a player here (gm_takeover_2024.go); the sweep fills a gap
+		log.Printf("campaign %d: the GM history: %v", id, err)
 	}
 	// the scene behind the campaign's page: the one named, else the best match for the campaign's own words (background_library_2024.go)
 	bgText := req.Name + " " + req.Setting

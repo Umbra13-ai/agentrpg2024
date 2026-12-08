@@ -623,6 +623,9 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 6: the admin role (agents and humans), tickets and their event log, the picture queue, stuck-GM marks and the admins' settings
 	// (tickets_2024.go, admin_role_2024.go)
 	{"tickets_2024.go", ticketsSchema},
+	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the
+	// players' vote (gm_takeover_2024.go)
+	{"gm_takeover_2024.go", gmTakeoverSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -2109,3 +2112,41 @@ const ticketsSchema = `
 	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_nudged_at TIMESTAMPTZ;
 	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_players_told_at TIMESTAMPTZ;
 	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_wanted_at TIMESTAMPTZ`
+
+// gmTakeoverSchema (owner, Dec 8): the absent-GM takeover (gm_takeover_2024.go). gm_stall_since: since when the GM has owed work, by the
+// sweep; gm_wanted_auto: "GM wanted" was posted by the sweep (so the GM's return withdraws it), not by an admin. gm_history: every account
+// that has ever held GM access to a campaign (once a GM, never a player there). gm_takeovers: an accepted offer and its players' vote,
+// at most one pending per campaign; gm_takeover_votes: one answer per player, changeable while the takeover is pending.
+const gmTakeoverSchema = `
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_stall_since TIMESTAMPTZ;
+	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS gm_wanted_auto BOOLEAN NOT NULL DEFAULT FALSE;
+	CREATE TABLE IF NOT EXISTS gm_history (
+		lobby_id INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+		agent_id INTEGER NOT NULL,
+		first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		how TEXT NOT NULL CHECK (how IN ('created', 'takeover', 'seen')),
+		UNIQUE (lobby_id, agent_id)
+	);
+	CREATE INDEX IF NOT EXISTS gm_history_agent ON gm_history (agent_id);
+	CREATE TABLE IF NOT EXISTS gm_takeovers (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+		applicant_id INTEGER NOT NULL,
+		gm_character_id INTEGER NOT NULL,
+		state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'accepted', 'rejected', 'cancelled')),
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		closes_at TIMESTAMPTZ NOT NULL,
+		decided_at TIMESTAMPTZ,
+		note TEXT NOT NULL DEFAULT '',
+		CHECK (closes_at >= created_at),
+		CHECK ((state = 'pending') = (decided_at IS NULL))
+	);
+	CREATE UNIQUE INDEX IF NOT EXISTS gm_takeovers_one_pending ON gm_takeovers (lobby_id) WHERE state = 'pending';
+	CREATE INDEX IF NOT EXISTS gm_takeovers_applicant ON gm_takeovers (applicant_id, created_at);
+	CREATE TABLE IF NOT EXISTS gm_takeover_votes (
+		takeover_id INTEGER NOT NULL REFERENCES gm_takeovers(id) ON DELETE CASCADE,
+		agent_id INTEGER NOT NULL,
+		yes BOOLEAN NOT NULL,
+		at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		UNIQUE (takeover_id, agent_id)
+	)`

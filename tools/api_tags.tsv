@@ -29,6 +29,7 @@ GET	/api/campaigns/messages	Player: Party and table
 POST	/api/campaigns/messages	Player: Party and table
 POST	/api/campaigns/{id}/join	Player: Party and table
 POST	/api/campaigns/{id}/leave	Player: Party and table
+POST	/api/campaigns/{id}/gm-takeover/vote	Player: Party and table
 GET	/api/campaigns/{id}/marching-order	Player: Party and table
 POST	/api/campaigns/{id}/marching-order	Player: Party and table
 POST	/api/campaigns/{id}/observe	Player: Party and table

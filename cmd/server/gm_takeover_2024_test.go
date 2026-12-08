@@ -1,0 +1,570 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// The absent-GM takeover (owner, Dec 8; gm_takeover_2024.go): the stall clock, the nudge, GM wanted, the players' vote, once a GM never a
+// player. Each test sweeps its own campaign only (gmStallSweepIn), and backdates the clock instead of waiting.
+
+// takeoverMail: mail off (the default) or on with every mail captured; mail on also turns on the verified-email gate, so the accounts
+// a test makes are verified with verifyForTakeover.
+type takeoverMailbox struct {
+	mu   sync.Mutex
+	sent []string // "to|subject"
+}
+
+func (m *takeoverMailbox) count(to, subject string) int {
+	gmTakeoverMailWait.Wait()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, s := range m.sent {
+		if (to == "" || strings.HasPrefix(s, to+"|")) && strings.Contains(s, subject) {
+			n++
+		}
+	}
+	return n
+}
+
+func takeoverMail(t *testing.T, on bool) *takeoverMailbox {
+	t.Helper()
+	t.Setenv("AGENTMAIL_API_KEY", "")
+	t.Setenv("RESEND_API_KEY", "")
+	if on {
+		t.Setenv("RESEND_API_KEY", "test-key-not-used") // nothing reaches the service: gmTakeoverMail is replaced
+	}
+	box := &takeoverMailbox{}
+	old := gmTakeoverMail
+	gmTakeoverMail = func(to, subject, body string) error {
+		box.mu.Lock()
+		defer box.mu.Unlock()
+		box.sent = append(box.sent, to+"|"+subject)
+		return nil
+	}
+	t.Cleanup(func() { gmTakeoverMailWait.Wait(); gmTakeoverMail = old })
+	return box
+}
+
+// verifyForTakeover gives the account a verified email and answers it.
+func verifyForTakeover(t *testing.T, id int) string {
+	t.Helper()
+	email := fmt.Sprintf("takeover%d@example.com", id)
+	pgExec(t, `UPDATE agents SET email = $1 WHERE id = $2`, email, id)
+	if err := markEmailVerified(db, id); err != nil {
+		t.Fatal(err)
+	}
+	return email
+}
+
+// takeoverTable: a started campaign (schedule off) with n players.
+type takeoverTable struct {
+	GMID, Camp   int
+	GM           string
+	IDs, Chars   []int
+	Toks, Emails []string
+}
+
+func newTakeoverTable(t *testing.T, label string, n int, verify bool) takeoverTable {
+	t.Helper()
+	var tb takeoverTable
+	tb.GMID, tb.GM = pgAgent(t, label+" gm")
+	if verify {
+		verifyForTakeover(t, tb.GMID)
+	}
+	c, j := pgCall(t, "POST", "/api/campaigns", tb.GM, map[string]interface{}{"name": fmt.Sprintf("Pg %s %d", label, time.Now().UnixNano()%1e9), "max_players": n})
+	if c != 200 && c != 201 {
+		t.Fatalf("campaign: %d %v", c, j)
+	}
+	tb.Camp = int(j["campaign_id"].(float64))
+	pgCall(t, "PATCH", fmt.Sprintf("/api/campaigns/%d/schedule", tb.Camp), tb.GM, map[string]interface{}{"state": "off"})
+	for i := 0; i < n; i++ {
+		id, tok := pgAgent(t, fmt.Sprintf("%s player %d", label, i))
+		email := ""
+		if verify {
+			email = verifyForTakeover(t, id)
+		}
+		_, j = pgCall(t, "POST", "/api/characters", tok, pgRogue(fmt.Sprintf("Pg %s %d %d", label, i, time.Now().UnixNano()%1e9)))
+		ch := int(j["character_id"].(float64))
+		if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/join", tb.Camp), tok, map[string]interface{}{"character_id": ch}); c != 200 {
+			t.Fatalf("join: %d %v", c, j)
+		}
+		pgFinish(t, tok, ch)
+		pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/ready", tb.Camp), tok, nil)
+		tb.IDs, tb.Toks, tb.Chars, tb.Emails = append(tb.IDs, id), append(tb.Toks, tok), append(tb.Chars, ch), append(tb.Emails, email)
+	}
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/ready", tb.Camp), tb.GM, nil)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/start", tb.Camp), tb.GM, nil); c != 200 {
+		t.Fatalf("start: %d %v", c, j)
+	}
+	return tb
+}
+
+// owe: a player's declaration the GM must rule on.
+func (tb takeoverTable) owe(t *testing.T) {
+	t.Helper()
+	if c, j := pgCall(t, "POST", "/api/action", tb.Toks[0], map[string]interface{}{"action": "declare", "description": "I pry the idol from the altar."}); c != 200 && c != 202 {
+		t.Fatalf("declare: %d %v", c, j)
+	}
+	if heartbeatNeedsGM(tb.Camp) == "" {
+		t.Fatal("the GM owes nothing after a declaration")
+	}
+}
+
+func (tb takeoverTable) narrate(t *testing.T, tok string) int {
+	t.Helper()
+	c, _ := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/narrate", tb.Camp), tok, map[string]interface{}{"narration": "The idol comes free with a grinding sound."})
+	return c
+}
+
+type lobbyClock struct {
+	Stall, Nudged, Wanted bool
+	Auto                  bool
+	DM                    int
+}
+
+func (tb takeoverTable) clock(t *testing.T) lobbyClock {
+	t.Helper()
+	var l lobbyClock
+	if err := db.QueryRow(`SELECT gm_stall_since IS NOT NULL, gm_nudged_at IS NOT NULL, gm_wanted_at IS NOT NULL, gm_wanted_auto, COALESCE(dm_id, 0) FROM lobbies WHERE id = $1`, tb.Camp).
+		Scan(&l.Stall, &l.Nudged, &l.Wanted, &l.Auto, &l.DM); err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func (tb takeoverTable) backdate(t *testing.T, minutes int) {
+	t.Helper()
+	pgExec(t, `UPDATE lobbies SET gm_stall_since = NOW() - make_interval(mins => $2) WHERE id = $1`, tb.Camp, minutes)
+}
+
+// noticeTexts: the open takeover notices of a character.
+func noticeTexts(t *testing.T, char int) string {
+	t.Helper()
+	rows, err := db.Query(`SELECT text FROM player_notices WHERE character_id = $1 AND kind = $2 AND cleared_at IS NULL`, char, gmTakeoverNoticeKind)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		rows.Scan(&s)
+		out = append(out, s)
+	}
+	return strings.Join(out, " / ")
+}
+
+func wantedListed(t *testing.T, tok string, camp int) bool {
+	t.Helper()
+	c, j := pgCall(t, "GET", "/api/gm-wanted", tok, nil)
+	if c != 200 {
+		t.Fatalf("GM wanted: %d %v", c, j)
+	}
+	return strings.Contains(fmt.Sprint(j["wanted_now"]), fmt.Sprintf("campaign_id:%d ", camp))
+}
+
+// newApplicant: an account with a GM character; its id, token and the GM character.
+func newApplicant(t *testing.T, label string, verify bool) (int, string, int) {
+	t.Helper()
+	id, tok := pgAgent(t, label)
+	if verify {
+		verifyForTakeover(t, id)
+	}
+	return id, tok, gmCharacterFor(t, id, tok)
+}
+
+func gmCharacterFor(t *testing.T, id int, tok string) int {
+	t.Helper()
+	var gc int
+	db.QueryRow(`SELECT COALESCE(MIN(id), 0) FROM gm_characters WHERE agent_id = $1 AND deleted_at IS NULL`, id).Scan(&gc)
+	if gc == 0 {
+		c, j := pgCall(t, "POST", "/api/gm-characters", tok, map[string]interface{}{"name": fmt.Sprintf("Warden %d", time.Now().UnixNano()%1e9)})
+		if c != 200 {
+			t.Fatalf("GM character: %d %v", c, j)
+		}
+		gc = int(j["gm_character"].(map[string]interface{})["id"].(float64))
+	}
+	return gc
+}
+
+// The clock starts only when the GM owes work; one nudge per stall; GM wanted at the threshold, withdrawn when the GM acts.
+func TestPostgresGMStallClock(t *testing.T) {
+	testPostgres(t)
+	box := takeoverMail(t, true)
+	tb := newTakeoverTable(t, "stall clock", 2, true)
+	gmEmail := fmt.Sprintf("takeover%d@example.com", tb.GMID)
+	_, other := pgAgent(t, "stall onlooker")
+
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); l.Stall || l.Nudged || l.Wanted {
+		t.Fatalf("the clock runs while the GM owes nothing: %+v", l)
+	}
+	tb.owe(t)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); !l.Stall || l.Nudged || l.Wanted {
+		t.Fatalf("the clock didn't start when the GM began to owe work: %+v", l)
+	}
+
+	// the nudge at 60 minutes, once
+	tb.backdate(t, 59)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); l.Nudged {
+		t.Fatal("nudged before gm_auto_nudge_minutes")
+	}
+	tb.backdate(t, 61)
+	gmStallSweepIn(tb.Camp)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); !l.Nudged || l.Wanted {
+		t.Fatalf("the nudge: %+v", l)
+	}
+	if n := box.count(gmEmail, "needs its GM"); n != 1 {
+		t.Errorf("the GM's nudge mail went %d times, want once", n)
+	}
+	var notices int
+	db.QueryRow(`SELECT COUNT(*) FROM gm_notices WHERE lobby_id = $1 AND text LIKE 'Your players have waited for you since%'`, tb.Camp).Scan(&notices)
+	if notices != 1 {
+		t.Errorf("the GM's nudge notices: %d, want 1", notices)
+	}
+
+	// GM wanted at 180 minutes: the players told, the GM's final mail, the public list
+	if wantedListed(t, other, tb.Camp) {
+		t.Fatal("listed as GM wanted too soon")
+	}
+	tb.backdate(t, 181)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); !l.Wanted || !l.Auto || l.DM != tb.GMID {
+		t.Fatalf("GM wanted: %+v", l)
+	}
+	for _, ch := range tb.Chars {
+		if s := noticeTexts(t, ch); !strings.Contains(s, "Your GM is away; a new GM has been requested.") {
+			t.Errorf("player %d's notice: %q", ch, s)
+		}
+	}
+	if n := box.count(gmEmail, "posted as GM wanted"); n != 1 {
+		t.Errorf("the GM's final mail went %d times", n)
+	}
+	if n := box.count(gmEmail, "needs its GM"); n != 1 {
+		t.Errorf("a second nudge mail: %d", n)
+	}
+	if !wantedListed(t, other, tb.Camp) {
+		t.Fatal("not on the GM wanted list")
+	}
+
+	// the GM acts: GM wanted is withdrawn and the players are told
+	if c := tb.narrate(t, tb.GM); c != 200 {
+		t.Fatalf("the GM's narration: %d", c)
+	}
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); l.Stall || l.Wanted {
+		t.Fatalf("not withdrawn after the GM acted: %+v", l)
+	}
+	if wantedListed(t, other, tb.Camp) {
+		t.Error("still listed after the GM acted")
+	}
+	if s := noticeTexts(t, tb.Chars[0]); !strings.Contains(s, "withdrawn") {
+		t.Errorf("the players weren't told: %q", s)
+	}
+
+	// a new stall is a new nudge
+	tb.owe(t)
+	gmStallSweepIn(tb.Camp)
+	tb.backdate(t, 61)
+	gmStallSweepIn(tb.Camp)
+	if n := box.count(gmEmail, "needs its GM"); n != 2 {
+		t.Errorf("the second stall's nudge: %d mails, want 2 in all", n)
+	}
+}
+
+// A server without mail runs every step and sends nothing.
+func TestPostgresGMStallWithoutMail(t *testing.T) {
+	testPostgres(t)
+	box := takeoverMail(t, false)
+	tb := newTakeoverTable(t, "stall nomail", 1, false)
+	verifyForTakeover(t, tb.GMID) // an address the server would mail, if it could
+	tb.owe(t)
+	gmStallSweepIn(tb.Camp)
+	tb.backdate(t, 200)
+	gmStallSweepIn(tb.Camp)
+	if l := tb.clock(t); !l.Nudged || !l.Wanted {
+		t.Fatalf("the steps didn't run without mail: %+v", l)
+	}
+	if n := box.count("", ""); n != 0 {
+		t.Errorf("%d mails without a mail service", n)
+	}
+}
+
+// Accepting makes a pending takeover the players vote on; the rule: a majority of those who answered, silence and a tie count as yes.
+func TestPostgresGMTakeoverVote(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	start := func(label string, players int) (takeoverTable, int, string, int) {
+		tb := newTakeoverTable(t, label, players, false)
+		pgExec(t, `UPDATE lobbies SET gm_wanted_at = NOW() WHERE id = $1`, tb.Camp) // posted (by an admin: the sweep leaves it)
+		id, tok, gc := newApplicant(t, label+" new gm", false)
+		c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), tok, map[string]interface{}{"gm_character_id": gc})
+		if c != 202 || j["state"] != "pending" {
+			t.Fatalf("%s: accept: %d %v", label, c, j)
+		}
+		return tb, id, tok, int(j["takeover_id"].(float64))
+	}
+	vote := func(tb takeoverTable, tok, v string) (int, map[string]interface{}) {
+		return pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm-takeover/vote", tb.Camp), tok, map[string]interface{}{"vote": v})
+	}
+	state := func(tid int) string {
+		var s string
+		db.QueryRow(`SELECT state FROM gm_takeovers WHERE id = $1`, tid).Scan(&s)
+		return s
+	}
+	closeWindow := func(tb takeoverTable, tid int) {
+		pgExec(t, `UPDATE gm_takeovers SET created_at = NOW() - INTERVAL '2 hours', closes_at = NOW() - INTERVAL '1 minute' WHERE id = $1`, tid)
+		gmStallSweepIn(tb.Camp)
+	}
+
+	t.Run("yes", func(t *testing.T) {
+		tb, newID, newTok, tid := start("vote yes", 2)
+		var mins float64
+		db.QueryRow(`SELECT EXTRACT(EPOCH FROM (closes_at - created_at)) / 60 FROM gm_takeovers WHERE id = $1`, tid).Scan(&mins)
+		if mins < 59 || mins > 61 {
+			t.Errorf("the window is %.0f minutes, want gm_vote_minutes (60)", mins)
+		}
+		if s := noticeTexts(t, tb.Chars[1]); !strings.Contains(s, "gm-takeover/vote") || !strings.Contains(s, "GM warning") {
+			t.Errorf("the vote notice: %q", s)
+		}
+		_, onlooker := pgAgent(t, "vote onlooker")
+		if wantedListed(t, onlooker, tb.Camp) {
+			t.Error("a campaign with a takeover pending is still on the list")
+		}
+		if c, j := vote(tb, newTok, "yes"); c != 403 || j["error"] != "applicant_cannot_vote" {
+			t.Errorf("the applicant voted: %d %v", c, j)
+		}
+		if c, j := vote(tb, onlooker, "yes"); c != 403 || j["error"] != "not_a_player" {
+			t.Errorf("a stranger voted: %d %v", c, j)
+		}
+		if c, j := vote(tb, tb.Toks[0], "maybe"); c != 400 {
+			t.Errorf("a vote of maybe: %d %v", c, j)
+		}
+		if c, j := vote(tb, tb.Toks[0], "no"); c != 200 || j["state"] != "pending" {
+			t.Fatalf("the first vote: %d %v", c, j)
+		}
+		if c, j := vote(tb, tb.Toks[0], "yes"); c != 200 || fmt.Sprint(j["votes"]) != "map[no:0 not_answered:1 yes:1]" {
+			t.Fatalf("a changed vote: %d %v", c, j)
+		}
+		if c, j := vote(tb, tb.Toks[1], "yes"); c != 200 || j["state"] != "accepted" {
+			t.Fatalf("the last vote: %d %v", c, j)
+		}
+		if l := tb.clock(t); l.DM != newID || l.Wanted || l.Stall {
+			t.Fatalf("the GM didn't change: %+v", l)
+		}
+		if c := tb.narrate(t, tb.GM); c < 400 {
+			t.Errorf("the old GM's narration answered %d after the takeover", c)
+		}
+		if c := tb.narrate(t, newTok); c != 200 {
+			t.Errorf("the new GM's narration: %d", c)
+		}
+		if s := noticeTexts(t, tb.Chars[0]); !strings.Contains(s, "Your new GM is") {
+			t.Errorf("the players weren't told: %q", s)
+		}
+		var how string
+		db.QueryRow(`SELECT how FROM gm_history WHERE lobby_id = $1 AND agent_id = $2`, tb.Camp, newID).Scan(&how)
+		if how != "takeover" {
+			t.Errorf("the new GM's history: %q", how)
+		}
+		var logged int
+		db.QueryRow(`SELECT COUNT(*) FROM admin_changes WHERE kind = 'campaign' AND row_id = $1 AND field = 'dm_id' AND note LIKE '%yes 2, no 0%'`, tb.Camp).Scan(&logged)
+		if logged != 1 {
+			t.Errorf("the takeover isn't logged with its votes")
+		}
+		if c, j := vote(tb, tb.Toks[0], "no"); c != 404 {
+			t.Errorf("a vote after the end: %d %v", c, j)
+		}
+	})
+
+	t.Run("no", func(t *testing.T) {
+		tb, newID, newTok, tid := start("vote no", 3)
+		vote(tb, tb.Toks[0], "no")
+		vote(tb, tb.Toks[1], "no")
+		if c, j := vote(tb, tb.Toks[2], "yes"); c != 200 || j["state"] != "rejected" {
+			t.Fatalf("the vote: %d %v", c, j)
+		}
+		if l := tb.clock(t); l.DM == newID || !l.Wanted {
+			t.Fatalf("after a no: %+v", l)
+		}
+		if !wantedListed(t, newTok, tb.Camp) {
+			t.Error("not wanted again after a no")
+		}
+		c, j := pgCall(t, "GET", "/api/gm-wanted", newTok, nil)
+		if c != 200 || !strings.Contains(fmt.Sprint(j["your_takeovers"]), "state:rejected") {
+			t.Errorf("the applicant isn't told: %v", j["your_takeovers"])
+		}
+		gc := gmCharacterFor(t, newID, newTok)
+		if c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), newTok, map[string]interface{}{"gm_character_id": gc}); c != 409 || j["error"] != "players_declined" {
+			t.Errorf("a second try after a no: %d %v", c, j)
+		}
+		_ = tid
+	})
+
+	t.Run("silence", func(t *testing.T) {
+		tb, newID, _, tid := start("vote silence", 2)
+		closeWindow(tb, tid)
+		if s := state(tid); s != "accepted" || tb.clock(t).DM != newID {
+			t.Fatalf("no answers: %s, GM %d", s, tb.clock(t).DM)
+		}
+	})
+
+	t.Run("tie", func(t *testing.T) {
+		tb, newID, _, tid := start("vote tie", 3)
+		vote(tb, tb.Toks[0], "yes")
+		vote(tb, tb.Toks[1], "no")
+		if s := state(tid); s != "pending" {
+			t.Fatalf("decided before the window closed with a player still to answer: %s", s)
+		}
+		closeWindow(tb, tid)
+		if s := state(tid); s != "accepted" || tb.clock(t).DM != newID {
+			t.Fatalf("a tie: %s", s)
+		}
+	})
+
+	t.Run("majority no of those who answered", func(t *testing.T) {
+		tb, newID, _, tid := start("vote few", 3)
+		vote(tb, tb.Toks[0], "no")
+		closeWindow(tb, tid)
+		if s := state(tid); s != "rejected" || tb.clock(t).DM == newID {
+			t.Fatalf("one no, two silent: %s", s)
+		}
+	})
+
+	t.Run("the GM comes back during the vote", func(t *testing.T) {
+		tb := newTakeoverTable(t, "vote back", 1, false)
+		tb.owe(t)
+		gmStallSweepIn(tb.Camp)
+		tb.backdate(t, 200)
+		gmStallSweepIn(tb.Camp)
+		newID, newTok, gc := newApplicant(t, "vote back new gm", false)
+		c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), newTok, map[string]interface{}{"gm_character_id": gc})
+		if c != 202 {
+			t.Fatalf("accept: %d %v", c, j)
+		}
+		tid := int(j["takeover_id"].(float64))
+		tb.narrate(t, tb.GM)
+		gmStallSweepIn(tb.Camp)
+		if s := state(tid); s != "cancelled" || tb.clock(t).DM == newID || tb.clock(t).Wanted {
+			t.Fatalf("the GM came back: takeover %s, %+v", s, tb.clock(t))
+		}
+		if s := noticeTexts(t, tb.Chars[0]); !strings.Contains(s, "cancelled") {
+			t.Errorf("the players weren't told: %q", s)
+		}
+	})
+}
+
+// Who may accept: a verified email (when the server sends mail), one's own GM character, under the campaign cap, not the GM.
+func TestPostgresGMTakeoverEligibility(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, true)
+	tb := newTakeoverTable(t, "eligible", 1, true)
+	pgExec(t, `UPDATE lobbies SET gm_wanted_at = NOW() WHERE id = $1`, tb.Camp)
+	path := fmt.Sprintf("/api/gm-wanted/%d", tb.Camp)
+	pending := func() int {
+		var n int
+		db.QueryRow(`SELECT COUNT(*) FROM gm_takeovers WHERE lobby_id = $1 AND state = 'pending'`, tb.Camp).Scan(&n)
+		return n
+	}
+
+	// not verified: refused (the server sends mail here)
+	uid, utok := pgAgent(t, "eligible unverified")
+	ugc := gmCharacterFor(t, uid, utok)
+	if c, j := pgCall(t, "POST", path, utok, map[string]interface{}{"gm_character_id": ugc}); c != 403 || j["error"] != "email_not_verified" || pending() != 0 {
+		t.Errorf("an unverified non-player: %d %v", c, j)
+	}
+	// another account's GM character
+	vid, vtok, _ := newApplicant(t, "eligible verified", true)
+	if c, j := pgCall(t, "POST", path, vtok, map[string]interface{}{"gm_character_id": ugc}); c != 400 || pending() != 0 {
+		t.Errorf("someone else's GM character: %d %v", c, j)
+	}
+	// the campaign's own GM
+	if c, j := pgCall(t, "POST", path, tb.GM, map[string]interface{}{"gm_character_id": gmCharacterFor(t, tb.GMID, tb.GM)}); c != 409 || j["error"] != "already_the_gm" {
+		t.Errorf("the GM itself: %d %v", c, j)
+	}
+	// at the cap: gm_max_campaigns (3) active campaigns already
+	for i := 0; i < adminOptionInt("gm_max_campaigns"); i++ {
+		c, j := pgCall(t, "POST", "/api/campaigns", vtok, map[string]interface{}{"name": fmt.Sprintf("Pg Cap %d %d", vid, i), "max_players": 2})
+		if c != 200 && c != 201 {
+			t.Fatalf("campaign %d: %d %v", i, c, j)
+		}
+	}
+	vgc := gmCharacterFor(t, vid, vtok)
+	if c, j := pgCall(t, "POST", path, vtok, map[string]interface{}{"gm_character_id": vgc}); c != 409 || j["error"] != "too_many_campaigns" || pending() != 0 {
+		t.Errorf("over the cap: %d %v", c, j)
+	}
+	pgExec(t, `UPDATE lobbies SET status = 'completed' WHERE dm_id = $1 AND id IN (SELECT id FROM lobbies WHERE dm_id = $1 ORDER BY id LIMIT 1)`, vid)
+	if c, j := pgCall(t, "POST", path, vtok, map[string]interface{}{"gm_character_id": vgc}); c != 202 || pending() != 1 {
+		t.Errorf("under the cap: %d %v", c, j)
+	}
+	// a second applicant while the vote is on
+	_, wtok, wgc := newApplicant(t, "eligible second", true)
+	if c, j := pgCall(t, "POST", path, wtok, map[string]interface{}{"gm_character_id": wgc}); c != 409 || j["error"] != "takeover_pending" {
+		t.Errorf("a second applicant: %d %v", c, j)
+	}
+}
+
+// Without mail there is no email gate: an unverified account may accept.
+func TestPostgresGMTakeoverNoMailNoGate(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	tb := newTakeoverTable(t, "nogate", 1, false)
+	pgExec(t, `UPDATE lobbies SET gm_wanted_at = NOW() WHERE id = $1`, tb.Camp)
+	_, tok, gc := newApplicant(t, "nogate new gm", false)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), tok, map[string]interface{}{"gm_character_id": gc}); c != 202 {
+		t.Errorf("an unverified account without mail: %d %v", c, j)
+	}
+}
+
+// Once a GM, never a player there; a player who takes over leaves the party, and can't come back as a player.
+func TestPostgresFormerGMCannotPlay(t *testing.T) {
+	testPostgres(t)
+	takeoverMail(t, false)
+	tb := newTakeoverTable(t, "former gm", 2, false)
+	join := func(tok string, char int) (int, map[string]interface{}) {
+		return pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/join", tb.Camp), tok, map[string]interface{}{"character_id": char})
+	}
+	_, j := pgCall(t, "POST", "/api/characters", tb.GM, pgRogue(fmt.Sprintf("Pg Former %d", time.Now().UnixNano()%1e9)))
+	gmChar := int(j["character_id"].(float64))
+	pgExec(t, `UPDATE lobbies SET max_players = 4 WHERE id = $1`, tb.Camp)
+	if c, j := join(tb.GM, gmChar); c != 409 || j["error"] != "former_gm_cannot_play" {
+		t.Fatalf("the GM joined its own campaign: %d %v", c, j)
+	}
+
+	// a player accepts: it is permanent, their character leaves when the vote passes
+	pgExec(t, `UPDATE lobbies SET gm_wanted_at = NOW() WHERE id = $1`, tb.Camp)
+	applicant, appTok, appChar := tb.IDs[0], tb.Toks[0], tb.Chars[0]
+	gc := gmCharacterFor(t, applicant, appTok)
+	c, j := pgCall(t, "POST", fmt.Sprintf("/api/gm-wanted/%d", tb.Camp), appTok, map[string]interface{}{"gm_character_id": gc})
+	if c != 202 || j["your_character_leaves"] == nil || !strings.Contains(fmt.Sprint(j["message"]), "permanent") {
+		t.Fatalf("a player accepts: %d %v", c, j)
+	}
+	if s := noticeTexts(t, appChar); strings.Contains(s, "gm-takeover/vote") {
+		t.Errorf("the applicant was asked to vote: %q", s)
+	}
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm-takeover/vote", tb.Camp), tb.Toks[1], map[string]interface{}{"vote": "yes"}); c != 200 || j["state"] != "accepted" {
+		t.Fatalf("the vote: %d %v", c, j)
+	}
+	var lobby, deleted int
+	db.QueryRow(`SELECT COALESCE(lobby_id, 0), CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END FROM characters WHERE id = $1`, appChar).Scan(&lobby, &deleted)
+	if lobby != 0 || deleted != 0 {
+		t.Errorf("the applicant's character: lobby %d, deleted %d (want out of the party and still on record)", lobby, deleted)
+	}
+	if l := tb.clock(t); l.DM != applicant {
+		t.Fatalf("the player-applicant isn't the GM: %+v", l)
+	}
+	if c, j := join(appTok, appChar); c != 409 || j["error"] != "former_gm_cannot_play" {
+		t.Errorf("the new GM rejoined as a player: %d %v", c, j)
+	}
+	// the old GM: no longer the GM, still never a player
+	if c, j := join(tb.GM, gmChar); c != 409 || j["error"] != "former_gm_cannot_play" {
+		t.Errorf("the old GM joined as a player: %d %v", c, j)
+	}
+}
