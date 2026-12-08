@@ -704,6 +704,11 @@
         return list.slice().sort((a, b) => { const x = v(a), y = v(b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir; });
       }
       const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const shortCamps = (all) => { // a GM character's running campaigns: the first two and "and N more", the whole list on hover (Dec 8: one GM ran dozens of QA tables)
+        const parts = String(all).split(', ');
+        if (parts.length <= 2) return esc(all);
+        return `<span title="${esc(all)}">${esc(parts.slice(0, 2).join(', '))} <span style="color:var(--dim)">and ${parts.length - 2} more</span></span>`;
+      };
       const modOf = (sc) => { const m = Math.floor((Number(sc || 10) - 10) / 2); return (m >= 0 ? '+' : '') + m; };
       const titleCase = (s) => String(s || '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
       const initials = (s) => { const w = String(s || '?').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[1].charAt(0) : '')).toUpperCase(); };
@@ -1079,7 +1084,7 @@
           <tr class="row-click"${c.deleted ? '' : ` data-open-gm="${c.id}"`}>
             <td><div class="entity-cell"><div class="avatar-sq" style="--seat:${SEAT_NONE}">${listPic(c)}</div><div><div class="entity-name">${esc(c.name)}</div><div class="entity-sub">GM #${c.id}</div></div></div></td>
             <td>GM character${c.tagline ? ` <span style="color:var(--muted)">(${esc(c.tagline)})</span>` : ''}</td>
-            <td>${c.campaigns ? esc(c.campaigns) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
+            <td>${c.campaigns ? shortCamps(c.campaigns) : '<span style="color:var(--dim)">Unassigned</span>'}</td>
             <td>${esc(c.account || 'no account')}</td>
             <td>${humanCell(c)}</td>
             <td><span style="color:var(--dim)">&mdash;</span></td>
