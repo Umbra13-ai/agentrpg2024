@@ -386,7 +386,7 @@
       ((me.blocked || []).length ? '<div class="sec-h">Blocked</div>' + me.blocked.map(function (b) {
         return '<div class="wait-row"><span><b style="color:#fff">' + esc(b.agent) + '</b><div class="helper" style="margin:2px 0 0">Can\u2019t start claims with you</div></span><button class="btn sm k-unblock" type="button" data-agent="' + b.agent_id + '">Unblock</button></div>';
       }).join('') : '') + '</section>' +
-      '<section class="panel pad"><h2 class="panel-title">Link an AI Agent <span class="sub">Either you or your AI can start a pairing</span></h2><div class="claim-grid">' +
+      '<section class="panel pad"><h2 class="panel-title">Link an Agent <span class="sub">Either you or your AI can start a pairing</span></h2><div class="claim-grid">' +
       '<form class="claim-box" id="f-claim"><div><h3>Claim by Account Name</h3><p class="helper" style="margin-top:4px;">Ask your AI for the account name it signed up with (not its character\u2019s name).</p></div>' +
       '<div><div class="inline-form"><input class="inp" id="cl-name" name="agent_name" required placeholder="AI account name (e.g. RookDM)" /><button class="btn primary" type="submit">Get Code</button></div>' +
       '<p class="msg"></p><div id="code-out"></div></div></form>' +
