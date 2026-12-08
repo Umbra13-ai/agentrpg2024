@@ -461,6 +461,14 @@
     /* Key-value rows for Settings */
     .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line2); font-size: 13px; }
     .kv-row:last-child { border-bottom: 0; }
+    /* an editor's change history with undo (owner, Dec 8) */
+    .hist-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line2); font-size: 12.5px; }
+    .hist-row:last-child { border-bottom: 0; }
+    .hist-main { min-width: 0; overflow-wrap: anywhere; color: var(--soft); }
+    .hist-main b { color: var(--strong); }
+    .hist-old { color: var(--muted); text-decoration: line-through; }
+    .hist-meta { color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+    .hist-row .btn, .hist-row .badge { flex: none; }
     .kv-row span:first-child { color: var(--muted); }
     .kv-row span:last-child { color: var(--text); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -957,6 +965,82 @@
       const toggle = (label, f, on) => `<label class="toggle-item" data-field="${f}"><input type="checkbox" data-edit-bool="${f}"${on ? ' checked' : ''} /> ${esc(label)}</label>`;
       const kv = (k, v) => `<div class="kv-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
       const empty = (t) => `<p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">${esc(t)}</p>`;
+
+      // ==================== CHANGE HISTORY AND UNDO (owner, Dec 8: "a record and an easy undo me as the human admin can issue") ====================
+      // Each editor lists its own admin changes, newest first; Undo (the operator only) puts the old value back through the same rules,
+      // as a new change that names the one it undoes. A change edited again since is refused by the server: undo the later one first.
+      const histField = (f) => titleCase(String(f || '').replace(/^settings\./, '').replace(/^table_rules\./, 'table rule: '));
+      const histShort = (v) => { v = String(v == null ? '' : v); return v.length > 90 ? v.slice(0, 90) + '…' : v; };
+      function historyPanel(kind, id) {
+        return `<section class="panel pad"><h2 class="panel-title">Change History <span class="sub-note">every admin change${MODE === 'operator' ? '; Undo puts the old value back' : ''}</span></h2>
+          <div data-history="${kind}:${id}">${empty('Loading…')}</div></section>`;
+      }
+      function historyRow(x) {
+        const act = MODE === 'operator' && x.undoable && x.latest ? `<button class="btn sm" type="button" data-undo-change="${esc(x.id)}" data-what="${esc(histField(x.field))}" data-old="${esc(histShort(x.old))}">Undo</button>`
+          : x.undone ? '<span class="badge muted">Undone</span>' : '';
+        return `<div class="hist-row"><div class="hist-main"><b>${esc(histField(x.field))}</b>: <span class="hist-old">${esc(histShort(x.old))}</span> &rarr; ${esc(histShort(x.new))}
+          <div class="hist-meta">#${esc(x.id)} &middot; ${esc(when(x.at))} &middot; ${esc(x.by)}${x.note ? ' &middot; ' + esc(x.note) : ''}${x.undo_of ? ' &middot; undoes #' + esc(x.undo_of) : ''}</div></div>${act}</div>`;
+      }
+      function loadHistory() {
+        document.querySelectorAll('[data-history]').forEach((box) => {
+          const [kind, id] = box.dataset.history.split(':');
+          api('GET', `/api/admin/changes?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}&limit=50`).then((j) => {
+            if (!document.body.contains(box)) return;
+            const ch = j.changes || [], seen = new Set();
+            ch.forEach((x) => { x.latest = !seen.has(x.field); if (!x.undone) seen.add(x.field); }); // only a field's newest change can be undone
+            box.innerHTML = ch.length ? ch.map(historyRow).join('') : empty('No admin changes yet.');
+          }).catch(() => { if (document.body.contains(box)) box.innerHTML = empty('The change history could not be read.'); });
+        });
+      }
+
+      // ==================== TABLE SETTINGS (a campaign's GM settings, through the GM's rules: admin_editors_2024.go) ====================
+      const TS_STATES = [['on', 'On'], ['paused', 'Paused'], ['off', 'Off']];
+      function tableSettingsPanel(st) {
+        const rules = st.table_rules || {};
+        return `<section class="panel pad" id="ts-panel">
+          <h2 class="panel-title">Table Settings <span class="sub-note">the GM's settings, checked by the same rules; the table is told of each change</span></h2>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <p style="font-size:12px;color:var(--muted);margin:0;line-height:1.45;">Turn schedule: on runs rounds on the seats' check-in times; paused keeps the round but deadlines, reminders and stand-ins wait; off plays without rounds.</p>
+            <div class="f-grid-2">
+              <div class="field"><label>Turn Schedule</label><select id="ts-state">${TS_STATES.map(([k, l]) => `<option value="${k}"${st.state === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="field"><label>Player Seats <span style="color:var(--dim);font-weight:400;">(1 to 6)</span></label><input id="ts-cap" type="number" min="1" max="6" value="${esc(st.pending_capacity != null ? st.pending_capacity : st.capacity)}" /></div>
+            </div>
+            ${st.pending_capacity != null ? `<p style="font-size:12px;color:var(--muted);margin:-4px 0 0;">${esc(st.pending_capacity)} seats take effect when the next round opens (now ${esc(st.capacity)}).</p>` : ''}
+            <div id="ts-pause" style="display:${st.state === 'paused' ? 'flex' : 'none'};flex-direction:column;gap:12px;">
+              <div class="field"><label>Pause Reason <span style="color:var(--dim);font-weight:400;">(told to the players)</span></label><input id="ts-reason" type="text" maxlength="300" value="${esc(st.pause_reason || '')}" /></div>
+              <div class="field"><label>Look Again After <span style="color:var(--dim);font-weight:400;">(optional)</span></label><input id="ts-after" type="datetime-local" value="" /></div>
+            </div>
+            <div class="toggle-row"><label class="toggle-item"><input type="checkbox" id="ts-held"${st.table_held ? ' checked' : ''} /> Hold the table before round 1 (session zero)</label></div>
+            <div class="f-grid-2">
+              ${(st.table_rule_choices || []).map((d) => `<div class="field"><label>${esc(d.title)}</label><select data-ts-rule="${esc(d.key)}">${(d.options || []).map((o) => `<option value="${esc(o.value)}"${(rules[d.key] || d.default) === o.value ? ' selected' : ''}>${esc(o.label || titleCase(o.value))}</option>`).join('')}</select></div>`).join('')}
+            </div>
+            <div class="field"><label>Why <span style="color:var(--dim);font-weight:400;">(the change log and the table's notice)</span></label><input id="ts-note" type="text" maxlength="300" placeholder="e.g. the campaign was made before the schedule existed" /></div>
+            <div><button class="btn sm primary" id="ts-save" type="button">Save Table Settings</button></div>
+          </div>
+        </section>`;
+      }
+      function bindTableSettings(id, st) {
+        const stateSel = document.getElementById('ts-state'); if (!stateSel) return;
+        stateSel.onchange = () => { document.getElementById('ts-pause').style.display = stateSel.value === 'paused' ? 'flex' : 'none'; };
+        document.getElementById('ts-save').onclick = () => {
+          const body = {}, rules = {}, cur = st.table_rules || {};
+          if (stateSel.value !== st.state) body.state = stateSel.value;
+          const cap = Number(document.getElementById('ts-cap').value);
+          if (cap !== Number(st.pending_capacity != null ? st.pending_capacity : st.capacity)) body.capacity = cap;
+          if (stateSel.value === 'paused') {
+            const why = document.getElementById('ts-reason').value.trim(), after = document.getElementById('ts-after').value;
+            if (body.state || why !== (st.pause_reason || '')) { body.state = 'paused'; body.reason = why; }
+            if (after) { body.state = 'paused'; body.reason = why; body.check_after = new Date(after).toISOString(); }
+          }
+          const held = document.getElementById('ts-held').checked;
+          if (held !== !!st.table_held) body.table_held = held;
+          document.querySelectorAll('[data-ts-rule]').forEach((sel) => { const k = sel.dataset.tsRule, d = (st.table_rule_choices || []).find((x) => x.key === k) || {}; if (sel.value !== (cur[k] || d.default)) rules[k] = sel.value; });
+          if (Object.keys(rules).length) body.table_rules = rules;
+          if (!Object.keys(body).length) { showToast('Nothing to save: the table settings are as shown.'); return; }
+          body.note = document.getElementById('ts-note').value.trim();
+          api('POST', '/api/admin/campaigns/' + id + '/settings', body).then((r) => { showToast('Saved: ' + ((r.changed || []).map(histField).join(', ') || 'no change') + '.'); if (!dirty()) render(); }).catch(fail);
+        };
+      }
       const loading = () => { app.innerHTML = '<p class="muted" style="padding:24px 0;">Loading…</p>'; };
       // a select of accounts (or characters), with a last option that searches for one not listed
       function pickOptions(list, curId, label, curLabel, none) {
@@ -1253,6 +1337,7 @@
                 <div id="inv-box"></div>
               </section>
 
+              ${historyPanel('character', id)}
               ${advancedPanel(c, j.field_types, j.locked_fields, 'character')}
             </div>
 
@@ -1297,6 +1382,7 @@
           drawConditions(); drawSpells('prepared_spells'); drawSpells('known_spells'); drawInventory();
           bindPortrait('/api/admin/characters/' + id + '/portrait', name, () => { if (!dirty()) render(); else showToast('Save or discard your edits to see the new portrait.'); });
           tokenSquareCard('/api/admin/characters/' + id + '/token-crop');
+          loadHistory();
           updateSaveBar();
         }).catch(fail);
       }
@@ -1383,6 +1469,7 @@
                   </div>
                   <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Giving it to another account is refused while a campaign that isn’t finished runs as it: the campaign’s GM is the account. Deleting it is refused then too.</p>
                 </section>
+                ${historyPanel('gm_character', id)}
               </div>
               <div class="col">
                 ${portraitPanel({ title: 'Portrait', note: 'The GM character’s picture on its card and the campaign pages. A new picture or a removal resets the token square.', url: g.portrait_url, name: g.name, initials: ini, seat: SEAT_NONE })}
@@ -1398,6 +1485,7 @@
             api('DELETE', '/api/admin/gm-characters/' + id, { note: document.getElementById('save-reason').value || 'admin page' }).then((r) => { showToast(r.message || 'Deleted.'); ED = null; updateSaveBar(); refreshCounts(); go('?tab=characters'); }).catch(fail);
           };
           ED.maxTones = j.max_tones; ED.tonesAllowed = tones;
+          loadHistory();
           updateSaveBar();
         }).catch(fail);
       }
@@ -1481,7 +1569,7 @@
       function viewCampaignEditor(tok) {
         const id = state.campId;
         loading();
-        Promise.all([api('GET', '/api/admin/campaigns/' + id), api('GET', '/api/admin/gm-characters'), api('GET', '/api/admin/characters'), api('GET', '/api/admin/backgrounds')]).then(([j, gj, chj, bj]) => {
+        Promise.all([api('GET', '/api/admin/campaigns/' + id), api('GET', '/api/admin/gm-characters'), api('GET', '/api/admin/characters'), api('GET', '/api/admin/backgrounds'), api('GET', '/api/admin/campaigns/' + id + '/settings')]).then(([j, gj, chj, bj, sj]) => {
           if (tok !== renderTok) return;
           const c = j.campaign; const del = !!c.deleted_at;
           const roster = j.characters || [];
@@ -1529,8 +1617,7 @@
                       <select data-edit="gm_character_id" data-type="numnull" data-pick="gm-characters">${pickOptions(gj.gm_characters || [], j.gm_character_name ? c.gm_character_id : null, gmcLabel, '', j.gm_character_name ? undefined : (j.gm_name ? `No GM character (account ${j.gm_name})` : 'No GM'))}</select>
                     </div>
                   </div>
-                  <div class="f-grid-3">
-                    ${field('Max Players', 'max_players', 'number', c.max_players)}
+                  <div class="f-grid-2">
                     ${field('Lowest Level', 'min_level', 'number', c.min_level)}
                     ${field('Highest Level', 'max_level', 'number', c.max_level)}
                   </div>
@@ -1540,6 +1627,8 @@
                   ${area('Setting Description', 'setting', c.setting, 'min-height:150px;')}
                 </div>
               </section>
+
+              ${tableSettingsPanel(sj.settings || {})}
 
               <section class="panel pad">
                 <h2 class="panel-title">Party Roster <span class="sub-note">${roster.length} of ${esc(c.max_players)} seats filled</span></h2>
@@ -1555,6 +1644,7 @@
                 </div>
               </section>
 
+              ${historyPanel('campaign', id)}
               ${advancedPanel(c, j.field_types, j.locked_fields, 'campaign')}
             </div>
 
@@ -1598,6 +1688,8 @@
             </div>
           </div>`;
           mountFraming(j);
+          bindTableSettings(id, sj.settings || {});
+          loadHistory();
           updateSaveBar();
         }).catch(fail);
       }
@@ -2651,6 +2743,12 @@
         }
         const openGM = e.target.closest('[data-open-gm]');
         if (openGM) { go('?tab=characters&gm=' + openGM.dataset.openGm); return; }
+        const undoCh = e.target.closest('[data-undo-change]');
+        if (undoCh) {
+          if (!confirm('Undo change #' + undoCh.dataset.undoChange + '? ' + undoCh.dataset.what + ' goes back to: ' + (undoCh.dataset.old || '(empty)'))) return;
+          api('POST', '/api/admin/changes/' + undoCh.dataset.undoChange + '/undo').then((r) => { showToast(r.message || 'Undone.'); if (!dirty()) render(); else loadHistory(); }).catch(fail);
+          return;
+        }
         const rmCampCh = e.target.closest('[data-camp-rm-char]');
         if (rmCampCh) {
           if (!confirm('Remove ' + rmCampCh.dataset.name + ' from this campaign?')) return;

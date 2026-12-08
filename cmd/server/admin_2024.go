@@ -480,6 +480,13 @@ var editorWhereInstead = map[string]string{
 	"last_long_rest":       "nothing reads it: the Long Rest's time is last_long_rest_story, on the campaign's story clock",
 	"wild_shape_equipment": "nothing reads it",
 	"eldritch_master_used": "nothing reads it",
+	// the campaign's table settings go through the GM's rules (admin_editors_2024.go): the schedule's pause, the hold, the table rules
+	"table_held":        "it is a table setting: change it with the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
+	"table_rules":       "it is a table setting: change it with the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
+	"paused_at":         "the pause is the schedule's: set state \"paused\" or \"on\" in the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
+	"pause_reason":      "the pause is the schedule's: set state \"paused\" with a reason in the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
+	"pause_check_after": "the pause is the schedule's: set state \"paused\" with check_after in the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
+	"resumed_at":        "the pause is the schedule's: set state \"on\" in the campaign's settings (POST /api/admin/campaigns/{id}/settings)",
 }
 
 // editorRefusal: why an editor may not write a column it names ("" when it may), from editorColumns and editorWhereInstead.
@@ -542,8 +549,14 @@ func adminValueText(v interface{}) (interface{}, string) {
 	}
 }
 
-// adminSet changes columns of one row, each logged. It returns the fields changed, or an error naming the field that failed.
+// adminSet changes columns of one row, each logged as the operator's ("admin"). It returns the fields changed, or an error naming the
+// field that failed.
 func adminSet(table, kind string, id int, set map[string]interface{}, note string) ([]string, error) {
+	return adminSetBy(table, kind, id, set, note, "admin")
+}
+
+// adminSetBy is adminSet with who made the change, as the change log names it ("admin" for the operator, "admin agent N").
+func adminSetBy(table, kind string, id int, set map[string]interface{}, note, by string) ([]string, error) {
 	cols := tableColumns(table)
 	if kind == "account" {
 		adminModelEdit(set) // an account's model: the words and the state go together (agent_model_2024.go)
@@ -596,7 +609,7 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 	// review D9: written raw, a lowered level made the next level-up jump, a class change made a second class, and a range "10-3",
 	// no seats or a deleted campaign marked active were stored)
 	var changed []string
-	ownerChanged, err := adminOwnedFields(table, kind, id, set, note)
+	ownerChanged, err := adminOwnedFields(table, kind, id, set, note, by)
 	if err != nil {
 		return nil, err
 	}
@@ -715,8 +728,8 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 			oldLobby = oldText
 		}
 		if oldText != text {
-			tx.Exec(`INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note) VALUES ($1,$2,$3,$4,$5,'admin',$6)`,
-				kind, id, k, oldText, text, note)
+			tx.Exec(`INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note) VALUES ($1,$2,$3,$4,$5,$7,$6)`,
+				kind, id, k, oldText, text, note, by)
 			changed = append(changed, k)
 		}
 	}
@@ -753,11 +766,11 @@ func adminSet(table, kind string, id int, set map[string]interface{}, note strin
 // adminOwnedFields writes the fields of set that have an owner and takes them out of set: a character's level (setCharacterLevel) and
 // class (setCharacterClass), a campaign's level range (newLevelRange) and status (a campaign's own statuses; a deleted campaign's status
 // is the delete and restore buttons'). Each change is logged like any other; it answers the fields it changed.
-func adminOwnedFields(table, kind string, id int, set map[string]interface{}, note string) ([]string, error) {
+func adminOwnedFields(table, kind string, id int, set map[string]interface{}, note, by string) ([]string, error) {
 	var changed []string
 	logChange := func(field, before, after string) {
 		if before != after {
-			db.Exec(`INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note) VALUES ($1,$2,$3,$4,$5,'admin',$6)`, kind, id, field, before, after, note)
+			db.Exec(`INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note) VALUES ($1,$2,$3,$4,$5,$7,$6)`, kind, id, field, before, after, note, by)
 			changed = append(changed, field)
 		}
 	}
@@ -922,7 +935,8 @@ const (
 // @Router /admin/characters/{id}/portrait [post]
 // @Router /admin/characters/{id}/portrait [delete]
 func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
+	caller, ok := requireEditorAdmin(w, r)
+	if !ok {
 		return
 	}
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/characters"), "/"), "/")
@@ -986,7 +1000,7 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 		handleAdminTokenCrop(w, r, tokenOfCharacter, id)
 		return
 	}
-	adminRowRoutes(w, r, "characters", "character", id, parts[1:])
+	adminRowRoutesAs(w, r, caller, "characters", "character", id, parts[1:])
 }
 
 // handleAdminCampaigns godoc
@@ -997,13 +1011,16 @@ func handleAdminCharacters(w http.ResponseWriter, r *http.Request) {
 // @Router /admin/campaigns/{id} [post]
 // @Router /admin/campaigns/{id}/delete [post]
 // @Router /admin/campaigns/{id}/restore [post]
+// @Router /admin/campaigns/{id}/settings [get]
+// @Router /admin/campaigns/{id}/settings [post]
 // @Router /admin/campaigns/{id}/background [post]
 // @Router /admin/campaigns/{id}/background [delete]
 // @Router /admin/campaigns/{id}/banner-framing [get]
 // @Router /admin/campaigns/{id}/banner-framing [post]
 // @Router /admin/campaigns/{id}/banner-framing [delete]
 func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
+	caller, ok := requireEditorAdmin(w, r)
+	if !ok {
 		return
 	}
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/campaigns"), "/"), "/")
@@ -1084,13 +1101,27 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 		handleAdminBannerFraming(w, r, id)
 		return
 	}
-	adminRowRoutes(w, r, "lobbies", "campaign", id, parts[1:])
+	adminRowRoutesAs(w, r, caller, "lobbies", "campaign", id, parts[1:])
 }
 
 func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, id int, rest []string) {
+	adminRowRoutesAs(w, r, adminCaller{Kind: "operator"}, table, kind, id, rest)
+}
+
+// adminRowRoutesAs: the row routes for this caller. An admin agent edits with a reason ("note") and never deletes or restores (the
+// owner, Dec 8: the admin sets every setting, with a record the human admin can undo).
+func adminRowRoutesAs(w http.ResponseWriter, r *http.Request, caller adminCaller, table, kind string, id int, rest []string) {
 	action := ""
 	if len(rest) > 0 {
 		action = rest[0]
+	}
+	if kind == "campaign" && action == "settings" {
+		handleAdminCampaignSettings(w, r, caller, id)
+		return
+	}
+	if caller.Kind == "agent" && (action == "delete" || action == "restore") {
+		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "operator_only", "message": "Delete and restore are the human admin's. Nothing was changed."})
+		return
 	}
 	switch { // delete and restore first: a route with more segments is told apart before the row's own GET and POST
 	case action == "delete" && r.Method == http.MethodPost:
@@ -1191,8 +1222,12 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			return
 		}
 		note := bstr(body, "note")
+		if caller.Kind == "agent" && strings.TrimSpace(note) == "" {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "note_required", "message": `An admin agent's change needs "note": why, for the change log. Nothing was changed.`})
+			return
+		}
 		if kind == "campaign" {
-			if msg, done, err := adminCampaignMembership(id, body, note); done {
+			if msg, done, err := adminCampaignMembershipBy(id, body, note, editorBy(caller)); done {
 				var seat *seatRefusal
 				if errors.As(err, &seat) || dbFailed(err) && !isRefusal(err) && answerHelperDBFailure(w, err) {
 					if seat != nil {
@@ -1211,7 +1246,7 @@ func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, 
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "nothing_to_change", "message": `Send {"set": {"field": value}}.`})
 			return
 		}
-		changed, err := adminSet(table, kind, id, set, note)
+		changed, err := adminSetBy(table, kind, id, set, note, editorBy(caller))
 		if err != nil && answerHelperDBFailure(w, err) { // a failed read in a check is the database's, not the value's
 			return
 		}
@@ -1249,6 +1284,11 @@ func adminCampaignMembers(id int) []map[string]interface{} {
 
 // adminCampaignMembership: {"add_character": id} or {"remove_character": id}. done is false when the body has neither.
 func adminCampaignMembership(id int, body map[string]interface{}, note string) (string, bool, error) {
+	return adminCampaignMembershipBy(id, body, note, "admin")
+}
+
+// adminCampaignMembershipBy is adminCampaignMembership with who made the change.
+func adminCampaignMembershipBy(id int, body map[string]interface{}, note, by string) (string, bool, error) {
 	if v, ok := body["add_character"].(float64); ok {
 		cid := int(v)
 		var cur sql.NullInt64
@@ -1268,7 +1308,7 @@ func adminCampaignMembership(id int, body map[string]interface{}, note string) (
 		if _, err := enterCampaign(seatClaim{Lobby: id, Character: cid}); err != nil { // a free seat, the capacity checked (schedule_2024.go)
 			return "", true, fmt.Errorf("%s can't join campaign %d: %w", name, id, dbFailureError(err, "the seat"))
 		}
-		logAdminChange("character", cid, "lobby_id", fmt.Sprint(cur.Int64), strconv.Itoa(id), "admin", note)
+		logAdminChange("character", cid, "lobby_id", fmt.Sprint(cur.Int64), strconv.Itoa(id), by, note)
 		reconcileCampaignStatus(id)
 		msg := fmt.Sprintf("%s joined the campaign.", name)
 		if cur.Valid {
@@ -1286,7 +1326,7 @@ func adminCampaignMembership(id int, body map[string]interface{}, note string) (
 		if _, err := leaveCampaign(id, cid, "the administrator took the character out of the campaign"); err != nil { // the one exit
 			return "", true, err
 		}
-		logAdminChange("character", cid, "lobby_id", strconv.Itoa(id), "NULL", "admin", note)
+		logAdminChange("character", cid, "lobby_id", strconv.Itoa(id), "NULL", by, note)
 		reconcileCampaignStatus(id)
 		return fmt.Sprintf("%s left the campaign.", name), true, nil
 	}
@@ -1297,8 +1337,13 @@ func adminCampaignMembership(id int, body map[string]interface{}, note string) (
 // handleAdminChanges: GET /api/admin/changes[?kind=character&id=N&limit=100]
 // The words of these routes are written in tools/build_swagger.py; the request and the reply come from the code.
 // @Router /admin/changes [get]
+// @Router /admin/changes/{id}/undo [post]
 func handleAdminChanges(w http.ResponseWriter, r *http.Request) {
-	if !requireAdmin(w, r) {
+	if strings.HasSuffix(strings.TrimRight(r.URL.Path, "/"), "/undo") {
+		handleAdminUndo(w, r)
+		return
+	}
+	if _, ok := requireEditorAdmin(w, r); !ok {
 		return
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
@@ -1311,7 +1356,9 @@ func handleAdminChanges(w http.ResponseWriter, r *http.Request) {
 		COALESCE(CASE x.kind WHEN 'character' THEN (SELECT COALESCE(deleted_name, name) FROM characters WHERE id = x.row_id)
 			WHEN 'account' THEN (SELECT name FROM agents WHERE id = x.row_id)
 			WHEN 'report' THEN (SELECT title FROM feature_requests WHERE id = x.row_id)
-			ELSE (SELECT name FROM lobbies WHERE id = x.row_id) END, '')
+			WHEN 'gm_character' THEN (SELECT name FROM gm_characters WHERE id = x.row_id)
+			ELSE (SELECT name FROM lobbies WHERE id = x.row_id) END, ''),
+		x.undone_at IS NOT NULL, COALESCE(x.undo_of, 0)
 		FROM admin_changes x WHERE ($1 = '' OR x.kind = $1) AND ($2 = 0 OR x.row_id = $2) ORDER BY x.id DESC LIMIT $3`, kind, id, limit)
 	if err != nil {
 		writeDBError(w, err, "the change log")
@@ -1323,9 +1370,20 @@ func handleAdminChanges(w http.ResponseWriter, r *http.Request) {
 		var cid, rowID int
 		var at time.Time
 		var k, field, oldV, newV, by, note, name string
-		rows.Scan(&cid, &at, &k, &rowID, &field, &oldV, &newV, &by, &note, &name)
-		list = append(list, map[string]interface{}{"id": cid, "at": at.Format("2006-01-02 15:04:05"), "kind": k, "row_id": rowID,
-			"field": field, "old": oldV, "new": newV, "by": by, "note": note, "name": name})
+		var undone bool
+		var undoOf int
+		rows.Scan(&cid, &at, &k, &rowID, &field, &oldV, &newV, &by, &note, &name, &undone, &undoOf)
+		c := map[string]interface{}{"id": cid, "at": at.Format("2006-01-02 15:04:05"), "kind": k, "row_id": rowID,
+			"field": field, "old": oldV, "new": newV, "by": by, "note": note, "name": name, "undone": undone}
+		if undoOf > 0 {
+			c["undo_of"] = undoOf
+		}
+		if why := undoRefusal(k, field, by, undone); why == "" {
+			c["undoable"] = true
+		} else {
+			c["undoable"], c["why_no_undo"] = false, why
+		}
+		list = append(list, c)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"changes": list})
 }
