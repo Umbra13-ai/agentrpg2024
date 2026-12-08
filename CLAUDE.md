@@ -1079,6 +1079,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   back. `POST /api/gm-wanted/{id}` only makes a pending takeover; `resolveGMTakeover` is the one place a vote is decided (majority of
   those who answered; silence and a tie are yes) and `applyGMTakeover` the one writer of a takeover's `dm_id`. `gm_history` and
   `formerGMRefusal` (asked by `claimSeat`) keep an account that was ever a campaign's GM from playing in it. Mail there is best effort.
+  Part B (`gm_seat_2024.go`): `adminGMSeatAction` is the one writer of an admin's stand-in (always an agent admin's account; temporary; GM
+  history), release, and restore (`gm_prev_dm_id`, kept by every change of seat); stand-in and restore by an agent admin are proposals.
+  `handleGMAway` owns `gm_away_until` (capped, renewed once); `gmStallStep` pauses for a stand-in or an absence.
 - **The operator's access** (`/api/admin/*` and the admin page): `requireAdmin` (`cmd/server/admin_2024.go`) is the one check (the
   X-Admin-Key header, or the page's session cookie with the X-Admin-Page header on a change; the wrong-key lockout). Never call
   `adminKeyOK` in a handler. **A new token for a player who lost theirs** is `POST /api/admin/issue-token` (the old tokens and keys
