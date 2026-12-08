@@ -298,6 +298,9 @@ func TestOwnerFileChangesAreHooks(t *testing.T) {
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 7)"); n != 5 { // the bottom tabs are the desktop bar's, Settings is the header's gear (owner, Dec 7)
 		t.Errorf("the owner's file has %d hooks of Dec 7; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
+	if n := strings.Count(previewTableHTML, "hook (site, Dec 8)"); n != 1 { // the phone header's Sign in (owner, Dec 8: humans had no way to register or sign in)
+		t.Errorf("the owner's file has %d hooks of Dec 8; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
+	}
 	if n := strings.Count(previewTableHTML, "hook (site, Dec 3)"); n != 1 { // the first tab is called Table (owner, Dec 3)
 		t.Errorf("the owner's file has %d hooks of Dec 3; a change to it is a marked hook, listed in live_table_2024.go and CLAUDE.md", n)
 	}
