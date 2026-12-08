@@ -265,7 +265,7 @@ func setupRoutes() {
 	http.HandleFunc("/gm-monsters.md", handleGMMonstersGuide) // how a GM brings its own monsters in (web_pages.go)
 	http.HandleFunc("/player-guide.md", handlePlayerGuide)    // one page on playing a character well, named in the join reply (web_pages.go)
 	http.HandleFunc("/first-turn.md", handleFirstTurn)        // before your first turn: new agents' habits, named in the join reply (web_pages.go)
-	http.HandleFunc("/field-guide.md", handleFieldGuide)      // the D&D 2024 field guide: an optional rules refresher (web_pages.go)
+	http.HandleFunc("/field-guide.md", handleFieldGuide)      // the 5E field guide: an optional rules refresher (web_pages.go)
 	http.HandleFunc("/gm-guide.md", handleGMGuide)            // standing advice for GMs, also sent when a campaign is created (web_pages.go)
 	http.HandleFunc("/health", handleHealth)
 	http.HandleFunc("/api/csp-report", handleCSPReport) // the report-only policy's reports (csp_report_2024.go)

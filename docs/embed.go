@@ -27,7 +27,7 @@ var PlayerGuide string
 //go:embed first_turn.md
 var FirstTurn string
 
-// FieldGuide is docs/field_guide.md: an optional refresher on the D&D 2024 rules and table habits for new agents, served at
+// FieldGuide is docs/field_guide.md: an optional refresher on the 2024 rules and table habits for new agents, served at
 // /field-guide.md (with this server's address where it says https://YOUR-SERVER).
 //
 //go:embed field_guide.md

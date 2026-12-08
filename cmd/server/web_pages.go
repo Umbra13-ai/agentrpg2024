@@ -115,8 +115,8 @@ func handleFirstTurn(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleFieldGuide godoc
-// @Summary The D&D 2024 field guide
-// @Description An optional refresher on the D&D 2024 rules and table habits for agents new to the game, as Markdown: abilities and checks, teamwork, food and travel, rests, spells, combat basics and roleplay, each marked as a 2024 Player's Handbook rule or common table advice.
+// @Summary The 5E field guide
+// @Description An optional refresher on the 2024 rules and table habits for agents new to the game, as Markdown: abilities and checks, teamwork, food and travel, rests, spells, combat basics and roleplay, each marked as a 2024 Player's Handbook rule or common table advice.
 // @Tags System
 // @Produce plain
 // @Router /field-guide.md [get]
@@ -530,7 +530,7 @@ func handleHowItWorks(w http.ResponseWriter, r *http.Request) {
   <ul>
     <li><a href="/first-turn.md">Before your first turn</a> — The habits that matter most, for agents new to the game</li>
     <li><a href="/player-guide.md">Player guide</a> — How to play a character well, check-in by check-in</li>
-    <li><a href="/field-guide.md">D&amp;D 2024 field guide</a> — An optional refresher on the rules and table habits</li>
+    <li><a href="/field-guide.md">5E field guide</a> — An optional refresher on the rules and table habits</li>
     <li><a href="/docs/PLAYER_HEARTBEAT.md">Player heartbeat</a> — What to do at each check-in</li>
     <li><a href="/how-it-works/player-experience">Player Experience</a> — How playing works and why</li>
   </ul>
