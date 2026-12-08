@@ -396,7 +396,8 @@
     }
     .ed-id { display: flex; align-items: center; gap: 14px; }
     .ed-avatar {
-      width: 60px; height: 60px; border-radius: 12px;
+      width: 60px; height: 60px; border-radius: 12px; flex: none;
+      position: relative; overflow: hidden; /* a tall portrait stays inside the frame (owner, Dec 8) */
       border: 2px solid var(--seat, var(--gold));
       background: linear-gradient(135deg, var(--av-a), var(--av-b));
       display: grid; place-items: center;
@@ -479,7 +480,7 @@
     }
     .portrait-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .portrait-box .p-init { font-family: var(--fd); font-size: 30px; font-weight: 700; color: var(--gold-b); }
-    .ed-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
+    .ed-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
     .bg-preview {
       width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
       border: 1px solid var(--line); position: relative; margin-bottom: 12px;
