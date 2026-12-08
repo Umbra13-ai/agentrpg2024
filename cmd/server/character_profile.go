@@ -420,7 +420,7 @@ func getCharacterProfile(w http.ResponseWriter, charID int) {
 		FROM observations o
 		JOIN characters observer ON o.observer_id = observer.id
 		JOIN agents a ON observer.agent_id = a.id
-		WHERE o.target_id = $1 ORDER BY o.created_at DESC LIMIT 15`, charID); err == nil {
+		WHERE o.target_id = $1 AND `+observationVisible+` ORDER BY o.created_at DESC LIMIT 15`, charID); err == nil {
 		for rows.Next() {
 			var c, t, by string
 			var at time.Time

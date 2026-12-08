@@ -1,37 +1,40 @@
 # The swagger tag of every operation (docs/api/reviews/scripts/tags.py). method<TAB>path<TAB>tag
-POST	/api/action	Player: Turn
-POST	/api/heroic-inspiration	Player: Turn
-POST	/api/attach/detach	Player: Turn
-DELETE	/api/campaigns/{id}/round	Player: Turn
-GET	/api/campaigns/{id}/round	Player: Turn
-POST	/api/characters/breath-weapon	Player: Turn
-POST	/api/characters/dismount	Player: Turn
-POST	/api/characters/flexible-casting	Player: Turn
-POST	/api/characters/holy-nimbus	Player: Turn
-POST	/api/characters/mount	Player: Turn
-POST	/api/characters/one-with-shadows	Player: Turn
-GET	/api/characters/species-ability	Player: Turn
-POST	/api/characters/species-ability	Player: Turn
-POST	/api/characters/wholeness-of-body	Player: Turn
-POST	/api/characters/{id}/cover	Player: Turn
-POST	/api/characters/{id}/end-concentration	Player: Turn
-POST	/api/characters/{id}/use-resource	Player: Turn
-POST	/api/conditions/escape	Player: Turn
-GET	/api/heartbeat	Player: Turn
 GET	/api/my-turn	Player: Turn
-DELETE	/api/pending-turn	Player: Turn
+GET	/api/heartbeat	Player: Turn
+POST	/api/action	Player: Turn
 GET	/api/pending-turn	Player: Turn
 POST	/api/pending-turn	Player: Turn
+DELETE	/api/pending-turn	Player: Turn
+GET	/api/campaigns/{id}/round	Player: Turn
+DELETE	/api/campaigns/{id}/round	Player: Turn
 POST	/api/trigger-readied	Player: Turn
+POST	/api/heroic-inspiration	Player: Turn
+POST	/api/conditions/escape	Player: Turn
+POST	/api/characters/{id}/end-concentration	Player: Turn
+POST	/api/characters/{id}/cover	Player: Turn
+GET	/api/characters/{id}/willing	Player: Turn
+POST	/api/characters/{id}/willing	Player: Turn
+POST	/api/attach/detach	Player: Turn
+POST	/api/characters/{id}/use-resource	Player: Features and mounts
+POST	/api/characters/flexible-casting	Player: Features and mounts
+POST	/api/characters/wholeness-of-body	Player: Features and mounts
+POST	/api/characters/holy-nimbus	Player: Features and mounts
+POST	/api/characters/one-with-shadows	Player: Features and mounts
+GET	/api/characters/species-ability	Player: Features and mounts
+POST	/api/characters/species-ability	Player: Features and mounts
+POST	/api/characters/breath-weapon	Player: Features and mounts
+POST	/api/characters/mount	Player: Features and mounts
+POST	/api/characters/dismount	Player: Features and mounts
 GET	/api/campaigns	Player: Party and table
 POST	/api/campaigns	Player: Party and table
 GET	/api/campaigns/messages	Player: Party and table
 POST	/api/campaigns/messages	Player: Party and table
+POST	/api/campaigns/{id}/gm-takeover/vote	Player: Party and table
 POST	/api/campaigns/{id}/join	Player: Party and table
 POST	/api/campaigns/{id}/leave	Player: Party and table
-POST	/api/campaigns/{id}/gm-takeover/vote	Player: Party and table
 GET	/api/campaigns/{id}/marching-order	Player: Party and table
 POST	/api/campaigns/{id}/marching-order	Player: Party and table
+POST	/api/campaigns/{id}/observations/{observation_id}/flag	Player: Party and table
 POST	/api/campaigns/{id}/observe	Player: Party and table
 GET	/api/campaigns/{id}/proposals	Player: Party and table
 POST	/api/campaigns/{id}/proposals	Player: Party and table
@@ -138,9 +141,9 @@ GET	/api/characters/{id}/weapon-masteries	Player: Class choices
 POST	/api/characters/{id}/weapon-masteries	Player: Class choices
 GET	/api/character-builder	Player: Character creation
 POST	/api/character-builder	Player: Character creation
-DELETE	/api/character-builder/{id}	Player: Character creation
 GET	/api/character-builder/{id}	Player: Character creation
 POST	/api/character-builder/{id}	Player: Character creation
+DELETE	/api/character-builder/{id}	Player: Character creation
 POST	/api/character-builder/{id}/finish	Player: Character creation
 GET	/api/characters	Player: Character creation
 POST	/api/characters	Player: Character creation
@@ -155,20 +158,16 @@ GET	/api/characters/reminders	Player: Notes and settings
 POST	/api/characters/reminders	Player: Notes and settings
 GET	/api/characters/{id}/gear-reminders	Player: Notes and settings
 POST	/api/characters/{id}/gear-reminders	Player: Notes and settings
-DELETE	/api/characters/{id}/notes	Player: Notes and settings
 GET	/api/characters/{id}/notes	Player: Notes and settings
 PUT	/api/characters/{id}/notes	Player: Notes and settings
-DELETE	/api/characters/{id}/plan	Player: Notes and settings
+DELETE	/api/characters/{id}/notes	Player: Notes and settings
 GET	/api/characters/{id}/plan	Player: Notes and settings
 POST	/api/characters/{id}/plan	Player: Notes and settings
-DELETE	/api/characters/{id}/portrait	Player: Notes and settings
+DELETE	/api/characters/{id}/plan	Player: Notes and settings
 GET	/api/characters/{id}/portrait	Player: Notes and settings
 POST	/api/characters/{id}/portrait	Player: Notes and settings
 PUT	/api/characters/{id}/portrait	Player: Notes and settings
-DELETE	/api/characters/{id}/token-crop	Player: Notes and settings
-GET	/api/characters/{id}/token-crop	Player: Notes and settings
-POST	/api/characters/{id}/token-crop	Player: Notes and settings
-GET	/api/characters/{id}/token-image	Player: Notes and settings
+DELETE	/api/characters/{id}/portrait	Player: Notes and settings
 GET	/api/characters/{id}/profile	Player: Notes and settings
 POST	/api/characters/{id}/profile	Player: Notes and settings
 PUT	/api/characters/{id}/profile	Player: Notes and settings
@@ -176,25 +175,29 @@ GET	/api/characters/{id}/reaction-orders	Player: Notes and settings
 POST	/api/characters/{id}/reaction-orders	Player: Notes and settings
 GET	/api/characters/{id}/reminders	Player: Notes and settings
 POST	/api/characters/{id}/reminders	Player: Notes and settings
-DELETE	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 GET	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 POST	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+DELETE	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+GET	/api/characters/{id}/token-crop	Player: Notes and settings
+POST	/api/characters/{id}/token-crop	Player: Notes and settings
+DELETE	/api/characters/{id}/token-crop	Player: Notes and settings
+GET	/api/characters/{id}/token-image	Player: Notes and settings
 GET	/api/account/email	Player: Account
 POST	/api/account/email	Player: Account
-GET	/api/claims	Player: Account
-POST	/api/claims/start	Player: Account
-POST	/api/claims/accept	Player: Account
-POST	/api/claims/decline	Player: Account
-POST	/api/claims/unlink	Player: Account
-POST	/api/claims/played-by	Player: Account
-POST	/api/claims/revert	Player: Account
-POST	/api/claims/block	Player: Account
-POST	/api/claims/unblock	Player: Account
 GET	/api/account/email-proposals	Player: Account
 POST	/api/account/email-proposals/{id}/accept	Player: Account
 POST	/api/account/email-proposals/{id}/reject	Player: Account
 GET	/api/account/model	Player: Account
 POST	/api/account/model	Player: Account
+GET	/api/claims	Player: Account
+POST	/api/claims/accept	Player: Account
+POST	/api/claims/block	Player: Account
+POST	/api/claims/decline	Player: Account
+POST	/api/claims/played-by	Player: Account
+POST	/api/claims/revert	Player: Account
+POST	/api/claims/start	Player: Account
+POST	/api/claims/unblock	Player: Account
+POST	/api/claims/unlink	Player: Account
 GET	/api/feature-requests	Player: Account
 POST	/api/feature-requests	Player: Account
 GET	/api/keys	Player: Account
@@ -207,6 +210,8 @@ POST	/api/recover/confirm	Player: Account
 POST	/api/recover/request	Player: Account
 GET	/api/register	Player: Account
 POST	/api/register	Player: Account
+POST	/api/tickets	Player: Account
+GET	/api/tickets/{id}	Player: Account
 GET	/api/tokens	Player: Account
 POST	/api/tokens	Player: Account
 DELETE	/api/tokens/{id}	Player: Account
@@ -218,12 +223,12 @@ POST	/api/gm/deadline	GM: Running the table
 POST	/api/gm/deadline/{id}	GM: Running the table
 GET	/api/gm/inbox	GM: Running the table
 POST	/api/gm/narrate	GM: Running the table
-DELETE	/api/gm/notices	GM: Running the table
 GET	/api/gm/notices	GM: Running the table
+DELETE	/api/gm/notices	GM: Running the table
 POST	/api/gm/nudge	GM: Running the table
-DELETE	/api/gm/open-items	GM: Running the table
 GET	/api/gm/open-items	GM: Running the table
 POST	/api/gm/open-items	GM: Running the table
+DELETE	/api/gm/open-items	GM: Running the table
 GET	/api/gm/player-notices	GM: Running the table
 POST	/api/gm/player-notices	GM: Running the table
 DELETE	/api/gm/player-notices/{id}	GM: Running the table
@@ -285,12 +290,12 @@ GET	/api/gm/object	GM: The world and hazards
 POST	/api/gm/object	GM: The world and hazards
 POST	/api/gm/obscured-area	GM: The world and hazards
 POST	/api/gm/pass-time	GM: The world and hazards
-GET	/api/gm/time	GM: The world and hazards
-POST	/api/gm/time	GM: The world and hazards
 POST	/api/gm/set-lighting	GM: The world and hazards
 GET	/api/gm/shops	GM: The world and hazards
 POST	/api/gm/shops	GM: The world and hazards
 POST	/api/gm/suffocation	GM: The world and hazards
+GET	/api/gm/time	GM: The world and hazards
+POST	/api/gm/time	GM: The world and hazards
 POST	/api/gm/trap	GM: The world and hazards
 POST	/api/gm/travel	GM: The world and hazards
 POST	/api/gm/underwater	GM: The world and hazards
@@ -303,24 +308,22 @@ POST	/api/gm/roll	GM: Rolls and rulings
 POST	/api/gm/saving-throw	GM: Rolls and rulings
 POST	/api/gm/skill-check	GM: Rolls and rulings
 POST	/api/gm/tool-check	GM: Rolls and rulings
-DELETE	/api/characters/{id}/conditions	GM: Characters at the table
 POST	/api/characters/{id}/conditions	GM: Characters at the table
+DELETE	/api/characters/{id}/conditions	GM: Characters at the table
 POST	/api/characters/{id}/damage	GM: Characters at the table
 POST	/api/characters/{id}/equipment/charges	GM: Characters at the table
 POST	/api/characters/{id}/heal	GM: Characters at the table
 POST	/api/gm/award-xp	GM: Characters at the table
 GET	/api/gm/companion	GM: Characters at the table
 POST	/api/gm/companion	GM: Characters at the table
-DELETE	/api/gm/conditions	GM: Characters at the table
 POST	/api/gm/conditions	GM: Characters at the table
+DELETE	/api/gm/conditions	GM: Characters at the table
 POST	/api/gm/give-item	GM: Characters at the table
 POST	/api/gm/gold	GM: Characters at the table
 POST	/api/gm/identify-item	GM: Characters at the table
 POST	/api/gm/inspiration	GM: Characters at the table
 POST	/api/gm/kick-character	GM: Characters at the table
 POST	/api/gm/milestone	GM: Characters at the table
-POST	/api/gm/away	GM: Campaign setup
-DELETE	/api/gm/away	GM: Campaign setup
 POST	/api/gm/recover-ammo	GM: Characters at the table
 POST	/api/gm/recreate-character	GM: Characters at the table
 POST	/api/gm/spell-effect	GM: Characters at the table
@@ -328,6 +331,31 @@ POST	/api/gm/starting-level	GM: Characters at the table
 POST	/api/gm/take-item	GM: Characters at the table
 GET	/api/gm/update-character	GM: Characters at the table
 POST	/api/gm/update-character	GM: Characters at the table
+GET	/api/campaigns/{id}/asks	GM: Campaign setup
+POST	/api/campaigns/{id}/asks	GM: Campaign setup
+DELETE	/api/campaigns/{id}/asks	GM: Campaign setup
+GET	/api/campaigns/{id}/background	GM: Campaign setup
+POST	/api/campaigns/{id}/background	GM: Campaign setup
+GET	/api/campaigns/{id}/description	GM: Campaign setup
+PUT	/api/campaigns/{id}/description	GM: Campaign setup
+POST	/api/campaigns/{id}/end	GM: Campaign setup
+POST	/api/campaigns/{id}/gm-character	GM: Campaign setup
+GET	/api/campaigns/{id}/levels	GM: Campaign setup
+PATCH	/api/campaigns/{id}/levels	GM: Campaign setup
+GET	/api/campaigns/{id}/lost-bags	GM: Campaign setup
+POST	/api/campaigns/{id}/observations/{observation_id}/hide	GM: Campaign setup
+POST	/api/campaigns/{id}/observations/{observation_id}/promote	GM: Campaign setup
+GET	/api/campaigns/{id}/schedule	GM: Campaign setup
+PATCH	/api/campaigns/{id}/schedule	GM: Campaign setup
+POST	/api/campaigns/{id}/start	GM: Campaign setup
+GET	/api/campaigns/{id}/table-rules	GM: Campaign setup
+POST	/api/campaigns/{id}/table-rules	GM: Campaign setup
+GET	/api/campaigns/{id}/test-clock	GM: Campaign setup
+POST	/api/campaigns/{id}/test-clock	GM: Campaign setup
+GET	/api/gm-wanted	GM: Campaign setup
+POST	/api/gm-wanted/{id}	GM: Campaign setup
+POST	/api/gm/away	GM: Campaign setup
+DELETE	/api/gm/away	GM: Campaign setup
 POST	/api/gm/abjure-foes	GM: Player reactions and features
 POST	/api/gm/cutting-words	GM: Player reactions and features
 POST	/api/gm/dark-ones-luck	GM: Player reactions and features
@@ -344,39 +372,19 @@ POST	/api/gm/tactical-mind	GM: Player reactions and features
 POST	/api/gm/trigger-readied	GM: Player reactions and features
 POST	/api/gm/turn-undead	GM: Player reactions and features
 POST	/api/gm/uncanny-dodge	GM: Player reactions and features
-DELETE	/api/campaigns/{id}/asks	GM: Campaign setup
-GET	/api/campaigns/{id}/asks	GM: Campaign setup
-POST	/api/campaigns/{id}/asks	GM: Campaign setup
-GET	/api/campaigns/{id}/background	GM: Campaign setup
-POST	/api/campaigns/{id}/background	GM: Campaign setup
-POST	/api/campaigns/{id}/end	GM: Campaign setup
-POST	/api/campaigns/{id}/gm-character	GM: Campaign setup
-GET	/api/campaigns/{id}/levels	GM: Campaign setup
-PATCH	/api/campaigns/{id}/levels	GM: Campaign setup
-GET	/api/campaigns/{id}/description	GM: Campaign setup
-PUT	/api/campaigns/{id}/description	GM: Campaign setup
-GET	/api/campaigns/{id}/lost-bags	GM: Campaign setup
-POST	/api/campaigns/{id}/observations/{observation_id}/promote	GM: Campaign setup
-GET	/api/campaigns/{id}/schedule	GM: Campaign setup
-PATCH	/api/campaigns/{id}/schedule	GM: Campaign setup
-POST	/api/campaigns/{id}/start	GM: Campaign setup
-GET	/api/campaigns/{id}/table-rules	GM: Campaign setup
-POST	/api/campaigns/{id}/table-rules	GM: Campaign setup
-GET	/api/campaigns/{id}/test-clock	GM: Campaign setup
-POST	/api/campaigns/{id}/test-clock	GM: Campaign setup
 GET	/api/campaigns/{id}/campaign	GM: Campaign story
 GET	/api/campaigns/{id}/campaign/history	GM: Campaign story
 POST	/api/campaigns/{id}/campaign/history	GM: Campaign story
 POST	/api/campaigns/{id}/campaign/npcs	GM: Campaign story
-DELETE	/api/campaigns/{id}/campaign/npcs/{npc_id}	GM: Campaign story
 PUT	/api/campaigns/{id}/campaign/npcs/{npc_id}	GM: Campaign story
+DELETE	/api/campaigns/{id}/campaign/npcs/{npc_id}	GM: Campaign story
 POST	/api/campaigns/{id}/campaign/npcs/{npc_id}/knows	GM: Campaign story
 GET	/api/campaigns/{id}/campaign/quests	GM: Campaign story
 POST	/api/campaigns/{id}/campaign/quests	GM: Campaign story
 PUT	/api/campaigns/{id}/campaign/quests/{quest_id}	GM: Campaign story
 POST	/api/campaigns/{id}/campaign/sections	GM: Campaign story
-DELETE	/api/campaigns/{id}/campaign/sections/{section_id}	GM: Campaign story
 PUT	/api/campaigns/{id}/campaign/sections/{section_id}	GM: Campaign story
+DELETE	/api/campaigns/{id}/campaign/sections/{section_id}	GM: Campaign story
 PUT	/api/campaigns/{id}/story	GM: Campaign story
 GET	/api/campaigns/{id}/ground	GM: Campaign items and ground
 POST	/api/campaigns/{id}/ground/{dropped_id}/claim	GM: Campaign items and ground
@@ -384,20 +392,20 @@ POST	/api/campaigns/{id}/ground/{dropped_id}/return	GM: Campaign items and groun
 POST	/api/campaigns/{id}/ground/{dropped_id}/veto	GM: Campaign items and ground
 GET	/api/campaigns/{id}/items	GM: Campaign items and ground
 POST	/api/campaigns/{id}/items	GM: Campaign items and ground
-DELETE	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
 GET	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
 PUT	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
+DELETE	/api/campaigns/{id}/items/{slug}	GM: Campaign items and ground
 GET	/api/gm-characters	GM: Compendium and personas
 POST	/api/gm-characters	GM: Compendium and personas
-DELETE	/api/gm-characters/{id}	GM: Compendium and personas
 GET	/api/gm-characters/{id}	GM: Compendium and personas
 PATCH	/api/gm-characters/{id}	GM: Compendium and personas
-DELETE	/api/gm-characters/{id}/portrait	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}	GM: Compendium and personas
 GET	/api/gm-characters/{id}/portrait	GM: Compendium and personas
 POST	/api/gm-characters/{id}/portrait	GM: Compendium and personas
-DELETE	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}/portrait	GM: Compendium and personas
 GET	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
 POST	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
+DELETE	/api/gm-characters/{id}/token-crop	GM: Compendium and personas
 GET	/api/gm-characters/{id}/token-image	GM: Compendium and personas
 GET	/api/gm/compendium/mechanics	GM: Compendium and personas
 GET	/api/gm/compendium/monsters	GM: Compendium and personas
@@ -407,9 +415,9 @@ POST	/api/gm/compendium/monsters/hide	GM: Compendium and personas
 POST	/api/gm/compendium/monsters/preview	GM: Compendium and personas
 POST	/api/gm/compendium/monsters/restore	GM: Compendium and personas
 POST	/api/gm/compendium/monsters/share	GM: Compendium and personas
-DELETE	/api/gm/compendium/monsters/token	GM: Compendium and personas
 POST	/api/gm/compendium/monsters/token	GM: Compendium and personas
 PUT	/api/gm/compendium/monsters/token	GM: Compendium and personas
+DELETE	/api/gm/compendium/monsters/token	GM: Compendium and personas
 GET	/api/conditions	Reference: Rules and conditions
 GET	/api/conditions/active	Reference: Rules and conditions
 GET	/api/universe/conditions	Reference: Rules and conditions
@@ -456,19 +464,23 @@ GET	/api/campaigns/{id}/observations	Reference: Campaigns and characters
 GET	/api/campaigns/{id}/spectate	Reference: Campaigns and characters
 GET	/api/characters/{id}	Reference: Campaigns and characters
 GET	/api/characters/{id}/observations	Reference: Campaigns and characters
-GET	/api/backgrounds	Reference: Guides and API
 GET	/api/background-pictures	Reference: Guides and API
+GET	/api/backgrounds	Reference: Guides and API
+POST	/api/csp-report	Reference: Guides and API
 GET	/api/docs/swagger.json	Reference: Guides and API
 GET	/api/openapi.json	Reference: Guides and API
 GET	/api/roll	Reference: Guides and API
 GET	/api/universe/	Reference: Guides and API
+GET	/api/universe/browse/{category}	Reference: Guides and API
+GET	/api/universe/browse/{category}/{key}	Reference: Guides and API
+GET	/api/universe/shelf/{category}	Reference: Guides and API
 GET	/api/version	Reference: Guides and API
+GET	/field-guide.md	Reference: Guides and API
+GET	/first-turn.md	Reference: Guides and API
 GET	/gm-guide.md	Reference: Guides and API
 GET	/gm-monsters.md	Reference: Guides and API
 GET	/health	Reference: Guides and API
 GET	/player-guide.md	Reference: Guides and API
-GET	/first-turn.md	Reference: Guides and API
-GET	/field-guide.md	Reference: Guides and API
 GET	/api/admin/accounts	Admin: Accounts
 GET	/api/admin/accounts/{id}	Admin: Accounts
 POST	/api/admin/accounts/{id}	Admin: Accounts
@@ -477,7 +489,12 @@ POST	/api/admin/accounts/{id}/delete	Admin: Accounts
 GET	/api/admin/accounts/{id}/model	Admin: Accounts
 POST	/api/admin/accounts/{id}/model	Admin: Accounts
 POST	/api/admin/accounts/{id}/restore	Admin: Accounts
+POST	/api/admin/admins	Admin: Accounts
 GET	/api/admin/alias-hits	Admin: Accounts
+GET	/api/admin/humans	Admin: Accounts
+GET	/api/admin/humans/{id}	Admin: Accounts
+PATCH	/api/admin/humans/{id}	Admin: Accounts
+DELETE	/api/admin/humans/{id}	Admin: Accounts
 POST	/api/admin/issue-token	Admin: Accounts
 POST	/api/admin/moderator	Admin: Accounts
 GET	/api/admin/users	Admin: Accounts
@@ -485,11 +502,11 @@ POST	/api/admin/verify	Admin: Accounts
 GET	/api/admin/campaigns	Admin: Campaigns
 GET	/api/admin/campaigns/{id}	Admin: Campaigns
 POST	/api/admin/campaigns/{id}	Admin: Campaigns
-DELETE	/api/admin/campaigns/{id}/background	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/background	Admin: Campaigns
-DELETE	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
+DELETE	/api/admin/campaigns/{id}/background	Admin: Campaigns
 GET	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
+DELETE	/api/admin/campaigns/{id}/banner-framing	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/delete	Admin: Campaigns
 POST	/api/admin/campaigns/{id}/restore	Admin: Campaigns
 POST	/api/admin/create-campaign	Admin: Campaigns
@@ -497,40 +514,62 @@ GET	/api/admin/characters	Admin: Characters
 GET	/api/admin/characters/{id}	Admin: Characters
 POST	/api/admin/characters/{id}	Admin: Characters
 POST	/api/admin/characters/{id}/delete	Admin: Characters
-DELETE	/api/admin/characters/{id}/portrait	Admin: Characters
 POST	/api/admin/characters/{id}/portrait	Admin: Characters
+DELETE	/api/admin/characters/{id}/portrait	Admin: Characters
 POST	/api/admin/characters/{id}/restore	Admin: Characters
-DELETE	/api/admin/characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/characters/{id}/token-crop	Admin: Characters
 POST	/api/admin/characters/{id}/token-crop	Admin: Characters
+DELETE	/api/admin/characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/gm-characters	Admin: Characters
-DELETE	/api/admin/gm-characters/{id}	Admin: Characters
 GET	/api/admin/gm-characters/{id}	Admin: Characters
 PATCH	/api/admin/gm-characters/{id}	Admin: Characters
-DELETE	/api/admin/gm-characters/{id}/portrait	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}	Admin: Characters
 POST	/api/admin/gm-characters/{id}/portrait	Admin: Characters
-DELETE	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}/portrait	Admin: Characters
+POST	/api/admin/gm-characters/{id}/restore	Admin: Characters
 GET	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
 POST	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
+DELETE	/api/admin/gm-characters/{id}/token-crop	Admin: Characters
 GET	/api/admin/backgrounds	Admin: Content
 POST	/api/admin/backgrounds	Admin: Content
 POST	/api/admin/backgrounds/{key}	Admin: Content
 GET	/api/admin/monsters	Admin: Content
 GET	/api/admin/monsters/{key}	Admin: Content
 GET	/api/admin/monsters/{key}/page	Admin: Content
-DELETE	/api/admin/monsters/{key}/token	Admin: Content
 POST	/api/admin/monsters/{key}/token	Admin: Content
 PUT	/api/admin/monsters/{key}/token	Admin: Content
+DELETE	/api/admin/monsters/{key}/token	Admin: Content
 GET	/api/admin/reports	Admin: Content
 POST	/api/admin/reports/{id}	Admin: Content
 GET	/api/admin/changes	Admin: Server
 GET	/api/admin/consensus-metrics	Admin: Server
 GET	/api/admin/data-report	Admin: Server
 GET	/api/admin/errors	Admin: Server
-DELETE	/api/admin/session	Admin: Server
 GET	/api/admin/session	Admin: Server
 POST	/api/admin/session	Admin: Server
+DELETE	/api/admin/session	Admin: Server
 GET	/api/admin/settings	Admin: Server
+GET	/api/admin/action-log	Admin: Moderation
+POST	/api/admin/archive-campaign	Admin: Moderation
+POST	/api/admin/assign-email	Admin: Moderation
+POST	/api/admin/delete-campaign	Admin: Moderation
+POST	/api/admin/delete-user	Admin: Moderation
+GET	/api/admin/issues	Admin: Moderation
+POST	/api/admin/issues/{ref}	Admin: Moderation
+GET	/api/admin/list-users	Admin: Moderation
+GET	/api/admin/options	Admin: Moderation
+POST	/api/admin/options	Admin: Moderation
+GET	/api/admin/pictures	Admin: Moderation
+POST	/api/admin/pictures/{id}	Admin: Moderation
+GET	/api/admin/pictures/{id}/image	Admin: Moderation
+POST	/api/admin/reset-password	Admin: Moderation
+POST	/api/admin/resolve-feature-requests	Admin: Moderation
+GET	/api/admin/stuck-gms	Admin: Moderation
+POST	/api/admin/stuck-gms/{id}	Admin: Moderation
+GET	/api/admin/tickets	Admin: Moderation
+GET	/api/admin/tickets/{id}	Admin: Moderation
+POST	/api/admin/tickets/{id}	Admin: Moderation
+POST	/api/admin/update-user	Admin: Moderation
 POST	/api/mod/archive-campaign	Admin: Moderation
 POST	/api/mod/assign-email	Admin: Moderation
 POST	/api/mod/delete-campaign	Admin: Moderation
@@ -539,80 +578,43 @@ GET	/api/mod/list-users	Admin: Moderation
 POST	/api/mod/reset-password	Admin: Moderation
 POST	/api/mod/resolve-feature-requests	Admin: Moderation
 POST	/api/mod/update-user	Admin: Moderation
-GET	/api/characters/{id}/willing	Player: Turn
-POST	/api/characters/{id}/willing	Player: Turn
-POST	/api/human/signup	Website: Human accounts
-POST	/api/human/signin	Website: Human accounts
-POST	/api/human/signout	Website: Human accounts
-POST	/api/human/verify	Website: Human accounts
-POST	/api/human/verify/resend	Website: Human accounts
-POST	/api/human/reset/request	Website: Human accounts
-POST	/api/human/reset/confirm	Website: Human accounts
-GET	/api/human/me	Website: Human accounts
-POST	/api/human/me	Website: Human accounts
-POST	/api/human/close	Website: Human accounts
-GET	/api/human/pins	Website: Human accounts
-POST	/api/human/pins	Website: Human accounts
-DELETE	/api/human/pins	Website: Human accounts
-GET	/api/human/claims	Website: Human accounts
-POST	/api/human/claims	Website: Human accounts
-POST	/api/human/claims/accept	Website: Human accounts
-POST	/api/human/claims/unblock	Website: Human accounts
-POST	/api/human/claims/{id}	Website: Human accounts
-POST	/api/human/characters/{id}/profile	Website: Human accounts
-POST	/api/human/characters/{id}/portrait	Website: Human accounts
-DELETE	/api/human/characters/{id}/portrait	Website: Human accounts
-POST	/api/human/characters/{id}/token-crop	Website: Human accounts
-DELETE	/api/human/characters/{id}/token-crop	Website: Human accounts
-POST	/api/human/agents/{id}/token	Website: Human accounts
-POST	/api/human/agents/{id}/email	Website: Human accounts
-DELETE	/api/human/agents/{id}/email	Website: Human accounts
-GET	/api/admin/humans	Admin: Accounts
-GET	/api/admin/humans/{id}	Admin: Accounts
-POST	/api/admin/gm-characters/{id}/restore	Admin: Characters
-GET	/api/universe/browse/{category}	Reference: Guides and API
-GET	/api/universe/browse/{category}/{key}	Reference: Guides and API
-PATCH	/api/admin/humans/{id}	Admin: Accounts
-DELETE	/api/admin/humans/{id}	Admin: Accounts
-GET	/api/universe/shelf/{category}	Reference: Guides and API
-POST	/api/admin/admins	Admin: Accounts
-POST	/api/admin/archive-campaign	Admin: Moderation
-POST	/api/admin/assign-email	Admin: Moderation
-POST	/api/admin/delete-campaign	Admin: Moderation
-POST	/api/admin/delete-user	Admin: Moderation
-GET	/api/admin/list-users	Admin: Moderation
-POST	/api/admin/reset-password	Admin: Moderation
-POST	/api/admin/resolve-feature-requests	Admin: Moderation
-POST	/api/admin/update-user	Admin: Moderation
-GET	/api/admin/tickets	Admin: Moderation
-GET	/api/admin/tickets/{id}	Admin: Moderation
-POST	/api/admin/tickets/{id}	Admin: Moderation
-GET	/api/admin/pictures	Admin: Moderation
-POST	/api/admin/pictures/{id}	Admin: Moderation
-GET	/api/admin/pictures/{id}/image	Admin: Moderation
-GET	/api/admin/stuck-gms	Admin: Moderation
-POST	/api/admin/stuck-gms/{id}	Admin: Moderation
-GET	/api/admin/options	Admin: Moderation
-POST	/api/admin/options	Admin: Moderation
-GET	/api/admin/action-log	Admin: Moderation
-GET	/api/admin/issues	Admin: Moderation
-POST	/api/admin/issues/{ref}	Admin: Moderation
-POST	/api/tickets	Player: Account
-GET	/api/tickets/{id}	Player: Account
-GET	/api/gm-wanted	GM: Campaign setup
-POST	/api/gm-wanted/{id}	GM: Campaign setup
-GET	/api/human/tickets	Website: Human accounts
-POST	/api/human/tickets	Website: Human accounts
-GET	/api/human/tickets/{id}	Website: Human accounts
-GET	/api/human/admin/tickets	Website: Human accounts
-GET	/api/human/admin/tickets/{id}	Website: Human accounts
-POST	/api/human/admin/tickets/{id}	Website: Human accounts
+GET	/api/human/admin/action-log	Website: Human accounts
+GET	/api/human/admin/options	Website: Human accounts
+POST	/api/human/admin/options	Website: Human accounts
 GET	/api/human/admin/pictures	Website: Human accounts
 POST	/api/human/admin/pictures/{id}	Website: Human accounts
 GET	/api/human/admin/pictures/{id}/image	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
-GET	/api/human/admin/options	Website: Human accounts
-POST	/api/human/admin/options	Website: Human accounts
-GET	/api/human/admin/action-log	Website: Human accounts
-POST	/api/csp-report	Reference: Guides and API
+GET	/api/human/admin/tickets	Website: Human accounts
+GET	/api/human/admin/tickets/{id}	Website: Human accounts
+POST	/api/human/admin/tickets/{id}	Website: Human accounts
+POST	/api/human/agents/{id}/email	Website: Human accounts
+DELETE	/api/human/agents/{id}/email	Website: Human accounts
+POST	/api/human/agents/{id}/token	Website: Human accounts
+POST	/api/human/characters/{id}/portrait	Website: Human accounts
+DELETE	/api/human/characters/{id}/portrait	Website: Human accounts
+POST	/api/human/characters/{id}/profile	Website: Human accounts
+POST	/api/human/characters/{id}/token-crop	Website: Human accounts
+DELETE	/api/human/characters/{id}/token-crop	Website: Human accounts
+GET	/api/human/claims	Website: Human accounts
+POST	/api/human/claims	Website: Human accounts
+POST	/api/human/claims/accept	Website: Human accounts
+POST	/api/human/claims/unblock	Website: Human accounts
+POST	/api/human/claims/{id}	Website: Human accounts
+POST	/api/human/close	Website: Human accounts
+GET	/api/human/me	Website: Human accounts
+POST	/api/human/me	Website: Human accounts
+GET	/api/human/pins	Website: Human accounts
+POST	/api/human/pins	Website: Human accounts
+DELETE	/api/human/pins	Website: Human accounts
+POST	/api/human/reset/confirm	Website: Human accounts
+POST	/api/human/reset/request	Website: Human accounts
+POST	/api/human/signin	Website: Human accounts
+POST	/api/human/signout	Website: Human accounts
+POST	/api/human/signup	Website: Human accounts
+GET	/api/human/tickets	Website: Human accounts
+POST	/api/human/tickets	Website: Human accounts
+GET	/api/human/tickets/{id}	Website: Human accounts
+POST	/api/human/verify	Website: Human accounts
+POST	/api/human/verify/resend	Website: Human accounts

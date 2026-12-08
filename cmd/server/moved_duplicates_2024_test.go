@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestMovedDuplicatesAreListedEverywhere (C4, C7, command structure review Dec 5): every row of movedDuplicates is wired to its old
@@ -72,12 +73,18 @@ func TestPostgresDuplicatesAnswerWithTheFormThatStays(t *testing.T) {
 		fmt.Sprintf(`POST /api/campaigns/%d/gm/conditions {"target_id": <the character>}`, camp))
 
 	// an observation: the old path names the campaign; the campaign's path takes target_id, a character of the campaign only
-	moved("POST", "/api/observe", player, map[string]interface{}{"content": "The bridge creaks."}, fmt.Sprintf("POST /api/campaigns/%d/observe", camp))
+	// (a note is about a companion, one per companion per scene: party_observations_2024.go)
 	var ally int
 	db.QueryRow(`SELECT id FROM characters WHERE lobby_id = $1 AND id <> $2 ORDER BY id LIMIT 1`, camp, hero).Scan(&ally)
 	if ally == 0 {
-		ally = hero
+		allyTok := ""
+		_, allyTok = pgAgent(t, "Dup ally")
+		_, aj := pgCall(t, "POST", "/api/characters", allyTok, pgRogue(fmt.Sprintf("Dup Ally %d", time.Now().UnixNano()%1e9)))
+		ally = asInt(aj["character_id"])
+		pgExec(t, `UPDATE characters SET lobby_id = $1 WHERE id = $2`, camp, ally)
 	}
+	moved("POST", "/api/observe", player, map[string]interface{}{"content": "The bridge creaks under him.", "target_id": ally}, fmt.Sprintf("POST /api/campaigns/%d/observe", camp))
+	pgExec(t, `DELETE FROM observations WHERE lobby_id = $1`, camp) // the next note is in the same scene
 	c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/observe", camp), player, map[string]interface{}{"content": "Steady hands.", "type": "party", "target_id": ally})
 	var target int
 	db.QueryRow(`SELECT COALESCE(target_id, 0) FROM observations WHERE id = $1`, asInt(j["observation_id"])).Scan(&target)

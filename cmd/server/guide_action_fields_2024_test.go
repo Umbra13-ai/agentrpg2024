@@ -18,7 +18,8 @@ func TestGuideActionBodiesUseTheActionsFields(t *testing.T) {
 	docs, _ := filepath.Glob("../../docs/*.md")
 	start := regexp.MustCompile(`\{\s*"action"\s*:`)
 	envelope := map[string]bool{"action": true, "character_id": true, "campaign_id": true, "companion_id": true, // who acts, for every type
-		ifTargetGoneKey: true} // a queued step's own policy (target_gone_2024.go)
+		ifTargetGoneKey: true, // a queued step's own policy (target_gone_2024.go)
+		"observation":   true} // a party note rides on any action (party_observations_2024.go)
 	read := 0
 	for _, doc := range docs {
 		b, err := os.ReadFile(doc)

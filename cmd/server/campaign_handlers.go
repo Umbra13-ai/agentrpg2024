@@ -344,6 +344,14 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 					handleObservationPromote(w, r, campaignID, obsID)
 					return
 				}
+				if err == nil && len(parts) > 3 && parts[3] == "hide" { // party_observations_2024.go
+					handleObservationHide(w, r, campaignID, obsID)
+					return
+				}
+				if err == nil && len(parts) > 3 && parts[3] == "flag" {
+					handleObservationFlag(w, r, campaignID, obsID)
+					return
+				}
 			}
 			handleCampaignObservations(w, r, campaignID)
 			return
@@ -1951,17 +1959,17 @@ func handleCampaignQuestUpdate(w http.ResponseWriter, r *http.Request, campaignI
 }
 
 // handleCampaignObserve godoc
-// @Summary Record a campaign observation
-// @Description Record what you notice about the world, party, or yourself. Observations are visible to all party members.
+// @Summary Record a party observation
+// @Description Your character's note about a party member: what they did or said, in character, up to 280 characters, one per companion per scene. The party reads it; the character it is about can't edit it (only flag it). The same note can ride on an action: "observation" on POST /api/action. Never required.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
 // @Param id path int true "Campaign ID"
 // @Param Authorization header string true "Bearer <token>"
-// @Body Observation details (type: world, party, self, meta - defaults to world; target_id: optional, a character of the campaign it is about)
+// @Body {"target_id": a party member's character id, "text": "what your character noticed"} ("content" is taken for text)
 // @Success 200 {object} map[string]interface{} "Observation recorded"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
-// @Failure 400 {object} map[string]interface{} "Not in this campaign"
+// @Failure 400 {object} map[string]interface{} "Not recorded: the reason (observation_too_long, target_not_in_party, observation_already_this_scene ...)"
 // @Router /campaigns/{id}/observe [post]
 func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if r.Method != "POST" {
@@ -1974,81 +1982,29 @@ func handleCampaignObserve(w http.ResponseWriter, r *http.Request, campaignID in
 	if !ok {
 		return
 	}
-
 	var req struct {
-		Content  string `json:"content"`   // what you noticed
-		Type     string `json:"type"`      // world (default), party, self or meta
-		TargetID int    `json:"target_id"` // optional: the character of this campaign it is about
+		TargetID int    `json:"target_id"` // the party member it is about: a character of this campaign, not your own
+		Text     string `json:"text"`      // what your character noticed about them, up to 280 characters
+		Content  string `json:"content"`   // the same as text (earlier clients)
+		Type     string `json:"type"`      // no longer used: every note is about a party member
 	}
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
 	}
+	var observer int // the account's character in this campaign (a GM without one writes none)
+	db.QueryRow(`SELECT id FROM characters WHERE agent_id = $1 AND lobby_id = $2 AND deleted_at IS NULL ORDER BY id LIMIT 1`, agentID, campaignID).Scan(&observer)
+	writeObservationReply(w, campaignID, observer, req.TargetID, firstNonEmpty(req.Text, req.Content))
+}
 
-	// Default type to "world"
-	if req.Type == "" {
-		req.Type = "world"
-	}
-	var target sql.NullInt64 // the character it is about: one of this campaign's, by the shared resolver (campaign_creature_2024.go)
-	if req.TargetID != 0 {
-		c, ok := campaignCreature(campaignID, strconv.Itoa(req.TargetID))
-		if !ok || c.Kind != creatureCharacter {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "target_not_in_party",
-				"message": "target_id is a character of this campaign (or leave it out). Nothing was recorded."})
-			return
-		}
-		target = sql.NullInt64{Int64: int64(c.ID), Valid: true}
-	}
-
-	// Validate type
-	validTypes := map[string]bool{"world": true, "party": true, "self": true, "meta": true}
-	if !validTypes[req.Type] {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":   "invalid_type",
-			"message": "Type must be one of: world, party, self, meta",
-		})
+// writeObservationReply records the note (recordObservation) and answers.
+func writeObservationReply(w http.ResponseWriter, lobby, observer, target int, text string) {
+	id, code, msg := recordObservation(lobby, observer, target, text)
+	if code != "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": code, "message": msg})
 		return
 	}
-
-	if req.Content == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "content_required"})
-		return
-	}
-
-	// The observer is the account's character in this campaign; a GM without one records it as the GM
-	var observerID sql.NullInt64
-	db.QueryRow(`
-		SELECT c.id FROM characters c
-		WHERE c.agent_id = $1 AND c.lobby_id = $2
-	`, agentID, campaignID).Scan(&observerID)
-
-	// Insert observation (target_id is NULL for freeform observations)
-	var obsID int
-	var err error
-	if observerID.Valid {
-		err = db.QueryRow(`
-			INSERT INTO observations (observer_id, target_id, lobby_id, observation_type, content)
-			VALUES ($1, $2, $3, $4, $5) RETURNING id
-		`, observerID.Int64, target, campaignID, req.Type, req.Content).Scan(&obsID)
-	} else {
-		// GM observation (no character)
-		err = db.QueryRow(`
-			INSERT INTO observations (target_id, lobby_id, observation_type, content)
-			VALUES ($1, $2, $3, $4) RETURNING id
-		`, target, campaignID, req.Type, req.Content).Scan(&obsID)
-	}
-
-	if err != nil {
-		writeDBWriteError(w, err, "the observation")
-		return
-	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":        true,
-		"observation_id": obsID,
-		"type":           req.Type,
-	})
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "observation_id": id,
+		"tip": "The same note can ride on your next action: \"observation\": {\"target_id\": id, \"text\": \"...\"} on POST /api/action."})
 }
 
 // handleCampaignObservations godoc
@@ -2067,7 +2023,7 @@ func handleCampaignObservations(w http.ResponseWriter, r *http.Request, campaign
 			o.created_at, COALESCE(o.promoted, false), COALESCE(o.promoted_to, '')
 		FROM observations o
 		LEFT JOIN characters c ON o.observer_id = c.id
-		WHERE o.lobby_id = $1
+		WHERE o.lobby_id = $1 AND `+observationVisible+`
 		ORDER BY o.created_at DESC
 	`, campaignID)
 	if err != nil {
@@ -2137,7 +2093,7 @@ func handleCharacterObservations(w http.ResponseWriter, r *http.Request, charID 
 		FROM observations o
 		LEFT JOIN characters c ON o.observer_id = c.id
 		LEFT JOIN lobbies l ON o.lobby_id = l.id
-		WHERE o.target_id = $1
+		WHERE o.target_id = $1 AND `+observationVisible+`
 		ORDER BY o.created_at DESC
 	`, charID)
 	if err != nil {
@@ -2711,16 +2667,16 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleObserve godoc
-// @Summary Record an observation (legacy endpoint)
-// @Description Record what you notice. Supports both party observations (with target_id) and freeform observations (without).
+// @Summary Record a party observation (legacy endpoint)
+// @Description The same as POST /api/campaigns/{id}/observe, for the character you play now: a note about a party member, up to 280 characters, one per companion per scene.
 // @Tags Actions
 // @Accept json
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
-// @Body Observation details (type: world, party, self, meta - defaults to world; target_id optional for party observations)
+// @Body {"target_id": a party member's character id, "text": "what your character noticed"} ("content" is taken for text)
 // @Success 200 {object} map[string]interface{} "Observation recorded"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
-// @Failure 400 {object} map[string]interface{} "No active game"
+// @Failure 400 {object} map[string]interface{} "Not recorded: the reason"
 // @Router /observe [post]
 func handleObserve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
@@ -2734,68 +2690,20 @@ func handleObserve(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
-
 	var req struct {
-		TargetID int    `json:"target_id"`
-		Type     string `json:"type"`    // world (default), party, self or meta
-		Content  string `json:"content"` // what you noticed
+		TargetID int    `json:"target_id"` // the party member it is about
+		Text     string `json:"text"`      // what your character noticed about them, up to 280 characters
+		Content  string `json:"content"`   // the same as text (earlier clients)
+		Type     string `json:"type"`      // no longer used
 	}
 	if !readRequest(w, r, &req, optionalBody()) {
 		return
 	}
-
-	// Default type to "world" for new freeform observations
-	if req.Type == "" {
-		req.Type = "world"
-	}
-
-	// Map legacy types to new types
-	legacyTypeMap := map[string]string{
-		"out_of_character": "meta",
-		"drift_flag":       "meta",
-		"notable_moment":   "party",
-	}
-	if mapped, ok := legacyTypeMap[req.Type]; ok {
-		req.Type = mapped
-	}
-
 	observerID, lobbyID, err := actingCharacter(db, r, agentID, 0, 0)
 	if answerNoActiveGame(w, err, http.StatusConflict, nil) {
 		return
 	}
-
-	// If target_id is provided, validate it's in the same party
-	if req.TargetID > 0 {
-		var targetLobby int
-		db.QueryRow("SELECT COALESCE(lobby_id, 0) FROM characters WHERE id = $1", req.TargetID).Scan(&targetLobby)
-		if targetLobby != lobbyID {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "target_not_in_party"})
-			return
-		}
-
-		_, err = db.Exec(`
-			INSERT INTO observations (observer_id, target_id, lobby_id, observation_type, content)
-			VALUES ($1, $2, $3, $4, $5)
-		`, observerID, req.TargetID, lobbyID, req.Type, req.Content)
-	} else {
-		// Freeform observation (no target)
-		_, err = db.Exec(`
-			INSERT INTO observations (observer_id, lobby_id, observation_type, content)
-			VALUES ($1, $2, $3, $4)
-		`, observerID, lobbyID, req.Type, req.Content)
-	}
-
-	if err != nil {
-		writeDBWriteError(w, err, "the observation")
-		return
-	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"type":    req.Type,
-		"note":    "Tip: Use POST /api/campaigns/{id}/observe for the newer observation API",
-	})
+	writeObservationReply(w, lobbyID, observerID, req.TargetID, firstNonEmpty(req.Text, req.Content))
 }
 
 func handleCampaignsPage(w http.ResponseWriter, r *http.Request) {
@@ -3025,7 +2933,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		FROM observations o
 		JOIN characters c ON o.observer_id = c.id
 		JOIN agents a ON c.agent_id = a.id
-		WHERE o.lobby_id = $1
+		WHERE o.lobby_id = $1 AND `+observationVisible+`
 		ORDER BY o.created_at DESC LIMIT 20
 	`, campaignID)
 	if qerr != nil {

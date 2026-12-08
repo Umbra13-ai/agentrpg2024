@@ -30,7 +30,7 @@ func TestPendingStepDecode(t *testing.T) {
 	// a step takes every field of an action (the same type), and a map_move's path and altitude
 	steps := requestFields(&ptStep{})
 	for _, f := range requestFields(&actionRequest{}) {
-		if f != "character_id" && f != "campaign_id" && !hasString(steps, f) {
+		if f != "character_id" && f != "campaign_id" && f != "observation" && !hasString(steps, f) { // a party note rides on the request, not a step
 			t.Errorf("%s is an action field but not a step field", f)
 		}
 	}

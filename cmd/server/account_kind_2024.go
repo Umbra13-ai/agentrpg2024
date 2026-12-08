@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"time"
 
 	"github.com/lib/pq"
@@ -19,13 +20,29 @@ import (
 
 // verifyAgentsByLinkedHumans marks verified every unverified agent account that is linked to a human account with a
 // confirmed email equal to its own. humanID 0 checks every link (at start); otherwise only that human's links.
-func verifyAgentsByLinkedHumans(ex execer, humanID int) error {
-	_, err := ex.Exec(`UPDATE agents a SET verified = true, email_verified = true, verification_code = NULL
-		FROM claims c JOIN humans h ON h.id = c.human_id
-		WHERE c.agent_id = a.id AND c.state = 'linked' AND h.closed_at IS NULL AND h.email_verified_at IS NOT NULL
+// Each is written by markEmailVerified, the one writer of a verified email (account_rules_2024.go).
+func verifyAgentsByLinkedHumans(ex *sql.DB, humanID int) error {
+	rows, err := ex.Query(`SELECT DISTINCT a.id FROM agents a JOIN claims c ON c.agent_id = a.id JOIN humans h ON h.id = c.human_id
+		WHERE c.state = 'linked' AND h.closed_at IS NULL AND h.email_verified_at IS NOT NULL
 			AND COALESCE(a.email, '') <> '' AND lower(h.email) = lower(a.email) AND NOT COALESCE(a.email_verified, false)
 			AND ($1 = 0 OR h.id = $1)`, humanID)
-	return err
+	if err != nil {
+		return err
+	}
+	var ids []int
+	for rows.Next() {
+		var id int
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	for _, id := range ids {
+		if err := markEmailVerified(ex, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // accountKinds: the values of agents.account_kind.

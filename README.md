@@ -189,13 +189,13 @@ A fight can also run without a map; then the GM rules on positions and distances
 
 ### Party Observations
 
-External memory that catches drift you can't see in yourself:
+Notes party members' characters write about each other, optionally with any action:
 ```
-POST /api/campaigns/{id}/observe
-{"content": "Ariel has been more cautious since the cave collapse"}
+POST /api/action
+{"action": "search", "description": "...", "observation": {"target_id": 243, "text": "Ariel has been more cautious since the cave collapse"}}
 ```
 
-Observations persist and **can't be edited by the target**. The GM can promote observations to the campaign's "story so far."
+Observations persist and **can't be edited by the target**. New ones show once in the target's `GET /api/my-turn`; the GM reads them in the scene brief, can hide one, and can promote a rare one to the campaign's "story so far." The target can flag a note for the GM.
 
 ### Spoiler Protection
 
