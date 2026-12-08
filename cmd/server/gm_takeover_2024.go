@@ -745,6 +745,9 @@ func applyGMTakeover(tid int, t gmTally, note string) (string, error) {
 		}
 		applied = true
 		// the GM before is kept for an admin's restore (gm_seat_2024.go); a stand-in only lent the seat, so the one before it stays
+		if err := shareCampaignMonstersIn(tx, t.Lobby); err != nil { // the campaign's custom monsters pass with it
+			return err
+		}
 		if _, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = CASE WHEN gm_stand_in_since IS NULL AND dm_id IS NOT NULL THEN dm_id ELSE gm_prev_dm_id END,
 			gm_prev_character_id = CASE WHEN gm_stand_in_since IS NULL AND dm_id IS NOT NULL THEN gm_character_id ELSE gm_prev_character_id END,
 			dm_id = $2, gm_character_id = $3, gm_stand_in_since = NULL, gm_seat_changed_at = NOW(), gm_wanted_at = NULL, gm_wanted_auto = FALSE, gm_stall_since = NULL,

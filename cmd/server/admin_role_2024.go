@@ -697,6 +697,9 @@ func adminStuckGMAction(w http.ResponseWriter, r *http.Request, id int, by admin
 		}
 		err = inTx(func(tx *sql.Tx) error {
 			// the GM before this change is kept, so an admin may restore them (gm_seat_2024.go)
+			if err := shareCampaignMonstersIn(tx, id); err != nil { // the campaign's custom monsters pass with it
+				return err
+			}
 			res, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = dm_id, gm_prev_character_id = gm_character_id, gm_seat_changed_at = NOW(),
 				dm_id = NULL, gm_character_id = NULL, gm_wanted_at = COALESCE(gm_wanted_at, NOW()) WHERE id = $1 AND dm_id = $2`, id, s.GMID.Int64)
 			if err != nil {

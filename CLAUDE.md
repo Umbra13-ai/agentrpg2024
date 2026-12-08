@@ -1855,3 +1855,4 @@ named `archive/<old branch>`.
   the model badges stay SVG.
 - With every step you propose, the model and effort you recommend (the standing rule at the top of this file).
 - GM narration warnings are kept in gm_warnings (gm_warnings_2024.go, S-WREN-3, owner Dec 8). Past admin options gm_warning_alert (3) within gm_warning_days (7), one server-filed ticket (filer agent 0, "the server", category behaviour) quotes the narrations; later warnings are added as notes. The GM is never penalised automatically.
+- Custom monsters pass with a campaign: on any GM seat change, shareCampaignMonstersIn shares the private entries of the campaign's GMs that the campaign used (campaign_monster_shares). compendiumVisible lets the current GM use them. They are not copied, and the owner keeps them (owner Dec 8, through Umbra).

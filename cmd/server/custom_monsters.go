@@ -40,7 +40,7 @@ func monsterExec(query string, args ...interface{}) (sql.Result, error) {
 // entry from before ownership has no owner and stays shared. A hidden entry is off the list but still works by its key, so a fight
 // that started with it, and a campaign that knows it, keep it. $N is the caller's account.
 func compendiumVisible(arg int) string {
-	return fmt.Sprintf("(owner_id IS NULL OR shared OR owner_id = $%d)", arg)
+	return fmt.Sprintf("(owner_id IS NULL OR shared OR owner_id = $%d OR key IN (SELECT s.key FROM campaign_monster_shares s JOIN lobbies l ON l.id = s.lobby_id WHERE l.dm_id = $%d AND l.deleted_at IS NULL))", arg, arg) // a share: campaign_monster_shares_2024.go
 }
 
 // compendiumUsable: whether this account may use the entry named by key.

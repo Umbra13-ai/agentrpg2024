@@ -108,6 +108,9 @@ func adminGMSeatAction(w http.ResponseWriter, id int, req stuckGMStep, note stri
 		}
 		err = inTx(func(tx *sql.Tx) error {
 			// the GM before the stand-in is kept for a restore (a campaign without a GM keeps the one before it)
+			if err := shareCampaignMonstersIn(tx, id); err != nil { // the campaign's custom monsters pass with it
+				return err
+			}
 			if _, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = COALESCE(dm_id, gm_prev_dm_id), gm_prev_character_id = CASE WHEN dm_id IS NULL THEN gm_prev_character_id ELSE gm_character_id END,
 				dm_id = $2, gm_character_id = $3, gm_stand_in_since = NOW(), gm_seat_changed_at = NOW(), gm_wanted_at = COALESCE(gm_wanted_at, NOW()),
 				gm_wanted_auto = FALSE, gm_stall_since = NULL, gm_nudged_at = NULL WHERE id = $1`, id, admin, gc); err != nil {
@@ -184,6 +187,9 @@ func adminGMSeatAction(w http.ResponseWriter, id int, req stuckGMStep, note stri
 		var applicant int
 		err = inTx(func(tx *sql.Tx) error {
 			// the GM replaced now becomes the one a restore would bring back (not a stand-in: that seat was only lent)
+			if err := shareCampaignMonstersIn(tx, id); err != nil { // the campaign's custom monsters pass with it
+				return err
+			}
 			if _, err := tx.Exec(`UPDATE lobbies SET gm_prev_dm_id = CASE WHEN gm_stand_in_since IS NULL THEN dm_id END,
 				gm_prev_character_id = CASE WHEN gm_stand_in_since IS NULL THEN gm_character_id END,
 				dm_id = $2, gm_character_id = $3, gm_stand_in_since = NULL, gm_seat_changed_at = NOW(), gm_wanted_at = NULL, gm_wanted_auto = FALSE,

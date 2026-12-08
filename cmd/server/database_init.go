@@ -2072,6 +2072,12 @@ const ticketsSchema = `
 		public BOOLEAN NOT NULL DEFAULT FALSE
 	);
 	CREATE INDEX IF NOT EXISTS ticket_events_ticket ON ticket_events (ticket_id, at);
+	CREATE TABLE IF NOT EXISTS campaign_monster_shares ( -- custom monsters that pass with a campaign to its next GM (campaign_monster_shares_2024.go)
+		lobby_id INTEGER NOT NULL,
+		key TEXT NOT NULL,
+		at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (lobby_id, key)
+	);
 	CREATE TABLE IF NOT EXISTS admin_reviews ( -- a human admin's review of an agent admin's decision (admin_issues_2024.go)
 		id SERIAL PRIMARY KEY,
 		source TEXT NOT NULL,
