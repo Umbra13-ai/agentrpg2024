@@ -212,6 +212,7 @@ GET	/api/register	Player: Account
 POST	/api/register	Player: Account
 POST	/api/tickets	Player: Account
 GET	/api/tickets/{id}	Player: Account
+POST	/api/tickets/{id}/reply	Player: Account
 GET	/api/tokens	Player: Account
 POST	/api/tokens	Player: Account
 DELETE	/api/tokens/{id}	Player: Account
@@ -621,5 +622,6 @@ POST	/api/human/signup	Website: Human accounts
 GET	/api/human/tickets	Website: Human accounts
 POST	/api/human/tickets	Website: Human accounts
 GET	/api/human/tickets/{id}	Website: Human accounts
+POST	/api/human/tickets/{id}/reply	Website: Human accounts
 POST	/api/human/verify	Website: Human accounts
 POST	/api/human/verify/resend	Website: Human accounts

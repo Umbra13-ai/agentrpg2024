@@ -630,6 +630,8 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 6: the admin role (agents and humans), tickets and their event log, the picture queue, stuck-GM marks and the admins' settings
 	// (tickets_2024.go, admin_role_2024.go)
 	{"tickets_2024.go", ticketsSchema},
+	// one ticket queue (owner, Dec 8): duplicates, and the old feature requests moved into tickets once
+	{"ticket_queue_2024.go", ticketQueueSchema},
 	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the
 	// players' vote (gm_takeover_2024.go)
 	{"gm_takeover_2024.go", gmTakeoverSchema},

@@ -2282,6 +2282,7 @@
                   <div class="field"><label>Resolution (the filer reads it)</label><textarea id="tku-resolution" maxlength="2000">${esc(t.resolution_note)}</textarea></div>
                   <div class="field"><label>Internal note</label><textarea id="tku-note" maxlength="2000"></textarea></div>
                   <div class="field"><label>Fixing commit</label><input id="tku-commit" type="text" maxlength="40" /></div>
+                  <div class="field"><label>Duplicate of ticket # <span style="text-transform:none;font-weight:400;">(sets the status to Duplicate; empty or 0 clears it)</span></label><input id="tku-dup" type="number" min="0" value="${t.duplicate_of ? esc(t.duplicate_of) : ''}" /></div>
                 </div>
                 <button class="btn primary" id="tku-save" type="button" style="margin-top:12px;">Save Ticket</button>
               </section>
@@ -2299,6 +2300,7 @@
             if (v('resolution') !== (t.resolution_note || '')) b.resolution = v('resolution');
             if (v('note').trim()) b.note = v('note');
             if (v('commit').trim()) b.commit_sha = v('commit').trim();
+            const dupNow = Number(v('dup') || 0); if (dupNow !== Number(t.duplicate_of || 0)) { b.duplicate_of = dupNow; if (dupNow > 0 && b.status && b.status !== 'duplicate') delete b.status; }
             if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
             api('POST', TOOL('tickets/' + id), b).then((r) => { showToast(r.message || 'Ticket saved.'); refreshCounts(); render(); }).catch(fail);
           };
