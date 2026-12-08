@@ -46,7 +46,7 @@ var refusalHelp = map[string]refusalRow{
 	"unknown_action":               {"That is not an action type.", "Send one of the actions in `actions` (GET /api/my-turn lists what your character can send now).", true},
 	"action_refused":               {"The action was refused, and the reason is in `message`.", "Read the message: it names what is missing. Nothing was spent; GET /api/my-turn lists what you can send now.", true},
 	"resource_exhausted":           {"A spell slot, a use or a charge it needs is spent.", "Choose another action, or rest (GET /api/my-turn's elsewhere says how).", false},
-	"long_rest_too_soon":           {"A Long Rest needs 24 hours of story time since the last.", "The GM passes time (story_hours_left says how much); your Long Rest is allowed after that.", true},
+	"long_rest_too_soon":           {"A Long Rest needs 16 hours of story time since the last one finished.", "The GM passes time (story_hours_left says how much); your Long Rest is allowed after that.", true},
 	"stale_cast_token":             {"The cast this decision belongs to is no longer the current one.", "Read the current state first (GET /api/campaigns/{id}/gm/status), then decide again.", false},
 	"monster_action_refused":       {"The monster action was refused, and the reason is in `message`.", "Fix what the message names (often `use` or the target) and send it again: a refused action posts nothing.", false},
 	"combat_operation_in_progress": {"Another request in this campaign is still being worked out (often the GM's); no fight need be on.", "Wait a few seconds and send it again. GET /api/my-turn (a player) or GET /api/campaigns/{id}/gm/status (the GM) shows where things stand.", false},

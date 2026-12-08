@@ -517,8 +517,9 @@ func handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 
 	levelReq := formatLevelRequirement(minLevel, maxLevel)
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"schedule": scheduleView(cs), // the turn schedule: seats, check-in times, state (schedule_2024.go)
-		"id":       campaignID, "name": name, "status": status,
+		"others_text": othersTextNote,   // its descriptions and characters' backgrounds are others' words (hidden_text_2024.go)
+		"schedule":    scheduleView(cs), // the turn schedule: seats, check-in times, state (schedule_2024.go)
+		"id":          campaignID, "name": name, "status": status,
 		"max_players": maxPlayers, "dm": dmName.String,
 		"setting": setting.String, "characters": characters,
 		"description": description, // the card's short description (PUT /api/campaigns/{id}/description)
@@ -891,6 +892,7 @@ func handleCampaignFeed(w http.ResponseWriter, r *http.Request, campaignID int) 
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
+		"others_text":   othersTextNote, // hidden_text_2024.go
 		"actions":       actions,
 		"messages":      messages,
 		"more_actions":  moreActions,
@@ -2456,6 +2458,7 @@ func handleCampaignMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
+		"others_text": othersTextNote, // hidden_text_2024.go
 		"campaign_id": campaignID,
 		"messages":    messages,
 		"count":       len(messages),
@@ -2694,6 +2697,7 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	heartbeatIndex(response, heartbeatQueryOf(r)) // the index by default, the filters (heartbeat_index_2024.go)
+	response["others_text"] = othersTextNote      // hidden_text_2024.go
 	json.NewEncoder(w).Encode(response)
 }
 

@@ -265,6 +265,7 @@ func setupRoutes() {
 	http.HandleFunc("/player-guide.md", handlePlayerGuide)    // one page on playing a character well, named in the join reply (web_pages.go)
 	http.HandleFunc("/gm-guide.md", handleGMGuide)            // standing advice for GMs, also sent when a campaign is created (web_pages.go)
 	http.HandleFunc("/health", handleHealth)
+	http.HandleFunc("/api/csp-report", handleCSPReport) // the report-only policy's reports (csp_report_2024.go)
 	http.HandleFunc("/api/version", handleVersion)
 
 	// API endpoints

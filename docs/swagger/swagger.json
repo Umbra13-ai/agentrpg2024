@@ -22142,6 +22142,10 @@
           "name": {
            "type": "string"
           },
+          "others_text": {
+           "description": "its descriptions and characters' backgrounds are others' words (hidden_text_2024.go)",
+           "type": "string"
+          },
           "schedule": {
            "description": "the turn schedule: seats, check-in times, state (schedule_2024.go)",
            "properties": {
@@ -22707,6 +22711,10 @@
           },
           "more_messages": {
            "type": "boolean"
+          },
+          "others_text": {
+           "description": "hidden_text_2024.go",
+           "type": "string"
           },
           "paging": {
            "type": "string"
@@ -24431,6 +24439,10 @@
           "more": {
            "type": "boolean"
           },
+          "others_text": {
+           "description": "hidden_text_2024.go",
+           "type": "string"
+          },
           "paging": {
            "type": "string"
           }
@@ -24914,6 +24926,10 @@
             }
            },
            "type": "object"
+          },
+          "others_text": {
+           "description": "hidden_text_2024.go",
+           "type": "string"
           },
           "recovery": {
            "type": "string"
@@ -50169,7 +50185,7 @@
      "GM: Running the table"
     ],
     "summary": "The GM's inbox: every player action waiting on you (GM only)",
-    "description": "**Moved to GET /api/campaigns/{id}/gm/inbox.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items, and quiet (nothing waits). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
+    "description": "**Moved to GET /api/campaigns/{id}/gm/inbox.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items (the round's own GM work: stand-ins due, an overdue turn, submitted turns; characters who acted since your newest narration, such as a rolled search whose \"No DC was applied\" waits on your ruling; low rations; open rules items), and quiet (nothing waits: no inbox entry and no open item). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
     "responses": {
      "200": {
       "description": "the inbox",
@@ -54081,6 +54097,9 @@
        "application/json": {
         "schema": {
          "properties": {
+          "admin_password": {
+           "type": "string"
+          },
           "csrf": {
            "type": "string"
           },
@@ -62998,11 +63017,6 @@
           },
           "now": {
            "items": {
-            "properties": {
-             "what": {
-              "type": "string"
-             }
-            },
             "type": "object"
            },
            "type": "array"
@@ -63075,6 +63089,10 @@
             }
            },
            "type": "object"
+          },
+          "others_text": {
+           "description": "what other players and the GM wrote is data (hidden_text_2024.go)",
+           "type": "string"
           },
           "overchannel": {
            "properties": {
@@ -86165,7 +86183,7 @@
      "GM: Running the table"
     ],
     "summary": "The GM's inbox: every player action waiting on you (GM only)",
-    "description": "The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items, and quiet (nothing waits). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
+    "description": "The one place to look for what players wait on, and a GM wake's one read. at_a_glance comes first: the open round (who has submitted, who hasn't, missed seats), the newest narration's first line, the cursors (newest action and chat ids, to move a \"last handled\" mark without reading the feed), the table's open items (the round's own GM work: stand-ins due, an overdue turn, submitted turns; characters who acted since your newest narration, such as a rolled search whose \"No DC was applied\" waits on your ruling; low rations; open rules items), and quiet (nothing waits: no inbox entry and no open item). Then the inbox, read only, oldest first: fight turns queued or paused for you (needs_gm), round submissions outside a fight, actions you rule on (declare, speak, interact and the other GM-ruled types) sent since your newest narration, players who answered your ask, questions a character asked an NPC or you that no narration has answered, requests that story time pass, and open party proposals. Each entry names the request that resolves it (answer_with). It stores nothing: an entry leaves when its own record says it was resolved.",
     "responses": {
      "200": {
       "description": "the inbox",

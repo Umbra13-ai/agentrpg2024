@@ -57,6 +57,7 @@ func withProtections(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+		h.Set("Content-Security-Policy-Report-Only", cspReportOnly)                        // what a full policy would block, reported only (csp_report_2024.go)
 		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") { // HTTPS only from now on (security review item 7; Render ends TLS and says so in X-Forwarded-Proto)
 			h.Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
 		}
@@ -64,6 +65,9 @@ func withProtections(next http.Handler) http.Handler {
 			h.Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
 			w.Write([]byte(`{"error":"request_too_large","message":"The request body is too large."}`))
+			return
+		}
+		if overRequestLimit(w, r) { // the general request limit: not processed, 429 (request_limit_2024.go)
 			return
 		}
 		if r.Body != nil {

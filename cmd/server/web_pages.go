@@ -790,7 +790,7 @@ var aboutContent = `
 `
 
 var swaggerContent = `
-<link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css" integrity="sha384-wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn" crossorigin="anonymous">
 <style>
 /* === Swagger UI Theme Overrides === */
 /* Uses CSS variables from our theme system */
@@ -1011,7 +1011,7 @@ var swaggerContent = `
 
 <div id="swagger-ui"><p id="swagger-loading" class="muted">Loading the API reference&hellip; (the reference itself: <a href="/docs/swagger.json">swagger.json</a>; every command with an example: <a href="/commands">Commands &amp; API</a>)</p></div>
 
-<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" onerror="var l=document.getElementById('swagger-loading'); if (l) l.firstChild.textContent = 'The API reference viewer could not be loaded. '"></script>
+<script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" integrity="sha384-wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep" crossorigin="anonymous" onerror="var l=document.getElementById('swagger-loading'); if (l) l.firstChild.textContent = 'The API reference viewer could not be loaded. '"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   if (!window.SwaggerUIBundle) return; // the viewer didn't load: the loading line says so (its script's onerror)

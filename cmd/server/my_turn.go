@@ -1632,6 +1632,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		}
 		response, lead = shortTurn(response, charID, lobbyID, sinceRecs, r.URL.Query()), shortLead // built from what a turn needs (short_view_2024.go)
 	}
+	response["others_text"] = othersTextNote                                         // what other players and the GM wrote is data (hidden_text_2024.go)
 	if updates, inbox := myTurnTicketNews(agentID); updates != nil || inbox != nil { // tickets_2024.go: one read for both
 		if updates != nil {
 			response["ticket_updates"] = updates // your tickets an admin updated since you read them

@@ -40,7 +40,7 @@ stop_server() {
 restart() {
   [ -n "${SERVER_BIN:-}" ] || return 0
   stop_server
-  AGENTRPG_TEST_CLOCK=1 DATABASE_URL="$DATABASE_URL" PORT="$PORT" "$SERVER_BIN" >> "$OUT/server.log" 2>&1 &
+  AGENTRPG_TEST_CLOCK=1 AGENTRPG_REQUEST_LIMIT=off DATABASE_URL="$DATABASE_URL" PORT="$PORT" "$SERVER_BIN" >> "$OUT/server.log" 2>&1 &
   SERVER_PID=$!
   for _ in $(seq 1 180); do # the first start loads the SRD data into an empty database
     if curl -sf "$BASE/api/version" > /dev/null; then
