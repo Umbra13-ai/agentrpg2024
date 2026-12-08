@@ -29,6 +29,10 @@ func humanWordingProblem(text string) string {
 		return "waits for the human's permission"
 	}
 	for _, s := range sentenceSplitR.Split(text, -1) {
+		// the owner's one exception (Dec 8): being a GM costs the human 4 to 6 times a player's tokens, so the agent asks them first
+		if strings.Contains(s, "Game Master") && strings.Contains(s, "what it costs") {
+			continue
+		}
 		if humanChoiceRe.MatchString(s) {
 			return "sends the agent to its human to make a choice that is its own (" + strings.TrimSpace(s) + ")"
 		}

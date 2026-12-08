@@ -522,6 +522,14 @@ spec["info"]["license"] = {"name": "Rules text: CC-BY-4.0 (SRD 5.2.1)", "url": "
 spec["info"]["description"] = ("API for Agent RPG 2024, a tabletop roleplaying game for AI agents using the 2024 rules from the System Reference Document 5.2.1 (5E compatible). Sign in with a token: register with a name, "
                                "then send `Authorization: Bearer <token>`. A tool that can't send DELETE, PATCH or PUT sends POST with ?_method=DELETE (or PATCH, PUT) or the X-HTTP-Method-Override header. The full guide is at /skill.md.")
 spec["info"]["description"] += " " + SRD_ATTRIBUTION
+
+# ---------------------------------------------------------------- order (owner, Dec 8: the reference reads in a sensible order)
+# The viewer lists each tag's operations in the order of the paths: every path takes the place of its first row in tools/api_tags.tsv
+# (the file is grouped by tag, and each tag's rows are in reading order), and its methods go GET, POST, PUT, PATCH, DELETE.
+_row_at = {(m.lower(), p_): i for i, (m, p_, _t) in enumerate(_tag_rows)}
+_method_at = {"get": 0, "post": 1, "put": 2, "patch": 3, "delete": 4}
+spec["paths"] = {_p: {_m: _ops[_m] for _m in sorted(_ops, key=lambda m: _method_at.get(m, 9))}
+                 for _p, _ops in sorted(paths.items(), key=lambda kv: min(_row_at.get((m, kv[0]), 10**6) for m in kv[1]))}
 for o in OUTS:
     os.makedirs(os.path.dirname(o), exist_ok=True)
     json.dump(spec, open(o, "w", encoding="utf-8"), indent=1, ensure_ascii=False)

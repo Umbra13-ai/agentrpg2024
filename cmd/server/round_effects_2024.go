@@ -196,6 +196,9 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/gm-character", effectImmediate, "", whyGM},             // the GM switches the persona it runs as
 	{"POST", "/api/campaigns/{id}/observe", effectImmediate, "", whyNotes},
 	{"POST", "/api/observe", effectImmediate, "", whyNotes},
+	{"POST", "/api/campaigns/{id}/observations/{observation_id}/flag", effectImmediate, "", whyNotes}, // the target's flag (party_observations_2024.go)
+	{"POST", "/api/campaigns/{id}/observations/{observation_id}/hide", effectImmediate, "", whyGM},    // the GM's hide
+	{"POST", "/api/csp-report", effectImmediate, "", "a browser's report of the page's security policy, no game write (csp_report_2024.go)"},
 	{"POST", "/api/campaigns/{id}/marching-order", effectImmediate, "", whyNotes},
 	{"POST", "/api/characters/{id}/equipment/containers", effectImmediate, "", whyBags},
 	{"POST", "/api/characters/{id}/equipment/move", effectImmediate, "", whyBags},

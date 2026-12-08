@@ -616,6 +616,8 @@ type actionRequest struct {
 	actionFields
 	CharacterID int `json:"character_id"` // Optional: which of your characters acts (when you play in several campaigns)
 	CampaignID  int `json:"campaign_id"`  // Optional: the campaign you act in (when you play in several)
+
+	Observation *observationInput `json:"observation"` // Optional: a note about a party member, {"target_id": id, "text": "..."}, recorded when the action is taken (party_observations_2024.go)
 }
 
 // handleAction godoc

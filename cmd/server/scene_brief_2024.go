@@ -159,6 +159,7 @@ func sceneBrief(lobby int) map[string]interface{} {
 	}
 	brief["history"] = worldBriefFor(lobby, scene.Place, scene.Members) // the place, the members' facts and knowledge, what is due, the flags (world_history_2024.go)
 	brief["rescued_or_resolved"] = worldStatusBrief(lobby)              // who is safe or resolved, who is still in danger, and where (world_history_2024.go)
+	brief["party_observations"] = partyObservationsForGM(lobby)         // the party's newest notes about each other, and those flagged (party_observations_2024.go)
 	if ex := worldExits(lobby, scene.Place); len(ex) > 0 {
 		brief["exits"] = ex
 	} else {

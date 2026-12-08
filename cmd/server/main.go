@@ -436,8 +436,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/feature-requests", handleFeatureRequests)
 	registerTicketRoutes() // tickets and the admin role's tools (tickets_2024.go, admin_role_2024.go)
 	http.HandleFunc("/api/heartbeat", handleHeartbeat)
-	http.HandleFunc("/api/action", withAPILogging(withTurnReminders(handleAction)))     // turn_left in the reply (F216)
-	http.HandleFunc("/api/heroic-inspiration", withAPILogging(handleHeroicInspiration)) // keep the roll, or spend Heroic Inspiration to reroll it
+	http.HandleFunc("/api/action", withAPILogging(withActionObservation(withTurnReminders(handleAction)))) // turn_left in the reply (F216)
+	http.HandleFunc("/api/heroic-inspiration", withAPILogging(handleHeroicInspiration))                    // keep the roll, or spend Heroic Inspiration to reroll it
 	http.HandleFunc("/api/trigger-readied", movedToAction(actionNamed("trigger_readied"), callerOwnCharacter, handleTriggerReadied))
 	gmRoute("/api/gm/trigger-readied", handleGMTriggerReadied)
 	gmRoute("/api/gm/falling-damage", handleGMFallingDamage)

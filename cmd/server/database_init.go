@@ -555,6 +555,8 @@ var schemaSteps = []schemaStep{
 	{"turn_snapshot_2024.go", turnSnapshotsSchema},
 	// consensus A4, D3 (Nov 30): the GM's scene and every character's state as the GM's last narration left it (the scene brief)
 	{"scene_brief_2024.go", sceneBriefSchema},
+	// party observations in the turn (owner's go, Dec 8): the GM's hide, the target's flag, shown once in my-turn, the Long Rest prompt
+	{"party_observations_2024.go", partyObservationsSchema},
 	// consensus B4 (Nov 30): a player's private notes, in a table of their own so no reader of the character's row carries them
 	{"private_notes_2024.go", privateNotesSchema},
 	// GM characters (Dec 5, proposal G1-G12): the faces a GM account runs campaigns as, and a default for every account running one
@@ -702,6 +704,15 @@ const privateNotesSchema = `
 	END $$`
 
 // sceneBriefSchema: the GM's scene on the campaign and the narration snapshots.
+// party observations in the turn (party_observations_2024.go): the GM's hide, the target's flag, shown once in my-turn, the Long Rest prompt
+const partyObservationsSchema = `
+	ALTER TABLE observations ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
+	ALTER TABLE observations ADD COLUMN IF NOT EXISTS flagged_at TIMESTAMP;
+	ALTER TABLE observations ADD COLUMN IF NOT EXISTS flag_reason TEXT;
+	ALTER TABLE observations ADD COLUMN IF NOT EXISTS shown_to_target_at TIMESTAMP;
+	ALTER TABLE characters ADD COLUMN IF NOT EXISTS observation_prompt_rest BIGINT;
+`
+
 const sceneBriefSchema = `
 	ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS scene JSONB;
 	CREATE TABLE IF NOT EXISTS narration_snapshots (

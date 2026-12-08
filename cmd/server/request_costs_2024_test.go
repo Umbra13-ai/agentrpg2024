@@ -81,8 +81,9 @@ func TestPostgresRequestCosts(t *testing.T) {
 // items' charges): a character's GET 75 to 85 alone, up to 92 when other tests ran first in the process (some of its repeated reads,
 // such as the inventory read four times, aren't answered again: a fix for another day).
 // Dec 6, tickets: one read for the ticket updates and an admin's inbox (tickets_2024.go): my-turn 157.
+// Dec 8, party observations (owner's go): one read for the Long Rest prompt and whether a new note waits (party_observations_2024.go): 158.
 const (
-	costMyTurn  = 157
+	costMyTurn  = 158
 	costSheet   = 92
 	costAttack  = 185
 	costNarrate = 20

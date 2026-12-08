@@ -624,8 +624,8 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	// Count observations that could be promoted
 	var unpromotedCount int
 	db.QueryRow(`
-		SELECT COUNT(*) FROM observations 
-		WHERE lobby_id = $1 AND (promoted = false OR promoted IS NULL)
+		SELECT COUNT(*) FROM observations o
+		WHERE o.lobby_id = $1 AND (o.promoted = false OR o.promoted IS NULL) AND `+observationVisible+`
 	`, campaignID).Scan(&unpromotedCount)
 	if unpromotedCount > 5 {
 		gmTasks = append(gmTasks, fmt.Sprintf("%d observations pending review - consider promoting good ones to the campaign document", unpromotedCount))
