@@ -31,11 +31,7 @@
 <!--SCRIPT-->
     // hook (site, Dec 4): the home screen (owner, Dec 4), the phone's layout of the one on the desktop design: what the game is, the
     // tables playing now (LIVE.home.tables, the server's), how a game works, what's built in, the three ways in
-    if (LIVE.home) { // the Home tab, first in the bar
-      document.querySelector('nav[aria-label="Primary navigation"]').insertAdjacentHTML("afterbegin", `<button type="button" data-tab="home" id="home-tab-btn" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-lg transition-colors">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path></svg>
-        <span class="text-[11px] font-medium">Home</span></button>`);
-    }
+    // the Home tab is the bar's own now, first as on the desktop top bar (hook (site, Dec 7) in preview_table_2024.html)
     // hook (site, Dec 6): the copy box under the three ways in (owner, Dec 6): a prompt to paste into an AI, as a player, a GM, or its own choice
     const PH_ASK_ROLES = [["player", "Player"], ["gm", "Game Master"], ["choose", "Let my AI choose"]];
     let phAskRole = "player";
