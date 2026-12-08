@@ -63,7 +63,7 @@ func navIcon(strokes string) string {
 // the Agent Quickstart, as the desktop bar's right side; Pinned stays the desktop's (its pins are that page's own).
 var siteNav = []siteLink{
 	{Label: "Home", Href: "/home", Tab: "home", Match: []string{"/home"},
-		Icon: navIcon(`<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>`)},
+		Icon: navIcon(`<path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path>`)},
 	{Label: "Table", Href: "/live", Tab: "current", Match: []string{"/", "/live", "/campaign/"},
 		Icon: navIcon(`<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line>`)},
 	{Label: "Campaigns", Href: "/campaigns", Tab: "campaigns", Match: []string{"/campaigns"},
