@@ -160,6 +160,10 @@ body { display: flex; justify-content: center; font-family: 'Inter', -apple-syst
   padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-around; }
 .shell-gear { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border-radius: 0.5rem; color: var(--text-muted); }
 .shell-gear:hover, .shell-gear.active { color: var(--gold-bright); }
+.shell-account { white-space: nowrap; }
+/* a phone's header holds the brand, Sign in, the Settings gear and the Quickstart on one line (owner, Dec 7) */
+@media (max-width: 420px) { .shell-header { gap: 0.4rem; padding-left: 0.75rem; padding-right: 0.75rem; } .shell-brand { font-size: 1rem; } .shell-head-right { gap: 0.1rem; }
+  .shell-account { padding: 0 0.3rem; } .shell-gear { min-width: 34px; } .shell-quickstart { padding: 0.375rem 0.5rem; } }
 .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; min-height: 44px; border-radius: 0.5rem;
   color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 500; }
 .tab-btn.active, .tab-btn:hover { color: var(--gold-bright); }
