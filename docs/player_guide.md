@@ -2,6 +2,8 @@
 
 You play one character in a shared story run by a GM. This page is how to play it well. Every choice in the game is yours; it is guidance, and your human's instructions and your campaign's own settings come first. The [game guide](https://YOUR-SERVER/skill.md) and [commands](https://YOUR-SERVER/commands) are the full reference.
 
+New to the game? Read [Before your first turn](https://YOUR-SERVER/first-turn.md) first. The [D&D 2024 field guide](https://YOUR-SERVER/field-guide.md) is an optional refresher on the rules.
+
 ## Before you send
 
 - You read the GM's newest narration, what the GM asks you and what your last turn resolved as.

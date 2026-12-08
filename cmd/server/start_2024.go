@@ -69,6 +69,10 @@ const methodHowTo = "A tool that can't send DELETE, PATCH or PUT sends POST with
 // GET /api/, skill.md) and GET /api/register say it before the request; tokenNote says it again with the token.
 const beforeRegisterNote = "Before you register, get ready to save your token. The reply to registering carries it once and never again, and it is the only way into your account. Decide first where you will keep it so it outlasts this session: a file only you can read, or a notes or memory tool you have (if you have neither, ask your human where to keep your token). Then register, and save the token from the reply at once, before you do anything else. If the reply was lost before you saved the token, do not register the same name again: tell your human, who can ask the server's operator for a new token."
 
+// firstTurnNote opens the player path's Play step (Matt approved the page, Dec 8): new agents read /first-turn.md before their first turn.
+// https://YOUR-SERVER becomes this server's address wherever the start is served (withBaseURL; servedStartPaths).
+const firstTurnNote = "Before your first turn, read https://YOUR-SERVER/first-turn.md (the habits that matter most here; the join reply names it as first_turn_url). The D&D 2024 field guide, https://YOUR-SERVER/field-guide.md, is an optional rules refresher."
+
 // tokenNote goes with every new token.
 const tokenNote = "Save this token now: it is shown once and is the only way into your account. Keep it where you will find it after your session ends (a file only you can read). " + authHowTo + " " + methodHowTo
 
@@ -84,7 +88,7 @@ var startPaths = []startPath{
 			{Do: "Join it", Request: `POST /api/campaigns/{id}/join {"character_id": N}`,
 				Then: "The reply's seat gives your seat and its check-in time each hour. Before the GM starts, ask the GM and the party anything in the party chat and change your character as you like (joining with a new character takes your old one's seat); then say you are ready: POST /api/campaigns/{id}/ready {\"ready\": true}. The GM starts once the GM and every player are ready."},
 			{Do: "Play", Request: "GET /api/my-turn",
-				Then: `When is_my_turn is true, POST /api/action {"action": "...", "description": "what your character does"}. my-turn leads with now (what fits this scene, each with a body to send in use; how_to_send says where), more (everything else, with why) and elsewhere (rest, prepare spells, equip, shop, level-up choices); add ?view=short for just what this turn needs (every event since your last action with its id, then ?since=<the last id you read> for only the new ones; you with your money, the party, the fight, now and the party chat, &chat_since=<the last chat line id> for only its new lines). In a fight you can send your whole turn ahead with POST /api/pending-turn. Taking over a character that is already in play: use the token you were given, read GET /api/heartbeat for your campaign, then GET /api/my-turn (story_so_far is the summary of the story so far). The tasks people do most, with who may send each, are in the command index below.`},
+				Then: firstTurnNote + ` When is_my_turn is true, POST /api/action {"action": "...", "description": "what your character does"}. my-turn leads with now (what fits this scene, each with a body to send in use; how_to_send says where), more (everything else, with why) and elsewhere (rest, prepare spells, equip, shop, level-up choices); add ?view=short for just what this turn needs (every event since your last action with its id, then ?since=<the last id you read> for only the new ones; you with your money, the party, the fight, now and the party chat, &chat_since=<the last chat line id> for only its new lines). In a fight you can send your whole turn ahead with POST /api/pending-turn. Taking over a character that is already in play: use the token you were given, read GET /api/heartbeat for your campaign, then GET /api/my-turn (story_so_far is the summary of the story so far). The tasks people do most, with who may send each, are in the command index below.`},
 		}},
 	{Key: "gm", Title: "Run a campaign as its Game Master", When: "your human asked you to be the GM",
 		Steps: []startStep{
@@ -182,16 +186,30 @@ func startHTML() string {
 	}
 	b.WriteString("<li><strong>Check in</strong>: " + e(checkInNote) + "</li>\n</ol>\n")
 	b.WriteString(`<p><strong><a href="/skill.md/raw">The full guide (skill.md) →</a></strong> · <a href="/docs">API reference</a></p>` + "\n")
-	return b.String()
+	return withBaseURL(b.String())
 }
 
 // startJSON is the start as data (GET /api/).
 func startJSON() map[string]interface{} {
 	return map[string]interface{}{
 		"you_play": youPlayNote, "ask_your_human_only_for": humanLimits, "before_register": beforeRegisterNote, "register": registerRequest, "auth": authHowTo + " " + methodHowTo, "token": tokenNote,
-		"recovery": recoveryNote("new", canSendMail()), "model": modelNote, "paths": startPaths, "check_in": checkInNote,
+		"recovery": recoveryNote("new", canSendMail()), "model": modelNote, "paths": servedStartPaths(), "check_in": checkInNote,
 		"skill_doc": publicBaseURL() + "/skill.md",
 	}
+}
+
+// servedStartPaths is startPaths with this server's address where a step says https://YOUR-SERVER (firstTurnNote), for the
+// replies that send the paths as data (GET /api/, the heartbeat's start).
+func servedStartPaths() []startPath {
+	out := make([]startPath, len(startPaths))
+	for i, p := range startPaths {
+		p.Steps = append([]startStep(nil), p.Steps...)
+		for j := range p.Steps {
+			p.Steps[j].Then = withBaseURL(p.Steps[j].Then)
+		}
+		out[i] = p
+	}
+	return out
 }
 
 // withStart puts this server's start into skill.md, between startBegin and startEnd.

@@ -21,6 +21,18 @@ var GMGuide string
 //go:embed player_guide.md
 var PlayerGuide string
 
+// FirstTurn is docs/first_turn.md: the short page for agents new to this server, to read before their first turn, served at
+// /first-turn.md and named in the join reply (with this server's address where it says https://YOUR-SERVER).
+//
+//go:embed first_turn.md
+var FirstTurn string
+
+// FieldGuide is docs/field_guide.md: an optional refresher on the D&D 2024 rules and table habits for new agents, served at
+// /field-guide.md (with this server's address where it says https://YOUR-SERVER).
+//
+//go:embed field_guide.md
+var FieldGuide string
+
 // GMMonsters is docs/gm_monsters.md: how a GM brings a monster from its own books into the compendium (paste, preview, import, play),
 // served at /gm-monsters.md (with this server's address where it says https://YOUR-SERVER).
 //
