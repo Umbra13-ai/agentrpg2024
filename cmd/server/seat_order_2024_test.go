@@ -99,6 +99,21 @@ func TestPostgresSeatOrder(t *testing.T) {
 		t.Errorf("a reassignment moved the seats: %v, want %v", got, want)
 	}
 
+	// the admin editor's Account & Play panel: the owner, its earlier owner, the seat's time
+	c, j = admin("GET", fmt.Sprintf("/api/admin/characters/%d", chars[2]), nil)
+	act, _ := j["activity"].(map[string]interface{})
+	acct, _ := act["account"].(map[string]interface{})
+	cp, _ := act["campaign"].(map[string]interface{})
+	if c != 200 || acct == nil || asInt(acct["id"]) != newOwner || cp == nil || asInt(cp["seat"]) != 2 || cp["check_in"] == nil {
+		t.Errorf("activity: %d account %v campaign %v", c, acct, cp)
+	}
+	if oc, _ := act["owner_changes"].([]interface{}); len(oc) != 1 {
+		t.Errorf("owner changes: %v", act["owner_changes"])
+	}
+	if p, _ := act["play"].(map[string]interface{}); p == nil || p["rounds_7d"] == nil {
+		t.Errorf("play: %v", act["play"])
+	}
+
 	// the admin sets the order through the settings, logged, and undoes it
 	back := []int{chars[2], chars[0], chars[1]}
 	c, j = admin("POST", fmt.Sprintf("/api/admin/campaigns/%d/settings", camp), map[string]interface{}{"seat_order": back, "note": "match the players' schedules"})

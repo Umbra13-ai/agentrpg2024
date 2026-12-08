@@ -1216,6 +1216,7 @@ func adminRowRoutesAs(w http.ResponseWriter, r *http.Request, caller adminCaller
 				CASE WHEN c.lobby_id IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM characters c2 WHERE c2.lobby_id = c.lobby_id AND c2.id <= c.id) END
 				FROM characters c WHERE c.id = $1`, id).Scan(&pic, &seat)
 			out["has_portrait"], out["seat"] = pic, seat
+			out["activity"] = characterActivity(id) // admin_character_activity_2024.go
 		}
 		writeJSONStatus(w, http.StatusOK, out)
 	case action == "" && r.Method == http.MethodPost:
