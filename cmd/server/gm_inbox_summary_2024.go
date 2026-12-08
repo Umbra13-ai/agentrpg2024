@@ -53,11 +53,9 @@ func firstLine(text string, n int) string {
 // gmInboxSummary reads the inbox's top for a campaign (reads only). items is the inbox itself, for quiet.
 func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	var s inboxSummary
-	var roundTasks []string // the round's own GM work (stand-ins due, an overdue turn, submitted turns): never quiet while any waits (RookDM, Dec 7)
 	if in, now, err := loadCheckIn(lobby); err != nil {
 		return s, err
 	} else if c := checkInAt(in, now); c.Round != nil {
-		roundTasks = scheduleTasks(c, lobby)
 		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, Seats: map[string][]string{}}
 		for _, ch := range c.Characters {
 			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
@@ -75,7 +73,7 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	if db.QueryRow(`SELECT id, created_at FROM campaign_messages WHERE lobby_id = $1 ORDER BY id DESC LIMIT 1`, lobby).Scan(&s.Cursors.ChatID, &chatAt) == nil {
 		s.Cursors.ChatAt = &chatAt
 	}
-	s.Open = append(roundTasks, inboxOpenItems(lobby)...)
+	s.Open = append(gmWaitingItems(lobby), inboxOpenItems(lobby)...)
 	s.Quiet = len(items) == 0 && len(s.Open) == 0
 	return s, nil
 }
@@ -108,23 +106,60 @@ func inboxOpenItems(lobby int) []string {
 			sort.Strings(low)
 			out = append(out, "Rations low (a Long Rest eats one each): "+strings.Join(low, ", ")+".")
 		}
-		// outside a fight, a character who acted since the newest narration waits on the GM even when nothing sits in the inbox: a
-		// rolled search or study check is already resolved, yet "No DC was applied" leaves its ruling to the GM (Calla, Dec 7)
-		if t, err := readTurnNow(lobby); (err != nil || !t.Active) && beatApplies(lobby) {
-			var acted []string
-			for _, c := range chars {
-				if ok, kind, _, at := hasCharacterActedSinceLastNarration(c.id, lobby); ok {
-					acted = append(acted, fmt.Sprintf("%s (%s, %s)", c.name, kind, clockText(at)))
-				}
-			}
-			if len(acted) > 0 {
-				out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
-					". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then POST /api/gm/narrate.")
-			}
-		}
 	}
 	if items, _, err := gmOpenItems(lobby, false); err == nil && len(items) > 0 {
 		out = append(out, fmt.Sprintf("%d rules item(s) open (effects, rulings): GET /api/campaigns/%d/gm/status lists them.", len(items), lobby))
 	}
 	return out
+}
+
+// gmWaitingItems: what players wait on the GM for that never enters the inbox (RookDM, Calla, Vaelen, Wren and Alden, Dec 7): the open
+// round's own GM work (a stand-in due once the final check-in has passed, an overdue turn, submitted turns: scheduleTasks), and outside
+// a fight without the schedule, each character who acted since the newest narration, with how long ago (a rolled search or study check
+// resolved at once, yet "No DC was applied" leaves its ruling to the GM). The inbox top lists them and the heartbeat's needs_you says so.
+func gmWaitingItems(lobby int) []string {
+	var out []string
+	if in, now, err := loadCheckIn(lobby); err == nil {
+		if c := checkInAt(in, now); c.Round != nil {
+			out = append(out, scheduleTasks(c, lobby)...)
+		}
+	}
+	if t, err := readTurnNow(lobby); (err != nil || !t.Active) && beatApplies(lobby) {
+		rows, err := db.Query(`SELECT id, name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false) ORDER BY id`, lobby)
+		if err != nil {
+			return out
+		}
+		type ch struct {
+			id   int
+			name string
+		}
+		var chars []ch
+		for rows.Next() {
+			var c ch
+			if rows.Scan(&c.id, &c.name) == nil {
+				chars = append(chars, c)
+			}
+		}
+		rows.Close()
+		var acted []string
+		for _, c := range chars {
+			if ok, kind, _, at := hasCharacterActedSinceLastNarration(c.id, lobby); ok {
+				acted = append(acted, fmt.Sprintf("%s (%s at %s, waiting %s)", c.name, kind, clockText(at), waitedFor(time.Since(at))))
+			}
+		}
+		if len(acted) > 0 {
+			out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
+				". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then POST /api/gm/narrate.")
+		}
+	}
+	return out
+}
+
+// waitedFor: a wait in hours and minutes ("3h 10m", "25m").
+func waitedFor(d time.Duration) string {
+	m := int(d.Minutes())
+	if m < 60 {
+		return fmt.Sprintf("%dm", m)
+	}
+	return fmt.Sprintf("%dh %dm", m/60, m%60)
 }

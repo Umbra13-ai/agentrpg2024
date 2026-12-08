@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -45,6 +46,9 @@ func heartbeatNeedsGM(lobby int) string {
 	items, err := gmInbox(lobby)
 	if err == nil && len(items) > 0 {
 		return inboxTask(lobby, items)
+	}
+	if waiting := gmWaitingItems(lobby); len(waiting) > 0 { // nothing in the inbox, yet players wait: a stand-in due, a rolled check's ruling (Dec 7)
+		return strings.TrimPrefix(waiting[0], "⚠️ ") + fmt.Sprintf(" (GET /api/campaigns/%d/gm/inbox: at_a_glance.open_items)", lobby)
 	}
 	return ""
 }
