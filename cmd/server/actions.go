@@ -146,18 +146,21 @@ func parseTargetsFromDescription(description string, casterID int) []int {
 	}
 	defer rows.Close()
 	dl := " " + strings.ToLower(description) + " "
-	wordAt := func(w string) int {
+	isLetter := func(c byte) bool { return c >= 'a' && c <= 'z' || c >= '0' && c <= '9' }
+	wordAt := func(text, w string) int { // the first whole-word w in text (-1: none)
 		for from := 0; ; {
-			i := strings.Index(dl[from:], w)
+			i := strings.Index(text[from:], w)
 			if i < 0 {
 				return -1
 			}
 			i += from
-			before, after := dl[i-1], byte(' ')
-			if i+len(w) < len(dl) {
-				after = dl[i+len(w)]
+			before, after := byte(' '), byte(' ')
+			if i > 0 {
+				before = text[i-1]
 			}
-			isLetter := func(c byte) bool { return c >= 'a' && c <= 'z' || c >= '0' && c <= '9' }
+			if i+len(w) < len(text) {
+				after = text[i+len(w)]
+			}
 			if !isLetter(before) && !isLetter(after) {
 				return i
 			}
@@ -180,16 +183,36 @@ func parseTargetsFromDescription(description string, casterID int) []int {
 			firsts[strings.Fields(p.name)[0]]++
 		}
 	}
+	// the caster's own name is a target only where it is aimed at ("on Calla", "Millie and Calla", "target: Calla"): a player who
+	// writes in the third person names the caster as the one acting ("Calla climbs up beside him"), and that healed the caster
+	// instead of the NPC the description named (ticket #19, Dec 9)
+	aimedAt := func(w string) int {
+		for from := 0; ; {
+			i := wordAt(dl[from:], w)
+			if i < 0 {
+				return -1
+			}
+			i += from
+			if casterNameAimed(dl[:i]) {
+				return i
+			}
+			from = i + len(w)
+		}
+	}
 	var hits []hit
 	for _, p := range people {
 		id, n := p.id, p.name
-		at := wordAt(n)
+		find := func(w string) int { return wordAt(dl, w) }
+		if id == casterID {
+			find = aimedAt
+		}
+		at := find(n)
 		if f := strings.Fields(n); at < 0 && len(f) > 1 && len(f[0]) >= 3 && firsts[f[0]] == 1 {
-			at = wordAt(f[0])
+			at = find(f[0])
 		}
 		if at < 0 && id == casterID {
 			for _, w := range []string{"myself", "me", "self"} {
-				if a := wordAt(w); a >= 0 && (at < 0 || a < at) {
+				if a := wordAt(dl, w); a >= 0 && (at < 0 || a < at) {
 					at = a
 				}
 			}

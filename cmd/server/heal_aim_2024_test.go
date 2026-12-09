@@ -53,7 +53,8 @@ func TestPostgresHealAimedAtMoreThanTheSpellReaches(t *testing.T) {
 	}
 
 	was := slots()
-	desc := fmt.Sprintf("I cast Cure Wounds at level 2 on the wounded guard while %s and %s hold the gate", name(healer), name(ally))
+	// the ally first: the caster's own name counts as a target only where it is aimed at, here after "and" (ticket #19)
+	desc := fmt.Sprintf("I cast Cure Wounds at level 2 on the wounded guard while %s and %s hold the gate", name(ally), name(healer))
 	c, j := pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 2, "description": desc})
 	if c != 409 || !strings.Contains(fmt.Sprint(j), "reaches one creature") || slots() != was || hp(ally) != 5 {
 		t.Fatalf("two characters named for Cure Wounds: %d %v (slots %s, ally %d HP)", c, j, slots(), hp(ally))

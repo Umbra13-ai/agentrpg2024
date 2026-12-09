@@ -533,7 +533,7 @@ func spellGroupsForSheet(charID int, class string, level int, subclassSlug strin
 		}{{"Words of Creation", wordsOfCreationSpells(strings.ToLower(class), level)}, {"Magical Discoveries", magicalDiscoveriesOf(charID)}} {
 			for _, slug := range f.spells {
 				e := map[string]interface{}{"slug": slug, "name": slug, "source": f.name}
-				if sp, ok := srdSpellsMemory[normalizeSpellSlug(slug)]; ok {
+				if sp, ok := spellNamed(slug); ok {
 					e["slug"], e["name"], e["level"] = normalizeSpellSlug(slug), sp.Name, sp.Level
 				}
 				feature = append(feature, e)
