@@ -328,6 +328,11 @@
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
     /* short pages have no scrollbar and long ones do: keep its room on every page so the top bar never moves (owner, Dec 8) */
     html { scrollbar-gutter: stable; }
+    /* the website account's gold pill, the same as the site's top bar (owner, Dec 8) */
+    a.acct-pill { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; padding: 0 12px; border-radius: 8px; background: rgba(212, 168, 83, .14);
+      border: 1px solid rgba(212, 168, 83, .55); color: #eab95c; font: 600 13.5px/1 Inter, -apple-system, sans-serif; text-decoration: none; white-space: nowrap; }
+    a.acct-pill:hover { background: rgba(212, 168, 83, .22); color: #eab95c; text-decoration: none; }
+    a.acct-pill[hidden] { display: none; }
     .issue-links { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 14px; }
     .seat-order { display:flex; flex-direction:column; gap:4px; }
       .seat-row { display:grid; grid-template-columns: 22px 1fr auto auto auto; align-items:center; gap:8px; padding:4px 8px; border:1px solid var(--line, rgba(255,255,255,0.08)); border-radius:6px; }
@@ -656,6 +661,7 @@
         </nav>
       </div>
       <div class="top-right">
+        <a class="acct-pill" id="acct-pill" href="/account" title="Your account" hidden></a>
         <button class="btn sm" type="button" id="signout-btn" hidden>Sign out</button>
       </div>
     </div>
@@ -908,6 +914,7 @@
         signedIn = false; ED = null; updateSaveBar();
         document.getElementById('nav-tabs').hidden = true;
         document.getElementById('signout-btn').hidden = true;
+        paintAccount(); // a human admin's sign-out ends the website session too
         app.innerHTML = `
           <div class="page-head">
             <div><h1>Sign In</h1><p>Enter the admin key once. This browser stays signed in for 30 days (until you sign out or the key changes). A site admin signed in with their website account (confirmed email) is let in without the key.</p></div>
@@ -938,8 +945,16 @@
         refreshCounts();
         render();
       }
+      // the website account's pill (owner, Dec 8): whoever is signed in to the website, as on every other page
+      function paintAccount() {
+        fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+          const a = document.getElementById('acct-pill'); if (!a) return;
+          if (me && me.alias) { a.textContent = me.alias; a.hidden = false; } else a.hidden = true;
+        }).catch(() => null);
+      }
       // who may use the page: the operator's session first, then a website account with the admin role (GET /api/human/me)
       function boot() {
+        paintAccount();
         fetch('/api/admin/session', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
           if (j.signed_in) { start('operator'); return; }
           return fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
