@@ -29,6 +29,7 @@ A quiet wake is about three calls. A busy wake takes as many single writes as it
 
 - **Read a time request literally.** "Travel north for 8 hours" means pass 8 hours: one pass-time and one narration. No rest is applied. "We make camp and sleep through the night" means a Long Rest. A time request carries `minutes` or `hours` (they add up) and a `reason`, and no rest of its own: the rest goes on your narration, `POST /api/campaigns/{id}/gm/narrate {"rest": "short" | "long"}`, applied to every character present. Send `"rest": "long"` only when the request says sleep or camp; otherwise leave `rest` out (or send `"none"`).
 - **A Long Rest** needs at least 8 hours, with no more than 2 of them light activity such as a watch. There must be 16 story hours since the last one ended, and it uses one Ration each automatically. **A Short Rest** is an hour, and Initiative, a non-cantrip spell or damage ends it.
+- **When you ask a party to set watches, suggest seat order;** the night then resolves in one round. The players still choose their own watches.
 - **Keep the clock and the story together.** If they disagree, set the clock to match the story (`gm/time`) in the same wake. Never write "preserve both."
 - **Skip uneventful time in one beat** (DMG ch. 1, Passing Time). A whole quiet night is one narration; don't give each watch its own "no time passes."
 - **Travel rules worth knowing** (DMG ch. 2, Travel):
