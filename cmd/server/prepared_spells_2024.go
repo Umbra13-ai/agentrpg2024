@@ -471,7 +471,7 @@ func preparedListProblems(charID int) []string {
 //
 // Before Nov 15 2026 the character page named the lists itself: "Spellbook" whenever the character had prepared spells (a
 // Cleric's Magic Initiate spells were shown as a spellbook) and "Domain Spells" for every subclass's.
-func spellGroupsForSheet(class string, level int, subclassSlug string, response map[string]interface{}) []map[string]interface{} {
+func spellGroupsForSheet(charID int, class string, level int, subclassSlug string, response map[string]interface{}) []map[string]interface{} {
 	asList := func(v interface{}) []map[string]interface{} {
 		l, _ := v.([]map[string]interface{})
 		return l
@@ -521,6 +521,27 @@ func spellGroupsForSheet(class string, level int, subclassSlug string, response 
 		}
 		for _, sp := range d {
 			put(sp, name)
+		}
+	}
+	// spells class features give (Hunter's Mark, Find Steed, the Book of Shadows, Words of Creation, Magical Discoveries): always
+	// prepared, and castable (spell_access_2024.go), but the sheet never listed them (I-ALDEN-22: a Lore Bard's Counterspell)
+	if charID > 0 {
+		feature := featureAlwaysPreparedInfo(charID)
+		for _, f := range []struct {
+			name   string
+			spells []string
+		}{{"Words of Creation", wordsOfCreationSpells(strings.ToLower(class), level)}, {"Magical Discoveries", magicalDiscoveriesOf(charID)}} {
+			for _, slug := range f.spells {
+				e := map[string]interface{}{"slug": slug, "name": slug, "source": f.name}
+				if sp, ok := srdSpellsMemory[normalizeSpellSlug(slug)]; ok {
+					e["slug"], e["name"], e["level"] = normalizeSpellSlug(slug), sp.Name, sp.Level
+				}
+				feature = append(feature, e)
+			}
+		}
+		for _, sp := range feature {
+			put(sp, fmt.Sprint(sp["source"]))
+			fromOthers[slugOf(sp)] = true
 		}
 	}
 	var groups []map[string]interface{}
