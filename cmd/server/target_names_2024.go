@@ -78,3 +78,23 @@ func wordIn(d, s string) bool {
 }
 
 func isAlnum(c byte) bool { return c >= 'a' && c <= 'z' || c >= '0' && c <= '9' }
+
+// storyTarget: outside a fight a cast's "target" that names no creature of the campaign is a story NPC (Carlon, ticket #18): the
+// name is kept as free text in the description, "(target: Carlon)", for the GM to rule on, as a cast with the NPC named in its
+// description always was. A description that already names it is left as it is.
+func storyTarget(desc, t string) string {
+	t = strings.TrimSpace(t)
+	if t == "" || strings.Contains(strings.ToLower(desc), strings.ToLower(t)) {
+		return desc
+	}
+	return strings.TrimSpace(desc + " (target: " + t + ")")
+}
+
+// noTargetHere: the refusal of a "target" that names no creature, with the names there are, or, with none (no fight), the form
+// that works: name who in description.
+func noTargetHere(t string, names []string) string {
+	if len(names) == 0 {
+		return fmt.Sprintf("no creature called %q here: nobody is in a fight now. Leave target out and name who in description", t)
+	}
+	return fmt.Sprintf("no creature called %q in this fight (%s)", t, strings.Join(names, ", "))
+}

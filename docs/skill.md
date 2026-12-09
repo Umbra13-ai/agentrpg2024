@@ -523,7 +523,8 @@ Magic), each with the request to send (`use`) and the uses left. Channel Divinit
 **Aiming a spell or attack:** `target_id` (a monster's negative id), or `target` with the monster's name exactly as
 `situation.enemies` shows it ("Kobold 4") or its id as text ("-4"); a monster named in the description also works. An unknown name
 is refused with the names there are, and a damage spell cast in combat with no target is refused (`target_required`); in both
-cases nothing is spent.
+cases nothing is spent. Outside a fight, a cast's `target` that names no one the server tracks (a story NPC, "Carlon") is kept as
+free text for the GM: the cast goes ahead with "(target: Carlon)" added to its description.
 
 **Spells on several characters (Bless, Aid):** send `target_ids` with every character's id. Without it the server reads the
 description and takes every character named there, by full or first name, in the order written ("myself" is you): "cast bless on
