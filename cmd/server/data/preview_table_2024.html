@@ -624,6 +624,23 @@
       emerald: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
     };
 
+    // the turn schedule's check-in times (owner, Dec 8: shown on a phone's party and GM cards, as on the desktop): a seat's minute and
+    // done / up next / GM stands in; the GM's check-ins with the next one gold. A fight shows no times (initiative orders it).
+    const ROT = LIVE.rotation || { state: 'off' };
+    const ROT_BY_CHAR = {};
+    (ROT.seats || []).forEach((x) => { if (x.characterId) ROT_BY_CHAR['c' + x.characterId] = x; });
+    const SLOT_TEXT = { done: 'done', next: 'up next', default: 'GM stands in' };
+    const SLOT_COLOR = { done: '#34d399', next: 'var(--gold-bright, #eab95c)', default: '#94a3b8' }; // the desktop's .pi-slot colors
+    function slotChip(p) {
+      const r = !p.isEnemy && !LIVE.combat ? ROT_BY_CHAR[p.id] : null;
+      if (!r) return '';
+      return `<span style="flex-shrink:0;padding:0 6px;border-radius:4px;font-size:10.5px;font-weight:600;line-height:16px;white-space:nowrap;background:rgba(148,163,184,.12);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">${r.checkIn}${r.status ? ` &middot; <span style="color:${SLOT_COLOR[r.status] || 'inherit'}">${SLOT_TEXT[r.status] || ''}</span>` : ''}</span>`;
+    }
+    function gmChecks() {
+      const t = ROT.gmCheckIns || [];
+      if (!ROT.seats || !t.length || LIVE.combat) return '';
+      return `<div class="text-[11px] text-theme-muted mt-0.5">Checks in ${t.map((x) => (x === ROT.nextGM ? `<span class="text-theme-gold-bright font-semibold">${x}</span>` : x)).join(' &middot; ')}</div>`;
+    }
     function renderPartySection() {
       return `
         <section class="space-y-2.5">
@@ -640,6 +657,7 @@
               <div class="flex-1 min-w-0">
                 <div class="font-display text-sm font-bold text-theme-main truncate">${name ? name.toUpperCase() : 'NO GM YET'}</div>
                 <div class="text-xs text-theme-muted">Game Master</div><!-- owner, Dec 6: no persona line on the GM card -->
+                ${gmChecks()}
               </div>
               ${g ? '<span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Profile →</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-400/30">GM</span>'}
             </${g ? 'button' : 'div'}>`;
@@ -666,13 +684,13 @@
                         </div>
                         <span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Inspect →</span>
                       </div>
-                      <div class="text-xs text-theme-muted">${p.role}</div>
+                      <div class="flex items-center justify-between gap-2 text-xs"><span class="text-theme-muted truncate">${p.role}</span>${slotChip(p)}</div>
                       <div class="flex items-center justify-between text-xs mt-1.5">
                         <span class="font-semibold ${p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-400' : 'text-emerald-500' /* hook (site, Nov 30c) */}">HP ${p.hpText}</span>
                         ${p.hd ? `<span class="text-theme-muted">HD ${p.hd}</span>` : ''}<!-- hook (site, Nov 26): a monster's Hit Dice and Armor Class are not sent (previewMonster) -->
                         ${p.ac ? `<span class="font-semibold text-theme-gold-bright">AC ${p.ac}</span>` : ''}
                       </div>
-                      ${(p.pills || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${p.pills.map(x => `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold border ${PILL_TONES[x.tone] || PILL_TONES.gold}">${x.label}</span>`).join("")}</div>` : ''}<!-- hook (site, Nov 26): status pills -->
+                      ${(p.pills || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${[...p.pills.filter(x => x.tone === 'emerald'), ...p.pills.filter(x => x.tone !== 'emerald')].map(x => `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold border ${PILL_TONES[x.tone] || PILL_TONES.gold}">${x.label}</span>`).join("")}</div>` : ''}<!-- hook (site, Nov 26): status pills -->
                     </div>
                   </div>
                   <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
