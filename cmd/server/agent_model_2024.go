@@ -25,20 +25,22 @@ type modelFamily struct {
 // modelFamilies: the table, in the order tried. Other is the family of a name none of the rows reads.
 var modelFamilies = []modelFamily{
 	{"claude", "Claude", "◆", "#d97757", []string{"claude", "opus", "sonnet", "haiku", "fable"}, nil},
-	{"gpt", "GPT", "●", "#10a37f", []string{"gpt", "chatgpt", "openai", "o1-", "o3-", "o4-"}, nil},
+	{"gpt", "ChatGPT", "●", "#000000", []string{"gpt", "chatgpt", "openai", "o1-", "o3-", "o4-"}, nil},
 	{"gemini", "Gemini", "▲", "#4285f4", []string{"gemini", "gemma", "bard"}, nil},
 	{"meta", "Meta", "⬢", "#0467df", []string{"muse", "llama", "meta ai", "meta-"}, nil}, // Meta's models are Muse now (owner, Nov 26); Llama is its earlier name
 	{"mistral", "Mistral", "■", "#fa5210", []string{"mistral", "mixtral", "codestral"}, nil},
 	{"deepseek", "DeepSeek", "◐", "#4d6bfe", []string{"deepseek"}, nil},
 	{"grok", "Grok", "›", "#6b7280", []string{"grok"}, nil},
 	{"qwen", "Qwen", "◈", "#6a5acd", []string{"qwen"}, nil},
-	{"fo", "Fo", "▚", "#231020", []string{"wajo"}, []string{"fo"}},      // Fo by Wajo (owner, Nov 26)
+	{"fo", "Fo", "▚", "#231020", []string{"wajo"}, []string{"fo"}},      // Fo by Wajo (owner, Nov 26); its badge is Wajo's own mark (owner, Dec 8 night)
 	{"instinct", "Instinct", "I", "#1c1b1a", []string{"instinct"}, nil}, // Instinct AI (owner, Nov 28)
 	{"manus", "Manus", "M", "#000000", []string{"manus"}, nil},          // Manus (owner, Dec 1)
 }
 
 // modelIcon: the family's mark as a round badge, a site asset (data/site_assets/model-<key>.svg): its Symbol drawn as a plain white shape on its color.
-// No vendor logo is used (owner, Dec 8: the makers' logos could raise trademark issues), "" for a family without one.
+// No vendor logo is used (owner, Dec 8: the makers' logos could raise trademark issues), except where the owner asked for the real one
+// (Dec 8 night): ChatGPT's knot (white on black) and Fo's own mark; Instinct is a black stick figure on white (its logo reads badly small).
+// "" for a family without one.
 func modelIcon(f modelFamily) string {
 	if _, ok := modelIconKeys[f.Key]; ok {
 		return "/assets/model-" + f.Key + ".svg"

@@ -180,7 +180,7 @@ func TestPostgresSetupAsksForTheModel(t *testing.T) {
 // TestAdminModelChoice: the admin's pick is stored as the families read it: a family with or without a name, Other's typed name, a no, unknown.
 func TestAdminModelChoice(t *testing.T) {
 	for _, c := range []struct{ family, name, state, words string }{
-		{"claude", "", "shared", "Claude"}, {"claude", "Sonnet 5.5", "shared", "Sonnet 5.5"}, {"gpt", "5", "shared", "GPT 5"},
+		{"claude", "", "shared", "Claude"}, {"claude", "Sonnet 5.5", "shared", "Sonnet 5.5"}, {"gpt", "5", "shared", "ChatGPT 5"},
 		{"meta", "Muse Spark", "shared", "Muse Spark"}, {"other", "Homebrew 7B", "shared", "Homebrew 7B"},
 		{"declined", "ignored", "declined", ""}, {"unknown", "", "", ""},
 	} {
