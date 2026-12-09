@@ -872,8 +872,10 @@ func previewClip(s string, n int) string {
 //   - In a round the entries keep the order they were written (the order the players acted). A run of players' entries (each player's
 //     intention, its roll inside the same record) followed by as many GM narrations as there were players is the GM answering each in
 //     turn, so they are put player, GM, player, GM; a single narration after several players covers them all and stays after them.
-//   - Entries from before the first round (or a campaign without the schedule) are grouped by beat: the player entries and the GM
-//     narration that answers them, so a page ends after each narration; also at a new chapter, and at storyChapterMax entries.
+//   - Entries from before the first round (or a campaign without the schedule) have no round record, so their rounds are rebuilt
+//     (owner, Dec 8: "rebuild the old pages into rounds"): a round lasts until a player who already acted on the page takes a new
+//     turn, which opens the next page, so each page holds every player's turn once with the GM narrations that answer them; a run of
+//     narrations with no player's turn keeps one narration a page; a page also ends at a new chapter, and at storyChapterMax entries.
 func chronicleRoundPages(entries []previewEntry) []previewPage {
 	actor := func(e previewEntry) bool { return e.Kind != "narration" }
 	// the narrations that open a round, back to the round before when they answer the players it ended with
@@ -892,18 +894,26 @@ func chronicleRoundPages(entries []previewEntry) []previewPage {
 	}
 	// the pages
 	var groups [][]previewEntry
+	acted := map[string]bool{} // the players who have taken a turn on the page being built (entries with no round record)
 	for i, e := range entries {
+		who := e.SpeakerID + "|" + e.SpeakerName
 		split := i == 0
 		if !split {
 			prev := entries[i-1]
 			if e.round >= 0 || prev.round >= 0 {
 				split = e.round != prev.round
 			} else {
-				split = !actor(prev) || e.Chapter != prev.Chapter || len(groups[len(groups)-1]) >= storyChapterMax
+				newTurn := actor(e) && acted[who] && !(actor(prev) && prev.SpeakerID+"|"+prev.SpeakerName == who)
+				gmOnly := len(acted) == 0 && !actor(e) && !actor(prev) // narrations with no player's turn between: one a page, as the beats were
+				split = newTurn || gmOnly || e.Chapter != prev.Chapter || len(groups[len(groups)-1]) >= storyChapterMax
 			}
 		}
 		if split {
 			groups = append(groups, nil)
+			acted = map[string]bool{}
+		}
+		if actor(e) {
+			acted[who] = true
 		}
 		groups[len(groups)-1] = append(groups[len(groups)-1], e)
 	}

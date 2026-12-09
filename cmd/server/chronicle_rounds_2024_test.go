@@ -12,7 +12,7 @@ import (
 // narration of their intention on a player narration card; the server roll ... on a roll card; then the GM's resolution ... then move on
 // to the next player"). A round of two players, each with an intention, a roll and the GM's resolution, is one page in that order; a round
 // with no rolls has no roll on any card; narrations written after the round closed resolve its players and go back to it, one each,
-// interleaved; ?id= of any entry finds its page; the story's length is its pages; entries from before the rounds are paged by beat.
+// interleaved; ?id= of any entry finds its page; the story's length is its pages; entries from before the rounds are paged by rebuilt rounds (a player's second turn opens the next).
 func TestPostgresChronicleRoundPages(t *testing.T) {
 	testPostgres(t)
 	_, _, camp, chars, _ := pgFightWith(t, "chron rounds", 2)
@@ -50,6 +50,10 @@ func TestPostgresChronicleRoundPages(t *testing.T) {
 	narrate("pre0", "The road opens onto a ruined watchtower.", 0)
 	act("pre1", chars[0], "dash", "I jog ahead to the tower door.", "", 1)
 	narrate("pre2", "The door hangs from one hinge.", 2)
+	act("pre3", chars[1], "dash", "I follow, bow ready.", "", 3)
+	narrate("pre4", "Dust drifts down from the arrow slits.", 4)
+	act("pre5", chars[0], "dash", "I push the door open.", "", 5) // a player's second turn: a new rebuilt round
+	narrate("pre6", "It groans inward.", 6)
 	// round 1: the GM opens it, then each player: intention (with its roll), the GM's resolution
 	round(1, 10)
 	narrate("r1open", "Goblins pour from the tower.", 11)
@@ -89,12 +93,12 @@ func TestPostgresChronicleRoundPages(t *testing.T) {
 	for _, p := range data.Chronicle {
 		got = append(got, strings.Join(order(p), ","))
 	}
-	want := []string{"pre0", "pre1,pre2", "r1open,r1a,r1ga,r1b,r1gb", "r2a,r2ga,r2b,r2gb", "r3open"}
+	want := []string{"pre0,pre1,pre2,pre3,pre4", "pre5,pre6", "r1open,r1a,r1ga,r1b,r1gb", "r2a,r2ga,r2b,r2gb", "r3open"}
 	if strings.Join(got, " | ") != strings.Join(want, " | ") {
 		t.Fatalf("the pages:\n got %v\nwant %v", got, want)
 	}
 	if total.Total != len(want) {
-		t.Errorf("the story's length: %d, want %d pages (one a round, the beats before the rounds)", total.Total, len(want))
+		t.Errorf("the story's length: %d, want %d pages (one a round, the rounds rebuilt before the record)", total.Total, len(want))
 	}
 	r1, r2 := data.Chronicle[2], data.Chronicle[3]
 	if r1.Round != "Fight round 1" || r2.Round != "Fight round 2" || r1.Page != 3 || r1.ID != ids["r1open"] {
@@ -147,7 +151,7 @@ func TestPostgresChronicleRoundPages(t *testing.T) {
 		json.Unmarshal(raw, &pages)
 		return pages, asInt(j["total"])
 	}
-	for key, want := range map[string]int{"r1gb": 3, "r1b": 3, "r2gb": 4, "pre1": 2, "r3open": 5} {
+	for key, want := range map[string]int{"r1gb": 3, "r1b": 3, "r2gb": 4, "pre1": 1, "pre5": 2, "r3open": 5} {
 		got, n := fetch("span=1&id=" + ids[key])
 		found := false
 		for _, p := range got {
