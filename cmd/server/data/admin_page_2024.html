@@ -325,6 +325,7 @@
       vertical-align: middle;
     }
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
+    .issue-links { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 14px; }
     .seat-order { display:flex; flex-direction:column; gap:4px; }
       .seat-row { display:grid; grid-template-columns: 22px 1fr auto auto auto; align-items:center; gap:8px; padding:4px 8px; border:1px solid var(--line, rgba(255,255,255,0.08)); border-radius:6px; }
       .seat-row:nth-child(even) { background: rgba(255,255,255,0.045); }
@@ -647,10 +648,6 @@
           <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
           <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
           <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
-          <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
-          <a class="nav-tab" data-nav="pictures" href="?tab=pictures" data-route>Pictures <span class="nav-cnt is-alert" id="cnt-pics"></span></a>
-          <a class="nav-tab" data-nav="health" href="?tab=health" data-route>Health</a>
-          <a class="nav-tab" data-nav="stuck-gms" href="?tab=stuck-gms" data-route>Stuck GMs</a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
         </nav>
@@ -958,8 +955,6 @@
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
         api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
-        api('GET', TOOL('tickets?status=active')).then((j) => { const e = document.getElementById('cnt-tickets'); if (e) e.textContent = (j.tickets || []).length ? num((j.tickets || []).length) : ''; }).catch(() => null);
-        api('GET', TOOL('pictures')).then((j) => { const e = document.getElementById('cnt-pics'); if (e) e.textContent = (j.pictures || []).length ? num((j.pictures || []).length) : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
       }
@@ -2206,6 +2201,7 @@
           <div class="page-head">
             <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
           </div>
+          <div class="issue-links"><a class="btn sm" href="?tab=tickets" data-route>All Tickets</a><a class="btn sm" href="?tab=pictures" data-route>Pictures</a><a class="btn sm" href="?tab=health" data-route>Campaign Health</a><a class="btn sm" href="?tab=stuck-gms" data-route>Stuck GMs</a></div>
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>
           <div class="panel table-wrap">
             <table class="adm-table">
@@ -2857,7 +2853,9 @@
       function render() {
         if (!signedIn) return;
         const tok = ++renderTok;
-        document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === state.tab));
+        // tickets, pictures, health and stuck GMs have no tab of their own (owner, Dec 8): they open from Issues, which stays lit
+        const navTab = ['tickets', 'pictures', 'health', 'stuck-gms'].includes(state.tab) ? 'issues' : state.tab;
+        document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navTab));
         paintCounts();
         if (!state.charId && !state.gmId && !state.campId && !state.acctId && !state.humanId) { ED = null; }
         if (state.tab === 'characters') {
