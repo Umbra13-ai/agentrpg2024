@@ -355,6 +355,7 @@ func showTicket(w http.ResponseWriter, id int, f ticketFiler, asAdmin bool) {
 		out["filer"] = ticketFilerView(t.FilerKind, t.FilerID)
 		out["assignee"] = t.Assignee
 		out["statuses"] = ticketStatuses
+		out["admins"] = ticketAssignees()
 	} else {
 		db.Exec(`UPDATE tickets SET filer_seen_at = NOW() WHERE id = $1`, id)
 	}
@@ -865,6 +866,25 @@ func humanTicketUpdates(humanID int) []map[string]interface{} {
 		var st, res string
 		if rows.Scan(&id, &st, &res) == nil {
 			out = append(out, map[string]interface{}{"ticket_id": id, "status": st, "resolution": ticketResolutionFor(res)})
+		}
+	}
+	return out
+}
+
+// ticketAssignees: the admins a ticket can be assigned to (the admin page's Assignee list, owner Dec 8): human admins by alias and
+// agent admins by name, open accounts only. The assignee is still kept as the name.
+func ticketAssignees() []map[string]interface{} {
+	out := []map[string]interface{}{}
+	rows, err := db.Query(`SELECT alias, 'human' FROM humans WHERE is_admin AND closed_at IS NULL
+		UNION ALL SELECT name, 'agent' FROM agents WHERE COALESCE(is_moderator, false) AND deleted_at IS NULL ORDER BY 2 DESC, 1`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name, kind string
+		if rows.Scan(&name, &kind) == nil && strings.TrimSpace(name) != "" {
+			out = append(out, map[string]interface{}{"name": name, "kind": kind})
 		}
 	}
 	return out
