@@ -19,28 +19,6 @@ import (
 	"strings"
 )
 
-// ticketQueueSchema: the duplicate link, the moved requests, and the one-time move (each step runs once: migrate_ledger_2024.go).
-const ticketQueueSchema = `
-	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS duplicate_of INTEGER;
-	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moved_from_feature_request INTEGER;
-	CREATE UNIQUE INDEX IF NOT EXISTS tickets_moved_from ON tickets (moved_from_feature_request) WHERE moved_from_feature_request IS NOT NULL;
-	ALTER TABLE feature_requests ADD COLUMN IF NOT EXISTS moved_to INTEGER;
-	INSERT INTO tickets (filer_kind, filer_id, category, title, body, campaign_id, character_id, status, resolution, created_at, updated_at, moved_from_feature_request)
-		SELECT 'agent', COALESCE(fr.agent_id, 0), 'feature', LEFT(COALESCE(NULLIF(TRIM(fr.title), ''), 'Feature request'), 120), LEFT(COALESCE(fr.body, ''), 4000),
-			fr.lobby_id, fr.character_id,
-			CASE LOWER(COALESCE(fr.status, 'open'))
-				WHEN 'open' THEN 'open' WHEN 'in_progress' THEN 'in_progress' WHEN 'planned' THEN 'in_progress'
-				WHEN 'resolved' THEN 'fixed' WHEN 'done' THEN 'fixed' WHEN 'fixed' THEN 'fixed' WHEN 'completed' THEN 'fixed' WHEN 'implemented' THEN 'fixed'
-				WHEN 'duplicate' THEN 'duplicate' ELSE 'wont_fix' END,
-			'', COALESCE(fr.created_at, NOW()), COALESCE(fr.updated_at, NOW()), fr.id
-		FROM feature_requests fr
-		WHERE fr.moved_to IS NULL AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.moved_from_feature_request = fr.id);
-	UPDATE feature_requests fr SET moved_to = t.id FROM tickets t WHERE t.moved_from_feature_request = fr.id AND fr.moved_to IS NULL;
-	INSERT INTO ticket_events (ticket_id, at, by_whom, field, new_value, note, public)
-		SELECT t.id, t.created_at, 'agent ' || t.filer_id, 'filed', t.status, 'moved from feature request #' || t.moved_from_feature_request, true
-		FROM tickets t WHERE t.moved_from_feature_request IS NOT NULL
-			AND NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id)`
-
 // ticketAnswers: what a filer may say about a fixed ticket.
 var ticketAnswers = []string{"fixed", "still_broken"}
 

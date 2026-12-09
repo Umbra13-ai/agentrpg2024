@@ -166,6 +166,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/feature-requests", effectImmediate, "", whyFeedback},
 	{"POST", "/api/tickets", effectImmediate, "", whyFeedback},                         // a ticket (tickets_2024.go)
 	{"POST", "/api/human/tickets", effectImmediate, "", whyFeedback},                   // a human's ticket
+	{"POST", "/api/tickets/{id}/reply", effectImmediate, "", whyFeedback},              // the filer answers a fixed ticket (ticket_queue_2024.go)
+	{"POST", "/api/human/tickets/{id}/reply", effectImmediate, "", whyFeedback},        // a human filer's answer
 	{"POST", "/api/human/admin/tickets/{id}", effectImmediate, "", whyAccount},         // a human admin's tools (admin_role_2024.go)
 	{"POST", "/api/human/admin/pictures/{id}", effectImmediate, "", whyAccount},        //
 	{"POST", "/api/human/admin/stuck-gms/{id}", effectImmediate, "", whyAccount},       //
