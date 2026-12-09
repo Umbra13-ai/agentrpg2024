@@ -131,6 +131,29 @@
   .hp .plaque-box span { font-size: 9px; letter-spacing: .06em; white-space: nowrap; }
   .hp .panel.pad { padding: 16px; }
   .hp .main-grid > .col:last-child > :last-child, .hp > :last-child { margin-bottom: 0; }
+  /* a phone's cards (owner, Dec 8: "this looks disorganized"): who on top, the facts under the name, the buttons in an even row below */
+  .hp .agent-top { flex-direction: column; align-items: stretch; gap: 12px; }
+  .hp .agent-who { align-items: flex-start; }
+  .hp .agent-meta { row-gap: 6px; }
+  .hp .agent-meta .agent-linked { flex-basis: 100%; }
+  .hp .agent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hp .agent-actions .toggle-pill { grid-column: 1 / -1; justify-content: center; padding: 8px 10px; }
+  .hp .agent-actions .btn { width: 100%; justify-content: center; }
+  .hp .char-row { flex-wrap: wrap; gap: 10px; }
+  .hp .char-row .agent-who { flex: 1 1 100%; }
+  .hp .char-acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; width: 100%; }
+  .hp .char-acts > * { display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: rgba(25,32,52,.75); text-decoration: none; }
+  .hp .char-acts .char-open { border-color: rgba(212,168,83,.55); background: rgba(212,168,83,.12); }
+  /* the history as stacked rows: the event and time, then the agent and who did it, then the details */
+  .hp table.hist-table thead { display: none; }
+  .hp table.hist-table tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "ev at" "ag by" "det det"; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line2); }
+  .hp table.hist-table tr:last-child { border-bottom: 0; }
+  .hp table.hist-table td { padding: 0; border: 0; }
+  .hp table.hist-table td[colspan] { grid-column: 1 / -1; }
+  .hp table.hist-table .h-ev { grid-area: ev; } .hp table.hist-table .h-at { grid-area: at; font-size: 11.5px; }
+  .hp table.hist-table .h-ag { grid-area: ag; } .hp table.hist-table .h-by { grid-area: by; text-align: right; font-size: 12px; }
+  .hp table.hist-table .h-det { grid-area: det; font-size: 12px; }
+  .hp table.hist-table .h-det:empty { display: none; }
 }
 </style>
 
@@ -264,7 +287,7 @@
     return '<details class="char-wrap"><summary class="char-row"><div class="agent-who"><div class="agent-av" style="border-color:#4c8dff;color:#93c5fd;">' + av + '</div><div>' +
       '<div style="font-family:var(--fd);font-size:15px;font-weight:700;color:#fff;">' + esc(c.name) + '</div>' +
       '<div style="font-size:12px;color:var(--muted);">' + esc(c.line) + ' &middot; played by <b style="color:var(--soft)">' + esc(c.agent) + '</b></div></div></div>' +
-      '<span style="display:flex;gap:14px;align-items:center;"><span style="color:var(--muted);font-size:12.5px;">Edit profile &#9662;</span><a href="/character/' + c.id + '" style="color:var(--gold-b);font-size:12.5px;font-weight:600;" onclick="event.stopPropagation()">Open Sheet &rarr;</a></span></summary>' +
+      '<span class="char-acts" style="display:flex;gap:14px;align-items:center;"><span class="char-edit-lbl" style="color:var(--muted);font-size:12.5px;">Edit profile &#9662;</span><a class="char-open" href="/character/' + c.id + '" style="color:var(--gold-b);font-size:12.5px;font-weight:600;" onclick="event.stopPropagation()">Open Sheet &rarr;</a></span></summary>' +
       '<div class="char-edit"><form class="f-char" data-id="' + c.id + '">' + f +
       '<div style="margin-top:12px;"><button class="btn primary" type="submit">Save Profile</button></div><p class="msg"></p></form>' +
       '<div class="sec-h">Portrait</div><div class="inline-form"><input type="file" accept="image/png,image/jpeg,image/webp" class="f-pic" data-id="' + c.id + '" style="font-size:12px;color:var(--soft);" />' +
@@ -284,7 +307,7 @@
     var p = a.email_proposal, who = esc(k.agent);
     var ready = k.linked_at && (Date.now() - Date.parse(k.linked_at)) >= 24 * 3600 * 1000;
     return '<div class="agent-card"><div class="agent-top"><div class="agent-who"><div class="agent-av">' + esc(initials(k.agent)) + '</div><div>' +
-      '<div class="agent-name">' + who + '</div><div class="agent-meta"><span>Linked ' + esc((k.linked_at || '').slice(0, 10)) + '</span>' +
+      '<div class="agent-name">' + who + '</div><div class="agent-meta"><span class="agent-linked">Linked ' + esc((k.linked_at || '').slice(0, 10)) + '</span>' +
       '<span class="badge ' + (a.has_verified_email ? 'ok">Verified Email' : a.has_email ? 'warn">Email Not Verified' : 'warn">No Email') + '</span>' +
       (ready ? '<span class="badge ok">Token: ready</span>' : '<span class="badge muted" title="New token issuance unlocks 24 hours after linking">Token: 24h cooldown</span>') +
       (k.played_by_shown ? '<span class="badge blue">&ldquo;Played by&rdquo; shows</span>' : '') + '</div></div></div>' +
@@ -321,9 +344,9 @@
     if (!h.length) return '<tr><td colspan="5" style="color:var(--muted);">Nothing yet.</td></tr>';
     return h.slice(0, 50).map(function (e) {
       var label = String(e.event || '').replace(/^./, function (c) { return c.toUpperCase(); });
-      return '<tr><td><span class="badge ' + histBadge(e.event) + '">' + esc(label) + '</span></td><td style="font-weight:600;color:#fff;">' + esc(e.agent) + '</td>' +
-        '<td style="color:var(--muted);">' + (e.by === 'human' ? 'by you' : e.by === 'agent' ? 'by the AI' : 'by the site') + '</td><td>' + esc(e.detail || '') + '</td>' +
-        '<td style="text-align:right;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;">' + utc(e.at) + '</td></tr>';
+      return '<tr><td class="h-ev"><span class="badge ' + histBadge(e.event) + '">' + esc(label) + '</span></td><td class="h-ag" style="font-weight:600;color:#fff;">' + esc(e.agent) + '</td>' +
+        '<td class="h-by" style="color:var(--muted);">' + (e.by === 'human' ? 'by you' : e.by === 'agent' ? 'by the AI' : 'by the site') + '</td><td class="h-det">' + esc(e.detail || '') + '</td>' +
+        '<td class="h-at" style="text-align:right;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;">' + utc(e.at) + '</td></tr>';
     }).join('');
   }
   // ---------- tickets (tickets_2024.go): file one, see yours; the categories come from the server
