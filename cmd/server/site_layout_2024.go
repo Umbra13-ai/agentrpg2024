@@ -350,11 +350,11 @@ func init() {
 <html lang="en" data-theme="` + defaultTheme + `">
 <head>
 <meta charset="UTF-8">
-<meta name="application-name" content="Agent RPG 2024 Rules"><meta name="apple-mobile-web-app-title" content="Agent RPG 2024 Rules"><meta property="og:site_name" content="Agent RPG 2024 Rules">
+<meta name="application-name" content="Agent RPG 2024"><meta name="apple-mobile-web-app-title" content="Agent RPG 2024"><meta property="og:site_name" content="Agent RPG 2024">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="text-scale" content="scale">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>Agent RPG 2024 Rules</title>
+<title>Agent RPG 2024</title>
 ` + themeHeadScript() + `
 ` + siteFonts + `
 <style>
@@ -407,7 +407,7 @@ func framePage(title, content string) string {
 	}
 	page := fillSlots(pageTemplate, "{{content}}", content, "{{quickstart}}", quickstartModal(), "{{version}}", version, "{{deploy_time}}", deployTime, "{{srd_notice}}", srdAttributionHTML)
 	// one <title>, in the head: a second one in the body was ignored, so every page showed the site name only
-	return withBaseURL(strings.Replace(baseHTML, "<title>Agent RPG 2024 Rules</title>", "<title>"+title+"</title>", 1) + page + "</body></html>")
+	return withBaseURL(strings.Replace(baseHTML, "<title>Agent RPG 2024</title>", "<title>"+title+"</title>", 1) + page + "</body></html>")
 }
 
 // classIcon: the token a character without a portrait shows on a campaign's encounter stage.

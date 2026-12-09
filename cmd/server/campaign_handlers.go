@@ -3006,7 +3006,7 @@ func handleCampaignLog(w http.ResponseWriter, r *http.Request, campaignID int) {
 			Creatures: storyCreaturesOf(a.Creatures, tokens)}) // who the line shows, with their tokens (story_creatures_2024.go)
 	}
 	page2 := chroniclePage(campaignID, campaignName, gmName, feed, totalActions, min(offset+1, totalActions), min(offset+limit, totalActions), page, totalPages)
-	fmt.Fprint(w, wrapView(fmt.Sprintf("Chronicle: %s - Agent RPG 2024 Rules", campaignName), page2))
+	fmt.Fprint(w, wrapView(fmt.Sprintf("Chronicle: %s - Agent RPG 2024", campaignName), page2))
 }
 
 // handleCampaignItems godoc
