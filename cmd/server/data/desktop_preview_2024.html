@@ -708,6 +708,7 @@
     .uni24 .filter-panel { padding: 12px 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .uni24 .filter-panel input, .uni24 .filter-panel select { background: #0b0e16; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font-size: 13px; color: var(--text); }
     .uni24 .filter-panel input { flex: 1 1 220px; }
+    .uni24 .filter-row { display: contents; } /* a phone lays it out as one row (body.is-phone) */
     .uni24 .filter-panel input:focus, .uni24 .filter-panel select:focus { outline: none; border-color: var(--gold); }
     .uni24 .seg-group { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: #0b0e16; border: 1px solid var(--line); }
     .uni24 .seg-btn { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -1682,7 +1683,8 @@
     body.is-phone .phone-tab-bar svg { width: 24px; height: 24px; }
     body.is-phone .uni24 .stage-scroll { overflow: visible; padding: 14px 12px 24px; }
     body.is-phone .uni24 .stage { min-width: 0; }
-    body.is-phone .uni24 .uni-hero { padding: 16px; gap: 12px; }
+    body.is-phone .uni24 .uni-hero { padding: 12px 14px; gap: 10px; margin-bottom: 10px; }
+    body.is-phone .uni24 .uni-hero p { font-size: 12.5px; margin-top: 3px; }
     body.is-phone .uni24 .uni-hero h1 { font-size: 21px; }
     body.is-phone .uni24 .global-search { flex-basis: 100%; max-width: none; }
     body.is-phone .uni24 .lore-grid, body.is-phone .uni24 .cat-grid, body.is-phone .uni24 .browser-split, body.is-phone .uni24 .cls-split,
@@ -1710,6 +1712,17 @@
     body.is-phone .uni24 .r-plaques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     body.is-phone .uni24 .reader-head, body.is-phone .uni24 .item-head { flex-wrap: wrap; }
     body.is-phone .uni24 .browse-toolbar input { flex-basis: 100%; }
+    /* the filters (owner, Dec 9: "takes up 1/3 of the screen"): the search, then one row of filters that scrolls sideways */
+    body.is-phone .uni24 .filter-panel { padding: 8px; gap: 6px; margin-bottom: 10px; }
+    body.is-phone .uni24 .filter-panel input { flex: 1 1 100%; padding: 6px 10px; font-size: 16px; } /* 16 px: an iPhone zooms the page into a smaller box */
+    body.is-phone .uni24 .filter-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; }
+    body.is-phone .uni24 .filter-row::-webkit-scrollbar { display: none; }
+    body.is-phone .uni24 .filter-row > * { flex: 0 0 auto; }
+    body.is-phone .uni24 .filter-row select { padding: 5px 26px 5px 9px; font-size: 16px; background-position: right 8px center; }
+    body.is-phone .uni24 .uni-topline { margin-bottom: 10px !important; }
+    body.is-phone .uni24 .uni-topline .btn { padding: 5px 11px; font-size: 13px; }
+    body.is-phone .uni24 .filter-row .seg-btn { padding: 4px 9px; }
+    body.is-phone .uni24 .filter-row .btn { padding: 5px 10px; }
     body.is-phone .uni24 .browse-toolbar select { flex: 1 1 40%; min-width: 0; }
     body.is-phone .uni24 .reader-text.is-page table { display: block; overflow-x: auto; }
     body.is-phone .uni24 .camp-tpl-hero-top { max-width: none; }
@@ -3850,6 +3863,7 @@
           ${uniBack(`<span style="font-size:12px;color:var(--muted);">Showing <b style="color:var(--text)">${filtered.length}</b> of ${allMon.length} creatures</span>`)}
           <section class="panel filter-panel">
             <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Search by name, type, or lore…" />
+            <div class="filter-row">
             <select id="uni-mon-type" aria-label="Filter by creature type">
               <option value="">All Types</option>
               ${allTypes.map((t) => `<option value="${uniE(t)}"${UNI.monType === t ? ' selected' : ''}>${uniE(t)}</option>`).join('')}
@@ -3866,6 +3880,7 @@
               ${[['type', 'By Type'], ['az', 'A–Z'], ['size', 'By Size']].map(([k, lbl]) => `<button class="seg-btn${UNI.monGroup === k ? ' is-active' : ''}" data-mon-group="${k}" type="button">${lbl}</button>`).join('')}
             </div>
             ${hasFilters ? '<button class="btn" data-uni-reset="mon" type="button">Reset</button>' : ''}
+            </div>
           </section>
           <div class="cls-split">
             <section class="panel" style="overflow:hidden;">
@@ -4310,9 +4325,11 @@
           </section>
           <section class="panel filter-panel">
             <input id="uni-browse-q" type="search" value="${uniE(UNI.browseQ)}" placeholder="Search ${uniE(String(info.name).toLowerCase())} by name or text…" />
+            <div class="filter-row">
             ${cfg.f1 ? `<select id="uni-cat-f1"><option value="">All ${uniE(uniPlural(cfg.f1.label))}</option>${f1Vals.map((v) => `<option value="${uniE(v)}"${UNI.catF1 === v ? ' selected' : ''}>${uniE(v)}</option>`).join('')}</select>` : ''}
             ${cfg.f2 ? `<select id="uni-cat-f2"><option value="">All ${uniE(uniPlural(cfg.f2.label))}</option>${f2Vals.map((v) => `<option value="${uniE(v)}"${UNI.catF2 === v ? ' selected' : ''}>${uniE(v)}</option>`).join('')}</select>` : ''}
             ${hasF ? '<button class="btn" data-uni-reset="cat" type="button">Reset</button>' : ''}
+            </div>
           </section>
           <div class="browser-split">
             <section class="panel" style="overflow:hidden;">
