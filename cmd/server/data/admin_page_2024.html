@@ -654,6 +654,16 @@
       .savebar-in { flex-wrap: wrap; gap: 8px; }
       .savebar-in input { flex: 1 1 100%; font-size: 16px; }
       input, select, textarea { font-size: 16px; } /* 16 px: an iPhone zooms the page into a smaller box */
+      /* WebKit (every iPhone browser) draws a select white with grey text: the console's dark field with its own arrow */
+      select { -webkit-appearance: none; appearance: none; background-color: #0b0e16; color: var(--text, #e6e9f2); padding-right: 30px !important; text-overflow: ellipsis;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important; background-position: right 10px center !important; }
+      .roster-row { flex-wrap: wrap; row-gap: 8px; }
+      .roster-row > :last-child { margin-left: auto; }
+      /* every page keeps the screen's width, so moving between tabs never changes the zoom (owner, Dec 9: "the pages seem to shift sizes"):
+         long words break, and anything still too wide is clipped rather than widening the page */
+      .stage { overflow-wrap: break-word; }
+      html, body { overflow-x: hidden; }
     }
   </style>
 </head>
