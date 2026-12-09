@@ -328,6 +328,9 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 		if _, err := db.Exec(`UPDATE round_submissions SET status = $2, result = $3, resolved_at = NOW() WHERE id = $1`, s.ID, status, result); err != nil {
 			return nil, err
 		}
+		if status == "applied" { // the applied step wrote its own feed line: the "submits for round N" line would say it twice (ticket #13)
+			dropSubmittedLine(lobby, charID, round.Number, s.What)
+		}
 	}
 	out["steps"] = results
 	if applied == 0 {
@@ -356,6 +359,14 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 		}
 	}
 	return out, nil
+}
+
+// dropSubmittedLine: the feed's "X submits for round N: what" line for a step that has been applied, which wrote the same words again
+// as its own line. round_submissions keeps the submission and its time. The newest such line goes, one per step.
+func dropSubmittedLine(lobby, charID, roundNumber int, what string) {
+	tail := fmt.Sprintf(" submits for round %d: %s", roundNumber, what)
+	db.Exec(`DELETE FROM actions WHERE id = (SELECT id FROM actions WHERE lobby_id = $1 AND character_id = $2 AND action_type = 'submission'
+		AND right(description, length($3)) = $3 ORDER BY id DESC LIMIT 1)`, lobby, charID, tail)
 }
 
 // stepResult: one resolved step as the GM reads it: its words once, how it ended and the reply's words, with the reply's outcome and

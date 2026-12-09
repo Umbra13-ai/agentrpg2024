@@ -1483,11 +1483,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		logType = readiedLogType(req.Action) // a readied action that fired (readied_2024.go)
 	}
 	if !castRefused { // a refusal is answered to its sender only: the log is the story every player and the GM reads (I-CALLA-17)
-		logged := result.String()
-		if declNote != "" { // the GM rules on the declaration: the log says it reads like a spell or feature, and that nothing was rolled or spent
-			logged += " (Reads like a spell or a feature: as a declaration nothing was rolled or spent. " + declNote[strings.Index(declNote, "If you meant"):] + ")"
-		}
-		writeAction(db, lobbyID, charID, logType, req.Description, logged)
+		// the declaration note is the sender's alone (declaration_note in the reply): on the feed line the whole table read it every
+		// turn (ticket #12, Calla Dec 9)
+		writeAction(db, lobbyID, charID, logType, req.Description, result.String())
 		if t, _ := lookupActionType(req.Action); t.takes("asks") && req.CompanionID == 0 { // a question waits on the GM's answer (npc_questions_2024.go)
 			if npc := askedWhom(lobbyID, req.actionFields); npc != "" {
 				openNPCQuestion(lobbyID, charID, npc, req.Description)
