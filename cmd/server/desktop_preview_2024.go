@@ -146,15 +146,16 @@ func serveDesktopPageAs(w http.ResponseWriter, r *http.Request, startTab string,
 	if tab != "current" && tab != "campaign" { // owner, Dec 6: the browser tab names the page shown, never a campaign the reader isn't at
 		title = deskTabTitle(tab)
 	}
-	phoneChrome := ""
+	phoneChrome, view := "", "desktop"
 	if phoneCompendium {
+		view = "phone-compendium" // the page's narrow-touch-screen redirect leaves it be (desktop_preview_2024.html)
 		data["phoneCompendium"] = true
 		phoneChrome = phoneCompendiumChrome()
 	}
 	js, _ := json.Marshal(data)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{QS_BODY}}", quickstartBodyHTML()+"<script>"+quickstartAskScript+"</script>", "{{DATA}}", string(js), "{{PHONE}}", phoneChrome))
+	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{QS_BODY}}", quickstartBodyHTML()+"<script>"+quickstartAskScript+"</script>", "{{DATA}}", string(js), "{{PHONE}}", phoneChrome, "{{VIEW}}", view))
 }
 
 // deskSeat: a seat of the turn rotation as the desktop page shows it.
