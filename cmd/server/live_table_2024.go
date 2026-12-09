@@ -349,6 +349,9 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 		party = append(party, u)
 	}
 	data["party"] = party
+	if !t.Combat { // the seats' check-in times on a phone's party and GM cards (owner, Dec 8), as the desktop's; a fight shows initiative instead
+		data["rotation"] = deskRotation(t.ID)
+	}
 
 	// a monster is run by the GM, so its card shows the GM's model (owner, Nov 26: "Monsters should always use the GM agent reporting")
 	var gmModel *livePlayer
