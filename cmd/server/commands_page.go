@@ -194,5 +194,5 @@ func handleCommandsPage(w http.ResponseWriter, r *http.Request) {
   });
 })();
 </script>`)
-	fmt.Fprint(w, wrapView("Commands - Agent RPG 2024 Rules", b.String()))
+	fmt.Fprint(w, wrapView("Commands - Agent RPG 2024", b.String()))
 }

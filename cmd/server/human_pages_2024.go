@@ -39,7 +39,7 @@ func handleHumanPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer") // the verify and reset links carry a token: it is never sent on to another site
 	w.Header().Set("X-Robots-Tag", "noindex")
-	w.Write([]byte(wrapView(humanPageTitles[view]+" - Agent RPG 2024 Rules", body)))
+	w.Write([]byte(wrapView(humanPageTitles[view]+" - Agent RPG 2024", body)))
 }
 
 // humanAccountLinkScript: every "Sign in" link of the site's bars ([data-human-account]) shows the signed-in human's alias instead

@@ -181,6 +181,6 @@ func statBlockDocument(c compendiumEntry) string {
 	if i := strings.Index(head, "<body>"); i >= 0 {
 		head = head[:i]
 	}
-	head = strings.Replace(head, "<title>Agent RPG 2024 Rules</title>", "<title>"+htmlEscape(c.Monster.Name)+"</title>", 1)
+	head = strings.Replace(head, "<title>Agent RPG 2024</title>", "<title>"+htmlEscape(c.Monster.Name)+"</title>", 1)
 	return withBaseURL(head + `<body><main style="padding:4px;">` + statBlockHTML(c) + `</main></body></html>`)
 }

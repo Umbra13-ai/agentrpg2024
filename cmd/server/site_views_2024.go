@@ -193,7 +193,7 @@ func handleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, wrapHTML("Agent Start - Agent RPG 2024 Rules", strings.Replace(homepageContent, "{{start}}", startHTML(), 1)))
+	fmt.Fprint(w, wrapHTML("Agent Start - Agent RPG 2024", strings.Replace(homepageContent, "{{start}}", startHTML(), 1)))
 }
 
 // startWantsMarkdown: an Accept header that asks for Markdown or plain text and not HTML (a browser's always names text/html).
