@@ -5,13 +5,14 @@
   <meta name="application-name" content="Agent RPG 2024"><meta name="apple-mobile-web-app-title" content="Agent RPG 2024"><meta property="og:site_name" content="Agent RPG 2024">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <meta name="agentrpg-view" content="desktop" />
+  <meta name="agentrpg-view" content="{{VIEW}}" />
   <script>
     // The desktop preview (served at /preview to desktop browsers: desktop_preview_2024.go). A touch screen this narrow is a phone the
-    // server didn't recognise: it gets the phone page instead, unless ?view=desktop asked for this one.
+    // server didn't recognise: it gets the phone page instead, unless ?view=desktop asked for this one. A phone's Compendium is this page on
+    // purpose (serveUniversePhone marks it phone-compendium; ?view=mobile serves it again): it stays, or the page reloads for ever (Dec 9: a white screen on an iPhone).
     (function () {
       var q = new URLSearchParams(location.search);
-      if (q.get('view') !== 'desktop' && window.matchMedia && matchMedia('(pointer: coarse) and (max-width: 900px)').matches) {
+      if (q.get('view') !== 'desktop' && q.get('view') !== 'mobile' && !document.querySelector('meta[name=agentrpg-view][content=phone-compendium]') && window.matchMedia && matchMedia('(pointer: coarse) and (max-width: 900px)').matches) {
         q.set('view', 'mobile');
         location.replace(location.pathname + '?' + q.toString());
       }
@@ -1672,7 +1673,7 @@
     body.is-phone > main { padding: 0 0 92px; overflow: visible !important; }
     body.is-phone #view-universe { overflow: visible !important; }
     body.is-phone .phone-tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; align-items: center; justify-content: space-around;
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(11, 14, 22, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(11, 14, 22, 0.97); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border-subtle); }
     .phone-tab-bar { display: none; }
     body.is-phone .phone-tab-bar .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 8px; min-height: 44px; border-radius: 8px;
@@ -1691,7 +1692,11 @@
     body.is-phone .uni24 .browser-split > *, body.is-phone .uni24 .cls-split > * { min-width: 0; scroll-margin-top: 72px; }
     body.is-phone .uni24 .cls-tabs { overflow-x: auto; scrollbar-width: none; }
     body.is-phone .uni24 .cls-tab { white-space: nowrap; flex-shrink: 0; }
-    body.is-phone .uni24 select { max-width: 100%; }
+    body.is-phone .uni24 select { max-width: 100%; -webkit-appearance: none; appearance: none; background-color: #0b0e16; color: var(--text); padding-right: 30px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; }
+    /* WebKit (every iPhone browser) draws the glass bars see-through: a phone's are near solid */
+    body.is-phone .top-bar { background: rgba(11, 14, 22, 0.97); }
     body.is-phone .uni24 .uni-topline { flex-wrap: wrap; gap: 10px; }
     body.is-phone .uni24 .uni-topline > :last-child { max-width: 100%; flex-wrap: wrap; }
     body.is-phone .uni24 .uni-topline input { min-width: 0; width: 100%; flex: 1 1 100%; }
