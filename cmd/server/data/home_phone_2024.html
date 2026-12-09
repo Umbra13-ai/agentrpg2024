@@ -11,7 +11,8 @@
     .ph-hero h1 em { font-style: normal; color: #eab95c; }
     .ph-btn { display: flex; align-items: center; justify-content: center; padding: 11px 16px; border-radius: 11px; font-weight: 600; font-size: 14.5px; border: 1px solid rgba(148,163,184,.35); width: 100%; }
     .ph-btn-gold { background: linear-gradient(180deg, #eab95c, #c8973f); color: #0b0e16; border-color: #d4a853; }
-    .ph-top { position: relative; background-size: cover; background-position: center 35%; border-radius: 12px 12px 0 0; }
+    .ph-top { position: relative; background-size: cover; background-position: center 35%; border-radius: 12px 12px 0 0; display: flex; flex-direction: column; min-height: 212px; } /* every card's picture the larger card's height, the words at its foot (owner, Dec 8) */
+    .ph-top h3 { margin-top: auto; }
     .ph-top::after { content: ''; position: absolute; inset: 0; border-radius: 12px 12px 0 0; background: linear-gradient(180deg, rgba(7,9,15,0) 20%, rgba(7,9,15,.6) 55%, rgba(7,9,15,.9) 100%); }
     .ph-top > * { position: relative; z-index: 2; }
     .ph-top h3 { font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); padding: 92px 14px 0; line-height: 1.2; }
