@@ -298,6 +298,8 @@
        scrolls, the story runs its whole length, the top bar stays, and the party column stays beside the story as it scrolls */
     @media (min-width: 1024px) {
       body.page-scroll { height: auto !important; overflow: visible !important; }
+      /* the Table scrolls the window and the other tabs do not: keep the scrollbar's room on every tab so the top bar never shifts (owner, Dec 8) */
+      @media (min-width: 1024px) { html { scrollbar-gutter: stable; } }
       body.page-scroll > main, body.page-scroll #view-campaign, body.page-scroll .campaign-grid, body.page-scroll #story-feed { overflow: visible !important; }
       body.page-scroll .top-bar { position: sticky; top: 0; }
       body.page-scroll .campaign-grid { align-items: start; }
