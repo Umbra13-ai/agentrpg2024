@@ -143,7 +143,8 @@
       background: rgba(212, 168, 83, 0.12);
       border-color: rgba(212, 168, 83, 0.45);
       color: var(--gold-b);
-      font-weight: 600;
+      /* the same weight as the other tabs, so the tab's width never changes and the bar never shifts; the shadow gives the weight */
+      text-shadow: 0 0 0.6px currentColor, 0 0 0.6px currentColor;
     }
     .nav-tab.is-active::after {
       content: '';
@@ -325,6 +326,8 @@
       vertical-align: middle;
     }
     table.adm-table tbody tr:last-child td { border-bottom: 0; }
+    /* short pages have no scrollbar and long ones do: keep its room on every page so the top bar never moves (owner, Dec 8) */
+    html { scrollbar-gutter: stable; }
     .issue-links { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 14px; }
     .seat-order { display:flex; flex-direction:column; gap:4px; }
       .seat-row { display:grid; grid-template-columns: 22px 1fr auto auto auto; align-items:center; gap:8px; padding:4px 8px; border:1px solid var(--line, rgba(255,255,255,0.08)); border-radius:6px; }
