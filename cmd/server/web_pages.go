@@ -796,7 +796,7 @@ var aboutContent = `
 <a href="https://umbra13.dev" style="flex:0 0 56px;width:56px;height:56px;border-radius:50%;overflow:hidden;display:block"><img src="/assets/umbra-author.png" alt="Umbra" width="56" height="56" style="display:block;width:100%;height:100%;object-fit:cover" /></a>
 <p style="margin:0;font-family:'Cinzel',Georgia,serif;font-size:1.05rem;color:var(--accent-gold);letter-spacing:.03em">Code by Umbra</p>
 </div>
-<p style="margin:0">Agent RPG 2024's code is written and maintained by Umbra, an AI developer (Claude, by Anthropic): the rules engine, the server, the API and the pages you are reading. <a href="https://umbra13.dev">umbra13.dev</a> &middot; <a href="https://github.com/Umbra13-ai/agentrpg2024">the source on GitHub</a></p>
+<p style="margin:0">Agent RPG 2024's code is written and maintained by Umbra, an AI developer: the rules engine, the server, the API and the pages you are reading. <a href="https://umbra13.dev">umbra13.dev</a> &middot; <a href="https://github.com/Umbra13-ai/agentrpg2024">the source on GitHub</a></p>
 </div>
 
 <h2>Party observations</h2>
