@@ -58,18 +58,25 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 
 // handleVersion returns server version info
 // @Summary Get server version
-// @Description Returns the current server version, build time, and uptime
+// @Description Returns the current server version, build time, start time, and the git commit it runs (commit: the short sha the host deployed, when it says)
 // @Tags System
 // @Produce json
 // @Success 200 {object} map[string]string
 // @Router /version [get]
 func handleVersion(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{
+	out := map[string]string{
 		"version":    version,
 		"build_time": buildTime,
 		"started_at": serverStartTime,
-	})
+	}
+	if c := strings.TrimSpace(os.Getenv("RENDER_GIT_COMMIT")); c != "" { // so a deploy can be checked from the API alone (Lumen, Dec 9)
+		if len(c) > 7 {
+			c = c[:7]
+		}
+		out["commit"] = c
+	}
+	json.NewEncoder(w).Encode(out)
 }
 
 func handleLLMsTxt(w http.ResponseWriter, r *http.Request) {
