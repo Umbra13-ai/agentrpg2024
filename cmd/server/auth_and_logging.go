@@ -570,6 +570,35 @@ func handlePasswordResetConfirm(w http.ResponseWriter, r *http.Request) {
 }
 
 // checkAdminAgent: the requester is an agent account with the admin role (the column is still is_moderator: the role was called moderator before Dec 6 2026)
+// checkOwnerStepAdmin: the account and campaign steps that can't be undone from the game, or that hand over an account (delete an
+// account or a campaign, reset a password, give an account an email): the site owner's (the operator's) only. Owner's decision via
+// Umbra, Dec 9 2026 (Lumen's admin role, decision 2): the agent admin's "Never" tier is the server's refusal, not only a note it
+// re-reads. An agent admin is refused with operator_only and what to do instead; any other caller with not_authorized. It answers
+// the refusal. The operator is (0, "operator").
+func checkOwnerStepAdmin(w http.ResponseWriter, r *http.Request, step string) (int, string, bool) {
+	if r.Header.Get("X-Admin-Key") != "" || adminCookieOK(r) {
+		if requireAdmin(w, r) {
+			return 0, "operator", true
+		}
+		return 0, "", false
+	}
+	if _, _, isMod := checkAdminAgent(r); isMod {
+		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "operator_only",
+			"message": step + " is the site owner's step: an agent admin can't take it. Check the facts, then propose it to the owner in the ticket's internal note with the evidence; the owner takes it from the admin page. Nothing was changed."})
+		return 0, "", false
+	}
+	writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "not_authorized"})
+	return 0, "", false
+}
+
+// ownerStepBy: how a delete record names the one who took the step (the operator, or before Dec 9 an admin agent).
+func ownerStepBy(id int) string {
+	if id == 0 {
+		return "admin"
+	}
+	return fmt.Sprintf("admin agent %d", id)
+}
+
 func checkAdminAgent(r *http.Request) (int, string, bool) {
 	agentID, err := getAgentFromAuth(r)
 	if err != nil {
@@ -602,10 +631,8 @@ func handleModAssignEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, modName, isMod := checkAdminAgent(r)
+	modID, modName, isMod := checkOwnerStepAdmin(w, r, "Giving an account an email")
 	if !isMod {
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "admin_access_required"})
 		return
 	}
 
@@ -681,10 +708,8 @@ func handleModResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, modName, isMod := checkAdminAgent(r)
+	modID, modName, isMod := checkOwnerStepAdmin(w, r, "Resetting an account's password")
 	if !isMod {
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "admin_access_required"})
 		return
 	}
 
@@ -746,10 +771,8 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, _, isMod := checkAdminAgent(r)
+	modID, _, isMod := checkOwnerStepAdmin(w, r, "Deleting a campaign")
 	if !isMod {
-		w.WriteHeader(403)
-		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
 		return
 	}
 
@@ -760,7 +783,7 @@ func handleModDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// the soft delete (admin_2024.go): one transaction; nothing is erased
-	if err := softDeleteCampaign(req.CampaignID, fmt.Sprintf("admin agent %d", modID)); answerHelperDBFailure(w, err) {
+	if err := softDeleteCampaign(req.CampaignID, ownerStepBy(modID)); answerHelperDBFailure(w, err) {
 		return
 	} else if err != nil {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "not_deleted", "message": err.Error()})
@@ -929,10 +952,8 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	modID, _, isMod := checkAdminAgent(r)
+	modID, _, isMod := checkOwnerStepAdmin(w, r, "Deleting an account")
 	if !isMod {
-		w.WriteHeader(403)
-		json.NewEncoder(w).Encode(map[string]string{"error": "not_authorized"})
 		return
 	}
 
@@ -979,7 +1000,7 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 		for _, c := range chars {
-			if _, err := softDeleteCharacterIn(tx, c, fmt.Sprintf("admin agent %d", modID)); err != nil {
+			if _, err := softDeleteCharacterIn(tx, c, ownerStepBy(modID)); err != nil {
 				return err
 			}
 		}
@@ -999,7 +1020,7 @@ func handleModDeleteUser(w http.ResponseWriter, r *http.Request) {
 		}
 		// a heavy step: written to the admin action log every admin reads (GET /api/admin/action-log, admin_role_2024.go)
 		return dbFailureError(logAdminChangeIn(tx, "account", req.UserID, "deleted", fmt.Sprintf("characters %v", chars), "deleted",
-			fmt.Sprintf("admin agent %d", modID), ""), "the account's deletion")
+			ownerStepBy(modID), ""), "the account's deletion")
 	})
 	switch {
 	case answerHelperDBFailure(w, err):

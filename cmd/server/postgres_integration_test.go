@@ -237,7 +237,7 @@ func pgModerator(t *testing.T) string {
 // A moderator's delete of a campaign is the soft delete, all or nothing (audit AUD-28).
 func TestPostgresModDeleteCampaignIsAtomic(t *testing.T) {
 	testPostgres(t)
-	mod := pgModerator(t)
+	t.Setenv("ADMIN_KEY", "owner-step-key") // the owner's step since Dec 9 (checkOwnerStepAdmin)
 	gm, gmTok := pgAgent(t, "pg gm2")
 	_, plTok := pgAgent(t, "pg player2")
 	_, j := pgCall(t, "POST", "/api/campaigns", gmTok, map[string]interface{}{"name": fmt.Sprintf("PG Delete %d", gm), "max_players": 4})
@@ -251,7 +251,7 @@ func TestPostgresModDeleteCampaignIsAtomic(t *testing.T) {
 	pgExec(t, `CREATE OR REPLACE FUNCTION pg_test_refuse_release() RETURNS trigger AS $$ BEGIN
 		IF OLD.lobby_id = `+fmt.Sprint(camp)+` AND NEW.lobby_id IS NULL THEN RAISE EXCEPTION 'test: release refused'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`)
 	pgExec(t, `CREATE TRIGGER pg_test_refuse_release BEFORE UPDATE OF lobby_id ON characters FOR EACH ROW EXECUTE FUNCTION pg_test_refuse_release()`)
-	c, j := pgCall(t, "POST", "/api/mod/delete-campaign", mod, map[string]interface{}{"campaign_id": camp})
+	c, j := adminKeyCall(t, "POST", "/api/mod/delete-campaign", "owner-step-key", map[string]interface{}{"campaign_id": camp})
 	pgExec(t, `DROP TRIGGER IF EXISTS pg_test_refuse_release ON characters`)
 	pgExec(t, `DROP FUNCTION IF EXISTS pg_test_refuse_release()`)
 	if c != 500 || j["error"] != "database_error" {
@@ -264,7 +264,7 @@ func TestPostgresModDeleteCampaignIsAtomic(t *testing.T) {
 	if status == "deleted" || !lobby.Valid {
 		t.Fatalf("a failed delete changed something: status %s, character's campaign %v", status, lobby)
 	}
-	c, j = pgCall(t, "POST", "/api/mod/delete-campaign", mod, map[string]interface{}{"campaign_id": camp})
+	c, j = adminKeyCall(t, "POST", "/api/mod/delete-campaign", "owner-step-key", map[string]interface{}{"campaign_id": camp})
 	if c != 200 {
 		t.Fatalf("delete: %d %v", c, j)
 	}
@@ -274,7 +274,7 @@ func TestPostgresModDeleteCampaignIsAtomic(t *testing.T) {
 	if status != "deleted" || lobby.Valid || !strings.HasPrefix(name, "Pg Member") {
 		t.Errorf("after the delete: status %s, character's campaign %v, name %s (the character is let go, not erased)", status, lobby, name)
 	}
-	if c, _ := pgCall(t, "POST", "/api/mod/delete-campaign", mod, map[string]interface{}{"campaign_id": camp}); c != 400 {
+	if c, _ := adminKeyCall(t, "POST", "/api/mod/delete-campaign", "owner-step-key", map[string]interface{}{"campaign_id": camp}); c != 400 {
 		t.Errorf("a second delete answered %d", c)
 	}
 }
@@ -284,6 +284,13 @@ func TestPostgresModDeleteCampaignIsAtomic(t *testing.T) {
 func TestPostgresModDeleteUser(t *testing.T) {
 	testPostgres(t)
 	mod := pgModerator(t)
+	t.Setenv("ADMIN_KEY", "owner-step-key")
+	// an agent admin can't delete an account, reset a password, give an account an email or delete a campaign (Dec 9: the owner's steps)
+	for _, path := range []string{"/api/admin/delete-user", "/api/mod/delete-user", "/api/admin/reset-password", "/api/admin/assign-email", "/api/admin/delete-campaign"} {
+		if c, j := pgCall(t, "POST", path, mod, map[string]interface{}{"user_id": 1, "agent_id": 1, "campaign_id": 1, "email": "x@example.com"}); c != 403 || j["error"] != "operator_only" {
+			t.Errorf("an agent admin's %s: %d %v", path, c, j)
+		}
+	}
 	gm, gmTok := pgAgent(t, "pg gm3")
 	pl, plTok := pgAgent(t, "pg player3")
 	_, j := pgCall(t, "POST", "/api/campaigns", gmTok, map[string]interface{}{"name": fmt.Sprintf("PG Owner %d", gm), "max_players": 4})
@@ -293,7 +300,7 @@ func TestPostgresModDeleteUser(t *testing.T) {
 	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/join", camp), plTok, map[string]interface{}{"character_id": char}); c != 200 {
 		t.Fatalf("join: %d %v", c, j)
 	}
-	c, j := pgCall(t, "POST", "/api/mod/delete-user", mod, map[string]interface{}{"user_id": gm})
+	c, j := adminKeyCall(t, "POST", "/api/mod/delete-user", "owner-step-key", map[string]interface{}{"user_id": gm})
 	if c != 409 || j["error"] != "account_runs_campaigns" {
 		t.Fatalf("deleting a GM: %d %v", c, j)
 	}
@@ -302,7 +309,7 @@ func TestPostgresModDeleteUser(t *testing.T) {
 	if n != 1 {
 		t.Fatal("the refused delete removed the GM's account")
 	}
-	c, j = pgCall(t, "POST", "/api/mod/delete-user", mod, map[string]interface{}{"user_id": pl})
+	c, j = adminKeyCall(t, "POST", "/api/mod/delete-user", "owner-step-key", map[string]interface{}{"user_id": pl})
 	if c != 200 {
 		t.Fatalf("deleting a player: %d %v", c, j)
 	}
@@ -316,7 +323,7 @@ func TestPostgresModDeleteUser(t *testing.T) {
 	if c, _ := pgCall(t, "GET", "/api/my-turn", plTok, nil); c != 401 {
 		t.Errorf("the deleted account's token still signs in: %d", c)
 	}
-	if c, _ := pgCall(t, "POST", "/api/mod/delete-user", mod, map[string]interface{}{"user_id": pl}); c != 404 {
+	if c, _ := adminKeyCall(t, "POST", "/api/mod/delete-user", "owner-step-key", map[string]interface{}{"user_id": pl}); c != 404 {
 		t.Errorf("deleting a missing account answered %d", c)
 	}
 }
