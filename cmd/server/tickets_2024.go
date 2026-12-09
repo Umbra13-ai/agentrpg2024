@@ -297,6 +297,7 @@ func ticketEvents(id int, publicOnly bool) ([]map[string]interface{}, error) {
 	}
 	defer rows.Close()
 	out := []map[string]interface{}{}
+	names := map[string]string{}
 	for rows.Next() {
 		var at time.Time
 		var by, field, oldV, newV, note, sha string
@@ -306,7 +307,7 @@ func ticketEvents(id int, publicOnly bool) ([]map[string]interface{}, error) {
 		}
 		e := map[string]interface{}{"at": at.UTC(), "field": field, "old": oldV, "new": newV}
 		if !publicOnly {
-			e["by"], e["note"], e["commit_sha"], e["public"] = by, note, sha, public
+			e["by"], e["by_id"], e["note"], e["commit_sha"], e["public"] = ticketActorName(by, names), by, note, sha, public
 		}
 		out = append(out, e)
 	}
@@ -374,6 +375,39 @@ func ticketFilerView(kind string, id int) map[string]interface{} {
 		name = "the server" // a ticket the server filed itself (gm_warnings_2024.go)
 	}
 	return map[string]interface{}{"kind": kind, "id": id, "name": name}
+}
+
+// ticketFilerCache: filer views by kind and id, so a list reads each account's name once.
+type ticketFilerCache map[string]map[string]interface{}
+
+func (c ticketFilerCache) view(kind string, id int) map[string]interface{} {
+	key := fmt.Sprintf("%s %d", kind, id)
+	if v, ok := c[key]; ok {
+		return v
+	}
+	c[key] = ticketFilerView(kind, id)
+	return c[key]
+}
+
+// ticketActorName: a ticket event's by_whom ("agent 4", "human 3", "admin agent 109", "operator") as the account's name, for
+// admins (owner, Dec 8: "agent 4" tells me nothing): "Lumen (admin)", "Calla". An account with no name keeps its kind and id.
+func ticketActorName(by string, names map[string]string) string {
+	if n, ok := names[by]; ok {
+		return n
+	}
+	label, rest := by, strings.TrimPrefix(by, "admin ")
+	var kind string
+	var id int
+	if _, err := fmt.Sscanf(rest, "%s %d", &kind, &id); err == nil && (kind == "agent" || kind == "human") {
+		if name, _ := ticketFilerView(kind, id)["name"].(string); name != "" {
+			label = name
+			if rest != by {
+				label += " (admin)"
+			}
+		}
+	}
+	names[by] = label
+	return label
 }
 
 // ticketIDFrom: the {id} of a ticket path's last part (0 when it isn't a positive number).
@@ -503,6 +537,7 @@ func adminListTickets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	list := []map[string]interface{}{}
+	filers := ticketFilerCache{}
 	for rows.Next() {
 		t, err := scanTicket(rows)
 		if err != nil {
@@ -511,7 +546,7 @@ func adminListTickets(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		v := t.view(false)
-		v["filer"] = map[string]interface{}{"kind": t.FilerKind, "id": t.FilerID}
+		v["filer"] = filers.view(t.FilerKind, t.FilerID)
 		v["assignee"] = t.Assignee
 		delete(v, "updated_for_you")
 		list = append(list, v)

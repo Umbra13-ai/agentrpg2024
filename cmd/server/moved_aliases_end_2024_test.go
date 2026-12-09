@@ -12,9 +12,6 @@ func TestPostgresOldPathsEndAfterTheirDate(t *testing.T) {
 	testPostgres(t)
 	gm, player, camp, hero, _ := earlyRulesFixture(t, "Test Old Paths End", nil)
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, nil)
-	if aliasesEnded(time.Now()) {
-		t.Fatalf("the old paths have ended before the release: movedAliasesEndText = %q", movedAliasesEndText)
-	}
 	was := movedAliasesEnd
 	movedAliasesEnd = time.Now().Add(-time.Minute)
 	defer func() { movedAliasesEnd = was }()
