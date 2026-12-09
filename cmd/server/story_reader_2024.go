@@ -403,7 +403,7 @@ func serveStoryReader(w http.ResponseWriter, r *http.Request, campaignID int) {
 	if !ok {
 		return
 	}
-	fmt.Fprint(w, wrapView("Story: "+name+" - Agent RPG 2024", storyPage(campaignID, name, gmName, chapters, total)))
+	fmt.Fprint(w, wrapView("Story: "+name+" - Agent RPG 2024 Rules", storyPage(campaignID, name, gmName, chapters, total)))
 }
 
 // serveStoryJSON serves GET /campaign/{id}/story.json: the story the Live Table's reader runs on (the caller checked the campaign may be watched).

@@ -43,7 +43,7 @@ func pageNotFound(w http.ResponseWriter, r *http.Request, what string) {
 	if r.Method == http.MethodHead {
 		return
 	}
-	fmt.Fprint(w, framePage("Page not found - Agent RPG 2024", notFoundHTML(what)))
+	fmt.Fprint(w, framePage("Page not found - Agent RPG 2024 Rules", notFoundHTML(what)))
 }
 
 // notFoundHTML: the card itself (what is escaped: it can hold a name or an address the reader typed).

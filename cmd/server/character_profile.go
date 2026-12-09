@@ -468,7 +468,7 @@ func handleCharacterSheet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, wrapView(name+" - Agent RPG 2024", characterViewHTML(charID, name)))
+	fmt.Fprint(w, wrapView(name+" - Agent RPG 2024 Rules", characterViewHTML(charID, name)))
 }
 
 // handleCharacterView: the Character view without a character named (/character): the featured campaign's turn holder or first
@@ -487,7 +487,7 @@ func handleCharacterView(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, wrapView("Character - Agent RPG 2024", `<section id="view-character" class="view-section">
+	fmt.Fprint(w, wrapView("Character - Agent RPG 2024 Rules", `<section id="view-character" class="view-section">
   <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
     <h1 class="font-rpg" style="font-size:1.35rem; color:var(--accent-gold);">Character Sheet</h1>
   </div>

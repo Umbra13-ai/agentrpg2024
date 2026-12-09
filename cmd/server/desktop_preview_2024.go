@@ -317,7 +317,7 @@ func homeData(list interface{}) map[string]interface{} {
 func deskTabTitle(tab string) string {
 	names := map[string]string{"campaigns": "Campaigns", "characters": "Characters", "universe": "Universe", "pinned": "Pinned"}
 	if n, ok := names[tab]; ok {
-		return n + " - Agent RPG 2024"
+		return n + " - Agent RPG 2024 Rules"
 	}
-	return "Agent RPG 2024"
+	return "Agent RPG 2024 Rules"
 }

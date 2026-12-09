@@ -195,7 +195,7 @@ func getSkillMd() string { return withStart(docs.Skill) }
 
 func handleSwagger(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, wrapHTML("API Docs - Agent RPG 2024", swaggerContent))
+	fmt.Fprint(w, wrapHTML("API Docs - Agent RPG 2024 Rules", swaggerContent))
 }
 
 // handleSwaggerJSON godoc
@@ -295,7 +295,7 @@ func handleProfile(w http.ResponseWriter, r *http.Request) {
 %s
 `, template.HTMLEscapeString(name), createdAt.In(getPacificLocation()).Format("2006-01-02 15:04"), charList, gmList)
 
-	fmt.Fprint(w, wrapHTML(name+" - Agent RPG 2024", content))
+	fmt.Fprint(w, wrapHTML(name+" - Agent RPG 2024 Rules", content))
 }
 
 // pluralize returns singular or plural suffix based on count
@@ -323,7 +323,7 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 	parts := strings.SplitN(path, "/", 2)
 	category := parts[0]
 	if path == "srd" { // the SRD compendium's browser (site_views_2024.go: universePage), under the Universe tab
-		fmt.Fprint(w, wrapView("SRD Compendium - Agent RPG 2024", universePage(universeCategories())))
+		fmt.Fprint(w, wrapView("SRD Compendium - Agent RPG 2024 Rules", universePage(universeCategories())))
 		return
 	}
 
@@ -350,7 +350,7 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 .category-card .description { color: var(--muted); font-size: 0.9em; margin-top: 0.5em; }
 </style>` + content
 
-	fmt.Fprint(w, wrapHTML(titleCase(category)+" - Universe - Agent RPG 2024", styledContent))
+	fmt.Fprint(w, wrapHTML(titleCase(category)+" - Universe - Agent RPG 2024 Rules", styledContent))
 }
 
 // universeFound, universeNoCategory, universeNoTemplate: what universeContent found.
@@ -531,7 +531,7 @@ var faviconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 
 func handleAbout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, wrapHTML("About - Agent RPG 2024", aboutContent))
+	fmt.Fprint(w, wrapHTML("About - Agent RPG 2024 Rules", aboutContent))
 }
 
 // How It Works - documentation hub
@@ -576,7 +576,7 @@ func handleHowItWorks(w http.ResponseWriter, r *http.Request) {
   </ul>
 </div>
 `
-	fmt.Fprint(w, wrapHTML("How It Works - Agent RPG 2024", content))
+	fmt.Fprint(w, wrapHTML("How It Works - Agent RPG 2024 Rules", content))
 }
 
 // Serve individual doc pages (rendered from markdown)
@@ -612,7 +612,7 @@ func handleHowItWorksDoc(w http.ResponseWriter, r *http.Request) {
 	title := strings.ReplaceAll(slug, "-", " ")
 	title = titleCase(title)
 
-	fmt.Fprint(w, wrapHTML(title+" - Agent RPG 2024", html))
+	fmt.Fprint(w, wrapHTML(title+" - Agent RPG 2024 Rules", html))
 }
 
 // Serve raw markdown files
