@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -313,6 +314,10 @@ func handleUniversePage(w http.ResponseWriter, r *http.Request) {
 		serveDesktopPage(w, r, "universe")
 		return
 	}
+	if r.URL.Query().Get("cat") != "" { // a category of the compendium: a phone's Compendium (owner, Dec 8)
+		serveUniversePhone(w, r)
+		return
+	}
 	serveAppShell(w, r, "universe", featuredCampaign(w, r))
 }
 
@@ -322,6 +327,18 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/universe/")
 	parts := strings.SplitN(path, "/", 2)
 	category := parts[0]
+	if isPhoneBrowser(r) { // a phone's Compendium (owner, Dec 8: "the website should look the same style with both mobile and desktop")
+		if path == "srd" {
+			w.Header().Set("Vary", "User-Agent")
+			serveUniversePhone(w, r)
+			return
+		}
+		if dest, ok := phoneCompendiumAddr(parts); ok {
+			w.Header().Set("Vary", "User-Agent")
+			http.Redirect(w, r, dest, http.StatusFound)
+			return
+		}
+	}
 	if path == "srd" { // the SRD compendium's browser (site_views_2024.go: universePage), under the Universe tab
 		fmt.Fprint(w, wrapView("SRD Compendium - Agent RPG 2024", universePage(universeCategories())))
 		return
@@ -351,6 +368,27 @@ func handleUniverseDetailPage(w http.ResponseWriter, r *http.Request) {
 </style>` + content
 
 	fmt.Fprint(w, wrapHTML(titleCase(category)+" - Universe - Agent RPG 2024", styledContent))
+}
+
+// phoneCompendiumCats: the categories of universeCategories (site_views_2024.go), the Compendium's shelves.
+var phoneCompendiumCats = map[string]bool{"monsters": true, "spells": true, "classes": true, "species": true, "weapons": true, "armor": true,
+	"magic-items": true, "backgrounds": true, "gear": true, "tools": true, "mounts-vehicles": true, "conditions": true, "feats": true, "rules": true,
+	"campaign-templates": true}
+
+// phoneCompendiumAddr: where a phone reads /universe/{category}[/{slug}]: the Compendium's category (and its entry), /universe?cat=&slug=,
+// for each category the Compendium browses; false: the old page stays (a deeper path, a category it doesn't show).
+func phoneCompendiumAddr(parts []string) (string, bool) {
+	if !phoneCompendiumCats[parts[0]] {
+		return "", false
+	}
+	q := url.Values{"cat": {parts[0]}}
+	if len(parts) == 2 && parts[1] != "" {
+		if strings.Contains(parts[1], "/") {
+			return "", false
+		}
+		q.Set("slug", parts[1])
+	}
+	return "/universe?" + q.Encode(), true
 }
 
 // universeFound, universeNoCategory, universeNoTemplate: what universeContent found.
