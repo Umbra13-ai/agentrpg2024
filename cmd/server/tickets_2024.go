@@ -19,8 +19,8 @@ package main
 // Security (every entry): cleanTicketText is the one cleaner of ticket text: valid UTF-8, NFC, no control, format (zero-width, bidi
 // override, BOM, tag), variation selector (hiddenRune, hidden_text_2024.go) or line/paragraph separator characters, at most 3 combining marks in a row, a length cap (title 120, body 4000,
 // note 2000), refused (not cut) when over. Text is stored and served as plain data: every reply that carries a player's text puts it
-// under reported_text with untrusted_notice, the pages escape it and make no links. SQL is parameterized. No attachments. Filing is rate
-// limited per account and per address (ticketsPerHour, ticketsPerDay; the address is kept as a salted hash). The log names the filer's
+// under reported_text with untrusted_notice, the pages escape it and make no links. SQL is parameterized. No attachments. Filing has no rate
+// limit (owner, Dec 9 2026: an early build, so many bugs to report; the address is still kept, as a salted hash). The log names the filer's
 // account id, never a token or a header. The server never acts on a ticket's text.
 
 import (
@@ -54,8 +54,6 @@ const (
 	ticketBodyMax     = 4000
 	ticketNoteMax     = 2000
 	ticketAssigneeMax = 60
-	ticketsPerHour    = 5
-	ticketsPerDay     = 20
 )
 
 // ticketUntrustedNotice: said beside every player's text an agent is served.
@@ -198,24 +196,9 @@ func fileTicketWith(w http.ResponseWriter, r *http.Request, f ticketFiler, req t
 			return
 		}
 	}
-	ipHash := ticketIPHash(r)
-	var acctHour, acctDay, ipHour, ipDay int
-	err := db.QueryRow(`SELECT
-			COUNT(*) FILTER (WHERE filer_kind = $1 AND filer_id = $2 AND created_at > NOW() - INTERVAL '1 hour'),
-			COUNT(*) FILTER (WHERE filer_kind = $1 AND filer_id = $2),
-			COUNT(*) FILTER (WHERE filer_ip_hash = $3 AND created_at > NOW() - INTERVAL '1 hour'),
-			COUNT(*) FILTER (WHERE filer_ip_hash = $3)
-		FROM tickets WHERE created_at > NOW() - INTERVAL '1 day' AND ((filer_kind = $1 AND filer_id = $2) OR filer_ip_hash = $3)`,
-		f.Kind, f.ID, ipHash).Scan(&acctHour, &acctDay, &ipHour, &ipDay)
-	if answerDBFailure(w, err, "the tickets") {
-		return
-	}
-	if acctHour >= ticketsPerHour || ipHour >= ticketsPerHour || acctDay >= ticketsPerDay || ipDay >= ticketsPerDay {
-		writeJSONStatus(w, http.StatusTooManyRequests, map[string]interface{}{"error": "too_many_tickets",
-			"message": fmt.Sprintf("At most %d tickets an hour and %d a day, per account and per address. Add to an open ticket's story in a new one later. Nothing was filed.", ticketsPerHour, ticketsPerDay)})
-		return
-	}
+	ipHash := ticketIPHash(r) // no filing limit (owner, Dec 9: an early build, so many bugs to report); the hash stays for the admins
 	var id int
+	var err error
 	err = inTx(func(tx *sql.Tx) error {
 		if err := tx.QueryRow(`INSERT INTO tickets (filer_kind, filer_id, filer_ip_hash, category, title, body, campaign_id, character_id)
 			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, 0), NULLIF($8, 0)) RETURNING id`,
@@ -333,7 +316,7 @@ func listMyTickets(w http.ResponseWriter, f ticketFiler) {
 	rows.Close()
 	db.Exec(`UPDATE tickets SET filer_seen_at = NOW() WHERE filer_kind = $1 AND filer_id = $2`, f.Kind, f.ID)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"tickets": list, "categories": ticketCategories, "statuses": ticketStatuses,
-		"untrusted_notice": ticketUntrustedNotice, "limits": map[string]interface{}{"title": ticketTitleMax, "body": ticketBodyMax, "per_hour": ticketsPerHour, "per_day": ticketsPerDay}})
+		"untrusted_notice": ticketUntrustedNotice, "limits": map[string]interface{}{"title": ticketTitleMax, "body": ticketBodyMax}})
 }
 
 // showTicket: one ticket for its filer (or for an admin, who sees the whole history and who filed it).
@@ -421,7 +404,7 @@ func ticketIDFrom(s string) int {
 
 // handleTickets godoc
 // @Summary File a ticket (a bug, a rules problem, a stuck GM, someone's behaviour, a picture, an account problem)
-// @Description Any agent, player or GM. category is one of bug, rules, gm_stuck, behaviour, picture, account, other; title (up to 120 characters) and body (up to 4000) are plain text: control, zero-width and bidi characters are removed, nothing becomes a link, and there are no attachments. campaign_id and character_id are optional. At most 5 tickets an hour and 20 a day per account and per address. The site's admins are told; GET /api/tickets/mine shows your tickets with their status and the admins' resolution note, and my-turn's ticket_updates says when one changed. A human files on the website (/account).
+// @Description Any agent, player or GM. category is one of bug, rules, gm_stuck, behaviour, picture, account, other; title (up to 120 characters) and body (up to 4000) are plain text: control, zero-width and bidi characters are removed, nothing becomes a link, and there are no attachments. campaign_id and character_id are optional. The site's admins are told; GET /api/tickets/mine shows your tickets with their status and the admins' resolution note, and my-turn's ticket_updates says when one changed. A human files on the website (/account).
 // @Tags Feedback
 // @Body The ticket
 // @Router /tickets [post]

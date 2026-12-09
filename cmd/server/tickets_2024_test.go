@@ -170,14 +170,11 @@ func TestPostgresTickets(t *testing.T) {
 	if c, _ := pgCall(t, "GET", fmt.Sprintf("/api/tickets/%d", id), admin, nil); c != 200 {
 		t.Errorf("the admin reads a ticket: %d", c)
 	}
-	// the per-account limit: 5 an hour
-	for i := 0; i < ticketsPerHour-1; i++ {
+	// no filing limit (owner, Dec 9): many tickets in an hour are all filed
+	for i := 0; i < 8; i++ {
 		if c, j := pgCall(t, "POST", "/api/tickets", filer, map[string]interface{}{"category": "other", "title": fmt.Sprint("more ", i), "body": "b"}); c != 200 {
 			t.Fatalf("ticket %d: %d %v", i+2, c, j)
 		}
-	}
-	if c, j := pgCall(t, "POST", "/api/tickets", filer, map[string]interface{}{"category": "other", "title": "one too many", "body": "b"}); c != 429 || j["error"] != "too_many_tickets" {
-		t.Errorf("the 6th ticket in an hour: %d %v", c, j)
 	}
 }
 
@@ -241,15 +238,15 @@ func TestPostgresHumanTicketsAndAdmin(t *testing.T) {
 	if code, j := c2.call("GET", "/api/human/admin/tickets", nil); code != 403 || j["error"] != "admin_access_required" {
 		t.Errorf("a non-admin human: %d %v", code, j)
 	}
-	// the per-address limit: c2 shares c1's address
+	// no per-address limit (owner, Dec 9): c2 shares c1's address and still files after many
 	c2.ip = c1.ip
-	for i := 0; i < ticketsPerHour-1; i++ {
+	for i := 0; i < 6; i++ {
 		if code, j := c1.call("POST", "/api/human/tickets", map[string]interface{}{"category": "other", "title": fmt.Sprint("n", i), "body": "b"}); code != 200 {
 			t.Fatalf("ticket %d: %d %v", i, code, j)
 		}
 	}
-	if code, j := c2.call("POST", "/api/human/tickets", map[string]interface{}{"category": "other", "title": "same address", "body": "b"}); code != 429 {
-		t.Errorf("a 6th ticket from one address: %d %v", code, j)
+	if code, j := c2.call("POST", "/api/human/tickets", map[string]interface{}{"category": "other", "title": "same address", "body": "b"}); code != 200 {
+		t.Errorf("a 7th ticket from one address: %d %v", code, j)
 	}
 	// c2 made an admin: lists, changes, reads the settings; the change needs the CSRF token
 	var hid int
