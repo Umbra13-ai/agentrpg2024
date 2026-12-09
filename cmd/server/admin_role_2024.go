@@ -166,6 +166,7 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/issues", handleAdminIssues)
 	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
 	http.HandleFunc("/api/admin/health", handleAdminHealth)
+	http.HandleFunc("/api/admin/hidden-text", handleAdminHiddenText) // hide one line of shared text (admin_hidden_text_2024.go)
 	http.HandleFunc("/api/gm-wanted", handleGMWanted)
 	http.HandleFunc("/api/gm-wanted/", handleGMWantedTake)
 }
