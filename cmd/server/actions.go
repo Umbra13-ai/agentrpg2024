@@ -774,12 +774,15 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	// healed or damaged it: the review of Nov 29)
 	if t := strings.TrimSpace(req.Target); t != "" && req.TargetID == 0 && len(req.TargetIDs) == 0 {
 		id, names := resolveTargetName(lobbyID, charID, t)
-		if id == 0 {
+		if _, _, fighting := combatRoundOf(lobbyID); id == 0 && !fighting && req.Action == "cast" { // a story NPC (ticket #18)
+			req.Description, req.Target = storyTarget(req.Description, t), ""
+		} else if id == 0 {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "target_not_found",
 				"message": fmt.Sprintf("No creature called %q here. Use a name as situation.enemies shows it, or target_id.", t), "targets": names, "hint": "Your action was not used."})
 			return
+		} else {
+			req.TargetID = id
 		}
-		req.TargetID = id
 	}
 	// Every character the action names must be in the actor's campaign (campaign_access_2024.go)
 	named := append([]int{req.TargetID, req.TargetCharacterID}, req.TargetIDs...)

@@ -365,8 +365,11 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 		targetID := s.TargetID
 		if t := strings.TrimSpace(s.Target); t != "" && targetID == 0 && len(s.TargetIDs) == 0 {
 			id, names := resolveTargetName(lobbyID, charID, t)
-			if id == 0 {
-				problems = append(problems, fmt.Sprintf("%s: no creature called %q in this fight (%s)", at, t, strings.Join(names, ", ")))
+			if id == 0 && !inFight && s.Action == "cast" { // a story NPC outside a fight: free text for the GM (storyTarget, ticket #18)
+				s.Target = ""
+				s.Description = storyTarget(s.Description, t)
+			} else if id == 0 {
+				problems = append(problems, at+": "+noTargetHere(t, names))
 				continue
 			}
 			targetID = id
