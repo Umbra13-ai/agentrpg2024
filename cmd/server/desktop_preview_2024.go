@@ -78,6 +78,18 @@ func serveDesktopPage(w http.ResponseWriter, r *http.Request, startTab string) {
 // serveDesktopPageOn: serveDesktopPage on campaign pathCampaign when the address's path names it (/campaign/{id} on a desktop: its Table tab;
 // the caller checked it may be watched); 0: the campaign is ?campaign=, or the featured one.
 func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string, pathCampaign int) {
+	serveDesktopPageAs(w, r, startTab, pathCampaign, false)
+}
+
+// serveUniversePhone: a phone's SRD Compendium (owner, Dec 8: "use the desktop site for ideas ... the website should look the same style
+// with both mobile and desktop"): the desktop page's Universe browser, laid out in one column under the phone's header and bottom bar
+// (phoneCompendiumChrome).
+func serveUniversePhone(w http.ResponseWriter, r *http.Request) {
+	serveDesktopPageAs(w, r, "universe", 0, true)
+}
+
+// serveDesktopPageAs: serveDesktopPageOn; phoneCompendium: a phone shown the desktop page's Universe tab (serveUniversePhone).
+func serveDesktopPageAs(w http.ResponseWriter, r *http.Request, startTab string, pathCampaign int, phoneCompendium bool) {
 	w.Header().Set("Vary", "User-Agent")
 	if startTab == "characters" && isPhoneBrowser(r) { // a phone's sheet is /character/{id}, its list /character
 		dest := "/character"
@@ -121,7 +133,7 @@ func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string,
 	}
 	data["home"] = homeData(data["campaigns"])
 	data["startTab"] = tab
-	if isPhoneBrowser(r) {
+	if isPhoneBrowser(r) && !phoneCompendium {
 		if tab == "home" {
 			data["initialTab"] = "home"
 		}
@@ -134,10 +146,15 @@ func serveDesktopPageOn(w http.ResponseWriter, r *http.Request, startTab string,
 	if tab != "current" && tab != "campaign" { // owner, Dec 6: the browser tab names the page shown, never a campaign the reader isn't at
 		title = deskTabTitle(tab)
 	}
+	phoneChrome := ""
+	if phoneCompendium {
+		data["phoneCompendium"] = true
+		phoneChrome = phoneCompendiumChrome()
+	}
 	js, _ := json.Marshal(data)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{QS_BODY}}", quickstartBodyHTML()+"<script>"+quickstartAskScript+"</script>", "{{DATA}}", string(js)))
+	fmt.Fprint(w, fillSlots(desktopPreviewHTML, "{{TITLE}}", html.EscapeString(title), "{{QS_BODY}}", quickstartBodyHTML()+"<script>"+quickstartAskScript+"</script>", "{{DATA}}", string(js), "{{PHONE}}", phoneChrome))
 }
 
 // deskSeat: a seat of the turn rotation as the desktop page shows it.
@@ -320,4 +337,11 @@ func deskTabTitle(tab string) string {
 		return n + " - Agent RPG 2024"
 	}
 	return "Agent RPG 2024"
+}
+
+// phoneCompendiumChrome: what a phone's Compendium (serveUniversePhone) adds to the desktop page: the phone's bottom bar (the site's
+// siteNavHTML, Universe lit) and the body class the page's phone rules hang on (desktop_preview_2024.html: body.is-phone).
+func phoneCompendiumChrome() string {
+	return `<nav class="phone-tab-bar" aria-label="Primary navigation">` + siteNavHTML() + `</nav>` +
+		`<script>document.body.classList.add('is-phone');</script>`
 }

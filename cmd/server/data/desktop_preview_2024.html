@@ -1654,6 +1654,61 @@
     .cs24 .pop .mt { font-size: 11.5px; color: var(--gold-b); margin: 3px 0 8px; white-space: normal; }
     .cs24 .pop .xx { position: absolute; top: 8px; right: 10px; color: var(--muted); font-size: 14px; }
     .cs24 .pop .xx:hover { color: #fff; }
+    /* a phone's Compendium (owner, Dec 8: "on mobile ... use the desktop site for ideas for how to make it look good. the website should look
+       the same style with both mobile and desktop"; desktop_preview_2024.go: serveUniversePhone): this page's Universe tab in one column under
+       the phone's header (the top bar without its tabs) and its bottom bar; the list over the reader, which a tap on an entry scrolls to */
+    body.is-phone { height: auto !important; overflow: visible !important; }
+    body.is-phone .top-bar { height: auto; padding: 10px 14px; position: sticky; top: 0; }
+    body.is-phone .top-bar nav { display: none; }
+    body.is-phone .top-bar .top-bar-in { flex-wrap: nowrap; }
+    body.is-phone .top-bar .top-bar-left { display: flex; }
+    body.is-phone .top-bar .font-garamond { font-size: 17px; }
+    body.is-phone .top-bar .top-bar-left > a { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.15; }
+    body.is-phone .top-bar .top-bar-left > a span:last-child { font-size: 12px; }
+    body.is-phone .top-bar .top-bar-left { min-width: 0; flex-shrink: 1; }
+    body.is-phone .top-bar .top-bar-qs { gap: 8px; min-width: 0; flex-shrink: 1; }
+    body.is-phone .top-bar .top-bar-qs a { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+    body.is-phone .top-bar .qs-btn { font-size: 12.5px; padding: 0 9px; white-space: nowrap; flex-shrink: 0; }
+    body.is-phone > main { padding: 0 0 92px; overflow: visible !important; }
+    body.is-phone #view-universe { overflow: visible !important; }
+    body.is-phone .phone-tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; align-items: center; justify-content: space-around;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(11, 14, 22, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle); }
+    .phone-tab-bar { display: none; }
+    body.is-phone .phone-tab-bar .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 8px; min-height: 44px; border-radius: 8px;
+      color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 500; }
+    body.is-phone .phone-tab-bar .tab-btn:hover { color: var(--gold-bright); }
+    body.is-phone .phone-tab-bar svg { width: 24px; height: 24px; }
+    body.is-phone .uni24 .stage-scroll { overflow: visible; padding: 14px 12px 24px; }
+    body.is-phone .uni24 .stage { min-width: 0; }
+    body.is-phone .uni24 .uni-hero { padding: 16px; gap: 12px; }
+    body.is-phone .uni24 .uni-hero h1 { font-size: 21px; }
+    body.is-phone .uni24 .global-search { flex-basis: 100%; max-width: none; }
+    body.is-phone .uni24 .lore-grid, body.is-phone .uni24 .cat-grid, body.is-phone .uni24 .browser-split, body.is-phone .uni24 .cls-split,
+      body.is-phone .uni24 .cls-hero-grid, body.is-phone .uni24 .trait-grid { grid-template-columns: minmax(0, 1fr); }
+    body.is-phone .uni24 .cat-desc { white-space: normal; }
+    body.is-phone .uni24 .reader-card { position: static; scroll-margin-top: 64px; }
+    body.is-phone .uni24 .browser-split > *, body.is-phone .uni24 .cls-split > * { min-width: 0; scroll-margin-top: 72px; }
+    body.is-phone .uni24 .cls-tabs { overflow-x: auto; scrollbar-width: none; }
+    body.is-phone .uni24 .cls-tab { white-space: nowrap; flex-shrink: 0; }
+    body.is-phone .uni24 select { max-width: 100%; }
+    body.is-phone .uni24 .uni-topline { flex-wrap: wrap; gap: 10px; }
+    body.is-phone .uni24 .uni-topline > :last-child { max-width: 100%; flex-wrap: wrap; }
+    body.is-phone .uni24 .uni-topline input { min-width: 0; width: 100%; flex: 1 1 100%; }
+    body.is-phone .uni24 .mon-card .chip-pill { white-space: normal; max-width: 42%; text-align: center; flex-shrink: 1; }
+    body.is-phone .uni24 .mon-card-name { white-space: normal; }
+    body.is-phone .uni24 .list-scroll { max-height: 46vh; min-height: 0; }
+    body.is-phone .uni24 .cls-rail { max-height: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+    body.is-phone .uni24 .cls-rail .cls-item { flex: 0 0 auto; width: auto; }
+    body.is-phone .uni24 .cls-portrait { width: 120px; height: 120px; }
+    body.is-phone .uni24 .cls-plaques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.is-phone .uni24 .r-plaques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.is-phone .uni24 .reader-head, body.is-phone .uni24 .item-head { flex-wrap: wrap; }
+    body.is-phone .uni24 .browse-toolbar input { flex-basis: 100%; }
+    body.is-phone .uni24 .browse-toolbar select { flex: 1 1 40%; min-width: 0; }
+    body.is-phone .uni24 .reader-text.is-page table { display: block; overflow-x: auto; }
+    body.is-phone .uni24 .camp-tpl-hero-top { max-width: none; }
+    body.is-phone .uni24 .kv-list { grid-template-columns: 80px 1fr; }
   </style>
 </head>
 <body class="lg:h-screen lg:overflow-hidden flex flex-col page-scroll"><!-- page-scroll: the Table, the first tab shown, is a full page (switchTab) -->
@@ -1890,6 +1945,7 @@
     (function () {
       // ---------- DATA: the same data the phone page reads (frontPageData), plus the desktop's own (deskData) ----------
       const LIVE = {{DATA}};
+      const DATA_PHONE = !!LIVE.phoneCompendium; // a phone's Compendium (serveUniversePhone): the Universe tab in one column
       const D = LIVE.desk || {};
       const ROT = D.rotation || { state: 'off' };
       const CID = LIVE.campaignId || 0;
@@ -2707,7 +2763,7 @@
         else if (t === 'campaign') a = CID ? `/table/${CID}` : '/live';
         else if (t === 'campaigns') a = '/campaigns';
         else if (t === 'pinned') a = '/pinned';
-        else if (t === 'universe') { const u = new URLSearchParams(); if (CID) u.set('campaign', CID); if (UNI.cat) u.set('cat', UNI.cat); if (UNI.cat && UNI.sel) u.set('slug', UNI.sel); a = '/universe' + (u.toString() ? '?' + u : ''); } // the category open in the Universe (owner's prototype: ?cat=)
+        else if (t === 'universe') { const u = new URLSearchParams(); if (CID) u.set('campaign', CID); if (UNI.cat) u.set('cat', UNI.cat); if (UNI.cat && UNI.sel) u.set('slug', UNI.sel); a = '/universe' + (u.toString() ? '?' + u : ''); if (DATA_PHONE && !UNI.cat) a = '/universe/srd'; } // the category open in the Universe (owner's prototype: ?cat=)
         else if (t === 'characters') {
           const n = PARTY.some((c) => c.id === state.selectedChar) ? charNum(state.selectedChar) : 0;
           a = `/characters?campaign=${CID}` + (n ? `&char=${n}` + (state.sheetTab && state.sheetTab !== 'features' ? `&sheet=${state.sheetTab}` : '') : '');
@@ -2729,7 +2785,7 @@
         if (p === '/' || p === '/home' || p === '/preview' || p === '/preview/') t = q.get('campaign') ? 'campaign' : 'home';
         else if (p === '/campaigns') t = 'campaigns';
         else if (p === '/pinned') t = 'pinned';
-        else if (p === '/universe') { t = 'universe'; UNI.cat = q.get('cat') || ''; UNI.sel = q.get('slug') || null; UNI.browseQ = ''; }
+        else if (p === '/universe' || p === '/universe/srd') { t = 'universe'; UNI.cat = q.get('cat') || ''; UNI.sel = q.get('slug') || null; UNI.browseQ = ''; }
         else if (p === '/characters') {
           t = 'characters';
           const u = PARTY.find((c) => charNum(c.id) === Number(q.get('char')));
@@ -3610,7 +3666,7 @@
         { title: 'Equipment & Gear', sub: '2024 weapon masteries, armor tables, tools, and travel', keys: ['weapons', 'armor', 'gear', 'tools', 'mounts-vehicles'] },
         { title: 'Adventures', sub: 'Starting premises and opening quests for AI Game Masters', keys: ['campaign-templates'] },
       ];
-      const UNI = { cat: new URLSearchParams(location.search).get('cat') || '', globalQ: '', browseQ: '', sel: new URLSearchParams(location.search).get('slug') || null,
+      const UNI = { phoneJump: !!new URLSearchParams(location.search).get('slug'), cat: new URLSearchParams(location.search).get('cat') || '', globalQ: '', browseQ: '', sel: new URLSearchParams(location.search).get('slug') || null,
         lists: {}, readers: {}, loading: {}, shelves: {}, classes: null, species: null, catF1: '', catF2: '',
         monType: '', monSize: '', monCR: '', monGroup: 'type', monLetter: '', monTab: 'lore', clsRole: 'all', clsTab: 'overview', spFilter: 'all', spTab: 'traits' };
       const uniCats = () => (LIVE.compendium || []).filter((c) => c.key);
@@ -3732,7 +3788,7 @@
         }).join('').replace(/<\/ul><ul>/g, '');
       }
       const uniBack = (right) => `
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="uni-topline" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <a class="btn gold" href="/universe" data-uni-cat="">&larr; Back to Universe</a>
             ${right || ''}
           </div>`;
@@ -4298,12 +4354,24 @@
         box.innerHTML = UNI.cat ? uniCategory() : uniHub();
         box.dataset.cat = UNI.cat || '';
         if (kept.length) box.querySelectorAll('.list-scroll, .cls-rail').forEach((el, i) => { if (kept[i]) el.scrollTop = kept[i]; });
+        // a phone opened at an entry (/universe/monsters/aboleth): once its list is drawn, the entry shows in the list and the reader on screen
+        if (DATA_PHONE && UNI.phoneJump && UNI.sel) {
+          const act = [...box.querySelectorAll('[data-uni-sel].is-active')].find((b) => b.dataset.uniSel === UNI.sel);
+          if (act) {
+            UNI.phoneJump = false;
+            const ls = act.closest('.list-scroll, .cls-rail');
+            if (ls) { ls.scrollTop = act.offsetTop - ls.offsetTop - 12; ls.scrollLeft = act.offsetLeft - ls.offsetLeft - 12; }
+            const rc = box.querySelector('.browser-split > :nth-child(2), .cls-split > :nth-child(2)');
+            if (rc) setTimeout(() => rc.scrollIntoView({ block: 'start' }), 0);
+          }
+        }
       }
       function uniOpen(cat, name) { // a category (and an entry in it), with its own address
         UNI.cat = cat; UNI.browseQ = ''; UNI.sel = name || null; UNI.globalQ = ''; UNI.catF1 = ''; UNI.catF2 = '';
         UNI.monType = ''; UNI.monSize = ''; UNI.monCR = ''; UNI.monLetter = ''; UNI.monTab = 'lore'; UNI.clsTab = 'overview'; UNI.clsRole = 'all'; UNI.spTab = 'traits'; UNI.spFilter = 'all';
         renderUniverse(); syncAddr();
         const v = document.getElementById('view-universe'); if (v) v.scrollTop = 0;
+        if (DATA_PHONE) window.scrollTo(0, 0);
       }
       document.addEventListener('click', (e) => {
         if (!e.target.closest('#view-universe')) return;
@@ -4312,7 +4380,7 @@
         const d = e.target.closest('[data-uni-sel],[data-mon-group],[data-mon-letter],[data-mon-tab],[data-cls-role],[data-cls-tab],[data-sp-filter],[data-sp-tab],[data-uni-reset]');
         if (d) {
           const ds = d.dataset;
-          if (ds.uniSel !== undefined) { UNI.sel = ds.uniSel; renderUniverse(); syncAddr(); return; }
+          if (ds.uniSel !== undefined) { UNI.sel = ds.uniSel; renderUniverse(); syncAddr(); if (DATA_PHONE) { const rc = document.querySelector('#view-universe .browser-split > :nth-child(2), #view-universe .cls-split > :nth-child(2)'); if (rc) rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
           if (ds.monGroup !== undefined) { UNI.monGroup = ds.monGroup; if (ds.monGroup !== 'az') UNI.monLetter = ''; }
           else if (ds.monLetter !== undefined) UNI.monLetter = ds.monLetter;
           else if (ds.monTab !== undefined) UNI.monTab = ds.monTab;
@@ -4538,5 +4606,6 @@
       ADDR_LIVE = true;
     })();
   </script>
+{{PHONE}}
 </body>
 </html>
