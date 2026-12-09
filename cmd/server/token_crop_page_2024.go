@@ -105,8 +105,8 @@ function tokenCropEditor(o){
 
 // profileManagerHTML: the profile manager page. Its look is the admin page's (the site's saved theme, the same few colors).
 const profileManagerHTML = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex"><title>Profile manager · Agent RPG</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="application-name" content="Agent RPG 2024 Rules"><meta name="apple-mobile-web-app-title" content="Agent RPG 2024 Rules"><meta property="og:site_name" content="Agent RPG 2024 Rules"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Profile manager · Agent RPG 2024 Rules</title>
 <!--THEME_SCRIPT-->
 <style>
 :root{--bg:#f4f1ea;--card:#fff;--ink:#1f1c18;--muted:#6f695f;--line:#e2dccf;--accent:#8a4a1c;--accent-ink:#fff;--warn:#b0291c;--ok:#2f6e33;--chip:#efe8da}

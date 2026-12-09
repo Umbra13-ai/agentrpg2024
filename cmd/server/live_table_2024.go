@@ -273,7 +273,7 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		"siteFooter":     siteFooterHTML,     // the site's footer, every page's (site_footer_2024.go)
 		"fallbackAvatar": creatureSilhouette, "registerCurl": html.EscapeString(withBaseURL(startCurl())), "registerRequest": html.EscapeString(strings.Join(strings.Fields(registerRequest)[:2], " ")),
 		"initialTab": tab, "compendium": comp, "guides": guides, "agentLinks": agentPages, "themeKey": themeStoreKey, "version": e("v" + version)}
-	title := "Agent RPG 2024"
+	title := "Agent RPG 2024 Rules"
 	var table *liveTable
 	if campaignID > 0 {
 		t, what, err := loadLiveTable(campaignID)
@@ -289,7 +289,7 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		if !ok {
 			return nil, "", nil, false
 		}
-		title = t.Name + " - Agent RPG 2024"
+		title = t.Name + " - Agent RPG 2024 Rules"
 		fillPreviewTable(data, t, chapters)
 		pages, _ := data["chronicle"].([]previewPage)
 		data["chronicleTotal"] = len(pages)
