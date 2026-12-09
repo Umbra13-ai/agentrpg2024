@@ -635,6 +635,26 @@
 
     /* the site's themes (adminPageThemeCSS) */
 /*ADMIN_THEMES*/
+    /* ================= PHONE (owner, Dec 9: the console on an iPhone was laid out 1024 px wide) =================
+       the brand and Sign out on one line, the sections a row under them that scrolls sideways; a wide table scrolls inside its own box */
+    @media (max-width: 760px) {
+      .top-bar { height: auto; padding: 8px 12px 6px; }
+      .top-bar-in { flex-wrap: wrap; row-gap: 6px; gap: 10px; }
+      .top-bar-in > div:first-child { display: contents !important; }
+      .brand { order: 1; }
+      .brand-sub { display: none; }
+      .brand-title { font-size: 17px; }
+      .top-right { order: 2; margin-left: auto; }
+      .acct-pill { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .nav-tabs { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; }
+      .nav-tabs::-webkit-scrollbar { display: none; }
+      .nav-tab { flex-shrink: 0; white-space: nowrap; }
+      .stage { padding: 14px 12px 96px; }
+      table.adm-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .savebar-in { flex-wrap: wrap; gap: 8px; }
+      .savebar-in input { flex: 1 1 100%; font-size: 16px; }
+      input, select, textarea { font-size: 16px; } /* 16 px: an iPhone zooms the page into a smaller box */
+    }
   </style>
 </head>
 <body>
@@ -2875,6 +2895,10 @@
         // tickets, pictures, health and stuck GMs have no tab of their own (owner, Dec 8): they open from Issues, which stays lit
         const navTab = ['tickets', 'pictures', 'health', 'stuck-gms'].includes(state.tab) ? 'issues' : state.tab;
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navTab));
+        { // a phone's section row scrolls sideways: the section open is in view (owner, Dec 9)
+          const row = document.getElementById('nav-tabs'), on = row && row.querySelector('.nav-tab.is-active');
+          if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+        }
         paintCounts();
         if (!state.charId && !state.gmId && !state.campId && !state.acctId && !state.humanId) { ED = null; }
         if (state.tab === 'characters') {
