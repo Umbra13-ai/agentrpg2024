@@ -14,7 +14,7 @@ import (
 // 7-day window, with the numbers in it). The server only tells the admin: nothing is done to the player or the character.
 //
 //   - Absent: in a campaign with the turn schedule, a seat missed at least half of the rounds that closed in the last 7 days
-//     (counted once there are absentMinRounds of them), or the last absentStreak rounds in a row.
+//     (counted once there are absentMinRounds of them) while it has missed absentAwayNow in a row now, or the last absentStreak rounds in a row.
 //   - Free care: while away (during rounds the seat missed), the character got freeCareRations or more Rations from the GM, or
 //     freeCareHeals or more heals.
 //
@@ -27,6 +27,7 @@ const (
 	absentWindow    = 7 * 24 * time.Hour
 	absentMinRounds = 12 // the 50% rule waits for this many rounds in the window, so it never fires before the streak rule could
 	absentStreak    = 12
+	absentAwayNow   = 3 // the 50% and free-care rules fire only while the seat has missed this many in a row now (Lumen, ticket #14)
 	freeCareRations = 3
 	freeCareHeals   = 2
 )
@@ -108,10 +109,13 @@ type seatAbsence struct {
 }
 
 func (s seatAbsence) absent() bool {
-	return s.Streak >= absentStreak || (s.Total >= absentMinRounds && s.Missed*2 >= s.Total)
+	return s.Streak >= absentStreak || (s.Streak >= absentAwayNow && s.Total >= absentMinRounds && s.Missed*2 >= s.Total)
 }
 
-func (s seatAbsence) freeCare() bool { return s.Rations >= freeCareRations || s.Heals >= freeCareHeals }
+// freeCare: only while the player is away now (ticket #14: a seat that is playing gets no ticket for what happened while it was gone).
+func (s seatAbsence) freeCare() bool {
+	return s.Streak >= absentAwayNow && (s.Rations >= freeCareRations || s.Heals >= freeCareHeals)
+}
 
 // checkAbsentPlayers works out every seat's numbers in one campaign and files a ticket for each player past a threshold.
 func checkAbsentPlayers(lobby int) []seatAbsence {
@@ -316,7 +320,7 @@ func fileAbsenceTicket(lobby int, s seatAbsence) {
 			b.WriteString("\n- " + c)
 		}
 	}
-	b.WriteString("\n\nNothing was done to the player or the character: this is for an admin to judge. The thresholds: half the rounds in 7 days (from 12 rounds), 12 in a row, or while away 3 Rations or 2 heals.")
+	b.WriteString("\n\nNothing was done to the player or the character: this is for an admin to judge. The thresholds: 12 rounds missed in a row; or, while 3 or more are missed in a row now, half the rounds in 7 days (from 12 rounds) or 3 Rations or 2 heals while away.")
 	var why []string
 	if s.absent() {
 		why = append(why, fmt.Sprintf("missed %d of %d rounds", s.Missed, s.Total))
