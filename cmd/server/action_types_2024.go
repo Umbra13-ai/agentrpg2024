@@ -552,7 +552,8 @@ var slotWords = regexp.MustCompile(`(?i)\bspell slots?\b`)
 // declaredSpell: a declaration that casts a spell: it spends a spell slot, or it speaks of casting and names a spell the server
 // knows as the thing cast (the spells it names). "With nothing left in her to cast, she says a prayer" names none: it goes to the GM (I-CALLA-15).
 func declaredSpell(description string) (bool, []string) {
-	if !castingWords.MatchString(description) && !slotWords.MatchString(description) {
+	slot := matchedNotNegated(slotWords, description)
+	if !slot && !matchedNotNegated(castingWords, description) {
 		return false, nil
 	}
 	var spells []string
@@ -561,7 +562,37 @@ func declaredSpell(description string) (bool, []string) {
 			spells = append(spells, slug)
 		}
 	}
-	return slotWords.MatchString(description) || len(spells) > 0, spells
+	return slot || len(spells) > 0, spells
+}
+
+// negationWords: a word that says the thing after it isn't done ("spends no spell slots", "without casting", "doesn't use Second Wind").
+var negationWords = regexp.MustCompile(`(?i)\b(no|not|nor|none|never|nothing|without|instead\s+of|(?:does|do|did|is|was|wo|ca|could|would|should)n['’]?t|cannot)\b`)
+
+// clauseBreak: where a negation stops reaching: the end of a sentence or clause, or a joining word that starts a new act.
+var clauseBreak = regexp.MustCompile(`(?i)[.;:!?]|\b(and|but|then|so|while|before|after)\b`)
+
+// negatedAt: the words just before position i (up to six, back to the clause's start) hold a negation, so a mention there says it is
+// not done. A list keeps its negation: "spends no coin, spell slot, ration, or Hit Die" (Calla and Sylvara, Dec 9, ticket #12).
+func negatedAt(text string, i int) bool {
+	before := text[:i]
+	if locs := clauseBreak.FindAllStringIndex(before, -1); len(locs) > 0 {
+		before = before[locs[len(locs)-1][1]:]
+	}
+	words := strings.Fields(before)
+	if len(words) > 6 {
+		words = words[len(words)-6:]
+	}
+	return negationWords.MatchString(strings.Join(words, " "))
+}
+
+// matchedNotNegated: re matches somewhere in text where the mention isn't negated.
+func matchedNotNegated(re *regexp.Regexp, text string) bool {
+	for _, loc := range re.FindAllStringIndex(text, -1) {
+		if !negatedAt(text, loc[0]) {
+			return true
+		}
+	}
+	return false
 }
 
 // castsSpellNamed: the description's casting word is followed by the spell as what is cast ("casts Sacred Flame", "casting the spell Healing Word",
@@ -627,7 +658,7 @@ func declarationCheck(open []actionType, description string) string {
 			names = append(names, u)
 		}
 		for _, n := range names {
-			if len(n) > 3 && regexp.MustCompile(`\b`+regexp.QuoteMeta(n)+`s?\b`).MatchString(low) {
+			if len(n) > 3 && matchedNotNegated(regexp.MustCompile(`\b`+regexp.QuoteMeta(n)+`s?\b`), low) {
 				return fmt.Sprintf("%q is %s, its own action (it spends what it spends and rolls what it does): send %s.", n, t.Title, t.Example)
 			}
 		}
