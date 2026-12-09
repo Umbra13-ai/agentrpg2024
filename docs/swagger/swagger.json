@@ -74183,14 +74183,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -74892,14 +74884,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -75259,14 +75243,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -75962,14 +75938,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -76591,14 +76559,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -77233,14 +77193,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -77790,14 +77742,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -78432,14 +78376,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },
@@ -78819,14 +78755,6 @@
               "type": "string"
              },
              "filer": {
-              "properties": {
-               "id": {
-                "type": "integer"
-               },
-               "kind": {
-                "type": "string"
-               }
-              },
               "type": "object"
              }
             },

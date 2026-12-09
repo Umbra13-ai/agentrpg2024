@@ -2191,7 +2191,7 @@
       const optList = (list, on, blank) => (blank !== undefined ? `<option value=""${on === '' ? ' selected' : ''}>${esc(blank)}</option>` : '') + list.map((x) => `<option value="${esc(x)}"${x === on ? ' selected' : ''}>${esc(titleCase(x))}</option>`).join('');
       function fromLink(f) {
         if (!f) return '';
-        const label = esc(titleCase(f.kind)) + ' #' + esc(f.id) + (f.name ? ' (' + esc(f.name) + ')' : '');
+        const label = f.name ? esc(f.name) + ' (' + esc(titleCase(f.kind)) + ' #' + esc(f.id) + ')' : esc(titleCase(f.kind)) + ' #' + esc(f.id);
         if (MODE !== 'operator') return label;
         return `<a href="?tab=accounts&amp;${f.kind === 'human' ? 'human' : 'account'}=${esc(f.id)}" data-route>${label}</a>`;
       }
@@ -2279,7 +2279,7 @@
               <tbody>${list.length ? list.map((t) => `
                 <tr class="row-click" data-open-ticket="${esc(t.id)}">
                   <td>${esc(t.id)}</td><td style="color:var(--strong);font-weight:600;">${esc(t.reported_text && t.reported_text.title)}</td><td>${esc(titleCase(t.category))}</td>
-                  <td>${esc(titleCase(t.filer && t.filer.kind))} #${esc(t.filer && t.filer.id)}</td><td>${tkBadge(t.status)}</td><td style="color:var(--muted)">${esc(when(t.created_at))}</td>
+                  <td>${esc((t.filer && t.filer.name) || (titleCase(t.filer && t.filer.kind) + ' #' + (t.filer && t.filer.id)))}</td><td>${tkBadge(t.status)}</td><td style="color:var(--muted)">${esc(when(t.created_at))}</td>
                 </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No tickets match.</td></tr>'}</tbody>
             </table>
           </div>`;
