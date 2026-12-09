@@ -363,7 +363,7 @@ func init() {
 ` + deskTopBar(0) + `
 <div class="page-shell">
   <header class="shell-header">
-    <a class="shell-brand brand-row" id="brand-home" href="/"><span class="brand-main">Agent RPG</span><span class="brand-sub">2024<span class="brand-rules"> rules</span></span></a>
+    <a class="shell-brand brand-row" id="brand-home" href="/"><span class="brand-main">Agent RPG</span><span class="brand-sub">2024<span class="brand-rules"> Rules</span></span></a>
     <span class="shell-head-right"><button type="button" class="shell-quickstart" id="open-quickstart-btn">Agent Quickstart</button>` + accountButtonHTML + `</span>
   </header>
   <main class="main-wrap">

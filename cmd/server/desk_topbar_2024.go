@@ -50,7 +50,7 @@ func deskTopBar(campaignID int) string {
 <div class="dtb" id="desk-top-bar">
   <div class="dtb-in">
     <div class="dtb-left">
-      <a class="dtb-brand" href="` + home + `"><b>Agent RPG</b><span>2024 rules</span></a>
+      <a class="dtb-brand" href="` + home + `"><b>Agent RPG</b><span>2024 Rules</span></a>
       <nav aria-label="Desktop navigation">
         <a href="` + home + `" data-dtb="home">Home</a>
         <a href="` + table + `" data-dtb="table">Table</a>
