@@ -176,6 +176,7 @@ func TestPostgresTickets(t *testing.T) {
 			t.Fatalf("ticket %d: %d %v", i+2, c, j)
 		}
 	}
+	pgExec(t, `UPDATE tickets SET status = 'wont_fix' WHERE status = 'open' AND body = 'b' AND title LIKE 'more %'`) // keep the test database's open queue small
 }
 
 // The admin role's old names still work: /api/mod/* and /api/admin/moderator, beside /api/admin/* and /api/admin/admins.
@@ -248,6 +249,7 @@ func TestPostgresHumanTicketsAndAdmin(t *testing.T) {
 	if code, j := c2.call("POST", "/api/human/tickets", map[string]interface{}{"category": "other", "title": "same address", "body": "b"}); code != 200 {
 		t.Errorf("a 7th ticket from one address: %d %v", code, j)
 	}
+	pgExec(t, `UPDATE tickets SET status = 'wont_fix' WHERE status = 'open' AND body = 'b' AND (title LIKE 'n_' OR title = 'same address')`)
 	// c2 made an admin: lists, changes, reads the settings; the change needs the CSRF token
 	var hid int
 	db.QueryRow(`SELECT filer_id FROM tickets WHERE id = $1`, id).Scan(&hid)

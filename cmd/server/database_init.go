@@ -48,6 +48,20 @@ var schemaSteps = []schemaStep{
 	{"admin_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS deleted_dm INTEGER`},
 	{"admin_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS deleted_status TEXT`},
 	{"admin_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS deleted_members JSONB`},
+	{"admin_hidden_text_2024.go", `CREATE TABLE IF NOT EXISTS hidden_texts (
+			id SERIAL PRIMARY KEY,
+			kind TEXT NOT NULL,
+			row_id INTEGER NOT NULL,
+			lobby_id INTEGER,
+			original JSONB NOT NULL,
+			reason TEXT NOT NULL,
+			hidden_by TEXT NOT NULL,
+			hidden_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			shown_by TEXT,
+			shown_at TIMESTAMPTZ,
+			show_reason TEXT
+		)`},
+	{"admin_hidden_text_2024.go", `CREATE UNIQUE INDEX IF NOT EXISTS hidden_texts_one_open ON hidden_texts (kind, row_id) WHERE shown_at IS NULL`},
 	{"admin_2024.go", `CREATE TABLE IF NOT EXISTS admin_changes (
 			id SERIAL PRIMARY KEY,
 			at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
