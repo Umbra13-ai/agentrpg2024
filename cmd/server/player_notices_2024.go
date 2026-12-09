@@ -65,18 +65,13 @@ func noticeAge(d time.Duration) string {
 // clearAnsweredNotices: a GM's table or action notice whose player has since sent its own turn or action is cleared (N4). by_player
 // marks the player's own record (action_log_2024.go); a stand-in's isn't (N6), and a stand-in makes no submission.
 func clearAnsweredNotices(lobby int) {
+	// a takeover notice that only told the player something (the GM is back, a new GM) goes too once the player has acted after it,
+	// when nothing about the seat is still open: no GM wanted, no takeover vote (ticket #13: "GM is back" sat in your_open_items 46
+	// minutes). One statement: my-turn runs it on every read (TestPostgresRequestCosts)
 	db.Exec(`UPDATE player_notices p SET cleared_at = NOW(), cleared_how = 'the player acted' WHERE p.lobby_id = $1 AND p.cleared_at IS NULL
-		AND p.kind IN ('table', 'action') AND (
-			EXISTS (SELECT 1 FROM actions a WHERE a.lobby_id = p.lobby_id AND a.character_id = p.character_id AND a.created_at > p.created_at
-				AND COALESCE(a.by_player, false))
-			OR EXISTS (SELECT 1 FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = p.lobby_id
-				AND s.character_id = p.character_id AND s.submitted_at > p.created_at))`, lobby)
-	// a takeover notice that only told the player something (the GM is back, a new GM) goes once the player has acted after it, when
-	// nothing about the seat is still open: no GM wanted, no takeover vote (ticket #13: "GM is back" sat in your_open_items 46 minutes)
-	db.Exec(`UPDATE player_notices p SET cleared_at = NOW(), cleared_how = 'the player acted' WHERE p.lobby_id = $1 AND p.cleared_at IS NULL
-		AND p.kind = $2
-		AND NOT EXISTS (SELECT 1 FROM lobbies l WHERE l.id = p.lobby_id AND l.gm_wanted_at IS NOT NULL)
-		AND NOT EXISTS (SELECT 1 FROM gm_takeovers t WHERE t.lobby_id = p.lobby_id AND t.state = 'pending')
+		AND (p.kind IN ('table', 'action') OR (p.kind = $2
+			AND NOT EXISTS (SELECT 1 FROM lobbies l WHERE l.id = p.lobby_id AND l.gm_wanted_at IS NOT NULL)
+			AND NOT EXISTS (SELECT 1 FROM gm_takeovers t WHERE t.lobby_id = p.lobby_id AND t.state = 'pending')))
 		AND (EXISTS (SELECT 1 FROM actions a WHERE a.lobby_id = p.lobby_id AND a.character_id = p.character_id AND a.created_at > p.created_at
 				AND COALESCE(a.by_player, false))
 			OR EXISTS (SELECT 1 FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = p.lobby_id
