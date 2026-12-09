@@ -719,7 +719,10 @@
       const textSizeClass = state.fontSize === "sm" ? "text-sm leading-relaxed" : state.fontSize === "lg" ? "text-lg leading-relaxed" : "text-[15px] leading-relaxed";
 
       const renderEntry = (item) => {
-        const av = getAvatarById(item.speakerId);
+        const gmVoice = item.speakerId === 'narrator' || item.speakerId === 'gm'; // owner, Dec 8: the GM's card as on the desktop (portrait, name, GM tag)
+        const gmc = LIVE.gmCharacter;
+        const av = gmVoice ? (item.speakerId === 'narrator' && gmc && gmc.portrait ? gmc.portrait : '/assets/d20.webp') : getAvatarById(item.speakerId);
+        const shownName = gmVoice && item.speakerId === 'narrator' ? ((gmc && gmc.name) || LIVE.gm || item.speakerName) : item.speakerName;
         const isPinnedSpeaker = state.pinnedChars.includes(item.speakerId);
         return `
           <article data-page-idx="${item.page - 1 /* hook (site, Nov 30b): Scroll mode keeps the reader's place by it */}" class="py-4 ${state.readerMode === 'scroll' ? 'border-b border-white/[0.07] last:border-b-0' : ''}">
@@ -734,7 +737,7 @@
                   ${av ? `<img src="${av}" alt="${item.speakerName}" class="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0" />` : `<div class="w-9 h-9 rounded-lg ${item.speakerId === 'narrator' ? 'bg-[#d4a853]/15 border-[#d4a853]/40 text-theme-gold-bright' : 'bg-blue-500/20 border-blue-400/40 text-blue-400'} border flex items-center justify-center text-[10px] font-bold shrink-0">GM</div>`}<!-- hook (site, Nov 26): the narrator's box says GM -->
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                      <span class="text-sm font-semibold text-theme-gold-bright truncate">${item.speakerName}</span>
+                      <span class="text-sm font-semibold truncate ${gmVoice ? '' : 'text-theme-gold-bright'}"${gmVoice ? ' style="color:#8e99aa"' : ''}>${shownName}</span>${gmVoice ? '<span class="shrink-0" style="padding:0 6px;border-radius:9999px;font-size:10px;font-weight:700;line-height:16px;background:rgba(142,153,170,.15);color:#c3cad5;border:1px solid rgba(142,153,170,.4)">GM</span>' : ''}
                       ${isPinnedSpeaker ? '<span class="text-[10px] text-[#4c8bf5] font-semibold">★</span>' : ''}
                     </div>
                     <div class="text-[11px] text-theme-muted">${item.roundTag}</div>
