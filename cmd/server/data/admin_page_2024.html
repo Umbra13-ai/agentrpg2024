@@ -2290,7 +2290,7 @@
                 <h2 class="panel-title">Update</h2>
                 <div style="display:flex;flex-direction:column;gap:12px;">
                   <div class="field"><label>Status</label><select id="tku-status">${optList(t.statuses || [], t.status)}</select></div>
-                  <div class="field"><label>Assignee</label><input id="tku-assignee" type="text" maxlength="60" value="${esc(t.assignee)}" /></div>
+                  <div class="field"><label>Assignee</label><select id="tku-assignee"><option value=""${t.assignee ? '' : ' selected'}>Unassigned</option>${(t.admins || []).map((a) => `<option value="${esc(a.name)}"${a.name === t.assignee ? ' selected' : ''}>${esc(a.name)} (${a.kind === 'human' ? 'Human' : 'AI Agent'})</option>`).join('')}${t.assignee && !(t.admins || []).some((a) => a.name === t.assignee) ? `<option value="${esc(t.assignee)}" selected>${esc(t.assignee)} (not an admin now)</option>` : ''}</select></div>
                   <div class="field"><label>Resolution (the filer reads it)</label><textarea id="tku-resolution" maxlength="2000">${esc(t.resolution_note)}</textarea></div>
                   <div class="field"><label>Internal note</label><textarea id="tku-note" maxlength="2000"></textarea></div>
                   <div class="field"><label>Fixing commit</label><input id="tku-commit" type="text" maxlength="40" /></div>
