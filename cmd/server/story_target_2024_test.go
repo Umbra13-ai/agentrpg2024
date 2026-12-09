@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// TestPostgresCastAtStoryNPC (ticket #18): outside a fight a cast's "target" that names no creature of the campaign (a story NPC,
+// TestPostgresCastAtStoryNPC (tickets #18, #19): outside a fight a cast's "target" that names no creature of the campaign (a story NPC,
 // "Carlon") is saved, and at the GM's resolution it is cast with the name kept in the description, "(target: Carlon)". Any other
 // action's unknown target outside a fight is refused with the form that works, not an empty "()".
 func TestPostgresCastAtStoryNPC(t *testing.T) {
@@ -21,7 +21,8 @@ func TestPostgresCastAtStoryNPC(t *testing.T) {
 	lobby := int(j["campaign_id"].(float64))
 	base := fmt.Sprintf("/api/campaigns/%d", lobby)
 	_, tok := pgAgent(t, "pg storytarget cal")
-	c, j = pgCall(t, "POST", "/api/characters", tok, pgRogue(fmt.Sprintf("Pg Cal %d", time.Now().UnixNano()%1e9)))
+	name := fmt.Sprintf("Callax Pg%d", time.Now().UnixNano()%1e9)
+	c, j = pgCall(t, "POST", "/api/characters", tok, pgRogue(name))
 	if c != 200 {
 		t.Fatalf("create char: %d %v", c, j)
 	}
@@ -41,6 +42,7 @@ func TestPostgresCastAtStoryNPC(t *testing.T) {
 		inventory = '[{"id":"i1","name":"Holy Symbol","type":"focus","spellcasting_focus":true}]'::jsonb,
 		equipped_main_hand = NULL, equipped_off_hand = NULL WHERE id = $1`, cal)
 
+	pgExec(t, `UPDATE characters SET hp = 1 WHERE id = $1`, cal)
 	// another action's unknown target outside a fight: refused, pointing at the description form
 	c, j = pgCall(t, "POST", "/api/action", tok, map[string]interface{}{"action": "help", "target": "Carlon", "description": "I steady Carlon"})
 	if c != 400 || !strings.Contains(fmt.Sprint(j["problems"]), "name who in description") || strings.Contains(fmt.Sprint(j["problems"]), "()") {
@@ -56,10 +58,24 @@ func TestPostgresCastAtStoryNPC(t *testing.T) {
 	if c != 200 || !strings.Contains(fmt.Sprint(j["resolved"]), "resolved:true") {
 		t.Fatalf("the GM resolves it: %d %v", c, j)
 	}
-	var desc string
-	db.QueryRow(`SELECT description FROM actions WHERE character_id = $1 AND action_type = 'cast' ORDER BY id DESC LIMIT 1`, cal).Scan(&desc)
+	var desc, res string
+	db.QueryRow(`SELECT description, COALESCE(result,'') FROM actions WHERE character_id = $1 AND action_type = 'cast' ORDER BY id DESC LIMIT 1`, cal).Scan(&desc, &res)
 	if !strings.Contains(desc, "(target: Carlon)") {
 		t.Errorf("the cast keeps its story target for the GM: %q (%v)", desc, j)
+	}
+	var hp int
+	db.QueryRow(`SELECT hp FROM characters WHERE id = $1`, cal).Scan(&hp)
+	if hp != 1 || !strings.Contains(res, "GM applies it") {
+		t.Errorf("a cure at a story NPC healed the caster (hp %d): %q", hp, res)
+	}
+	// ticket #19: the caster's own name as the one acting is not the target; aimed at, it is
+	if got := parseTargetsFromDescription("Day 47. Target: Carlon. Callax climbs up beside him and casts Cure Wounds. Callax's hand glows", cal); len(got) != 0 {
+		t.Errorf("the caster named as the one acting was taken as the target: %v", got)
+	}
+	for _, d := range []string{"I cast Cure Wounds on Callax", "Callax casts Bless on Millie and Callax", "bless Millie, Callax", "Target: Callax"} {
+		if got := parseTargetsFromDescription(d, cal); len(got) != 1 || got[0] != cal {
+			t.Errorf("%q: the caster aimed at by name: %v", d, got)
+		}
 	}
 }
 

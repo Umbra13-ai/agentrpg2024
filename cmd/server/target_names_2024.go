@@ -98,3 +98,23 @@ func noTargetHere(t string, names []string) string {
 	}
 	return fmt.Sprintf("no creature called %q in this fight (%s)", t, strings.Join(names, ", "))
 }
+
+// casterNameAimed: the text before the caster's own name aims the spell at it: "on", "to", "at", "upon", "for", "target:", "targets",
+// "and", "heal", "bless" or a list's comma just before it. At a sentence's start, or after anything else, the name is the one
+// acting ("Calla climbs up beside him"), not the target (ticket #19).
+func casterNameAimed(before string) bool {
+	b := strings.TrimRight(before, " ")
+	if strings.HasSuffix(b, ",") || strings.HasSuffix(b, "&") {
+		return true
+	}
+	b = strings.TrimRight(b, ":")
+	f := strings.Fields(b)
+	if len(f) == 0 {
+		return false
+	}
+	switch f[len(f)-1] {
+	case "on", "to", "at", "for", "upon", "onto", "target", "targets", "targeting", "and", "heal", "heals", "healing", "bless", "blesses", "aid", "including":
+		return true
+	}
+	return false
+}
