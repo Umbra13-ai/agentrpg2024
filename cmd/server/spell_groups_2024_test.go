@@ -39,7 +39,7 @@ func TestSpellGroupsForSheet(t *testing.T) {
 			{"slug": "guidance", "level": 0, "source": "Magic Initiate (Cleric list)"},
 			{"slug": "bless", "level": 1, "source": "Magic Initiate (Cleric list)"}},
 	}
-	g := spellGroupsForSheet("Cleric", 2, "", calla)
+	g := spellGroupsForSheet(0, "Cleric", 2, "", calla)
 	if groupLabels(g) != "Spells Prepared" {
 		t.Fatalf("a Cleric with Magic Initiate: %s", groupLabels(g))
 	}
@@ -49,7 +49,7 @@ func TestSpellGroupsForSheet(t *testing.T) {
 	}
 	for _, class := range []string{"bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock"} {
 		for _, lv := range []int{1, 5, 20} {
-			got := groupLabels(spellGroupsForSheet(class, lv, "", map[string]interface{}{
+			got := groupLabels(spellGroupsForSheet(0, class, lv, "", map[string]interface{}{
 				"prepared_spells": []map[string]interface{}{sp("light", 0)},
 				"known_spells":    []map[string]interface{}{sp("light", 0), sp("sleep", 1)}}))
 			if got != "Spells Prepared" {
@@ -62,7 +62,7 @@ func TestSpellGroupsForSheet(t *testing.T) {
 		"known_spells":    []map[string]interface{}{sp("fire-bolt", 0), sp("magic-missile", 1), sp("sleep", 1), sp("shield", 1), sp("bless", 1)},
 		"origin_spells":   []map[string]interface{}{{"slug": "bless", "level": 1, "source": "Magic Initiate (Cleric list)"}},
 	}
-	g = spellGroupsForSheet("Wizard", 1, "", wiz)
+	g = spellGroupsForSheet(0, "Wizard", 1, "", wiz)
 	if groupLabels(g) != "Spells Prepared | Spellbook" || len(g[1]["spells"].([]map[string]interface{})) != 3 || entries(g[0])["bless"] == "" {
 		t.Errorf("a Wizard: %s %v", groupLabels(g), g)
 	}
@@ -72,7 +72,7 @@ func TestSpellGroupsForSheet(t *testing.T) {
 			slug = s
 		}
 	}
-	life := spellGroupsForSheet("Cleric", 3, slug, map[string]interface{}{
+	life := spellGroupsForSheet(0, "Cleric", 3, slug, map[string]interface{}{
 		"prepared_spells": []map[string]interface{}{sp("bless", 1)},
 		"domain_spells":   []map[string]interface{}{sp("bless", 1), sp("cure-wounds", 1)}})
 	if e := entries(life[0]); len(e) != 2 || e["bless"] != "Life Domain" || e["cure-wounds"] != "Life Domain" {
