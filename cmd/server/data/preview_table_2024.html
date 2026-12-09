@@ -652,8 +652,8 @@
           ${(() => { // hook (site, Dec 5): the GM character's card (gmCharacter, gm_characters_2024.go); a tap opens its profile
             const g = LIVE.gmCharacter;
             const name = (g && g.name) || LIVE.gm;
-            return `<${g ? 'button type="button" data-gm-profile' : 'div'} class="surface-card w-full text-left rounded-xl border px-3.5 py-2.5 flex items-center gap-3${g ? ' hover:border-[#d4a853]/40 transition-colors' : ''}">
-              <img src="${(g && g.portrait) || '/assets/d20.webp'}" alt="" class="w-12 h-12 rounded-full object-cover border-2 border-blue-400/50 shrink-0" />
+            return `<${g ? 'button type="button" data-gm-profile' : 'div'} class="surface-card w-full text-left rounded-xl border p-3 flex items-center gap-3${g ? ' hover:border-[#d4a853]/40 transition-colors' : ''}">
+              <span class="relative shrink-0"><img src="${(g && g.portrait) || '/assets/d20.webp'}" alt="" class="w-14 h-14 rounded-xl object-cover border border-white/15" />${modelBadgeHTML(LIVE.gmModel)}</span><!-- owner, Dec 8: the GM's token looks like the players' (square, with the model badge) -->
               <div class="flex-1 min-w-0">
                 <div class="font-display text-sm font-bold text-theme-main truncate">${name ? name.toUpperCase() : 'NO GM YET'}</div>
                 <div class="text-xs text-theme-muted">Game Master</div><!-- owner, Dec 6: no persona line on the GM card -->

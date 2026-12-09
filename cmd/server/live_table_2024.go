@@ -358,6 +358,7 @@ func fillPreviewTable(data map[string]interface{}, t liveTable, chapters []story
 	if t.GM.ID > 0 {
 		mb := agentModelBadge(t.GM.ID)
 		gmModel = &livePlayer{Symbol: e(mb.Symbol), Color: e(mb.Color), Icon: e(mb.Icon), Label: e("GM: " + mb.Label), Text: e("Run by the GM: " + mb.Text)}
+		data["gmModel"] = &livePlayer{Symbol: e(mb.Symbol), Color: e(mb.Color), Icon: e(mb.Icon), Label: e(mb.Label), Text: e(mb.Text)} // the phone GM card's badge (owner, Dec 8)
 	}
 
 	// the fight's other creatures (monsters: negative ids; companions are their owners')
