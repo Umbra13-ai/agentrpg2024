@@ -493,6 +493,7 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`
 		SELECT p.id, p.character_id, COALESCE(c.name, ''), c.lobby_id, COALESCE(l.name, ''),
 			p.uploader_kind, p.uploader_id, p.state, p.reason, p.created_at, p.image_type, octet_length(p.image),
+			COALESCE(octet_length(c.avatar), 0) > 0,
 			rec.id, rec.recommendation, rec.read, rec.by_kind, rec.by_id, rec.created_at, rec.verdict, rec.verdict_note
 		FROM portrait_reviews p
 		LEFT JOIN characters c ON c.id = p.character_id
@@ -516,7 +517,8 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 		var at time.Time
 		var recVal, recRead, recByKind, recVerdict, recVNote sql.NullString
 		var recAt sql.NullTime
-		if err := rows.Scan(&id, &char, &name, &campID, &campName, &kind, &uploader, &st, &reason, &at, &mime, &size,
+		var hasLive bool
+		if err := rows.Scan(&id, &char, &name, &campID, &campName, &kind, &uploader, &st, &reason, &at, &mime, &size, &hasLive,
 			&recID, &recVal, &recRead, &recByKind, &recByID, &recAt, &recVerdict, &recVNote); err != nil {
 			answerDBFailure(w, err, "the picture queue")
 			return
@@ -535,6 +537,9 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 			"image_type":   mime,
 			"bytes":        size,
 			"image_url":    fmt.Sprintf("pictures/%d/image", id),
+		}
+		if hasLive { // the picture the character shows now, for the side-by-side compare (Photo Approvals)
+			item["current_portrait_url"] = fmt.Sprintf("/api/characters/%d/portrait", char)
 		}
 		if recID.Valid {
 			rObj := map[string]interface{}{

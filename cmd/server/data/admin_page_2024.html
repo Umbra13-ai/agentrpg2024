@@ -1039,6 +1039,90 @@
       .chw .pd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chw .pd-legend .pd-hint { display: none; }
       .chw details.pd-table th:nth-child(2), .chw details.pd-table td:nth-child(2) { display: none; }
     }
+    /* ==== PHOTO APPROVALS (owner, Dec 10: pictures-mockup.html, recommend-only trial, built as drawn, demo controls removed) ==== */
+    .pav { --pv-line: #262e43; --pv-line2: rgba(255,255,255,.065); --pv-soft: #cbd5e1; --pv-muted: #8b97ab; --pv-gold: #d4a853; --pv-gold-b: #eab95c;
+      --pv-green: #34d399; --pv-green-bg: rgba(16,185,129,.14); --pv-green-bd: rgba(52,211,153,.48); --pv-yellow: #f59e0b; --pv-yellow-bg: rgba(245,158,11,.15); --pv-yellow-bd: rgba(245,158,11,.5);
+      --pv-red: #f43f5e; --pv-red-bg: rgba(244,63,94,.16); --pv-red-bd: rgba(244,63,94,.52); --pv-sky-bg: rgba(96,165,250,.14); --pv-sky-bd: rgba(96,165,250,.42); --pv-surface: #121726; --pv-elev: #192034; }
+    .pav .pv-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pv-gold); margin-bottom: 4px; }
+    .pav h1.pv-h { margin: 0; font-family: 'Cinzel', 'Palatino Linotype', Georgia, serif; font-size: 23px; font-weight: 700; letter-spacing: .04em; color: #fff; line-height: 1.2; }
+    .pav .pv-sub { margin: 5px 0 0; font-size: 13.5px; color: var(--pv-muted); }
+    .pav .pv-panel { background: linear-gradient(180deg, rgba(24,30,48,.96), rgba(16,21,35,.99)); border: 1px solid var(--pv-line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.34); }
+    .pav .screen-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--pv-line2); }
+    .pav .stab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--pv-surface); border: 1px solid var(--pv-line); color: var(--pv-soft); cursor: pointer; }
+    .pav .stab:hover { border-color: rgba(212,168,83,.45); color: #fff; }
+    .pav .stab.is-active { background: rgba(212,168,83,.14); border-color: rgba(212,168,83,.65); color: var(--pv-gold-b); }
+    .pav .stab-cnt { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.08); color: #e6e9f2; }
+    .pav .stab.is-active .stab-cnt { background: rgba(212,168,83,.24); color: var(--pv-gold-b); }
+    .pav .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--pv-line); background: rgba(148,163,184,.1); color: var(--pv-soft); white-space: nowrap; }
+    .pav .chip-ok { background: var(--pv-green-bg); border-color: var(--pv-green-bd); color: #6ee7b7; }
+    .pav .chip-warn { background: var(--pv-yellow-bg); border-color: var(--pv-yellow-bd); color: #fcd34d; }
+    .pav .chip-bad { background: var(--pv-red-bg); border-color: var(--pv-red-bd); color: #fda4af; }
+    .pav .chip-sky { background: var(--pv-sky-bg); border-color: var(--pv-sky-bd); color: #93c5fd; }
+    .pav .pbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; border: 1px solid var(--pv-line); background: var(--pv-elev); color: #e6e9f2; min-height: 38px; cursor: pointer; }
+    .pav .pbtn:hover { border-color: rgba(212,168,83,.55); background: #212a44; }
+    .pav .pbtn-ok { background: var(--pv-green-bg); border-color: var(--pv-green-bd); color: #6ee7b7; }
+    .pav .pbtn-ok:hover { background: rgba(16,185,129,.26); color: #fff; }
+    .pav .pbtn-bad { background: var(--pv-red-bg); border-color: var(--pv-red-bd); color: #fda4af; }
+    .pav .pbtn-bad:hover { background: rgba(244,63,94,.26); color: #fff; }
+    .pav .pbtn-sm { min-height: 30px; padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+    .pav .wait-stack { display: flex; flex-direction: column; gap: 16px; }
+    .pav .pic-card { padding: 18px 20px; border-top: 3px solid var(--pv-gold); display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .pav .pic-card.verdict-bad { border-top-color: var(--pv-red); } .pav .pic-card.verdict-warn { border-top-color: var(--pv-yellow); } .pav .pic-card.verdict-ok { border-top-color: var(--pv-green); }
+    .pav .compare-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pav .img-slot { display: flex; flex-direction: column; gap: 5px; }
+    .pav .img-lbl { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pv-muted); display: flex; justify-content: space-between; }
+    .pav .img-lbl.is-new { color: var(--pv-gold-b); }
+    .pav .art-frame { aspect-ratio: 1 / 1; width: 100%; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--pv-line); background: #0b0e16; display: flex; align-items: center; justify-content: center; position: relative; color: var(--pv-muted); font-size: 12px; text-align: center; }
+    .pav .art-frame.is-new { border-color: rgba(212,168,83,.65); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    .pav .art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pav .pic-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .pav .pic-title { margin: 0; font-family: 'Cinzel', 'Palatino Linotype', Georgia, serif; font-size: 18px; font-weight: 700; color: #fff; }
+    .pav .pic-meta { font-size: 12.5px; color: var(--pv-muted); line-height: 1.5; }
+    .pav .pic-meta strong { color: var(--pv-soft); }
+    .pav .prescreen { padding: 11px 14px; border-radius: 10px; background: rgba(11,14,22,.72); border: 1px solid var(--pv-line); display: flex; flex-direction: column; gap: 5px; }
+    .pav .prescreen.ok { border-color: var(--pv-green-bd); background: rgba(16,185,129,.08); }
+    .pav .prescreen.warn { border-color: var(--pv-yellow-bd); background: rgba(245,158,11,.09); }
+    .pav .prescreen.bad { border-color: var(--pv-red-bd); background: rgba(244,63,94,.1); }
+    .pav .ps-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pav .ps-who { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-muted); }
+    .pav .ps-reason { font-size: 13.5px; color: #fff; line-height: 1.45; }
+    .pav .pic-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pav .reject-drawer { padding: 11px 12px; border-radius: 10px; background: rgba(244,63,94,.08); border: 1px solid var(--pv-red-bd); display: flex; flex-direction: column; gap: 8px; }
+    .pav .reject-drawer input { width: 100%; background: #0b0e16; border: 1px solid var(--pv-red-bd); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #e6e9f2; }
+    .pav .gal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .pav .gal-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pav .gpill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--pv-surface); border: 1px solid var(--pv-line); color: var(--pv-soft); cursor: pointer; }
+    .pav .gpill.is-active { background: rgba(212,168,83,.16); border-color: rgba(212,168,83,.65); color: var(--pv-gold-b); }
+    .pav .gal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .pav .gal-card { padding: 10px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 3px solid var(--pv-line); }
+    .pav .gal-card.is-approved { border-top-color: var(--pv-green); } .pav .gal-card.is-rejected { border-top-color: var(--pv-red); }
+    .pav .gal-thumb { aspect-ratio: 1 / 1; width: 100%; border-radius: 9px; overflow: hidden; border: 1px solid var(--pv-line); position: relative; background: #0b0e16; }
+    .pav .gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pav .gal-badge-abs { position: absolute; top: 6px; left: 6px; }
+    .pav .gal-name { font-weight: 700; font-size: 13px; color: #fff; line-height: 1.2; }
+    .pav .gal-sub { font-size: 11.5px; color: var(--pv-muted); }
+    .pav .gal-reason { font-size: 11.5px; color: var(--pv-soft); line-height: 1.4; }
+    .pav .gal-foot { margin-top: auto; padding-top: 7px; border-top: 1px solid var(--pv-line2); display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--pv-muted); }
+    .pav .uploader-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .pav .up-card { padding: 16px; display: flex; flex-direction: column; gap: 11px; }
+    .pav .up-banner { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.45; }
+    .pav .up-banner.wait { background: var(--pv-sky-bg); border: 1px solid var(--pv-sky-bd); color: #bfdbfe; }
+    .pav .up-banner.ok { background: var(--pv-green-bg); border: 1px solid var(--pv-green-bd); color: #a7f3d0; }
+    .pav .up-banner.bad { background: var(--pv-red-bg); border: 1px solid var(--pv-red-bd); color: #fecdd3; }
+    .pav .pv-set-row { display: grid; grid-template-columns: minmax(0, 1.2fr) 170px minmax(0, 1.5fr); align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--pv-line2); }
+    .pav .pv-set-row:last-child { border-bottom: 0; }
+    .pav .pv-set-row select, .pav .pv-set-row input { width: 100%; background: #0b0e16; border: 1px solid var(--pv-line); border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #fff; font-weight: 600; }
+    @media (max-width: 640px) {
+      .pav h1.pv-h { font-size: 19px; }
+      .pav .screen-tabs { gap: 6px; }
+      .pav .stab { padding: 7px 10px; font-size: 12px; flex: 1 1 auto; justify-content: center; }
+      .pav .pic-card { grid-template-columns: 1fr; padding: 14px; gap: 14px; }
+      .pav .gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .pav .uploader-grid { grid-template-columns: 1fr; }
+      .pav .pv-set-row { grid-template-columns: 1fr; gap: 6px; }
+      .pav .pic-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 641px) and (max-width: 1100px) { .pav .gal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   </style>
 </head>
 <body>
@@ -3313,31 +3397,157 @@
         if (t.id === 'tb-assign-to') { TBS.assignTo = t.value; return true; }
         return false;
       }
+      // ==================== PHOTO APPROVALS (owner, Dec 10: pictures-mockup.html as drawn; Lumen recommends, a human decides)
+      const pav = { tab: 'waiting', gal: 'all', open: {}, draft: {}, done: {} };
+      const etTime = (s) => { const d = parseTime(s); return d ? d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''; };
+      const pvVerdict = (r) => !r ? '' : r.recommendation === 'reject' ? 'bad' : r.recommendation === 'leave' ? 'warn' : 'ok';
+      const pvRecLabel = (r) => r.recommendation === 'reject' ? 'Reject' : r.recommendation === 'leave' ? 'Leave for Matt' : 'Approve';
       function viewPictures(tok) {
         loading();
-        api('GET', TOOL('pictures')).then((j) => {
+        Promise.all([api('GET', TOOL('pictures')), api('GET', TOOL('pictures/gallery')).catch(() => ({ pictures: [] }))]).then(([j, g]) => {
           if (tok !== renderTok) return;
-          const list = j.pictures || [];
-          app.innerHTML = `
-          <div class="page-head">
-            <div><h1>Photo Approvals</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
-          </div>
-          ${issuesNav('pictures')}
-          ${list.length ? `<div class="dash-grid">${list.map((p) => `
-            <section class="panel pad">
-              <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
-                <img src="${esc(TOOL(p.image_url))}" alt="" style="width:120px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line);" />
-                <div style="flex:1;min-width:200px;">
-                  <div class="entity-name">${esc(p.character)}</div>
-                  <div class="entity-sub">Character #${esc(p.character_id)} &middot; from ${esc(titleCase(p.uploader && p.uploader.kind))} #${esc(p.uploader && p.uploader.id)} &middot; ${esc(when(p.uploaded_at))}</div>
-                  <div class="field" style="margin-top:10px;"><label>Reason (to reject; the uploader reads it)</label><input type="text" maxlength="2000" id="pic-reason-${esc(p.id)}" /></div>
-                  <div style="display:flex;gap:8px;margin-top:10px;">
-                    <button class="btn sm primary" type="button" data-pic="approve:${esc(p.id)}">Approve</button>
-                    <button class="btn sm danger" type="button" data-pic="reject:${esc(p.id)}">Reject</button>
-                  </div>
-                </div>
+          const list = j.pictures || [], gal = g.pictures || [];
+          const tabs = [['waiting', 'Waiting for review', list.length], ['gallery', 'Recently decided', gal.length], ['uploader', 'Uploader view & Settings', null]];
+          const waiting = () => {
+            if (!list.length) return `
+              <section class="pv-panel" style="padding:36px 24px;text-align:center;">
+                <div style="font-size:26px;color:var(--pv-green);margin-bottom:8px;">✓</div>
+                <h2 style="margin:0;font-family:'Cinzel', Georgia, serif;font-size:19px;color:#fff;">Nothing waiting</h2>
+                <p style="margin:6px 0 0;font-size:13.5px;color:var(--pv-muted);">All uploaded portraits and scenes have been reviewed &middot; last checked ${esc(etTime(j.last_checked_at))}</p>
+              </section>`;
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                <span style="font-size:12px;color:var(--pv-muted);">Trial mode: <strong style="color:var(--pv-gold-b);">Lumen recommends only</strong> &mdash; Matt makes every final decision.</span>
               </div>
-            </section>`).join('')}</div>` : `<section class="panel pad">${empty('Nothing waits for review.')}</section>`}`;
+              <div class="wait-stack">${list.map((p) => {
+                const r = p.recommendation, v = pvVerdict(r), dec = pav.done[p.id], open = !!pav.open[p.id];
+                const up = p.uploader || {};
+                const camp = p.campaign_id ? `<a href="?tab=campaigns&amp;campaign=${esc(p.campaign_id)}" data-route>${esc(p.campaign || ('#' + p.campaign_id))}</a>` : '<span>none</span>';
+                const charLink = `<a href="?tab=characters&amp;char=${esc(p.character_id)}" data-route>${esc(p.character)}</a>`;
+                return `
+                <article class="pv-panel pic-card${v ? ' verdict-' + v : ''}">
+                  <div class="compare-box">
+                    <div class="img-slot"><div class="img-lbl is-new"><span>New Upload</span><span>Pending</span></div>
+                      <div class="art-frame is-new"><img src="${esc(TOOL(p.image_url))}" alt="New upload for ${esc(p.character)}" /></div></div>
+                    <div class="img-slot"><div class="img-lbl"><span>Current Live</span></div>
+                      <div class="art-frame">${p.current_portrait_url ? `<img src="${esc(p.current_portrait_url)}" alt="Current portrait of ${esc(p.character)}" />` : 'No portrait yet'}</div></div>
+                  </div>
+                  <div class="pic-info">
+                    <div>
+                      <h2 class="pic-title">${charLink}</h2>
+                      <div class="pic-meta">
+                        Uploaded by <strong>${esc(up.name || (titleCase(up.kind) + ' #' + up.id))}</strong> (plays ${esc(String(p.character || '').split(' ')[0])}) &middot; ${esc(etTime(p.uploaded_at))} (${esc(ago(p.uploaded_at))})<br/>
+                        Campaign: ${camp} &middot; Character: ${charLink}
+                      </div>
+                    </div>
+                    ${r ? `<div class="prescreen ${v}">
+                      <div class="ps-top"><span class="chip chip-${v}">Lumen recommends: ${esc(pvRecLabel(r))}</span><span class="ps-who">Recommend-only &middot; ${esc(etTime(r.at))}</span></div>
+                      <div class="ps-reason">${esc(r.read)}</div>
+                    </div>` : `<div class="prescreen"><div class="ps-top"><span class="chip">No recommendation yet</span><span class="ps-who">Lumen hasn't pre-screened this upload</span></div></div>`}
+                    ${dec ? `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:9px;background:${dec.ok ? 'var(--pv-green-bg)' : 'var(--pv-red-bg)'};border:1px solid ${dec.ok ? 'var(--pv-green-bd)' : 'var(--pv-red-bd)'};">
+                        <span style="font-weight:700;font-size:13px;color:${dec.ok ? '#6ee7b7' : '#fda4af'};">${esc(dec.label)}${dec.reason ? `: "${esc(dec.reason)}"` : ''}</span>
+                        <button class="pbtn pbtn-sm" data-pv-undo="${esc(p.id)}" type="button">Undo</button>
+                      </div>`
+                    : open ? `
+                      <div class="reject-drawer">
+                        <label style="font-size:12px;font-weight:700;color:#fda4af;">Note / reason (shown to ${esc(up.name || 'the uploader')} if rejecting, logged for Lumen):</label>
+                        <input type="text" maxlength="2000" data-pv-note="${esc(p.id)}" value="${esc(pav.draft[p.id] || '')}" placeholder="e.g. Watermark in corner — please upload a clean portrait" />
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                          <button class="pbtn pbtn-sm" data-pv="cancel:${esc(p.id)}" type="button">Cancel</button>
+                          <button class="pbtn pbtn-sm pbtn-ok" data-pv="approve-note:${esc(p.id)}" type="button">Approve with note</button>
+                          <button class="pbtn pbtn-sm pbtn-bad" data-pv="reject-note:${esc(p.id)}" type="button">Reject with note</button>
+                        </div>
+                      </div>`
+                    : r ? `
+                      <div class="pic-actions">
+                        <button class="pbtn pbtn-ok" data-pv="agree:${esc(p.id)}" type="button">✓ Agree (${r.recommendation === 'reject' ? 'Reject' : 'Approve'})</button>
+                        <button class="pbtn pbtn-bad" data-pv="open:${esc(p.id)}" type="button">✕ Disagree / Note…</button>
+                      </div>` : `
+                      <div class="pic-actions">
+                        <button class="pbtn pbtn-ok" data-pv="approve:${esc(p.id)}" type="button">✓ Approve</button>
+                        <button class="pbtn pbtn-bad" data-pv="open:${esc(p.id)}" type="button">✕ Reject / Note…</button>
+                      </div>`}
+                  </div>
+                </article>`; }).join('')}</div>`;
+          };
+          const gallery = () => {
+            const rec = (x) => x.recommendation || null;
+            const keep = (x) => pav.gal === 'agreed' ? rec(x) && rec(x).verdict === 'agree' : pav.gal === 'disagreed' ? rec(x) && rec(x).verdict === 'disagree'
+              : pav.gal === 'rejected' ? x.state === 'rejected' : pav.gal === 'left' ? rec(x) && rec(x).recommendation === 'leave' : true;
+            const n = (k) => gal.filter((x) => { const s = pav.gal; pav.gal = k; const ok = keep(x); pav.gal = s; return ok; }).length;
+            const filters = [['all', `All (${gal.length})`], ['agreed', `Matt agreed (${n('agreed')})`], ['disagreed', `Matt disagreed (${n('disagreed')})`], ['rejected', `Rejected (${n('rejected')})`], ['left', `Left for Matt (${n('left')})`]];
+            const shown = gal.filter(keep);
+            return `
+              <div class="gal-bar">
+                <div class="gal-pills">${filters.map(([k, l]) => `<button class="gpill${pav.gal === k ? ' is-active' : ''}" data-pv-gal="${k}" type="button">${l}</button>`).join('')}</div>
+                <span style="font-size:12px;color:var(--pv-muted);">Decided by Matt during trial · Lumen's recommendation tracked beside each</span>
+              </div>
+              ${shown.length ? `<div class="gal-grid">${shown.map((x) => {
+                const r = rec(x), ok = x.state === 'approved';
+                return `
+                <article class="pv-panel gal-card is-${esc(x.state)}">
+                  <div class="gal-thumb"><img src="${esc(TOOL(x.image_url))}" alt="" /><span class="gal-badge-abs chip chip-${ok ? 'ok' : 'bad'}">${ok ? 'Approved' : 'Rejected'}</span></div>
+                  <div><div class="gal-name">${esc(x.character)}</div><div class="gal-sub">${esc(x.campaign || 'No campaign')}</div></div>
+                  <div style="font-size:11px;padding:4px 7px;border-radius:6px;background:rgba(11,14,22,.7);border:1px solid var(--pv-line2);color:var(--pv-soft);">
+                    ${r ? `Lumen: <strong>${esc(pvRecLabel(r))}</strong>${r.verdict ? ` &middot; <span style="color:${r.verdict === 'agree' ? '#6ee7b7' : '#fda4af'};font-weight:700;">${r.verdict === 'agree' ? 'Matt agreed' : 'Matt disagreed'}</span>` : ''}` : 'Lumen: <strong>no recommendation</strong>'}
+                  </div>
+                  ${x.reason || (r && r.verdict_note) ? `<div class="gal-reason">${esc(x.reason || r.verdict_note)}</div>` : ''}
+                  <div class="gal-foot">
+                    <span>Decided by <strong>${esc(((x.decided_by || '').match(/\(([^)]+)\)\s*$/) || [])[1] || x.decided_by || 'an admin')}</strong> &middot; ${esc(etTime(x.decided_at))}</span>
+                    <button class="pbtn pbtn-sm" data-pv-undo="${esc(x.id)}" type="button" style="min-height:24px;padding:2px 7px;font-size:11px;">Undo</button>
+                  </div>
+                </article>`; }).join('')}</div>` : `<section class="pv-panel" style="padding:24px;text-align:center;color:var(--pv-muted);">No decided pictures match this filter.</section>`}`;
+          };
+          const optRow = (key, label, ctl, desc) => `
+            <div class="pv-set-row">
+              <div><div style="font-weight:700;color:#fff;">${label}</div><div style="font-family:'Cascadia Code', Consolas, monospace;font-size:11px;color:var(--pv-muted);">${key}</div></div>
+              ${ctl}
+              <div style="font-size:12.5px;color:var(--pv-soft);">${desc}</div>
+            </div>`;
+          const sel = (key, opts, cur) => `<select data-pv-opt="${key}">${opts.map(([v, l]) => `<option value="${v}"${String(cur) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+          const uploader = () => `
+            <div class="pv-eyebrow">What the Uploader Sees</div>
+            <div class="uploader-grid" style="margin-bottom:22px;">
+              <section class="pv-panel up-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><strong style="color:#fff;">While Waiting</strong><span class="chip chip-sky">Pending</span></div>
+                <div class="up-banner wait">Waiting for review since 10:42 AM ET. Your current portrait stays live until approved.</div>
+                <div style="font-size:12px;color:var(--pv-muted);">Character: <strong style="color:var(--pv-soft);">the uploader's character</strong></div>
+              </section>
+              <section class="pv-panel up-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><strong style="color:#fff;">After Approved</strong><span class="chip chip-ok">Live</span></div>
+                <div class="up-banner ok">Approved at 10:55 AM ET — your new portrait is now live on the character sheet.</div>
+                <div style="font-size:12px;color:var(--pv-muted);">Decided by <strong style="color:var(--pv-soft);">Matt (owner)</strong></div>
+              </section>
+              <section class="pv-panel up-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><strong style="color:#fff;">After Rejected</strong><span class="chip chip-bad">Not Approved</span></div>
+                <div class="up-banner bad">Not approved at 10:58 AM ET — Reason: Contains a watermark in the lower-right corner. Please upload a clean portrait.</div>
+                <div style="font-size:12px;color:var(--pv-muted);">Your previous portrait remains active.</div>
+              </section>
+            </div>
+            <div class="pv-eyebrow">Admin Settings &middot; Picture Review</div>
+            <section class="pv-panel" style="overflow:hidden;">
+              ${optRow('picture_review', 'Picture review mode', sel('picture_review', [['humans', 'Humans only'], ['all', 'All uploads'], ['off', 'Off']], j.picture_review), 'Controls which uploaded portraits and scenes require review before going live.')}
+              ${optRow('picture_gallery_size', 'Recently decided gallery size', `<input type="text" data-pv-opt="picture_gallery_size" value="${esc(j.picture_gallery_size)}" aria-label="Gallery size" />`, 'Number of recent approved and rejected decisions kept in the quick-skim gallery.')}
+              ${optRow('picture_notify_owner', 'Notify Matt when a picture waits', sel('picture_notify_owner', [['on', 'On (Unsure or Not allowed)'], ['all', 'On (Every waiting picture)'], ['off', 'Off']], j.picture_notify_owner), 'Sends an alert to Matt when an upload is waiting for human review.')}
+            </section>`;
+          app.innerHTML = `
+          ${issuesNav('pictures')}
+          <div class="pav">
+            <div>
+              <div class="pv-eyebrow">Admin Console &middot; Moderation</div>
+              <h1 class="pv-h">Photo Approvals</h1>
+              <p class="pv-sub">Compare new uploads beside the current live image, check Lumen's pre-screen, and skim recent decisions.</p>
+            </div>
+            <div class="screen-tabs" role="tablist">${tabs.map(([k, l, c]) => `<button class="stab${pav.tab === k ? ' is-active' : ''}" data-pv-tab="${k}" type="button"><span>${l}</span>${c !== null ? `<span class="stab-cnt">${c}</span>` : ''}</button>`).join('')}</div>
+            ${pav.tab === 'waiting' ? waiting() : pav.tab === 'gallery' ? gallery() : uploader()}
+          </div>`;
+        }).catch(fail);
+      }
+      // Photo Approvals' buttons (the decision goes to POST <tool>/pictures/{id}; the server records agree/disagree with Lumen's recommendation)
+      function pvDecide(id, decision, reason, label) {
+        api('POST', TOOL('pictures/' + id), { decision, reason }).then(() => {
+          pav.done[id] = { ok: decision === 'approve', label, reason }; pav.open[id] = false; refreshCounts(); render();
         }).catch(fail);
       }
       // a campaign seat's state as badges (Stuck GMs and Open issues): a takeover vote, a stand-in, the GM's absence, the previous GM
@@ -4167,12 +4377,34 @@
         }
         const tkOpen = e.target.closest('[data-open-ticket]');
         if (tkOpen) { go('?tab=tickets&ticket=' + tkOpen.dataset.openTicket); return; }
-        const pic = e.target.closest('[data-pic]');
-        if (pic) {
-          const [d, idS] = pic.dataset.pic.split(':');
-          const reason = (document.getElementById('pic-reason-' + idS) || {}).value || '';
-          if (d === 'reject' && !reason.trim()) { showToast('Write the reason first: the uploader reads it.', null, true); return; }
-          api('POST', TOOL('pictures/' + idS), { decision: d, reason }).then((r) => { showToast(r.message || (d === 'approve' ? 'Approved.' : 'Rejected.')); refreshCounts(); render(); }).catch(fail);
+        const pvTab = e.target.closest('[data-pv-tab]');
+        if (pvTab) { pav.tab = pvTab.dataset.pvTab; render(); return; }
+        const pvGal = e.target.closest('[data-pv-gal]');
+        if (pvGal) { pav.gal = pvGal.dataset.pvGal; render(); return; }
+        const pvUndo = e.target.closest('[data-pv-undo]');
+        if (pvUndo) {
+          const id = pvUndo.dataset.pvUndo;
+          api('POST', TOOL('pictures/' + id + '/undo'), {}).then((r) => { delete pav.done[id]; showToast(r.message || 'Undone: the upload waits for review again.'); refreshCounts(); render(); }).catch(fail);
+          return;
+        }
+        const pv = e.target.closest('[data-pv]');
+        if (pv) {
+          const [act, id] = pv.dataset.pv.split(':');
+          const note = String(pav.draft[id] || '').trim();
+          if (act === 'open') { pav.open[id] = true; render(); return; }
+          if (act === 'cancel') { pav.open[id] = false; render(); return; }
+          if (act === 'approve') { pvDecide(id, 'approve', '', '✓ Approved & live'); return; }
+          if (act === 'approve-note') { pvDecide(id, 'approve', note, '✓ Approved by Matt (disagreed with Lumen)'); return; }
+          if (act === 'reject-note') {
+            if (!note) { showToast('Write the reason first: the uploader reads it.', null, true); return; }
+            pvDecide(id, 'reject', note, '✕ Rejected by Matt'); return;
+          }
+          if (act === 'agree') {
+            const card = pv.closest('.pic-card'); const rej = card && card.classList.contains('verdict-bad');
+            const read = card ? (card.querySelector('.ps-reason') || {}).textContent || '' : '';
+            if (rej) pvDecide(id, 'reject', read.trim() || 'Does not meet the picture guidelines.', '✓ Matt agreed — Rejected');
+            else pvDecide(id, 'approve', '', '✓ Matt agreed — Approved & live');
+          }
           return;
         }
         const stuck = e.target.closest('[data-stuck]');
@@ -4327,6 +4559,7 @@
 
       let searchT;
       document.addEventListener('input', (e) => {
+        if (e.target.matches && e.target.matches('[data-pv-note]')) { pav.draft[e.target.dataset.pvNote] = e.target.value; return; }
         const t = e.target;
         if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbInput(t)) return; // the ticket board
         if (t.dataset.search) {
@@ -4351,6 +4584,12 @@
 
       document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') e.target.dataset.last = e.target.value; });
       document.addEventListener('change', (e) => {
+        if (e.target.matches && e.target.matches('[data-pv-opt]')) { // Photo Approvals' settings save as they change
+          const k = e.target.dataset.pvOpt; const v = k === 'picture_gallery_size' ? Number(String(e.target.value).replace(/[^0-9]/g, '')) : e.target.value;
+          if (k === 'picture_gallery_size' && !v) { showToast('Gallery size: enter a number.', null, true); return; }
+          api('POST', TOOL('options'), { [k]: v }).then((r) => { showToast(r.message || 'Setting saved.'); render(); }).catch(fail);
+          return;
+        }
         const t = e.target;
         if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbChange(t)) return; // the ticket board
         if (t.tagName === 'SELECT' && t.value === '__search') {

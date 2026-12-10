@@ -341,6 +341,11 @@ func TestPostgresPictureQueue(t *testing.T) {
 	if c, _ := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", second), key, map[string]interface{}{"decision": "approve"}); c != 404 {
 		t.Errorf("a second decision: %d", c)
 	}
+	// Photo Approvals compares a new upload with the picture the character shows now (current_portrait_url)
+	third := upload()
+	if _, j := pgCall(t, "GET", "/api/admin/pictures", admin, nil); !strings.Contains(fmt.Sprint(j["pictures"]), fmt.Sprintf("current_portrait_url:/api/characters/%d/portrait", char)) {
+		t.Errorf("upload %d has no current_portrait_url beside it: %v", third, j["pictures"])
+	}
 	_ = http.StatusOK
 }
 

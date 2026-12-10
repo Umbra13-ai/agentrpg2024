@@ -74311,6 +74311,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -75227,6 +75230,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -75800,6 +75806,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
@@ -76551,6 +76560,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
@@ -77684,6 +77696,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -78742,6 +78757,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -79315,6 +79333,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
@@ -80377,6 +80398,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -81452,6 +81476,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
@@ -83185,6 +83212,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -84256,6 +84286,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -84990,6 +85023,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
@@ -87447,6 +87483,9 @@
              "character_id": {
               "type": "integer"
              },
+             "current_portrait_url": {
+              "type": "string"
+             },
              "decided_at": {
               "format": "date-time",
               "type": "string"
@@ -88004,6 +88043,9 @@
              },
              "character_id": {
               "type": "integer"
+             },
+             "current_portrait_url": {
+              "type": "string"
              },
              "decided_at": {
               "format": "date-time",
