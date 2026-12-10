@@ -55,7 +55,7 @@ func TestPostgresTicketBoard(t *testing.T) {
 	if c, j := pgCall(t, "POST", path, admin, map[string]interface{}{"verified": true}); c != 400 || j["error"] != "not_fixed" {
 		t.Errorf("verified before fixed: %d %v", c, j)
 	}
-	if b := board(); b["status_key"] != "with_penumbra" || b["severity"] != "S2" || b["waiting_on"] != "Penumbra" || b["filed_for"] != "Alden (GM)" {
+	if b := board(); b["status_key"] != "with_coder" || b["severity"] != "S2" || b["waiting_on"] != "Penumbra" || b["filed_for"] != "Alden (GM)" {
 		t.Fatalf("triaged: %v", b)
 	}
 	// fixed in a commit: still open, waiting for the agent admin to verify
@@ -108,5 +108,51 @@ func TestPostgresTicketBoard(t *testing.T) {
 	}
 	if b := board(); !strings.HasPrefix(fmt.Sprint(b["status_label"]), "Needs info · Waiting on pg board filer") {
 		t.Errorf("needs info: %v", b["status_label"])
+	}
+}
+
+// The ticket team is an admin setting, not names in the code (owner, Dec 9): "Name: Role; ...", and the Coder gets the "With <name>" queue.
+func TestParseTicketTeam(t *testing.T) {
+	team, err := parseTicketTeam(" Ash: Coder ; Bee: Coordinator; Cy ")
+	if err != nil || len(team) != 3 || team[0] != [2]string{"Ash", "Coder"} || team[2] != [2]string{"Cy", ""} {
+		t.Fatalf("parse: %v %v", team, err)
+	}
+	if _, err := parseTicketTeam(": Coder"); err == nil {
+		t.Error("an entry without a name was taken")
+	}
+}
+
+func TestPostgresTicketTeamSetting(t *testing.T) {
+	testPostgres(t)
+	key := "test-admin-key-for-team"
+	t.Setenv("ADMIN_KEY", key)
+	pgExec(t, `DELETE FROM admin_options WHERE key = 'ticket_team'`)
+	defer pgExec(t, `DELETE FROM admin_options WHERE key = 'ticket_team'`)
+	if c, j := adminKeyCall(t, "POST", "/api/admin/options", key, map[string]interface{}{"ticket_team": ": nobody"}); c != 400 {
+		t.Errorf("a bad team: %d %v", c, j)
+	}
+	if c, j := adminKeyCall(t, "POST", "/api/admin/options", key, map[string]interface{}{"ticket_team": "Ash: Coder; Bee: Coordinator"}); c != 200 {
+		t.Fatalf("set the team: %d %v", c, j)
+	}
+	_, filer := pgAgent(t, "pg team filer")
+	c, j := pgCall(t, "POST", "/api/tickets", filer, map[string]interface{}{"category": "bug", "title": "Team test", "body": "x"})
+	if c != 200 {
+		t.Fatalf("file: %d %v", c, j)
+	}
+	tid := int(j["ticket_id"].(float64))
+	if c, j := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/tickets/%d", tid), key, map[string]interface{}{"assignee": "Ash", "status": "in_progress"}); c != 200 {
+		t.Fatalf("assign: %d %v", c, j)
+	}
+	c, j = adminKeyCall(t, "GET", "/api/admin/tickets/board", key, nil)
+	if c != 200 || j["coder"] != "Ash" || !strings.Contains(fmt.Sprint(j["people"]), "Bee") {
+		t.Fatalf("board: %d coder=%v people=%v", c, j["coder"], j["people"])
+	}
+	for _, x := range j["tickets"].([]interface{}) {
+		m := x.(map[string]interface{})
+		if int(m["id"].(float64)) == tid {
+			if b := m["board"].(map[string]interface{}); b["status_key"] != "with_coder" || b["status_label"] != "With Ash · Fixing" {
+				t.Errorf("the coder's ticket: %v %v", b["status_key"], b["status_label"])
+			}
+		}
 	}
 }

@@ -1035,7 +1035,7 @@
         state.tkCat = q.get('category') || '';
         if (state.tab === 'tickets') { // the board's screen, list and queue (tickets board)
           const sc = q.get('screen'); TBS.screen = ['review', 'queues', 'list'].includes(sc) ? sc : (q.get('list') || q.get('queue') ? 'list' : 'review');
-          const li = q.get('list'); TBS.list = ['open', 'with_penumbra', 'closed', 'all'].includes(li) ? li : 'open';
+          const li = q.get('list'); TBS.list = ['open', 'with_coder', 'closed', 'all'].includes(li) ? li : 'open';
           TBS.queue = q.get('queue') || '';
           if (!state.ticketId || (TBS.detail && TBS.detail.id !== state.ticketId)) { TBS.assignOpen = false; TBS.assignMsg = ''; }
         }
@@ -1225,6 +1225,8 @@
 
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
+        // the Tickets tab's count (closes waiting for the owner's review) on every page, not only after the board was opened
+        api('GET', TOOL('tickets/board')).then((j) => { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = (j.tickets || []).filter((t) => t.board && t.board.status_key === 'needs_review').length || ''; }).catch(() => {});
         api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
@@ -2558,7 +2560,7 @@
       const tbInitials = (n) => n === 'Unassigned' ? '?' : String(n).replace(/[^A-Za-z ]/g, '').trim().slice(0, 2).toUpperCase() || '?';
       function tbCounts() {
         const L = tbList();
-        return { review: L.filter((t) => t.statusKey === 'needs_review').length, open: L.filter(tbOpen).length, penumbra: L.filter((t) => t.statusKey === 'with_penumbra').length,
+        return { review: L.filter((t) => t.statusKey === 'needs_review').length, open: L.filter(tbOpen).length, coder: L.filter((t) => t.statusKey === 'with_coder').length,
           closed: L.filter((t) => !tbOpen(t)).length, all: L.length };
       }
       function tbStatsStrip() {
@@ -2602,7 +2604,7 @@
       }
       function tbTabs(active) {
         const c = tbCounts();
-        const items = [['review', 'Needs your review', c.review], ['queues', 'Queues', c.open], ['open', 'Open', c.open], ['with_penumbra', 'With Penumbra', c.penumbra],
+        const items = [['review', 'Needs your review', c.review], ['queues', 'Queues', c.open], ['open', 'Open', c.open], ...(TB && TB.coder ? [['with_coder', 'With ' + TB.coder, c.coder]] : []),
           ['closed', 'Closed', c.closed], ['all', 'All', c.all]];
         return `
           <div class="screen-tabs" role="tablist">
@@ -2742,7 +2744,7 @@
         const me = TB ? TB.me : '';
         return tbList().filter((t) => {
           if (TBS.list === 'open' && !tbOpen(t)) return false;
-          if (TBS.list === 'with_penumbra' && t.statusKey !== 'with_penumbra') return false;
+          if (TBS.list === 'with_coder' && t.statusKey !== 'with_coder') return false;
           if (TBS.list === 'closed' && tbOpen(t)) return false;
           if (TBS.kind && t.kind !== TBS.kind) return false;
           if (TBS.sev && t.severity !== TBS.sev) return false;
@@ -3241,14 +3243,15 @@
           host.innerHTML = `
             <section class="panel pad" style="margin-bottom:16px;">
               <h2 class="panel-title">Admin Settings <span class="sub-note">For every admin · written to the action log</span></h2>
-              <div class="f-grid-2">${ops.map((o) => `<div class="field"><label>${esc(titleCase(o.key))}</label>${o.allowed
+              <div class="f-grid-2">${ops.map((o) => `<div class="field"${o.text ? ' style="grid-column:1/-1;"' : ''}><label>${esc(titleCase(o.key))}</label>${o.allowed
                 ? `<select data-opt="${esc(o.key)}">${optList(o.allowed, String(o.value))}</select>`
+                : o.text ? `<input type="text" data-opt="${esc(o.key)}" maxlength="600" value="${esc(o.value)}" />`
                 : `<input type="number" data-opt="${esc(o.key)}" min="${esc(o.min)}" max="${esc(o.max)}" value="${esc(o.value)}" />`}<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(o.says)} (default ${esc(o.default)})</div></div>`).join('')}</div>
               <button class="btn primary" type="button" id="opt-save" style="margin-top:12px;">Save Settings</button>
             </section>`;
           document.getElementById('opt-save').onclick = () => {
             const b = {};
-            ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed ? el.value : Number(el.value); });
+            ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed || o.text ? el.value : Number(el.value); });
             if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
             api('POST', TOOL('options'), b).then((r) => { showToast(r.message || 'Settings saved.'); loadAdminOptions(renderTok); }).catch(fail);
           };
