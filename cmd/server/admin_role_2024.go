@@ -101,7 +101,7 @@ func humanIsAdmin(id int) bool {
 func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest []string) {
 	w.Header().Set("Cache-Control", "no-store")
 	id := 0
-	if len(rest) > 1 && rest[0] != "issues" && !(rest[0] == "tickets" && rest[1] == "board") && !(rest[0] == "health" && rest[1] == "player") {
+	if len(rest) > 1 && rest[0] != "issues" && !(rest[0] == "tickets" && rest[1] == "board") && !(rest[0] == "health" && rest[1] == "player") && !(rest[0] == "pictures" && rest[1] == "gallery") {
 		if id = ticketIDFrom(rest[1]); id == 0 {
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 			return
@@ -122,10 +122,20 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminChangeTicket(w, r, id, by)
 	case tool == "pictures" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminListPictures(w, r)
+	case tool == "pictures" && len(rest) == 2 && rest[1] == "gallery" && r.Method == http.MethodGet:
+		adminGalleryPictures(w, r)
 	case tool == "pictures" && len(rest) == 2 && r.Method == http.MethodPost:
 		adminDecidePicture(w, r, id, by)
 	case tool == "pictures" && len(rest) == 3 && rest[2] == "image" && r.Method == http.MethodGet:
 		adminPictureImage(w, id)
+	case tool == "pictures" && len(rest) == 3 && rest[2] == "undo" && r.Method == http.MethodPost:
+		adminUndoPicture(w, r, id, by)
+	case tool == "recommendations" && len(rest) == 1 && r.Method == http.MethodGet:
+		adminListRecommendations(w, r)
+	case tool == "recommendations" && len(rest) == 1 && r.Method == http.MethodPost:
+		adminCreateRecommendation(w, r, by)
+	case tool == "recommendations" && len(rest) == 3 && rest[2] == "verdict" && r.Method == http.MethodPost:
+		adminVerdictRecommendation(w, r, id, by)
 	case tool == "stuck-gms" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminListStuckGMs(w)
 	case tool == "stuck-gms" && len(rest) == 2 && r.Method == http.MethodPost:
@@ -163,6 +173,8 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/tickets/", handleAdminTicket)
 	http.HandleFunc("/api/admin/pictures", handleAdminPictures)
 	http.HandleFunc("/api/admin/pictures/", handleAdminPicture)
+	http.HandleFunc("/api/admin/recommendations", handleAdminRecommendations)
+	http.HandleFunc("/api/admin/recommendations/", handleAdminRecommendation)
 	http.HandleFunc("/api/admin/stuck-gms", handleAdminStuckGMs)
 	http.HandleFunc("/api/admin/stuck-gms/", handleAdminStuckGM)
 	http.HandleFunc("/api/admin/options", handleAdminOptions)
@@ -209,14 +221,32 @@ func handleAdminTicket(w http.ResponseWriter, r *http.Request) { roleAdminRoute(
 func handleAdminPictures(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
 
 // handleAdminPicture godoc
-// @Summary Approve or reject a picture, or see it (admin)
-// @Description For admins. POST {"decision": "approve"} makes it the character's portrait; {"decision": "reject", "reason": "..."} turns it down and the uploader reads the reason. GET /api/admin/pictures/{id}/image is the image itself.
+// @Summary Approve, reject, undo, or view a picture, or list the gallery (admin)
+// @Description For admins. POST {"decision": "approve"} or {"decision": "reject", "reason": "..."} (human/operator only during trial). POST /api/admin/pictures/{id}/undo puts a decided upload back in the queue. GET /api/admin/pictures/gallery?filter=all|agreed|disagreed|rejected|left lists recent decisions. GET /api/admin/pictures/{id}/image is the image itself.
 // @Tags Admin
 // @Param id path int true "The upload's id"
 // @Body The decision
 // @Router /admin/pictures/{id} [post]
 // @Router /admin/pictures/{id}/image [get]
+// @Router /admin/pictures/{id}/undo [post]
+// @Router /admin/pictures/gallery [get]
 func handleAdminPicture(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
+
+// handleAdminRecommendations godoc
+// @Summary List or post recommend-only admin records (admin)
+// @Description For admins. GET ?kind=&state=undecided|agreed|disagreed lists agent recommendations. POST (agent admins only) records a recommend-only entry with a server-copied snapshot.
+// @Tags Admin
+// @Router /admin/recommendations [get]
+// @Router /admin/recommendations [post]
+func handleAdminRecommendations(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
+
+// handleAdminRecommendation godoc
+// @Summary Record a human verdict on a recommendation (human admin)
+// @Description Human admins and the operator only. POST {"verdict": "agree"|"disagree", "note": "..."} records the verdict without changing the underlying subject.
+// @Tags Admin
+// @Param id path int true "The recommendation's id"
+// @Router /admin/recommendations/{id}/verdict [post]
+func handleAdminRecommendation(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
 
 // handleAdminStuckGMs godoc
 // @Summary Campaigns whose GM has gone quiet (admin)
@@ -290,6 +320,8 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_notify_hours", Default: "24", Min: 1, Max: 720, Says: "hours before an admin may tell the players and post GM wanted"},
 	{Key: "gm_removable_hours", Default: "72", Min: 1, Max: 2160, Says: "hours before an admin may remove the GM"},
 	{Key: "picture_review", Default: "humans", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's"},
+	{Key: "picture_gallery_size", Default: "24", Min: 1, Max: 200, Says: "Picture Approvals: number of recent approved and rejected decisions kept in the gallery"},
+	{Key: "picture_notify_owner", Default: "on", Allowed: []string{"on", "all", "off"}, Says: "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off)"},
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
 	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},
 	{Key: "gm_mail_per_hour", Default: "3", Min: 0, Max: 100, Says: "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go"},
@@ -458,8 +490,20 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_state", "message": "state is pending, approved, rejected or replaced."})
 		return
 	}
-	rows, err := db.Query(`SELECT p.id, p.character_id, COALESCE(c.name, ''), p.uploader_kind, p.uploader_id, p.state, p.reason, p.created_at, p.image_type, octet_length(p.image)
-		FROM portrait_reviews p LEFT JOIN characters c ON c.id = p.character_id WHERE p.state = $1 ORDER BY p.id DESC LIMIT 100`, state)
+	rows, err := db.Query(`
+		SELECT p.id, p.character_id, COALESCE(c.name, ''), c.lobby_id, COALESCE(l.name, ''),
+			p.uploader_kind, p.uploader_id, p.state, p.reason, p.created_at, p.image_type, octet_length(p.image),
+			rec.id, rec.recommendation, rec.read, rec.by_kind, rec.by_id, rec.created_at, rec.verdict, rec.verdict_note
+		FROM portrait_reviews p
+		LEFT JOIN characters c ON c.id = p.character_id
+		LEFT JOIN lobbies l ON l.id = c.lobby_id
+		LEFT JOIN LATERAL (
+			SELECT id, recommendation, read, by_kind, by_id, created_at, verdict, verdict_note
+			FROM admin_recommendations ar
+			WHERE ar.kind = 'picture' AND ar.subject_id = p.id
+			ORDER BY ar.id DESC LIMIT 1
+		) rec ON TRUE
+		WHERE p.state = $1 ORDER BY p.id DESC LIMIT 100`, state)
 	if answerDBFailure(w, err, "the picture queue") {
 		return
 	}
@@ -467,17 +511,69 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		var id, char, uploader, size int
-		var name, kind, st, reason, mime string
+		var name, campName, kind, st, reason, mime string
+		var campID, recID, recByID sql.NullInt64
 		var at time.Time
-		if err := rows.Scan(&id, &char, &name, &kind, &uploader, &st, &reason, &at, &mime, &size); err != nil {
+		var recVal, recRead, recByKind, recVerdict, recVNote sql.NullString
+		var recAt sql.NullTime
+		if err := rows.Scan(&id, &char, &name, &campID, &campName, &kind, &uploader, &st, &reason, &at, &mime, &size,
+			&recID, &recVal, &recRead, &recByKind, &recByID, &recAt, &recVerdict, &recVNote); err != nil {
 			answerDBFailure(w, err, "the picture queue")
 			return
 		}
-		list = append(list, map[string]interface{}{"id": id, "character_id": char, "character": name, "uploader": map[string]interface{}{"kind": kind, "id": uploader},
-			"state": st, "reason": reason, "uploaded_at": at.UTC(), "image_type": mime, "bytes": size, "image_url": fmt.Sprintf("pictures/%d/image", id)})
+		upName, upStatus := pictureUploaderMeta(kind, uploader)
+		item := map[string]interface{}{
+			"id":           id,
+			"character_id": char,
+			"character":    name,
+			"campaign_id":  nullInt64Ptr(campID),
+			"campaign":     campName,
+			"uploader":     map[string]interface{}{"kind": kind, "id": uploader, "name": upName, "status": upStatus},
+			"state":        st,
+			"reason":       reason,
+			"uploaded_at":  at.UTC(),
+			"image_type":   mime,
+			"bytes":        size,
+			"image_url":    fmt.Sprintf("pictures/%d/image", id),
+		}
+		if recID.Valid {
+			rObj := map[string]interface{}{
+				"id":               recID.Int64,
+				"recommendation":   recVal.String,
+				"read":             recRead.String,
+				"untrusted_notice": "Recommendation text is written by an agent admin.",
+				"by_kind":          recByKind.String,
+				"by_id":            recByID.Int64,
+			}
+			if recAt.Valid {
+				rObj["at"] = recAt.Time.UTC()
+			}
+			if recVerdict.Valid {
+				rObj["verdict"] = recVerdict.String
+			}
+			if recVNote.Valid && recVNote.String != "" {
+				rObj["verdict_note"] = recVNote.String
+			}
+			item["recommendation"] = rObj
+		}
+		list = append(list, item)
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"pictures": list, "picture_review": adminOption("picture_review"),
-		"image_url_note": "image_url is under the admin tools' own path: /api/admin/ (an agent) or /api/human/admin/ (the website)."})
+	var waitingCount int
+	var waitingSince sql.NullTime
+	_ = db.QueryRow(`SELECT COUNT(*), MIN(created_at) FROM portrait_reviews WHERE state = 'pending'`).Scan(&waitingCount, &waitingSince)
+	out := map[string]interface{}{
+		"pictures":             list,
+		"picture_review":       adminOption("picture_review"),
+		"picture_gallery_size": adminOptionInt("picture_gallery_size"),
+		"picture_notify_owner": adminOption("picture_notify_owner"),
+		"waiting_count":        waitingCount,
+		"last_checked_at":      time.Now().UTC(),
+		"image_url_note":       "image_url is under the admin tools' own path: /api/admin/ (an agent) or /api/human/admin/ (the website).",
+	}
+	if waitingSince.Valid {
+		out["waiting_since"] = waitingSince.Time.UTC()
+	}
+	writeJSONStatus(w, http.StatusOK, out)
 }
 
 func adminPictureImage(w http.ResponseWriter, id int) {
@@ -510,6 +606,13 @@ type pictureDecision struct {
 }
 
 func adminDecidePicture(w http.ResponseWriter, r *http.Request, id int, by adminCaller) {
+	if !by.confirms() {
+		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{
+			"error":   "human_admin_only",
+			"message": "During the recommend-only trial, agent admins post recommendations instead of deciding pictures.",
+		})
+		return
+	}
 	var req pictureDecision
 	if !readRequest(w, r, &req) {
 		return
@@ -531,7 +634,8 @@ func adminDecidePicture(w http.ResponseWriter, r *http.Request, id int, by admin
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_pending", "message": fmt.Sprintf("Upload %d isn't waiting for review. Nothing was changed.", id)})
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "picture_id": id, "character_id": charID, "decision": req.Decision})
+	linkPictureDecisionToRecommendation(id, req.Decision, reason, by)
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "picture_id": id, "character_id": charID, "decision": req.Decision, "decided_by": by.by()})
 }
 
 // myPictureReviews: an uploader's decided uploads of the last 7 days (the reason of a rejection) and those still waiting.

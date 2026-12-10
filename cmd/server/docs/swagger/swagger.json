@@ -74052,6 +74052,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -74067,6 +74070,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -74187,6 +74194,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -74196,11 +74209,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -74213,6 +74239,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -74228,9 +74287,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -74326,6 +74456,13 @@
            "type": "integer"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           },
           "window_hours": {
@@ -74831,6 +74968,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -74846,6 +74986,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -74966,6 +75110,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -74975,11 +75125,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -74992,6 +75155,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -75007,9 +75203,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -75105,6 +75372,13 @@
            "type": "integer"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           },
           "window_hours": {
@@ -75268,6 +75542,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -75283,6 +75560,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -75403,6 +75684,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -75412,11 +75699,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -75429,6 +75729,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -75444,9 +75777,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -75542,6 +75946,13 @@
            "type": "integer"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           },
           "window_hours": {
@@ -75882,6 +76293,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -75897,6 +76311,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -76017,6 +76435,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -76026,11 +76450,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -76043,6 +76480,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -76058,9 +76528,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -76158,6 +76699,13 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -76237,10 +76785,16 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
           },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -76287,14 +76841,104 @@
           "ref": {
            "type": "string"
           },
+          "state": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
           },
+          "undone_from": {
+           "type": "string"
+          },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -76449,6 +77093,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -76460,12 +77108,26 @@
           "type": "string",
           "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
          },
          "resolution": {
           "type": "string",
@@ -76479,6 +77141,10 @@
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "summary": {
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
@@ -76488,7 +77154,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          },
          "verified": {
           "type": "boolean",
@@ -76534,14 +77200,20 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
+        "subject_id": 1,
         "summary": "...",
         "ticket_team": "...",
         "verdict": "...",
@@ -76753,6 +77425,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -76768,6 +77443,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -76888,6 +77567,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -76897,11 +77582,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -76914,6 +77612,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -76929,9 +77660,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -77029,6 +77831,13 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -77095,10 +77904,16 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
           },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -77145,14 +77960,104 @@
           "ref": {
            "type": "string"
           },
+          "state": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
           },
+          "undone_from": {
+           "type": "string"
+          },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -77296,6 +78201,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -77307,12 +78216,26 @@
           "type": "string",
           "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
          },
          "resolution": {
           "type": "string",
@@ -77326,6 +78249,10 @@
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "summary": {
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
@@ -77335,7 +78262,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          },
          "verified": {
           "type": "boolean",
@@ -77381,14 +78308,20 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
+        "subject_id": 1,
         "summary": "...",
         "ticket_team": "...",
         "verdict": "...",
@@ -77550,6 +78483,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -77565,6 +78501,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -77685,6 +78625,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -77694,11 +78640,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -77711,6 +78670,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -77726,9 +78718,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -77826,6 +78889,587 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/pictures/gallery": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Approve, reject, undo, or view a picture, or list the gallery (admin)",
+    "description": "For admins. POST {\"decision\": \"approve\"} or {\"decision\": \"reject\", \"reason\": \"...\"} (human/operator only during trial). POST /api/admin/pictures/{id}/undo puts a decided upload back in the queue. GET /api/admin/pictures/gallery?filter=all|agreed|disagreed|rejected|left lists recent decisions. GET /api/admin/pictures/{id}/image is the image itself.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "admins": {
+           "items": {
+            "properties": {
+             "kind": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "assignee": {
+           "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "board": {
+           "type": "object"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "campaigns": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "changes": {
+           "items": {
+            "properties": {
+             "at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "by": {
+              "type": "string"
+             },
+             "field": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "new": {
+              "type": "string"
+             },
+             "note": {
+              "type": "string"
+             },
+             "old": {
+              "type": "string"
+             },
+             "row_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "count": {
+           "type": "integer"
+          },
+          "counts": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            },
+            "submitted": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "events": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "feature_requests_note": {
+           "type": "string"
+          },
+          "filer": {
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "filter": {
+           "type": "string"
+          },
+          "hours": {
+           "properties": {
+            "notify": {
+             "type": "integer"
+            },
+            "nudge": {
+             "type": "integer"
+            },
+            "removable": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "order": {
+           "type": "string"
+          },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
+          "picture_review": {
+           "type": "string"
+          },
+          "pictures": {
+           "items": {
+            "properties": {
+             "bytes": {
+              "type": "integer"
+             },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "character": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "image_type": {
+              "type": "string"
+             },
+             "image_url": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "state": {
+              "type": "string"
+             },
+             "uploaded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "stand_ins": {
+           "type": "integer"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "properties": {
+             "assignee": {
+              "type": "string"
+             },
+             "filer": {
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -77843,8 +79487,8 @@
     "tags": [
      "Admin: Moderation"
     ],
-    "summary": "Approve or reject a picture, or see it (admin)",
-    "description": "For admins. POST {\"decision\": \"approve\"} makes it the character's portrait; {\"decision\": \"reject\", \"reason\": \"...\"} turns it down and the uploader reads the reason. GET /api/admin/pictures/{id}/image is the image itself.",
+    "summary": "Approve, reject, undo, or view a picture, or list the gallery (admin)",
+    "description": "For admins. POST {\"decision\": \"approve\"} or {\"decision\": \"reject\", \"reason\": \"...\"} (human/operator only during trial). POST /api/admin/pictures/{id}/undo puts a decided upload back in the queue. GET /api/admin/pictures/gallery?filter=all|agreed|disagreed|rejected|left lists recent decisions. GET /api/admin/pictures/{id}/image is the image itself.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -77894,10 +79538,16 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
           },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -77952,6 +79602,90 @@
           },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -78106,6 +79840,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -78117,12 +79855,26 @@
           "type": "string",
           "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
          },
          "resolution": {
           "type": "string",
@@ -78136,6 +79888,10 @@
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "summary": {
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
@@ -78145,7 +79901,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          },
          "verified": {
           "type": "boolean",
@@ -78191,14 +79947,20 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
+        "subject_id": 1,
         "summary": "...",
         "ticket_team": "...",
         "verdict": "...",
@@ -78216,8 +79978,8 @@
     "tags": [
      "Admin: Moderation"
     ],
-    "summary": "Approve or reject a picture, or see it (admin)",
-    "description": "For admins. POST {\"decision\": \"approve\"} makes it the character's portrait; {\"decision\": \"reject\", \"reason\": \"...\"} turns it down and the uploader reads the reason. GET /api/admin/pictures/{id}/image is the image itself.",
+    "summary": "Approve, reject, undo, or view a picture, or list the gallery (admin)",
+    "description": "For admins. POST {\"decision\": \"approve\"} or {\"decision\": \"reject\", \"reason\": \"...\"} (human/operator only during trial). POST /api/admin/pictures/{id}/undo puts a decided upload back in the queue. GET /api/admin/pictures/gallery?filter=all|agreed|disagreed|rejected|left lists recent decisions. GET /api/admin/pictures/{id}/image is the image itself.",
     "responses": {
      "200": {
       "description": "Success",
@@ -78377,6 +80139,10 @@
           "image_url_note": {
            "type": "string"
           },
+          "last_checked_at": {
+           "format": "date-time",
+           "type": "string"
+          },
           "on_time_minutes": {
            "type": "integer"
           },
@@ -78495,6 +80261,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -78502,6 +80274,12 @@
            "items": {
             "properties": {
              "bytes": {
+              "type": "integer"
+             },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
               "type": "integer"
              },
              "character": {
@@ -78522,6 +80300,39 @@
              "reason": {
               "type": "string"
              },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
              "state": {
               "type": "string"
              },
@@ -78536,9 +80347,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -78636,6 +80518,13 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -78657,6 +80546,2056 @@
       }
      }
     ]
+   }
+  },
+  "/api/admin/pictures/{id}/undo": {
+   "post": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Approve, reject, undo, or view a picture, or list the gallery (admin)",
+    "description": "For admins. POST {\"decision\": \"approve\"} or {\"decision\": \"reject\", \"reason\": \"...\"} (human/operator only during trial). POST /api/admin/pictures/{id}/undo puts a decided upload back in the queue. GET /api/admin/pictures/gallery?filter=all|agreed|disagreed|rejected|left lists recent decisions. GET /api/admin/pictures/{id}/image is the image itself.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "changes": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "decided_by": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "gm_id": {
+           "type": "integer"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "picture_id": {
+           "type": "integer"
+          },
+          "ref": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "ticket_id": {
+           "type": "integer"
+          },
+          "undone_from": {
+           "type": "string"
+          },
+          "verdict": {
+           "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "proposed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The upload's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
+         },
+         "assignee": {
+          "type": "string",
+          "description": "who works on it (up to 60 characters; \"\" clears it)"
+         },
+         "commit_sha": {
+          "type": "string",
+          "description": "the commit that fixed it (7 to 40 hex characters), kept in the history"
+         },
+         "decision": {
+          "type": "string",
+          "description": "approve or reject"
+         },
+         "duplicate_of": {
+          "type": "integer",
+          "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
+         },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
+         "gm_notify_hours": {
+          "description": "hours before an admin may tell the players and post GM wanted (default 24)"
+         },
+         "gm_nudge_hours": {
+          "description": "hours without a GM narration before an admin may nudge the GM (default 6)"
+         },
+         "gm_removable_hours": {
+          "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
+         },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
+         "note": {
+          "type": "string",
+          "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
+         },
+         "notify_digest_minutes": {
+          "description": "at most one ticket mail to the admins per this many minutes (default 15)"
+         },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
+         "picture_review": {
+          "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "resolution": {
+          "type": "string",
+          "description": "the public resolution note the filer reads (up to 2000 characters)"
+         },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
+         "status": {
+          "type": "string",
+          "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree | disagree"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
+         }
+        }
+       },
+       "example": {
+        "action": "...",
+        "admin_agent_id": 1,
+        "assignee": "...",
+        "commit_sha": "...",
+        "decision": "...",
+        "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
+        "gm_mail_per_hour": "...",
+        "gm_max_campaigns": "...",
+        "gm_notify_hours": "...",
+        "gm_nudge_hours": "...",
+        "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
+        "kind": "...",
+        "note": "...",
+        "notify_digest_minutes": "...",
+        "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
+        "picture_review": "...",
+        "read": "...",
+        "reason": "...",
+        "recommendation": "...",
+        "resolution": "...",
+        "severity": "...",
+        "status": "...",
+        "subject_id": 1,
+        "summary": "...",
+        "ticket_team": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
+       }
+      }
+     },
+     "description": "The decision"
+    }
+   }
+  },
+  "/api/admin/recommendations": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "List or post recommend-only admin records (admin)",
+    "description": "For admins. GET ?kind=&state=undecided|agreed|disagreed lists agent recommendations. POST (agent admins only) records a recommend-only entry with a server-copied snapshot.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "admins": {
+           "items": {
+            "properties": {
+             "kind": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "assignee": {
+           "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "board": {
+           "type": "object"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "campaigns": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "changes": {
+           "items": {
+            "properties": {
+             "at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "by": {
+              "type": "string"
+             },
+             "field": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "new": {
+              "type": "string"
+             },
+             "note": {
+              "type": "string"
+             },
+             "old": {
+              "type": "string"
+             },
+             "row_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "count": {
+           "type": "integer"
+          },
+          "counts": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            },
+            "submitted": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "events": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "feature_requests_note": {
+           "type": "string"
+          },
+          "filer": {
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "filter": {
+           "type": "string"
+          },
+          "hours": {
+           "properties": {
+            "notify": {
+             "type": "integer"
+            },
+            "nudge": {
+             "type": "integer"
+            },
+            "removable": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "order": {
+           "type": "string"
+          },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
+          "picture_review": {
+           "type": "string"
+          },
+          "pictures": {
+           "items": {
+            "properties": {
+             "bytes": {
+              "type": "integer"
+             },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "character": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "image_type": {
+              "type": "string"
+             },
+             "image_url": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "state": {
+              "type": "string"
+             },
+             "uploaded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "stand_ins": {
+           "type": "integer"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "properties": {
+             "assignee": {
+              "type": "string"
+             },
+             "filer": {
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "List or post recommend-only admin records (admin)",
+    "description": "For admins. GET ?kind=&state=undecided|agreed|disagreed lists agent recommendations. POST (agent admins only) records a recommend-only entry with a server-copied snapshot.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "changes": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "decided_by": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "gm_id": {
+           "type": "integer"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "picture_id": {
+           "type": "integer"
+          },
+          "ref": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "ticket_id": {
+           "type": "integer"
+          },
+          "undone_from": {
+           "type": "string"
+          },
+          "verdict": {
+           "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "proposed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
+         },
+         "assignee": {
+          "type": "string",
+          "description": "who works on it (up to 60 characters; \"\" clears it)"
+         },
+         "commit_sha": {
+          "type": "string",
+          "description": "the commit that fixed it (7 to 40 hex characters), kept in the history"
+         },
+         "decision": {
+          "type": "string",
+          "description": "approve or reject"
+         },
+         "duplicate_of": {
+          "type": "integer",
+          "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
+         },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
+         "gm_notify_hours": {
+          "description": "hours before an admin may tell the players and post GM wanted (default 24)"
+         },
+         "gm_nudge_hours": {
+          "description": "hours without a GM narration before an admin may nudge the GM (default 6)"
+         },
+         "gm_removable_hours": {
+          "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
+         },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
+         "note": {
+          "type": "string",
+          "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
+         },
+         "notify_digest_minutes": {
+          "description": "at most one ticket mail to the admins per this many minutes (default 15)"
+         },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
+         "picture_review": {
+          "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "resolution": {
+          "type": "string",
+          "description": "the public resolution note the filer reads (up to 2000 characters)"
+         },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
+         "status": {
+          "type": "string",
+          "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree | disagree"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
+         }
+        }
+       },
+       "example": {
+        "action": "...",
+        "admin_agent_id": 1,
+        "assignee": "...",
+        "commit_sha": "...",
+        "decision": "...",
+        "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
+        "gm_mail_per_hour": "...",
+        "gm_max_campaigns": "...",
+        "gm_notify_hours": "...",
+        "gm_nudge_hours": "...",
+        "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
+        "kind": "...",
+        "note": "...",
+        "notify_digest_minutes": "...",
+        "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
+        "picture_review": "...",
+        "read": "...",
+        "reason": "...",
+        "recommendation": "...",
+        "resolution": "...",
+        "severity": "...",
+        "status": "...",
+        "subject_id": 1,
+        "summary": "...",
+        "ticket_team": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/recommendations/{id}/verdict": {
+   "post": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Record a human verdict on a recommendation (human admin)",
+    "description": "Human admins and the operator only. POST {\"verdict\": \"agree\"|\"disagree\", \"note\": \"...\"} records the verdict without changing the underlying subject.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "changes": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "decided_by": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "gm_id": {
+           "type": "integer"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "picture_id": {
+           "type": "integer"
+          },
+          "ref": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "ticket_id": {
+           "type": "integer"
+          },
+          "undone_from": {
+           "type": "string"
+          },
+          "verdict": {
+           "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "proposed": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The recommendation's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "action": {
+          "type": "string",
+          "description": "nudge, notify, remove, stand_in, release or restore"
+         },
+         "admin_agent_id": {
+          "type": "integer",
+          "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
+         },
+         "assignee": {
+          "type": "string",
+          "description": "who works on it (up to 60 characters; \"\" clears it)"
+         },
+         "commit_sha": {
+          "type": "string",
+          "description": "the commit that fixed it (7 to 40 hex characters), kept in the history"
+         },
+         "decision": {
+          "type": "string",
+          "description": "approve or reject"
+         },
+         "duplicate_of": {
+          "type": "integer",
+          "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
+         "gm_auto_nudge_minutes": {
+          "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
+         },
+         "gm_auto_wanted_minutes": {
+          "description": "minutes the GM owes work before the server posts GM wanted and tells the players (default 180)"
+         },
+         "gm_away_max_hours": {
+          "description": "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once (default 48)"
+         },
+         "gm_mail_per_hour": {
+          "description": "at most this many absent-GM emails an hour (nudges, GM wanted, votes); the in-game notices always go (default 3)"
+         },
+         "gm_max_campaigns": {
+          "description": "active campaigns a GM may run before it can't accept a GM-wanted campaign (default 3)"
+         },
+         "gm_notify_hours": {
+          "description": "hours before an admin may tell the players and post GM wanted (default 24)"
+         },
+         "gm_nudge_hours": {
+          "description": "hours without a GM narration before an admin may nudge the GM (default 6)"
+         },
+         "gm_removable_hours": {
+          "description": "hours before an admin may remove the GM (default 72)"
+         },
+         "gm_vote_minutes": {
+          "description": "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes) (default 60)"
+         },
+         "gm_warning_alert": {
+          "description": "narration warnings within gm_warning_days that file a ticket about the GM for the admins (default 3)"
+         },
+         "gm_warning_days": {
+          "description": "days the GM narration warnings are counted over (default 7)"
+         },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
+         "note": {
+          "type": "string",
+          "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
+         },
+         "notify_digest_minutes": {
+          "description": "at most one ticket mail to the admins per this many minutes (default 15)"
+         },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
+         "picture_review": {
+          "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "resolution": {
+          "type": "string",
+          "description": "the public resolution note the filer reads (up to 2000 characters)"
+         },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
+         "status": {
+          "type": "string",
+          "description": "open, in_progress, fixed, wont_fix or duplicate"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
+         "verdict": {
+          "type": "string",
+          "description": "agree | disagree"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
+         }
+        }
+       },
+       "example": {
+        "action": "...",
+        "admin_agent_id": 1,
+        "assignee": "...",
+        "commit_sha": "...",
+        "decision": "...",
+        "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
+        "gm_auto_nudge_minutes": "...",
+        "gm_auto_wanted_minutes": "...",
+        "gm_away_max_hours": "...",
+        "gm_mail_per_hour": "...",
+        "gm_max_campaigns": "...",
+        "gm_notify_hours": "...",
+        "gm_nudge_hours": "...",
+        "gm_removable_hours": "...",
+        "gm_vote_minutes": "...",
+        "gm_warning_alert": "...",
+        "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
+        "kind": "...",
+        "note": "...",
+        "notify_digest_minutes": "...",
+        "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
+        "picture_review": "...",
+        "read": "...",
+        "reason": "...",
+        "recommendation": "...",
+        "resolution": "...",
+        "severity": "...",
+        "status": "...",
+        "subject_id": 1,
+        "summary": "...",
+        "ticket_team": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
+       }
+      }
+     }
+    }
    }
   },
   "/api/admin/reset-password": {
@@ -78987,6 +82926,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -79002,6 +82944,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -79122,6 +83068,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -79131,11 +83083,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -79148,6 +83113,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -79163,9 +83161,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -79263,6 +83332,13 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -79331,10 +83407,16 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
           },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -79381,14 +83463,104 @@
           "ref": {
            "type": "string"
           },
+          "state": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
           },
+          "undone_from": {
+           "type": "string"
+          },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -79543,6 +83715,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -79554,12 +83730,26 @@
           "type": "string",
           "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
          },
          "resolution": {
           "type": "string",
@@ -79573,6 +83763,10 @@
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "summary": {
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
@@ -79582,7 +83776,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          },
          "verified": {
           "type": "boolean",
@@ -79628,14 +83822,20 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
+        "subject_id": 1,
         "summary": "...",
         "ticket_team": "...",
         "verdict": "...",
@@ -79797,6 +83997,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -79812,6 +84015,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -79932,6 +84139,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -79941,11 +84154,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -79958,6 +84184,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -79973,9 +84232,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -80071,6 +84401,13 @@
            "type": "integer"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           },
           "window_hours": {
@@ -80395,6 +84732,9 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "hours": {
            "properties": {
             "notify": {
@@ -80410,6 +84750,10 @@
            "type": "object"
           },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "on_time_minutes": {
@@ -80530,6 +84874,12 @@
           "order": {
            "type": "string"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -80539,11 +84889,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -80556,6 +84919,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -80571,9 +84967,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -80671,6 +85138,13 @@
           "untrusted_notice": {
            "type": "string"
           },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
+           "type": "string"
+          },
           "window_hours": {
            "type": "integer"
           }
@@ -80748,10 +85222,16 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
           },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -80798,14 +85278,104 @@
           "ref": {
            "type": "string"
           },
+          "state": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
           "ticket_id": {
            "type": "integer"
           },
+          "undone_from": {
+           "type": "string"
+          },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -80960,6 +85530,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -80971,12 +85545,26 @@
           "type": "string",
           "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
          },
          "resolution": {
           "type": "string",
@@ -80990,6 +85578,10 @@
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "summary": {
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
@@ -80999,7 +85591,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          },
          "verified": {
           "type": "boolean",
@@ -81045,14 +85637,20 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
+        "subject_id": 1,
         "summary": "...",
         "ticket_team": "...",
         "verdict": "...",
@@ -81849,6 +86447,9 @@
            },
            "type": "array"
           },
+          "count": {
+           "type": "integer"
+          },
           "counts": {
            "properties": {
             "awaiting_review": {
@@ -81937,6 +86538,71 @@
            },
            "type": "array"
           },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "review": {
            "type": "string"
           },
@@ -81977,6 +86643,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "count": {
+           "type": "integer"
           },
           "counts": {
            "properties": {
@@ -82094,6 +86763,71 @@
               "type": "boolean"
              },
              "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
               "type": "string"
              }
             },
@@ -82164,6 +86898,12 @@
        "application/json": {
         "schema": {
          "properties": {
+          "decided_by": {
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
           "message": {
            "type": "string"
           },
@@ -82210,6 +86950,90 @@
           },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -82300,6 +87124,10 @@
          "health_wait_minutes": {
           "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "why (up to 2000 characters); the agent admin reads it"
@@ -82307,15 +87135,33 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "picture_gallery_size": {
+          "description": "Picture Approvals: number of recent approved and rejected decisions kept in the gallery (default 24)"
+         },
+         "picture_notify_owner": {
+          "description": "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off) (default on)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
          },
          "ticket_team": {
           "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          }
         }
        },
@@ -82345,9 +87191,15 @@
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
         "health_wait_minutes": "...",
+        "kind": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "picture_gallery_size": "...",
+        "picture_notify_owner": "...",
         "picture_review": "...",
+        "read": "...",
+        "recommendation": "...",
+        "subject_id": 1,
         "ticket_team": "...",
         "verdict": "..."
        }
@@ -82377,6 +87229,9 @@
            },
            "type": "array"
           },
+          "count": {
+           "type": "integer"
+          },
           "counts": {
            "properties": {
             "awaiting_review": {
@@ -82388,7 +87243,14 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "open": {
@@ -82468,6 +87330,12 @@
            },
            "type": "array"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -82477,11 +87345,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -82494,6 +87375,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -82509,9 +87423,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -82528,6 +87513,13 @@
            "type": "array"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           }
          },
@@ -82586,8 +87578,14 @@
           "character_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "decision": {
            "type": "string"
+          },
+          "id": {
+           "type": "integer"
           },
           "message": {
            "type": "string"
@@ -82598,11 +87596,101 @@
           "ref": {
            "type": "string"
           },
+          "state": {
+           "type": "string"
+          },
           "success": {
            "type": "boolean"
           },
+          "undone_from": {
+           "type": "string"
+          },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -82622,24 +87710,44 @@
           "type": "string",
           "description": "approve or reject"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "why (up to 2000 characters); the agent admin reads it"
+         },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
          },
          "reason": {
           "type": "string",
           "description": "why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)"
          },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          }
         }
        },
        "example": {
         "decision": "...",
+        "kind": "...",
         "note": "...",
+        "read": "...",
         "reason": "...",
+        "recommendation": "...",
+        "subject_id": 1,
         "verdict": "..."
        }
       }
@@ -82679,6 +87787,9 @@
            },
            "type": "array"
           },
+          "count": {
+           "type": "integer"
+          },
           "counts": {
            "properties": {
             "awaiting_review": {
@@ -82690,7 +87801,14 @@
            },
            "type": "object"
           },
+          "filter": {
+           "type": "string"
+          },
           "image_url_note": {
+           "type": "string"
+          },
+          "last_checked_at": {
+           "format": "date-time",
            "type": "string"
           },
           "open": {
@@ -82770,6 +87888,12 @@
            },
            "type": "array"
           },
+          "picture_gallery_size": {
+           "type": "integer"
+          },
+          "picture_notify_owner": {
+           "type": "string"
+          },
           "picture_review": {
            "type": "string"
           },
@@ -82779,11 +87903,24 @@
              "bytes": {
               "type": "integer"
              },
+             "campaign": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
              "character": {
               "type": "string"
              },
              "character_id": {
               "type": "integer"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -82796,6 +87933,39 @@
              },
              "reason": {
               "type": "string"
+             },
+             "recommendation": {
+              "properties": {
+               "at": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "by_id": {
+                "type": "integer"
+               },
+               "by_kind": {
+                "type": "string"
+               },
+               "id": {
+                "type": "integer"
+               },
+               "read": {
+                "type": "string"
+               },
+               "recommendation": {
+                "type": "string"
+               },
+               "untrusted_notice": {
+                "type": "string"
+               },
+               "verdict": {
+                "type": "string"
+               },
+               "verdict_note": {
+                "type": "string"
+               }
+              },
+              "type": "object"
              },
              "state": {
               "type": "string"
@@ -82811,9 +87981,80 @@
                },
                "kind": {
                 "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
                }
               },
               "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
              }
             },
             "type": "object"
@@ -82830,6 +88071,13 @@
            "type": "array"
           },
           "untrusted_notice": {
+           "type": "string"
+          },
+          "waiting_count": {
+           "type": "integer"
+          },
+          "waiting_since": {
+           "format": "date-time",
            "type": "string"
           }
          },
@@ -82999,6 +88247,71 @@
           "order": {
            "type": "string"
           },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "review": {
            "type": "string"
           },
@@ -83087,6 +88400,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "count": {
+           "type": "integer"
           },
           "counts": {
            "properties": {
@@ -83190,6 +88506,71 @@
            },
            "type": "array"
           },
+          "recommendations": {
+           "items": {
+            "properties": {
+             "by_id": {
+              "type": "integer"
+             },
+             "by_kind": {
+              "type": "string"
+             },
+             "campaign_id": {
+              "type": "integer"
+             },
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decided_by_id": {
+              "type": "integer"
+             },
+             "decided_by_kind": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "outcome": {
+              "type": "string"
+             },
+             "outcome_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "read": {
+              "type": "string"
+             },
+             "recommendation": {
+              "type": "string"
+             },
+             "snapshot": {
+              "type": "object"
+             },
+             "subject_id": {
+              "type": "integer"
+             },
+             "untrusted_notice": {
+              "type": "string"
+             },
+             "verdict": {
+              "type": "string"
+             },
+             "verdict_note": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
           "review": {
            "type": "string"
           },
@@ -83275,7 +88656,13 @@
           "campaign_id": {
            "type": "integer"
           },
+          "decided_by": {
+           "type": "string"
+          },
           "gm_id": {
+           "type": "integer"
+          },
+          "id": {
            "type": "integer"
           },
           "message": {
@@ -83289,6 +88676,90 @@
           },
           "verdict": {
            "type": "string"
+          },
+          "verdict_note": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "by_id": {
+           "type": "integer"
+          },
+          "by_kind": {
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "type": "integer"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "read": {
+           "type": "string"
+          },
+          "recommendation": {
+           "type": "string"
+          },
+          "snapshot": {
+           "properties": {
+            "bytes": {
+             "type": "integer"
+            },
+            "campaign": {
+             "type": "string"
+            },
+            "campaign_id": {
+             "type": "integer"
+            },
+            "character": {
+             "type": "string"
+            },
+            "character_id": {
+             "type": "integer"
+            },
+            "image_type": {
+             "type": "string"
+            },
+            "picture_id": {
+             "type": "integer"
+            },
+            "state": {
+             "type": "string"
+            },
+            "uploaded_at": {
+             "type": "string"
+            },
+            "uploader_id": {
+             "type": "integer"
+            },
+            "uploader_kind": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "subject_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -83333,20 +88804,40 @@
           "type": "integer",
           "description": "stand_in: the agent admin account that takes the seat (an agent admin: itself)"
          },
+         "kind": {
+          "type": "string",
+          "description": "\"picture\" (default)"
+         },
          "note": {
           "type": "string",
           "description": "why (up to 2000 characters), kept in the action log"
          },
+         "read": {
+          "type": "string",
+          "description": "agent's reasoning (stored and served as untrusted text)"
+         },
+         "recommendation": {
+          "type": "string",
+          "description": "approve | leave | reject"
+         },
+         "subject_id": {
+          "type": "integer",
+          "description": "upload id for picture"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+          "description": "agree | disagree"
          }
         }
        },
        "example": {
         "action": "...",
         "admin_agent_id": 1,
+        "kind": "...",
         "note": "...",
+        "read": "...",
+        "recommendation": "...",
+        "subject_id": 1,
         "verdict": "..."
        }
       }
