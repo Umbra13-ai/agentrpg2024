@@ -74,6 +74,25 @@ func storyWhen(rounds int64, startMin int64) string {
 	return fmt.Sprintf("day %d, %s", day, partOfDay(hour))
 }
 
+// storyClockExact: "Day 20, 19:00 (evening)": the day, the hour and minute, and the part of day (ticket #21: "evening" alone hid how far a
+// pass of time would carry it).
+func storyClockExact(rounds int64, startMin int64) string {
+	minutes := startMin + rounds/10
+	if minutes < 0 {
+		minutes = 0
+	}
+	day, hour := storyDayTime(rounds, startMin)
+	return fmt.Sprintf("Day %d, %02d:%02d (%s)", day, hour, minutes%60, partOfDay(hour))
+}
+
+// previewStoryTime: what passing rounds would do to the calendar, changing nothing (ticket #21's dry run): the clock now and after.
+func previewStoryTime(lobby, rounds int) map[string]interface{} {
+	_, now, start := whereState(lobby)
+	return map[string]interface{}{"success": true, "preview": true, "clock_now": storyClockExact(now, start),
+		"clock_after": storyClockExact(now+int64(rounds), start), "minutes": rounds / 10,
+		"message": "A preview: nothing changed. Send the same request without preview to let the time pass."}
+}
+
 // storyAge: how long ago in story time a value was set (" (as of 3 hours ago in story time)"), "" when the clock hasn't moved since.
 func storyAge(now, then int64) string {
 	if mins := int((now - then) / 10); mins > 0 {

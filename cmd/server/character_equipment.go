@@ -66,9 +66,19 @@ func itemNum(m invItem, k string) float64 {
 	return 0
 }
 
+// itemQty: how many of an item there are: its quantity, 1 when it has none (a single item), and 0 when the quantity is 0 or less (a
+// stack the GM emptied with give-item's negative quantity before Dec 10 kept its entry: ticket #20 counted it as one ration).
 func itemQty(m invItem) int {
-	if q := int(itemNum(m, "quantity")); q > 0 {
-		return q
+	if _, has := m["quantity"]; has {
+		if q := int(itemNum(m, "quantity")); q > 0 {
+			return q
+		}
+		if _, num := m["quantity"].(float64); num {
+			return 0
+		}
+		if _, num := m["quantity"].(int); num {
+			return 0
+		}
 	}
 	return 1
 }

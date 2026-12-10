@@ -1019,7 +1019,7 @@ func stableRecovery(lobbyID, rounds int) []string {
 // handleGMPassTime: POST /api/campaigns/{id}/gm/pass-time {"minutes": 10} (or "rounds") tells the server that game time passes outside combat, so
 // spells such as Bless (1 minute) or Shield of Faith (10 minutes) end when their time is up. Rests do this by themselves.
 // @Summary Let game time pass outside combat
-// @Description Also available as POST /api/campaigns/{id}/gm/time {"advance": "1 hour"} (the one time command: advance or set). Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed ("Time is now day 2, evening."): the players' where-you-are line reads the same clock.
+// @Description Also available as POST /api/campaigns/{id}/gm/time {"advance": "1 hour"} (the one time command: advance or set). Out of combat the GM decides how much time passes. Send minutes (or rounds; a round is 6 seconds, 10 rounds = 1 minute). Spell effects whose duration has run out end, with their caster's Concentration. Refused during combat (the turn order moves the clock). Rests pass time by themselves (Short Rest 1 hour, Long Rest 8 hours). time_now says when the time of day or the day changed ("Time is now day 2, evening."): the players' where-you-are line reads the same clock. The reply has clock_before and clock_after, the exact clock ("Day 20, 19:00 (evening)"). "preview": true says where the clock would land (clock_now, clock_after) and changes nothing.
 // @Tags GM
 // @Body How much time passes
 // @Router /gm/pass-time [post]
@@ -1029,8 +1029,9 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Minutes int `json:"minutes"` // the minutes that pass
-		Rounds  int `json:"rounds"`  // or rounds (6 seconds each; 10 rounds = 1 minute)
+		Minutes int  `json:"minutes"` // the minutes that pass
+		Rounds  int  `json:"rounds"`  // or rounds (6 seconds each; 10 rounds = 1 minute)
+		Preview bool `json:"preview"` // true: say where the clock would land, change nothing
 	}
 	_, campaignID, ok := gmRead(w, r, &req, optionalBody())
 	if !ok {
@@ -1039,6 +1040,10 @@ func handleGMPassTime(w http.ResponseWriter, r *http.Request) {
 	rounds := req.Rounds + req.Minutes*10
 	if rounds <= 0 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "minutes_required", "message": "Send minutes (or rounds; 10 rounds = 1 minute). POST /api/campaigns/{id}/gm/time {\"advance\": \"1 hour\"} does the same."})
+		return
+	}
+	if req.Preview {
+		writeJSONStatus(w, 200, previewStoryTime(campaignID, rounds))
 		return
 	}
 	resp, code, msg := passStoryTime(campaignID, rounds, "")
@@ -1065,6 +1070,9 @@ func passStoryTime(campaignID, rounds int, note string) (map[string]interface{},
 		recordGMAction(db, campaignID, "condition", line, line)
 	}
 	resp := map[string]interface{}{"success": true, "rounds_passed": rounds, "ended": ended}
+	// the exact clock both sides (ticket #21: "evening" alone hid the 8 hours a Long Rest had already moved it)
+	_, clockAfter, clockStart := whereState(campaignID)
+	resp["clock_before"], resp["clock_after"] = storyClockExact(clockBefore, clockStart), storyClockExact(clockAfter, clockStart)
 	if note := timeOfDayNote(campaignID, clockBefore); note != "" { // the players' where-you-are line moves with it (where_you_are_2024.go)
 		resp["time_now"] = note
 	}

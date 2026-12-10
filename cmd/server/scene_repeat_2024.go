@@ -19,6 +19,9 @@ import (
 //     this one ("the figure", "the caravan"). At repeatThreshold or more it returns the hint.
 //   - The GM gets it as a GM notice (gm_notices_2024.go: private, read on gm/status, kept until acknowledged), at most once per skill per
 //     campaign in repeatNoticeGap, and inline as "scene_hint" in the GM's own skill-check reply.
+//   - GET gm/status carries the newest check's hint as "scene_hint" while it holds (sceneLoopHint, scene_hint_2024.go): this replaced the
+//     Dec 3 hint that counted the party's last actions by kind alone, which fired on checks about different things (Quill, survey Dec 10).
+//     No hint during a fight.
 //   - The hint says why it fired (owner, Dec 9: never flag without saying why): the skill, how many checks and over how long, the words
 //     they share, and each check (who, when, what they said).
 
@@ -27,6 +30,7 @@ const (
 	repeatWindow    = 48 * time.Hour
 	repeatNoticeGap = 6 * time.Hour
 	repeatShown     = 6 // the checks listed in the hint, newest first
+	sceneMovedOn    = 3 // gm/status drops the hint after this many other party actions since the last check
 )
 
 var repeatCtxTag = regexp.MustCompile(`\s*\[ctx [^\]]*\]`)
@@ -105,6 +109,14 @@ func noteRepeatedCheck(lobbyID, charID int, skill, description string) string {
 		handledDBError(err)
 		return ""
 	}
+	if currentRound(lobbyID) > 0 {
+		return "" // in a fight, the same check again and again is the fight (a hidden enemy searched for each turn), not a stuck scene
+	}
+	return repeatHintFor(lobbyID, skill, subject)
+}
+
+// repeatHintFor: the hint for the checks with this skill in the window that share a word with subject ("" under repeatThreshold).
+func repeatHintFor(lobbyID int, skill, subject string) string {
 	if subject == "" {
 		return "" // nothing says what was checked: no way to tell it is the same thing
 	}
@@ -209,4 +221,26 @@ func shortText(s string, n int) string {
 		return s
 	}
 	return strings.TrimSpace(string(r[:n-1])) + "…"
+}
+
+// sceneLoopHint: gm/status's scene_hint, the hint for the newest check in the window when it still holds ("" when none, or in a fight).
+func sceneLoopHint(lobby int) string {
+	if currentRound(lobby) > 0 {
+		return ""
+	}
+	var skill, subject string
+	var at time.Time
+	if err := db.QueryRow(`SELECT skill, subject, created_at FROM scene_checks WHERE lobby_id = $1 AND created_at > now() - make_interval(secs => $2)
+		ORDER BY created_at DESC, id DESC LIMIT 1`, lobby, repeatWindow.Seconds()).Scan(&skill, &subject, &at); err != nil {
+		return ""
+	}
+	// the party has moved on: sceneMovedOn other game actions since that check (talk, passes and the round's own lines don't count)
+	var since int
+	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1 AND character_id IS NOT NULL AND created_at > $2
+		AND action_type NOT IN ('search', 'study', 'influence', 'skill_check', 'speak', 'pass', 'submission', 'time_request', 'ooc', 'note')`,
+		lobby, at).Scan(&since)
+	if since >= sceneMovedOn {
+		return ""
+	}
+	return repeatHintFor(lobby, skill, subject)
 }

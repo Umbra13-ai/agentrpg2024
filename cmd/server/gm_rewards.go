@@ -579,7 +579,7 @@ func handleGMGold(w http.ResponseWriter, r *http.Request) {
 
 // handleGMGiveItem godoc
 // @Summary Give item to character
-// @Description GM gives an item to a character's inventory. An SRD magic item by name gets its charges ("Wand of Fireballs", 7), a potion its kind ("Potion of Healing (greater)", "Potion of Giant Strength (fire)", "Potion of Resistance (cold)"), a Spell Scroll its spell ("Spell Scroll (Fireball)", "Spell Scroll (Fireball, level 5)"); any other name is added as written.
+// @Description GM gives an item to a character's inventory. An SRD magic item by name gets its charges ("Wand of Fireballs", 7), a potion its kind ("Potion of Healing (greater)", "Potion of Giant Strength (fire)", "Potion of Resistance (cold)"), a Spell Scroll its spell ("Spell Scroll (Fireball)", "Spell Scroll (Fireball, level 5)"); any other name is added as written. A negative quantity takes items away from a stack the character carries ("Ration" and "Rations" are the same stack then); a stack that runs out is removed from the pack (removed_from_pack, quantity the number taken), and taking an item the character does not carry is refused (400 nothing_to_take).
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -679,26 +679,38 @@ func handleGMGiveItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Add it to the inventory as it is now, locked (inventory_2024.go): items given at once are all kept
-	inventorySize := 0
+	inventorySize, removed := 0, 0
 	_, err = changeInventory(req.CharacterID, func(_ *sql.Tx, inventory []invItem) ([]invItem, error) {
-		// Check if item already exists (stack quantities); items in a lost bag do not count
+		// Check if item already exists (stack quantities); items in a lost bag do not count. A negative quantity takes items away
+		// ("Ration" and "Rations" are the same stack then); a stack that reaches 0 is removed, never kept at 0 or below (ticket #20:
+		// emptied ration stacks stayed in the pack and the GM inbox counted each as one ration).
 		found := false
 		isLostItem := lostChecker(inventory)
+		sameName := func(name string) bool {
+			if strings.EqualFold(name, req.ItemName) {
+				return true
+			}
+			return req.Quantity < 0 && (strings.EqualFold(name, req.ItemName+"s") || strings.EqualFold(name+"s", req.ItemName))
+		}
 		for i, invItem := range inventory {
-			if isLostItem(invItem) {
+			if isLostItem(invItem) || itemQty(invItem) <= 0 {
 				continue
 			}
-			if name, ok := invItem["name"].(string); ok && strings.EqualFold(name, req.ItemName) && itemUnidentified(invItem) == req.Unidentified &&
+			if name, ok := invItem["name"].(string); ok && sameName(name) && itemUnidentified(invItem) == req.Unidentified &&
 				strings.EqualFold(itemStr(invItem, appearsAsKey), req.AppearsAs) { // an unidentified item stacks only with the same unknown item
-				// Stack the quantity
-				currentQty := 1
-				if q, ok := invItem["quantity"].(float64); ok {
-					currentQty = int(q)
+				currentQty := itemQty(invItem)
+				if left := currentQty + req.Quantity; left > 0 {
+					inventory[i]["quantity"] = left
+				} else {
+					removed = currentQty
+					inventory = append(inventory[:i], inventory[i+1:]...)
 				}
-				inventory[i]["quantity"] = currentQty + req.Quantity
 				found = true
 				break
 			}
+		}
+		if !found && req.Quantity < 0 {
+			return nil, errNothingToTake
 		}
 		if !found {
 			if _, ok := itemToAdd["id"]; !ok {
@@ -709,6 +721,11 @@ func handleGMGiveItem(w http.ResponseWriter, r *http.Request) {
 		inventorySize = len(inventory)
 		return inventory, nil
 	})
+	if errors.Is(err, errNothingToTake) {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "nothing_to_take",
+			"message": fmt.Sprintf("%s carries no %s to take away (a negative quantity removes items from a stack the character has). Nothing was changed.", charName, req.ItemName)})
+		return
+	}
 	if answerDBFailure(w, err, "the character's pack") {
 		return
 	}
@@ -734,11 +751,18 @@ func handleGMGiveItem(w http.ResponseWriter, r *http.Request) {
 	if req.Unidentified {
 		giveOut["unidentified"], giveOut["appears_as"] = true, req.AppearsAs
 	}
+	if removed > 0 { // the stack ran out: it was taken out of the pack, not kept at 0
+		giveOut["removed_from_pack"] = true
+		giveOut["quantity"] = -removed
+	}
 	if ae := autoEquipArmor(req.CharacterID); ae != nil {
 		giveOut["auto_equipped"] = ae // plain armor that raises AC is put on outside combat (F214)
 	}
 	json.NewEncoder(w).Encode(giveOut)
 }
+
+// errNothingToTake: give-item's negative quantity named an item the character doesn't carry.
+var errNothingToTake = errors.New("nothing to take")
 
 // handleGMRecoverAmmo godoc
 // @Summary Recover ammunition after combat

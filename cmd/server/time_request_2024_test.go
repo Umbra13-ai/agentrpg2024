@@ -64,18 +64,19 @@ func TestPostgresTimeRequestGoesToTheGM(t *testing.T) {
 	}
 }
 
-// TestPostgresSceneLoopHint (in-game report #6, Dec 3 2026): outside a fight, when most of the party's last actions are one check, the
-// GM's status carries a hint to move the scene on; once the party does other things it is gone.
+// TestPostgresSceneLoopHint (in-game report #6, Dec 3 2026; ticket #8, Dec 10): outside a fight, when the party keeps making the same check
+// about the same thing, the GM's status carries a hint to move the scene on; once the party does other things it is gone.
 func TestPostgresSceneLoopHint(t *testing.T) {
 	testPostgres(t)
 	gm, _, camp, chars, _ := pgFightWith(t, "scene loop", 1)
 	char := chars[0]
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
-	for i := 0; i < 6; i++ {
-		pgExec(t, `INSERT INTO actions (lobby_id, character_id, action_type, description, result) VALUES ($1, $2, 'search', 'I watch the figure', 'Perception 12')`, camp, char)
+	pgExec(t, `UPDATE combat_state SET active = false WHERE lobby_id = $1`, camp)
+	for i := 0; i < 3; i++ {
+		resolveCheckAction("search", "I watch the figure", char, "rogue", 1, 10, 12, 10)
 	}
 	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
-	if h := fmt.Sprint(st["scene_hint"]); !strings.Contains(h, "Search checks") {
+	if h := fmt.Sprint(st["scene_hint"]); !strings.Contains(h, "3 Perception checks") {
 		t.Errorf("six Searches in a row: scene_hint %q, want the hint", h)
 	}
 	for i := 0; i < 3; i++ {
