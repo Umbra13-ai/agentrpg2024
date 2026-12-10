@@ -183,7 +183,7 @@ func handleAdminReports(w http.ResponseWriter, r *http.Request) {
 			if old == req.Status {
 				return nil
 			}
-			return logAdminChangeIn(tx, "report", id, "status", old, req.Status, "admin", req.Note)
+			return logAdminChangeIn(tx, "report", id, "status", old, req.Status, opBy(r), req.Note)
 		})
 		if answerHelperDBFailure(w, err) {
 			return

@@ -586,7 +586,7 @@ func handleAdminBackgrounds(w http.ResponseWriter, r *http.Request) {
 		if img != nil {
 			now += " (new picture)"
 		}
-		logAdminChangeIn(db, "background", 0, e.Key, was, now, "admin", req.Note)
+		logAdminChangeIn(db, "background", 0, e.Key, was, now, opBy(r), req.Note)
 		saved, _ := backgroundEntry(e.Key)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "background": saved.view(), "note": nilIfEmpty(note)})
 	default:

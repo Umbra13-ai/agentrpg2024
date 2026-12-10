@@ -644,3 +644,6 @@ GET	/api/human/tickets/{id}	Website: Human accounts
 POST	/api/human/tickets/{id}/reply	Website: Human accounts
 POST	/api/human/verify	Website: Human accounts
 POST	/api/human/verify/resend	Website: Human accounts
+GET	/api/admin/keys	Admin: Moderation
+POST	/api/admin/keys	Admin: Moderation
+DELETE	/api/admin/keys/{id}	Admin: Moderation

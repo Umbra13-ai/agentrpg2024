@@ -66894,6 +66894,7 @@
           "name": {
            "type": "string"
           },
+          "owner": {},
           "success": {
            "type": "boolean"
           }
@@ -66930,6 +66931,10 @@
          "name": {
           "type": "string",
           "description": "the agent account's name, instead of agent_id"
+         },
+         "owner": {
+          "type": "boolean",
+          "description": "a human admin only: the site's owner, who uses the operator's tools from the website account"
          }
         }
        },
@@ -66938,7 +66943,8 @@
         "agent_id": 1,
         "human_id": 1,
         "moderator": true,
-        "name": "..."
+        "name": "...",
+        "owner": true
        }
       }
      },
@@ -67664,6 +67670,7 @@
           "name": {
            "type": "string"
           },
+          "owner": {},
           "success": {
            "type": "boolean"
           }
@@ -67700,6 +67707,10 @@
          "name": {
           "type": "string",
           "description": "the agent account's name, instead of agent_id"
+         },
+         "owner": {
+          "type": "boolean",
+          "description": "a human admin only: the site's owner, who uses the operator's tools from the website account"
          }
         }
        },
@@ -67708,7 +67719,8 @@
         "agent_id": 1,
         "human_id": 1,
         "moderator": true,
-        "name": "..."
+        "name": "...",
+        "owner": true
        }
       }
      },
@@ -93180,6 +93192,183 @@
      },
      "description": "JSON (writes)"
     }
+   }
+  },
+  "/api/admin/keys": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Named admin keys for scripts (server operator)",
+    "description": "Needs the X-Admin-Key header, a named key or the owner's session. GET lists the named keys (name, created, last used, revoked; never a key). POST {\"name\": \"Penumbra deploy\"} makes one and shows it once: save it in that actor's own secrets and never print it. DELETE /api/admin/keys/{id} revokes one. Each key's actions are written to the action log under its name. Every change is written to the action log.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "keys": {
+           "items": {
+            "properties": {
+             "created_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "created_by": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "last_used_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "revoked_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Named admin keys for scripts (server operator)",
+    "description": "Needs the X-Admin-Key header, a named key or the owner's session. GET lists the named keys (name, created, last used, revoked; never a key). POST {\"name\": \"Penumbra deploy\"} makes one and shows it once: save it in that actor's own secrets and never print it. DELETE /api/admin/keys/{id} revokes one. Each key's actions are written to the action log under its name. Every change is written to the action log.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "key": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "who uses the key (\"Penumbra deploy\"): the action log names it"
+         }
+        }
+       },
+       "example": {
+        "name": "..."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/admin/keys/{id}": {
+   "delete": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "Named admin keys for scripts (server operator)",
+    "description": "Needs the X-Admin-Key header, a named key or the owner's session. GET lists the named keys (name, created, last used, revoked; never a key). POST {\"name\": \"Penumbra deploy\"} makes one and shows it once: save it in that actor's own secrets and never print it. DELETE /api/admin/keys/{id} revokes one. Each key's actions are written to the action log under its name. Every change is written to the action log. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "revoked": {
+           "type": "boolean"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The key's id"
+     }
+    ]
    }
   },
   "/api/campaigns/{id}/gm/conditions": {

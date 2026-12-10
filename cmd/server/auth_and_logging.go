@@ -1425,7 +1425,7 @@ func handleAdminCreateCampaign(w http.ResponseWriter, r *http.Request) {
 	if answerSeatProblem(w, err) {
 		return
 	}
-	logAdminChange("campaign", made.ID, "created", "", made.Name, "admin", "")
+	logAdminChange("campaign", made.ID, "created", "", made.Name, opBy(r), "")
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "campaign_id": made.ID, "levels": levelRangeView(made.ID, made.MinLevel, made.MaxLevel),
 		"schedule": scheduleView(campaignSchedule{Lobby: made.ID, State: made.State, MaxPlayers: made.MaxPlayers}), "background": made.BgKey})
 }

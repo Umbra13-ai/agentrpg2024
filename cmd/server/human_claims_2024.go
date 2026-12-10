@@ -1054,7 +1054,7 @@ func humanAccountView(h *human) (map[string]interface{}, error) {
 		"pins": map[string]interface{}{"campaigns": camps, "characters": chars, "character_cards": cards}, "claims": claims, "characters": list,
 		"editable_fields": claimEditableFields, "email_use": humanEmailUse,
 		// tickets (tickets_2024.go): the categories to file under, how many of yours an admin updated since you read them; the picture queue
-		"is_admin": humanIsAdmin(h.ID), "ticket_categories": ticketCategories, "ticket_updates": humanTicketUpdates(h.ID),
+		"is_admin": humanIsAdmin(h.ID), "is_owner": humanIsOwner(h.ID), "ticket_categories": ticketCategories, "ticket_updates": humanTicketUpdates(h.ID),
 		"picture_reviews": myPictureReviews("human", h.ID)}, nil
 }
 

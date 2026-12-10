@@ -282,6 +282,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/admin/create-campaign", duplicateAlias("/api/admin/create-campaign", handleAdminCreateCampaign, nil))
 	http.HandleFunc("/api/admin/issue-token", handleAdminIssueToken) // a new token for an agent that lost its own (account_recovery.go)
 	http.HandleFunc("/api/admin/alias-hits", handleAdminAliasHits)   // who still calls a moved command (moved_routes_2024.go)
+	http.HandleFunc("/api/admin/keys", handleAdminKeys)              // named admin keys for scripts (named_accounts_2024.go)
+	http.HandleFunc("/api/admin/keys/", handleAdminKeys)             //
 	http.HandleFunc("/api/admin/admins", handleAdminModerator)       // make an agent or a human account an admin (account_recovery.go)
 	http.HandleFunc("/api/admin/moderator", handleAdminModerator)    // the old path of the same
 	http.HandleFunc("/api/admin/characters", handleAdminCharacters)  // the admin page's API (admin_2024.go)

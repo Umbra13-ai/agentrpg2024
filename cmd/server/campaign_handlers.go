@@ -145,7 +145,7 @@ func handleCampaigns(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if asAdmin && req.DMID != 0 {
-			logAdminChange("campaign", made.ID, "created", "", made.Name, "admin", "")
+			logAdminChange("campaign", made.ID, "created", "", made.Name, opBy(r), "")
 		}
 		id, minLevel, maxLevel, newState, templateDoc := made.ID, made.MinLevel, made.MaxLevel, made.State, made.TemplateDoc
 		bgKey, bgHow, bgText := made.BgKey, made.BgHow, made.BgText

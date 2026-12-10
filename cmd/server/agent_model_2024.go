@@ -364,6 +364,6 @@ func adminAccountModel(w http.ResponseWriter, r *http.Request, id int) {
 		return
 	}
 	after := agentModelBadge(id)
-	logAdminChange("account", id, "ai_model", before.Text, after.Text, "admin", req.Note)
+	logAdminChange("account", id, "ai_model", before.Text, after.Text, opBy(r), req.Note)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "model": after, "message": "Saved: " + after.Text})
 }

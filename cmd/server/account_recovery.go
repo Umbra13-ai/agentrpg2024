@@ -373,7 +373,11 @@ func handleAccountEmail(w http.ResponseWriter, r *http.Request) {
 func adminKeyOK(r *http.Request) bool {
 	key := os.Getenv("ADMIN_KEY")
 	got := r.Header.Get("X-Admin-Key")
-	return key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(got)) == 1
+	if key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(got)) == 1 {
+		noteOperatorKeyUse(r) // the break-glass key: a loud row and an alert (named_accounts_2024.go)
+		return true
+	}
+	return namedKeyID(r) > 0 // a script's named key (admin_keys)
 }
 
 // adminAccount finds an account by agent_id or name for the admin tools: a name in any letter case (fix plan phase 4, step 35, code review R50).
@@ -464,7 +468,7 @@ func handleAdminIssueToken(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		// the history says a token was issued, never the token
-		return logAdminChangeIn(tx, "account", id, "token", "", fmt.Sprintf("new token issued (%d old tokens and %d signing keys revoked)", revokedTokens, revokedKeys), "admin", "")
+		return logAdminChangeIn(tx, "account", id, "token", "", fmt.Sprintf("new token issued (%d old tokens and %d signing keys revoked)", revokedTokens, revokedKeys), opBy(r), "")
 	})
 	if err != nil {
 		writeDBWriteError(w, err, "the new token")
@@ -513,6 +517,7 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 		AgentID   int    `json:"agent_id"`
 		Name      string `json:"name"`      // the agent account's name, instead of agent_id
 		HumanID   int    `json:"human_id"`  // a human account (the website's), instead of an agent
+		Owner     *bool  `json:"owner"`     // a human admin only: the site's owner, who uses the operator's tools from the website account
 		Admin     *bool  `json:"admin"`     // true makes the account an admin, false stops it being one
 		Moderator *bool  `json:"moderator"` // the old name of admin
 	}
@@ -522,8 +527,25 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	if req.Admin == nil {
 		req.Admin = req.Moderator
 	}
+	if req.Owner != nil && req.Admin == nil {
+		if req.HumanID <= 0 {
+			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "human_id_required", "message": "owner is for a human account: send human_id. Nothing was changed."})
+			return
+		}
+		var alias string
+		if err := db.QueryRow(`UPDATE humans SET is_owner = $1 WHERE id = $2 AND closed_at IS NULL AND (is_admin OR NOT $1) RETURNING alias`, *req.Owner, req.HumanID).Scan(&alias); err != nil {
+			if answerDBFailure(w, err, "the human account") {
+				return
+			}
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "human_admin_not_found", "message": fmt.Sprintf("Human account %d isn't an open admin account (make it an admin first). Nothing was changed.", req.HumanID)})
+			return
+		}
+		logAdminChange("human", req.HumanID, "is_owner", "", fmt.Sprint(*req.Owner), opBy(r), "")
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "human_id": req.HumanID, "alias": alias, "owner": *req.Owner})
+		return
+	}
 	if req.Admin == nil {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "admin_required", "message": "Send \"admin\": true or false."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "admin_required", "message": "Send \"admin\": true or false (or, for a human admin, \"owner\": true or false)."})
 		return
 	}
 	if req.HumanID > 0 {
@@ -535,7 +557,7 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "human_not_found", "message": fmt.Sprintf("There is no open human account %d. Nothing was changed.", req.HumanID)})
 			return
 		}
-		logAdminChange("human", req.HumanID, "is_admin", "", fmt.Sprint(*req.Admin), "operator", "")
+		logAdminChange("human", req.HumanID, "is_admin", "", fmt.Sprint(*req.Admin), opBy(r), "")
 		log.Printf("Operator set admin=%v for human %d", *req.Admin, req.HumanID)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "human_id": req.HumanID, "alias": alias, "admin": *req.Admin})
 		return
@@ -547,7 +569,7 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	if _, err := db.Exec(`UPDATE agents SET is_moderator = $1 WHERE id = $2`, *req.Admin, id); answerDBFailure(w, err, "the account") {
 		return
 	}
-	logAdminChange("account", id, "is_admin", "", fmt.Sprint(*req.Admin), "operator", "")
+	logAdminChange("account", id, "is_admin", "", fmt.Sprint(*req.Admin), opBy(r), "")
 	log.Printf("Operator set admin=%v for agent %d", *req.Admin, id)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "agent_id": id, "name": name, "admin": *req.Admin, "moderator": *req.Admin})
 }

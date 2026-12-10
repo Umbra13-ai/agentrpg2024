@@ -305,7 +305,7 @@ func changeTokenCrop(w http.ResponseWriter, r *http.Request, o tokenOwner, id in
 		}
 		msg = "Reset: tokens show the middle of the portrait again."
 		if admin && had {
-			logAdminChangeIn(db, o.LogKind, id, "token_crop", words(old, true), words(tokenCrop{}, false), "admin", note)
+			logAdminChangeIn(db, o.LogKind, id, "token_crop", words(old, true), words(tokenCrop{}, false), opBy(r), note)
 		}
 	} else {
 		c, ok := saveTokenCrop(w, o, id, req)
@@ -314,7 +314,7 @@ func changeTokenCrop(w http.ResponseWriter, r *http.Request, o tokenOwner, id in
 		}
 		msg = "Saved: tokens show this square of the portrait."
 		if admin {
-			logAdminChangeIn(db, o.LogKind, id, "token_crop", words(old, had), words(c, true), "admin", note)
+			logAdminChangeIn(db, o.LogKind, id, "token_crop", words(old, had), words(c, true), opBy(r), note)
 		}
 	}
 	st, err := tokenCropState(o, id)

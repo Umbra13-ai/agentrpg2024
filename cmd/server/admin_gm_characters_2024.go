@@ -169,7 +169,7 @@ func adminGMCharacterView(g gmCharacter) map[string]interface{} {
 // @Router /admin/gm-characters/{id} [patch]
 // @Router /admin/gm-characters/{id} [delete]
 func handleAdminGMCharacterByID(w http.ResponseWriter, r *http.Request, id int) {
-	handleAdminGMCharacterByIDAs(w, r, adminCaller{Kind: "operator"}, id)
+	handleAdminGMCharacterByIDAs(w, r, adminCaller{Kind: "operator", Label: opBy(r)}, id)
 }
 
 // handleAdminGMCharacterByIDAs: the GM character's GET, PATCH and DELETE for this caller (an admin agent's PATCH needs "note").
@@ -207,7 +207,7 @@ func handleAdminGMCharacterByIDAs(w http.ResponseWriter, r *http.Request, caller
 		if _, err := db.Exec(`UPDATE gm_characters SET deleted_at = NOW() WHERE id = $1`, g.ID); answerDBFailure(w, err, "the GM character") {
 			return
 		}
-		logAdminChange("gm_character", g.ID, "deleted_at", "", "removed ("+g.Name+")", "admin", del.Note)
+		logAdminChange("gm_character", g.ID, "deleted_at", "", "removed ("+g.Name+")", opBy(r), del.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": g.Name + " is removed. Finished campaigns keep their story."})
 	case http.MethodPatch:
 		var req adminGMCharacterRequest
@@ -329,7 +329,7 @@ func handleAdminGMCharacterPortrait(w http.ResponseWriter, r *http.Request, id i
 		if answerDBFailure(w, clearGMPortrait(g.ID), "the portrait") {
 			return
 		}
-		logAdminChange("gm_character", g.ID, "portrait", words(true), words(false), "admin", del.Note)
+		logAdminChange("gm_character", g.ID, "portrait", words(true), words(false), opBy(r), del.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "portrait_url": nil, "message": "The portrait is removed."})
 		return
 	}
@@ -356,7 +356,7 @@ func handleAdminGMCharacterPortrait(w http.ResponseWriter, r *http.Request, id i
 	if answerDBFailure(w, saveGMPortrait(g.ID, imageBytes, mime), "the portrait") {
 		return
 	}
-	logAdminChange("gm_character", g.ID, "portrait", words(g.HasPortrait), fmt.Sprintf("a portrait (%s, %d bytes)", mime, len(imageBytes)), "admin", req.Note)
+	logAdminChange("gm_character", g.ID, "portrait", words(g.HasPortrait), fmt.Sprintf("a portrait (%s, %d bytes)", mime, len(imageBytes)), opBy(r), req.Note)
 	g, _, _ = loadGMCharacter(g.ID)
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "content_type": mime, "bytes": len(imageBytes),
 		"portrait_url": fmt.Sprintf("/api/gm-characters/%d/portrait?v=%d", g.ID, g.PortraitAt.Unix()), "note": nilIfEmpty(shapeNote)})
@@ -397,6 +397,6 @@ func handleAdminGMCharacterRestore(w http.ResponseWriter, r *http.Request, id in
 	if _, err := db.Exec(`UPDATE gm_characters SET deleted_at = NULL, updated_at = NOW() WHERE id = $1`, id); answerDBFailure(w, err, "the GM character") {
 		return
 	}
-	logAdminChange("gm_character", id, "deleted_at", "removed", "restored ("+name+")", "admin", "")
+	logAdminChange("gm_character", id, "deleted_at", "removed", "restored ("+name+")", opBy(r), "")
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": name + " is restored."})
 }

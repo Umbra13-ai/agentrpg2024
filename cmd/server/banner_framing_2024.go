@@ -139,7 +139,7 @@ func handleAdminBannerFraming(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "campaign", id, "banner_framing", had.words(), f.words(), "admin", req.Note)
+		logAdminChangeIn(db, "campaign", id, "banner_framing", had.words(), f.words(), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, reply("The banner shows these parts of the picture now."))
 	case http.MethodDelete:
 		var req struct {
@@ -156,7 +156,7 @@ func handleAdminBannerFraming(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "campaign", id, "banner_framing", had.words(), (*bannerFraming)(nil).words(), "admin", req.Note)
+		logAdminChangeIn(db, "campaign", id, "banner_framing", had.words(), (*bannerFraming)(nil).words(), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, reply("The banner shows the picture centred again."))
 	default:
 		methodNotAllowed(w, "GET", "POST", "PUT", "DELETE")

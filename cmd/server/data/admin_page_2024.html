@@ -1030,6 +1030,69 @@
     .chw .gm-narr.is-red { border-color: var(--red-bd); background: rgba(244,63,94,.1); } .chw .gm-narr.is-yellow { border-color: var(--yellow-bd); background: rgba(245,158,11,.08); }
     .chw .gm-narr-k { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ch-muted); } .chw .gm-narr .st-pill { padding: 2px 8px; font-size: 10px; }
     .chw .gm-narr-why { font-size: 12px; color: var(--ch-soft); flex: 1 1 220px; }
+    /* Logs & Reports (owner-approved mockup logs-reports-mockup.html, Dec 10), scoped to .lgw */
+    .lgw { --bg-outer: #07090f; --bg-base: #0b0e16; --bg-surface: #121726; --bg-elevated: #192034; --panel-top: rgba(24, 30, 48, 0.96); --panel-bot: rgba(16, 21, 35, 0.99); --line: #262e43; --line2: rgba(255, 255, 255, 0.065); --border-subtle: rgba(255, 255, 255, 0.09); --text: #e6e9f2; --soft: #cbd5e1; --muted: #8b97ab; --dim: #5b6679; --gold: #d4a853; --gold-b: #eab95c; --green: #34d399; --green-bg: rgba(16, 185, 129, 0.14); --green-bd: rgba(52, 211, 153, 0.48); --yellow: #f59e0b; --yellow-bg: rgba(245, 158, 11, 0.15); --yellow-bd: rgba(245, 158, 11, 0.5); --red: #f43f5e; --red-bg: rgba(244, 63, 94, 0.16); --red-bd: rgba(244, 63, 94, 0.52); --sky: #60a5fa; --sky-bg: rgba(96, 165, 250, 0.14); --sky-bd: rgba(96, 165, 250, 0.42); --violet: #c084fc; --violet-bg: rgba(192, 132, 252, 0.14); --violet-bd: rgba(192, 132, 252, 0.42); --fd: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; --fb: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; --fm: 'Cascadia Code', 'Consolas', ui-monospace, monospace; }
+    .lgw .panel { background: linear-gradient(180deg, var(--panel-top), var(--panel-bot)); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34); }
+    .lgw .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+    .lgw .head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .lgw h1.page-h { margin: 0; font-family: var(--fd); font-size: 23px; font-weight: 700; letter-spacing: 0.04em; color: #fff; line-height: 1.2; }
+    .lgw .page-sub { margin: 5px 0 0; font-size: 13.5px; color: var(--muted); }
+    .lgw .screen-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lgw .stab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--bg-surface); border: 1px solid var(--line); color: var(--soft); }
+    .lgw .stab:hover { border-color: rgba(212, 168, 83, 0.45); color: #fff; }
+    .lgw .stab.is-active { background: rgba(212, 168, 83, 0.14); border-color: rgba(212, 168, 83, 0.65); color: var(--gold-b); }
+    .lgw .stab-cnt { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.08); color: var(--text); }
+    .lgw .stab.is-active .stab-cnt { background: rgba(212, 168, 83, 0.24); color: var(--gold-b); }
+    .lgw .stab-cnt.is-err { background: var(--red-bg); color: #fda4af; }
+    .lgw .filter-bar { padding: 12px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .lgw .search-wrap { position: relative; flex: 1 1 240px; min-width: 0; }
+    .lgw .search-wrap input { width: 100%; background: #0b0e16; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px 8px 32px; font-size: 13px; color: var(--text); }
+    .lgw .search-wrap input:focus, .lgw .filter-bar select:focus { outline: none; border-color: var(--gold); }
+    .lgw .search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+    .lgw .filter-bar select { background: #0b0e16; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: var(--text); }
+    .lgw .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: rgba(148, 163, 184, 0.1); color: var(--soft); white-space: nowrap; }
+    .lgw .chip-gold { background: rgba(212, 168, 83, 0.14); border-color: rgba(212, 168, 83, 0.45); color: var(--gold-b); }
+    .lgw .chip-ok { background: var(--green-bg); border-color: var(--green-bd); color: #6ee7b7; }
+    .lgw .chip-warn { background: var(--yellow-bg); border-color: var(--yellow-bd); color: #fcd34d; }
+    .lgw .chip-bad { background: var(--red-bg); border-color: var(--red-bd); color: #fda4af; }
+    .lgw .chip-sky { background: var(--sky-bg); border-color: var(--sky-bd); color: #93c5fd; }
+    .lgw .chip-violet { background: var(--violet-bg); border-color: var(--violet-bd); color: #e9d5ff; }
+    .lgw .code-tag { font-family: var(--fm); font-size: 11.5px; padding: 2px 7px; border-radius: 6px; background: #0b0e16; border: 1px solid var(--line); color: var(--gold-b); }
+    .lgw .day-head { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; font-family: var(--fd); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+    .lgw .day-head:first-of-type { margin-top: 2px; }
+    .lgw .day-head::after { content: ''; flex: 1; height: 1px; background: var(--line2); }
+    .lgw .last-visit-marker { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-size: 11.5px; font-weight: 700; color: var(--gold-b); letter-spacing: 0.04em; }
+    .lgw .last-visit-marker::before, .lgw .last-visit-marker::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(212, 168, 83, 0.55), transparent); }
+    .lgw .lv-pill { padding: 3px 11px; border-radius: 999px; background: rgba(212, 168, 83, 0.14); border: 1px solid rgba(212, 168, 83, 0.5); white-space: nowrap; }
+    .lgw .log-list { display: flex; flex-direction: column; gap: 9px; }
+    .lgw .log-row { padding: 13px 16px; display: flex; flex-direction: column; gap: 8px; border-left: 3px solid var(--line); }
+    .lgw .log-row.is-new { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(212, 168, 83, 0.07), var(--panel-bot) 26%); }
+    .lgw .log-row.is-bulk { border-left-color: var(--sky); }
+    .lgw .log-row.is-err { border-left-color: var(--red); }
+    .lgw .log-row.is-warn { border-left-color: var(--yellow); }
+    .lgw .lr-main { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+    .lgw .lr-sentence { font-size: 14.5px; font-weight: 600; color: #fff; line-height: 1.4; flex: 1 1 320px; }
+    .lgw .lr-time { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .lgw .lr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; font-size: 12px; color: var(--muted); }
+    .lgw .actor-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--text); }
+    .lgw .actor-pill span { font-weight: 500; color: var(--muted); font-size: 10.5px; }
+    .lgw details.lr-details { background: rgba(11, 14, 22, 0.65); border: 1px solid var(--line2); border-radius: 9px; overflow: hidden; }
+    .lgw details.lr-details summary { padding: 7px 11px; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .lgw details.lr-details summary::-webkit-details-marker { display: none; }
+    .lgw details.lr-details summary::after { content: '▸'; color: var(--gold-b); transition: transform 0.15s; }
+    .lgw details.lr-details[open] summary::after { transform: rotate(90deg); }
+    .lgw details.lr-details[open] summary { color: var(--gold-b); border-bottom: 1px solid var(--line2); }
+    .lgw .lr-details-body { padding: 10px 12px; font-size: 12.5px; color: var(--soft); line-height: 1.5; }
+    .lgw .raw-pre { margin: 6px 0 0; padding: 9px 11px; border-radius: 8px; background: #07090f; border: 1px solid var(--line); font-family: var(--fm); font-size: 11.5px; color: #93c5fd; white-space: pre-wrap; word-break: break-word; }
+    .lgw .bulk-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+    .lgw .untrusted-note { padding: 8px 10px; border-radius: 8px; background: rgba(245, 158, 11, 0.07); border: 1px solid var(--yellow-bd); border-left: 3px solid var(--yellow); font-size: 12.5px; color: var(--text); margin-top: 6px; }
+    .lgw .untrusted-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fcd34d; display: block; margin-bottom: 3px; }
+    .lgw .err-strip { padding: 12px 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .lgw .err-nums { display: flex; flex-wrap: wrap; gap: 18px; }
+    .lgw .err-kv span { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .lgw .err-kv b { font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+    .lgw .err-kv b.bad { color: #fda4af; }
+    @media (max-width: 640px) { .lgw h1.page-h { font-size: 19px; } .lgw .head-row { flex-direction: column; align-items: stretch; gap: 10px; } .lgw .screen-tabs { gap: 6px; } .lgw .stab { padding: 7px 10px; font-size: 12px; flex: 1 1 auto; justify-content: center; } .lgw .filter-bar { padding: 10px; gap: 7px; } .lgw .filter-bar select { flex: 1 1 46%; font-size: 12px; padding: 7px 8px; } .lgw .log-row { padding: 12px; } .lgw .lr-sentence { font-size: 13.5px; } }
     /* Campaign Health: the GM seat controls and Lumen's recommend-only strip (owner, Dec 10: stuck-gm-mockup.html) */
     .chw { --sky-bg: rgba(96,165,250,.14); --sky-bd: rgba(96,165,250,.42); --violet-bg: rgba(192,132,252,.14); --violet-bd: rgba(192,132,252,.42); }
     .chw .gm-ctrl { padding: 13px 15px; border-radius: 11px; background: rgba(11,14,22,.74); border: 1px solid var(--ch-line); display: flex; flex-direction: column; gap: 11px; }
@@ -1257,6 +1320,7 @@
       // /api/human/admin/<tool> with the session's CSRF token; the operator's own tabs stay hidden and their routes refuse it)
       let MODE = 'operator';
       let humanCsrf = '';
+      let OWNER = false; // a human admin marked owner (named accounts, Dec 10): sees the operator tabs; their calls go through /api/human/admin/op/
       const TOOL = (p) => (MODE === 'human' ? '/api/human/admin/' : '/api/admin/') + p;
       let renderTok = 0;
       let counts = null;
@@ -1305,6 +1369,7 @@
       function api(method, path, body) {
         const headers = { 'X-Admin-Page': '1', 'Content-Type': 'application/json' };
         if (MODE === 'human' && humanCsrf) headers['X-CSRF-Token'] = humanCsrf;
+        if (MODE === 'human' && OWNER && path.startsWith('/api/admin/')) path = '/api/human/admin/op/' + path.slice(11);
         return fetch(path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined })
           .then((r) => r.json().catch(() => ({})).then((j) => {
             if (r.status === 401 || r.status === 429) { showSignedOut(); showToast(j.message || 'Please sign in again.', null, true); throw new Error('auth'); }
@@ -1328,7 +1393,7 @@
         const q = new URLSearchParams(location.search);
         const t = q.get('tab');
         state.tab = VIEWS.includes(t) ? t : 'health'; // Help Desk > Campaign Health is the front screen (owner, Dec 10)
-        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'health';
+        if (MODE === 'human' && !OWNER && OP_VIEWS.includes(state.tab)) state.tab = 'health';
         state.humanId = Number(q.get('human')) || 0;
         state.ticketId = Number(q.get('ticket')) || 0;
         state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
@@ -1492,7 +1557,7 @@
         MODE = mode === 'human' ? 'human' : 'operator';
         signedIn = true;
         document.getElementById('nav-tabs').hidden = false;
-        document.querySelectorAll('[data-op]').forEach((a) => { a.hidden = MODE === 'human'; });
+        document.querySelectorAll('[data-op]').forEach((a) => { a.hidden = MODE === 'human' && !OWNER; });
         document.getElementById('signout-btn').hidden = false;
         parseUrl(); syncUrl(false);
         refreshCounts();
@@ -1511,7 +1576,7 @@
         fetch('/api/admin/session', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
           if (j.signed_in) { start('operator'); return; }
           return fetch('/api/human/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
-            if (me && me.is_admin && me.email_verified) { humanCsrf = me.csrf || ''; start('human'); return; }
+            if (me && me.is_admin && me.email_verified) { humanCsrf = me.csrf || ''; OWNER = !!me.is_owner; start('human'); return; }
             showSignedOut();
           });
         }).catch(showSignedOut);
@@ -1519,7 +1584,7 @@
       document.getElementById('signout-btn').onclick = () => {
         if (!leaveOK()) return;
         ED = null;
-        if (MODE === 'human') { api('POST', '/api/human/signout').then(showSignedOut, showSignedOut); MODE = 'operator'; humanCsrf = ''; return; }
+        if (MODE === 'human') { api('POST', '/api/human/signout').then(showSignedOut, showSignedOut); MODE = 'operator'; humanCsrf = ''; OWNER = false; return; }
         fetch('/api/admin/session', { method: 'DELETE', credentials: 'same-origin' }).then(showSignedOut, showSignedOut);
       };
 
@@ -1527,7 +1592,7 @@
       function refreshCounts() {
         // the Tickets tab's count (closes waiting for the owner's review) on every page, not only after the board was opened
         api('GET', TOOL('tickets/board')).then((j) => { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = (j.tickets || []).filter((t) => t.board && t.board.status_key === 'needs_review').length || ''; }).catch(() => {});
-        if (MODE === 'human') return Promise.resolve(null);
+        if (MODE === 'human' && !OWNER) return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
       }
       function paintCounts() {
@@ -4290,105 +4355,209 @@
         if (x.field === 'restored') return 'Restored';
         return (LABEL[x.field] || titleCase(x.field)) + ': ' + diff(x.old, x.new);
       }
-      function viewLogs(tok) {
-        app.innerHTML = `
-          <div class="page-head">
-            <div><h1>Logs &amp; Reports</h1><p>Audit history, player/GM bug reports, and failed API requests.</p></div>
-            <div class="pill-group">
-              ${(MODE === 'human' ? [['changes', 'Action Log']] : [['changes', 'Action Log'], ['reports', 'Reports'], ['errors', 'Errors']]).map(([k, l]) =>
-                `<a class="pill-btn${state.logSub === k ? ' is-active' : ''}" href="?tab=logs&amp;sub=${k}" data-route>${l}</a>`).join('')}
-            </div>
-          </div>
-          <div id="log-body"><p class="muted">Loading…</p></div>`;
-        if (state.logSub === 'changes' || MODE === 'human') loadChanges(tok);
-        else if (state.logSub === 'reports') drawReportsShell(tok);
-        else drawErrorsShell(tok);
+      // ==================== LOGS & REPORTS (owner, Dec 10: logs-reports-mockup.html as drawn; named accounts step a gives the actors)
+      const LGF = { q: '', who: '', kind: '', camp: '', range: '7d', open: {} };
+      const lgDay = (d) => {
+        const et = (x) => x.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+        const now = new Date(), y = new Date(Date.now() - 864e5);
+        return et(d) === et(now) ? `Today — ${et(d)}` : et(d) === et(y) ? `Yesterday — ${et(d)}` : et(d);
+      };
+      const lgTime = (s) => { const d = parseTime(s); return d ? `${etTime(s)} · ${ago(s)}` : ''; };
+      const LG_KIND = { ticket: ['Tickets', 'gold'], character: ['Characters', 'sky'], campaign: ['Campaigns', 'ok'], account: ['Accounts', 'sky'], human: ['Accounts', 'sky'],
+        options: ['Settings', 'violet'], setting: ['Settings', 'violet'], picture: ['Pictures', 'warn'], portrait: ['Pictures', 'warn'], gm_character: ['GM changes', 'violet'], health: ['GM changes', 'violet'],
+        recommendation: ['Recommendations', 'gold'], report: ['Reports', 'sky'], operator_key: ['Operator key', 'bad'], admin_key: ['Keys', 'violet'] };
+      const lgKind = (k) => LG_KIND[k] || [titleCase(String(k || '').replace(/_/g, ' ')), 'sky'];
+      const LG_KIND_WORD = { owner: 'owner', human_admin: 'admin', agent_admin: 'agent admin', named_key: 'key', automatic: 'automatic', before_named: 'operator', other: '' };
+      const lgWho = (c) => { const n = String(c.actor_name || c.by || ''); return n.replace(/ \((owner|admin|agent admin|key)\)$/, ''); };
+      function lgEntityLink(c) {
+        const id = c.row_id, n = c.entity_name, op = MODE === 'operator' || OWNER;
+        const label = { character: n || `Character #${id}`, campaign: n || `Campaign #${id}`, account: n || `Account #${id}`, human: n || `Human #${id}`,
+          ticket: `ticket #${id}${n ? ` (${n})` : ''}`, report: `report #${id}${n ? ` (${n})` : ''}` }[c.kind] || (id ? `${titleCase(String(c.kind).replace(/_/g, ' '))} #${id}` : '');
+        const href = { character: op && `?tab=characters&amp;char=${id}`, campaign: op && `?tab=campaigns&amp;campaign=${id}`, account: op && `?tab=accounts&amp;account=${id}`, ticket: `?tab=tickets&amp;ticket=${id}` }[c.kind];
+        return !label ? '' : href ? `<a href="${href}" data-route>${esc(label)}</a>` : esc(label);
       }
+      function lgSentence(c) {
+        const who = esc(lgWho(c)), ent = lgEntityLink(c);
+        if (c.kind === 'operator_key') return `The operator key (break-glass) was used: ${esc(c.new)}`;
+        if (c.field === 'deleted') return `${who} deleted ${ent}`;
+        if (c.field === 'restored') return `${who} restored ${ent}`;
+        if (c.field === 'created') return `${who} created ${ent || esc(c.new)}`;
+        if (c.field === 'verdict') return `${who} ${c.new === 'agree' ? 'agreed with' : c.new === 'disagree' ? 'disagreed with' : 'decided'} ${ent}`;
+        if (c.field === 'token') return `${who}: ${esc(c.new)} for ${ent}`;
+        return `${who} changed ${esc((LABEL[c.field] || titleCase(String(c.field).replace(/_/g, ' '))).toLowerCase())} on ${ent || 'the server'}: ${esc(diff(c.old, c.new))}`;
+      }
+      function viewLogs(tok) {
+        const subs = MODE === 'human' && !OWNER ? [['changes', 'Action Log']] : [['changes', 'Action Log'], ['reports', 'Reports'], ['errors', 'Errors']];
+        app.innerHTML = `
+          <div class="lgw">
+            <div class="head-row">
+              <div>
+                <div class="eyebrow">Admin Console &middot; Audit &amp; Diagnostics</div>
+                <h1 class="page-h">Logs &amp; Reports</h1>
+                <p class="page-sub">Plain-English audit trail, player/GM reports, and grouped API errors.</p>
+              </div>
+              <div class="screen-tabs" role="tablist">${subs.map(([k, l]) => `<a class="stab${state.logSub === k ? ' is-active' : ''}" href="?tab=logs&amp;sub=${k}" data-route>${l}${k !== 'changes' ? ` <span class="stab-cnt${k === 'errors' ? ' is-err' : ''}" data-lg-cnt="${k}"></span>` : ''}</a>`).join('')}</div>
+            </div>
+            <div id="log-body"><p class="page-sub">Loading…</p></div>
+          </div>`;
+        if (state.logSub === 'reports' && subs.length > 1) loadReports(tok);
+        else if (state.logSub === 'errors' && subs.length > 1) loadErrors(tok);
+        else loadChanges(tok);
+      }
+      const lgPath = (p) => MODE === 'operator' ? '/api/admin/' + p : TOOL(p.startsWith('action-log') ? p : 'op/' + p);
       function loadChanges(tok) {
-        api('GET', MODE === 'human' ? TOOL('action-log') : '/api/admin/changes?limit=200').then((j) => {
+        api('GET', lgPath('action-log?limit=500')).then((j) => {
           if (tok !== renderTok) return;
-          const list = j.changes || [];
-          document.getElementById('log-body').innerHTML = `
-            <div class="panel table-wrap">
-              <table class="adm-table">
-                <thead><tr><th>When</th><th>Entity</th><th>Change</th><th>By</th><th>Reason</th></tr></thead>
-                <tbody>
-                  ${list.length ? list.map((c) => `
-                    <tr>
-                      <td style="white-space:nowrap;color:var(--muted)">${esc(when(c.at))}</td>
-                      <td><span class="badge blue" style="margin-right:6px;">${esc(String(c.kind).replace('_', ' '))}</span><b style="color:var(--strong)">${esc(c.name || ('#' + c.row_id))}</b></td>
-                      <td style="color:var(--gold-b);font-weight:600;">${esc(changeText(c))}</td>
-                      <td>${esc(c.by)}</td>
-                      <td style="color:var(--muted)">${esc(c.note || '—')}</td>
-                    </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No admin changes yet.</td></tr>'}
-                </tbody>
-              </table>
-            </div>`;
+          const seenKey = 'arpg_logs_seen', seen = Number(localStorage.getItem(seenKey) || 0);
+          const cut = Date.now() - ({ '24h': 1, '7d': 7, '30d': 30 }[LGF.range] || 7) * 864e5;
+          const all = (j.changes || []).filter((c) => (parseTime(c.at) || 0) >= cut);
+          const whos = [...new Set(all.map(lgWho))].filter(Boolean), kinds = [...new Set(all.map((c) => lgKind(c.kind)[0]))];
+          const camps = [...new Set(all.filter((c) => c.kind === 'campaign' && c.entity_name).map((c) => c.entity_name))];
+          const q = LGF.q.trim().toLowerCase();
+          const rows = all.filter((c) => (!LGF.who || lgWho(c) === LGF.who) && (!LGF.kind || lgKind(c.kind)[0] === LGF.kind) && (!LGF.camp || (c.kind === 'campaign' && c.entity_name === LGF.camp))
+            && (!q || `${lgSentence(c)} ${c.note} ${c.by} ${c.actor_name}`.toLowerCase().includes(q)));
+          // fold a run of the same change by the same actor within 15 minutes (3 or more) into one row
+          const items = [];
+          rows.forEach((c) => {
+            const last = items[items.length - 1], key = `${c.by}|${c.kind}|${c.field}|${c.new}`;
+            if (last && last.key === key && Math.abs(parseTime(last.rows[last.rows.length - 1].at) - parseTime(c.at)) < 15 * 6e4) last.rows.push(c);
+            else items.push({ key, rows: [c] });
+          });
+          const filtering = q || LGF.who || LGF.kind || LGF.camp;
+          let marked = false, lastDay = '', html = '';
+          items.forEach((it) => {
+            const c = it.rows[0], d = parseTime(c.at), day = lgDay(d), isNew = seen && d > seen;
+            if (day !== lastDay) { html += `${lastDay ? '</div>' : ''}<div class="day-head">${esc(day)}</div><div class="log-list">`; lastDay = day; }
+            if (seen && !isNew && !marked && !filtering && html.includes('is-new')) {
+              html += `<div class="last-visit-marker"><span class="lv-pill">&#10022; Since your last visit &middot; ${esc(new Date(seen).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))} ET</span></div>`;
+              marked = true;
+            }
+            const [kw, tone] = lgKind(c.kind), bulk = it.rows.length >= 3, kindWord = LG_KIND_WORD[c.actor_kind] || '';
+            const sentence = bulk ? `${esc(lgWho(c))} made ${it.rows.length} ${esc(kw.toLowerCase())} changes: ${esc((LABEL[c.field] || titleCase(String(c.field).replace(/_/g, ' '))).toLowerCase())} &rarr; ${esc(c.new || '—')}` : lgSentence(c);
+            const time = bulk ? `${etTime(it.rows[it.rows.length - 1].at)} – ${etTime(c.at)}` : lgTime(c.at);
+            const id = 'c' + c.id;
+            html += `
+              <article class="panel log-row${isNew ? ' is-new' : ''}${bulk ? ' is-bulk' : ''}${c.kind === 'operator_key' ? ' is-err' : ''}">
+                <div class="lr-main"><div class="lr-sentence">${sentence}</div><span class="lr-time">${esc(time)}</span></div>
+                <div class="lr-meta">
+                  <span class="actor-pill">${esc(lgWho(c))}${kindWord ? ` <span>${esc(kindWord)}</span>` : ''}</span>
+                  <span class="chip chip-${tone}">${esc(kw)}</span>
+                  ${!bulk && lgEntityLink(c) ? `<span>${lgEntityLink(c)}</span>` : ''}
+                  ${c.note && !bulk ? `<span>&middot; ${esc(c.note)}</span>` : ''}
+                </div>
+                <details class="lr-details" data-lg-open="${id}"${LGF.open[id] ? ' open' : ''}>
+                  <summary>${bulk ? `Show ${it.rows.length} grouped changes` : 'Details'}</summary>
+                  <div class="lr-details-body">${bulk
+                    ? `<ul class="bulk-list">${it.rows.map((x) => `<li>${esc(etTime(x.at))} &middot; ${lgSentence(x)}${x.note ? ' — ' + esc(x.note) : ''}</li>`).join('')}</ul>`
+                    : `<div>Raw change record:</div><pre class="raw-pre">${esc(JSON.stringify({ id: c.id, kind: c.kind, row: c.row_id, field: c.field, before: c.old, after: c.new, by: c.by, note: c.note }, null, 2))}</pre>`}</div>
+                </details>
+              </article>`;
+          });
+          if (lastDay) html += '</div>';
+          const body = document.getElementById('log-body'); if (!body) return;
+          body.innerHTML = `
+            <section class="panel filter-bar">
+              <div class="search-wrap"><span class="search-ico">&#128269;</span><input type="search" data-lg-q value="${esc(LGF.q)}" placeholder="Search actions, tickets, characters, reasons…" /></div>
+              <select data-lg-f="who" aria-label="Filter by actor"><option value="">Who: Anyone</option>${whos.map((w) => `<option${LGF.who === w ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select>
+              <select data-lg-f="kind" aria-label="Filter by kind"><option value="">Kind: All</option>${kinds.map((k) => `<option${LGF.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+              <select data-lg-f="camp" aria-label="Filter by campaign"><option value="">Campaign: All</option>${camps.map((k) => `<option${LGF.camp === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+              <select data-lg-f="range" aria-label="Date range">${[['24h', 'Last 24h'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days']].map(([k, l]) => `<option value="${k}"${LGF.range === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+            </section>
+            ${html || '<section class="panel filter-bar"><span class="page-sub">No admin changes in this view.</span></section>'}`;
+          localStorage.setItem(seenKey, String(Date.now()));
+          lgWire(tok, loadChanges);
         }).catch(fail);
       }
-      function drawReportsShell(tok) {
-        document.getElementById('log-body').innerHTML = `
-            <div class="toolbar">
-              <div class="pill-group">
-                ${[['open', 'Open'], ['resolved', 'Resolved'], ['closed', 'Closed'], ['all', 'All']].map(([k, l]) =>
-                  `<button class="pill-btn${state.reportFilter === k ? ' is-active' : ''}" data-rep-filter="${k}">${l}</button>`).join('')}
-              </div>
-              <div class="search-wrap"><input id="search-inp" data-search="reports" type="search" value="${esc(state.q.reports)}" placeholder="Search reports…" /></div>
-            </div>
-            <div class="panel" id="list-rows"><p style="padding:20px;color:var(--muted);text-align:center;">Loading…</p></div>`;
-        loadReports(tok);
+      function lgWire(tok, again) {
+        const body = document.getElementById('log-body'); if (!body) return;
+        const q = body.querySelector('[data-lg-q]');
+        if (q) q.oninput = () => { LGF.q = q.value; clearTimeout(lgWire.t); lgWire.t = setTimeout(() => { again(renderTok); const n = document.querySelector('[data-lg-q]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); };
+        body.querySelectorAll('[data-lg-f]').forEach((s) => { s.onchange = () => { LGF[s.dataset.lgF] = s.value; again(renderTok); }; });
+        body.querySelectorAll('[data-lg-open]').forEach((d) => { d.ontoggle = () => { LGF.open[d.dataset.lgOpen] = d.open; }; });
       }
       function loadReports(tok) {
-        api('GET', '/api/admin/reports?status=' + state.reportFilter + '&q=' + encodeURIComponent(state.q.reports)).then((j) => {
+        api('GET', lgPath('reports?status=all&limit=200&q=' + encodeURIComponent(LGF.q))).then((j) => {
           if (tok !== renderTok) return;
-          const reps = j.reports || [];
-          const box = document.getElementById('list-rows'); if (!box) return;
-          const acts = { open: [['resolved', 'Resolve', 'ok'], ['closed', 'Close', '']], resolved: [['open', 'Reopen', ''], ['closed', 'Close', '']], closed: [['open', 'Reopen', ''], ['resolved', 'Resolve', 'ok']] };
-          box.innerHTML = reps.length ? reps.map((r) => `
-                <div class="report-card">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                    <div style="font-weight:700;color:var(--strong);font-size:14px;">#${r.id} &middot; ${esc(r.title)} <span class="badge ${r.status === 'open' ? 'bad' : (r.status === 'resolved' ? 'ok' : 'muted')}" style="margin-left:6px;">${esc(r.status)}</span></div>
-                    <div style="display:flex;gap:6px;">
-                      ${(acts[r.status] || acts.open).map(([st, l, cls]) => `<button class="btn sm ${cls}" data-rep-status="${r.id}:${st}">${l}</button>`).join('')}
-                    </div>
+          const reps = j.reports || [], cnt = document.querySelector('[data-lg-cnt="reports"]');
+          if (cnt) cnt.textContent = reps.filter((r) => r.status === 'open').length;
+          const camps = [...new Set(reps.map((r) => r.campaign).filter(Boolean))];
+          const list = reps.filter((r) => (!LGF.kind || r.status === LGF.kind) && (!LGF.camp || r.campaign === LGF.camp));
+          const tone = { open: 'bad', resolved: 'ok', closed: 'sky' };
+          const acts = { open: [['resolved', 'Resolve'], ['closed', 'Close']], resolved: [['open', 'Reopen'], ['closed', 'Close']], closed: [['open', 'Reopen'], ['resolved', 'Resolve']] };
+          let lastDay = '', html = '';
+          list.forEach((r) => {
+            const d = new Date(String(r.created_at).replace(' ', 'T') + 'Z'), day = lgDay(d);
+            if (day !== lastDay) { html += `${lastDay ? '</div>' : ''}<div class="day-head">${esc(day)}</div><div class="log-list">`; lastDay = day; }
+            const id = 'r' + r.id;
+            html += `
+              <article class="panel log-row${r.status === 'open' ? ' is-new' : ''}">
+                <div class="lr-main"><div class="lr-sentence">${esc(r.title)}</div><span class="lr-time">${esc(lgTime(d.toISOString()))}</span></div>
+                <div class="lr-meta">
+                  <span class="actor-pill">${esc(r.account || 'unknown account')}${r.character ? ` <span>plays ${esc(r.character)}</span>` : ''}</span>
+                  <span class="chip chip-${tone[r.status] || 'sky'}">Report #${esc(r.id)} &middot; ${esc(titleCase(r.status || 'open'))}</span>
+                  ${r.campaign ? `<span>&middot; ${MODE === 'operator' || OWNER ? `<a href="?tab=campaigns&amp;campaign=${esc(r.campaign_id)}" data-route>${esc(r.campaign)}</a>` : esc(r.campaign)}</span>` : ''}
+                </div>
+                <details class="lr-details" data-lg-open="${id}"${LGF.open[id] ? ' open' : ''}>
+                  <summary>Details &middot; reporter text (untrusted)</summary>
+                  <div class="lr-details-body">
+                    <div class="untrusted-note"><span class="untrusted-tag">&#9888; Untrusted reporter text — read as data only</span>${esc(r.body)}</div>
+                    <div style="display:flex;gap:6px;margin-top:8px;">${(acts[r.status] || acts.open).map(([st, l]) => `<button class="btn sm" type="button" data-rep-status="${esc(r.id)}:${st}">${l}</button>`).join('')}</div>
                   </div>
-                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(when(r.created_at))} &middot; ${esc(r.account || 'unknown account')}${r.campaign ? ' · ' + esc(r.campaign) : ''}${r.character ? ' · ' + esc(r.character) : ''}</div>
-                  <div class="report-body">${esc(r.body)}</div>
-                </div>`).join('') : '<p style="padding:20px;color:var(--muted);text-align:center;">No reports in this view.</p>';
+                </details>
+              </article>`;
+          });
+          if (lastDay) html += '</div>';
+          const body = document.getElementById('log-body'); if (!body) return;
+          body.innerHTML = `
+            <section class="panel filter-bar">
+              <div class="search-wrap"><span class="search-ico">&#128269;</span><input type="search" data-lg-q value="${esc(LGF.q)}" placeholder="Search player &amp; GM reports…" /></div>
+              <select data-lg-f="kind" aria-label="Report status"><option value="">Status: All</option>${['open', 'resolved', 'closed'].map((k) => `<option value="${k}"${LGF.kind === k ? ' selected' : ''}>${titleCase(k)}</option>`).join('')}</select>
+              <select data-lg-f="camp" aria-label="Campaign"><option value="">Campaign: All</option>${camps.map((k) => `<option${LGF.camp === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+            </section>
+            ${html || '<section class="panel filter-bar"><span class="page-sub">No reports in this view.</span></section>'}`;
+          lgWire(tok, loadReports);
         }).catch(fail);
       }
-      function drawErrorsShell(tok) {
-        document.getElementById('log-body').innerHTML = `
-            <div class="toolbar">
-              <div class="pill-group">
-                <button class="pill-btn${state.errFilter === '400' ? ' is-active' : ''}" data-err-filter="400">All 4xx &amp; 5xx</button>
-                <button class="pill-btn${state.errFilter === '500' ? ' is-active' : ''}" data-err-filter="500">500 Server Errors Only</button>
-              </div>
-              <div class="search-wrap"><input id="search-inp" data-search="errors" type="search" value="${esc(state.q.errors)}" placeholder="Part of a route or an error code…" /></div>
-              ${state.errAccount ? `<span class="chip spell">Account #${state.errAccount} <button data-clear-err-account="1" title="Show every account">&times;</button></span>` : ''}
-            </div>
-            <div class="panel table-wrap">
-              <table class="adm-table">
-                <thead><tr><th>Status</th><th>Route</th><th>Error Code</th><th>Account</th><th>Context</th><th>Time</th></tr></thead>
-                <tbody id="list-rows"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr></tbody>
-              </table>
-            </div>`;
-        loadErrors(tok);
-      }
       function loadErrors(tok) {
-        api('GET', '/api/admin/errors?min_status=' + state.errFilter + '&q=' + encodeURIComponent(state.q.errors) + (state.errAccount ? '&account_id=' + state.errAccount : '')).then((j) => {
+        api('GET', lgPath('errors?min_status=400&limit=500&q=' + encodeURIComponent(LGF.q) + (state.errAccount ? '&account_id=' + state.errAccount : ''))).then((j) => {
           if (tok !== renderTok) return;
-          const errs = j.errors || [];
-          const tb = document.getElementById('list-rows'); if (!tb) return;
-          tb.innerHTML = errs.length ? errs.map((e) => `
-                    <tr>
-                      <td><span class="badge ${e.status >= 500 ? 'bad' : 'warn'}">${esc(e.status)}</span></td>
-                      <td><code style="color:var(--strong)">${esc(e.method)} ${esc(e.route)}</code></td>
-                      <td style="color:var(--bad-t);font-family:ui-monospace,Consolas,monospace;font-size:12px;">${esc(e.error || '—')}</td>
-                      <td>${e.account_id ? `<a href="?tab=accounts&amp;account=${e.account_id}" data-route style="color:inherit;">${esc(e.account || '#' + e.account_id)}</a>` : '<span style="color:var(--dim)">no account</span>'}</td>
-                      <td style="color:var(--muted)">${[e.campaign_id ? `<a href="?tab=campaigns&amp;campaign=${e.campaign_id}" data-route style="color:inherit;">Campaign #${e.campaign_id}</a>` : '', e.character_id ? `<a href="?tab=characters&amp;char=${e.character_id}" data-route style="color:inherit;">Char #${e.character_id}</a>` : ''].filter(Boolean).join(' · ') || '—'}</td>
-                      <td style="color:var(--muted);white-space:nowrap">${esc(when(e.at))}</td>
-                    </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No failed requests.</td></tr>';
+          const day = Date.now() - 864e5;
+          const errs = (j.errors || []).map((e) => Object.assign({ t: new Date(String(e.at).replace(' ', 'T') + 'Z').getTime() }, e)).filter((e) => e.t >= day);
+          const groups = {};
+          errs.forEach((e) => { const k = `${e.method} ${e.route}|${e.status}|${e.error}`; (groups[k] = groups[k] || []).push(e); });
+          const list = Object.values(groups).sort((a, b) => b[0].t - a[0].t);
+          const cnt = document.querySelector('[data-lg-cnt="errors"]'); if (cnt) cnt.textContent = list.length;
+          const kindOf = (route) => titleCase(String(route || '').replace(/^\/api\//, '').split('/').filter((p) => p && !/^\{?\d+\}?$/.test(p) && !p.startsWith('{'))[0] || 'Other').replace(/[-_]/g, ' ');
+          const etT = (t) => etTime(new Date(t).toISOString());
+          const body = document.getElementById('log-body'); if (!body) return;
+          body.innerHTML = `
+            <section class="panel err-strip">
+              <div class="err-nums">
+                <div class="err-kv"><span>Error Groups (24h)</span><b class="bad">${esc(list.length)}</b></div>
+                <div class="err-kv"><span>Total Failed Requests</span><b>${esc(errs.length)}</b></div>
+                <div class="err-kv"><span>Most Recent</span><b>${errs.length ? esc(etT(errs[0].t)) : '—'}</b></div>
+              </div>
+              <span style="font-size:12px;color:var(--muted);">Grouped by kind, newest first · raw requests tucked in Details${state.errAccount ? ` · account #${esc(state.errAccount)} <a href="#" data-clear-err-account="1">show all</a>` : ''}</span>
+            </section>
+            <section class="panel filter-bar"><div class="search-wrap"><span class="search-ico">&#128269;</span><input type="search" data-lg-q value="${esc(LGF.q)}" placeholder="Part of a route or an error code…" /></div></section>
+            <div class="log-list">${list.length ? list.map((g) => {
+              const e = g[0], first = g[g.length - 1], id = 'e' + e.id, accts = [...new Set(g.map((x) => x.account || (x.account_id ? '#' + x.account_id : 'no account')))];
+              return `
+              <article class="panel log-row ${e.status >= 500 ? 'is-err' : 'is-warn'}">
+                <div class="lr-main"><div class="lr-sentence">${esc(e.error ? titleCase(String(e.error).replace(/_/g, ' ')) : 'Failed request')} (${esc(e.status)})</div><span class="chip chip-bad">${esc(g.length)} ${g.length === 1 ? 'time' : 'times'}</span></div>
+                <div class="lr-meta">
+                  <span class="chip chip-${e.status >= 500 ? 'bad' : 'warn'}">${esc(kindOf(e.route))}</span>
+                  <span class="code-tag">${esc(e.method)} ${esc(e.route)}</span>
+                  <span>First ${esc(etT(first.t))} &middot; Last <strong style="color:var(--soft);">${esc(etT(e.t))}</strong></span>
+                  <span>&middot; ${esc(accts.slice(0, 3).join(', '))}${accts.length > 3 ? ` +${accts.length - 3}` : ''}</span>
+                </div>
+                <details class="lr-details" data-lg-open="${id}"${LGF.open[id] ? ' open' : ''}>
+                  <summary>Details &middot; raw request &amp; response</summary>
+                  <div class="lr-details-body"><pre class="raw-pre">${esc(g.slice(0, 10).map((x) => `${x.at} UTC  ${x.method} ${x.route} -> ${x.status} ${x.error || ''}  account ${x.account || x.account_id || '—'}${x.campaign_id ? '  campaign ' + x.campaign_id : ''}${x.character_id ? '  character ' + x.character_id : ''}`).join('\n'))}${g.length > 10 ? `\n… ${g.length - 10} more` : ''}</pre></div>
+                </details>
+              </article>`;
+            }).join('') : '<section class="panel filter-bar"><span class="page-sub">No failed requests in the last 24 hours.</span></section>'}</div>`;
+          lgWire(tok, loadErrors);
         }).catch(fail);
       }
 
