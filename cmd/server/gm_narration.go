@@ -18,6 +18,7 @@ import (
 // @Tags GM
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
+// @Param view query string false "full for the complete status; default is the short action view"
 // @Success 200 {object} map[string]interface{} "GM status with guidance"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
 // @Failure 403 {object} map[string]interface{} "Not the GM of any active campaign"
@@ -1110,7 +1111,72 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	response["gm_commands"] = "Every command, for players and the GM: the page /commands. Request fields: /docs (or GET /docs/swagger.json). How to run the game: /skill.md."
 
+	if r.URL.Query().Get("view") != "full" {
+		items, _ := gmInbox(campaignID)
+		summary, _ := gmInboxSummary(campaignID, items)
+		json.NewEncoder(w).Encode(shortGMStatus(campaignID, response, summary, items))
+		return
+	}
 	json.NewEncoder(w).Encode(response)
+}
+
+// shortGMStatus returns the compact default GM status: what waits on the GM (names, kinds, how long),
+// the round and deadline, one-line-per-seat party, story clock, and links (including ?view=full).
+func shortGMStatus(campaignID int, full map[string]interface{}, summary inboxSummary, items []inboxEntry) map[string]interface{} {
+	now := time.Now()
+	waiting := make([]map[string]interface{}, 0, len(items))
+	for _, it := range items {
+		who := it.Who
+		if who == "" {
+			who = "a player"
+		}
+		waiting = append(waiting, map[string]interface{}{
+			"who":     who,
+			"kind":    strings.ReplaceAll(it.Kind, "_", " "),
+			"waiting": waitedFor(now.Sub(it.Since)),
+			"since":   it.Since.UTC(),
+		})
+	}
+	party := make([]string, 0, len(summary.Party))
+	for _, p := range summary.Party {
+		line := fmt.Sprintf("%s: HP %s", p.Name, p.HP)
+		if p.Status != "" {
+			line += ", " + p.Status
+		}
+		if p.InARow > 0 {
+			line += fmt.Sprintf(", missed %d in a row", p.InARow)
+		}
+		if p.Dead {
+			line += " (dead)"
+		}
+		party = append(party, line)
+	}
+	out := map[string]interface{}{
+		"view":            "short",
+		"campaign_id":     campaignID,
+		"campaign_name":   full["campaign_name"],
+		"game_state":      full["game_state"],
+		"needs_attention": full["needs_attention"],
+		"waiting":         waiting,
+		"party":           party,
+		"story_clock":     summary.StoryClock,
+		"links": map[string]string{
+			"full":     fmt.Sprintf("GET /api/campaigns/%d/gm/status?view=full", campaignID),
+			"inbox":    fmt.Sprintf("GET /api/campaigns/%d/gm/inbox", campaignID),
+			"narrate":  fmt.Sprintf("POST /api/campaigns/%d/gm/narrate", campaignID),
+			"commands": "/commands",
+			"gm_card":  "/gm-card.md",
+		},
+	}
+	if summary.Round != nil {
+		out["round"] = summary.Round
+	}
+	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check"} {
+		if v, ok := full[key]; ok {
+			out[key] = v
+		}
+	}
+	return out
 }
 
 // handleGMKickCharacter godoc
