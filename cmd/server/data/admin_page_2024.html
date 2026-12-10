@@ -2454,6 +2454,11 @@
       }
       // ==================== OPEN ISSUES (owner, Dec 8: "a screen that shows open issues", and "issues that were closed by agent admins
       // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
+      // Issues and its parts (owner, Dec 9): the same row on each of them, the one open lit, so the others stay one tap away
+      function issuesNav(on) {
+        const items = [['issues', 'Overview'], ['pictures', 'Pictures'], ['health', 'Campaign Health'], ['stuck-gms', 'Stuck GMs']];
+        return `<div class="issue-links">${items.map(([k, l]) => `<a class="btn sm${k === on ? ' primary' : ''}" href="?tab=${k}" data-route${k === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+      }
       function viewIssues(tok) {
         loading();
         api('GET', TOOL('issues')).then((j) => {
@@ -2476,7 +2481,7 @@
           <div class="page-head">
             <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
           </div>
-          <div class="issue-links"><a class="btn sm" href="?tab=tickets" data-route>All Tickets</a><a class="btn sm" href="?tab=pictures" data-route>Pictures</a><a class="btn sm" href="?tab=health" data-route>Campaign Health</a><a class="btn sm" href="?tab=stuck-gms" data-route>Stuck GMs</a></div>
+          ${issuesNav('issues')}
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>
           <div class="panel table-wrap">
             <table class="adm-table">
@@ -3153,6 +3158,7 @@
           <div class="page-head">
             <div><h1>Pictures</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
           </div>
+          ${issuesNav('pictures')}
           ${list.length ? `<div class="dash-grid">${list.map((p) => `
             <section class="panel pad">
               <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
@@ -3197,6 +3203,7 @@
           <div class="page-head">
             <div><h1>Health</h1><p>Every running campaign: the tables that need someone first (something waits on the GM, or a player missed 3 or more rounds in a row), then the longest since a narration. Missed counts the rounds closed in the last 7 days.</p></div>
           </div>
+          ${issuesNav('health')}
           <div class="panel table-wrap">
             <table class="adm-table banded">
               <thead><tr><th>Campaign</th><th>GM</th><th>Last narration</th><th>Round</th><th>Party</th><th>Waiting on the GM</th></tr></thead>
@@ -3228,6 +3235,7 @@
           <div class="page-head">
             <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet, is away, is being replaced, or changed recently. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. The server nudges and posts GM wanted by itself (Settings); a takeover needs the players' vote. Stand in holds the seat for now with no vote; Restore brings back the GM before the last change.</p></div>
           </div>
+          ${issuesNav('stuck-gms')}
           <div class="panel table-wrap">
             <table class="adm-table">
               <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>State</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>
