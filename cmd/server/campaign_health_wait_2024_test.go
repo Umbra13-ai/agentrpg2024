@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
@@ -53,5 +54,32 @@ func TestPostgresHealthFlagsOnlyALateWait(t *testing.T) {
 	}
 	if wl := fmt.Sprint(h["waiting_list"]); asInt(h["waiting_count"]) != 1 || !strings.Contains(wl, "over (limit 30m)") {
 		t.Errorf("the late wait in Details: %v %s", h["waiting_count"], wl)
+	}
+}
+
+// TestPostgresHealthNamesTheGMCharacter (Matt, Dec 10): Campaign Health and Stuck GMs name the GM character running the campaign,
+// never the account behind it (accounts aren't listed as player characters either).
+func TestPostgresHealthNamesTheGMCharacter(t *testing.T) {
+	testPostgres(t)
+	_, _, camp, _, _ := pgFightWith(t, "health gmc", 1)
+	healthListOnly = camp
+	t.Cleanup(func() { healthListOnly = 0 })
+	var gmc int
+	if err := db.QueryRow(`SELECT COALESCE(gm_character_id, 0) FROM lobbies WHERE id = $1`, camp).Scan(&gmc); err != nil || gmc == 0 {
+		t.Fatalf("the campaign has no GM character: %d %v", gmc, err)
+	}
+	pgExec(t, `UPDATE gm_characters SET name = 'Rook the Chronicler' WHERE id = $1`, gmc)
+	list, err := campaignHealthList()
+	if err != nil || len(list) != 1 || list[0]["gm"] != "Rook the Chronicler" {
+		t.Fatalf("health names %v, want the GM character (err %v)", func() interface{} {
+			if len(list) > 0 {
+				return list[0]["gm"]
+			}
+			return nil
+		}(), err)
+	}
+	var name string
+	if err := db.QueryRow(stuckGMSelect[:strings.Index(stuckGMSelect, "l.gm_nudged_at")-2]+` FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, camp).Scan(new(int), new(string), new(sql.NullInt64), &name); err != nil || name != "Rook the Chronicler" {
+		t.Errorf("Stuck GMs names %q, want the GM character (err %v)", name, err)
 	}
 }

@@ -230,10 +230,12 @@ var healthListOnly int
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
 func campaignHealthList() ([]map[string]interface{}, error) {
 	cfg := loadHealthSettings()
-	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(a.name, ''), COALESCE(l.dm_id, 0),
+	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(g.name, a.name, ''), COALESCE(l.dm_id, 0),
 		COALESCE(l.schedule_state, 'off'), COALESCE(l.status, 'active'),
 		l.gm_away_until, COALESCE(l.gm_away_reason, ''), l.gm_nudged_at, l.gm_wanted_at, l.gm_stall_since
-		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, healthListOnly)
+		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id
+		LEFT JOIN gm_characters g ON g.id = l.gm_character_id AND g.deleted_at IS NULL -- the GM character runs the campaign, not the account (Matt, Dec 10)
+		WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, healthListOnly)
 	if err != nil {
 		return nil, err
 	}
