@@ -92,6 +92,8 @@
       font-family: 'Cinzel', Georgia, serif;
       letter-spacing: 0.04em;
     }
+    .page-tip { position: absolute; bottom: calc(100% + 10px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 30; padding: 4px 9px; border-radius: 7px; background: #0b0e16; border: 1px solid rgba(212,168,83,.6); color: #f1f5f9; font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .page-tip::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: rgba(212,168,83,.6); }
     input[type="range"].chronicle-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -847,7 +849,7 @@
                   <button id="btn-prev-page" type="button" ${state.pageIndex === 0 ? 'disabled' : '' /* hook (site, Nov 29b) */} class="px-3 py-1.5 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10 disabled:opacity-35 disabled:cursor-not-allowed">
                     ← Prev
                   </button>
-                  <input id="page-slider" type="range" min="0" max="${CHRONICLE_TOTAL - 1 /* hook (site, Nov 29b) */}" value="${state.pageIndex}" class="chronicle-slider flex-1" aria-label="Chronicle page" />
+                  <div style="position:relative;flex:1 1 0%;display:flex;align-items:center;"><input id="page-slider" type="range" min="0" max="${CHRONICLE_TOTAL - 1 /* hook (site, Nov 29b) */}" value="${state.pageIndex}" class="chronicle-slider" style="width:100%;" aria-label="Chronicle page" /><div id="page-tip" class="page-tip" hidden></div></div>
                   <button id="btn-next-page" type="button" ${state.pageIndex === CHRONICLE_TOTAL - 1 ? 'disabled' : '' /* hook (site, Nov 29b) */} class="px-3 py-1.5 rounded-lg bg-[#d4a853] text-[#0b0e16] text-xs font-bold hover:bg-[#eab95c] disabled:opacity-35 disabled:cursor-not-allowed">
                     Next →
                   </button>
@@ -1596,13 +1598,20 @@
       stepShown(dx < 0 ? 1 : -1); // hook (site, Nov 29b); hook (site, Nov 30f): a swipe skips the pages the filter hides
     }, { passive: true });
 
-    document.addEventListener("input", (e) => {
-      if (e.target.id === "page-slider" && pageLoaded(Number(e.target.value))) { // hook (site, Nov 29b): a loaded page opens while the slider moves, any other when it is let go
-        state.pageIndex = Number(e.target.value);
-        render();
-      }
-    });
-    document.addEventListener("change", (e) => { if (e.target.id === "page-slider") goToPage(Number(e.target.value)); }); // hook (site, Nov 29b)
+    // the slider drags freely: nothing is redrawn while it moves (a redraw replaced the slider mid-drag and stopped it, owner Dec 10);
+    // the tooltip says where a release lands, and the page opens on release
+    document.addEventListener("input", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); });
+    document.addEventListener("pointerdown", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); });
+    document.addEventListener("change", (e) => { if (e.target.id === "page-slider") { const t = document.getElementById("page-tip"); if (t) t.hidden = true; goToPage(Number(e.target.value)); } }); // hook (site, Nov 29b)
+    function pageSliderTip(el) { // the slider's tooltip: the page and round a release there opens (owner, Dec 10); LIVE.chronicleRounds holds every page's round
+      const tip = document.getElementById('page-tip'); if (!tip) return;
+      const i = Number(el.value), max = Number(el.max) || 0;
+      let round = '';
+      for (const [from, name] of (LIVE.chronicleRounds || [])) { if (from <= i) round = name; else break; }
+      tip.innerHTML = 'Page ' + (i + 1) + (round ? ' &middot; ' + round : '');
+      tip.style.left = (9 + (el.offsetWidth - 18) * (max ? i / max : 0)) + 'px';
+      tip.hidden = false;
+    }
 
     // hook (site, Nov 26): each tab has its address (siteNav), and Back returns to the tab before
     function tabPath(tab) {
