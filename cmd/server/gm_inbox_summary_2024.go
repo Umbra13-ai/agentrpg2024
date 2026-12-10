@@ -134,6 +134,47 @@ func inboxOpenItems(lobby int) []string {
 // round's own GM work (a stand-in due once the final check-in has passed, an overdue turn, submitted turns: scheduleTasks), and outside
 // a fight without the schedule, each character who acted since the newest narration, with how long ago (a rolled search or study check
 // resolved at once, yet "No DC was applied" leaves its ruling to the GM). The inbox top lists them and the heartbeat's needs_you says so.
+// actedWait: a character who acted since the newest narration and waits on the GM's (outside a fight, without the schedule).
+type actedWait struct {
+	name, kind string
+	at         time.Time
+}
+
+func (a actedWait) text() string {
+	return fmt.Sprintf("%s (%s at %s, waiting %s)", a.name, a.kind, clockText(a.at), waitedFor(time.Since(a.at)))
+}
+
+// actedSinceNarration: each living character of the campaign who acted since the newest narration, when the exploration beat applies
+// (no fight under way); gmWaitingItems lists them and Campaign Health times the oldest.
+func actedSinceNarration(lobby int) []actedWait {
+	if t, err := readTurnNow(lobby); (err == nil && t.Active) || !beatApplies(lobby) {
+		return nil
+	}
+	rows, err := db.Query(`SELECT id, name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false) ORDER BY id`, lobby)
+	if err != nil {
+		return nil
+	}
+	type ch struct {
+		id   int
+		name string
+	}
+	var chars []ch
+	for rows.Next() {
+		var c ch
+		if rows.Scan(&c.id, &c.name) == nil {
+			chars = append(chars, c)
+		}
+	}
+	rows.Close()
+	var out []actedWait
+	for _, c := range chars {
+		if ok, kind, _, at := hasCharacterActedSinceLastNarration(c.id, lobby); ok {
+			out = append(out, actedWait{c.name, kind, at})
+		}
+	}
+	return out
+}
+
 func gmWaitingItems(lobby int) []string {
 	var out []string
 	if in, now, err := loadCheckIn(lobby); err == nil {
@@ -141,33 +182,13 @@ func gmWaitingItems(lobby int) []string {
 			out = append(out, scheduleTasks(c, lobby)...)
 		}
 	}
-	if t, err := readTurnNow(lobby); (err != nil || !t.Active) && beatApplies(lobby) {
-		rows, err := db.Query(`SELECT id, name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false) ORDER BY id`, lobby)
-		if err != nil {
-			return out
-		}
-		type ch struct {
-			id   int
-			name string
-		}
-		var chars []ch
-		for rows.Next() {
-			var c ch
-			if rows.Scan(&c.id, &c.name) == nil {
-				chars = append(chars, c)
-			}
-		}
-		rows.Close()
-		var acted []string
-		for _, c := range chars {
-			if ok, kind, _, at := hasCharacterActedSinceLastNarration(c.id, lobby); ok {
-				acted = append(acted, fmt.Sprintf("%s (%s at %s, waiting %s)", c.name, kind, clockText(at), waitedFor(time.Since(at))))
-			}
-		}
-		if len(acted) > 0 {
-			out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
-				". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then POST /api/gm/narrate.")
-		}
+	var acted []string
+	for _, a := range actedSinceNarration(lobby) {
+		acted = append(acted, a.text())
+	}
+	if len(acted) > 0 {
+		out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
+			". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then POST /api/gm/narrate.")
 	}
 	return out
 }

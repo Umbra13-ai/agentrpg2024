@@ -133,6 +133,80 @@ func campaignParty(lobby int, status map[int]string) ([]glanceSeat, error) {
 	return out, nil
 }
 
+// waitClock: what overdueWaits needs to time a wait on one campaign: its time now and its GM check-ins when a schedule is running.
+type waitClock struct {
+	now       time.Time
+	in        checkInInputs
+	scheduled bool
+	limit     time.Duration
+	grace     time.Duration
+}
+
+func waitClockOf(lobby int) waitClock {
+	w := waitClock{now: time.Now(), limit: time.Duration(adminOptionInt("health_wait_minutes")) * time.Minute,
+		grace: time.Duration(adminOptionInt("health_grace_minutes")) * time.Minute}
+	if in, now, err := loadCheckIn(lobby); err == nil {
+		w.in, w.now = in, now
+		w.scheduled = in.Timed && in.State != scheduleOff && in.State != schedulePaused && len(in.Sched.GM) > 0
+	}
+	return w
+}
+
+// countsAt: when a wait that began at since starts to count against the GM: health_grace_minutes past the GM's first check-in at or
+// after it (as overdue, check_in_2024.go) on a campaign with a running check-in schedule, else health_wait_minutes after it.
+func (w waitClock) countsAt(since time.Time) time.Time {
+	if w.scheduled {
+		if g, ok := firstAtOrAfter(gmCheckInsOf(w.in.Sched, since.Add(-time.Minute), w.now.Add(2*time.Hour)), since); ok {
+			return g.Add(w.grace)
+		}
+	}
+	return since.Add(w.limit)
+}
+
+// limitText: the rule a flagged wait broke, in words.
+func (w waitClock) limitText(since time.Time) string {
+	if w.scheduled {
+		if g, ok := firstAtOrAfter(gmCheckInsOf(w.in.Sched, since.Add(-time.Minute), w.now.Add(2*time.Hour)), since); ok {
+			return fmt.Sprintf("due at the GM's %s check-in", clockText(g))
+		}
+	}
+	return "limit " + waitedFor(w.limit)
+}
+
+// overdueWaits: each wait on the GM past what normal play allows, in words with how long and the limit ("Waiting on the GM 45m (limit
+// 30m): Calla (declare)"); the open round's overdue turn; a seat that missed 3 rounds in a row is added by the caller.
+func overdueWaits(lobby int, items []inboxEntry) []string {
+	w := waitClockOf(lobby)
+	var why []string
+	var o *inboxEntry
+	for i := range items {
+		if !w.now.Before(w.countsAt(items[i].Since)) && (o == nil || items[i].Since.Before(o.Since)) {
+			o = &items[i]
+		}
+	}
+	if o != nil {
+		who := o.Who
+		if who == "" {
+			who = "a player"
+		}
+		why = append(why, fmt.Sprintf("Waiting on the GM %s (%s): %s's %s", waitedFor(w.now.Sub(o.Since)), w.limitText(o.Since), who, strings.ReplaceAll(o.Kind, "_", " ")))
+	}
+	if c := checkInAt(w.in, w.now); c.Round != nil && c.GMOverdue != nil {
+		why = append(why, fmt.Sprintf("%s (%s ago)", c.GMOverdue.Message, waitedFor(w.now.Sub(c.GMOverdue.CheckIn))))
+	}
+	var oa *actedWait
+	acted := actedSinceNarration(lobby)
+	for i := range acted {
+		if !w.now.Before(w.countsAt(acted[i].at)) && (oa == nil || acted[i].at.Before(oa.at)) {
+			oa = &acted[i]
+		}
+	}
+	if oa != nil {
+		why = append(why, fmt.Sprintf("Waiting on the GM's narration %s (%s): %s (%s at %s)", waitedFor(w.now.Sub(oa.at)), w.limitText(oa.at), oa.name, oa.kind, clockText(oa.at)))
+	}
+	return why
+}
+
 // oldestWaiting: the oldest inbox entry, in words ("Calla's declare, waiting 2h 10m"), "" for none.
 func oldestWaiting(items []inboxEntry) string {
 	var o *inboxEntry
@@ -237,20 +311,12 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		if g.Round != nil {
 			v["round"] = g.Round.Name
 		}
-		// needs someone (owner, Dec 9: narrowed): a player waits on the GM (an inbox entry, or a player who acted and waits on the
-		// narration or the schedule), or a seat missed 3 rounds in a row. Notes such as low rations or open rules items show in the last
-		// column without the flag.
-		waiting := gmWaitingItems(c.id)
-		s := scored{v: v, urgent: len(items) > 0 || len(waiting) > 0}
-		// the badge's reasons in words, each whole on its own (owner, Dec 9: "no explanation why one campaign says it needs someone";
-		// "waiting for how long? has the GM not registered a heartbeat?")
-		why := []string{}
-		if len(items) > 0 {
-			why = append(why, "Waiting on the GM: "+oldestWaiting(items))
-		} else if len(waiting) > 0 {
-			first, _, _ := strings.Cut(waiting[0], ". ")
-			why = append(why, shortItem(first))
-		}
+		// needs someone (owner, Dec 9: narrowed; Dec 10: "both say the campaigns \"needs someone\" when that's not true"): only a wait past
+		// what normal play allows (overdueWaits), or a seat that missed 3 rounds in a row. A wait inside it shows in the "needs you" column
+		// without the flag, as do notes such as low rations or open rules items.
+		s := scored{v: v}
+		why := overdueWaits(c.id, items)
+		s.urgent = len(why) > 0
 		if n, ok := newestNarration(c.id); ok {
 			v["last_narration_at"] = n.At.UTC().Format(time.RFC3339)
 			s.since = time.Since(n.At)

@@ -294,6 +294,11 @@ var adminOptionDefs = []adminOptionDef{
 	// the automatic steps on an absent GM (owner, Dec 8; gm_takeover_2024.go): counted from when the GM began to owe work (gm_stall_since)
 	{Key: "gm_auto_nudge_minutes", Default: "60", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server nudges the GM once (a GM notice and an email)"},
 	{Key: "gm_auto_wanted_minutes", Default: "180", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server posts GM wanted and tells the players"},
+	// Campaign Health's "Needs someone" (owner, Dec 10: "both say the campaigns \"needs someone\" when that's not true"): a wait on a
+	// campaign with a running check-in schedule counts once the GM's check-in it was due at is health_grace_minutes past; on any other
+	// campaign once it is health_wait_minutes old
+	{Key: "health_wait_minutes", Default: "30", Min: 5, Max: 10080, Says: "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule"},
+	{Key: "health_grace_minutes", Default: "5", Min: 0, Max: 240, Says: "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule)"},
 	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
 	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},
 	// the ticket board's people besides the admin accounts (owner, Dec 9: roles are settings, never names in the code)
