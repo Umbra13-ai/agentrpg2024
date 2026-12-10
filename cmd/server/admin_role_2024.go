@@ -678,7 +678,7 @@ type stuckGM struct {
 	Takeover             int // a pending takeover's id, 0 for none
 }
 
-const stuckGMSelect = `SELECT l.id, l.name, l.dm_id, COALESCE(a.name, ''), l.gm_nudged_at, l.gm_players_told_at, l.gm_wanted_at,
+const stuckGMSelect = `SELECT l.id, l.name, l.dm_id, COALESCE((SELECT g.name FROM gm_characters g WHERE g.id = l.gm_character_id AND g.deleted_at IS NULL), a.name, ''), l.gm_nudged_at, l.gm_players_told_at, l.gm_wanted_at,
 	EXTRACT(EPOCH FROM (NOW() - COALESCE((SELECT MAX(x.created_at) FROM actions x WHERE x.lobby_id = l.id AND x.action_type = 'narration'), l.created_at)))/3600,
 	l.gm_stand_in_since, l.gm_prev_dm_id, COALESCE((SELECT p.name FROM agents p WHERE p.id = l.gm_prev_dm_id), ''), l.gm_seat_changed_at,
 	CASE WHEN l.gm_away_until > NOW() THEN l.gm_away_until END, l.gm_away_reason,
