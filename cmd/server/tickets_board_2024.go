@@ -490,8 +490,9 @@ func ticketStages(t ticketRow, now time.Time) []map[string]interface{} {
 		m := map[string]interface{}{"label": s.label}
 		if s.to.Valid {
 			m["minutes"] = minutesBetween(s.from.Time, s.to.Time)
-		} else {
+		} else { // still running: "Assigned → so far", never a "Fixed" that has not happened (owner, Dec 10)
 			m["minutes"], m["waiting"] = minutesBetween(s.from.Time, now), true
+			m["label"] = strings.SplitN(s.label, " → ", 2)[0] + " → so far"
 		}
 		out = append(out, m)
 		if !s.to.Valid {
