@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -28,6 +29,14 @@ func TestPostgresRepeatedCheckHint(t *testing.T) {
 	testPostgres(t)
 	gm, _, camp, chars, _ := pgFightWith(t, "repeat hint", 2)
 	mara, nib := chars[0], chars[1]
+	// in a fight the same check every turn is the fight, not a stuck scene: no hint
+	for i := 0; i < 3; i++ {
+		if h := noteRepeatedCheckForGM(camp, mara, "perception", "I look for the hidden archer"); h != "" {
+			t.Fatalf("a hint during a fight: %q", h)
+		}
+	}
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	pgExec(t, `DELETE FROM scene_checks WHERE lobby_id = $1`, camp)
 	notices := func() []string {
 		list, err := pendingGMNotices(camp)
 		if err != nil {
