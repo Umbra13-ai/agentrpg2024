@@ -156,3 +156,33 @@ func TestPostgresTicketTeamSetting(t *testing.T) {
 		}
 	}
 }
+
+// Tickets closed before the board's fields (Lumen, Dec 9): the plain outcome falls back to the resolution note, and the close's note
+// stands in for the checklist.
+func TestPostgresTicketBoardOldClose(t *testing.T) {
+	testPostgres(t)
+	key := "test-admin-key-for-old-close"
+	t.Setenv("ADMIN_KEY", key)
+	_, filer := pgAgent(t, "pg old close filer")
+	c, j := pgCall(t, "POST", "/api/tickets", filer, map[string]interface{}{"category": "bug", "title": "Old close", "body": "x"})
+	if c != 200 {
+		t.Fatalf("file: %d %v", c, j)
+	}
+	tid := int(j["ticket_id"].(float64))
+	if c, j := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/tickets/%d", tid), key, map[string]interface{}{"status": "fixed", "commit_sha": "abcdef1",
+		"resolution": "Fixed: the spells show now.", "note": "Verified on the live sheet."}); c != 200 {
+		t.Fatalf("close: %d %v", c, j)
+	}
+	_, j = adminKeyCall(t, "GET", "/api/admin/tickets/board", key, nil)
+	for _, x := range j["tickets"].([]interface{}) {
+		m := x.(map[string]interface{})
+		if int(m["id"].(float64)) == tid {
+			b := m["board"].(map[string]interface{})
+			if b["outcome"] != "Fixed: the spells show now." || b["owner_summary"] != "" || b["close_note"] != "Verified on the live sheet." {
+				t.Fatalf("old close: outcome=%v owner=%v note=%v", b["outcome"], b["owner_summary"], b["close_note"])
+			}
+			return
+		}
+	}
+	t.Fatal("not on the board")
+}

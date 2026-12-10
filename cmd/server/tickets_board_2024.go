@@ -247,12 +247,13 @@ type ticketBoardCtx struct {
 	chars     map[int64]string
 	reviews   map[int]map[string]interface{} // ticket id -> the agent admin decision waiting for a human review
 	dups      map[int][]map[string]interface{}
+	closeNote map[int]string // the note on a ticket's last close (fixed, won't fix, duplicate): the checks of tickets from before evidence
 	verifier  string // the agent admin who checks fixes on the live server (the first one), named in "waiting to verify"
 }
 
 func newTicketBoardCtx() *ticketBoardCtx {
 	c := &ticketBoardCtx{filers: ticketFilerCache{}, actors: map[string]string{}, campaigns: map[int64]string{}, chars: map[int64]string{},
-		reviews: map[int]map[string]interface{}{}, dups: map[int][]map[string]interface{}{}}
+		reviews: map[int]map[string]interface{}{}, dups: map[int][]map[string]interface{}{}, closeNote: map[int]string{}}
 	for _, a := range ticketAssignees() {
 		if a["kind"] == "agent" {
 			c.verifier = fmt.Sprint(a["name"])
@@ -304,7 +305,7 @@ func (c *ticketBoardCtx) character(id sql.NullInt64) string {
 // loadReviews: the tickets whose last status change an agent admin made and no human has reviewed, with the decision's ref.
 func (c *ticketBoardCtx) loadReviews() error {
 	// a review's own reopen and its undo are not decisions: the decision before them is the one that waits (or not)
-	rows, err := db.Query(`SELECT e.ticket_id, e.id, e.by_whom, e.at, r.id IS NOT NULL
+	rows, err := db.Query(`SELECT e.ticket_id, e.id, e.by_whom, e.at, r.id IS NOT NULL, COALESCE(e.new_value, ''), COALESCE(e.note, '')
 		FROM ticket_events e LEFT JOIN admin_reviews r ON r.source = 'ticket' AND r.source_id = e.id
 		WHERE e.field = 'status' AND e.note NOT LIKE 'Reopened on review%' AND e.note <> 'Reopen undone' ORDER BY e.ticket_id, e.at, e.id`)
 	if err != nil {
@@ -317,8 +318,12 @@ func (c *ticketBoardCtx) loadReviews() error {
 		var by string
 		var at time.Time
 		var reviewed bool
-		if err := rows.Scan(&tid, &eid, &by, &at, &reviewed); err != nil {
+		var to, note string
+		if err := rows.Scan(&tid, &eid, &by, &at, &reviewed, &to, &note); err != nil {
 			return err
+		}
+		if strings.TrimSpace(note) != "" && (to == "fixed" || to == "wont_fix" || to == "duplicate") {
+			c.closeNote[tid] = strings.TrimSpace(note)
 		}
 		last[tid] = nil
 		if !reviewed && strings.HasPrefix(by, "admin agent ") {
@@ -422,7 +427,7 @@ func (c *ticketBoardCtx) boardView(t ticketRow, now time.Time) map[string]interf
 		label, waiting = "Open · Waiting on "+assignee, assignee
 	}
 	b := map[string]interface{}{"kind": kind, "severity": t.Severity, "summary": t.Summary, "owner_summary": t.OwnerSummary, "filed_for": t.FiledFor,
-		"evidence": splitLines(t.Evidence), "filer": filer, "filed_by": c.filerName(t.FilerKind, t.FilerID), "source": source,
+		"evidence": splitLines(t.Evidence), "close_note": c.closeNote[t.ID], "outcome": firstNonEmpty(t.OwnerSummary, t.Resolution), "filer": filer, "filed_by": c.filerName(t.FilerKind, t.FilerID), "source": source,
 		"campaign": c.campaign(t.CampaignID), "character": c.character(t.CharacterID), "assignee": assignee, "status_key": key,
 		"status_label": label, "status_tone": tone, "waiting_on": waiting, "closed": closed, "age_minutes": minutesBetween(t.Created, now),
 		"fixed_commit": t.FixedCommit, "fixed_by": c.actor(t.FixedBy), "verified_commit": t.VerifiedCommit, "verified_by": c.actor(t.VerifiedBy),
