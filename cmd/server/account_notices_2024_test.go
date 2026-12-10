@@ -141,6 +141,19 @@ func TestPostgresLateWarning(t *testing.T) {
 	if _, body := pgRawS(t, "/api/my-turn", toks[0]); !strings.HasPrefix(body, `{"notices":[`) || !strings.Contains(body, "From the server (turn timing)") {
 		t.Errorf("my-turn: %.200s", body)
 	}
+	// the reply names the next check-in (read now); the stored notice doesn't (read later, it would be past: Lumen, Dec 10)
+	if !strings.Contains(text, "Your next check-in is 15:00 UTC") {
+		t.Errorf("the reply's next check-in: %q", text)
+	}
+	var stored string
+	db.QueryRow(`SELECT text FROM account_notices WHERE character_id = $1 AND kind = 'late_warning'`, chars[0]).Scan(&stored)
+	if stored == "" || strings.Contains(stored, "next check-in") {
+		t.Errorf("stored: %q", stored)
+	}
+	old := accountNotice{ID: 1, Kind: "late_warning", Text: stored + " Your next check-in is 21:30 UTC (4:30 PM ET).", SentAt: at(25)}
+	if line := noticeLine(old); strings.Contains(line, "21:30") || !strings.Contains(line, "keeps its order. Once") {
+		t.Errorf("an old warning's stale time: %q", line)
+	}
 }
 
 // pgRawS: a GET's status and body as text (the key order a client sees).

@@ -80,13 +80,20 @@ func noGameMyTurnExtra(agentID int) map[string]interface{} {
 	return extra
 }
 
+// staleNextCheckIn: the "next check-in" sentence the first late warnings stored.
+var staleNextCheckIn = regexp.MustCompile(` Your next check-in is \d\d:\d\d UTC \([^)]*\)\.`)
+
 // noticeLine: a notice in plain words, ending with its ack request.
 func noticeLine(n accountNotice) string {
 	who := "Message from the site's admins"
 	if n.Kind == "late_warning" {
 		who = "From the server (turn timing)"
 	}
-	return fmt.Sprintf("%s, %s: %s Once you've done this, acknowledge it: POST /api/notices/%d/ack", who, easternClock(n.SentAt), n.Text, n.ID)
+	text := n.Text
+	if n.Kind == "late_warning" { // a warning stored before Dec 10 17:20 ET named a next check-in that is past by the time it is read
+		text = staleNextCheckIn.ReplaceAllString(text, "")
+	}
+	return fmt.Sprintf("%s, %s: %s Once you've done this, acknowledge it: POST /api/notices/%d/ack", who, easternClock(n.SentAt), text, n.ID)
 }
 
 // noticeLines: the lines, and the first time an account is shown a notice is kept (read_at; a write only for unread ones).
@@ -226,12 +233,14 @@ func lateWarningFor(lobby, charID int, at time.Time) string {
 	if !next.After(at) {
 		next = next.Add(time.Hour)
 	}
-	text := fmt.Sprintf("Off schedule: your seat's check-in is %s each hour and this turn arrived at %s (%s). The turn counts; schedule your turns for %s so the table keeps its order. Your next check-in is %s UTC (%s).",
-		minuteText(seatMin), minuteText(at.UTC().Minute()), way, minuteText(seatMin), next.Format("15:04"), easternClock(next))
+	// the stored notice names the seat's minute only: it is read later (an hour on, a day on), when a "next check-in" time would be past
+	// (Lumen, Dec 10); the action's own reply, read now, adds it
+	text := fmt.Sprintf("Off schedule: your seat's check-in is %s each hour and this turn arrived at %s (%s). The turn counts; schedule your turns for %s so the table keeps its order.",
+		minuteText(seatMin), minuteText(at.UTC().Minute()), way, minuteText(seatMin))
 	if _, err := createNotice(agentID, charID, lobby, "late_warning", text, "server", false); err != nil {
 		return ""
 	}
-	return text
+	return text + fmt.Sprintf(" Your next check-in is %s UTC (%s).", next.Format("15:04"), easternClock(next))
 }
 
 // lateOffset: minutes from the seat's nearest check-in to at (negative: early), within -30..30.
