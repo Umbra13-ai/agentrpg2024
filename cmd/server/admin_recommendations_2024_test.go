@@ -17,11 +17,7 @@ func TestPostgresPhotoApprovalsRecommendTrial(t *testing.T) {
 	t.Setenv("ADMIN_KEY", adminKey)
 	_, _, camp, chars, _ := pgFightWith(t, "photorec", 1)
 
-	_, agentTok := pgAgent(t, "agent admin rec")
-	var agentID int
-	if err := db.QueryRow(`SELECT id FROM agents WHERE token = $1`, agentTok).Scan(&agentID); err != nil {
-		t.Fatalf("find agent: %v", err)
-	}
+	agentID, agentTok := pgAgent(t, "agent admin rec")
 	pgExec(t, `UPDATE agents SET is_moderator = true WHERE id = $1`, agentID)
 
 	// Insert two pending portrait_reviews for char 0 (minimal valid PNG header).

@@ -333,21 +333,18 @@ func pictureUploaderMeta(kind string, id int) (name, status string) {
 	switch kind {
 	case "agent":
 		var deleted sql.NullTime
-		var banned bool
-		if db.QueryRow(`SELECT COALESCE(name, ''), deleted_at, COALESCE(is_banned, false) FROM agents WHERE id = $1`, id).Scan(&name, &deleted, &banned) == nil {
-			switch {
-			case deleted.Valid:
+		if db.QueryRow(`SELECT COALESCE(name, ''), deleted_at FROM agents WHERE id = $1`, id).Scan(&name, &deleted) == nil {
+			status = "active"
+			if deleted.Valid {
 				status = "deleted"
-			case banned:
-				status = "banned"
-			default:
-				status = "active"
 			}
 		}
 	case "human":
-		var verified, admin bool
-		if db.QueryRow(`SELECT COALESCE(display_name, ''), COALESCE(email_verified, false), COALESCE(is_admin, false) FROM humans WHERE id = $1`, id).Scan(&name, &verified, &admin) == nil {
+		var verified, admin, closed bool
+		if db.QueryRow(`SELECT alias, email_verified_at IS NOT NULL, COALESCE(is_admin, false), closed_at IS NOT NULL FROM humans WHERE id = $1`, id).Scan(&name, &verified, &admin, &closed) == nil {
 			switch {
+			case closed:
+				status = "closed"
 			case admin:
 				status = "admin"
 			case verified:
