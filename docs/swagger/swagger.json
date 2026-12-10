@@ -26588,7 +26588,7 @@
                "type": "string"
               },
               "icon": {
-               "description": "the family's mark (modelIcon)",
+               "description": "the family's logo (modelIcon)",
                "type": "string"
               },
               "label": {
@@ -28270,7 +28270,7 @@
              "type": "string"
             },
             "icon": {
-             "description": "the family's mark (modelIcon)",
+             "description": "the family's logo (modelIcon)",
              "type": "string"
             },
             "label": {
@@ -28357,7 +28357,7 @@
              "type": "string"
             },
             "icon": {
-             "description": "the family's mark (modelIcon)",
+             "description": "the family's logo (modelIcon)",
              "type": "string"
             },
             "label": {
@@ -66420,7 +66420,7 @@
              "type": "string"
             },
             "icon": {
-             "description": "the family's mark (modelIcon)",
+             "description": "the family's logo (modelIcon)",
              "type": "string"
             },
             "label": {
@@ -66521,7 +66521,7 @@
              "type": "string"
             },
             "icon": {
-             "description": "the family's mark (modelIcon)",
+             "description": "the family's logo (modelIcon)",
              "type": "string"
             },
             "label": {
