@@ -88,6 +88,21 @@ func TestPostgresNamedAccountsStepA(t *testing.T) {
 	if c != 200 || !found {
 		t.Errorf("the action log's actor for the owner: %d %v", c, j)
 	}
+	// only the operator key's session marks the owner: not a named key, not the owner's own session (Polaris, Dec 10)
+	if c, j := adminKeyCall(t, "POST", "/api/admin/admins", named, map[string]interface{}{"human_id": otherID, "owner": true}); c != 403 || j["error"] != "operator_only" {
+		t.Errorf("a named key marked an owner: %d %v", c, j)
+	}
+	if c, j := owner.call("POST", "/api/human/admin/op/admins", map[string]interface{}{"human_id": otherID, "owner": true}); c != 403 || j["error"] != "operator_only" {
+		t.Errorf("the owner's session marked an owner: %d %v", c, j)
+	}
+	// an admin no longer: no longer the owner either
+	pgExec(t, `UPDATE humans SET is_owner = TRUE WHERE id = $1`, otherID)
+	if c, j := adminKeyCall(t, "POST", "/api/admin/admins", key, map[string]interface{}{"human_id": otherID, "admin": false}); c != 200 {
+		t.Errorf("admin off: %d %v", c, j)
+	}
+	if humanIsOwner(otherID) {
+		t.Errorf("a human who is no longer an admin is still the owner")
+	}
 	if c, j := adminKeyCall(t, "DELETE", fmt.Sprintf("/api/admin/keys/%d", kid), key, nil); c != 200 {
 		t.Errorf("revoke: %d %v", c, j)
 	}

@@ -67042,6 +67042,9 @@
              "is_admin": {
               "type": "boolean"
              },
+             "is_owner": {
+              "type": "boolean"
+             },
              "last_seen": {
               "type": "string"
              },
@@ -67210,6 +67213,9 @@
              "type": "integer"
             },
             "is_admin": {
+             "type": "boolean"
+            },
+            "is_owner": {
              "type": "boolean"
             },
             "last_seen": {}
