@@ -291,11 +291,6 @@ func restOnStoryClock(lobby int, kind string, rounds int) (int64, error) {
 	return start, nil
 }
 
-// longRestTooSoon: the refusal of a Long Rest started less than 16 hours of story time after the character's last one finished (SRD 5.2.1:
-// "After you finish a Long Rest, you must wait at least 16 hours before starting another one"; code review N9: it counted 24 hours from the
-// start, so an Elf's 4-hour Trance waited 4 hours too long), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/campaigns/{id}/gm/pass-time, travel and the
-// rests themselves move it: restOnStoryClock), counted from one rest's start to the next. A character in no campaign, or with no Long
-// Rest on the story clock yet, may rest.
 // longRestHoursLeft returns how many story hours remain before charID may start another Long Rest
 // (0 when allowed or no prior Long Rest is recorded). One owner for the rest's length + longRestWaitRounds rule.
 func longRestHoursLeft(charID int, last sql.NullInt64, now int64) int64 {
@@ -309,6 +304,11 @@ func longRestHoursLeft(charID int, last sql.NullInt64, now int64) int64 {
 	return 0
 }
 
+// longRestTooSoon: the refusal of a Long Rest started less than 16 hours of story time after the character's last one finished (SRD 5.2.1:
+// "After you finish a Long Rest, you must wait at least 16 hours before starting another one"; code review N9: it counted 24 hours from the
+// start, so an Elf's 4-hour Trance waited 4 hours too long), nil when it may rest. The story clock is the campaign's (lobbies.story_rounds: the GM's POST /api/campaigns/{id}/gm/pass-time, travel and the
+// rests themselves move it: restOnStoryClock), counted from one rest's start to the next. A character in no campaign, or with no Long
+// Rest on the story clock yet, may rest.
 func longRestTooSoon(charID int) map[string]interface{} {
 	var last sql.NullInt64
 	var now int64
