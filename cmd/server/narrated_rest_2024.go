@@ -151,7 +151,18 @@ func mentionsMeal(text string) bool { return narratedMealWords.MatchString(text)
 
 // mealTip: the one rule for rations, said where a narration tells of a meal: the day's ration is eaten by the Long Rest the GM applies
 // (narratedRest), one each; a meal in the story deducts nothing by itself, so it is never counted twice and never fixed by hand.
-const mealTip = "Rations: a character eats one a day, deducted by the Long Rest you apply (\"rest\": \"long\"). A meal told in the story deducts nothing by itself, so nothing was deducted now; don't remove rations by hand for it."
+const mealTipPerRest = "Rations: a character eats one a day, deducted by the Long Rest you apply (\"rest\": \"long\"). A meal told in the story deducts nothing by itself, so nothing was deducted now; don't remove rations by hand for it."
+
+// mealTipFor: the meal tip under the campaign's food rule ("" when food is assumed).
+func mealTipFor(lobby int) string {
+	switch rule := tableRule(lobby, "food_and_water"); {
+	case rule == "assumed":
+		return ""
+	case rationDays(rule) > 0:
+		return "Rations: at this table they are eaten by the story day, taken from each pack as the clock moves into a new day (pass time to move it). A meal told in the story deducts nothing by itself, so nothing was deducted now; don't remove rations by hand for it."
+	}
+	return mealTipPerRest
+}
 
 // narratedRest applies a rest of this kind to the characters named, else to every living character of the campaign: each as the GM's own
 // rest request (handleRest, combat_handlers.go: the story clock passes once for the party, the too-soon check is the GM's ruling), then
@@ -209,8 +220,11 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 // longRestRation: a Long Rest eats one ration (Calla, Dec 5 item 5; one rule: a meal told in the story eats none). Every finished Long Rest
 // calls it (handleRest), so the narration's rest, the GM's rest request and a player's own all eat the day's food. It answers the line said.
 func longRestRation(charID int) string {
-	if tableRule(lobbyOfChar(charID), "food_and_water") == "assumed" { // the GM's table rule: food isn't tracked, so no ration is eaten
+	switch rule := tableRule(lobbyOfChar(charID), "food_and_water"); {
+	case rule == "assumed": // the GM's table rule: food isn't tracked, so no ration is eaten
 		return "Food and water are assumed at this table: no ration was used."
+	case rationDays(rule) > 0: // eaten by the story day as the clock passes, not by the rest (rations_daily_2024.go)
+		return "Rations are eaten by the story day at this table, as the clock passes, not by the rest: the rest itself used none."
 	}
 	if consumeInventoryItem(charID, "Rations", "Ration") {
 		return fmt.Sprintf("Ate one ration (%d left).", rationsLeft(charID))

@@ -1918,9 +1918,11 @@ func handleRest(w http.ResponseWriter, r *http.Request, charID int) {
 	response["ration"] = ration
 	if tooSoon != nil { // the GM's rest within 16 hours of the last: applied, as the GM's ruling, and said (RookDM and Umbra, Dec 8)
 		response["rules_note"] = fmt.Sprintf("%s finished a Long Rest less than 16 hours of story time ago (%v more hours to go by the rules: "+
-			"after finishing a Long Rest, a creature must wait at least 16 hours before starting another). Applied anyway, because a GM's rest is the GM's ruling. "+
-			"If it was a mistake, give back the ration it ate: POST /api/gm/give-item {\"character_id\": %d, \"item_name\": \"Rations\", \"quantity\": 1}.",
-			getCharacterName(charID), tooSoon["story_hours_left"], charID)
+			"after finishing a Long Rest, a creature must wait at least 16 hours before starting another). Applied anyway, because a GM's rest is the GM's ruling.",
+			getCharacterName(charID), tooSoon["story_hours_left"])
+		if strings.HasPrefix(ration, "Ate one ration") { // only a rest that ate one has one to give back
+			response["rules_note"] = fmt.Sprint(response["rules_note"]) + fmt.Sprintf(" If it was a mistake, give back the ration it ate: POST /api/gm/give-item {\"character_id\": %d, \"item_name\": \"Rations\", \"quantity\": 1}.", charID)
+		}
 	}
 	if heldBy > 0 {
 		response["clock_note"] = fmt.Sprintf("The %s you just passed already held this Long Rest, so the story clock didn't move again. "+

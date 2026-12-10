@@ -58,7 +58,9 @@ func TestPostgresPlaytestDec5(t *testing.T) {
 		t.Errorf("the inbox lost the end of a long declaration: %v", inbox)
 	}
 
-	// I-THISTLE-20, Calla 1 and 5: a narrated Long Rest rests everyone, once on the story clock, and eats a ration
+	// I-THISTLE-20, Calla 1 and 5: a narrated Long Rest rests everyone, once on the story clock, and eats a ration (the "tracked" rule:
+	// one per Long Rest, what campaigns started before Dec 10 keep; rations_daily_2024.go)
+	pgExec(t, `UPDATE lobbies SET table_rules = COALESCE(table_rules, '{}')::jsonb || '{"food_and_water":"tracked"}'::jsonb WHERE id = $1`, camp)
 	pgExec(t, `UPDATE characters SET hp = 1, inventory = '[{"id": "r1", "name": "Rations", "quantity": 2}]' WHERE id = $1`, chars[0])
 	var before, after int64
 	db.QueryRow(`SELECT story_rounds FROM lobbies WHERE id = $1`, camp).Scan(&before)
@@ -156,6 +158,7 @@ func TestPostgresEveryLongRestEatsARation(t *testing.T) {
 	gm, _, camp, chars, _ := pgFightWith(t, "restration", 1)
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
 	hero := chars[0]
+	pgExec(t, `UPDATE lobbies SET table_rules = COALESCE(table_rules, '{}')::jsonb || '{"food_and_water":"tracked"}'::jsonb WHERE id = $1`, camp) // one per Long Rest
 	pgExec(t, `UPDATE characters SET species = 'human', inventory = '[{"id": "r1", "name": "Rations", "quantity": 3}]' WHERE id = $1`, hero)
 	c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", hero), gm, map[string]interface{}{"type": "long", "advance_time": false})
 	if c != 200 {

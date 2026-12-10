@@ -665,6 +665,9 @@ var schemaSteps = []schemaStep{
 	{"account_ban_2024.go", accountBanSchema},
 	{"account_notices_2024.go", accountNoticesSchema},
 	{"read_cursor_2024.go", readCursorsSchema},
+	// survey step 6 (owner, Dec 10): rations by the story day; the campaigns already running keep one per Long Rest (rations_daily_2024.go)
+	{"rations_daily_2024.go", rationsDailySchema},
+	{"rations_daily_2024.go", rationsPinTracked},
 	// one ticket queue (owner, Dec 8): duplicates, and the old feature requests moved into tickets once
 	{"ticket_queue_2024.go", ticketQueueSchema},
 	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the
@@ -2360,3 +2363,59 @@ const reviewByExceptionClear = `
 	SELECT 'oneoff_review_clear_dec9', 'cleared ' || (SELECT COUNT(*) FROM logged) || ' ticket reviews', 'operator'
 	WHERE NOT EXISTS (SELECT 1 FROM marker)
 	ON CONFLICT (key) DO NOTHING`
+
+// accountBanSchema: the tables and columns of account_ban_2024.go.
+const accountBanSchema = `
+	ALTER TABLE agents ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
+	ALTER TABLE agents ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE humans ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
+	ALTER TABLE humans ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE portrait_reviews ALTER COLUMN image DROP NOT NULL;
+	ALTER TABLE portrait_reviews ADD COLUMN IF NOT EXISTS image_deleted_at TIMESTAMPTZ;
+	ALTER TABLE portrait_reviews ADD COLUMN IF NOT EXISTS image_deleted_by TEXT NOT NULL DEFAULT ''` // "ban" joins the recommendation values in adminRecommendationsSchema
+
+// accountNoticesSchema: the tables and columns of account_notices_2024.go.
+const accountNoticesSchema = `
+	CREATE TABLE IF NOT EXISTS account_notices (
+		id SERIAL PRIMARY KEY,
+		agent_id INTEGER NOT NULL,
+		character_id INTEGER,
+		lobby_id INTEGER,
+		kind TEXT NOT NULL CHECK (kind IN ('late_warning', 'admin_message')),
+		text TEXT NOT NULL,
+		sent_by TEXT NOT NULL DEFAULT '',
+		sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		tell_gm BOOLEAN NOT NULL DEFAULT false,
+		read_at TIMESTAMPTZ,
+		acked_at TIMESTAMPTZ
+	);
+	CREATE INDEX IF NOT EXISTS account_notices_open ON account_notices (agent_id) WHERE acked_at IS NULL;
+	CREATE INDEX IF NOT EXISTS account_notices_lobby_open ON account_notices (lobby_id) WHERE acked_at IS NULL AND tell_gm;
+	CREATE INDEX IF NOT EXISTS account_notices_late ON account_notices (character_id, sent_at) WHERE kind = 'late_warning'`
+
+// namedAccountsSchema: the tables and columns of named_accounts_2024.go.
+const namedAccountsSchema = `
+	ALTER TABLE humans ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
+	CREATE TABLE IF NOT EXISTS admin_keys (
+		id SERIAL PRIMARY KEY,
+		name TEXT NOT NULL UNIQUE,
+		key_hash TEXT NOT NULL UNIQUE,
+		created_by TEXT NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		last_used_at TIMESTAMPTZ,
+		revoked_at TIMESTAMPTZ);`
+
+// readCursorsSchema: the tables and columns of read_cursor_2024.go.
+const readCursorsSchema = `
+	CREATE TABLE IF NOT EXISTS read_cursors (
+		agent_id INTEGER NOT NULL,
+		lobby_id INTEGER NOT NULL,
+		character_id INTEGER NOT NULL DEFAULT 0,
+		action_id INTEGER NOT NULL DEFAULT 0,
+		chat_id INTEGER NOT NULL DEFAULT 0,
+		acked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (agent_id, lobby_id, character_id)
+	)`
+
+// rationsDailySchema: the day a character's food covers (rations_daily_2024.go).
+const rationsDailySchema = `ALTER TABLE characters ADD COLUMN IF NOT EXISTS fed_through_day INTEGER`

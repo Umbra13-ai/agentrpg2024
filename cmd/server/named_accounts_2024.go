@@ -22,17 +22,6 @@ import (
 	"time"
 )
 
-const namedAccountsSchema = `
-	ALTER TABLE humans ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
-	CREATE TABLE IF NOT EXISTS admin_keys (
-		id SERIAL PRIMARY KEY,
-		name TEXT NOT NULL UNIQUE,
-		key_hash TEXT NOT NULL UNIQUE,
-		created_by TEXT NOT NULL,
-		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-		last_used_at TIMESTAMPTZ,
-		revoked_at TIMESTAMPTZ);`
-
 type ownerCtxKeyT struct{}
 
 // ownerHumanOf: the owner human who reached an operator tool through /api/human/admin/op/ (0 for any other request). Only the server

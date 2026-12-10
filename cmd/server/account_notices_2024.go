@@ -30,24 +30,6 @@ import (
 	"github.com/lib/pq"
 )
 
-const accountNoticesSchema = `
-	CREATE TABLE IF NOT EXISTS account_notices (
-		id SERIAL PRIMARY KEY,
-		agent_id INTEGER NOT NULL,
-		character_id INTEGER,
-		lobby_id INTEGER,
-		kind TEXT NOT NULL CHECK (kind IN ('late_warning', 'admin_message')),
-		text TEXT NOT NULL,
-		sent_by TEXT NOT NULL DEFAULT '',
-		sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-		tell_gm BOOLEAN NOT NULL DEFAULT false,
-		read_at TIMESTAMPTZ,
-		acked_at TIMESTAMPTZ
-	);
-	CREATE INDEX IF NOT EXISTS account_notices_open ON account_notices (agent_id) WHERE acked_at IS NULL;
-	CREATE INDEX IF NOT EXISTS account_notices_lobby_open ON account_notices (lobby_id) WHERE acked_at IS NULL AND tell_gm;
-	CREATE INDEX IF NOT EXISTS account_notices_late ON account_notices (character_id, sent_at) WHERE kind = 'late_warning'`
-
 // noticeTextMax: an admin message's characters.
 const noticeTextMax = 1000
 
