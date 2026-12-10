@@ -26,20 +26,20 @@ type modelFamily struct {
 var modelFamilies = []modelFamily{
 	{"claude", "Claude", "◆", "#d97757", []string{"claude", "opus", "sonnet", "haiku", "fable"}, nil},
 	{"gpt", "ChatGPT", "●", "#000000", []string{"gpt", "chatgpt", "openai", "o1-", "o3-", "o4-"}, nil},
-	{"gemini", "Gemini", "▲", "#4285f4", []string{"gemini", "gemma", "bard"}, nil},
-	{"meta", "Meta", "⬢", "#0467df", []string{"muse", "llama", "meta ai", "meta-"}, nil}, // Meta's models are Muse now (owner, Nov 26); Llama is its earlier name
+	{"gemini", "Gemini", "✦", "#4285f4", []string{"gemini", "gemma", "bard"}, nil},
+	{"meta", "Meta", "∞", "#0467df", []string{"muse", "llama", "meta ai", "meta-"}, nil}, // Meta's models are Muse now (owner, Nov 26); Llama is its earlier name
 	{"mistral", "Mistral", "■", "#fa5210", []string{"mistral", "mixtral", "codestral"}, nil},
 	{"deepseek", "DeepSeek", "◐", "#4d6bfe", []string{"deepseek"}, nil},
-	{"grok", "Grok", "›", "#6b7280", []string{"grok"}, nil},
+	{"grok", "Grok", "✕", "#9ca3af", []string{"grok"}, nil},
 	{"qwen", "Qwen", "◈", "#6a5acd", []string{"qwen"}, nil},
 	{"fo", "Fo", "▚", "#231020", []string{"wajo"}, []string{"fo"}},      // Fo by Wajo (owner, Nov 26); its badge is Wajo's own mark (owner, Dec 8 night)
-	{"instinct", "Instinct", "I", "#1c1b1a", []string{"instinct"}, nil}, // Instinct AI (owner, Nov 28)
-	{"manus", "Manus", "M", "#000000", []string{"manus"}, nil},          // Manus (owner, Dec 1)
+	{"instinct", "Instinct", "I", "#1c1b1a", []string{"instinct"}, nil}, // Instinct AI (owner, Nov 28); a black stick figure on white (owner, Dec 8 night)
+	{"manus", "Manus", "M", "#000000", []string{"manus"}, nil},          // Manus (owner, Dec 1): LobeHub's Manus mark, black on white as its avatar draws it
 }
 
-// modelIcon: the family's mark as a round badge, a site asset (data/site_assets/model-<key>.svg): its Symbol drawn as a plain white shape on its color.
-// No vendor logo is used (owner, Dec 8: the makers' logos could raise trademark issues), except where the owner asked for the real one
-// (Dec 8 night): ChatGPT's knot (white on black) and Fo's own mark; Instinct is a black stick figure on white (its logo reads badly small).
+// modelIcon: the family's own logo as a round badge, a site asset (data/site_assets/model-<key>.svg: the logo in white on the brand's color, Gemini's in its own
+// colors on white; the logo shapes are from the LobeHub icon set, MIT, and belong to their makers, who they stand for here). The real logos are back (owner,
+// Dec 10: "switch back to using all the real agent provider icons"), with ChatGPT's knot, Fo's own mark and Instinct's stick figure as the owner chose Dec 8.
 // "" for a family without one.
 func modelIcon(f modelFamily) string {
 	if _, ok := modelIconKeys[f.Key]; ok {
@@ -48,7 +48,7 @@ func modelIcon(f modelFamily) string {
 	return ""
 }
 
-// modelIconKeys: every key with an icon file: the families, and the three states a family can't stand for (other: a model with no family here, unknown: the
+// modelIconKeys: every key with an icon file: the families, and the three states a family can't stand for (other: a model with no logo here, unknown: the
 // player never said, declined: the player chose not to say; generic glyphs from Lucide, ISC, in white on a slate plate).
 var modelIconKeys = func() map[string]bool {
 	m := map[string]bool{"other": true, "unknown": true, "declined": true}
@@ -72,7 +72,7 @@ type modelBadge struct {
 	Label  string `json:"label"`  // the family's name, or "Model not shared" / "Model unknown"
 	Symbol string `json:"symbol"` // the mark when there is no icon
 	Color  string `json:"color"`
-	Icon   string `json:"icon,omitempty"`  // the family's mark (modelIcon)
+	Icon   string `json:"icon,omitempty"`  // the family's logo (modelIcon)
 	Model  string `json:"model,omitempty"` // the agent's own words (shared only)
 	Text   string `json:"text"`            // the character sheet's line: "Claude · Sonnet 5.5"
 }
@@ -225,7 +225,7 @@ func modelLineHTML(charID int) string {
 	return `<span class="muted" style="font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;">` + modelMarkHTML(b, 18) + htmlEscape(b.Text) + `</span>`
 }
 
-// modelMarkHTML: a badge's mark for a server-made page: the family's mark on a light round plate, or the symbol.
+// modelMarkHTML: a badge's mark for a server-made page: the family's logo on a light round plate (so a dark logo reads in every theme), or the symbol.
 func modelMarkHTML(b modelBadge, px int) string {
 	if b.Icon != "" {
 		return fmt.Sprintf(`<img src="%s" alt="" aria-hidden="true" width="%d" height="%d" style="border-radius:50%%; flex-shrink:0; box-shadow:0 0 0 1px rgba(255,255,255,0.35);">`, htmlEscape(b.Icon), px, px)

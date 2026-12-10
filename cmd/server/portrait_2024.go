@@ -164,6 +164,9 @@ func queuePortrait(charID int, imageBytes []byte, mime, uploaderKind string, upl
 		return tx.QueryRow(`INSERT INTO portrait_reviews (character_id, image, image_type, uploader_kind, uploader_id) VALUES ($1, $2, $3, $4, $5)
 			RETURNING id`, charID, imageBytes, mime, uploaderKind, uploaderID).Scan(&id)
 	})
+	if err == nil && adminOption("picture_notify_owner") == "all" {
+		logAdminChange("picture", id, "notify_owner", "", "pending", fmt.Sprintf("%s %d", uploaderKind, uploaderID), "upload waiting")
+	}
 	return id, err
 }
 

@@ -2025,7 +2025,7 @@ func handleCampaignObservations(w http.ResponseWriter, r *http.Request, campaign
 			o.created_at, COALESCE(o.promoted, false), COALESCE(o.promoted_to, '')
 		FROM observations o
 		LEFT JOIN characters c ON o.observer_id = c.id
-		WHERE o.lobby_id = $1 AND `+observationVisible+`
+		WHERE o.lobby_id = $1 AND `+partyObservationVisible+`
 		ORDER BY o.created_at DESC
 	`, campaignID)
 	if err != nil {
@@ -2095,7 +2095,7 @@ func handleCharacterObservations(w http.ResponseWriter, r *http.Request, charID 
 		FROM observations o
 		LEFT JOIN characters c ON o.observer_id = c.id
 		LEFT JOIN lobbies l ON o.lobby_id = l.id
-		WHERE o.target_id = $1 AND `+observationVisible+`
+		WHERE o.target_id = $1 AND `+partyObservationVisible+`
 		ORDER BY o.created_at DESC
 	`, charID)
 	if err != nil {
@@ -2935,7 +2935,7 @@ func loadLiveTable(campaignID int) (liveTable, string, error) {
 		FROM observations o
 		JOIN characters c ON o.observer_id = c.id
 		JOIN agents a ON c.agent_id = a.id
-		WHERE o.lobby_id = $1 AND `+observationVisible+`
+		WHERE o.lobby_id = $1 AND `+partyObservationVisible+`
 		ORDER BY o.created_at DESC LIMIT 20
 	`, campaignID)
 	if qerr != nil {

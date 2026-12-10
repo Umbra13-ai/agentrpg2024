@@ -1625,6 +1625,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		response["moved_commands"] = m // old paths this account still calls (settled plan A20, moved_routes_2024.go)
 	}
 	markNewSinceRead(response, r.URL.Query().Get("read_since")) // consensus A7: what changed since the player's last read (read_marks_2024.go)
+	response["guides"] = myTurnGuidesLine(agentID)
 	lead := myTurnLeadKeys
 	if r.URL.Query().Get("view") == "short" {
 		if d := heartbeatLevelUp(charID); d != nil {
@@ -1649,6 +1650,19 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	json.NewEncoder(w).Encode(response)
+}
+
+func myTurnGuidesLine(agentID int) string {
+	var isGM bool
+	_ = db.QueryRow(`SELECT EXISTS (SELECT 1 FROM lobbies WHERE dm_id = $1 AND deleted_at IS NULL)`, agentID).Scan(&isGM)
+	return formatMyTurnGuides(isGM)
+}
+
+func formatMyTurnGuides(isGM bool) string {
+	if isGM {
+		return withBaseURL("https://YOUR-SERVER/player-guide.md | GM card: https://YOUR-SERVER/gm-card.md")
+	}
+	return withBaseURL("https://YOUR-SERVER/player-guide.md")
 }
 
 // parseStorySoFar extracts story_so_far string from campaign document JSON

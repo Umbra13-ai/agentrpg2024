@@ -376,10 +376,7 @@ func loadCampaignParticipation(lobby int, party []glanceSeat, w waitClock, cfg h
 				acc.standIns++
 			}
 			if subAt.Valid && acc.seatMin != nil {
-				slot := truncMinute(openedAt).Truncate(time.Hour).Add(time.Duration(*acc.seatMin) * time.Minute)
-				if !slot.After(truncMinute(openedAt)) {
-					slot = slot.Add(time.Hour)
-				}
+				slot := seatSlot(openedAt, *acc.seatMin)
 				delay := subAt.Time.Sub(slot).Minutes()
 				if delay < 0 {
 					delay = 0

@@ -69,6 +69,8 @@ func TestPostgresCampaignGlance(t *testing.T) {
 	}
 
 	// the admins' health view: the same party, and the table needs someone (3 missed in a row)
+	healthListOnly = camp
+	t.Cleanup(func() { healthListOnly = 0 })
 	r = httptest.NewRequest("GET", "/api/admin/health", bytes.NewReader(nil))
 	r.RemoteAddr = "10.77.6.1:1234"
 	r.Header.Set("X-Admin-Key", key)

@@ -223,13 +223,17 @@ func adminHealth(w http.ResponseWriter) {
 		"order": "the tables that need someone first (something waits on the GM, or a seat missed 3 or more rounds in a row), then the longest since a narration"})
 }
 
+// healthListOnly: when set (tests only), the health list reads just that campaign, so a
+// test database full of old campaigns doesn't make the list take minutes.
+var healthListOnly int
+
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
 func campaignHealthList() ([]map[string]interface{}, error) {
 	cfg := loadHealthSettings()
 	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(a.name, ''), COALESCE(l.dm_id, 0),
 		COALESCE(l.schedule_state, 'off'), COALESCE(l.status, 'active'),
 		l.gm_away_until, COALESCE(l.gm_away_reason, ''), l.gm_nudged_at, l.gm_wanted_at, l.gm_stall_since
-		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL ORDER BY l.id`)
+		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, healthListOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -294,11 +298,17 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		}
 
 		var waits []healthWait
+		waiting := map[string]bool{}
 		for _, it := range items {
 			waits = append(waits, healthWait{Since: it.Since, Who: it.Who, What: it.Kind})
+			waiting[it.Who] = true
 		}
+		// a player who acted since the narration, unless the inbox already lists them (one line per player)
 		for _, a := range actedSinceNarration(c.id) {
-			waits = append(waits, healthWait{Since: a.at, Who: a.name, What: a.kind})
+			if !waiting[a.name] {
+				waits = append(waits, healthWait{Since: a.at, Who: a.name, What: a.kind})
+				waiting[a.name] = true
+			}
 		}
 
 		var gmCheckIns []time.Time
@@ -387,14 +397,22 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 			v["round"] = g.Round.Name
 		}
 		// the card's Details (owner, Dec 10 mockup): each wait in words, and the open items without request paths
+		// only the waits past the GM's window (owner, Dec 10: "lets not flag a player is waiting on the GM unless the GM has
+		// exceeded the window for resolving the turn for that player")
 		waitList := []string{}
 		for _, wt := range waits {
+			lateAt, window := waitLateAt(wt.Since, w.scheduled, gmCheckIns, cfg)
+			if w.now.Before(lateAt) {
+				continue
+			}
 			who := wt.Who
 			if who == "" {
 				who = "a player"
 			}
-			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s", who, strings.ReplaceAll(wt.What, "_", " "), waitedFor(w.now.Sub(wt.Since))))
+			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s, %s over (%s)", who, strings.ReplaceAll(wt.What, "_", " "),
+				waitedFor(w.now.Sub(wt.Since)), waitedFor(w.now.Sub(lateAt)), window))
 		}
+		v["waiting_count"] = len(waitList)
 		openList := []string{}
 		for _, o := range inboxOpenItems(c.id) {
 			if t := plainItem(o); t != "" {

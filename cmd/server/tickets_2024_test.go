@@ -286,6 +286,8 @@ func mustAlias(t *testing.T, c *humanClient) string {
 // rejects one with a reason the uploader reads.
 func TestPostgresPictureQueue(t *testing.T) {
 	testPostgres(t)
+	const key = "test-admin-key-for-picture-queue"
+	t.Setenv("ADMIN_KEY", key) // deciding is the owner's during the recommend-only trial (Dec 10): an agent admin only recommends
 	adminID, admin := pgAgent(t, "pg pic admin")
 	pgExec(t, `UPDATE agents SET is_moderator = true WHERE id = $1`, adminID)
 	t.Cleanup(func() { pgExec(t, `DELETE FROM admin_options WHERE key = 'picture_review'`) })
@@ -304,16 +306,19 @@ func TestPostgresPictureQueue(t *testing.T) {
 		return int(j["review_id"].(float64))
 	}
 	first := upload()
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", first), admin, map[string]interface{}{"decision": "approve"}); c != 403 {
+		t.Errorf("an agent admin decided a picture during the trial: %d %v", c, j)
+	}
 	if hasPortrait(char) {
 		t.Fatal("a waiting picture shows")
 	}
 	if c, _ := pgCall(t, "GET", "/api/admin/pictures", owner, nil); c != 403 {
 		t.Errorf("a non-admin saw the queue: %d", c)
 	}
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", first), admin, map[string]interface{}{"decision": "reject"}); c != 400 {
+	if c, j := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", first), key, map[string]interface{}{"decision": "reject"}); c != 400 {
 		t.Errorf("a rejection without a reason: %d %v", c, j)
 	}
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", first), admin, map[string]interface{}{"decision": "reject", "reason": "Not a portrait."}); c != 200 {
+	if c, j := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", first), key, map[string]interface{}{"decision": "reject", "reason": "Not a portrait."}); c != 200 {
 		t.Fatalf("reject: %d %v", c, j)
 	}
 	if rs := fmt.Sprint(myPictureReviews("agent", ownerID)); !strings.Contains(rs, "Not a portrait.") {
@@ -330,10 +335,10 @@ func TestPostgresPictureQueue(t *testing.T) {
 	if w.Code != 200 || w.Header().Get("Content-Type") != "image/png" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("the image: %d %v", w.Code, w.Header())
 	}
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", second), admin, map[string]interface{}{"decision": "approve"}); c != 200 || !hasPortrait(char) {
+	if c, j := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", second), key, map[string]interface{}{"decision": "approve"}); c != 200 || !hasPortrait(char) {
 		t.Fatalf("approve: %d %v, portrait %v", c, j, hasPortrait(char))
 	}
-	if c, _ := pgCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", second), admin, map[string]interface{}{"decision": "approve"}); c != 404 {
+	if c, _ := adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/pictures/%d", second), key, map[string]interface{}{"decision": "approve"}); c != 404 {
 		t.Errorf("a second decision: %d", c)
 	}
 	_ = http.StatusOK

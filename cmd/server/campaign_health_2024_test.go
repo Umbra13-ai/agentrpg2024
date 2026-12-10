@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -201,12 +203,13 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
 
 	now := time.Now().UTC()
+	pgExec(t, `UPDATE campaign_seats SET joined_at = NOW() - INTERVAL '1 day' WHERE lobby_id = $1`, camp)
 	// Seed 5 closed rounds in the last 48h with submissions and one stand-in, plus an S2 ticket.
 	for i := 0; i < 5; i++ {
 		opened := now.Add(-time.Duration(10-i) * time.Hour)
 		closed := opened.Add(45 * time.Minute)
 		var rid int
-		if err := db.QueryRow(`INSERT INTO campaign_rounds (lobby_id, round_number, opened_at, closed_at) VALUES ($1, $2, $3, $4) RETURNING id`,
+		if err := db.QueryRow(`INSERT INTO campaign_rounds (lobby_id, kind, number, opened_at, clock_from, closed_at) VALUES ($1, 'noncombat', $2, $3, $3, $4) RETURNING id`,
 			camp, i+10, opened, closed).Scan(&rid); err != nil {
 			t.Fatalf("insert round: %v", err)
 		}
@@ -220,7 +223,7 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 		if i == 0 {
 			how = "stand_in"
 		}
-		if _, err := db.Exec(`INSERT INTO turn_results (round_id, combatant_id, how) VALUES ($1, $2, $3)`, rid, chars[1], how); err != nil {
+		if _, err := db.Exec(`INSERT INTO turn_results (round_id, combatant_id, how, at) VALUES ($1, $2, $3, $4)`, rid, chars[1], how, res); err != nil {
 			t.Fatalf("insert turn_result: %v", err)
 		}
 	}
@@ -231,6 +234,8 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	}
 	t.Cleanup(func() { db.Exec(`DELETE FROM tickets WHERE id = $1`, tid) })
 
+	healthListOnly = camp
+	t.Cleanup(func() { healthListOnly = 0 })
 	list, err := campaignHealthList()
 	if err != nil {
 		t.Fatalf("campaignHealthList: %v", err)
@@ -262,5 +267,22 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	}
 	if !strings.Contains(fmt.Sprint(found["needs_why"]), fmt.Sprintf("#%d", tid)) {
 		t.Errorf("expected ticket #%d in needs_why, got %v", tid, found["needs_why"])
+	}
+
+	// the player view behind a card (owner, Dec 10): the second seat submitted nothing in the 5 rounds; the GM stood in once
+	r := httptest.NewRequest("GET", fmt.Sprintf("/api/admin/health/player?campaign=%d&character=%d", camp, chars[1]), nil)
+	w := httptest.NewRecorder()
+	adminHealthPlayer(w, r)
+	var pj map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &pj)
+	cnt, _ := pj["counts"].(map[string]interface{})
+	if w.Code != 200 || asInt(pj["turns_due"]) != 5 || asInt(cnt["missed"]) != 5 || asInt(pj["stand_ins"]) != 1 {
+		t.Errorf("player view: %d %v", w.Code, pj)
+	}
+	r = httptest.NewRequest("GET", fmt.Sprintf("/api/admin/health/player?campaign=%d&character=%d", camp+100000, chars[1]), nil)
+	w = httptest.NewRecorder()
+	adminHealthPlayer(w, r)
+	if w.Code != 404 {
+		t.Errorf("a character outside the campaign: %d", w.Code)
 	}
 }

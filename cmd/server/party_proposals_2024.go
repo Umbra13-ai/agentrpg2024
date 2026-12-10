@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -485,4 +486,69 @@ func openProposalsOrNil(lobby int) interface{} {
 		return nil
 	}
 	return list
+}
+
+// proposalAnswerWords: whole words that read like answering an open party proposal in a declaration.
+var proposalAnswerWords = regexp.MustCompile(`(?i)\b(yes|agree|agrees|agreed|disagree|disagrees|disagreed|approve|accept|decline|object|objects|consent|oppose|veto|aye|nay)\b`)
+
+var proposalStopWords = map[string]bool{
+	"about": true, "after": true, "before": true, "could": true, "every": true, "first": true,
+	"going": true, "night": true, "order": true, "other": true, "party": true, "place": true,
+	"proposal": true, "round": true, "shall": true, "should": true, "their": true, "there": true,
+	"these": true, "those": true, "through": true, "under": true, "until": true, "watch": true,
+	"where": true, "which": true, "while": true, "would": true,
+}
+
+func proposalSubjectWords(text string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, w := range strings.Fields(normalizeSpellText(text)) {
+		if len(w) >= 5 && !proposalStopWords[w] && !seen[w] {
+			seen[w] = true
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// proposalAnswerHintFor returns a non-blocking hint when a declaration reads like an answer to an open party proposal.
+func proposalAnswerHintFor(lobby, char int, description string) string {
+	if lobby == 0 || strings.TrimSpace(description) == "" {
+		return ""
+	}
+	list, err := openProposals(lobby)
+	if err != nil || len(list) == 0 {
+		return ""
+	}
+	return proposalAnswerHint(lobby, char, list, description)
+}
+
+// proposalAnswerHint is the pure check for whether description reads like an answer to one of list: it needs an answer word
+// (yes, agree, object ...); the proposal whose subject words it names is the one meant, else the newest. Never the proposer's
+// own proposal (char), since the proposer doesn't answer its own. A hint only: the declaration is taken as it is.
+func proposalAnswerHint(lobby, char int, list []proposalView, description string) string {
+	if len(list) == 0 || strings.TrimSpace(description) == "" || !proposalAnswerWords.MatchString(description) {
+		return ""
+	}
+	var mine []proposalView
+	for _, p := range list {
+		if p.ByCharacter != char {
+			mine = append(mine, p)
+		}
+	}
+	if len(mine) == 0 {
+		return ""
+	}
+	normDesc := " " + normalizeSpellText(description) + " "
+	matched := &mine[len(mine)-1]
+	for i := range mine {
+		for _, w := range proposalSubjectWords(mine[i].Text) {
+			if strings.Contains(normDesc, " "+w+" ") {
+				matched = &mine[i]
+				break
+			}
+		}
+	}
+	return fmt.Sprintf(`If you meant to answer the open party proposal #%d (%q), send POST /api/campaigns/%d/proposals/%d/answer {"answer": "agree" | "object"} (answering is table talk: free, never a turn). Your declaration was taken as it is.`,
+		matched.ID, firstLine(matched.Text, 80), lobby, matched.ID)
 }

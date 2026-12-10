@@ -481,6 +481,9 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 		if note := declarationNote(charID, f.Description); note != "" {
 			reply["declaration_note"] = note
 		}
+		if hint := proposalAnswerHintFor(sub.Lobby, charID, f.Description); hint != "" {
+			reply["proposal_hint"] = hint
+		}
 	}
 	writeJSONStatus(w, status, reply)
 	return true, nil

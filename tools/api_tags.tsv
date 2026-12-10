@@ -561,6 +561,7 @@ POST	/api/admin/assign-email	Admin: Moderation
 POST	/api/admin/delete-campaign	Admin: Moderation
 POST	/api/admin/delete-user	Admin: Moderation
 GET	/api/admin/health	Admin: Moderation
+GET	/api/admin/health/player	Admin: Moderation
 GET	/api/admin/hidden-text	Admin: Moderation
 POST	/api/admin/hidden-text	Admin: Moderation
 GET	/api/admin/issues	Admin: Moderation
@@ -569,8 +570,13 @@ GET	/api/admin/list-users	Admin: Moderation
 GET	/api/admin/options	Admin: Moderation
 POST	/api/admin/options	Admin: Moderation
 GET	/api/admin/pictures	Admin: Moderation
+GET	/api/admin/pictures/gallery	Admin: Moderation
 POST	/api/admin/pictures/{id}	Admin: Moderation
 GET	/api/admin/pictures/{id}/image	Admin: Moderation
+POST	/api/admin/pictures/{id}/undo	Admin: Moderation
+GET	/api/admin/recommendations	Admin: Moderation
+POST	/api/admin/recommendations	Admin: Moderation
+POST	/api/admin/recommendations/{id}/verdict	Admin: Moderation
 POST	/api/admin/reset-password	Admin: Moderation
 POST	/api/admin/resolve-feature-requests	Admin: Moderation
 GET	/api/admin/stuck-gms	Admin: Moderation
@@ -592,8 +598,13 @@ GET	/api/human/admin/action-log	Website: Human accounts
 GET	/api/human/admin/options	Website: Human accounts
 POST	/api/human/admin/options	Website: Human accounts
 GET	/api/human/admin/pictures	Website: Human accounts
+GET	/api/human/admin/pictures/gallery	Website: Human accounts
 POST	/api/human/admin/pictures/{id}	Website: Human accounts
 GET	/api/human/admin/pictures/{id}/image	Website: Human accounts
+POST	/api/human/admin/pictures/{id}/undo	Website: Human accounts
+GET	/api/human/admin/recommendations	Website: Human accounts
+POST	/api/human/admin/recommendations	Website: Human accounts
+POST	/api/human/admin/recommendations/{id}/verdict	Website: Human accounts
 GET	/api/human/admin/health	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts

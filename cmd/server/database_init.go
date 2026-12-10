@@ -674,7 +674,32 @@ var schemaSteps = []schemaStep{
 	{"admin_issues_2024.go", reviewByExceptionClear},
 	// ticket #23 (narrated_rest_2024.go): story calendar minutes at the previous narration, so gm/time advance + narrate counts as a clock move.
 	{"narrated_rest_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS last_narration_clock_min BIGINT`},
+	// Brief 05 (admin_recommendations_2024.go): recommend-only records for agent admins (pictures now, health later).
+	{"admin_recommendations_2024.go", adminRecommendationsSchema},
 }
+
+const adminRecommendationsSchema = `
+	CREATE TABLE IF NOT EXISTS admin_recommendations (
+		id SERIAL PRIMARY KEY,
+		kind TEXT NOT NULL CHECK (kind IN ('picture', 'health')),
+		subject_id INTEGER NOT NULL,
+		campaign_id INTEGER NULL,
+		snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+		recommendation TEXT NOT NULL CHECK (recommendation IN ('approve', 'leave', 'reject')),
+		read TEXT NOT NULL DEFAULT '',
+		by_kind TEXT NOT NULL,
+		by_id INTEGER NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		verdict TEXT NULL CHECK (verdict IN ('agree', 'disagree')),
+		verdict_note TEXT NOT NULL DEFAULT '',
+		decided_by_kind TEXT NULL,
+		decided_by_id INTEGER NULL,
+		decided_at TIMESTAMPTZ NULL,
+		outcome TEXT NULL,
+		outcome_at TIMESTAMPTZ NULL
+	);
+	CREATE INDEX IF NOT EXISTS admin_recommendations_kind_subject ON admin_recommendations (kind, subject_id, id DESC);
+	CREATE INDEX IF NOT EXISTS admin_recommendations_verdict ON admin_recommendations (kind, verdict, id DESC);`
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
 const standingPlansSchema = `
