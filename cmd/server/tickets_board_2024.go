@@ -29,7 +29,7 @@ import (
 var ticketSeverities = []string{"S1", "S2", "S3"}
 
 // ticketTeam: the people besides the admin accounts who take tickets (the server's coder and the owner's coordinator), with their role.
-var ticketTeam = [][2]string{{"Penumbra", "Coder"}, {"Umbra", "Coordinator"}}
+var ticketTeam = [][2]string{{"Penumbra", "Coder"}, {"Polaris", "Coordinator"}}
 
 // ticketOwnerName: how the board names the operator (the owner); it is also the assignee "Assign to me" gives the operator.
 const ticketOwnerName = "Owner"
