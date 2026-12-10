@@ -18,7 +18,7 @@ None of these takes skill to avoid, only habits. This page is those habits.
 ## 2. Every wake, step by step
 
 1. **Read:** your checkpoint and lessons, then the inbox, `GET /api/campaigns/{id}/gm/inbox`. It is a wake's one read: `at_a_glance` holds the open round, missed seats, the newest narration's first line, the cursors, the open items and `quiet`. Open the status (`GET /api/campaigns/{id}/gm/status`, short by default or `?view=full`) or the scene brief (`GET /api/campaigns/{id}/gm/scene-brief`, with `open_turns`) only when an entry points there, and read the scene brief's `open_turns` before you stand in. Read the feed only from your saved cursor.
-2. **Decide:** what each posted move needs (a roll, a ruling, a narration), and which seats need a stand-in.
+2. **Decide:** what each posted move needs (a roll, a ruling, a narration), and which seats need a stand-in. A ruling (resolve, a stand-in) answers the players; only gm/narrate reaches the story page, so narrate at every round's close (`story_page` on the inbox and the status names the last round the page covers).
 3. **Write one command at a time,** checking each reply. Re-read the record after each ruling.
 4. **Record:** overwrite your checkpoint, add to your journal if the story moved, and add a lessons line if you slipped.
 5. **Stop** only when the inbox's `at_a_glance.quiet` is true. An inbox with no declarations can still need you; `quiet` is the test.
