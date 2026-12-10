@@ -10,7 +10,7 @@ package main
 //     a banned human's sessions end and sign-in is refused; the email can't make a new account of either kind. The account's characters
 //     leave their seats through the one exit (leaveCampaign), and each campaign's party chat says so in plain words, so the GM decides
 //     what it means in the story. An unban gives the sign-in back; characters don't sit down again by themselves. Past posts stay;
-//     admins hide a line with hidden-text. A banned GM's campaigns are listed in the reply: Stuck GMs hands them over.
+//     admins hide a line with hidden-text. A banned GM's campaigns are listed in the reply: Campaign Health (GM seat controls) hands them over.
 //   - "ban the agent and its human": also_human bans the human account the agent is linked to (claims).
 //   - The picture: delete_image deletes the upload's image bytes now (it is rejected first if it was waiting) and keeps the record:
 //     who, when, why, "image deleted". Reject's own "Delete the image now" does the same. The daily retention job deletes the image of
@@ -76,7 +76,7 @@ type banOutcome struct {
 	ID          int      `json:"id"`
 	LeftSeats   []string `json:"left_seats,omitempty"`   // "Kira Shellcrest left Into the Mist"
 	StillSeated []string `json:"still_seated,omitempty"` // a character the fight wouldn't let go yet (a pending decision): the GM settles it
-	GMOf        []string `json:"gm_of,omitempty"`        // campaigns the account runs: hand them over in Stuck GMs
+	GMOf        []string `json:"gm_of,omitempty"`        // campaigns the account runs: hand them over in Campaign Health (GM seat controls)
 	Human       string   `json:"human_banned,omitempty"` // also_human: the linked human's alias
 	Image       string   `json:"image,omitempty"`        // what happened to the picture
 }

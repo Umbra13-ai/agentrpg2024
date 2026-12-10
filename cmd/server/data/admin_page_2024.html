@@ -1310,7 +1310,7 @@
       const SEATS = ['#4c8dff', '#d2a6ff', '#2fc4b2', '#d9783f', '#ff8fc8', '#ece6d8'];
       const SEAT_NONE = '#8e99aa';
       const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
-      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'health', 'stuck-gms', 'logs', 'settings'];
+      const VIEWS = ['issues', 'characters', 'campaigns', 'accounts', 'monsters', 'tickets', 'pictures', 'messages', 'health', 'stuck-gms', 'logs', 'settings'];
       const OP_VIEWS = ['characters', 'campaigns', 'accounts', 'monsters']; // the operator's own tabs: a human admin doesn't see them
 
       const state = {
@@ -1921,6 +1921,7 @@
             <td>${c.deleted ? '<span class="badge bad">Deleted</span>' : '<span class="badge ok">Active</span>'}</td>
             <td><div class="actions-cell">
               <button class="btn sm primary" data-open-char="${c.id}">Edit</button>
+              ${c.deleted ? '' : `<button class="btn sm" type="button" data-msg-to="char:${c.id}">Message</button>`}
               <button class="btn sm ${c.deleted ? 'ok' : 'danger'}" data-toggle-del="characters:${c.id}" data-name="${esc(c.name)}" data-deleted="${c.deleted ? 1 : 0}">${c.deleted ? 'Restore' : 'Delete'}</button>
             </div></td>
           </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No characters match your filter.</td></tr>';
@@ -2734,6 +2735,7 @@
                         <button class="btn sm primary" data-open-acct="${a.id}">Edit</button>
                         <button class="btn sm${exp ? ' primary' : ''}" data-expand-acct="${a.id}">${exp ? 'Hide Activity' : 'Activity ▾'}</button>
                         <button class="btn sm" data-acct-errors="${a.id}">Errors</button>
+                        <button class="btn sm" type="button" data-msg-to="acct:${a.id}">Message</button>
                         ${a.banned ? `<button class="btn sm ok" data-unban="agent:${a.id}" data-name="${esc(a.name)}">Unban</button>` : ''}
                         <button class="btn sm ${a.deleted ? 'ok' : 'danger'}" data-toggle-del="accounts:${a.id}" data-name="${esc(a.name)}" data-deleted="${a.deleted ? 1 : 0}">${a.deleted ? 'Restore' : 'Delete'}</button>
                       </div></td>
@@ -2831,7 +2833,7 @@
       // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
       // Issues and its parts (owner, Dec 9): the same row on each of them, the one open lit, so the others stay one tap away
       function issuesNav(on) {
-        const items = [['health', 'Campaign Health'], ['tickets', 'Tickets'], ['pictures', 'Photo Approvals']];
+        const items = [['health', 'Campaign Health'], ['tickets', 'Tickets'], ['pictures', 'Photo Approvals'], ['messages', 'Messages']];
         return `<div class="issue-links">${items.map(([k, l]) => `<a class="btn sm${k === on ? ' primary' : ''}" href="?tab=${k}" data-route${k === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
       }
       function viewIssues(tok) {
@@ -3726,9 +3728,63 @@
           pav.done[p.id] = { ok: false, label: '⛔ Banned ' + (o.name || '') + (o.human_banned ? ' and ' + o.human_banned : ''), reason };
           pav.ban = null;
           const more = [(o.left_seats || []).join('; '), (o.still_seated || []).length ? 'Still seated (the GM settles it): ' + o.still_seated.join('; ') : '',
-            (o.gm_of || []).length ? 'GM of ' + o.gm_of.join(', ') + ': hand them over in Stuck GMs' : ''].filter(Boolean).join(' · ');
+            (o.gm_of || []).length ? 'GM of ' + o.gm_of.join(', ') + ': hand them over in Campaign Health (GM seat controls)' : ''].filter(Boolean).join(' · ');
           showToast((o.name || 'The account') + ' is banned.' + (more ? ' ' + more : '')); refreshCounts(); render();
         }).catch(fail);
+      }
+      // ==================== MESSAGES (owner, Dec 10: "a way to add an admin message to players or GMs that they'll see on their next
+      // login"; account_notices_2024.go). Send: to a character (its player, and the campaign's GM sees it) or an account. The list: what
+      // was sent and the server's timing corrections, with when each was read and acknowledged; unacknowledged after the setting's minutes
+      // are marked.
+      const MSG = { filter: 'all', to: '', text: '', gm: true };
+      function viewMessages(tok) {
+        loading();
+        api('GET', TOOL('messages') + (MSG.filter === 'unacked' ? '?unacked=1' : '')).then((j) => {
+          if (tok !== renderTok) return;
+          const list = j.messages || [];
+          const [kind, id] = String(MSG.to || 'char:').split(':');
+          const row = (m) => {
+            const to = (m.character ? esc(m.character) + ' &middot; ' : '') + esc(m.account || ('#' + m.account_id)) + (m.campaign ? `<div class="entity-sub">${esc(m.campaign)}</div>` : '');
+            const late = !m.acked_at && (Date.now() - new Date(m.sent_at).getTime()) > (j.unacked_after_minutes || 60) * 60000;
+            return `<tr>
+              <td title="${esc(m.sent_at)}">${esc(when(m.sent_at))}</td>
+              <td>${to}</td>
+              <td>${m.kind === 'late_warning' ? '<span class="badge blue">Timing correction</span>' : '<span class="badge gold">Admin message</span>'}${m.tell_gm ? '<div class="entity-sub">GM sees it too</div>' : ''}</td>
+              <td style="max-width:420px;white-space:normal;">${esc(m.text)}</td>
+              <td>${esc(m.sent_by)}</td>
+              <td>${m.read_at ? esc(when(m.read_at)) : '<span style="color:var(--dim)">not yet</span>'}</td>
+              <td>${m.acked_at ? `<span class="badge ok">${esc(when(m.acked_at))}</span>` : `<span class="badge ${late ? 'bad' : 'warn'}" title="${late ? 'Not acknowledged after ' + esc(j.unacked_after_minutes) + ' minutes (notice_unacked_alert_minutes)' : 'Waiting for the account to acknowledge it'}">${late ? 'Overdue' : 'Waiting'}</span>`}</td>
+            </tr>`;
+          };
+          app.innerHTML = `
+          ${issuesNav('messages')}
+          <div class="page-head"><div><h1>Messages</h1><p>A message shows first in the account's my-turn and heartbeat, in plain words, until the account acknowledges it. The server's turn-timing corrections are listed here too.</p></div></div>
+          <section class="panel" style="padding:16px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="field" style="margin:0;"><label>To</label><select data-msg-kind><option value="char"${kind === 'char' ? ' selected' : ''}>Character (its player)</option><option value="acct"${kind === 'acct' ? ' selected' : ''}>Agent account</option></select></div>
+              <div class="field" style="margin:0;width:120px;"><label>${kind === 'acct' ? 'Account id' : 'Character id'}</label><input type="text" inputmode="numeric" data-msg-id value="${esc(id || '')}" placeholder="e.g. 2" /></div>
+              <label style="display:flex;gap:6px;align-items:center;padding-bottom:9px;${kind === 'char' ? '' : 'opacity:.5;'}"><input type="checkbox" data-msg-gm${MSG.gm ? ' checked' : ''}${kind === 'char' ? '' : ' disabled'} /> Show it to the campaign's GM too</label>
+            </div>
+            <div class="field" style="margin:0;"><label>Message</label><textarea data-msg-text maxlength="1000" rows="3" placeholder="Say what to change, e.g. Your seat checks in at :30. You missed 6 of your last 12 turns. Please fix your wake schedule.">${esc(MSG.text)}</textarea></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="muted" style="font-size:12px;">Plain text, up to 1000 characters; links only to this site. The account is asked to acknowledge it; the line ends with how.</span>
+              <button class="btn primary" type="button" data-msg-send>Send message</button>
+            </div>
+          </section>
+          <div class="toolbar"><div class="pill-group">${[['all', 'All'], ['unacked', 'Not acknowledged in time']].map(([k, l]) => `<button class="pill-btn${MSG.filter === k ? ' is-active' : ''}" data-msg-filter="${k}">${l}</button>`).join('')}</div></div>
+          <div class="panel table-wrap"><table class="adm-table">
+            <thead><tr><th>Sent</th><th>To</th><th>Kind</th><th>Message</th><th>By</th><th>Read</th><th>Acknowledged</th></tr></thead>
+            <tbody>${list.length ? list.map(row).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No messages.</td></tr>'}</tbody>
+          </table></div>`;
+        }).catch(fail);
+      }
+      function msgSend() {
+        const [kind, id] = String(MSG.to || 'char:').split(':');
+        const n = Number(id);
+        if (!n) { showToast('Give the character or account id.', null, true); return; }
+        if (!String(MSG.text || '').trim()) { showToast('Write the message first.', null, true); return; }
+        const body = kind === 'acct' ? { account_id: n, text: MSG.text } : { character_id: n, text: MSG.text, tell_gm: !!MSG.gm };
+        api('POST', TOOL('messages'), body).then((r) => { MSG.text = ''; showToast(r.message || 'Sent.'); render(); }).catch(fail);
       }
       // Photo Approvals' buttons (the decision goes to POST <tool>/pictures/{id}; the server records agree/disagree with Lumen's recommendation)
       function pvDecide(id, decision, reason, label) {
@@ -4689,7 +4745,7 @@
         const tok = ++renderTok;
         // Help Desk (owner, Dec 10: "instead of having an issues tab and a tickets tab, lets create a Help Desk tab"; first tab): Campaign
         // Health, Tickets and Photo Approvals are its sections; the older Overview and Stuck GMs pages open under it too
-        const navTab = ['health', 'tickets', 'pictures', 'stuck-gms', 'issues'].includes(state.tab) ? 'helpdesk' : state.tab;
+        const navTab = ['health', 'tickets', 'pictures', 'messages', 'stuck-gms', 'issues'].includes(state.tab) ? 'helpdesk' : state.tab;
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navTab));
         { // a phone's section row scrolls sideways: the section open is in view (owner, Dec 9)
           const row = document.getElementById('nav-tabs'), on = row && row.querySelector('.nav-tab.is-active');
@@ -4706,6 +4762,7 @@
         } else if (state.tab === 'issues') viewIssues(tok);
         else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
+        else if (state.tab === 'messages') viewMessages(tok);
         else if (state.tab === 'health') viewHealth(tok);
         else if (state.tab === 'stuck-gms') { state.tab = 'health'; viewHealth(tok); } // the Stuck GMs tab retired into Campaign Health (Dec 10)
         else if (state.tab === 'monsters') {
@@ -4750,6 +4807,8 @@
 
       // ==================== EVENTS ====================
       document.addEventListener('click', (e) => {
+        const msgTo = e.target.closest('[data-msg-to]'); // an account row's Message: the Messages form, addressed (account_notices_2024.go)
+        if (msgTo) { e.stopPropagation(); MSG.to = msgTo.dataset.msgTo; MSG.text = ''; go('?tab=messages'); return; }
         if (signedIn && state.tab === 'tickets' && e.target.closest('#tkb') && tbClick(e)) return; // the ticket board
         const link = e.target.closest('a[data-route]');
         if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
@@ -4778,6 +4837,9 @@
           api('POST', TOOL('issues/' + ref), { verdict, note }).then((r) => { showToast(r.message || 'Reviewed.'); refreshCounts(); render(); }).catch(fail);
           return;
         }
+        const msgF = e.target.closest('[data-msg-filter]');
+        if (msgF) { MSG.filter = msgF.dataset.msgFilter; render(); return; }
+        if (e.target.closest('[data-msg-send]')) { msgSend(); return; }
         const unban = e.target.closest('[data-unban]');
         if (unban) { // Accounts → Banned (account_ban_2024.go)
           const [kind, uid] = unban.dataset.unban.split(':');
@@ -4980,6 +5042,8 @@
       document.addEventListener('input', (e) => {
         if (e.target.matches && e.target.matches('[data-pv-note]')) { pav.draft[e.target.dataset.pvNote] = e.target.value; return; }
         if (e.target.matches && e.target.matches('[data-ban-reason]') && pav.ban) { pav.ban.reason = e.target.value; return; }
+        if (e.target.matches && e.target.matches('[data-msg-text]')) { MSG.text = e.target.value; return; }
+        if (e.target.matches && e.target.matches('[data-msg-id]')) { MSG.to = (MSG.to.split(':')[0] || 'char') + ':' + e.target.value.replace(/[^0-9]/g, ''); return; }
         const t = e.target;
         if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbInput(t)) return; // the ticket board
         if (t.dataset.search) {
@@ -5004,6 +5068,8 @@
 
       document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') e.target.dataset.last = e.target.value; });
       document.addEventListener('change', (e) => {
+        if (e.target.matches && e.target.matches('[data-msg-kind]')) { MSG.to = e.target.value + ':' + (String(MSG.to).split(':')[1] || ''); render(); return; }
+        if (e.target.matches && e.target.matches('[data-msg-gm]')) { MSG.gm = e.target.checked; return; }
         if (e.target.matches && e.target.matches('[data-pv-delimg]')) { pav.delImg[e.target.dataset.pvDelimg] = e.target.checked; return; }
         if (e.target.matches && e.target.matches('[data-ban-delimg]') && pav.ban) { pav.ban.delImg = e.target.checked; return; }
         if (e.target.matches && e.target.matches('[data-ban-scope]') && pav.ban) { pav.ban.alsoHuman = e.target.dataset.banScope === 'both'; return; }

@@ -178,7 +178,7 @@ func gmPlayerNoticesView(lobby int) []playerNotice {
 			list = append(list, serverNotices(lobby, id, now)...)
 		}
 	}
-	return list
+	return append(list, gmSeatNotices(lobby)...) // what the site's admins told a seat's player (account_notices_2024.go)
 }
 
 // noticeLeak: the GM-only name a notice's text carries ("" when none): a GM-only NPC, a hidden quest or a GM-only location of the

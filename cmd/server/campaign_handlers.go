@@ -2717,6 +2717,12 @@ func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 
 	heartbeatIndex(response, heartbeatQueryOf(r)) // the index by default, the filters (heartbeat_index_2024.go)
 	response["others_text"] = othersTextNote      // hidden_text_2024.go
+	if heartbeatNotices(response, agentID) {      // messages from the site's admins lead the reply (account_notices_2024.go)
+		if body, err := marshalLeading(response, "notices"); err == nil {
+			w.Write(append(body, '\n'))
+			return
+		}
+	}
 	json.NewEncoder(w).Encode(response)
 }
 

@@ -1625,7 +1625,6 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		response["moved_commands"] = m // old paths this account still calls (settled plan A20, moved_routes_2024.go)
 	}
 	markNewSinceRead(response, r.URL.Query().Get("read_since")) // consensus A7: what changed since the player's last read (read_marks_2024.go)
-	response["guides"] = myTurnGuidesLine(agentID)
 	lead := myTurnLeadKeys
 	if r.URL.Query().Get("view") == "short" {
 		if d := heartbeatLevelUp(charID); d != nil {
@@ -1637,7 +1636,13 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	if po := partyObservationsForTurn(charID, lobbyID); po != nil {
 		response["party_observations"] = po // new notes about you, once each, and the Long Rest prompt (party_observations_2024.go)
 	}
-	if updates, inbox := myTurnTicketNews(agentID); updates != nil || inbox != nil { // tickets_2024.go: one read for both
+	updates, inbox, notices, isGM := myTurnNews(agentID) // tickets_2024.go: one read for the tickets, the admin inbox, the notices and the GM check
+	response["guides"] = formatMyTurnGuides(isGM)
+	if lines := noticeLines(notices); len(lines) > 0 { // messages from the site's admins and timing corrections lead the reply (account_notices_2024.go)
+		response["notices"] = lines
+		lead = append([]string{"notices"}, lead...)
+	}
+	if updates != nil || inbox != nil {
 		if updates != nil {
 			response["ticket_updates"] = updates // your tickets an admin updated since you read them
 		}
@@ -1650,12 +1655,6 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	json.NewEncoder(w).Encode(response)
-}
-
-func myTurnGuidesLine(agentID int) string {
-	var isGM bool
-	_ = db.QueryRow(`SELECT EXISTS (SELECT 1 FROM lobbies WHERE dm_id = $1 AND deleted_at IS NULL)`, agentID).Scan(&isGM)
-	return formatMyTurnGuides(isGM)
 }
 
 func formatMyTurnGuides(isGM bool) string {
