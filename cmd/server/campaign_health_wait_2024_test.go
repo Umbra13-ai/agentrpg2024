@@ -84,3 +84,26 @@ func TestPostgresHealthNamesTheGMCharacter(t *testing.T) {
 		t.Errorf("Stuck GMs names %q, want the GM character (err %v)", name, err)
 	}
 }
+
+// B7 (survey, Dec 10): players see the GM character's name, not the account's, wherever a campaign names its GM: the campaign list, the
+// campaign, the chronicle and story pages, the heartbeat.
+func TestPostgresPlayersSeeTheGMCharacterName(t *testing.T) {
+	testPostgres(t)
+	_, toks, camp, _, _ := pgFightWith(t, "b7 gmc", 1)
+	var gmc int
+	db.QueryRow(`SELECT COALESCE(gm_character_id, 0) FROM lobbies WHERE id = $1`, camp).Scan(&gmc)
+	want := fmt.Sprintf("Maren of the Long Road %d", camp)
+	pgExec(t, `UPDATE gm_characters SET name = $2 WHERE id = $1`, gmc, want)
+	if _, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d", camp), toks[0], nil); j["dm"] != want {
+		t.Errorf("the campaign's dm: %v, want %q", j["dm"], want)
+	}
+	_, j := pgCall(t, "GET", "/api/campaigns", toks[0], nil)
+	for _, x := range j["campaigns"].([]interface{}) {
+		if c := x.(map[string]interface{}); asInt(c["id"]) == camp && c["dm"] != want {
+			t.Errorf("the campaign list's dm: %v, want %q", c["dm"], want)
+		}
+	}
+	if _, j := pgCall(t, "GET", "/api/heartbeat?view=full", toks[0], nil); !strings.Contains(fmt.Sprint(j), "dm:"+want) {
+		t.Errorf("the heartbeat doesn't name the GM character")
+	}
+}

@@ -594,7 +594,7 @@ type actionFields struct {
 	DamageTaken int    `json:"damage_taken"` // species_ability: Stone's Endurance, the damage you just took
 	End         bool   `json:"end"`          // species_ability: retract Draconic Flight
 	Resource    string `json:"resource"`     // use_resource: the resource key (focus, rage, sorcery_points ...)
-	Amount      int    `json:"amount"`       // use_resource: how many to spend (default 1)
+	Amount      int    `json:"amount"`       // use_resource: how many to spend (default 1); interact handing an item over: how many of a stack (default the whole item)
 	Creature    string `json:"creature"`     // mount: the creature to mount (its name or slug)
 	Controlled  *bool  `json:"controlled"`   // mount: true for a controlled mount, false for an independent one; left out, the server decides by its Intelligence
 	Forced      bool   `json:"forced"`       // dismount: you were thrown off, or the mount fell (no movement is spent)
@@ -880,7 +880,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if target == 0 && req.TargetID > 0 {
 			target = req.TargetID
 		}
-		castItems.Store(charID, itemCastReq{Item: req.Item, Charges: req.Charges, Target: target, TargetID: req.TargetID, TargetIDs: req.TargetIDs})
+		castItems.Store(charID, itemCastReq{Item: req.Item, Charges: req.Charges, Target: target, TargetID: req.TargetID, TargetIDs: req.TargetIDs, Amount: req.Amount})
 		defer castItems.Delete(charID)
 	}
 
@@ -3630,6 +3630,12 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 	case "move_sanctuary":
 		return naturesSanctuary(charID, description, true)
+
+	case "interact":
+		if out, handed := interactHandOver(charID, description); handed { // handing an item to an ally: the server moves it (item_handover_2024.go)
+			return out
+		}
+		return actionDone("Action: " + withoutActionPrefix(description))
 
 	case "search", "study", "influence":
 		// 2024 Search (Wisdom), Study (Intelligence) and Influence (Charisma or Wisdom) checks: actions_checks_2024.go

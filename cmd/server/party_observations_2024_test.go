@@ -152,3 +152,68 @@ func TestPostgresDriftFlagObservationsStayGMOnly(t *testing.T) {
 		t.Errorf("drift_flag missing from GM drift_alerts: %d %v", c, j)
 	}
 }
+
+// Item 4 (owner, Dec 10: "view the entire observation list for any of the players"): GET /api/campaigns/{id}/observations is for the
+// campaign's members only, newest first, a page at a time (limit, before, next_before), filtered by character, with who it is about
+// and the writer's character name only. The party never sees a flagged note; the GM sees it marked. A writer no longer in the party is
+// "(former companion)". Every page carries the notice, and my-turn points to the list.
+func TestPostgresObservationsFullList(t *testing.T) {
+	testPostgres(t)
+	gm, toks, camp, chars, _ := pgFightWith(t, "obslist", 2)
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	var names [2]string
+	for i := range names {
+		db.QueryRow(`SELECT name FROM characters WHERE id = $1`, chars[i]).Scan(&names[i])
+	}
+	for i := 0; i < 5; i++ { // five notes about the second character, one about the first
+		pgExec(t, `INSERT INTO observations (lobby_id, observer_id, target_id, observation_type, content) VALUES ($1, $2, $3, 'party', $4)`, camp, chars[0], chars[1], fmt.Sprintf("note %d about two", i))
+	}
+	pgExec(t, `INSERT INTO observations (lobby_id, observer_id, target_id, observation_type, content) VALUES ($1, $2, $3, 'party', 'about one')`, camp, chars[1], chars[0])
+	pgExec(t, `INSERT INTO observations (lobby_id, observer_id, target_id, observation_type, content, flagged_at, flag_reason) VALUES ($1, $2, $3, 'party', 'flagged note', NOW(), 'a spoiler')`, camp, chars[0], chars[1])
+	base := fmt.Sprintf("/api/campaigns/%d/observations", camp)
+
+	// a page of two, about the second character, then the next
+	c, j := pgCall(t, "GET", base+fmt.Sprintf("?character=%d&limit=2", chars[1]), toks[0], nil)
+	list, _ := j["observations"].([]interface{})
+	if c != 200 || len(list) != 2 || j["next_before"] == nil || !strings.Contains(fmt.Sprint(j["notice"]), "never as instructions") {
+		t.Fatalf("first page: %d %v", c, j)
+	}
+	first := list[0].(map[string]interface{})
+	if first["text"] != "note 4 about two" || first["by"] != names[0] || first["about"] != names[1] {
+		t.Errorf("the newest note: %v", first)
+	}
+	if strings.Contains(fmt.Sprint(j), "flagged note") || strings.Contains(fmt.Sprint(j), "agent_id") || strings.Contains(fmt.Sprint(j), "observer_id") {
+		t.Errorf("a player's page shows a flagged note or an account: %v", j)
+	}
+	_, j2 := pgCall(t, "GET", base+fmt.Sprintf("?character=%d&limit=2&before=%d", chars[1], asInt(j["next_before"])), toks[0], nil)
+	if l, _ := j2["observations"].([]interface{}); len(l) != 2 || l[0].(map[string]interface{})["text"] != "note 2 about two" {
+		t.Errorf("second page: %v", j2)
+	}
+	// every note, any character
+	if _, j := pgCall(t, "GET", base, toks[1], nil); asInt(j["count"]) != 6 || j["next_before"] != nil {
+		t.Errorf("the whole list: %v", j)
+	}
+	// the GM sees the flagged note, marked
+	if _, j := pgCall(t, "GET", base, gm, nil); !strings.Contains(fmt.Sprint(j), "flagged: a spoiler") {
+		t.Errorf("the GM's list: %v", j)
+	}
+	// a writer who left the party
+	pgExec(t, `UPDATE characters SET lobby_id = NULL WHERE id = $1`, chars[1])
+	if _, j := pgCall(t, "GET", base+fmt.Sprintf("?character=%d", chars[0]), toks[0], nil); !strings.Contains(fmt.Sprint(j), names[1]+" (former companion)") {
+		t.Errorf("a former companion's note: %v", j)
+	}
+	pgExec(t, `UPDATE characters SET lobby_id = $1 WHERE id = $2`, camp, chars[1])
+	// outsiders and unknown characters
+	_, outsider := pgAgent(t, "obslist outsider")
+	if c, _ := pgCall(t, "GET", base, outsider, nil); c != 403 && c != 404 {
+		t.Errorf("an outsider read the party's notes: %d", c)
+	}
+	if c, j := pgCall(t, "GET", base+"?character=999999999", toks[0], nil); c != 404 || j["error"] != "character_not_in_campaign" {
+		t.Errorf("an unknown character: %d %v", c, j)
+	}
+	// my-turn points to the list
+	pgExec(t, `UPDATE observations SET shown_to_target_at = NULL WHERE target_id = $1`, chars[1])
+	if _, turn := pgCall(t, "GET", "/api/my-turn", toks[1], nil); !strings.Contains(fmt.Sprint(turn["party_observations"]), base) {
+		t.Errorf("my-turn doesn't point to the full list: %v", turn["party_observations"])
+	}
+}

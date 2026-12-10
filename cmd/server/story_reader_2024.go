@@ -419,7 +419,7 @@ func serveStoryJSON(w http.ResponseWriter, r *http.Request, campaignID int) {
 
 // loadStory reads the campaign's story, the log made into chapters (the one reader of it); it has answered the request itself when ok is false.
 func loadStory(w http.ResponseWriter, r *http.Request, campaignID int) (name, gmName string, chapters []storyChapter, total int, ok bool) {
-	err := db.QueryRow(`SELECT l.name, COALESCE(a.name, '') FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, campaignID).Scan(&name, &gmName)
+	err := db.QueryRow(`SELECT l.name, COALESCE(COALESCE((SELECT g.name FROM gm_characters g WHERE g.id = l.gm_character_id AND g.deleted_at IS NULL), a.name), '') FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, campaignID).Scan(&name, &gmName)
 	if err == sql.ErrNoRows {
 		pageNotFound(w, r, fmt.Sprintf("There is no campaign %d.", campaignID))
 		return
