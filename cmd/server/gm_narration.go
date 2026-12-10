@@ -1048,6 +1048,10 @@ func handleGMStatus(w http.ResponseWriter, r *http.Request) {
 		response["inbox"] = map[string]interface{}{"count": len(inbox), "oldest": inbox[0], "all": fmt.Sprintf("GET /api/campaigns/%d/gm/inbox", campaignID)}
 		gmTasks = append(gmTasks, inboxTask(campaignID, inbox))
 	}
+	if hint := storyStaleHint(campaignID); hint != "" { // rounds closed with no narration (story_staleness_2024.go; I-ALDEN, Dec 10)
+		response["story_page"] = hint
+		gmTasks = append(gmTasks, hint)
+	}
 	if task := pauseTask(campaignID); task != "" { // a fight paused for the GM's decision (combat_pause_2024.go, G1)
 		response["paused_for_your_decision"] = pendingDecisions(campaignID)
 		gmTasks = append([]string{task}, gmTasks...)
@@ -1173,7 +1177,7 @@ func shortGMStatus(campaignID int, full map[string]interface{}, summary inboxSum
 	}
 	// what waits on the GM stays in the short view: a pause for its decision, players' asks and notices, open items, pick-ups to veto, unfinished characters
 	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check",
-		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters"} {
+		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters", "story_page"} {
 		if v, ok := full[key]; ok {
 			out[key] = v
 		}

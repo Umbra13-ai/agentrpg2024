@@ -219,7 +219,7 @@ func openNoncombatRound(w http.ResponseWriter, lobby int) (*roundRecord, string,
 
 // handleRoundResolve godoc
 // @Summary Resolve submitted turns of a round outside a fight (GM only)
-// @Description At your check-in, resolve the submitted turns of the open round outside a fight, in an order that suits the story. {"character_id": N} resolves that character's submission: its steps run in the order they were sent, each as the player's own request (the server checks each one now; a refused step says why). Without character_id every submitted turn resolves, in the order they were sent. {"character_id": N, "ruling": "..."} decides that submission yourself instead of applying it (a rest interrupted by an ambush, an action that can't happen): the ruling is written to the log and the turn is resolved. A turn whose every step is refused is not resolved: the player is told why and can send a new one. When every character who chooses its turn has resolved, the round closes and the next opens at once (round_complete). A player's speak or other GM-ruled action sent straight in (not as a submission) is not resolved here: your narration answers it, and the reply lists it under answered_by_narration. A resolve for a character whose turn the last round already took says so (already_resolved). The reply reminds you of your next check-in and the round's final check-in.
+// @Description At your check-in, resolve the submitted turns of the open round outside a fight, in an order that suits the story. {"character_id": N} resolves that character's submission: its steps run in the order they were sent, each as the player's own request (the server checks each one now; a refused step says why). Without character_id every submitted turn resolves, in the order they were sent. {"character_id": N, "ruling": "..."} decides that submission yourself instead of applying it (a rest interrupted by an ambush, an action that can't happen): the ruling is written to the log and the turn is resolved. A turn whose every step is refused is not resolved: the player is told why and can send a new one. When every character who chooses its turn has resolved, the round closes and the next opens at once (round_complete). Rulings go to the players. Only gm/narrate reaches the story page: when rounds have closed with no narration since, story_page says so. A player's speak or other GM-ruled action sent straight in (not as a submission) is not resolved here: your narration answers it, and the reply lists it under answered_by_narration. A resolve for a character whose turn the last round already took says so (already_resolved). The reply reminds you of your next check-in and the round's final check-in.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -537,6 +537,9 @@ func afterRoundChange(lobby int, round *roundRecord, reply map[string]interface{
 	if next != nil {
 		reply["round_complete"] = roundCompleteText(round.Kind, round.Number, next)
 		reply["next_round"] = next.Number
+		if hint := storyStaleHint(lobby); hint != "" { // the round closed with no narration (story_staleness_2024.go; I-ALDEN, Dec 10)
+			reply["story_page"] = hint
+		}
 	}
 	in, now, err := loadCheckIn(lobby)
 	if err != nil {

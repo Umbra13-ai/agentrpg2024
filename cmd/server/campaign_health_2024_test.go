@@ -11,21 +11,23 @@ import (
 
 func defaultTestHealthSettings() healthSettings {
 	return healthSettings{
-		WaitMinutes:         30,
-		GraceMinutes:        5,
-		RedAfterMinutes:     60,
-		OnTimeMinutes:       10,
-		PlayerWindowHours:   48,
-		GMWindowShortHours:  12,
-		GMWindowLongHours:   48,
-		OnTimePct:           50,
-		StandInPct:          25,
-		MissedInARow:        3,
-		MinTurns:            5,
-		NoNarrationHours:    3,
-		PartyAbsentPct:      50,
-		GMAutoNudgeMinutes:  60,
-		GMAutoWantedMinutes: 180,
+		WaitMinutes:           30,
+		GraceMinutes:          5,
+		RedAfterMinutes:       60,
+		OnTimeMinutes:         10,
+		PlayerWindowHours:     48,
+		GMWindowShortHours:    12,
+		GMWindowLongHours:     48,
+		OnTimePct:             50,
+		StandInPct:            25,
+		MissedInARow:          3,
+		MinTurns:              5,
+		NoNarrationHours:      3,
+		NarrationRoundsYellow: 1,
+		NarrationRoundsRed:    2,
+		PartyAbsentPct:        50,
+		GMAutoNudgeMinutes:    60,
+		GMAutoWantedMinutes:   180,
 	}
 }
 
@@ -162,12 +164,30 @@ func TestEvaluateCampaignHealth(t *testing.T) {
 		GMWantedAt: &wanted, GMStallSince: &stall,
 	}, "red", "GM wanted", "Alden")
 
+	// the Narrating line (owner, Dec 10): fires with nobody waiting; hours on a running schedule, or rounds closed without one
 	oldNar := now.Add(-4 * time.Hour)
 	assertColor("red_no_narration_3h", healthFacts{
 		Status: "active", ScheduleState: "on", Scheduled: true, Now: now, GMName: "Alden",
 		LastNarrationAt: &oldNar,
-		Waits:           []healthWait{{Since: now.Add(-2 * time.Minute), Who: "Calla", What: "declare"}},
-	}, "red", "No narration for 4h", "Alden")
+	}, "red", "No narration on the story page for 4h")
+	recentNar := now.Add(-40 * time.Minute)
+	assertColor("yellow_one_round_without_narration", healthFacts{
+		Status: "active", ScheduleState: "on", Scheduled: true, Now: now, GMName: "Alden",
+		LastNarrationAt: &recentNar, NarrationRounds: 1, NarrationSinceRound: 338,
+	}, "yellow", "for 1 round(s) (since round 338")
+	assertColor("red_two_rounds_without_narration", healthFacts{
+		Status: "active", ScheduleState: "on", Scheduled: true, Now: now, GMName: "Alden",
+		LastNarrationAt: &recentNar, NarrationRounds: 2, NarrationSinceRound: 338,
+		GMShort: participationStats{TurnsDue: 6, OnTimeCount: 6, OnTimePct: 100},
+	}, "red", "for 2 round(s)", "turns are being ruled on time")
+	assertColor("green_fight_exempt", healthFacts{
+		Status: "active", ScheduleState: "on", Scheduled: true, Now: now, GMName: "Alden",
+		LastNarrationAt: &oldNar, NarrationRounds: 3, InFight: true, GMShort: participationStats{TooFew: true},
+	}, "green")
+	assertColor("green_story_current", healthFacts{
+		Status: "active", ScheduleState: "on", Scheduled: true, Now: now, GMName: "Alden",
+		LastNarrationAt: &recentNar, GMShort: participationStats{TooFew: true},
+	}, "green")
 
 	// 2 of 3 living missed 3+ in a row (>50%) -> RED; 1 of 2 (50%) -> YELLOW only.
 	assertColor("red_party_absent", healthFacts{

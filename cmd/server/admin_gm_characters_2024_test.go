@@ -16,6 +16,7 @@ import (
 // change is in the admin change log; without the key nothing is read or changed.
 func TestPostgresAdminGMCharacters(t *testing.T) {
 	testPostgres(t)
+	pictureReviewOff(t) // uploads apply at once in this test
 	const key = "test-admin-key-for-gm-characters"
 	t.Setenv("ADMIN_KEY", key)
 	gm, toks, camp, chars, _ := pgFightWith(t, "admingm", 1)

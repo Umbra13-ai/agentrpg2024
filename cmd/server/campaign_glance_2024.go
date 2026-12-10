@@ -230,7 +230,9 @@ func adminHealth(w http.ResponseWriter) {
 var healthListOnly int
 
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
-func campaignHealthList() ([]map[string]interface{}, error) { return campaignHealthListFor(healthListOnly) }
+func campaignHealthList() ([]map[string]interface{}, error) {
+	return campaignHealthListFor(healthListOnly)
+}
 
 // campaignHealthListFor: the health list, or one campaign's summary alone when only is set (a health recommendation's snapshot).
 func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
@@ -362,6 +364,8 @@ func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
 			GMShort:         part.GM.Short,
 			OpenTickets:     tickets,
 		}
+		stale := storyStaleness(c.id)
+		facts.NarrationRounds, facts.NarrationSinceRound, facts.InFight = stale.Rounds, stale.SinceRound, stale.InFight
 		if c.awayUntil.Valid {
 			t := c.awayUntil.Time
 			facts.GMAwayUntil = &t
@@ -399,6 +403,13 @@ func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
 			"participation": part,
 			"health":        map[string]interface{}{"color": color, "reasons": reasons},
 			"needs_someone": needsSomeone,
+		}
+		// the GM card's two lines (owner, Dec 10): resolving turns (participation.gm) and narrating, each with its color and why
+		if c.st == schedulePaused || (c.awayUntil.Valid && c.awayUntil.Time.After(w.now)) || (c.status != "" && c.status != "active") {
+			v["narrating"] = map[string]interface{}{"color": "", "why": "Not checked: the campaign is paused", "rounds_since": stale.Rounds, "since_round": stale.SinceRound}
+		} else {
+			nc, nwhy := narratingLine(facts, cfg)
+			v["narrating"] = map[string]interface{}{"color": nc, "why": nwhy, "rounds_since": stale.Rounds, "since_round": stale.SinceRound}
 		}
 		if g.Round != nil {
 			v["round"] = g.Round.Name

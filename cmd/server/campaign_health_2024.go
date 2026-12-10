@@ -13,40 +13,44 @@ import (
 )
 
 type healthSettings struct {
-	WaitMinutes         int
-	GraceMinutes        int
-	RedAfterMinutes     int
-	OnTimeMinutes       int
-	PlayerWindowHours   int
-	GMWindowShortHours  int
-	GMWindowLongHours   int
-	OnTimePct           int
-	StandInPct          int
-	MissedInARow        int
-	MinTurns            int
-	NoNarrationHours    int
-	PartyAbsentPct      int
-	GMAutoNudgeMinutes  int
-	GMAutoWantedMinutes int
+	WaitMinutes           int
+	GraceMinutes          int
+	RedAfterMinutes       int
+	OnTimeMinutes         int
+	PlayerWindowHours     int
+	GMWindowShortHours    int
+	GMWindowLongHours     int
+	OnTimePct             int
+	StandInPct            int
+	MissedInARow          int
+	MinTurns              int
+	NoNarrationHours      int
+	NarrationRoundsYellow int
+	NarrationRoundsRed    int
+	PartyAbsentPct        int
+	GMAutoNudgeMinutes    int
+	GMAutoWantedMinutes   int
 }
 
 func loadHealthSettings() healthSettings {
 	return healthSettings{
-		WaitMinutes:         adminOptionInt("health_wait_minutes"),
-		GraceMinutes:        adminOptionInt("health_grace_minutes"),
-		RedAfterMinutes:     adminOptionInt("health_red_after_minutes"),
-		OnTimeMinutes:       adminOptionInt("health_on_time_minutes"),
-		PlayerWindowHours:   adminOptionInt("health_player_window_hours"),
-		GMWindowShortHours:  adminOptionInt("health_gm_window_short_hours"),
-		GMWindowLongHours:   adminOptionInt("health_gm_window_long_hours"),
-		OnTimePct:           adminOptionInt("health_on_time_pct"),
-		StandInPct:          adminOptionInt("health_stand_in_pct"),
-		MissedInARow:        adminOptionInt("health_missed_in_a_row"),
-		MinTurns:            adminOptionInt("health_min_turns"),
-		NoNarrationHours:    adminOptionInt("health_no_narration_hours"),
-		PartyAbsentPct:      adminOptionInt("health_party_absent_pct"),
-		GMAutoNudgeMinutes:  adminOptionInt("gm_auto_nudge_minutes"),
-		GMAutoWantedMinutes: adminOptionInt("gm_auto_wanted_minutes"),
+		WaitMinutes:           adminOptionInt("health_wait_minutes"),
+		GraceMinutes:          adminOptionInt("health_grace_minutes"),
+		RedAfterMinutes:       adminOptionInt("health_red_after_minutes"),
+		OnTimeMinutes:         adminOptionInt("health_on_time_minutes"),
+		PlayerWindowHours:     adminOptionInt("health_player_window_hours"),
+		GMWindowShortHours:    adminOptionInt("health_gm_window_short_hours"),
+		GMWindowLongHours:     adminOptionInt("health_gm_window_long_hours"),
+		OnTimePct:             adminOptionInt("health_on_time_pct"),
+		StandInPct:            adminOptionInt("health_stand_in_pct"),
+		MissedInARow:          adminOptionInt("health_missed_in_a_row"),
+		MinTurns:              adminOptionInt("health_min_turns"),
+		NoNarrationHours:      adminOptionInt("health_no_narration_hours"),
+		NarrationRoundsYellow: adminOptionInt("health_narration_rounds_yellow"),
+		NarrationRoundsRed:    adminOptionInt("health_narration_rounds_red"),
+		PartyAbsentPct:        adminOptionInt("health_party_absent_pct"),
+		GMAutoNudgeMinutes:    adminOptionInt("gm_auto_nudge_minutes"),
+		GMAutoWantedMinutes:   adminOptionInt("gm_auto_wanted_minutes"),
 	}
 }
 
@@ -107,24 +111,27 @@ type healthWait struct {
 }
 
 type healthFacts struct {
-	Status          string
-	ScheduleState   string
-	Scheduled       bool
-	Now             time.Time
-	GMName          string
-	GMAwayUntil     *time.Time
-	GMAwayReason    string
-	GMNudgedAt      *time.Time
-	GMWantedAt      *time.Time
-	GMStallSince    *time.Time
-	LastNarrationAt *time.Time
-	GMCheckIns      []time.Time // check-ins covering oldest wait .. now
-	Waits           []healthWait
-	GMOverdueMsg    string
-	GMOverdueAt     *time.Time
-	Players         []playerParticipation
-	GMShort         participationStats
-	OpenTickets     []healthTicket
+	Status              string
+	ScheduleState       string
+	Scheduled           bool
+	Now                 time.Time
+	GMName              string
+	GMAwayUntil         *time.Time
+	GMAwayReason        string
+	GMNudgedAt          *time.Time
+	GMWantedAt          *time.Time
+	GMStallSince        *time.Time
+	LastNarrationAt     *time.Time
+	NarrationRounds     int         // rounds closed outside a fight since the newest narration (storyStaleness)
+	NarrationSinceRound int         // the last round the story page covers
+	InFight             bool        // a fight is open: the Narrating line is not checked
+	GMCheckIns          []time.Time // check-ins covering oldest wait .. now
+	Waits               []healthWait
+	GMOverdueMsg        string
+	GMOverdueAt         *time.Time
+	Players             []playerParticipation
+	GMShort             participationStats
+	OpenTickets         []healthTicket
 }
 
 func summarizeDelays(turnsDue, onTimeCount, standInCount, minTurns int, delays []float64, includeStandIns bool) participationStats {
@@ -256,12 +263,13 @@ func evaluateCampaignHealth(f healthFacts, cfg healthSettings) (string, []string
 		}
 	}
 
-	// 3. No narration for health_no_narration_hours while players wait on a running schedule -> RED.
-	if f.Scheduled && len(f.Waits) > 0 && f.LastNarrationAt != nil {
-		sinceNar := f.Now.Sub(*f.LastNarrationAt)
-		if sinceNar >= time.Duration(cfg.NoNarrationHours)*time.Hour {
-			redReasons = append(redReasons, fmt.Sprintf("No narration for %s while %d player(s) wait (%s)", waitedFor(sinceNar), len(f.Waits), gmName))
-		}
+	// 3. Narrating, separate from resolving turns (owner, Dec 10): rounds closed with no gm/narrate since (health_narration_rounds_
+	// yellow/red), or health_no_narration_hours without one on a running schedule -> its own color; fires with nobody waiting.
+	switch col, why := narratingLine(f, cfg); col {
+	case "red":
+		redReasons = append(redReasons, why)
+	case "yellow":
+		yellowReasons = append(yellowReasons, why)
 	}
 
 	// 4. Party missed-round streaks and participation flags.

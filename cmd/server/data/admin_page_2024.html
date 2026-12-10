@@ -1026,6 +1026,10 @@
     .chw .set-desc { font-size: 12.5px; color: var(--ch-soft); line-height: 1.45; }
     .chw .set-btn { padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; background: rgba(212,168,83,.16); border: 1px solid rgba(212,168,83,.6); color: var(--ch-gold-b); cursor: pointer; }
     .chw .set-btn:hover { background: rgba(212,168,83,.25); color: #fff; }
+    .chw .gm-narr { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; border-radius: 8px; background: rgba(7,9,15,.55); border: 1px solid var(--ch-line2); }
+    .chw .gm-narr.is-red { border-color: var(--red-bd); background: rgba(244,63,94,.1); } .chw .gm-narr.is-yellow { border-color: var(--yellow-bd); background: rgba(245,158,11,.08); }
+    .chw .gm-narr-k { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ch-muted); } .chw .gm-narr .st-pill { padding: 2px 8px; font-size: 10px; }
+    .chw .gm-narr-why { font-size: 12px; color: var(--ch-soft); flex: 1 1 220px; }
     /* Campaign Health: the GM seat controls and Lumen's recommend-only strip (owner, Dec 10: stuck-gm-mockup.html) */
     .chw { --sky-bg: rgba(96,165,250,.14); --sky-bd: rgba(96,165,250,.42); --violet-bg: rgba(192,132,252,.14); --violet-bd: rgba(192,132,252,.42); }
     .chw .gm-ctrl { padding: 13px 15px; border-radius: 11px; background: rgba(11,14,22,.74); border: 1px solid var(--ch-line); display: flex; flex-direction: column; gap: 11px; }
@@ -3776,8 +3780,15 @@
                   <span class="gm-name">${esc(c.gm || '(none)')}</span>
                   <span class="p-sub-quiet">Last narration ${c.last_narration_at ? esc(ago(c.last_narration_at)) : 'never'}</span>
                 </div>
-                <div class="gm-windows">${win(`Last ${g.short_window_hours} hours`, g.short || {}, l12)}${win(`Last ${g.long_window_hours} hours`, g.long || {}, l48)}</div>
+                <div class="gm-windows">${win(`Resolving turns · last ${g.short_window_hours} hours`, g.short || {}, l12)}${win(`Resolving turns · last ${g.long_window_hours} hours`, g.long || {}, l48)}</div>
+                ${narrLine(c)}
               </div>`;
+          };
+          // the GM's second check (owner, Dec 10): narrating, apart from resolving turns; its own color and why
+          const narrLine = (c) => {
+            const n = c.narrating; if (!n) return '';
+            const col = n.color || 'grey', word = { red: 'Red', yellow: 'Yellow', green: 'Green', grey: 'Not checked' }[col];
+            return `<div class="gm-narr is-${esc(col)}"><span class="gm-narr-k">Narrating</span><span class="st-pill st-${esc(col)}">${CH_ICONS[col]}<span>${esc(word)}</span></span><span class="gm-narr-why">${esc(n.why || '')}</span></div>`;
           };
           const party = (c) => {
             const pp = c.participation || {}, ps = pp.players || [], hrs = pp.player_window_hours || 48;
@@ -3966,7 +3977,9 @@
             ['health_grace_minutes', 'Check-in grace period', 'min', 'Minutes past a GM check-in before a queued player turn counts as overdue (Yellow).'],
             ['health_red_after_minutes', 'Red after a missed check-in', 'min', 'A wait turns Red at the second missed GM check-in or this many minutes past the first, whichever is later; on campaigns without a schedule, Red after this many minutes.'],
             ['health_wait_minutes', 'No-schedule wait fallback', 'min', 'Wait threshold for Yellow on campaigns without a check-in schedule.'],
-            ['health_no_narration_hours', 'No-narration threshold for Red', 'h', 'Marks a running campaign Red when players are waiting and no GM narration has posted for this long.'],
+            ['health_no_narration_hours', 'No-narration threshold for Red', 'h', 'The Narrating line turns Red when no GM narration (gm/narrate, the story page) has posted for this long on a running schedule, waiting players or not.'],
+            ['health_narration_rounds_yellow', 'Rounds without narration for Yellow', '', 'The Narrating line turns Yellow when this many rounds outside a fight have closed with no gm/narrate since.'],
+            ['health_narration_rounds_red', 'Rounds without narration for Red', '', 'The Narrating line turns Red when this many rounds outside a fight have closed with no gm/narrate since.'],
             ['health_party_absent_pct', 'Most of the party absent (Red)', '%', 'Red when more than this share of living seats hit the missed-rounds threshold.'],
             ['gm_auto_nudge_minutes', 'Quiet GM nudge', 'min', 'Existing setting: triggers Yellow on Campaign Health and also sends the automatic quiet-GM nudge email.', true],
             ['gm_auto_wanted_minutes', 'GM wanted escalation', 'min', 'Existing setting: triggers Red on Campaign Health and also creates the automatic GM-wanted post.', true],

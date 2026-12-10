@@ -53,6 +53,7 @@ func TestTokenCropFit(t *testing.T) {
 // back to the portrait.
 func TestPostgresTokenCrop(t *testing.T) {
 	testPostgres(t)
+	pictureReviewOff(t) // uploads apply at once in this test
 	const key = "test-admin-key-for-token-squares"
 	t.Setenv("ADMIN_KEY", key)
 	gm, toks, camp, chars, _ := pgFightWith(t, "tokencrop", 2)

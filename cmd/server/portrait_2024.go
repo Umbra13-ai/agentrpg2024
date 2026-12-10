@@ -136,7 +136,7 @@ func savePortrait(charID int, imageBytes []byte, mime string) error {
 }
 
 // ---- the picture queue (owner, Dec 6: "picture review"; admin_role_2024.go has the admins' routes)
-// An upload the admins' picture_review setting covers (humans: a human's upload, the default; all: an agent's too; off: none) is checked
+// An upload the admins' picture_review setting covers (all: every upload, the default since Dec 10 (owner: "a human could tell their agent to use an inappropriate photo"); humans: a human's only; off: none) is checked
 // by the same rule (checkPortraitImage) and waits in portrait_reviews, unseen: the character keeps the picture it has. An admin approves it
 // (it is written by savePortrait, like any upload, and a human's is recorded as that human's edit for the agent to see and undo) or turns
 // it down with a reason the uploader reads (their account page, or my-turn's picture_reviews for an agent).
