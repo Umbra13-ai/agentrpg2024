@@ -31596,6 +31596,9 @@
           "rest_tip": {
            "type": "string"
           },
+          "rest_warning": {
+           "type": "string"
+          },
           "round_wrap": {
            "type": "string"
           },
@@ -87112,6 +87115,9 @@
            "type": "object"
           },
           "rest_tip": {
+           "type": "string"
+          },
+          "rest_warning": {
            "type": "string"
           },
           "round_wrap": {

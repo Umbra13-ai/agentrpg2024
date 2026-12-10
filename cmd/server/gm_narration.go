@@ -1770,10 +1770,20 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		if restKindAsked != "long" && mentionsMeal(req.Narration) {
 			response["meal_tip"] = mealTip
 		}
+		_, roundsBefore, startMinBefore := whereState(campaignID)
+		beforeMin := startMinBefore + roundsBefore/10
 		if setWhere(campaignID, where) { // the players' where-you-are line (where_you_are_2024.go)
 			response["where_you_are"] = whereYouAre(campaignID)
 			if where.Day != nil || where.Hour != nil {
 				response["clock_note"] = clockSetNote
+				_, roundsAfter, startMinAfter := whereState(campaignID)
+				if movedHours := (startMinAfter + roundsAfter/10 - beforeMin) / 60; movedHours >= 6 && restKindAsked == "" {
+					if words := narratedRestTriggerWords(req.Narration, campaignPCNames(campaignID)); len(words) > 0 && !partyLongRestInLastHours(campaignID, 16) {
+						warn := restNotAppliedWarning(words, movedHours)
+						response["rest_warning"] = warn
+						addGMNotice(campaignID, warn)
+					}
+				}
 			}
 		}
 		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)
