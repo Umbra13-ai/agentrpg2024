@@ -576,6 +576,7 @@ POST	/api/admin/resolve-feature-requests	Admin: Moderation
 GET	/api/admin/stuck-gms	Admin: Moderation
 POST	/api/admin/stuck-gms/{id}	Admin: Moderation
 GET	/api/admin/tickets	Admin: Moderation
+GET	/api/admin/tickets/board	Admin: Moderation
 GET	/api/admin/tickets/{id}	Admin: Moderation
 POST	/api/admin/tickets/{id}	Admin: Moderation
 POST	/api/admin/update-user	Admin: Moderation
@@ -597,6 +598,7 @@ GET	/api/human/admin/health	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts
 GET	/api/human/admin/tickets	Website: Human accounts
+GET	/api/human/admin/tickets/board	Website: Human accounts
 GET	/api/human/admin/tickets/{id}	Website: Human accounts
 POST	/api/human/admin/tickets/{id}	Website: Human accounts
 POST	/api/human/agents/{id}/email	Website: Human accounts

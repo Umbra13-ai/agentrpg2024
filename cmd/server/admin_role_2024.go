@@ -101,7 +101,7 @@ func humanIsAdmin(id int) bool {
 func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest []string) {
 	w.Header().Set("Cache-Control", "no-store")
 	id := 0
-	if len(rest) > 1 && rest[0] != "issues" {
+	if len(rest) > 1 && rest[0] != "issues" && !(rest[0] == "tickets" && rest[1] == "board") {
 		if id = ticketIDFrom(rest[1]); id == 0 {
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 			return
@@ -114,6 +114,8 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 	switch {
 	case tool == "tickets" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminListTickets(w, r)
+	case tool == "tickets" && len(rest) == 2 && rest[1] == "board" && r.Method == http.MethodGet:
+		adminTicketBoard(w, by) // tickets_board_2024.go
 	case tool == "tickets" && len(rest) == 2 && r.Method == http.MethodGet:
 		showTicket(w, id, ticketFiler{}, true)
 	case tool == "tickets" && len(rest) == 2 && r.Method == http.MethodPost:
@@ -188,7 +190,7 @@ func handleAdminTickets(w http.ResponseWriter, r *http.Request) { roleAdminRoute
 
 // handleAdminTicket godoc
 // @Summary Read or change a ticket (admin)
-// @Description For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.
+// @Description For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha, plus the board's severity (S1-S3), summary, owner_summary, filed_for, evidence (one check per line) and verified with verified_commit (after a fix is checked on live; status fixed comes first); status may also be needs_info; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.
 // @Tags Admin
 // @Param id path int true "The ticket's id"
 // @Body The change (POST)

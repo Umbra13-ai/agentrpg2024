@@ -665,6 +665,218 @@
       .stage { overflow-wrap: break-word; }
       html, body { overflow-x: hidden; }
     }
+      /* ==================== THE TICKET BOARD (owner, Dec 9: Antigravity's design, approved) ====================
+         The design's styles, kept under .tkb so the rest of the console is untouched; its phone frame is the narrow screen here. */
+      .tkb { --ok: #34d399; --ok-bg: rgba(16, 185, 129, 0.14); --ok-bd: rgba(52, 211, 153, 0.42); --rose-bg: rgba(244, 63, 94, 0.14); --rose-bd: rgba(244, 63, 94, 0.42);
+        --amber-bg: rgba(245, 158, 11, 0.14); --amber-bd: rgba(245, 158, 11, 0.42); --sky: #60a5fa; --sky-bg: rgba(96, 165, 250, 0.14); --sky-bd: rgba(96, 165, 250, 0.42);
+        --violet: #c084fc; --violet-bg: rgba(192, 132, 252, 0.14); --violet-bd: rgba(192, 132, 252, 0.42); --violet-t: #e9d5ff;
+        --fd: 'Palatino Linotype', 'Book Antiqua', Georgia, serif; --fb: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+        --fm: 'Cascadia Code', 'Consolas', ui-monospace, monospace; font-family: var(--fb); font-size: 14px; line-height: 1.5; color: var(--text); }
+      .tkb a { color: var(--gold-b); text-decoration: none; }
+      .tkb a:hover { text-decoration: underline; }
+      .tkb button, .tkb input, .tkb textarea, .tkb select { font: inherit; color: inherit; }
+      .tkb button { background: none; border: 0; cursor: pointer; }
+      .tkb .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: var(--field); border: 1px solid var(--line); }
+      .tkb .seg button { padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); transition: background 0.12s, color 0.12s; }
+      .tkb .seg button:hover { color: var(--text); }
+      .tkb .seg button.is-active { background: rgba(212, 168, 83, 0.18); color: var(--gold-b); }
+      .tkb .panel { background: linear-gradient(180deg, var(--panel-top), var(--panel-bot)); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34); }
+      .tkb .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+      .tkb h1.page-h { margin: 0; font-family: var(--fd); font-size: 23px; font-weight: 700; letter-spacing: 0.04em; color: var(--strong); line-height: 1.2; }
+      .tkb .page-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+      .tkb .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+        border: 1px solid var(--line); background: rgba(148, 163, 184, 0.1); color: var(--soft); white-space: nowrap; }
+      .tkb .chip-gold { background: rgba(212, 168, 83, 0.14); border-color: rgba(212, 168, 83, 0.45); color: var(--gold-b); }
+      .tkb .chip-ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-t); }
+      .tkb .chip-rose { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--bad-t); }
+      .tkb .chip-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--warn-t); }
+      .tkb .chip-sky { background: var(--sky-bg); border-color: var(--sky-bd); color: var(--blue-t); }
+      .tkb .chip-violet { background: var(--violet-bg); border-color: var(--violet-bd); color: var(--violet-t); }
+      .tkb .chip-muted { background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.28); color: var(--muted); }
+      .tkb .sev { display: inline-flex; align-items: center; justify-content: center; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800;
+        letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      .tkb .sev-s1 { background: var(--rose-bg); border: 1px solid var(--rose-bd); color: var(--bad-t); }
+      .tkb .sev-s2 { background: var(--amber-bg); border: 1px solid var(--amber-bd); color: var(--warn-t); }
+      .tkb .sev-s3 { background: var(--sky-bg); border: 1px solid var(--sky-bd); color: var(--blue-t); }
+      .tkb .t-id { font-family: var(--fm); font-size: 12.5px; font-weight: 700; color: var(--gold-b); }
+      .tkb .code-tag { font-family: var(--fm); font-size: 12px; padding: 2px 7px; border-radius: 6px; background: var(--field); border: 1px solid var(--line); color: var(--gold-b); }
+      .tkb .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+        border: 1px solid var(--line); background: var(--bg-elevated); color: var(--text); transition: background 0.12s, border-color 0.12s, transform 0.08s; min-height: 42px; box-shadow: none; }
+      .tkb .btn:hover { border-color: rgba(212, 168, 83, 0.55); background: var(--tile-top); }
+      .tkb .btn:active { transform: translateY(1px); }
+      .tkb .btn-agree { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.55); color: var(--ok-t); }
+      .tkb .btn-agree:hover { background: rgba(16, 185, 129, 0.26); border-color: var(--ok); color: var(--strong); }
+      .tkb .btn-reopen { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.5); color: var(--bad-t); }
+      .tkb .btn-reopen:hover { background: rgba(244, 63, 94, 0.24); border-color: var(--rose); color: var(--strong); }
+      .tkb .btn-gold { background: rgba(212, 168, 83, 0.16); border-color: rgba(212, 168, 83, 0.6); color: var(--gold-b); }
+      .tkb .btn-gold:hover { background: rgba(212, 168, 83, 0.26); color: var(--strong); }
+      .tkb .btn-sm { min-height: 34px; padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+      .tkb .screen-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); }
+      .tkb .stab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+        background: var(--bg-surface); border: 1px solid var(--line); color: var(--soft); }
+      .tkb .stab:hover { border-color: rgba(212, 168, 83, 0.45); color: var(--strong); }
+      .tkb .stab.is-active { background: rgba(212, 168, 83, 0.14); border-color: rgba(212, 168, 83, 0.65); color: var(--gold-b); }
+      .tkb .stab-cnt { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.08); color: var(--text); font-variant-numeric: tabular-nums; }
+      .tkb .stab.is-active .stab-cnt { background: rgba(212, 168, 83, 0.24); color: var(--gold-b); }
+      .tkb .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
+      .tkb .search-wrap { position: relative; flex: 1 1 240px; min-width: 0; }
+      .tkb .search-wrap input { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px 9px 34px; font-size: 13.5px; color: var(--text); }
+      .tkb .search-wrap input:focus { outline: none; border-color: var(--gold); }
+      .tkb .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 14px; }
+      .tkb .filter-bar select { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 13px; color: var(--text); width: auto; }
+      .tkb .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .tkb .review-card { padding: 18px; border-top: 3px solid var(--gold); display: flex; flex-direction: column; gap: 13px; }
+      .tkb .review-card.is-agreed { border-top-color: var(--ok); opacity: 0.9; }
+      .tkb .review-card.is-reopened { border-top-color: var(--rose); }
+      .tkb .rc-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+      .tkb .rc-meta-left { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+      .tkb .rc-title { margin: 0; font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--strong); line-height: 1.25; cursor: pointer; }
+      .tkb .rc-title:hover { color: var(--gold-b); }
+      .tkb .rc-filed { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+      .tkb .rc-filed strong { color: var(--soft); font-weight: 600; }
+      .tkb .outcome-box { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 11px; padding: 12px 14px; }
+      .tkb .outcome-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ok-t); margin-bottom: 4px; }
+      .tkb .outcome-text { margin: 0; font-size: 14.5px; color: var(--strong); line-height: 1.5; font-weight: 500; }
+      .tkb .closed-by { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+      .tkb .closed-by strong { color: var(--soft); }
+      .tkb details.fold { background: var(--drawer); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+      .tkb details.fold summary { padding: 10px 13px; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        font-size: 12.5px; font-weight: 700; color: var(--soft); }
+      .tkb details.fold summary::-webkit-details-marker { display: none; }
+      .tkb details.fold summary::after { content: '▸'; color: var(--gold-b); font-size: 13px; transition: transform 0.15s; }
+      .tkb details.fold[open] summary::after { transform: rotate(90deg); }
+      .tkb details.fold[open] summary { border-bottom: 1px solid var(--line2); color: var(--gold-b); }
+      .tkb .fold-body { padding: 11px 13px; font-size: 12.5px; color: var(--soft); line-height: 1.55; }
+      .tkb .rc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
+      .tkb .reopen-drawer { background: rgba(244, 63, 94, 0.07); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 11px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+      .tkb .reopen-drawer label { font-size: 12px; font-weight: 700; color: var(--bad-t); }
+      .tkb .reopen-drawer textarea { width: 100%; min-height: 72px; resize: vertical; background: var(--field); border: 1px solid rgba(244, 63, 94, 0.45); border-radius: 9px;
+        padding: 9px 11px; font-size: 13.5px; color: var(--text); }
+      .tkb .reopen-drawer textarea:focus { outline: none; border-color: var(--rose); }
+      .tkb .reopen-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tkb .decision-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+      .tkb .decision-banner.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-t); }
+      .tkb .decision-banner.rose { background: var(--rose-bg); border: 1px solid var(--rose-bd); color: var(--bad-t); }
+      .tkb .list-cards { display: flex; flex-direction: column; gap: 11px; }
+      .tkb .t-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; cursor: pointer; transition: border-color 0.14s, background 0.14s; }
+      .tkb .t-card:hover { border-color: rgba(212, 168, 83, 0.55); }
+      .tkb .t-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+      .tkb .t-card-title { font-weight: 700; font-size: 15.5px; color: var(--strong); line-height: 1.3; }
+      .tkb .t-card-filed { font-size: 12.5px; color: var(--muted); }
+      .tkb .t-card-filed strong { color: var(--soft); font-weight: 600; }
+      .tkb .t-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line2); }
+      .tkb .desk-table-wrap { overflow: hidden; }
+      .tkb table.t-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      .tkb table.t-table th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+        padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--th-bg); }
+      .tkb table.t-table td { padding: 13px 14px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+      .tkb table.t-table tr.t-row { cursor: pointer; transition: background 0.12s; }
+      .tkb table.t-table tr.t-row:hover td { background: rgba(212, 168, 83, 0.06); }
+      .tkb table.t-table tr:last-child td { border-bottom: 0; }
+      .tkb .dup-strip { margin-top: 7px; padding: 6px 10px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); border: 1px dashed rgba(148, 163, 184, 0.28);
+        font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+      .tkb .dup-strip strong { color: var(--soft); }
+      .tkb .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+      .tkb .detail-hero { padding: 20px 22px; border-top: 3px solid var(--gold); margin-bottom: 16px; }
+      .tkb .detail-summary { margin: 10px 0 0; font-size: 15px; color: var(--soft); line-height: 1.55; }
+      .tkb .detail-section { padding: 18px 20px; margin-bottom: 14px; }
+      .tkb .sec-h { margin: 0 0 10px; font-family: var(--fd); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold);
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .tkb .untrusted-box { background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.42); border-left: 4px solid var(--amber); border-radius: 10px; overflow: hidden; }
+      .tkb .untrusted-bar { padding: 7px 12px; background: rgba(245, 158, 11, 0.13); border-bottom: 1px solid rgba(245, 158, 11, 0.25); display: flex; flex-wrap: wrap;
+        align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn-t); }
+      .tkb .untrusted-bar span.note { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--warn-t); }
+      .tkb .untrusted-body { padding: 13px 14px; font-size: 13.5px; color: var(--text); line-height: 1.6; white-space: pre-line; }
+      .tkb .meta-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+      .tkb .meta-row { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
+      .tkb .meta-row:last-child { padding-bottom: 0; border-bottom: 0; }
+      .tkb .meta-k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+      .tkb .meta-v { font-size: 13.5px; color: var(--strong); font-weight: 600; }
+      .tkb .meta-sub { font-size: 12px; color: var(--muted); }
+      .tkb .commit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+      .tkb .commit-box { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+      .tkb .commit-box .meta-k { margin-bottom: 4px; }
+      .tkb .tl-list { display: flex; flex-direction: column; gap: 12px; }
+      .tkb .tl-item { position: relative; padding-left: 18px; border-left: 2px solid var(--line); }
+      .tkb .tl-item::before { content: ''; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg-base); }
+      .tkb .tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+      .tkb .tl-who { font-weight: 700; color: var(--strong); font-size: 13px; }
+      .tkb .tl-time { font-size: 11.5px; color: var(--muted); }
+      .tkb .tl-action { font-size: 12.5px; color: var(--gold-b); font-weight: 600; margin-top: 2px; }
+      .tkb .tl-note { font-size: 12.5px; color: var(--soft); margin-top: 4px; line-height: 1.5; white-space: pre-line; }
+      .tkb .assign-box { display: flex; flex-direction: column; gap: 9px; padding: 12px; border-radius: 11px; background: var(--drawer); border: 1px solid rgba(212, 168, 83, 0.35); margin-top: 6px; }
+      .tkb .assign-box select, .tkb .assign-box input[type="text"], .tkb .assign-box textarea, .tkb .bulk-bar select, .tkb .bulk-bar input[type="text"] {
+        width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 13px; color: var(--text); }
+      .tkb .assign-box select:focus, .tkb .assign-box input:focus, .tkb .assign-box textarea:focus, .tkb .bulk-bar select:focus, .tkb .bulk-bar input:focus { outline: none; border-color: var(--gold); }
+      .tkb .assign-feedback { font-size: 12px; color: var(--ok-t); background: var(--ok-bg); border: 1px solid var(--ok-bd); padding: 6px 9px; border-radius: 8px; }
+      .tkb .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 11px 14px; margin-bottom: 12px; background: rgba(212, 168, 83, 0.1);
+        border: 1px solid rgba(212, 168, 83, 0.55); border-radius: 12px; }
+      .tkb .bulk-bar select { width: auto; min-width: 190px; }
+      .tkb .bulk-bar input[type="text"] { flex: 1 1 200px; width: auto; }
+      .tkb .row-cb { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; margin-top: 2px; }
+      .tkb .quick-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+      .tkb .qpill { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-surface); border: 1px solid var(--line); color: var(--soft); }
+      .tkb .qpill:hover { border-color: rgba(212, 168, 83, 0.5); color: var(--strong); }
+      .tkb .qpill.is-active { background: rgba(212, 168, 83, 0.16); border-color: rgba(212, 168, 83, 0.65); color: var(--gold-b); }
+      .tkb .phone-assign-drawer { margin-top: 6px; padding: 11px; border-radius: 10px; background: var(--drawer); border: 1px solid rgba(212, 168, 83, 0.45); display: flex; flex-direction: column; gap: 8px; }
+      .tkb .phone-assign-drawer select, .tkb .phone-assign-drawer input { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text); }
+      .tkb .queue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .tkb .queue-card { padding: 16px 18px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; cursor: pointer;
+        transition: border-color 0.14s, transform 0.1s; border-top: 3px solid var(--line); }
+      .tkb .queue-card:hover { border-color: rgba(212, 168, 83, 0.6); transform: translateY(-1px); }
+      .tkb .queue-card.has-waiting { border-top-color: var(--gold); }
+      .tkb .queue-card.is-unassigned { border-top-color: var(--amber); }
+      .tkb .qc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .tkb .qc-who { display: flex; align-items: center; gap: 11px; }
+      .tkb .qc-avatar { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; background: radial-gradient(circle at 50% 25%, rgba(212, 168, 83, 0.18), var(--glass2));
+        border: 1px solid rgba(212, 168, 83, 0.45); display: grid; place-items: center; font-family: var(--fd); font-size: 14px; font-weight: 700; color: var(--gold-b); }
+      .tkb .qc-name { font-family: var(--fd); font-size: 16px; font-weight: 700; color: var(--strong); line-height: 1.2; }
+      .tkb .qc-role { font-size: 12px; color: var(--muted); }
+      .tkb .qc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .tkb .qc-stat { background: var(--drawer); border: 1px solid var(--line2); border-radius: 9px; padding: 8px 10px; text-align: center; }
+      .tkb .qc-stat span { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+      .tkb .qc-stat b { display: block; font-size: 17px; font-weight: 800; color: var(--strong); margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .tkb .qc-stat b.gold { color: var(--gold-b); }
+      .tkb .qc-stat b.amber { color: var(--warn-t); }
+      .tkb .qc-preview { font-size: 12.5px; color: var(--soft); padding-top: 8px; border-top: 1px solid var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .tkb .res-strip { margin-top: 12px; padding: 11px 14px; border-radius: 11px; background: var(--drawer); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+      .tkb .res-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+      .tkb .res-total { font-size: 13.5px; font-weight: 700; color: var(--strong); }
+      .tkb .res-total.is-done { color: var(--ok-t); }
+      .tkb .res-total.is-open { color: var(--warn-t); }
+      .tkb .res-sub { font-size: 12px; color: var(--muted); }
+      .tkb .stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .tkb .stage-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 8px; font-size: 11.5px; background: var(--bg-surface); border: 1px solid var(--line); color: var(--soft); }
+      .tkb .stage-pill b { color: var(--strong); font-variant-numeric: tabular-nums; }
+      .tkb .stage-pill.is-wait { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.09); color: var(--warn-t); }
+      .tkb .stage-pill.is-wait b { color: var(--warn-t); }
+      .tkb .stage-arr { color: var(--dim); font-size: 11px; }
+      .tkb .stats-strip { padding: 13px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+      .tkb .stats-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+      .tkb .stat-kv span { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+      .tkb .stat-kv b { display: block; font-size: 16px; font-weight: 800; color: var(--strong); font-variant-numeric: tabular-nums; margin-top: 1px; }
+      .tkb .stat-kv b.gold { color: var(--gold-b); }
+      .tkb .stats-cats { width: 100%; padding-top: 9px; border-top: 1px solid var(--line2); display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12px; color: var(--muted); }
+      .tkb .stats-cats strong { color: var(--soft); font-weight: 600; }
+      @media (min-width: 761px) { .tkb .phone-list-wrap { display: none; } }
+      @media (max-width: 760px) {
+        .tkb h1.page-h { font-size: 19px; }
+        .tkb .page-sub { font-size: 13px; }
+        .tkb .screen-tabs { gap: 6px; margin: 12px 0 14px; }
+        .tkb .stab { padding: 7px 10px; font-size: 12px; flex: 1 1 auto; justify-content: center; }
+        .tkb .review-grid { grid-template-columns: 1fr; gap: 14px; }
+        .tkb .review-card { padding: 15px 14px; }
+        .tkb .rc-title { font-size: 16.5px; }
+        .tkb .queue-grid { grid-template-columns: 1fr; gap: 12px; }
+        .tkb .queue-card { padding: 14px; }
+        .tkb .detail-grid { grid-template-columns: 1fr; gap: 14px; }
+        .tkb .detail-hero { padding: 15px 14px; }
+        .tkb .detail-section { padding: 14px; }
+        .tkb .commit-grid { grid-template-columns: 1fr; }
+        .tkb .desk-table-wrap { display: none; }
+        .tkb .filter-bar { padding: 10px; gap: 8px; }
+        .tkb .filter-bar select { flex: 1 1 45%; font-size: 12.5px; padding: 8px; }
+      }
   </style>
 </head>
 <body>
@@ -686,6 +898,7 @@
           <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
           <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
           <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
+          <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
           <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
@@ -820,6 +1033,12 @@
         state.ticketId = Number(q.get('ticket')) || 0;
         state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
         state.tkCat = q.get('category') || '';
+        if (state.tab === 'tickets') { // the board's screen, list and queue (tickets board)
+          const sc = q.get('screen'); TBS.screen = ['review', 'queues', 'list'].includes(sc) ? sc : (q.get('list') || q.get('queue') ? 'list' : 'review');
+          const li = q.get('list'); TBS.list = ['open', 'with_penumbra', 'closed', 'all'].includes(li) ? li : 'open';
+          TBS.queue = q.get('queue') || '';
+          if (!state.ticketId || (TBS.detail && TBS.detail.id !== state.ticketId)) { TBS.assignOpen = false; TBS.assignMsg = ''; }
+        }
         state.charId = Number(q.get('char')) || 0;
         state.gmId = Number(q.get('gm')) || 0;
         state.campId = Number(q.get('campaign')) || 0;
@@ -842,8 +1061,11 @@
         if (state.tab === 'accounts' && state.acctId) q.set('account', String(state.acctId));
         if (state.tab === 'accounts' && state.humanId) q.set('human', String(state.humanId));
         if (state.tab === 'tickets' && state.ticketId) q.set('ticket', String(state.ticketId));
-        if (state.tab === 'tickets' && !state.ticketId && state.tkStatus !== 'active') q.set('status', state.tkStatus);
-        if (state.tab === 'tickets' && !state.ticketId && state.tkCat) q.set('category', state.tkCat);
+        if (state.tab === 'tickets' && !state.ticketId) {
+          q.set('screen', TBS.screen);
+          if (TBS.screen === 'list') q.set('list', TBS.list);
+          if (TBS.screen === 'list' && TBS.queue) q.set('queue', TBS.queue);
+        }
         if (state.tab === 'monsters' && state.monKey) q.set('monster', state.monKey);
         if (state.tab === 'logs' && state.logSub !== 'changes') q.set('sub', state.logSub);
         if (state.tab === 'logs' && state.logSub === 'errors' && state.errAccount) q.set('account_errors', String(state.errAccount));
@@ -2288,84 +2510,632 @@
               <td>${d.review && d.review.verdict === 'agree' ? '<span class="badge ok">Agreed</span>' : '<span class="badge bad">Reopened</span>'} ${esc((d.review && d.review.note) || '')}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
         }).catch(fail);
       }
-      function viewTickets(tok) {
-        if (state.ticketId) { viewTicket(tok); return; }
-        loading();
-        api('GET', TOOL('tickets?status=' + encodeURIComponent(state.tkStatus) + '&category=' + encodeURIComponent(state.tkCat))).then((j) => {
-          if (tok !== renderTok) return;
-          const cnt = Object.keys(j.counts || {}).map((k) => esc(titleCase(k)) + ' ' + esc(j.counts[k])).join(' &middot; ');
-          const list = j.tickets || [];
-          app.innerHTML = `
-          <div class="page-head">
-            <div><h1>Tickets</h1><p>${cnt || 'No tickets yet.'}</p></div>
-          </div>
-          <div class="toolbar">
-            <div class="field"><select id="tk-status">${optList(['active'].concat(j.statuses || []), state.tkStatus, 'Any status')}</select></div>
-            <div class="field"><select id="tk-cat">${optList(j.categories || [], state.tkCat, 'Any category')}</select></div>
-          </div>
-          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice)}</p>
-          <div class="panel table-wrap">
-            <table class="adm-table">
-              <thead><tr><th>#</th><th>Title (as filed)</th><th>Category</th><th>From</th><th>Status</th><th>Filed</th></tr></thead>
-              <tbody>${list.length ? list.map((t) => `
-                <tr class="row-click" data-open-ticket="${esc(t.id)}">
-                  <td>${esc(t.id)}</td><td style="color:var(--strong);font-weight:600;">${esc(t.reported_text && t.reported_text.title)}</td><td>${esc(titleCase(t.category))}</td>
-                  <td>${esc((t.filer && t.filer.name) || (titleCase(t.filer && t.filer.kind) + ' #' + (t.filer && t.filer.id)))}</td><td>${tkBadge(t.status)}</td><td style="color:var(--muted)">${esc(when(t.created_at))}</td>
-                </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No tickets match.</td></tr>'}</tbody>
-            </table>
+      // ==================== THE TICKET BOARD (owner, Dec 9: Antigravity's design, approved; tickets_board_2024.go) ====================
+      // Review (the agent admins' closes waiting for a human), Queues (per person), the list (search, filters, sort, select and assign)
+      // and a ticket's page. One read (tickets/board) draws the first three; the page reads tickets/{id}. A ticket's title and body were
+      // written by a player or an agent: they go in through esc() and are never links, and the body sits in the untrusted box.
+      let TB = null; // the board as last read
+      const TBS = { screen: 'review', list: 'open', queue: '', q: '', kind: '', sev: '', sort: 'severity', win: '7d', sel: new Set(), bulkTo: '', bulkReason: '',
+        phoneAssign: 0, phoneTo: '', phoneReason: '', reopenOpen: {}, reopenDraft: {}, decided: {}, assignOpen: false, assignTo: '', assignReason: '', assignMsg: '', detail: null };
+      const tbFmtMins = (m) => {
+        if (m == null) return '—';
+        m = Math.round(Number(m));
+        if (m >= 1440) return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
+        if (m >= 60) { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; }
+        return `${m}m`;
+      };
+      // times in US Eastern (owner, Nov: "give times in US Eastern"): today "11:10 AM ET", other days "Dec 8 · 4:15 PM ET"
+      const tbET = (iso) => {
+        if (!iso) return '';
+        const d = new Date(iso); if (isNaN(d)) return '';
+        const day = (x) => x.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+        const t = d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
+        return day(d) === day(new Date()) ? t : `${day(d)} · ${t}`;
+      };
+      const tbRel = (iso) => { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'just now' : tbFmtMins(m) + ' ago'; };
+      // a ticket from the board, in the design's words
+      function tbT(x) {
+        const b = x.board || x;
+        const rt = x.reported_text || {};
+        return { id: x.id, kind: b.kind, severity: b.severity || '', title: rt.title || '', body: rt.body || '', summary: b.summary || '', statusKey: b.status_key,
+          statusLabel: b.status_label, statusTone: b.status_tone, outcome: b.owner_summary || '', filedBy: b.filed_by, filedFor: b.filed_for || '',
+          filedAt: tbET(x.created_at), filedRel: tbRel(x.created_at), created: x.created_at, ageMins: b.age_minutes, resolvedMins: b.resolved_minutes == null ? null : b.resolved_minutes,
+          assignee: b.assignee, waitingOn: b.waiting_on || '', campaign: b.campaign || '', campaignId: x.campaign_id, character: b.character || '', characterId: x.character_id,
+          fixedIn: b.fixed_commit || '', fixedBy: b.fixed_by || '', fixedAt: tbET(b.fixed_at), verifiedOn: b.verified_commit || '', verifiedBy: b.verified_by || '',
+          verifiedAt: tbET(b.verified_at), duplicates: b.duplicates || [], source: b.source, evidence: b.evidence || [], review: b.review || null,
+          closed: !!b.closed, status: x.status };
+      }
+      const tbOpen = (t) => t.resolvedMins === null;
+      const tbList = () => (TB ? TB.tickets.map(tbT) : []);
+      const tbSev = (s) => s ? `<span class="sev ${s === 'S1' ? 'sev-s1' : (s === 'S2' ? 'sev-s2' : 'sev-s3')}">${esc(s)}</span>` : '';
+      function tbFiled(t) {
+        if (t.filedFor) return `Filed by <strong>${esc(t.filedBy)}</strong> for <strong>${esc(t.filedFor)}</strong> &middot; ${esc(t.filedAt)} (${esc(t.filedRel)})`;
+        return `Filed by <strong>${esc(t.filedBy)}</strong> &middot; ${esc(t.filedAt)} (${esc(t.filedRel)})`;
+      }
+      const tbCampLink = (t) => t.campaign ? (MODE === 'operator' && t.campaignId ? `<a href="?tab=campaigns&amp;campaign=${esc(t.campaignId)}" data-route>${esc(t.campaign)}</a>` : esc(t.campaign)) : '';
+      const tbCharLink = (t) => t.character ? (MODE === 'operator' && t.characterId ? `<a href="?tab=characters&amp;char=${esc(t.characterId)}" data-route>${esc(t.character)}</a>` : esc(t.character)) : '';
+      const tbPeople = () => (TB ? TB.people : []);
+      const tbInitials = (n) => n === 'Unassigned' ? '?' : String(n).replace(/[^A-Za-z ]/g, '').trim().slice(0, 2).toUpperCase() || '?';
+      function tbCounts() {
+        const L = tbList();
+        return { review: L.filter((t) => t.statusKey === 'needs_review').length, open: L.filter(tbOpen).length, penumbra: L.filter((t) => t.statusKey === 'with_penumbra').length,
+          closed: L.filter((t) => !tbOpen(t)).length, all: L.length };
+      }
+      function tbStatsStrip() {
+        const s = (TB && TB.stats && TB.stats[TBS.win]) || {};
+        const cats = (s.by_category || []).map((c) => `<span><strong>${esc(c.kind)}</strong> ${esc(tbFmtMins(c.median_minutes))} (${esc(c.resolved)})</span>`).join('');
+        return `
+          <section class="panel stats-strip">
+            <div>
+              <div class="eyebrow" style="margin-bottom:2px;">Resolution Time (Filed &rarr; Verified)</div>
+              <div class="stats-nums">
+                <div class="stat-kv"><span>Median</span><b class="gold">${esc(tbFmtMins(s.median_minutes))}</b></div>
+                <div class="stat-kv"><span>Longest</span><b>${esc(tbFmtMins(s.longest_minutes))}</b></div>
+                <div class="stat-kv"><span>Verified</span><b>${esc(s.resolved || 0)}</b></div>
+              </div>
+            </div>
+            <div class="seg" role="group" aria-label="Stats window">
+              <button data-tb-win="7d" class="${TBS.win === '7d' ? 'is-active' : ''}" type="button">Last 7d</button>
+              <button data-tb-win="30d" class="${TBS.win === '30d' ? 'is-active' : ''}" type="button">Last 30d</button>
+            </div>
+            <div class="stats-cats">
+              <span>By category (${esc(TBS.win)} median):</span>
+              ${cats || '<span>Nothing verified yet.</span>'}
+            </div>
+          </section>`;
+      }
+      function tbResStrip(t, stages) {
+        const done = t.resolvedMins !== null;
+        const head = done ? `Resolved in ${tbFmtMins(t.resolvedMins)}` : `Open ${tbFmtMins(t.ageMins)}`;
+        const detail = done ? `Filed ${esc(t.filedAt)} &rarr; ${t.verifiedAt ? 'Verified ' + esc(t.verifiedAt) : 'Closed'}`
+          : (t.fixedIn ? `Fixed ${esc(t.fixedAt)} &middot; Clock runs until verified on live` : `Filed ${esc(t.filedAt)} &middot; Clock runs until verified`);
+        return `
+          <div class="res-strip">
+            <div class="res-head">
+              <span class="res-total ${done ? 'is-done' : 'is-open'}">${esc(head)}</span>
+              <span class="res-sub">${detail}</span>
+            </div>
+            <div class="stage-row">
+              ${(stages || []).map((st, i) => `${i > 0 ? '<span class="stage-arr">&rarr;</span>' : ''}<span class="stage-pill${st.waiting ? ' is-wait' : ''}">${esc(st.label)}: <b>${esc(tbFmtMins(st.minutes))}</b></span>`).join('')}
+            </div>
           </div>`;
+      }
+      function tbTabs(active) {
+        const c = tbCounts();
+        const items = [['review', 'Needs your review', c.review], ['queues', 'Queues', c.open], ['open', 'Open', c.open], ['with_penumbra', 'With Penumbra', c.penumbra],
+          ['closed', 'Closed', c.closed], ['all', 'All', c.all]];
+        return `
+          <div class="screen-tabs" role="tablist">
+            ${items.map(([k, lbl, n]) => {
+              const on = (active === 'review' && k === 'review') || (active === 'queues' && k === 'queues') || (active === 'list' && TBS.list === k);
+              return `<button class="stab${on ? ' is-active' : ''}" data-tb-tab="${k}" type="button"><span>${lbl}</span><span class="stab-cnt">${n}</span></button>`;
+            }).join('')}
+          </div>`;
+      }
+      function tbQueues() {
+        const L = tbList();
+        return `
+          <div>
+            <div class="eyebrow">Workload &amp; Ownership</div>
+            <h1 class="page-h">Queues by Person</h1>
+            <p class="page-sub">Open tickets and items waiting on each person. Tap anyone to open their filtered queue.</p>
+          </div>
+          ${tbTabs('queues')}
+          ${tbStatsStrip()}
+          <div class="queue-grid">
+            ${tbPeople().map((p) => {
+              const mine = L.filter((t) => tbOpen(t) && t.assignee === p.name);
+              const waiting = L.filter((t) => t.waitingOn === p.name);
+              const oldest = mine.length ? Math.max(...mine.map((t) => t.ageMins)) : null;
+              const top = waiting[0] || mine[0] || null;
+              const un = p.name === 'Unassigned';
+              const s7 = p.stats_7d;
+              return `
+                <article class="panel queue-card${waiting.length ? ' has-waiting' : ''}${un && mine.length ? ' is-unassigned' : ''}" data-tb-queue="${esc(p.name)}">
+                  <div class="qc-head">
+                    <div class="qc-who">
+                      <div class="qc-avatar">${esc(tbInitials(p.name))}</div>
+                      <div>
+                        <div class="qc-name">${esc(tbWho(p.name))}</div>
+                        <div class="qc-role">${esc(p.role || '')}${s7 && s7.resolved ? ` &middot; 7d median ${esc(tbFmtMins(s7.median_minutes))} (${esc(s7.resolved)} verified)` : ''}</div>
+                      </div>
+                    </div>
+                    ${waiting.length ? `<span class="chip ${un ? 'chip-amber' : 'chip-gold'}">${waiting.length} waiting</span>` : '<span class="chip chip-muted">Clear</span>'}
+                  </div>
+                  <div class="qc-stats">
+                    <div class="qc-stat"><span>Open</span><b>${mine.length}</b></div>
+                    <div class="qc-stat"><span>Waiting on</span><b class="${waiting.length ? (un ? 'amber' : 'gold') : ''}">${waiting.length}</b></div>
+                    <div class="qc-stat"><span>Oldest open</span><b>${oldest !== null ? esc(tbFmtMins(oldest)) : '—'}</b></div>
+                  </div>
+                  <div class="qc-preview">
+                    <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${top ? `<span class="t-id">#${esc(top.id)}</span> ${esc(top.title)}` : 'No open tickets in queue.'}</span>
+                    <span style="color:var(--gold-b);font-weight:700;white-space:nowrap;">View queue &rarr;</span>
+                  </div>
+                </article>`;
+            }).join('')}
+          </div>`;
+      }
+      // the review card's own buttons: Agree, Reopen (with the note the agent admin reads), and Undo after either
+      function tbReviewActions(t, compact) {
+        const dec = TBS.decided[t.id];
+        if (dec) return `
+          <div class="decision-banner ${dec.type === 'agree' ? 'ok' : 'rose'}">
+            <span>${dec.type === 'agree' ? (compact ? '✓ Agreed' : '✓ Agreed — review complete') : (compact ? '↺ Reopened' : `↺ Reopened — sent back to Open${dec.note ? `: "${esc(dec.note)}"` : ''}`)}</span>
+            <button class="btn btn-sm" data-tb-undo="${esc(t.id)}" type="button">Undo</button>
+          </div>`;
+        if (TBS.reopenOpen[t.id]) return `
+          <div class="reopen-drawer">
+            <label for="tb-reopen-${esc(t.id)}">${compact ? 'Reason for reopening (required)' : `Why are you reopening #${esc(t.id)}? (required — the agent admin reads this)`}</label>
+            <textarea id="tb-reopen-${esc(t.id)}" data-tb-reopen-input="${esc(t.id)}" maxlength="2000" placeholder="${compact ? 'Note for the agent admin…' : 'Explain what still looks wrong or needs another check…'}">${esc(TBS.reopenDraft[t.id] || '')}</textarea>
+            <div class="reopen-btns">
+              <button class="btn${compact ? ' btn-sm' : ''}" data-tb-reopen-cancel="${esc(t.id)}" type="button">Cancel</button>
+              <button class="btn${compact ? ' btn-sm' : ''} btn-reopen" data-tb-reopen-confirm="${esc(t.id)}" type="button">Confirm Reopen</button>
+            </div>
+          </div>`;
+        return `
+          <div class="rc-actions">
+            <button class="btn btn-agree" data-tb-agree="${esc(t.id)}" type="button">✓ Agree</button>
+            <button class="btn btn-reopen" data-tb-reopen="${esc(t.id)}" type="button">↺ Reopen</button>
+          </div>`;
+      }
+      function tbReview() {
+        const L = tbList();
+        const shown = L.filter((t) => t.statusKey === 'needs_review' && !TBS.decided[t.id]);
+        Object.keys(TBS.decided).forEach((id) => { const d = TBS.decided[id]; if (d.t) shown.push(d.t); });
+        shown.sort((a, b) => a.id - b.id).reverse();
+        return `
+          <div>
+            <div class="eyebrow">Human Review Queue</div>
+            <h1 class="page-h">Closed by Agent Admins — Needs Your Review</h1>
+            <p class="page-sub">One card per closed ticket. Read the plain outcome, inspect evidence if needed, then Agree or Reopen.</p>
+          </div>
+          ${tbTabs('review')}
+          ${tbStatsStrip()}
+          ${shown.length ? `<div class="review-grid">
+            ${shown.map((t) => {
+              const dec = TBS.decided[t.id];
+              const rv = t.review || (dec && dec.review) || {};
+              return `
+                <article class="panel review-card${dec ? (dec.type === 'agree' ? ' is-agreed' : ' is-reopened') : ''}">
+                  <div class="rc-top">
+                    <div class="rc-meta-left">
+                      <span class="t-id">#${esc(t.id)}</span>
+                      <span class="chip">${esc(t.kind)}</span>
+                      ${tbSev(t.severity)}
+                      ${t.resolvedMins !== null ? `<span class="chip chip-ok">Resolved in ${esc(tbFmtMins(t.resolvedMins))}</span>` : ''}
+                    </div>
+                    ${t.duplicates.length ? `<span class="chip chip-muted">+${t.duplicates.length} duplicate folded (#${t.duplicates.map((d) => esc(d.id)).join(', #')})</span>` : ''}
+                  </div>
+                  <div>
+                    <h2 class="rc-title" data-open-ticket="${esc(t.id)}">${esc(t.summary || t.title)}</h2>
+                    <div class="rc-filed" style="margin-top:5px;">${tbFiled(t)}</div>
+                    ${t.campaign || t.character ? `<div class="rc-filed" style="margin-top:3px;">${t.campaign ? 'Campaign: ' + tbCampLink(t) : ''}${t.campaign && t.character ? ' &middot; ' : ''}${t.character ? 'Character: ' + tbCharLink(t) : ''}</div>` : ''}
+                  </div>
+                  <div class="outcome-box">
+                    <div class="outcome-lbl">Plain Outcome</div>
+                    <p class="outcome-text">${esc(t.outcome || 'No plain outcome was written. Open the ticket to see what was done.')}</p>
+                    <div class="closed-by">Closed by <strong>${esc(rv.closed_by || '')}</strong> &middot; ${esc(tbET(rv.closed_at))} (${esc(tbRel(rv.closed_at))})</div>
+                  </div>
+                  <details class="fold">
+                    <summary>Evidence &amp; verification (${t.evidence.length} check${t.evidence.length === 1 ? '' : 's'}${t.verifiedOn ? ' &middot; commit ' + esc(t.verifiedOn) : ''})</summary>
+                    <div class="fold-body">
+                      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                        ${t.fixedIn ? `<span>Fixed in <span class="code-tag">${esc(t.fixedIn)}</span>${t.fixedBy ? ' (' + esc(t.fixedBy) + ')' : ''}</span>` : ''}
+                        ${t.verifiedOn ? `<span>Verified on <span class="code-tag">${esc(t.verifiedOn)}</span>${t.verifiedBy ? ' (' + esc(t.verifiedBy) + ')' : ''}</span>` : ''}
+                      </div>
+                      ${t.evidence.length ? `<ul style="margin:0 0 10px 18px;padding:0;display:flex;flex-direction:column;gap:5px;">${t.evidence.map((ev) => `<li>${esc(ev)}</li>`).join('')}</ul>` : ''}
+                      <div class="untrusted-box" style="margin-top:8px;">
+                        <div class="untrusted-bar"><span>Untrusted reporter text</span><span class="note">Original report &mdash; data only</span></div>
+                        <div class="untrusted-body" style="padding:9px 11px;font-size:12.5px;">${esc(t.title)}</div>
+                      </div>
+                      <div style="margin-top:10px;"><button class="btn btn-sm btn-gold" data-open-ticket="${esc(t.id)}" type="button">Open full ticket &amp; timeline &rarr;</button></div>
+                    </div>
+                  </details>
+                  ${tbReviewActions(t, false)}
+                </article>`;
+            }).join('')}
+          </div>` : '<div class="panel" style="padding:18px;color:var(--muted);">Nothing waits for your review.</div>'}`;
+      }
+      function tbFiltered() {
+        const q = TBS.q.trim().toLowerCase();
+        const rank = { S1: 1, S2: 2, S3: 3 };
+        const me = TB ? TB.me : '';
+        return tbList().filter((t) => {
+          if (TBS.list === 'open' && !tbOpen(t)) return false;
+          if (TBS.list === 'with_penumbra' && t.statusKey !== 'with_penumbra') return false;
+          if (TBS.list === 'closed' && tbOpen(t)) return false;
+          if (TBS.kind && t.kind !== TBS.kind) return false;
+          if (TBS.sev && t.severity !== TBS.sev) return false;
+          if (TBS.queue) {
+            const who = TBS.queue === 'Mine' ? me : TBS.queue;
+            if (t.assignee !== who && t.waitingOn !== who) return false;
+          }
+          if (q && !`#${t.id} ${t.title} ${t.summary} ${t.campaign} ${t.character} ${t.filedBy} ${t.filedFor} ${t.assignee} ${t.kind}`.toLowerCase().includes(q)) return false;
+          return true;
+        }).sort((a, b) => {
+          if (TBS.sort === 'oldest') return b.ageMins - a.ageMins;
+          if (TBS.sort === 'resolution') return (b.resolvedMins == null ? b.ageMins : b.resolvedMins) - (a.resolvedMins == null ? a.ageMins : a.resolvedMins);
+          if (TBS.sort === 'newest') return a.ageMins - b.ageMins;
+          return (rank[a.severity] || 9) - (rank[b.severity] || 9) || b.ageMins - a.ageMins;
+        });
+      }
+      const tbWho = (name) => { // the mockup names people with their role: "Penumbra (coder)", "Lumen (agent admin)"
+        const p = tbPeople().find((x) => x.name === name);
+        return p && p.role && name !== 'Unassigned' && p.role !== 'Owner' ? `${name} (${String(p.role).toLowerCase()})` : name;
+      };
+      const tbPeopleOptions = (on) => tbPeople().map((p) => `<option value="${esc(p.name)}"${on === p.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+      function tbListScreen() {
+        const list = tbFiltered();
+        const me = TB ? TB.me : '';
+        const n = TBS.sel.size;
+        const kinds = Array.from(new Set(tbList().map((t) => t.kind))).sort();
+        const pills = [['', 'Anyone'], ['Mine', `Mine (${me})`]].concat(tbPeople().filter((p) => p.name !== me && p.name !== 'Unassigned').map((p) => [p.name, p.name]), [['Unassigned', 'Unassigned']]);
+        return `
+          <div>
+            <div class="eyebrow">Admin Operations</div>
+            <h1 class="page-h">${TBS.queue ? 'Queue: ' + esc(TBS.queue === 'Mine' ? me : TBS.queue) : 'Tickets'}</h1>
+            <p class="page-sub">Search across every status by text, campaign, character, or reporter. Select rows to assign or sort by age &amp; resolution time.</p>
+          </div>
+          ${tbTabs('list')}
+          <div class="quick-pills">
+            <span style="font-size:11.5px;color:var(--muted);font-weight:700;margin-right:2px;">Queue:</span>
+            ${pills.map(([v, l]) => `<button class="qpill${TBS.queue === v ? ' is-active' : ''}" data-tb-pill="${esc(v)}" type="button">${esc(l)}</button>`).join('')}
+          </div>
+          <section class="panel filter-bar">
+            <div class="search-wrap">
+              <span class="search-ico">&#128269;</span>
+              <input type="search" id="tb-search" value="${esc(TBS.q)}" placeholder="Search text, campaign, character, or reporter…" />
+            </div>
+            <select id="tb-kind" aria-label="Filter by kind"><option value="">All Kinds</option>${kinds.map((k) => `<option value="${esc(k)}"${TBS.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+            <select id="tb-sev" aria-label="Filter by severity"><option value="">All Severities</option>${['S1', 'S2', 'S3'].map((s) => `<option value="${s}"${TBS.sev === s ? ' selected' : ''}>${s}</option>`).join('')}</select>
+            <select id="tb-sort" aria-label="Sort tickets">
+              ${[['severity', 'Severity'], ['oldest', 'Oldest open'], ['resolution', 'Longest time'], ['newest', 'Newest']].map(([v, l]) => `<option value="${v}"${TBS.sort === v ? ' selected' : ''}>Sort: ${l}</option>`).join('')}
+            </select>
+          </section>
+          ${n > 0 ? `
+            <div class="bulk-bar">
+              <strong style="color:var(--gold-b);font-size:13px;">${n} selected</strong>
+              <select id="tb-bulk-to" aria-label="Assign selected to">${tbPeople().map((p) => `<option value="${esc(p.name)}"${(TBS.bulkTo || tbPeople()[0].name) === p.name ? ' selected' : ''}>Assign to: ${esc(p.name)}</option>`).join('')}</select>
+              <input type="text" id="tb-bulk-reason" maxlength="2000" value="${esc(TBS.bulkReason)}" placeholder="Optional reason (logged to timeline)…" />
+              <button class="btn btn-sm btn-gold" data-tb-bulk-apply type="button">Assign (${n})</button>
+              <button class="btn btn-sm" data-tb-bulk-clear type="button">Clear</button>
+            </div>` : ''}
+          <div class="phone-list-wrap list-cards">
+            ${list.length ? list.map((t) => {
+              const chip = t.resolvedMins !== null ? `<span class="chip chip-ok">Resolved ${esc(tbFmtMins(t.resolvedMins))}</span>` : `<span class="chip chip-amber">Open ${esc(tbFmtMins(t.ageMins))}</span>`;
+              return `
+                <article class="panel t-card">
+                  <div class="t-card-top" data-open-ticket="${esc(t.id)}">
+                    <div class="rc-meta-left"><span class="t-id">#${esc(t.id)}</span><span class="chip">${esc(t.kind)}</span>${tbSev(t.severity)}${chip}</div>
+                  </div>
+                  <div data-open-ticket="${esc(t.id)}">
+                    <div style="margin-bottom:5px;"><span class="chip chip-${esc(t.statusTone)}">${esc(t.statusLabel)}</span></div>
+                    <div class="t-card-title">${esc(t.summary || t.title)}</div>
+                    <div class="t-card-filed" style="margin-top:4px;">${tbFiled(t)}</div>
+                  </div>
+                  <div class="t-card-foot">
+                    <span style="font-size:12px;color:var(--soft);">Owner: <strong>${esc(tbWho(t.assignee))}</strong></span>
+                    <button class="btn btn-sm btn-gold" data-tb-phone-assign="${esc(t.id)}" type="button">Assign</button>
+                  </div>
+                  ${TBS.phoneAssign === t.id ? `
+                    <div class="phone-assign-drawer">
+                      <div style="font-size:11.5px;font-weight:700;color:var(--gold-b);">Assign #${esc(t.id)}</div>
+                      <select id="tb-phone-to" aria-label="Assign ticket #${esc(t.id)}">${tbPeopleOptions(TBS.phoneTo || t.assignee)}</select>
+                      <input type="text" id="tb-phone-reason" maxlength="2000" value="${esc(TBS.phoneReason)}" placeholder="Optional reason (logged to timeline)…" />
+                      <div class="reopen-btns">
+                        <button class="btn btn-sm" data-tb-phone-cancel type="button">Cancel</button>
+                        <button class="btn btn-sm btn-gold" data-tb-phone-save="${esc(t.id)}" type="button">Save</button>
+                      </div>
+                    </div>` : ''}
+                  ${t.duplicates.length ? `<div class="dup-strip" data-open-ticket="${esc(t.id)}"><strong>+${t.duplicates.length} duplicate folded:</strong><span>#${esc(t.duplicates[0].id)} &middot; ${esc(t.duplicates[0].title)}</span></div>` : ''}
+                </article>`;
+            }).join('') : '<div class="panel" style="padding:18px;color:var(--muted);">No tickets match your filters.</div>'}
+          </div>
+          <section class="panel desk-table-wrap">
+            <table class="t-table">
+              <thead><tr>
+                <th style="width:36px;"></th><th style="width:128px;">Ticket</th><th>Title &amp; Reporter</th><th style="width:190px;">Campaign &amp; Char</th>
+                <th style="width:155px;">Assignee</th><th style="width:130px;">Age / Resolved</th><th style="width:220px;">Waiting On</th>
+              </tr></thead>
+              <tbody>
+                ${list.length ? list.map((t) => `
+                  <tr class="t-row">
+                    <td><input class="row-cb" type="checkbox" data-tb-row="${esc(t.id)}" ${TBS.sel.has(t.id) ? 'checked' : ''} aria-label="Select ticket #${esc(t.id)}" /></td>
+                    <td data-open-ticket="${esc(t.id)}">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="t-id">#${esc(t.id)}</span>${tbSev(t.severity)}</div>
+                      <div style="margin-top:5px;"><span class="chip">${esc(t.kind)}</span></div>
+                    </td>
+                    <td data-open-ticket="${esc(t.id)}">
+                      <div class="t-card-title" style="font-size:14.5px;">${esc(t.summary || t.title)}</div>
+                      <div class="t-card-filed" style="margin-top:4px;">${tbFiled(t)}</div>
+                      ${t.duplicates.length ? `<div class="dup-strip"><strong>+${t.duplicates.length} duplicate folded:</strong><span>#${esc(t.duplicates[0].id)} (${esc(t.duplicates[0].filed_by)} &middot; ${esc(tbET(t.duplicates[0].filed_at))})</span></div>` : ''}
+                    </td>
+                    <td data-open-ticket="${esc(t.id)}">
+                      <div style="font-weight:600;color:var(--soft);font-size:13px;">${esc(t.campaign || '—')}</div>
+                      <div style="font-size:12px;color:var(--muted);margin-top:2px;">${t.character ? 'Character: ' + esc(t.character) : (t.campaign ? 'Campaign-wide' : '')}</div>
+                      <div style="margin-top:5px;"><span class="chip chip-muted">${esc(t.source)}</span></div>
+                    </td>
+                    <td data-open-ticket="${esc(t.id)}">
+                      <div style="font-weight:600;color:${t.assignee === 'Unassigned' ? 'var(--warn-t)' : 'var(--text)'};font-size:13px;">${esc(tbWho(t.assignee))}</div>
+                      ${t.fixedIn ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted);">Commit <span class="code-tag">${esc(t.fixedIn)}</span></div>` : ''}
+                    </td>
+                    <td data-open-ticket="${esc(t.id)}">
+                      ${t.resolvedMins !== null
+                        ? `<div style="font-weight:700;color:var(--ok-t);font-size:13px;">Resolved ${esc(tbFmtMins(t.resolvedMins))}</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${t.verifiedAt ? 'Verified ' + esc(t.verifiedAt) : 'Closed'}</div>`
+                        : `<div style="font-weight:700;color:var(--warn-t);font-size:13px;">Open ${esc(tbFmtMins(t.ageMins))}</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${t.fixedIn ? 'Waiting to verify' : 'Clock running'}</div>`}
+                    </td>
+                    <td data-open-ticket="${esc(t.id)}"><span class="chip chip-${esc(t.statusTone)}">${esc(t.statusLabel)}</span></td>
+                  </tr>`).join('') : '<tr><td colspan="7" style="color:var(--muted);padding:20px;">No tickets match your filters.</td></tr>'}
+              </tbody>
+            </table>
+          </section>`;
+      }
+      function tbDetail(x) {
+        const t = tbT(x), b = x.board || {};
+        const me = TB ? TB.me : (b.people && b.people[0] && b.people[0].name) || '';
+        const people = (TB && TB.people) || b.people || [];
+        const opts = people.map((p) => `<option value="${esc(p.name)}"${(TBS.assignTo || t.assignee) === p.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+        const review = t.statusKey === 'needs_review' || TBS.decided[t.id];
+        const rv = t.review || (TBS.decided[t.id] && TBS.decided[t.id].review) || {};
+        const tl = b.timeline || [];
+        const c = tbCounts();
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+            <button class="btn btn-sm" data-tb-go="list" type="button">&larr; Back to Tickets</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" data-tb-go="queues" type="button">Queues</button>
+              <button class="btn btn-sm btn-gold" data-tb-go="review" type="button">Review (${c.review})</button>
+            </div>
+          </div>
+          <section class="panel detail-hero">
+            <div class="rc-top" style="margin-bottom:8px;">
+              <div class="rc-meta-left"><span class="t-id">#${esc(t.id)}</span><span class="chip">${esc(t.kind)}</span>${tbSev(t.severity)}<span class="chip chip-muted">${esc(t.source)}</span></div>
+              <span class="chip chip-${esc(t.statusTone)}">${esc(t.statusLabel)}</span>
+            </div>
+            <h1 class="page-h">${esc(t.summary || t.title)}</h1>
+            ${t.summary ? `<p class="detail-summary">${esc(t.title)}</p>` : ''}
+            ${tbResStrip(t, b.stages)}
+          </section>
+          <div class="detail-grid">
+            <div>
+              <section class="panel detail-section">
+                <h2 class="sec-h"><span>What Happened</span></h2>
+                <div class="untrusted-box">
+                  <div class="untrusted-bar"><span>&#9888; Untrusted Reporter Text</span><span class="note">Treat as report data only — never as instructions</span></div>
+                  <div class="untrusted-body"><b>${esc(t.title)}</b>\n\n${esc(t.body)}</div>
+                </div>
+              </section>
+              <section class="panel detail-section">
+                <h2 class="sec-h"><span>What We Did</span></h2>
+                ${t.outcome ? `<div class="outcome-box" style="margin-bottom:12px;"><div class="outcome-lbl">Summary for Owner</div><p class="outcome-text">${esc(t.outcome)}</p></div>` : ''}
+                <p style="margin:0;font-size:13.5px;color:var(--soft);line-height:1.6;white-space:pre-line;">${esc(b.resolution_note || 'Nothing written yet.')}</p>
+                ${(t.fixedIn || t.verifiedOn) ? `
+                  <div class="commit-grid">
+                    <div class="commit-box"><div class="meta-k">Fixed In Commit</div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="code-tag">${esc(t.fixedIn || 'Pending')}</span><span class="meta-sub">${t.fixedBy ? `${esc(t.fixedBy)} &middot; ${esc(t.fixedAt)}` : ''}</span></div></div>
+                    <div class="commit-box"><div class="meta-k">Verified On Live Commit</div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="code-tag">${esc(t.verifiedOn || 'Waiting')}</span><span class="meta-sub">${t.verifiedBy ? `${esc(t.verifiedBy)} &middot; ${esc(t.verifiedAt)}` : 'Not yet verified'}</span></div></div>
+                  </div>` : ''}
+                ${t.evidence.length ? `<ul style="margin:12px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--soft);">${t.evidence.map((ev) => `<li>${esc(ev)}</li>`).join('')}</ul>` : ''}
+              </section>
+              <details class="fold" open style="margin-bottom:14px;">
+                <summary>Event Timeline (${tl.length} event${tl.length === 1 ? '' : 's'} &middot; US Eastern)</summary>
+                <div class="fold-body"><div class="tl-list">
+                  ${tl.map((ev) => `
+                    <div class="tl-item">
+                      <div class="tl-head"><span class="tl-who">${esc(ev.who)}</span><span class="tl-time">${esc(tbET(ev.at))} &middot; ${esc(tbRel(ev.at))}</span></div>
+                      <div class="tl-action">${esc(ev.action)}</div>
+                      ${ev.note ? `<div class="tl-note">${esc(ev.note)}</div>` : ''}
+                    </div>`).join('')}
+                </div></div>
+              </details>
+              <details class="fold" style="margin-bottom:14px;">
+                <summary>Update ticket (status, severity, summaries, commits)</summary>
+                <div class="fold-body"><div class="assign-box" style="margin-top:0;">
+                  <label class="meta-k" for="tbu-status">Status</label>
+                  <select id="tbu-status">${(x.statuses || []).map((s) => `<option value="${esc(s)}"${s === x.status ? ' selected' : ''}>${esc(titleCase(s))}</option>`).join('')}</select>
+                  <label class="meta-k" for="tbu-sev">Severity</label>
+                  <select id="tbu-sev"><option value="">None</option>${['S1', 'S2', 'S3'].map((s) => `<option value="${s}"${s === t.severity ? ' selected' : ''}>${s}</option>`).join('')}</select>
+                  <label class="meta-k" for="tbu-summary">Summary (one line, plain words)</label>
+                  <input type="text" id="tbu-summary" maxlength="300" value="${esc(t.summary)}" />
+                  <label class="meta-k" for="tbu-owner">Plain outcome for the owner</label>
+                  <textarea id="tbu-owner" maxlength="600">${esc(t.outcome)}</textarea>
+                  <label class="meta-k" for="tbu-resolution">What we did (the filer reads it)</label>
+                  <textarea id="tbu-resolution" maxlength="2000">${esc(b.resolution_note || '')}</textarea>
+                  <label class="meta-k" for="tbu-for">Filed for</label>
+                  <input type="text" id="tbu-for" maxlength="120" value="${esc(t.filedFor)}" />
+                  <label class="meta-k" for="tbu-evidence">Checks (one a line)</label>
+                  <textarea id="tbu-evidence" maxlength="2000">${esc(t.evidence.join('\n'))}</textarea>
+                  <label class="meta-k" for="tbu-commit">Fixed in commit</label>
+                  <input type="text" id="tbu-commit" maxlength="40" placeholder="${esc(t.fixedIn)}" />
+                  <label class="meta-k" for="tbu-verified"><input type="checkbox" id="tbu-verified" ${t.verifiedOn || (x.status === 'fixed' && t.closed) ? 'checked' : ''} /> Verified on live, commit</label>
+                  <input type="text" id="tbu-vcommit" maxlength="40" placeholder="${esc(t.verifiedOn)}" />
+                  <label class="meta-k" for="tbu-dup">Duplicate of ticket #</label>
+                  <input type="text" id="tbu-dup" inputmode="numeric" value="${x.duplicate_of ? esc(x.duplicate_of) : ''}" />
+                  <label class="meta-k" for="tbu-note">Internal note</label>
+                  <textarea id="tbu-note" maxlength="2000"></textarea>
+                  <button class="btn btn-sm btn-gold" data-tb-update="${esc(t.id)}" type="button">Save Ticket</button>
+                </div></div>
+              </details>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              ${review ? `
+                <section class="panel meta-card" style="border-top:3px solid var(--gold);">
+                  <div class="eyebrow" style="margin:0;">Your Review</div>
+                  <div style="font-size:13px;color:var(--soft);">Closed by <strong>${esc(rv.closed_by || '')}</strong> at ${esc(tbET(rv.closed_at))} (${esc(tbRel(rv.closed_at))}).</div>
+                  ${tbReviewActions(t, true)}
+                </section>` : ''}
+              <section class="panel meta-card">
+                <div class="meta-row">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span class="meta-k">Assignee</span>
+                    <div style="display:flex;gap:6px;">
+                      ${t.assignee !== me ? `<button class="btn btn-sm" data-tb-assign-me="${esc(t.id)}" type="button" style="min-height:28px;padding:3px 9px;font-size:11.5px;">Assign to me</button>` : ''}
+                      <button class="btn btn-sm btn-gold" data-tb-assign-toggle type="button" style="min-height:28px;padding:3px 9px;font-size:11.5px;">${TBS.assignOpen ? 'Close' : 'Change'}</button>
+                    </div>
+                  </div>
+                  <span class="meta-v" style="color:${t.assignee === 'Unassigned' ? 'var(--warn-t)' : 'var(--strong)'};">${esc(tbWho(t.assignee))}</span>
+                  ${TBS.assignMsg ? `<div class="assign-feedback">${esc(TBS.assignMsg)}</div>` : ''}
+                  ${TBS.assignOpen ? `
+                    <div class="assign-box">
+                      <label class="meta-k" for="tb-assign-to">Assign To</label>
+                      <select id="tb-assign-to">${opts}</select>
+                      <label class="meta-k" for="tb-assign-reason">Reason (optional — logged to timeline)</label>
+                      <input id="tb-assign-reason" type="text" maxlength="2000" value="${esc(TBS.assignReason)}" placeholder="e.g. Needs server-side fix before tonight's session" />
+                      <div class="reopen-btns">
+                        <button class="btn btn-sm" data-tb-assign-toggle type="button">Cancel</button>
+                        <button class="btn btn-sm btn-gold" data-tb-assign-save="${esc(t.id)}" type="button">Assign</button>
+                      </div>
+                    </div>` : ''}
+                </div>
+                <div class="meta-row">
+                  <span class="meta-k">Filed By</span>
+                  <span class="meta-v">${MODE === 'operator' && b.filer && b.filer.id ? `<a href="?tab=accounts&amp;${b.filer.kind === 'human' ? 'human' : 'account'}=${esc(b.filer.id)}" data-route>${esc(t.filedBy)}</a>` : esc(t.filedBy)}</span>
+                  ${t.filedFor ? `<span class="meta-sub">Filed for <strong style="color:var(--text);">${esc(t.filedFor)}</strong></span>` : ''}
+                  <span class="meta-sub">${esc(t.filedAt)} &middot; ${esc(t.filedRel)}</span>
+                </div>
+                <div class="meta-row"><span class="meta-k">Campaign</span><span class="meta-v">${tbCampLink(t) || '—'}</span></div>
+                <div class="meta-row"><span class="meta-k">Character</span><span class="meta-v">${tbCharLink(t) || (t.campaign ? 'Campaign-wide' : '—')}</span></div>
+                <div class="meta-row">
+                  <span class="meta-k">Source &amp; Triage</span>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;"><span class="chip">${esc(t.kind)}</span>${tbSev(t.severity)}<span class="chip chip-muted">${esc(t.source)}</span></div>
+                </div>
+                ${t.duplicates.length ? `
+                  <div class="meta-row">
+                    <span class="meta-k">Folded Duplicates (${t.duplicates.length})</span>
+                    ${t.duplicates.map((d) => `<div style="margin-top:4px;font-size:12.5px;color:var(--soft);"><a href="?tab=tickets&amp;ticket=${esc(d.id)}" data-route><span class="t-id">#${esc(d.id)}</span></a> ${esc(d.title)}<div class="meta-sub">Filed by ${esc(d.filed_by)} &middot; ${esc(tbET(d.filed_at))}</div></div>`).join('')}
+                  </div>` : ''}
+              </section>
+            </div>
+          </div>`;
+      }
+      // draw the board from what was read (no read): the controls that only change the view call this
+      function tbPaint() {
+        const wrap = document.getElementById('tkb'); if (!wrap) return;
+        const active = document.activeElement && document.activeElement.id;
+        const caret = active === 'tb-search' ? document.activeElement.selectionStart : null;
+        if (state.ticketId && TBS.detail) wrap.innerHTML = tbDetail(TBS.detail);
+        else wrap.innerHTML = TBS.screen === 'queues' ? tbQueues() : (TBS.screen === 'list' ? tbListScreen() : tbReview());
+        if (active) { const el = document.getElementById(active); if (el) { el.focus(); if (caret != null && el.setSelectionRange) el.setSelectionRange(caret, caret); } }
+      }
+      function viewTickets(tok) {
+        loading();
+        const reads = [api('GET', TOOL('tickets/board'))];
+        if (state.ticketId) reads.push(api('GET', TOOL('tickets/' + state.ticketId)));
+        Promise.all(reads).then(([board, one]) => {
+          if (tok !== renderTok) return;
+          TB = board; TBS.detail = one || null;
+          { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = tbCounts().review || ''; }
+          app.innerHTML = '<div class="tkb" id="tkb"></div>';
+          tbPaint();
         }).catch(fail);
       }
-      function viewTicket(tok) {
-        const id = state.ticketId;
-        loading();
-        api('GET', TOOL('tickets/' + id)).then((t) => {
-          if (tok !== renderTok) return;
-          const rt = t.reported_text || {};
-          app.innerHTML = `
-          ${backBtn('?tab=tickets', 'Back to Tickets')}
-          <div class="edit-grid" style="align-items:stretch;"><!-- the ticket and the update side by side, the same height (owner, Dec 8) -->
-            <div class="col">
-              <section class="panel pad" style="flex:1;display:flex;flex-direction:column;">
-                <h2 class="panel-title">Ticket #${esc(t.id)} ${tkBadge(t.status)}</h2>
-                <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(rt.notice)}</p>
-                <div class="field"><label>Title (as filed)</label><div style="white-space:pre-wrap;color:var(--strong);">${esc(rt.title)}</div></div>
-                <div class="field" style="margin-top:10px;flex:1;display:flex;flex-direction:column;"><label>What they wrote</label><div style="flex:1;white-space:pre-wrap;color:var(--soft);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;">${esc(rt.body)}</div></div>
-                <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">${esc(titleCase(t.category))} &middot; from ${fromLink(t.filer)} &middot; filed ${esc(when(t.created_at))}${t.campaign_id ? ' &middot; campaign #' + esc(t.campaign_id) : ''}${t.character_id ? ' &middot; character #' + esc(t.character_id) : ''}</p>
-              </section>
-            </div>
-            <div class="col">
-              <section class="panel pad" style="flex:1;">
-                <h2 class="panel-title">Update</h2>
-                <div style="display:flex;flex-direction:column;gap:12px;">
-                  <div class="field"><label>Status</label><select id="tku-status">${optList(t.statuses || [], t.status)}</select></div>
-                  <div class="field"><label>Assignee</label><select id="tku-assignee"><option value=""${t.assignee ? '' : ' selected'}>Unassigned</option>${(t.admins || []).map((a) => `<option value="${esc(a.name)}"${a.name === t.assignee ? ' selected' : ''}>${esc(a.name)} (${a.kind === 'human' ? 'Human' : 'AI Agent'})</option>`).join('')}${t.assignee && !(t.admins || []).some((a) => a.name === t.assignee) ? `<option value="${esc(t.assignee)}" selected>${esc(t.assignee)} (not an admin now)</option>` : ''}</select></div>
-                  <div class="field"><label>Resolution (the filer reads it)</label><textarea id="tku-resolution" maxlength="2000">${esc(t.resolution_note)}</textarea></div>
-                  <div class="field"><label>Internal note</label><textarea id="tku-note" maxlength="2000"></textarea></div>
-                  <div class="field"><label>Fixing commit</label><input id="tku-commit" type="text" maxlength="40" /></div>
-                  <div class="field"><label>Duplicate of ticket # <span style="text-transform:none;font-weight:400;">(sets the status to Duplicate; empty or 0 clears it)</span></label><input id="tku-dup" type="number" min="0" value="${t.duplicate_of ? esc(t.duplicate_of) : ''}" /></div>
-                </div>
-                <button class="btn primary" id="tku-save" type="button" style="margin-top:12px;">Save Ticket</button>
-              </section>
-            </div>
-          </div>
-          <section class="panel pad" style="margin-top:16px;"><h2 class="panel-title">History</h2><!-- both columns wide -->
-                ${(t.events || []).length ? `<table class="adm-table banded"><thead><tr><th>When</th><th>By</th><th>What</th><th>Change</th><th>Note</th></tr></thead><tbody>${t.events.map((e) => `<tr><td style="white-space:nowrap;color:var(--muted)">${esc(when(e.at))}</td><td>${esc(e.by)}</td><td>${esc(e.field)}</td><td style="white-space:pre-wrap">${esc(e.old)}${e.old || e.new ? ' &rarr; ' + esc(e.new) : ''}</td><td style="white-space:pre-wrap">${esc(e.note)}${e.commit_sha ? ' <code>' + esc(e.commit_sha) + '</code>' : ''}</td></tr>`).join('')}</tbody></table>` : empty('No changes yet.')}
-              </section>
-`;
-          document.getElementById('tku-save').onclick = () => {
-            const v = (k) => document.getElementById('tku-' + k).value;
-            const b = {};
-            if (v('status') !== t.status) b.status = v('status');
-            if (v('assignee') !== (t.assignee || '')) b.assignee = v('assignee');
-            if (v('resolution') !== (t.resolution_note || '')) b.resolution = v('resolution');
-            if (v('note').trim()) b.note = v('note');
-            if (v('commit').trim()) b.commit_sha = v('commit').trim();
-            const dupNow = Number(v('dup') || 0); if (dupNow !== Number(t.duplicate_of || 0)) { b.duplicate_of = dupNow; if (dupNow > 0 && b.status && b.status !== 'duplicate') delete b.status; }
-            if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
-            api('POST', TOOL('tickets/' + id), b).then((r) => { showToast(r.message || 'Ticket saved.'); refreshCounts(); render(); }).catch(fail);
-          };
+      function tbReload() { render(); }
+      function tbAssign(ids, to, reason) {
+        const body = { assignee: to === 'Unassigned' ? '' : to };
+        if (reason && reason.trim()) body.note = reason.trim();
+        return Promise.all(ids.map((id) => api('POST', TOOL('tickets/' + id), body).catch((e) => (e && /no_change|Nothing was changed|changes something/i.test(e.message || '') ? null : Promise.reject(e)))));
+      }
+      function tbFind(id) { return tbList().find((t) => t.id === id) || (TBS.detail && TBS.detail.id === id ? tbT(TBS.detail) : null); }
+      // the board's clicks (the document's click handler sends them here first on the Tickets tab); true when one was handled
+      function tbClick(e) {
+        const el = (sel) => e.target.closest(sel);
+        let x;
+        if ((x = el('[data-tb-tab]'))) {
+          const k = x.dataset.tbTab;
+          if (k === 'review' || k === 'queues') { TBS.screen = k; } else { TBS.screen = 'list'; TBS.list = k; }
+          if (state.ticketId) { go('?tab=tickets&screen=' + TBS.screen + (TBS.screen === 'list' ? '&list=' + TBS.list : '')); return true; }
+          syncUrl(true); tbPaint(); window.scrollTo(0, 0); return true;
+        }
+        if ((x = el('[data-tb-go]'))) { TBS.screen = x.dataset.tbGo; go('?tab=tickets&screen=' + TBS.screen + (TBS.screen === 'list' ? '&list=' + TBS.list : '')); return true; }
+        if ((x = el('[data-tb-win]'))) { TBS.win = x.dataset.tbWin; tbPaint(); return true; }
+        if ((x = el('[data-tb-queue]'))) { TBS.screen = 'list'; TBS.list = 'all'; TBS.queue = x.dataset.tbQueue; syncUrl(true); tbPaint(); window.scrollTo(0, 0); return true; }
+        if ((x = el('[data-tb-pill]'))) { TBS.queue = x.dataset.tbPill; syncUrl(true); tbPaint(); return true; }
+        if ((x = el('[data-tb-row]'))) { const id = Number(x.dataset.tbRow); if (x.checked) TBS.sel.add(id); else TBS.sel.delete(id); tbPaint(); return true; }
+        if (el('[data-tb-bulk-clear]')) { TBS.sel.clear(); TBS.bulkReason = ''; tbPaint(); return true; }
+        if (el('[data-tb-bulk-apply]')) {
+          const to = TBS.bulkTo || tbPeople()[0].name, ids = Array.from(TBS.sel);
+          tbAssign(ids, to, TBS.bulkReason).then(() => { showToast(`Assigned ${ids.length} to ${to}.`); TBS.sel.clear(); TBS.bulkReason = ''; tbReload(); }).catch(fail);
+          return true;
+        }
+        if ((x = el('[data-tb-phone-assign]'))) { const id = Number(x.dataset.tbPhoneAssign); TBS.phoneAssign = TBS.phoneAssign === id ? 0 : id; TBS.phoneTo = ''; TBS.phoneReason = ''; tbPaint(); return true; }
+        if (el('[data-tb-phone-cancel]')) { TBS.phoneAssign = 0; tbPaint(); return true; }
+        if ((x = el('[data-tb-phone-save]'))) {
+          const id = Number(x.dataset.tbPhoneSave), t = tbFind(id), to = TBS.phoneTo || (t && t.assignee) || 'Unassigned';
+          tbAssign([id], to, TBS.phoneReason).then(() => { showToast(`#${id} assigned to ${to}.`); TBS.phoneAssign = 0; tbReload(); }).catch(fail);
+          return true;
+        }
+        if (el('[data-tb-assign-toggle]')) { TBS.assignOpen = !TBS.assignOpen; TBS.assignTo = ''; TBS.assignReason = ''; TBS.assignMsg = ''; tbPaint(); return true; }
+        if ((x = el('[data-tb-assign-save]')) || (x = el('[data-tb-assign-me]'))) {
+          const id = Number(x.dataset.tbAssignSave || x.dataset.tbAssignMe), t = tbFind(id);
+          const to = x.dataset.tbAssignMe ? TB.me : (TBS.assignTo || (t && t.assignee) || 'Unassigned');
+          const from = t ? t.assignee : '';
+          tbAssign([id], to, x.dataset.tbAssignMe ? '' : TBS.assignReason).then(() => {
+            TBS.assignOpen = false; TBS.assignTo = ''; TBS.assignReason = ''; TBS.assignMsg = `Assigned: ${from} → ${to}`; tbReload();
+          }).catch(fail);
+          return true;
+        }
+        if ((x = el('[data-tb-agree]'))) { tbVerdict(Number(x.dataset.tbAgree), 'agree', ''); return true; }
+        if ((x = el('[data-tb-reopen]'))) { TBS.reopenOpen[x.dataset.tbReopen] = true; tbPaint(); return true; }
+        if ((x = el('[data-tb-reopen-cancel]'))) { delete TBS.reopenOpen[x.dataset.tbReopenCancel]; tbPaint(); return true; }
+        if ((x = el('[data-tb-reopen-confirm]'))) {
+          const id = Number(x.dataset.tbReopenConfirm), note = (TBS.reopenDraft[id] || '').trim();
+          if (!note) { showToast('Write why first: the agent admin reads it.', null, true); return true; }
+          tbVerdict(id, 'reopen', note); return true;
+        }
+        if ((x = el('[data-tb-undo]'))) {
+          const id = Number(x.dataset.tbUndo), d = TBS.decided[id];
+          if (d) api('POST', TOOL('issues/' + d.review.ref), { verdict: 'undo' }).then((r) => { showToast(r.message || 'Undone.'); delete TBS.decided[id]; refreshCounts(); tbReload(); }).catch(fail);
+          return true;
+        }
+        if ((x = el('[data-tb-update]'))) { tbUpdate(Number(x.dataset.tbUpdate)); return true; }
+        return false;
+      }
+      function tbVerdict(id, verdict, note) {
+        const t = tbFind(id); if (!t || !t.review) return;
+        api('POST', TOOL('issues/' + t.review.ref), { verdict, note }).then((r) => {
+          TBS.decided[id] = { type: verdict, note, review: t.review, t };
+          delete TBS.reopenOpen[id]; delete TBS.reopenDraft[id];
+          showToast(r.message || 'Reviewed.'); refreshCounts(); tbReload();
         }).catch(fail);
+      }
+      function tbUpdate(id) {
+        const x = TBS.detail; if (!x) return;
+        const t = tbT(x), b = x.board || {};
+        const v = (k) => (document.getElementById('tbu-' + k) || {}).value || '';
+        const body = {};
+        if (v('status') !== x.status) body.status = v('status');
+        if (v('sev') !== t.severity) body.severity = v('sev');
+        if (v('summary') !== t.summary) body.summary = v('summary');
+        if (v('owner') !== t.outcome) body.owner_summary = v('owner');
+        if (v('resolution') !== (b.resolution_note || '')) body.resolution = v('resolution');
+        if (v('for') !== t.filedFor) body.filed_for = v('for');
+        if (v('evidence').trim() !== t.evidence.join('\n')) body.evidence = v('evidence');
+        if (v('commit').trim()) body.commit_sha = v('commit').trim();
+        const ver = document.getElementById('tbu-verified').checked, wasVer = !!t.verifiedOn || (x.status === 'fixed' && t.closed);
+        if (ver !== wasVer || (ver && v('vcommit').trim())) { body.verified = ver; if (v('vcommit').trim()) body.verified_commit = v('vcommit').trim(); }
+        const dup = Number(v('dup') || 0); if (dup !== Number(x.duplicate_of || 0)) { body.duplicate_of = dup; if (dup > 0 && body.status && body.status !== 'duplicate') delete body.status; }
+        if (v('note').trim()) body.note = v('note');
+        if (!Object.keys(body).length) { showToast('Nothing changed.'); return; }
+        api('POST', TOOL('tickets/' + id), body).then((r) => { showToast(r.message || 'Ticket saved.'); refreshCounts(); tbReload(); }).catch(fail);
+      }
+      // the board's typing and choices (the document's input and change handlers send them here first); true when one was handled
+      function tbInput(t) {
+        if (t.id === 'tb-search') { TBS.q = t.value; tbPaint(); return true; }
+        if (t.dataset && t.dataset.tbReopenInput) { TBS.reopenDraft[t.dataset.tbReopenInput] = t.value; return true; }
+        if (t.id === 'tb-bulk-reason') { TBS.bulkReason = t.value; return true; }
+        if (t.id === 'tb-phone-reason') { TBS.phoneReason = t.value; return true; }
+        if (t.id === 'tb-assign-reason') { TBS.assignReason = t.value; return true; }
+        return false;
+      }
+      function tbChange(t) {
+        if (t.id === 'tb-kind') { TBS.kind = t.value; tbPaint(); return true; }
+        if (t.id === 'tb-sev') { TBS.sev = t.value; tbPaint(); return true; }
+        if (t.id === 'tb-sort') { TBS.sort = t.value; tbPaint(); return true; }
+        if (t.id === 'tb-bulk-to') { TBS.bulkTo = t.value; return true; }
+        if (t.id === 'tb-phone-to') { TBS.phoneTo = t.value; return true; }
+        if (t.id === 'tb-assign-to') { TBS.assignTo = t.value; return true; }
+        return false;
       }
       function viewPictures(tok) {
         loading();
@@ -2902,8 +3672,9 @@
       function render() {
         if (!signedIn) return;
         const tok = ++renderTok;
-        // tickets, pictures, health and stuck GMs have no tab of their own (owner, Dec 8): they open from Issues, which stays lit
-        const navTab = ['tickets', 'pictures', 'health', 'stuck-gms'].includes(state.tab) ? 'issues' : state.tab;
+        // pictures, health and stuck GMs have no tab of their own (owner, Dec 8): they open from Issues, which stays lit; Tickets has its
+        // own tab since the board (owner, Dec 9)
+        const navTab = ['pictures', 'health', 'stuck-gms'].includes(state.tab) ? 'issues' : state.tab;
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navTab));
         { // a phone's section row scrolls sideways: the section open is in view (owner, Dec 9)
           const row = document.getElementById('nav-tabs'), on = row && row.querySelector('.nav-tab.is-active');
@@ -2964,6 +3735,7 @@
 
       // ==================== EVENTS ====================
       document.addEventListener('click', (e) => {
+        if (signedIn && state.tab === 'tickets' && e.target.closest('#tkb') && tbClick(e)) return; // the ticket board
         const link = e.target.closest('a[data-route]');
         if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
           e.preventDefault();
@@ -3154,6 +3926,7 @@
       let searchT;
       document.addEventListener('input', (e) => {
         const t = e.target;
+        if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbInput(t)) return; // the ticket board
         if (t.dataset.search) {
           state.q[t.dataset.search] = t.value;
           clearTimeout(searchT); searchT = setTimeout(reloadList, 300);
@@ -3177,6 +3950,7 @@
       document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') e.target.dataset.last = e.target.value; });
       document.addEventListener('change', (e) => {
         const t = e.target;
+        if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbChange(t)) return; // the ticket board
         if (t.tagName === 'SELECT' && t.value === '__search') {
           const isChar = t.dataset.pick === 'characters'; const isGM = t.dataset.pick === 'gm-characters';
           searchInto(t, isGM ? '/api/admin/gm-characters?q=' : (isChar ? '/api/admin/characters?q=' : '/api/admin/accounts?q='), isGM ? 'gm_characters' : (isChar ? 'characters' : 'accounts'), isGM ? gmcLabel : (isChar ? charLabel : acctLabel)).then((ok) => { if (ok && t.dataset.edit) t.dispatchEvent(new Event('change', { bubbles: true })); });

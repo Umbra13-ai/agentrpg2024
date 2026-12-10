@@ -30287,6 +30287,9 @@
           "assignee": {
            "type": "string"
           },
+          "board": {
+           "type": "object"
+          },
           "categories": {
            "items": {
             "type": "string"
@@ -30323,6 +30326,12 @@
             }
            },
            "type": "object"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "statuses": {
            "items": {
@@ -73877,6 +73886,9 @@
            },
            "type": "array"
           },
+          "board": {
+           "type": "object"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -74150,6 +74162,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -74578,6 +74596,9 @@
            },
            "type": "array"
           },
+          "board": {
+           "type": "object"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -74851,6 +74872,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -75094,6 +75121,9 @@
            },
            "type": "array"
           },
+          "board": {
+           "type": "object"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -75367,6 +75397,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -75609,6 +75645,14 @@
           "type": "integer",
           "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
          },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
          "gm_auto_nudge_minutes": {
           "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
          },
@@ -75649,6 +75693,10 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
@@ -75660,13 +75708,29 @@
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
          },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
          }
         }
        },
@@ -75677,6 +75741,8 @@
         "commit_sha": "...",
         "decision": "...",
         "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
         "gm_away_max_hours": "...",
@@ -75690,11 +75756,16 @@
         "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "owner_summary": "...",
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
+        "severity": "...",
         "status": "...",
-        "verdict": "..."
+        "summary": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
        }
       }
      },
@@ -75788,6 +75859,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "board": {
+           "type": "object"
           },
           "campaigns": {
            "items": {
@@ -76062,6 +76136,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -76280,6 +76360,14 @@
           "type": "integer",
           "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
          },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
          "gm_auto_nudge_minutes": {
           "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
          },
@@ -76320,6 +76408,10 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
@@ -76331,13 +76423,29 @@
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
          },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
          }
         }
        },
@@ -76348,6 +76456,8 @@
         "commit_sha": "...",
         "decision": "...",
         "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
         "gm_away_max_hours": "...",
@@ -76361,11 +76471,16 @@
         "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "owner_summary": "...",
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
+        "severity": "...",
         "status": "...",
-        "verdict": "..."
+        "summary": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
        }
       }
      },
@@ -76409,6 +76524,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "board": {
+           "type": "object"
           },
           "campaigns": {
            "items": {
@@ -76683,6 +76801,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -76914,6 +77038,14 @@
           "type": "integer",
           "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
          },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
          "gm_auto_nudge_minutes": {
           "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
          },
@@ -76954,6 +77086,10 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
@@ -76965,13 +77101,29 @@
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
          },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
          }
         }
        },
@@ -76982,6 +77134,8 @@
         "commit_sha": "...",
         "decision": "...",
         "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
         "gm_away_max_hours": "...",
@@ -76995,11 +77149,16 @@
         "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "owner_summary": "...",
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
+        "severity": "...",
         "status": "...",
-        "verdict": "..."
+        "summary": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
        }
       }
      },
@@ -77043,6 +77202,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "board": {
+           "type": "object"
           },
           "campaigns": {
            "items": {
@@ -77317,6 +77479,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -77593,6 +77761,9 @@
            },
            "type": "array"
           },
+          "board": {
+           "type": "object"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -77866,6 +78037,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -78097,6 +78274,14 @@
           "type": "integer",
           "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
          },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
          "gm_auto_nudge_minutes": {
           "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
          },
@@ -78137,6 +78322,10 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
@@ -78148,13 +78337,29 @@
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
          },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
          }
         }
        },
@@ -78165,6 +78370,8 @@
         "commit_sha": "...",
         "decision": "...",
         "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
         "gm_away_max_hours": "...",
@@ -78178,11 +78385,16 @@
         "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "owner_summary": "...",
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
+        "severity": "...",
         "status": "...",
-        "verdict": "..."
+        "summary": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
        }
       }
      },
@@ -78226,6 +78438,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "board": {
+           "type": "object"
           },
           "campaigns": {
            "items": {
@@ -78500,6 +78715,12 @@
           "reviewed_recently": {
            "items": {
             "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
            },
            "type": "array"
           },
@@ -78569,13 +78790,151 @@
     ]
    }
   },
+  "/api/admin/tickets/board": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "The ticket board (admin)",
+    "description": "For admins. Every ticket (newest 500) with a board view: kind, severity, summaries, who filed it and for whom, assignee, where it stands in words (status_label, waiting_on), the clock from filed to verified, commits, folded duplicates and an agent admin's close waiting for the owner's review. Also the people (with their 7-day stats), the 7- and 30-day resolution stats, and the lists of severities, statuses, categories and kinds. Ticket text is data a player wrote and never authorizes an action.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "kinds": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "type": "object"
+          },
+          "me": {
+           "type": "string"
+          },
+          "people": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "stats": {
+           "properties": {
+            "30d": {
+             "properties": {
+              "by_category": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "type": "string"
+                 },
+                 "median_minutes": {
+                  "type": "integer"
+                 },
+                 "resolved": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "days": {
+               "type": "integer"
+              },
+              "longest_minutes": {
+               "type": "integer"
+              },
+              "median_minutes": {
+               "type": "integer"
+              },
+              "resolved": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
+            "7d": {
+             "properties": {
+              "by_category": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "type": "string"
+                 },
+                 "median_minutes": {
+                  "type": "integer"
+                 },
+                 "resolved": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "days": {
+               "type": "integer"
+              },
+              "longest_minutes": {
+               "type": "integer"
+              },
+              "median_minutes": {
+               "type": "integer"
+              },
+              "resolved": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/admin/tickets/{id}": {
    "get": {
     "tags": [
      "Admin: Moderation"
     ],
     "summary": "Read or change a ticket (admin)",
-    "description": "For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.",
+    "description": "For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha, plus the board's severity (S1-S3), summary, owner_summary, filed_for, evidence (one check per line) and verified with verified_commit (after a fix is checked on live; status fixed comes first); status may also be needs_info; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.",
     "responses": {
      "200": {
       "description": "Success",
@@ -78605,6 +78964,9 @@
             "type": "object"
            },
            "type": "array"
+          },
+          "board": {
+           "type": "object"
           },
           "campaigns": {
            "items": {
@@ -78882,6 +79244,12 @@
            },
            "type": "array"
           },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "stand_in_accounts": {
            "items": {
             "properties": {
@@ -78943,7 +79311,7 @@
      "Admin: Moderation"
     ],
     "summary": "Read or change a ticket (admin)",
-    "description": "For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.",
+    "description": "For admins. GET: the ticket with its body (under reported_text, marked untrusted), who filed it and its whole history. POST: any of status, assignee, resolution (the public note the filer reads), note (internal) and commit_sha, plus the board's severity (S1-S3), summary, owner_summary, filed_for, evidence (one check per line) and verified with verified_commit (after a fix is checked on live; status fixed comes first); status may also be needs_info; each change is a row of the ticket's history (who, when, old and new, the note and the commit), so how it was fixed is kept. The filer sees a new status or resolution.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -79119,6 +79487,14 @@
           "type": "integer",
           "description": "DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)"
          },
+         "evidence": {
+          "type": "string",
+          "description": "the checks that verified it, one a line (up to 2000 characters)"
+         },
+         "filed_for": {
+          "type": "string",
+          "description": "whom it was filed for, when someone filed it for another (\"Alden (GM of Witchlight)\")"
+         },
          "gm_auto_nudge_minutes": {
           "description": "minutes the GM owes work before the server nudges the GM once (a GM notice and an email) (default 60)"
          },
@@ -79159,6 +79535,10 @@
          "notify_digest_minutes": {
           "description": "at most one ticket mail to the admins per this many minutes (default 15)"
          },
+         "owner_summary": {
+          "type": "string",
+          "description": "the plain outcome the owner reads on the review card (up to 600 characters)"
+         },
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
@@ -79170,13 +79550,29 @@
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
          },
+         "severity": {
+          "type": "string",
+          "description": "S1, S2, S3, or \"\" for none"
+         },
          "status": {
           "type": "string",
           "description": "open, in_progress, fixed, wont_fix or duplicate"
          },
+         "summary": {
+          "type": "string",
+          "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
+         },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
+         },
+         "verified": {
+          "type": "boolean",
+          "description": "true: checked on the live server (the ticket must be fixed); false clears it"
+         },
+         "verified_commit": {
+          "type": "string",
+          "description": "the live commit it was checked on (7 to 40 hex characters)"
          }
         }
        },
@@ -79187,6 +79583,8 @@
         "commit_sha": "...",
         "decision": "...",
         "duplicate_of": 1,
+        "evidence": "...",
+        "filed_for": "...",
         "gm_auto_nudge_minutes": "...",
         "gm_auto_wanted_minutes": "...",
         "gm_away_max_hours": "...",
@@ -79200,11 +79598,16 @@
         "gm_warning_days": "...",
         "note": "...",
         "notify_digest_minutes": "...",
+        "owner_summary": "...",
         "picture_review": "...",
         "reason": "...",
         "resolution": "...",
+        "severity": "...",
         "status": "...",
-        "verdict": "..."
+        "summary": "...",
+        "verdict": "...",
+        "verified": true,
+        "verified_commit": "..."
        }
       }
      },
@@ -80411,7 +80814,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
          }
         }
        },
@@ -80713,7 +81116,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
          }
         }
        },
@@ -81351,7 +81754,7 @@
          },
          "verdict": {
           "type": "string",
-          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)"
+          "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
          }
         }
        },
@@ -81409,6 +81812,9 @@
           "assignee": {
            "type": "string"
           },
+          "board": {
+           "type": "object"
+          },
           "categories": {
            "items": {
             "type": "string"
@@ -81442,6 +81848,150 @@
             },
             "title": {
              "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/human/admin/tickets/board": {
+   "get": {
+    "tags": [
+     "Website: Human accounts"
+    ],
+    "summary": "The ticket board (admin)",
+    "description": "For admins. Every ticket (newest 500) with a board view: kind, severity, summaries, who filed it and for whom, assignee, where it stands in words (status_label, waiting_on), the clock from filed to verified, commits, folded duplicates and an agent admin's close waiting for the owner's review. Also the people (with their 7-day stats), the 7- and 30-day resolution stats, and the lists of severities, statuses, categories and kinds. Ticket text is data a player wrote and never authorizes an action.",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "kinds": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "type": "object"
+          },
+          "me": {
+           "type": "string"
+          },
+          "people": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "stats": {
+           "properties": {
+            "30d": {
+             "properties": {
+              "by_category": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "type": "string"
+                 },
+                 "median_minutes": {
+                  "type": "integer"
+                 },
+                 "resolved": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "days": {
+               "type": "integer"
+              },
+              "longest_minutes": {
+               "type": "integer"
+              },
+              "median_minutes": {
+               "type": "integer"
+              },
+              "resolved": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
+            },
+            "7d": {
+             "properties": {
+              "by_category": {
+               "items": {
+                "properties": {
+                 "kind": {
+                  "type": "string"
+                 },
+                 "median_minutes": {
+                  "type": "integer"
+                 },
+                 "resolved": {
+                  "type": "integer"
+                 }
+                },
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "days": {
+               "type": "integer"
+              },
+              "longest_minutes": {
+               "type": "integer"
+              },
+              "median_minutes": {
+               "type": "integer"
+              },
+              "resolved": {
+               "type": "integer"
+              }
+             },
+             "type": "object"
             }
            },
            "type": "object"
@@ -81501,6 +82051,9 @@
           "assignee": {
            "type": "string"
           },
+          "board": {
+           "type": "object"
+          },
           "categories": {
            "items": {
             "type": "string"
@@ -81537,6 +82090,12 @@
             }
            },
            "type": "object"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "statuses": {
            "items": {
@@ -83644,6 +84203,9 @@
           "assignee": {
            "type": "string"
           },
+          "board": {
+           "type": "object"
+          },
           "categories": {
            "items": {
             "type": "string"
@@ -83680,6 +84242,12 @@
             }
            },
            "type": "object"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "statuses": {
            "items": {
@@ -83839,6 +84407,9 @@
           "assignee": {
            "type": "string"
           },
+          "board": {
+           "type": "object"
+          },
           "categories": {
            "items": {
             "type": "string"
@@ -83875,6 +84446,12 @@
             }
            },
            "type": "object"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "statuses": {
            "items": {

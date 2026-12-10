@@ -652,6 +652,9 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 8 (absent GM, part B): an admin's temporary stand-in, the GM before the last change of seat (so an admin can restore
 	// them), and the GM's "away until" (gm_seat_2024.go)
 	{"gm_seat_2024.go", gmSeatSchema},
+	// owner, Dec 9 (the ticket board of the approved design): triage fields, the fixed and verified commits, the stage times, and the
+	// needs_info status (tickets_board_2024.go)
+	{"tickets_board_2024.go", ticketBoardSchema},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -2242,3 +2245,34 @@ const ticketQueueSchema = `
 		SELECT t.id, t.created_at, 'agent ' || t.filer_id, 'filed', t.status, 'moved from feature request #' || t.moved_from_feature_request, true
 		FROM tickets t WHERE t.moved_from_feature_request IS NOT NULL
 			AND NOT EXISTS (SELECT 1 FROM ticket_events e WHERE e.ticket_id = t.id)`
+
+// ticketBoardSchema: a ticket's triage (severity, the admins' one-line summary, the plain outcome for the owner, whom it was filed for,
+// the checks that verified it), when and in which commit it was fixed and verified, when it was first and last assigned and when it
+// closed. Tickets marked fixed before this step were marked so after the admins checked them: they count as verified then.
+const ticketBoardSchema = `
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS severity TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS summary TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS owner_summary TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS filed_for TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS evidence TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS fixed_at TIMESTAMPTZ;
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS fixed_by TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS fixed_commit TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS verified_by TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS verified_commit TEXT NOT NULL DEFAULT '';
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS first_assigned_at TIMESTAMPTZ;
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
+	ALTER TABLE tickets ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ;
+	ALTER TABLE tickets DROP CONSTRAINT IF EXISTS tickets_status_check;
+	ALTER TABLE tickets ADD CONSTRAINT tickets_status_check CHECK (status IN ('open', 'in_progress', 'needs_info', 'fixed', 'wont_fix', 'duplicate'));
+	UPDATE tickets t SET first_assigned_at = e.first_at, assigned_at = e.last_at FROM (SELECT ticket_id, MIN(at) AS first_at, MAX(at) AS last_at
+		FROM ticket_events WHERE field = 'assignee' AND new_value <> '' GROUP BY ticket_id) e WHERE e.ticket_id = t.id AND t.first_assigned_at IS NULL;
+	UPDATE tickets t SET fixed_at = COALESCE(e.at, t.updated_at), fixed_by = COALESCE(e.by_whom, '') FROM tickets t2
+		LEFT JOIN LATERAL (SELECT at, by_whom FROM ticket_events WHERE ticket_id = t2.id AND field = 'status' AND new_value = 'fixed' ORDER BY at DESC, id DESC LIMIT 1) e ON TRUE
+		WHERE t2.id = t.id AND t.status = 'fixed' AND t.fixed_at IS NULL;
+	UPDATE tickets t SET fixed_commit = e.commit_sha FROM (SELECT DISTINCT ON (ticket_id) ticket_id, commit_sha FROM ticket_events
+		WHERE commit_sha <> '' ORDER BY ticket_id, at DESC, id DESC) e WHERE e.ticket_id = t.id AND t.status = 'fixed' AND t.fixed_commit = '';
+	UPDATE tickets SET verified_at = fixed_at, verified_by = fixed_by, verified_commit = fixed_commit WHERE status = 'fixed' AND verified_at IS NULL;
+	UPDATE tickets t SET closed_at = COALESCE((SELECT MAX(at) FROM ticket_events WHERE ticket_id = t.id AND field = 'status' AND new_value = t.status), t.updated_at)
+		WHERE t.status IN ('wont_fix', 'duplicate') AND t.closed_at IS NULL`
