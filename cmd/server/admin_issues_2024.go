@@ -161,7 +161,7 @@ func agentDecisions(cond string, limit int) ([]map[string]interface{}, error) {
 }
 
 type issueReview struct {
-	Verdict string `json:"verdict"` // agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool)
+	Verdict string `json:"verdict"` // agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)
 	Note    string `json:"note"`    // why (up to 2000 characters); the agent admin reads it
 }
 
@@ -184,8 +184,12 @@ func adminReviewDecision(w http.ResponseWriter, r *http.Request, ref string, by 
 	if !readRequest(w, r, &req) {
 		return
 	}
+	if req.Verdict == "undo" { // the board's Undo: the review is taken back (tickets_board_2024.go)
+		undoReview(w, parts[0], id, by)
+		return
+	}
 	if req.Verdict != "agree" && req.Verdict != "reopen" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_verdict", "message": "verdict is agree or reopen. Nothing was changed."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_verdict", "message": "verdict is agree, reopen or undo. Nothing was changed."})
 		return
 	}
 	if len(req.Note) > 2000 {
@@ -241,4 +245,57 @@ func adminReviewDecision(w http.ResponseWriter, r *http.Request, ref string, by 
 		reply["message"] = "Reviewed: agreed."
 	}
 	writeJSONStatus(w, http.StatusOK, reply)
+}
+
+// undoReview takes a human review back (the board's Undo, right after Agree or Reopen): the decision waits for a review again, and a
+// ticket the review reopened goes back to the status the agent admin's decision gave it, if nothing changed it since.
+func undoReview(w http.ResponseWriter, source string, id int, by adminCaller) {
+	var verdict string
+	err := db.QueryRow(`SELECT verdict FROM admin_reviews WHERE source = $1 AND source_id = $2`, source, id).Scan(&verdict)
+	if err == sql.ErrNoRows {
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_reviewed", "message": "That decision has no review to undo. Nothing was changed."})
+		return
+	}
+	if answerDBFailure(w, err, "the review") {
+		return
+	}
+	restored := 0
+	err = inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM admin_reviews WHERE source = $1 AND source_id = $2`, source, id); err != nil {
+			return err
+		}
+		if verdict == "reopen" && source == "ticket" {
+			var tid int
+			var set string
+			if err := tx.QueryRow(`SELECT ticket_id, new_value FROM ticket_events WHERE id = $1`, id).Scan(&tid, &set); err != nil {
+				return err
+			}
+			var now string
+			var lastBy string
+			if err := tx.QueryRow(`SELECT t.status, COALESCE((SELECT e.note FROM ticket_events e WHERE e.ticket_id = t.id AND e.field = 'status' ORDER BY e.at DESC, e.id DESC LIMIT 1), '')
+				FROM tickets t WHERE t.id = $1 FOR UPDATE`, tid).Scan(&now, &lastBy); err != nil {
+				return err
+			}
+			if now == "open" && strings.HasPrefix(lastBy, "Reopened on review") {
+				if _, err := tx.Exec(`UPDATE tickets SET status = $2, updated_at = NOW() WHERE id = $1`, tid, set); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(`INSERT INTO ticket_events (ticket_id, by_whom, field, old_value, new_value, note, public) VALUES ($1, $2, 'status', 'open', $3, 'Reopen undone', true)`,
+					tid, by.by(), set); err != nil {
+					return err
+				}
+				restored = tid
+			}
+		}
+		return logAdminChangeIn(tx, "review", id, source, verdict, "undone", by.by(), "")
+	})
+	if err != nil {
+		writeDBWriteError(w, err, "the review")
+		return
+	}
+	msg := "The review was taken back; the decision waits for a review again."
+	if restored > 0 {
+		msg += fmt.Sprintf(" Ticket #%d has its earlier status again.", restored)
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "ref": fmt.Sprintf("%s:%d", source, id), "verdict": "undo", "message": msg})
 }

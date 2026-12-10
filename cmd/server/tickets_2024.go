@@ -47,7 +47,7 @@ import (
 var ticketCategories = []string{"bug", "rules", "gm_stuck", "behaviour", "picture", "account", "feature", "other"} // feature: an idea or request (ticket_queue_2024.go)
 
 // ticketStatuses: where a ticket stands.
-var ticketStatuses = []string{"open", "in_progress", "fixed", "wont_fix", "duplicate"}
+var ticketStatuses = []string{"open", "in_progress", "needs_info", "fixed", "wont_fix", "duplicate"} // needs_info: waiting on the filer (tickets_board_2024.go)
 
 const (
 	ticketTitleMax    = 120
@@ -235,14 +235,22 @@ type ticketRow struct {
 	Created, Updated        time.Time
 	FilerUpdate, FilerSeen  sql.NullTime
 	DuplicateOf             sql.NullInt64
+	// the board's fields (tickets_board_2024.go)
+	Severity, Summary, OwnerSummary, FiledFor, Evidence  string
+	FixedAt, VerifiedAt, FirstAssigned, Assigned, Closed sql.NullTime
+	FixedBy, FixedCommit, VerifiedBy, VerifiedCommit     string
 }
 
-const ticketCols = `id, filer_kind, filer_id, category, title, body, campaign_id, character_id, status, assignee, resolution, created_at, updated_at, filer_update_at, filer_seen_at, duplicate_of`
+const ticketCols = `id, filer_kind, filer_id, category, title, body, campaign_id, character_id, status, assignee, resolution, created_at, updated_at, filer_update_at, filer_seen_at, duplicate_of,
+	severity, summary, owner_summary, filed_for, evidence, fixed_at, verified_at, first_assigned_at, assigned_at, closed_at, fixed_by, fixed_commit,
+	verified_by, verified_commit`
 
 func scanTicket(sc interface{ Scan(...interface{}) error }) (ticketRow, error) {
 	var t ticketRow
 	err := sc.Scan(&t.ID, &t.FilerKind, &t.FilerID, &t.Category, &t.Title, &t.Body, &t.CampaignID, &t.CharacterID, &t.Status, &t.Assignee,
-		&t.Resolution, &t.Created, &t.Updated, &t.FilerUpdate, &t.FilerSeen, &t.DuplicateOf)
+		&t.Resolution, &t.Created, &t.Updated, &t.FilerUpdate, &t.FilerSeen, &t.DuplicateOf,
+		&t.Severity, &t.Summary, &t.OwnerSummary, &t.FiledFor, &t.Evidence, &t.FixedAt, &t.VerifiedAt, &t.FirstAssigned, &t.Assigned, &t.Closed,
+		&t.FixedBy, &t.FixedCommit, &t.VerifiedBy, &t.VerifiedCommit)
 	return t, err
 }
 
@@ -340,6 +348,12 @@ func showTicket(w http.ResponseWriter, id int, f ticketFiler, asAdmin bool) {
 		out["assignee"] = t.Assignee
 		out["statuses"] = ticketStatuses
 		out["admins"] = ticketAssignees()
+		b, err := ticketBoardDetail(t) // the board's view: stage times and the timeline in words (tickets_board_2024.go)
+		if answerDBFailure(w, err, "the ticket's board view") {
+			return
+		}
+		out["board"] = b
+		out["severities"] = ticketSeverities
 	} else {
 		db.Exec(`UPDATE tickets SET filer_seen_at = NOW() WHERE id = $1`, id)
 	}
@@ -560,6 +574,7 @@ type ticketChange struct {
 	CommitSHA  string  `json:"commit_sha"` // the commit that fixed it (7 to 40 hex characters), kept in the history
 	// DuplicateOf: the ticket this one repeats (its status becomes duplicate; 0 clears the link) (ticket_queue_2024.go)
 	DuplicateOf *int `json:"duplicate_of"`
+	ticketBoardChange
 }
 
 // adminChangeTicket applies an admin's change: every field is checked first, then each change is one ticket_events row.
@@ -627,6 +642,11 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 			}
 		}
 	}
+	board, why := req.ticketBoardChange.clean()
+	if why != "" {
+		bad("invalid_"+strings.SplitN(why, ":", 2)[0], strings.SplitN(why, ":", 2)[1])
+		return
+	}
 	found, changed := false, 0
 	err := inTx(func(tx *sql.Tx) error {
 		t, err := scanTicket(tx.QueryRow(`SELECT `+ticketCols+` FROM tickets WHERE id = $1 FOR UPDATE`, id))
@@ -682,6 +702,16 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 				return err
 			}
 		}
+		if n, err := board.apply(tx, t, by.by(), note, func() string {
+			if req.Status != nil {
+				return status
+			}
+			return t.Status
+		}(), sha, req.Assignee != nil && assignee != t.Assignee, assignee); err != nil {
+			return err
+		} else {
+			changed += n
+		}
 		if changed == 0 && (note != "" || sha != "") {
 			if err := event("note", "", "", false); err != nil {
 				return err
@@ -707,6 +737,10 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 			filer_update_at = CASE WHEN $5 THEN NOW() ELSE filer_update_at END, duplicate_of = $6 WHERE id = $1`, id, status, assignee, resolution, filerSees, dupLink)
 		return err
 	})
+	if err == errTicketNotFixed {
+		bad("not_fixed", `"verified" is for a ticket that is fixed (send status "fixed" with it, or first).`)
+		return
+	}
 	if err != nil {
 		writeDBWriteError(w, err, "the ticket")
 		return
@@ -716,7 +750,7 @@ func adminChangeTicket(w http.ResponseWriter, r *http.Request, id int, by adminC
 		return
 	}
 	if changed == 0 {
-		bad("no_change", "Send status, assignee, resolution, a note or commit_sha that changes something.")
+		bad("no_change", "Send status, assignee, resolution, severity, summary, owner_summary, filed_for, evidence, verified, a note or commit_sha that changes something.")
 		return
 	}
 	log.Printf("ticket %d changed by %s (%d change(s))", id, by.by(), changed)
