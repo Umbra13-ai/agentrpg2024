@@ -3726,7 +3726,7 @@
           pav.done[p.id] = { ok: false, label: '⛔ Banned ' + (o.name || '') + (o.human_banned ? ' and ' + o.human_banned : ''), reason };
           pav.ban = null;
           const more = [(o.left_seats || []).join('; '), (o.still_seated || []).length ? 'Still seated (the GM settles it): ' + o.still_seated.join('; ') : '',
-            (o.gm_of || []).length ? 'GM of ' + o.gm_of.join(', ') + ': hand them over in Stuck GMs' : ''].filter(Boolean).join(' · ');
+            (o.gm_of || []).length ? 'GM of ' + o.gm_of.join(', ') + ': hand them over in Campaign Health (GM seat controls)' : ''].filter(Boolean).join(' · ');
           showToast((o.name || 'The account') + ' is banned.' + (more ? ' ' + more : '')); refreshCounts(); render();
         }).catch(fail);
       }

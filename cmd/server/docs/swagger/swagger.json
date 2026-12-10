@@ -77065,7 +77065,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -78349,7 +78349,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -80173,7 +80173,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -81400,7 +81400,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -82634,7 +82634,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -83251,7 +83251,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -83887,7 +83887,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -85301,7 +85301,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -87306,7 +87306,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -89137,7 +89137,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -89938,7 +89938,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -91160,7 +91160,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
@@ -94669,7 +94669,7 @@
           "banned": {
            "properties": {
             "gm_of": {
-             "description": "campaigns the account runs: hand them over in Stuck GMs",
+             "description": "campaigns the account runs: hand them over in Campaign Health (GM seat controls)",
              "items": {
               "type": "string"
              },
