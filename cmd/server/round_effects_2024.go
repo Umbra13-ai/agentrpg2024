@@ -479,6 +479,11 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if err != nil {
 		return false, err
 	}
+	if e.Character == byActor && f.CompanionID == 0 && status < 300 { // off the seat's check-in past the grace: one correction a day (account_notices_2024.go)
+		if text := lateWarningFor(sub.Lobby, charID, time.Now()); text != "" {
+			reply["timing"] = text + " It also shows first in your my-turn until you acknowledge it."
+		}
+	}
 	if note := closesChoicesNote(charID); note != "" && e.Effect == effectSubmission && status < 300 { // the player knows the chance ends (owner, Dec 1)
 		reply["choices_open"] = note
 	}

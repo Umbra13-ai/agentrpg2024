@@ -164,6 +164,10 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminHealthPlayer(w, r) // campaign_health_player_2024.go
 	case tool == "action-log" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminActionLog(w, r)
+	case tool == "messages" && len(rest) == 1 && r.Method == http.MethodPost:
+		adminSendMessage(w, r, by) // account_notices_2024.go
+	case tool == "messages" && len(rest) == 1 && r.Method == http.MethodGet:
+		adminListMessages(w, r)
 	case tool == "ban" && len(rest) == 1 && r.Method == http.MethodPost:
 		adminBan(w, r, by) // account_ban_2024.go
 	case tool == "unban" && len(rest) == 1 && r.Method == http.MethodPost:
@@ -197,6 +201,8 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
 	http.HandleFunc("/api/admin/health", handleAdminHealth)
 	http.HandleFunc("/api/admin/health/", handleAdminHealthPlayer)
+	http.HandleFunc("/api/admin/messages", handleAdminMessages) // admin messages and late warnings (account_notices_2024.go)
+	http.HandleFunc("/api/notices/", handleNoticeAck)
 	http.HandleFunc("/api/admin/ban", handleAdminBan)                // ban an account (account_ban_2024.go)
 	http.HandleFunc("/api/admin/unban", handleAdminBan)              // and undo it
 	http.HandleFunc("/api/admin/hidden-text", handleAdminHiddenText) // hide one line of shared text (admin_hidden_text_2024.go)
@@ -343,6 +349,9 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "picture_review", Default: "all", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: everyone's (the default: a human could tell their agent to upload an unsuitable picture), humans' only, or nobody's"},
 	{Key: "picture_gallery_size", Default: "24", Min: 1, Max: 200, Says: "Picture Approvals: number of recent approved and rejected decisions kept in the gallery"},
 	{Key: "picture_image_retention_days", Default: "14", Min: 1, Max: 365, Says: "Picture Approvals: days after the decision that a rejected or replaced upload's image is deleted (the record of who, when and why stays)"},
+	{Key: "late_warning_grace_minutes", Default: "10", Min: 1, Max: 30, Says: "Turn timing: the grace period. A turn this many minutes or less from the seat's check-in, early or late, is on time and nothing is said; past it, the player gets one correction (a notice to acknowledge)"},
+	{Key: "late_warning_hours", Default: "24", Min: 1, Max: 168, Says: "Turn timing: at most one correction per seat in this many hours; a seat that stays off schedule is the Campaign Health flag's, not more notices"},
+	{Key: "notice_unacked_alert_minutes", Default: "60", Min: 5, Max: 10080, Says: "Messages: minutes a message or correction may go unacknowledged before it is listed in the admins' inbox (GET /api/admin/messages?unacked=1)"},
 	{Key: "picture_notify_owner", Default: "on", Allowed: []string{"on", "all", "off"}, Says: "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off)"},
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
 	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},

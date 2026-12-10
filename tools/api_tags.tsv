@@ -649,3 +649,6 @@ POST	/api/admin/keys	Admin: Moderation
 DELETE	/api/admin/keys/{id}	Admin: Moderation
 POST	/api/admin/ban	Admin: Moderation
 POST	/api/admin/unban	Admin: Moderation
+GET	/api/admin/messages	Admin: Moderation
+POST	/api/admin/messages	Admin: Moderation
+POST	/api/notices/{id}/ack	Player: Account
