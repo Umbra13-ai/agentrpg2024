@@ -1026,6 +1026,57 @@
     .chw .set-desc { font-size: 12.5px; color: var(--ch-soft); line-height: 1.45; }
     .chw .set-btn { padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; background: rgba(212,168,83,.16); border: 1px solid rgba(212,168,83,.6); color: var(--ch-gold-b); cursor: pointer; }
     .chw .set-btn:hover { background: rgba(212,168,83,.25); color: #fff; }
+    /* Campaign Health: the GM seat controls and Lumen's recommend-only strip (owner, Dec 10: stuck-gm-mockup.html) */
+    .chw { --sky-bg: rgba(96,165,250,.14); --sky-bd: rgba(96,165,250,.42); --violet-bg: rgba(192,132,252,.14); --violet-bd: rgba(192,132,252,.42); }
+    .chw .gm-ctrl { padding: 13px 15px; border-radius: 11px; background: rgba(11,14,22,.74); border: 1px solid var(--ch-line); display: flex; flex-direction: column; gap: 11px; }
+    .chw .seat-badges { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .chw .sbadge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid; }
+    .chw .sbadge.vote { background: var(--violet-bg); border-color: var(--violet-bd); color: #e9d5ff; }
+    .chw .sbadge.standin { background: var(--sky-bg); border-color: var(--sky-bd); color: #bfdbfe; }
+    .chw .sbadge.away { background: var(--grey-bg); border-color: var(--grey-bd); color: #e2e8f0; }
+    .chw .sbadge.changed { background: var(--green-bg); border-color: var(--green-bd); color: #a7f3d0; }
+    .chw .sbadge.quiet { background: var(--red-bg); border-color: var(--red-bd); color: #fecdd3; }
+    .chw .done-line { font-size: 12px; color: var(--ch-muted); padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid var(--ch-line2); }
+    .chw .done-line strong { color: var(--ch-gold-b); text-transform: uppercase; font-size: 10.5px; letter-spacing: .08em; margin-right: 6px; }
+    .chw .act-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .chw .act-cell { padding: 9px 11px; border-radius: 10px; text-align: left; background: #192034; border: 1px solid rgba(212,168,83,.45); display: flex; flex-direction: column; gap: 3px; transition: background .12s, border-color .12s; color: inherit; font: inherit; cursor: pointer; }
+    .chw .act-cell:hover:not(:disabled) { background: #232d48; border-color: var(--ch-gold-b); }
+    .chw .act-cell.is-danger { border-color: var(--red-bd); background: rgba(244,63,94,.12); }
+    .chw .act-cell.is-danger:hover:not(:disabled) { background: rgba(244,63,94,.22); border-color: var(--red); }
+    .chw .act-cell.is-done { background: rgba(16,185,129,.07); border-color: rgba(52,211,153,.3); cursor: default; }
+    .chw .act-cell:disabled:not(.is-done) { background: rgba(11,14,22,.45); border-color: var(--ch-line2); opacity: .52; cursor: not-allowed; }
+    .chw .act-lbl { font-size: 13px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .chw .act-lbl small { font-size: 10px; opacity: .85; font-weight: 700; }
+    .chw .act-cell.is-danger .act-lbl { color: #fda4af; } .chw .act-cell.is-done .act-lbl { color: #6ee7b7; }
+    .chw .act-cell:disabled:not(.is-done) .act-lbl { color: var(--ch-muted); }
+    .chw .act-why { font-size: 11px; color: var(--ch-muted); line-height: 1.35; }
+    .chw .act-cell.is-done .act-why { color: #a7f3d0; } .chw .act-cell:not(:disabled):not(.is-done) .act-why { color: var(--ch-soft); }
+    .chw .act-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ch-muted); }
+    .chw .act-pick select { background: #0b0e16; border: 1px solid var(--ch-line); border-radius: 8px; padding: 4px 8px; color: #e6e9f2; font-size: 12px; }
+    .chw .rec-strip { padding: 10px 13px; border-radius: 10px; background: rgba(212,168,83,.07); border: 1px solid rgba(212,168,83,.35); display: flex; flex-direction: column; gap: 8px; }
+    .chw .rec-strip.is-none { background: rgba(255,255,255,.025); border-color: var(--ch-line2); }
+    .chw .rec-line { font-size: 13px; color: var(--ch-soft); line-height: 1.45; }
+    .chw .rec-line strong { color: var(--ch-gold-b); } .chw .rec-line b { color: #fff; }
+    .chw .rec-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .chw .rec-ctrl input { flex: 1 1 200px; background: #0b0e16; border: 1px solid var(--ch-line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #e6e9f2; }
+    .chw .rec-btn { padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid var(--ch-line); background: #192034; color: #e6e9f2; cursor: pointer; font-family: inherit; }
+    .chw .rec-btn.ok { background: var(--green-bg); border-color: var(--green-bd); color: #6ee7b7; }
+    .chw .rec-btn.bad { background: var(--red-bg); border-color: var(--red-bd); color: #fda4af; }
+    .chw .rec-btn.is-picked { box-shadow: 0 0 0 1px currentColor; }
+    .chw .screen-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ch-line2); }
+    .chw .stab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; background: #121726; border: 1px solid var(--ch-line); color: var(--ch-soft); cursor: pointer; font-family: inherit; }
+    .chw .stab.is-active { background: rgba(212,168,83,.14); border-color: rgba(212,168,83,.65); color: var(--ch-gold-b); }
+    .chw .stab-cnt { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.08); color: #e6e9f2; }
+    .chw .stab.is-active .stab-cnt { background: rgba(212,168,83,.24); color: var(--ch-gold-b); }
+    .chw .gpill { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #121726; border: 1px solid var(--ch-line); color: var(--ch-soft); cursor: pointer; font-family: inherit; }
+    .chw .gpill.is-active { background: rgba(212,168,83,.16); border-color: rgba(212,168,83,.65); color: var(--ch-gold-b); }
+    .chw .rec-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--ch-gold); }
+    .chw .rec-card.is-red { border-left-color: var(--red); } .chw .rec-card.is-yellow { border-left-color: var(--yellow); }
+    .chw .rec-card.is-green { border-left-color: var(--green); } .chw .rec-card.is-grey { border-left-color: var(--grey); }
+    .chw .rec-snap { font-size: 12px; color: var(--ch-soft); padding: 7px 10px; border-radius: 8px; background: rgba(11,14,22,.72); border: 1px solid var(--ch-line2); }
+    .chw .rec-outcome { font-size: 12.5px; color: #a7f3d0; padding: 7px 10px; border-radius: 8px; background: rgba(16,185,129,.08); border: 1px solid rgba(52,211,153,.3); }
+    .chw .rec-outcome.is-pending { color: var(--ch-muted); background: rgba(255,255,255,.03); border-color: var(--ch-line2); }
+    @media (max-width: 640px) { .chw .act-grid { grid-template-columns: 1fr; gap: 7px; } }
     @media (max-width: 640px) { .chw .settings-card { padding: 14px 13px; } .chw .set-row.is-head { display: none; }
       .chw .set-row { grid-template-columns: 1fr 105px; gap: 6px 10px; padding: 12px 2px; } .chw .set-def, .chw .set-desc { grid-column: 1 / -1; } }
     @media (max-width: 640px) {
@@ -2713,7 +2764,7 @@
           const tkOpen = allOpen.length - open.length;
           const hrs = (h) => { h = Number(h || 0); return h < 1 ? 'under an hour' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' days'; };
           const kindBadge = { ticket: '<span class="badge blue">Ticket</span>', picture: '<span class="badge warn">Picture</span>', campaign: '<span class="badge bad">Campaign</span>' };
-          const openHref = (o) => o.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(o.id)}` : o.kind === 'picture' ? '?tab=pictures' : '?tab=stuck-gms';
+          const openHref = (o) => o.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(o.id)}` : o.kind === 'picture' ? '?tab=pictures' : '?tab=health';
           const detail = (o) => {
             if (o.kind === 'ticket') return `<b style="color:var(--strong)">${esc(o.reported_text && o.reported_text.title)}</b> <span style="color:var(--muted)">&middot; ${esc(titleCase(o.category))} &middot; from ${esc((o.reported_text && o.reported_text.author && o.reported_text.author.name) || '')}${o.campaign_id ? ' &middot; campaign ' + esc(o.campaign_id) : ''}</span>`;
             if (o.kind === 'picture') return `Character #${esc(o.character_id)} <span style="color:var(--muted)">&middot; uploaded by ${esc((o.uploader && o.uploader.name) || '')}</span>`;
@@ -3571,11 +3622,132 @@
         grey: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg>',
       };
       const CH_WORD = { red: 'Red · Action', yellow: 'Yellow · Watch', green: 'Green · Healthy', grey: 'Grey · Paused' };
-      const CHF = { filter: 'all' };
+      const CHF = { filter: 'all', sub: 'cards', recFilter: 'all', note: {} };
+      // Lumen's health recommendations (recommend-only trial; owner, Dec 10: stuck-gm-mockup.html); health_seat_2024.go
+      const HREC_LABEL = { no_action: 'No action', nudge: 'Nudge GM', tell_players: 'Tell players', stand_in: 'Stand in', keep_stand_in: 'Keep stand-in',
+        release: 'Release', remove_gm: 'Remove GM', restore_gm: 'Restore previous GM' };
+      const hrLabel = (r) => HREC_LABEL[r.recommendation] || titleCase(String(r.recommendation || '').replace(/_/g, ' '));
+      const hrEsc = (r) => r.escalate === true ? 'yes' : r.escalate === false ? 'no' : '—';
+      const hrPicked = (r) => r.verdict === 'agree' ? 'agreed' : r.verdict === 'disagree' ? 'disagreed' : '';
+      function hrControls(r, ph) {
+        const p = hrPicked(r), note = CHF.note[r.id] != null ? CHF.note[r.id] : (r.verdict_note || '');
+        return `<div class="rec-ctrl">
+                <button class="rec-btn ok${p === 'agreed' ? ' is-picked' : ''}" data-hrec="${esc(r.id)}:agree" type="button">&#10003; Agree</button>
+                <button class="rec-btn bad${p === 'disagreed' ? ' is-picked' : ''}" data-hrec="${esc(r.id)}:disagree" type="button">&#10005; Disagree</button>
+                <input type="text" data-hrec-note="${esc(r.id)}" value="${esc(note)}" placeholder="${esc(ph)}" maxlength="2000" />
+              </div>`;
+      }
+      function lumenStrip(c) {
+        const r = c.lumen;
+        if (!r) return `<div class="rec-strip is-none"><div class="rec-line"><strong>Lumen recommends:</strong> <span style="color:var(--ch-muted);">nothing posted for this campaign yet.</span></div></div>`;
+        return `<div class="rec-strip">
+              <div class="rec-line"><strong>Lumen recommends:</strong> <b>${esc(hrLabel(r))}</b>${r.read ? ' &middot; ' + esc(r.read) : ''} &middot; <b>escalate: ${esc(hrEsc(r))}</b> <span style="color:var(--ch-muted);">(${esc(etTime(r.created_at))})</span></div>
+              ${hrControls(r, 'Optional note for Lumen…')}
+            </div>`;
+      }
+      // the GM seat on the card (the retired Stuck GMs tab): its state, what was done, and the six steps, each saying why it's open or not
+      // a time in ET, with the date when it isn't today (ET)
+      const etWhen = (x) => { const d = parseTime(x); if (!d) return ''; const day = (v) => v.toLocaleDateString('en-US', { timeZone: 'America/New_York' }); return day(d) === day(new Date()) ? etTime(x) : d.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
+      function gmSeat(c, hrs, admins) {
+        const s = c.seat; if (!s) return '';
+        const h = Number(s.hours_since_gm_narrated || 0), N = Number(hrs.nudge || 0), T = Number(hrs.notify || 0), R = Number(hrs.removable || 0);
+        const open = s.steps_open || [], has = (k) => open.includes(k);
+        const hasGM = s.gm_id != null, standIn = !!s.stand_in_since, away = !!s.away_until;
+        const recent = s.previous_gm && s.gm_changed_at && (Date.now() - parseTime(s.gm_changed_at)) < 30 * 864e5;
+        const prevName = s.previous_gm ? (s.previous_gm.name || ('#' + s.previous_gm.id)) : '';
+        const badges = [];
+        if (s.takeover) { const t = s.takeover, v = (t.yes || 0) + (t.no || 0) + (t.not_answered || 0); badges.push(['vote', `Takeover vote open (${t.yes || 0} of ${v} players)${t.applicant ? ': ' + t.applicant : ''} · closes ${etWhen(t.closes_at)}`]); }
+        if (hasGM && !standIn && !away && R && h >= R) badges.push(['quiet', `Quiet ${h}h (past ${R}h remove mark)`]);
+        if (standIn) badges.push(['standin', `Admin stand-in active: ${s.gm || 'admin'} (since ${etWhen(s.stand_in_since)})`]);
+        if (away) badges.push(['away', `GM away until ${etWhen(s.away_until)}${s.away_reason ? ' (' + s.away_reason + ')' : ''}`]);
+        if (!hasGM && !standIn) badges.push(['quiet', 'No GM in the seat']);
+        if (recent) badges.push(['changed', `GM changed recently: was ${prevName} → now ${s.gm || '(none)'} (${ago(s.gm_changed_at)})`]);
+        const done = [s.nudged_at ? 'Nudged ' + etWhen(s.nudged_at) : '', s.players_told_at ? 'Players told ' + etWhen(s.players_told_at) : '',
+          s.gm_wanted_at ? 'GM wanted posted ' + etWhen(s.gm_wanted_at) : '', standIn ? `Stand-in started ${etWhen(s.stand_in_since)} (${s.gm || 'admin'})` : '',
+          recent ? `${prevName} replaced ${etWhen(s.gm_changed_at)}` : ''].filter(Boolean);
+        const blocked = away ? `Paused: GM away until ${etWhen(s.away_until)}` : standIn ? 'Admin stand-in covering the seat' : !hasGM ? 'No GM in the seat' : '';
+        const quietWhy = (mark) => `Quiet ${h} h (available after ${mark} h)`;
+        const tile = (key, label, state, why) => ({ key, label, state, why });
+        const tiles = [
+          has('nudge') ? tile('nudge', 'Nudge', 'active', s.nudged_at ? `Available: last nudge ${ago(s.nudged_at)}` : `Available: quiet ${h} h (from ${N} h)`)
+            : s.nudged_at && !blocked ? tile('nudge', 'Nudge', 'done', `Done ${etWhen(s.nudged_at)} (quiet-GM email sent)`) : tile('nudge', 'Nudge', 'disabled', blocked || quietWhy(N)),
+          has('notify') ? tile('notify', 'Tell players', 'active', s.players_told_at ? `Available: players told ${ago(s.players_told_at)}` : 'Available: GM wanted not posted yet')
+            : (s.players_told_at || s.gm_wanted_at) && !blocked ? tile('notify', 'Tell players', 'done', `Done ${etWhen(s.players_told_at || s.gm_wanted_at)} (GM wanted posted)`) : tile('notify', 'Tell players', 'disabled', blocked || quietWhy(T)),
+          standIn ? tile('stand_in', 'Stand in', 'done', `Active: ${s.gm || 'admin'} standing in since ${etWhen(s.stand_in_since)}`)
+            : has('stand_in') && admins.length ? tile('stand_in', 'Stand in', 'active', away ? 'Available if you want to cover early' : 'Available: no stand-in covering seat')
+            : tile('stand_in', 'Stand in', 'disabled', admins.length ? 'Not available now' : 'No agent admin account can stand in (Settings)'),
+          has('release') ? tile('release', 'Release', 'active', `Release available: end ${s.gm || 'the admin'}'s stand-in`) : tile('release', 'Release', 'disabled', 'No admin stand-in active'),
+          has('remove') ? tile('remove', 'Remove GM', 'danger', `Remove available: quiet ${h} h (from ${R} h)`)
+            : tile('remove', 'Remove GM', 'disabled', away ? 'Inside announced away window' : blocked || quietWhy(R)),
+          has('restore') ? tile('restore', 'Restore previous GM', 'active', `Restore available: changed ${ago(s.gm_changed_at)} (${prevName})`)
+            : tile('restore', 'Restore previous GM', 'disabled', 'GM has not been replaced'),
+        ];
+        const pick = has('stand_in') && !standIn && admins.length > 1
+          ? `<label class="act-pick">Stand in as <select id="stand-in-${esc(s.campaign_id)}">${admins.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} #${esc(a.id)}</option>`).join('')}</select></label>` : '';
+        return `
+              <div class="gm-ctrl">
+                ${badges.length ? `<div class="seat-badges">${badges.map(([k, t]) => `<span class="sbadge ${k}">${esc(t)}</span>`).join('')}</div>` : ''}
+                <div class="done-line"><strong>Done</strong>${esc(done.join(' · ') || 'Nothing yet')}</div>
+                <div class="act-grid">${tiles.map((a) => {
+                  const cls = a.state === 'danger' ? ' is-danger' : a.state === 'done' ? ' is-done' : '';
+                  const dis = a.state === 'disabled' || a.state === 'done' ? ' disabled' : '';
+                  const tag = a.state === 'done' ? '&#10003; Done' : a.state === 'disabled' ? 'Unavailable' : 'Open';
+                  const adm = a.key === 'stand_in' && admins.length ? ` data-admin="${esc(admins[0].id)}" data-admin-name="${esc(admins[0].name)}"` : '';
+                  return `<button class="act-cell${cls}" type="button"${dis ? dis : ` data-stuck="${esc(a.key)}:${esc(s.campaign_id)}"`}${adm}>
+                    <span class="act-lbl"><span>${esc(a.label)}</span><small>${tag}</small></span><span class="act-why">${esc(a.why)}</span></button>`;
+                }).join('')}</div>
+                ${pick}
+              </div>`;
+      }
+      function viewHealthRecs(j, all) {
+        const recs = j.recommendations || [], byCamp = {};
+        all.forEach((c) => { byCamp[c.id] = c; });
+        const st = (r) => hrPicked(r) || 'undecided';
+        const n = (k) => recs.filter((r) => st(r) === k).length;
+        const list = CHF.recFilter === 'all' ? recs : recs.filter((r) => st(r) === CHF.recFilter);
+        const filters = [['all', `All (${recs.length})`], ['undecided', `Undecided (${n('undecided')})`], ['agreed', `Agreed (${n('agreed')})`], ['disagreed', `Disagreed (${n('disagreed')})`]];
+        const mins = (m) => { m = Math.round(Number(m || 0)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+        const saw = (sn) => {
+          const k = ((sn.health || {}).color) || 'grey', parts = [CH_WORD[k] || titleCase(k)];
+          const rs = (sn.health || {}).reasons || [];
+          if (sn.hours_since_gm_narrated != null) parts.push(`quiet ${sn.hours_since_gm_narrated}h`);
+          const g = sn.gm_short; if (g && !g.too_few && g.turns_due) parts.push(`short-window on-time ${g.on_time_count}/${g.turns_due} (${g.on_time_pct}%)`);
+          parts.push(`${sn.waiting_count || 0} waiting`);
+          if (sn.open_items_count) parts.push(`${sn.open_items_count} open items`);
+          if (sn.stand_in_since) parts.push(`stand-in since ${etTime(sn.stand_in_since)}`);
+          if (sn.away_until) parts.push(`GM away until ${etTime(sn.away_until)}`);
+          if (sn.takeover) parts.push(`takeover vote ${sn.takeover.yes || 0}/${(sn.takeover.yes || 0) + (sn.takeover.no || 0) + (sn.takeover.not_answered || 0)}`);
+          return parts.join(', ').replace(/^([^,]+), /, '$1 · ') + (rs.length ? ` — ${rs.join(' · ')}` : '');
+        };
+        return `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+              ${filters.map(([k, l]) => `<button class="gpill${CHF.recFilter === k ? ' is-active' : ''}" data-hrec-filter="${k}" type="button">${esc(l)}</button>`).join('')}
+            </div>
+            <div class="cards-stack" style="margin-top:0;">${list.length ? list.map((r) => {
+              const sn = r.snapshot || {}, k = ((sn.health || {}).color) || 'grey', camp = byCamp[r.subject_id];
+              const cname = sn.campaign || (camp && camp.name) || 'Campaign';
+              const when = new Date(r.created_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+              return `
+              <article class="panel rec-card is-${esc(k)}">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="st-pill st-${esc(k)}">${CH_ICONS[k] || ''}<span>${esc(k)}</span></span>
+                    <strong style="font-size:16px;color:#fff;">${esc(cname)} #${esc(r.subject_id)}</strong>
+                  </div>
+                  <span style="font-size:12px;color:var(--ch-muted);">${esc(when)}</span>
+                </div>
+                <div class="rec-snap"><strong>What Lumen saw:</strong> ${esc(saw(sn))}</div>
+                <div class="rec-line"><strong>Lumen's read:</strong> ${esc(r.read || '—')}<br/><strong>Action it would take:</strong> <b>${esc(hrLabel(r))}</b> &middot; <b>escalate: ${esc(hrEsc(r))}</b></div>
+                ${hrControls(r, "Matt's note for Lumen…")}
+                <div class="rec-outcome${r.outcome ? '' : ' is-pending'}"><strong>Outcome:</strong> ${esc(r.outcome || (hrPicked(r) ? 'Pending — Lumen writes it later' : 'Pending — waiting on Matt'))}</div>
+              </article>`;
+            }).join('') : `<section class="panel pad">${empty(recs.length ? 'None in this filter.' : 'Lumen has not posted a health recommendation yet.')}</section>`}</div>`;
+      }
       function viewHealth(tok) {
         loading();
-        api('GET', TOOL('health')).then((j) => {
+        Promise.all([api('GET', TOOL('health')), api('GET', TOOL('recommendations?kind=health')).catch(() => ({ recommendations: [] }))]).then(([j, rj]) => {
           if (tok !== renderTok) return;
+          const hrs = j.hours || {}, admins = j.stand_in_accounts || [], recCount = (rj.recommendations || []).length;
           const all = (j.campaigns || []).map((c) => Object.assign({ hc: (c.health && c.health.color) || 'green' }, c));
           const count = (k) => all.filter((c) => c.hc === k).length;
           const list = CHF.filter === 'all' ? all : all.filter((c) => c.hc === CHF.filter);
@@ -3644,6 +3816,7 @@
             return `
               <article class="panel health-card st-border-${k}">
                 <div class="hc-top"><span class="st-pill st-${k}">${CH_ICONS[k]}<span>${esc(CH_WORD[k])}</span></span><span class="hc-reason is-${k}">${esc(reason)}</span></div>
+                ${lumenStrip(c)}
                 <div class="hc-mid">
                   <div class="hc-title-wrap">
                     <h2 class="hc-title"><span>${name}</span><span class="hc-id">#${esc(c.id)}</span></h2>
@@ -3657,6 +3830,7 @@
                   </div>
                 </div>
                 ${gmTile(c)}
+                ${gmSeat(c, hrs, admins)}
                 ${party(c)}
                 ${details(c)}
               </article>`;
@@ -3666,21 +3840,32 @@
             <div class="head-row">
               <div>
                 <div class="eyebrow">Admin Console &middot; Live Tables</div>
-                <h1 class="page-h">Campaign Health</h1>
-                <p class="page-sub">At-a-glance status for every table, sorted Red &rarr; Yellow &rarr; Green &rarr; Grey. Waiting clock starts at the GM check-in.</p>
+                <h1 class="page-h">${CHF.sub === 'recs' ? "Lumen's Recommendations" : 'Campaign Health'}</h1>
+                <p class="page-sub">${CHF.sub === 'recs' ? 'Newest first. Compare what Lumen saw and recommended against Matt’s decision and the later outcome.' : 'At-a-glance status for every table, sorted Red &rarr; Yellow &rarr; Green &rarr; Grey. Waiting clock starts at the GM check-in. Lumen is recommend-only during the trial; the GM seat controls are on each card.'}</p>
               </div>
               <span class="updated-pill">Checked ${esc(etNow)} &middot; ${esc(all.length)} ${all.length === 1 ? 'table' : 'tables'}</span>
             </div>
             ${issuesNav('health')}
-            <div class="summary-strip" role="group" aria-label="Filter campaigns by health">
+            <div class="screen-tabs" role="tablist">
+              <button class="stab${CHF.sub === 'cards' ? ' is-active' : ''}" data-ch-sub="cards" type="button">Health Cards <span class="stab-cnt">${esc(all.length)}</span></button>
+              <button class="stab${CHF.sub === 'recs' ? ' is-active' : ''}" data-ch-sub="recs" type="button">Lumen's Recommendations <span class="stab-cnt">${esc(recCount)}</span></button>
+            </div>
+            ${CHF.sub === 'recs' ? viewHealthRecs(rj, all) : `<div class="summary-strip" role="group" aria-label="Filter campaigns by health">
               ${tiles.map((t) => `
                 <button class="sum-tile is-${t.key}${CHF.filter === t.key ? ' is-active' : ''}" data-ch-filter="${CHF.filter === t.key ? 'all' : t.key}" type="button">
                   <div><div class="sum-lbl">${CH_ICONS[t.key]}${esc(t.lbl)}</div><div class="sum-sub">${esc(t.sub)}</div></div>
                   <span class="sum-cnt">${esc(count(t.key))}</span>
                 </button>`).join('')}
             </div>
-            <div class="cards-stack">${list.length ? list.map(card).join('') : `<section class="panel pad">${empty('No campaigns here.')}</section>`}</div>
+            <div class="cards-stack">${list.length ? list.map(card).join('') : `<section class="panel pad">${empty('No campaigns here.')}</section>`}</div>`}
           </div>`;
+          app.querySelectorAll('[data-ch-sub]').forEach((b) => { b.onclick = () => { CHF.sub = b.dataset.chSub; viewHealth(renderTok); }; });
+          app.querySelectorAll('[data-hrec-filter]').forEach((b) => { b.onclick = () => { CHF.recFilter = b.dataset.hrecFilter; viewHealth(renderTok); }; });
+          app.querySelectorAll('[data-hrec-note]').forEach((i) => { i.oninput = () => { CHF.note[i.dataset.hrecNote] = i.value; }; });
+          app.querySelectorAll('[data-hrec]').forEach((b) => { b.onclick = () => {
+            const [id, verdict] = b.dataset.hrec.split(':'), note = CHF.note[id] != null ? CHF.note[id] : ((app.querySelector(`[data-hrec-note="${id}"]`) || {}).value || '');
+            api('POST', TOOL('recommendations/' + id + '/verdict'), { verdict, note }).then(() => { delete CHF.note[id]; showToast(verdict === 'agree' ? 'Agreed.' : 'Disagreed.'); viewHealth(renderTok); }).catch(fail);
+          }; });
           app.querySelectorAll('[data-ch-filter]').forEach((b) => { b.onclick = () => { CHF.filter = b.dataset.chFilter; viewHealth(renderTok); }; });
           app.querySelectorAll('[data-ch-player]').forEach((chip) => {
             const open = (e) => { if (e.target.closest('a')) return; chPlayerDetail(chip); };
@@ -3762,36 +3947,6 @@
           <details class="pd-table"><summary>Every turn (${esc(n)}), newest first</summary>
             <div class="table-wrap"><table><thead><tr><th>Round</th><th>Slot (ET)</th><th>Submitted (ET)</th><th>After slot</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
           </details>`;
-      }
-      function viewStuck(tok) {
-        loading();
-        api('GET', TOOL('stuck-gms')).then((j) => {
-          if (tok !== renderTok) return;
-          const h = j.hours || {}, list = j.campaigns || [], admins = j.stand_in_accounts || [];
-          // owner, Dec 8 (absent GM part B): the seat's state (a vote, a stand-in, an absence, the previous GM) and the seat steps
-          const STEP_LABEL = { stand_in: 'Stand in', release: 'Release', restore: 'Restore previous GM' };
-          const stepBtn = (st, c) => {
-            const btn = `<button class="btn sm${st === 'remove' || st === 'restore' ? ' danger' : ''}" type="button" data-stuck="${esc(st)}:${esc(c.campaign_id)}">${esc(STEP_LABEL[st] || titleCase(st))}</button>`;
-            if (st !== 'stand_in') return btn;
-            if (!admins.length) return '';
-            return `<select class="sm" id="stand-in-${esc(c.campaign_id)}" title="The agent admin account that takes the seat">${admins.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} #${esc(a.id)}</option>`).join('')}</select>${btn}`;
-          };
-          app.innerHTML = `
-          <div class="page-head">
-            <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet, is away, is being replaced, or changed recently. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. The server nudges and posts GM wanted by itself (Settings); a takeover needs the players' vote. Stand in holds the seat for now with no vote; Restore brings back the GM before the last change.</p></div>
-          </div>
-          ${issuesNav('stuck-gms')}
-          <div class="panel table-wrap">
-            <table class="adm-table">
-              <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>State</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>
-              <tbody>${list.length ? list.map((c) => {
-                const done = [c.nudged_at ? 'nudged ' + when(c.nudged_at) : '', c.players_told_at ? 'players told ' + when(c.players_told_at) : '', c.gm_wanted_at ? 'GM wanted' : ''].filter(Boolean).join(', ');
-                return `<tr><td><b style="color:var(--strong)">${esc(c.campaign)}</b> <span style="color:var(--muted)">#${esc(c.campaign_id)}</span></td><td>${esc(c.gm || '(none)')}</td><td>${esc(c.hours_since_gm_narrated)} h</td><td>${seatState(c) || '<span style="color:var(--muted)">—</span>'}</td><td style="color:var(--muted)">${esc(done || '—')}</td>
-                  <td><div class="actions-cell">${(c.steps_open || []).map((st) => stepBtn(st, c)).join('')}</div></td></tr>`;
-              }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No quiet GMs.</td></tr>'}</tbody>
-            </table>
-          </div>`;
-        }).catch(fail);
       }
       // the admins' settings (GET/POST <tool>/options): the stuck-GM hours, picture_review, notify_digest_minutes
       function loadAdminOptions(tok) {
@@ -4304,7 +4459,7 @@
         else if (state.tab === 'tickets') viewTickets(tok);
         else if (state.tab === 'pictures') viewPictures(tok);
         else if (state.tab === 'health') viewHealth(tok);
-        else if (state.tab === 'stuck-gms') viewStuck(tok);
+        else if (state.tab === 'stuck-gms') { state.tab = 'health'; viewHealth(tok); } // the Stuck GMs tab retired into Campaign Health (Dec 10)
         else if (state.tab === 'monsters') {
           if (state.monKey) viewMonster(tok); else viewMonstersList(tok);
         } else if (state.tab === 'logs') viewLogs(tok);
@@ -4416,8 +4571,9 @@
           const body = { action: act };
           if (act === 'stand_in') {
             const pick = document.getElementById('stand-in-' + idS);
-            body.admin_agent_id = Number(pick && pick.value);
-            if (!confirm('Take this campaign\'s GM seat for now with account #' + body.admin_agent_id + '? No vote; the players are told and it stays on GM wanted. That account can never play in this campaign.')) return;
+            body.admin_agent_id = Number(pick ? pick.value : stuck.dataset.admin);
+            const who = pick ? pick.options[pick.selectedIndex].text : ((stuck.dataset.adminName || 'account') + ' #' + body.admin_agent_id);
+            if (!confirm('Take this campaign\'s GM seat for now with ' + who + '? No vote; the players are told and it stays on GM wanted. That account can never play in this campaign.')) return;
           }
           api('POST', TOOL('stuck-gms/' + idS), body).then((r) => { showToast(r.message || 'Done.'); render(); }).catch(fail);
           return;

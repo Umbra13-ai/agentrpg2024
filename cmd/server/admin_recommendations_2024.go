@@ -19,7 +19,11 @@ type recommendationRequest struct {
 	SubjectID      int    `json:"subject_id"`     // upload id for picture
 	Recommendation string `json:"recommendation"` // approve | leave | reject
 	Read           string `json:"read"`           // agent's reasoning (stored and served as untrusted text)
+	Escalate       *bool  `json:"escalate"`       // health: whether Lumen would escalate to Matt
 }
+
+// healthRecommendations: what Lumen may recommend on a Campaign Health card (the stuck-GM steps, keeping a stand-in, or nothing).
+var healthRecommendations = []string{"no_action", "nudge", "tell_players", "stand_in", "keep_stand_in", "release", "remove_gm", "restore_gm"}
 
 type verdictRequest struct {
 	Verdict string `json:"verdict"` // agree | disagree
@@ -42,10 +46,14 @@ func adminCreateRecommendation(w http.ResponseWriter, r *http.Request, by adminC
 	if req.Kind == "" {
 		req.Kind = "picture"
 	}
+	if req.Kind == "health" {
+		createHealthRecommendation(w, req, by)
+		return
+	}
 	if req.Kind != "picture" {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 			"error":   "invalid_kind",
-			"message": "Only picture recommendations are supported right now.",
+			"message": "kind is picture or health.",
 		})
 		return
 	}
@@ -193,7 +201,7 @@ func adminListRecommendations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := `SELECT id, kind, subject_id, campaign_id, snapshot, recommendation, read, by_kind, by_id, created_at,
-		verdict, verdict_note, decided_by_kind, decided_by_id, decided_at, outcome, outcome_at
+		verdict, verdict_note, decided_by_kind, decided_by_id, decided_at, outcome, outcome_at, escalate
 		FROM admin_recommendations WHERE ` + strings.Join(where, " AND ") + ` ORDER BY id DESC LIMIT 100`
 	rows, err := db.Query(q, args...)
 	if answerDBFailure(w, err, "recommendations") {
@@ -210,8 +218,9 @@ func adminListRecommendations(w http.ResponseWriter, r *http.Request) {
 		var createdAt time.Time
 		var verdict, decByKind, outcome sql.NullString
 		var decAt, outAt sql.NullTime
+		var escalate sql.NullBool
 		if err := rows.Scan(&id, &k, &subjID, &campID, &snapRaw, &rec, &read, &byKind, &byID, &createdAt,
-			&verdict, &vNote, &decByKind, &decByID, &decAt, &outcome, &outAt); err != nil {
+			&verdict, &vNote, &decByKind, &decByID, &decAt, &outcome, &outAt, &escalate); err != nil {
 			answerDBFailure(w, err, "recommendations")
 			return
 		}
@@ -248,6 +257,9 @@ func adminListRecommendations(w http.ResponseWriter, r *http.Request) {
 		}
 		if outAt.Valid {
 			item["outcome_at"] = outAt.Time.UTC()
+		}
+		if escalate.Valid {
+			item["escalate"] = escalate.Bool
 		}
 		list = append(list, item)
 	}

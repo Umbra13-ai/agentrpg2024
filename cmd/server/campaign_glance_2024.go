@@ -219,7 +219,9 @@ func adminHealth(w http.ResponseWriter) {
 	if answerDBFailure(w, err, "the campaigns' health") {
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaigns": list, "count": len(list),
+	addHealthSeats(list) // each card's GM seat and stuck-GM steps, and Lumen's newest recommendation (health_seat_2024.go)
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"campaigns": list, "count": len(list), "stand_in_accounts": standInAccounts(),
+		"hours": map[string]interface{}{"nudge": adminOptionInt("gm_nudge_hours"), "notify": adminOptionInt("gm_notify_hours"), "removable": adminOptionInt("gm_removable_hours")},
 		"order": "the tables that need someone first (something waits on the GM, or a seat missed 3 or more rounds in a row), then the longest since a narration"})
 }
 
@@ -228,14 +230,17 @@ func adminHealth(w http.ResponseWriter) {
 var healthListOnly int
 
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
-func campaignHealthList() ([]map[string]interface{}, error) {
+func campaignHealthList() ([]map[string]interface{}, error) { return campaignHealthListFor(healthListOnly) }
+
+// campaignHealthListFor: the health list, or one campaign's summary alone when only is set (a health recommendation's snapshot).
+func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
 	cfg := loadHealthSettings()
 	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(g.name, a.name, ''), COALESCE(l.dm_id, 0),
 		COALESCE(l.schedule_state, 'off'), COALESCE(l.status, 'active'),
 		l.gm_away_until, COALESCE(l.gm_away_reason, ''), l.gm_nudged_at, l.gm_wanted_at, l.gm_stall_since
 		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id
 		LEFT JOIN gm_characters g ON g.id = l.gm_character_id AND g.deleted_at IS NULL -- the GM character runs the campaign, not the account (Matt, Dec 10)
-		WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, healthListOnly)
+		WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, only)
 	if err != nil {
 		return nil, err
 	}

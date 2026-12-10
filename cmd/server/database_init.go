@@ -699,7 +699,12 @@ const adminRecommendationsSchema = `
 		outcome_at TIMESTAMPTZ NULL
 	);
 	CREATE INDEX IF NOT EXISTS admin_recommendations_kind_subject ON admin_recommendations (kind, subject_id, id DESC);
-	CREATE INDEX IF NOT EXISTS admin_recommendations_verdict ON admin_recommendations (kind, verdict, id DESC);`
+	CREATE INDEX IF NOT EXISTS admin_recommendations_verdict ON admin_recommendations (kind, verdict, id DESC);
+	-- health recommendations (owner, Dec 10: Lumen recommends on each Campaign Health card): the stuck-GM actions, and whether to escalate
+	ALTER TABLE admin_recommendations ADD COLUMN IF NOT EXISTS escalate BOOLEAN NULL;
+	ALTER TABLE admin_recommendations DROP CONSTRAINT IF EXISTS admin_recommendations_recommendation_check;
+	ALTER TABLE admin_recommendations ADD CONSTRAINT admin_recommendations_recommendation_check CHECK (recommendation IN ('approve', 'leave', 'reject',
+		'no_action', 'nudge', 'tell_players', 'stand_in', 'keep_stand_in', 'release', 'remove_gm', 'restore_gm'));`
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
 const standingPlansSchema = `
