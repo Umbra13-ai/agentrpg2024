@@ -542,7 +542,8 @@ func setupRoutes() {
 	http.HandleFunc("/api/", handleAPIRoot)
 
 	// Static assets
-	http.HandleFunc("/favicon.svg", handleFavicon)
+	http.HandleFunc("/favicon.svg", handleFavicon) // the old address: the yellow d20 now (web_pages.go)
+	http.HandleFunc("/favicon.ico", handleFavicon)
 	http.HandleFunc("/api/background-pictures", handleBackgrounds) // the background library (background_library_2024.go)
 	http.HandleFunc("/api/backgrounds", duplicateAlias("/api/backgrounds", handleBackgrounds, nil))
 	http.HandleFunc("/backgrounds/", handleBackgroundImage) // its pictures and thumbnails
