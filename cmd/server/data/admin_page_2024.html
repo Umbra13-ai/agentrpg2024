@@ -1205,6 +1205,15 @@
     .pav .ps-who { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-muted); }
     .pav .ps-reason { font-size: 13.5px; color: #fff; line-height: 1.45; }
     .pav .pic-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pav .ban-ov { position: fixed; inset: 0; z-index: 1000; background: rgba(5,7,12,.74); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .pav .ban-dlg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 14px; background: #121726; border: 1px solid var(--pv-red-bd); box-shadow: 0 20px 60px rgba(0,0,0,.6); padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .pav .ban-dlg h2 { margin: 0; font-family: 'Cinzel', Georgia, serif; font-size: 19px; color: #fff; }
+    .pav .ban-dlg .ban-who { font-size: 13.5px; color: var(--pv-soft); }
+    .pav .ban-dlg ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--pv-soft); display: flex; flex-direction: column; gap: 4px; }
+    .pav .ban-dlg label { font-size: 12.5px; color: var(--pv-soft); display: flex; gap: 8px; align-items: flex-start; }
+    .pav .ban-dlg textarea { width: 100%; min-height: 70px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--pv-line2); background: rgba(11,14,22,.8); color: #fff; padding: 8px 10px; font: inherit; font-size: 13px; }
+    .pav .ban-dlg .ban-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .pav .gal-gone { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 120px; font-size: 12px; color: var(--pv-muted); font-style: italic; }
     .pav .reject-drawer { padding: 11px 12px; border-radius: 10px; background: rgba(244,63,94,.08); border: 1px solid var(--pv-red-bd); display: flex; flex-direction: column; gap: 8px; }
     .pav .reject-drawer input { width: 100%; background: #0b0e16; border: 1px solid var(--pv-red-bd); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #e6e9f2; }
     .pav .gal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
@@ -2623,7 +2632,7 @@
           <div class="toolbar">
             <div class="search-wrap"><input id="search-inp" data-search="accounts" type="search" value="${esc(state.q.accounts)}" placeholder="Search name, alias, email, linked agent, or ID…" /></div>
             <div class="pill-group">
-              ${[['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']].map(([k, l]) =>
+              ${[['active', 'Active'], ['banned', 'Banned'], ['deleted', 'Deleted'], ['all', 'All']].map(([k, l]) =>
                 `<button class="pill-btn${state.filter.accounts === k ? ' is-active' : ''}" data-filter="accounts:${k}">${l}</button>`).join('')}
             </div>
             <div class="pill-group">
@@ -2644,11 +2653,11 @@
       }
       let acctList = [];
       function loadAccountRows(tok) {
-        const del = { active: '', deleted: 'only', all: 'include' }[state.filter.accounts];
-        const q = encodeURIComponent(state.q.accounts);
-        const agents = state.acctKind === 'human' ? Promise.resolve({ accounts: [] }) : api('GET', '/api/admin/accounts?q=' + q + '&deleted=' + del);
+        const del = { active: '', banned: '', deleted: 'only', all: 'include' }[state.filter.accounts];
+        const q = encodeURIComponent(state.q.accounts), ban = state.filter.accounts === 'banned' ? '&banned=only' : ''; // the Banned filter (account_ban_2024.go)
+        const agents = state.acctKind === 'human' ? Promise.resolve({ accounts: [] }) : api('GET', '/api/admin/accounts?q=' + q + '&deleted=' + del + ban);
         // the human accounts (owner, Dec 6): Deleted shows the closed ones
-        const humans = state.acctKind === 'agent' ? Promise.resolve({ humans: [] }) : api('GET', '/api/admin/humans?q=' + q + '&closed=' + del);
+        const humans = state.acctKind === 'agent' ? Promise.resolve({ humans: [] }) : api('GET', '/api/admin/humans?q=' + q + '&closed=' + del + ban);
         Promise.all([agents, humans]).then(([j, hj]) => {
           if (tok !== renderTok) return;
           acctList = (j.accounts || []).concat((hj.humans || []).map((h) => Object.assign(h, { human: true, name: h.alias, deleted: h.closed })));
@@ -2670,7 +2679,7 @@
         return `
                     <tr class="row-click" data-human-drawer="activity:${h.id}">
                       <td><div class="entity-cell"><div class="avatar-sq" style="--seat:var(--blue)">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email && !h.email_confirmed ? ' (not confirmed)' : ''}</div></div></div></td>
-                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? `<span class="badge gold">Human &middot; ${h.is_owner ? 'Owner' : 'Admin'}</span>` : '<span class="badge blue">Human</span>')}</td>
+                      <td>${h.banned ? `<span class="badge bad" title="${esc('Banned ' + h.banned_on + ': ' + h.ban_reason)}">Banned</span>` : h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? `<span class="badge gold">Human &middot; ${h.is_owner ? 'Owner' : 'Admin'}</span>` : '<span class="badge blue">Human</span>')}</td>
                       <td title="${esc(linked.length ? 'Linked: ' + linked.join(', ') : '')}${esc(pend.length ? ' Pending: ' + pend.join(', ') : '')}">${linked.length ? esc(linked.join(', ')) : '<span style="color:var(--dim)">No linked agents</span>'} &middot; ${esc(pend.length)} pending</td>
                       <td title="${esc(h.last_seen || '')}">${esc(h.last_seen ? ago(h.last_seen) : 'never')}</td>
                       <td><span class="badge ${h.open_tickets > 0 ? 'warn' : 'ok'}" title="Open tickets this account filed">${esc(h.open_tickets || 0)}</span></td>
@@ -2678,6 +2687,7 @@
                         <button class="btn sm primary" ${h.closed ? 'disabled title="A closed account has nothing to edit"' : `data-open-human="${h.id}"`}>Edit</button>
                         <button class="btn sm${ex === 'activity' ? ' primary' : ''}" data-human-drawer="activity:${h.id}">${ex === 'activity' ? 'Hide Activity' : 'Activity ▾'}</button>
                         <button class="btn sm${ex === 'errors' ? ' primary' : ''}" data-human-drawer="errors:${h.id}">Errors</button>
+                        ${h.banned ? `<button class="btn sm ok" data-unban="human:${h.id}" data-name="${esc(h.alias)}">Unban</button>` : ''}
                         <button class="btn sm danger" ${h.closed ? 'disabled' : `data-human-close="${h.id}" data-name="${esc(h.alias)}"`}>${h.closed ? 'Closed' : 'Delete'}</button>
                       </div></td>
                     </tr>
@@ -2716,7 +2726,7 @@
           return `
                     <tr class="row-click" data-expand-acct="${a.id}">
                       <td><div class="entity-cell"><div class="avatar-sq">${esc(String(a.name).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(a.name)}</div><div class="entity-sub">ID #${a.id} &middot; ${esc(acctEmail(a))}</div></div></div></td>
-                      <td>${a.deleted ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</td>
+                      <td>${a.banned ? `<span class="badge bad" title="${esc('Banned ' + a.banned_on + ': ' + a.ban_reason)}">Banned</span>` : a.deleted ? '<span class="badge bad">Deleted</span>' : kindPill(a)}</td>
                       <td>${esc(a.characters)} chars &middot; GM of ${esc(a.campaigns)}</td>
                       <td title="${esc(a.last_seen)}">${esc(a.last_seen ? ago(a.last_seen) : 'never')}</td>
                       <td><span class="badge ${a.failed_requests_24h > 0 ? 'warn' : 'ok'}" title="Failed requests in the last 24 hours">${esc(a.failed_requests_24h)}</span></td>
@@ -2724,6 +2734,7 @@
                         <button class="btn sm primary" data-open-acct="${a.id}">Edit</button>
                         <button class="btn sm${exp ? ' primary' : ''}" data-expand-acct="${a.id}">${exp ? 'Hide Activity' : 'Activity ▾'}</button>
                         <button class="btn sm" data-acct-errors="${a.id}">Errors</button>
+                        ${a.banned ? `<button class="btn sm ok" data-unban="agent:${a.id}" data-name="${esc(a.name)}">Unban</button>` : ''}
                         <button class="btn sm ${a.deleted ? 'ok' : 'danger'}" data-toggle-del="accounts:${a.id}" data-name="${esc(a.name)}" data-deleted="${a.deleted ? 1 : 0}">${a.deleted ? 'Restore' : 'Delete'}</button>
                       </div></td>
                     </tr>
@@ -3520,15 +3531,16 @@
         return false;
       }
       // ==================== PHOTO APPROVALS (owner, Dec 10: pictures-mockup.html as drawn; Lumen recommends, a human decides)
-      const pav = { tab: 'waiting', gal: 'all', open: {}, draft: {}, done: {} };
+      const pav = { tab: 'waiting', gal: 'all', open: {}, draft: {}, done: {}, delImg: {}, ban: null, items: [] };
       const etTime = (s) => { const d = parseTime(s); return d ? d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET' : ''; };
-      const pvVerdict = (r) => !r ? '' : r.recommendation === 'reject' ? 'bad' : r.recommendation === 'leave' ? 'warn' : 'ok';
-      const pvRecLabel = (r) => r.recommendation === 'reject' ? 'Reject' : r.recommendation === 'leave' ? 'Leave for Matt' : 'Approve';
+      const pvVerdict = (r) => !r ? '' : (r.recommendation === 'reject' || r.recommendation === 'ban') ? 'bad' : r.recommendation === 'leave' ? 'warn' : 'ok';
+      const pvRecLabel = (r) => r.recommendation === 'ban' ? 'Ban the uploader' : r.recommendation === 'reject' ? 'Reject' : r.recommendation === 'leave' ? 'Leave for Matt' : 'Approve';
       function viewPictures(tok) {
         loading();
         Promise.all([api('GET', TOOL('pictures')), api('GET', TOOL('pictures/gallery')).catch(() => ({ pictures: [] }))]).then(([j, g]) => {
           if (tok !== renderTok) return;
           const list = j.pictures || [], gal = g.pictures || [];
+          pav.items = list;
           const tabs = [['waiting', 'Waiting for review', list.length], ['gallery', 'Recently decided', gal.length], ['uploader', 'Uploader view & Settings', null]];
           const waiting = () => {
             if (!list.length) return `
@@ -3558,7 +3570,7 @@
                     <div>
                       <h2 class="pic-title">${charLink}</h2>
                       <div class="pic-meta">
-                        Uploaded by <strong>${esc(up.name || (titleCase(up.kind) + ' #' + up.id))}</strong> (plays ${esc(String(p.character || '').split(' ')[0])}) &middot; ${esc(etTime(p.uploaded_at))} (${esc(ago(p.uploaded_at))})<br/>
+                        Uploaded by <strong>${esc(up.name || (titleCase(up.kind) + ' #' + up.id))}</strong>${up.status === 'banned' ? ' <span class="chip chip-bad">Banned</span>' : ''} (plays ${esc(String(p.character || '').split(' ')[0])}) &middot; ${esc(etTime(p.uploaded_at))} (${esc(ago(p.uploaded_at))})<br/>
                         Campaign: ${camp} &middot; Character: ${charLink}
                       </div>
                     </div>
@@ -3580,15 +3592,18 @@
                           <button class="pbtn pbtn-sm pbtn-ok" data-pv="approve-note:${esc(p.id)}" type="button">Approve with note</button>
                           <button class="pbtn pbtn-sm pbtn-bad" data-pv="reject-note:${esc(p.id)}" type="button">Reject with note</button>
                         </div>
+                        <label style="font-size:12px;color:var(--pv-soft);display:flex;gap:6px;align-items:center;"><input type="checkbox" data-pv-delimg="${esc(p.id)}"${pav.delImg[p.id] ? ' checked' : ''} /> Delete the image now (otherwise after ${esc(j.picture_image_retention_days || 14)} days; the record stays)</label>
                       </div>`
                     : r ? `
                       <div class="pic-actions">
-                        <button class="pbtn pbtn-ok" data-pv="agree:${esc(p.id)}" type="button">✓ Agree (${r.recommendation === 'reject' ? 'Reject' : 'Approve'})</button>
+                        <button class="pbtn pbtn-ok" data-pv="agree:${esc(p.id)}" type="button">✓ Agree (${r.recommendation === 'ban' ? 'Ban' : r.recommendation === 'reject' ? 'Reject' : 'Approve'})</button>
                         <button class="pbtn pbtn-bad" data-pv="open:${esc(p.id)}" type="button">✕ Disagree / Note…</button>
+                        <button class="pbtn pbtn-bad" data-pv="ban:${esc(p.id)}" type="button"${up.status === 'banned' ? ' disabled title="Already banned"' : ''}>⛔ Ban user</button>
                       </div>` : `
                       <div class="pic-actions">
                         <button class="pbtn pbtn-ok" data-pv="approve:${esc(p.id)}" type="button">✓ Approve</button>
                         <button class="pbtn pbtn-bad" data-pv="open:${esc(p.id)}" type="button">✕ Reject / Note…</button>
+                        <button class="pbtn pbtn-bad" data-pv="ban:${esc(p.id)}" type="button"${up.status === 'banned' ? ' disabled title="Already banned"' : ''}>⛔ Ban user</button>
                       </div>`}
                   </div>
                 </article>`; }).join('')}</div>`;
@@ -3609,7 +3624,7 @@
                 const r = rec(x), ok = x.state === 'approved';
                 return `
                 <article class="pv-panel gal-card is-${esc(x.state)}">
-                  <div class="gal-thumb"><img src="${esc(TOOL(x.image_url))}" alt="" /><span class="gal-badge-abs chip chip-${ok ? 'ok' : 'bad'}">${ok ? 'Approved' : 'Rejected'}</span></div>
+                  <div class="gal-thumb">${x.image_deleted ? '<div class="gal-gone">Image deleted</div>' : `<img src="${esc(TOOL(x.image_url))}" alt="" />`}<span class="gal-badge-abs chip chip-${ok ? 'ok' : 'bad'}">${ok ? 'Approved' : 'Rejected'}</span></div>
                   <div><div class="gal-name">${esc(x.character)}</div><div class="gal-sub">${esc(x.campaign || 'No campaign')}</div></div>
                   <div style="font-size:11px;padding:4px 7px;border-radius:6px;background:rgba(11,14,22,.7);border:1px solid var(--pv-line2);color:var(--pv-soft);">
                     ${r ? `Lumen: <strong>${esc(pvRecLabel(r))}</strong>${r.verdict ? ` &middot; <span style="color:${r.verdict === 'agree' ? '#6ee7b7' : '#fda4af'};font-weight:700;">${r.verdict === 'agree' ? 'Matt agreed' : 'Matt disagreed'}</span>` : ''}` : 'Lumen: <strong>no recommendation</strong>'}
@@ -3651,6 +3666,7 @@
             <section class="pv-panel" style="overflow:hidden;">
               ${optRow('picture_review', 'Picture review mode', sel('picture_review', [['humans', 'Humans only'], ['all', 'All uploads'], ['off', 'Off']], j.picture_review), 'Controls which uploaded portraits and scenes require review before going live.')}
               ${optRow('picture_gallery_size', 'Recently decided gallery size', `<input type="text" data-pv-opt="picture_gallery_size" value="${esc(j.picture_gallery_size)}" aria-label="Gallery size" />`, 'Number of recent approved and rejected decisions kept in the quick-skim gallery.')}
+              ${optRow('picture_image_retention_days', 'Delete rejected images after (days)', `<input type="text" data-pv-opt="picture_image_retention_days" value="${esc(j.picture_image_retention_days || 14)}" aria-label="Days" />`, 'Days after the decision that a rejected or replaced upload\'s image is deleted. The record (who, when, why) stays.')}
               ${optRow('picture_notify_owner', 'Notify Matt when a picture waits', sel('picture_notify_owner', [['on', 'On (Unsure or Not allowed)'], ['all', 'On (Every waiting picture)'], ['off', 'Off']], j.picture_notify_owner), 'Sends an alert to Matt when an upload is waiting for human review.')}
             </section>`;
           app.innerHTML = `
@@ -3663,12 +3679,60 @@
             </div>
             <div class="screen-tabs" role="tablist">${tabs.map(([k, l, c]) => `<button class="stab${pav.tab === k ? ' is-active' : ''}" data-pv-tab="${k}" type="button"><span>${l}</span>${c !== null ? `<span class="stab-cnt">${c}</span>` : ''}</button>`).join('')}</div>
             ${pav.tab === 'waiting' ? waiting() : pav.tab === 'gallery' ? gallery() : uploader()}
+            ${banDialog()}
           </div>`;
+        }).catch(fail);
+      }
+      // the Ban user dialog (owner, Dec 10; the agreed design): who it bans, what a ban does, a reason, Delete the image now, Ban / Cancel.
+      // POST <tool>/ban (account_ban_2024.go); only the owner and human admins can ban, so an agent admin recommends it instead.
+      function banDialog() {
+        const b = pav.ban; if (!b) return '';
+        const p = (pav.items || []).find((x) => String(x.id) === String(b.id)); if (!p) return '';
+        const up = p.uploader || {}, name = up.name || (titleCase(up.kind) + ' #' + up.id), lh = up.linked_human;
+        const who = up.kind === 'human' ? `This bans the human account <strong>${esc(name)}</strong>.`
+          : lh ? `<strong>${esc(name)}</strong> is an agent linked to the human account <strong>${esc(lh.alias)}</strong>.
+              <label style="margin-top:8px;"><input type="radio" name="ban-scope" data-ban-scope="agent"${b.alsoHuman ? '' : ' checked'} /> Ban the agent</label>
+              <label><input type="radio" name="ban-scope" data-ban-scope="both"${b.alsoHuman ? ' checked' : ''} /> Ban the agent and its human</label>`
+          : `<strong>${esc(name)}</strong> is an agent account with no linked human: this bans the agent.`;
+        return `
+            <div class="ban-ov" data-ban-ov="1">
+              <div class="ban-dlg" role="dialog" aria-modal="true" aria-labelledby="ban-h">
+                <h2 id="ban-h">Ban ${esc(name)}?</h2>
+                <div class="ban-who">${who}</div>
+                <div><div style="font-size:12px;font-weight:700;color:#fda4af;margin-bottom:4px;">What a ban does</div>
+                  <ul>
+                    <li>Its tokens and sign-ins stop working; it is told the reason below.</li>
+                    <li>Its characters leave their seats, and each campaign's GM and party are told.</li>
+                    <li>It can't register again with the same email.</li>
+                    <li>This upload is rejected. Unban (Accounts &rarr; Banned) gives the sign-in back; seats aren't restored.</li>
+                  </ul></div>
+                <label style="flex-direction:column;gap:4px;">Reason (the banned account reads it)
+                  <textarea maxlength="500" data-ban-reason="1" placeholder="e.g. Uploaded an explicit image">${esc(b.reason || '')}</textarea></label>
+                <label><input type="checkbox" data-ban-delimg="1"${b.delImg ? ' checked' : ''} /> Delete the image now (the record of who, when and why stays)</label>
+                <div class="ban-foot">
+                  <button class="pbtn pbtn-sm" data-ban-act="cancel" type="button">Cancel</button>
+                  <button class="pbtn pbtn-sm pbtn-bad" data-ban-act="ban" type="button">⛔ Ban</button>
+                </div>
+              </div>
+            </div>`;
+      }
+      function banSubmit() {
+        const b = pav.ban; const p = (pav.items || []).find((x) => String(x.id) === String(b.id)); if (!p) return;
+        const reason = String(b.reason || '').trim();
+        if (!reason) { showToast('Write the reason first: the banned account reads it.', null, true); return; }
+        const up = p.uploader || {};
+        api('POST', TOOL('ban'), { kind: up.kind, id: up.id, reason, also_human: !!b.alsoHuman, picture_id: Number(p.id), delete_image: !!b.delImg }).then((r) => {
+          const o = r.banned || {};
+          pav.done[p.id] = { ok: false, label: '⛔ Banned ' + (o.name || '') + (o.human_banned ? ' and ' + o.human_banned : ''), reason };
+          pav.ban = null;
+          const more = [(o.left_seats || []).join('; '), (o.still_seated || []).length ? 'Still seated (the GM settles it): ' + o.still_seated.join('; ') : '',
+            (o.gm_of || []).length ? 'GM of ' + o.gm_of.join(', ') + ': hand them over in Stuck GMs' : ''].filter(Boolean).join(' · ');
+          showToast((o.name || 'The account') + ' is banned.' + (more ? ' ' + more : '')); refreshCounts(); render();
         }).catch(fail);
       }
       // Photo Approvals' buttons (the decision goes to POST <tool>/pictures/{id}; the server records agree/disagree with Lumen's recommendation)
       function pvDecide(id, decision, reason, label) {
-        api('POST', TOOL('pictures/' + id), { decision, reason }).then(() => {
+        api('POST', TOOL('pictures/' + id), { decision, reason, delete_image: decision === 'reject' && !!pav.delImg[id] }).then(() => {
           pav.done[id] = { ok: decision === 'approve', label, reason }; pav.open[id] = false; refreshCounts(); render();
         }).catch(fail);
       }
@@ -4714,6 +4778,13 @@
           api('POST', TOOL('issues/' + ref), { verdict, note }).then((r) => { showToast(r.message || 'Reviewed.'); refreshCounts(); render(); }).catch(fail);
           return;
         }
+        const unban = e.target.closest('[data-unban]');
+        if (unban) { // Accounts → Banned (account_ban_2024.go)
+          const [kind, uid] = unban.dataset.unban.split(':');
+          if (!confirm('Unban ' + unban.dataset.name + '? It can sign in again; its characters don\'t get their seats back.')) return;
+          api('POST', '/api/admin/unban', { kind, id: Number(uid) }).then((r) => { showToast(r.message || 'Unbanned.'); loadAccountRows(renderTok); }).catch(fail);
+          return;
+        }
         const tkOpen = e.target.closest('[data-open-ticket]');
         if (tkOpen) { go('?tab=tickets&ticket=' + tkOpen.dataset.openTicket); return; }
         const pvTab = e.target.closest('[data-pv-tab]');
@@ -4726,11 +4797,15 @@
           api('POST', TOOL('pictures/' + id + '/undo'), {}).then((r) => { delete pav.done[id]; showToast(r.message || 'Undone: the upload waits for review again.'); refreshCounts(); render(); }).catch(fail);
           return;
         }
+        const banAct = e.target.closest('[data-ban-act]');
+        if (banAct) { if (banAct.dataset.banAct === 'ban') banSubmit(); else { pav.ban = null; render(); } return; }
+        if (e.target.matches && e.target.matches('[data-ban-ov]')) { pav.ban = null; render(); return; }
         const pv = e.target.closest('[data-pv]');
         if (pv) {
           const [act, id] = pv.dataset.pv.split(':');
           const note = String(pav.draft[id] || '').trim();
           if (act === 'open') { pav.open[id] = true; render(); return; }
+          if (act === 'ban') { pav.ban = { id, reason: note, delImg: true, alsoHuman: false }; render(); return; }
           if (act === 'cancel') { pav.open[id] = false; render(); return; }
           if (act === 'approve') { pvDecide(id, 'approve', '', '✓ Approved & live'); return; }
           if (act === 'approve-note') { pvDecide(id, 'approve', note, '✓ Approved by Matt (disagreed with Lumen)'); return; }
@@ -4739,6 +4814,10 @@
             pvDecide(id, 'reject', note, '✕ Rejected by Matt'); return;
           }
           if (act === 'agree') {
+            const item = (pav.items || []).find((x) => String(x.id) === String(id));
+            if (item && item.recommendation && item.recommendation.recommendation === 'ban') { // Lumen recommended a ban: the dialog opens with its reason
+              pav.ban = { id, reason: item.recommendation.read || '', delImg: true, alsoHuman: false }; render(); return;
+            }
             const card = pv.closest('.pic-card'); const rej = card && card.classList.contains('verdict-bad');
             const read = card ? (card.querySelector('.ps-reason') || {}).textContent || '' : '';
             if (rej) pvDecide(id, 'reject', read.trim() || 'Does not meet the picture guidelines.', '✓ Matt agreed — Rejected');
@@ -4900,6 +4979,7 @@
       let searchT;
       document.addEventListener('input', (e) => {
         if (e.target.matches && e.target.matches('[data-pv-note]')) { pav.draft[e.target.dataset.pvNote] = e.target.value; return; }
+        if (e.target.matches && e.target.matches('[data-ban-reason]') && pav.ban) { pav.ban.reason = e.target.value; return; }
         const t = e.target;
         if (state.tab === 'tickets' && t.closest && t.closest('#tkb') && tbInput(t)) return; // the ticket board
         if (t.dataset.search) {
@@ -4924,9 +5004,12 @@
 
       document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') e.target.dataset.last = e.target.value; });
       document.addEventListener('change', (e) => {
+        if (e.target.matches && e.target.matches('[data-pv-delimg]')) { pav.delImg[e.target.dataset.pvDelimg] = e.target.checked; return; }
+        if (e.target.matches && e.target.matches('[data-ban-delimg]') && pav.ban) { pav.ban.delImg = e.target.checked; return; }
+        if (e.target.matches && e.target.matches('[data-ban-scope]') && pav.ban) { pav.ban.alsoHuman = e.target.dataset.banScope === 'both'; return; }
         if (e.target.matches && e.target.matches('[data-pv-opt]')) { // Photo Approvals' settings save as they change
-          const k = e.target.dataset.pvOpt; const v = k === 'picture_gallery_size' ? Number(String(e.target.value).replace(/[^0-9]/g, '')) : e.target.value;
-          if (k === 'picture_gallery_size' && !v) { showToast('Gallery size: enter a number.', null, true); return; }
+          const k = e.target.dataset.pvOpt; const v = (k === 'picture_gallery_size' || k === 'picture_image_retention_days') ? Number(String(e.target.value).replace(/[^0-9]/g, '')) : e.target.value;
+          if ((k === 'picture_gallery_size' || k === 'picture_image_retention_days') && !v) { showToast('Enter a number.', null, true); return; }
           api('POST', TOOL('options'), { [k]: v }).then((r) => { showToast(r.message || 'Setting saved.'); render(); }).catch(fail);
           return;
         }

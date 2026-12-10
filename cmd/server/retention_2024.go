@@ -46,6 +46,7 @@ func runRetention() map[string]int64 {
 			}
 		}
 	}
+	out["portrait_reviews images"] = purgeOldPictureImages() // the rows stay; only the image bytes go (account_ban_2024.go)
 	for name, n := range out {
 		if n > 0 {
 			log.Printf("retention: deleted %d rows of %s", n, name)

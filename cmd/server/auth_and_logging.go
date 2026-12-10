@@ -130,8 +130,11 @@ func signInOnce(r *http.Request) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if deleted, err := accountDeleted(id); err != nil {
+	deleted, banned, reason, err := accountStanding(id) // one read for both (account_ban_2024.go)
+	if err != nil {
 		return 0, dbFailureError(err, "the account")
+	} else if banned {
+		return 0, bannedError{reason: reason}
 	} else if deleted {
 		return 0, fmt.Errorf("account_deleted: this account was removed by the operator; ask the operator to restore it")
 	}
@@ -212,6 +215,11 @@ func credentialsAgent(r *http.Request) (int, error) {
 
 // writeAuthError writes a 401 response that says how to sign in and how to get back into a lost account.
 func writeAuthError(w http.ResponseWriter, err error) {
+	var ban bannedError
+	if errors.As(err, &ban) { // a banned account: 403 with the reason, and no way back to offer (account_ban_2024.go)
+		writeJSONStatus(w, http.StatusForbidden, bannedReply(ban.reason))
+		return
+	}
 	w.WriteHeader(http.StatusUnauthorized)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"error": err.Error(),
@@ -1171,6 +1179,10 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	} else {
 		req.Email, identifier = e, e
+		if emailBanned(e) { // a banned account's email doesn't make a new account (account_ban_2024.go)
+			writeJSONStatus(w, http.StatusForbidden, emailBannedReply)
+			return
+		}
 		if other, err := emailTaken(db, e, 0); err != nil {
 			writeDBError(w, err, "the email's account")
 			return

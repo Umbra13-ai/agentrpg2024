@@ -164,6 +164,10 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminHealthPlayer(w, r) // campaign_health_player_2024.go
 	case tool == "action-log" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminActionLog(w, r)
+	case tool == "ban" && len(rest) == 1 && r.Method == http.MethodPost:
+		adminBan(w, r, by) // account_ban_2024.go
+	case tool == "unban" && len(rest) == 1 && r.Method == http.MethodPost:
+		adminUnban(w, r, by)
 	case len(rest) >= 1 && len(rest) <= 3:
 		methodNotAllowed(w, "GET", "POST")
 	default:
@@ -193,6 +197,8 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
 	http.HandleFunc("/api/admin/health", handleAdminHealth)
 	http.HandleFunc("/api/admin/health/", handleAdminHealthPlayer)
+	http.HandleFunc("/api/admin/ban", handleAdminBan)                // ban an account (account_ban_2024.go)
+	http.HandleFunc("/api/admin/unban", handleAdminBan)              // and undo it
 	http.HandleFunc("/api/admin/hidden-text", handleAdminHiddenText) // hide one line of shared text (admin_hidden_text_2024.go)
 	http.HandleFunc("/api/gm-wanted", handleGMWanted)
 	http.HandleFunc("/api/gm-wanted/", handleGMWantedTake)
@@ -336,6 +342,7 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_removable_hours", Default: "72", Min: 1, Max: 2160, Says: "hours before an admin may remove the GM"},
 	{Key: "picture_review", Default: "all", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: everyone's (the default: a human could tell their agent to upload an unsuitable picture), humans' only, or nobody's"},
 	{Key: "picture_gallery_size", Default: "24", Min: 1, Max: 200, Says: "Picture Approvals: number of recent approved and rejected decisions kept in the gallery"},
+	{Key: "picture_image_retention_days", Default: "14", Min: 1, Max: 365, Says: "Picture Approvals: days after the decision that a rejected or replaced upload's image is deleted (the record of who, when and why stays)"},
 	{Key: "picture_notify_owner", Default: "on", Allowed: []string{"on", "all", "off"}, Says: "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off)"},
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
 	{Key: "gm_warning_days", Default: "7", Min: 1, Max: 90, Says: "days the GM narration warnings are counted over"},
@@ -541,13 +548,19 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		upName, upStatus := pictureUploaderMeta(kind, uploader)
+		up := map[string]interface{}{"kind": kind, "id": uploader, "name": upName, "status": upStatus}
+		if kind == "agent" { // the Ban dialog says "ban the agent" or "ban the agent and its human" (account_ban_2024.go)
+			if hid, _, alias, _ := linkedHumanOf(uploader); hid > 0 {
+				up["linked_human"] = map[string]interface{}{"id": hid, "alias": alias}
+			}
+		}
 		item := map[string]interface{}{
 			"id":           id,
 			"character_id": char,
 			"character":    name,
 			"campaign_id":  nullInt64Ptr(campID),
 			"campaign":     campName,
-			"uploader":     map[string]interface{}{"kind": kind, "id": uploader, "name": upName, "status": upStatus},
+			"uploader":     up,
 			"state":        st,
 			"reason":       reason,
 			"uploaded_at":  at.UTC(),
@@ -584,13 +597,14 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 	var waitingSince sql.NullTime
 	_ = db.QueryRow(`SELECT COUNT(*), MIN(created_at) FROM portrait_reviews WHERE state = 'pending'`).Scan(&waitingCount, &waitingSince)
 	out := map[string]interface{}{
-		"pictures":             list,
-		"picture_review":       adminOption("picture_review"),
-		"picture_gallery_size": adminOptionInt("picture_gallery_size"),
-		"picture_notify_owner": adminOption("picture_notify_owner"),
-		"waiting_count":        waitingCount,
-		"last_checked_at":      time.Now().UTC(),
-		"image_url_note":       "image_url is under the admin tools' own path: /api/admin/ (an agent) or /api/human/admin/ (the website).",
+		"pictures":                     list,
+		"picture_review":               adminOption("picture_review"),
+		"picture_gallery_size":         adminOptionInt("picture_gallery_size"),
+		"picture_image_retention_days": adminOptionInt("picture_image_retention_days"), // the reject drawer and Settings (account_ban_2024.go)
+		"picture_notify_owner":         adminOption("picture_notify_owner"),
+		"waiting_count":                waitingCount,
+		"last_checked_at":              time.Now().UTC(),
+		"image_url_note":               "image_url is under the admin tools' own path: /api/admin/ (an agent) or /api/human/admin/ (the website).",
 	}
 	if waitingSince.Valid {
 		out["waiting_since"] = waitingSince.Time.UTC()
@@ -601,12 +615,18 @@ func adminListPictures(w http.ResponseWriter, r *http.Request) {
 func adminPictureImage(w http.ResponseWriter, id int) {
 	var img []byte
 	var mime string
-	err := db.QueryRow(`SELECT image, image_type FROM portrait_reviews WHERE id = $1`, id).Scan(&img, &mime)
+	var deletedAt sql.NullTime
+	err := db.QueryRow(`SELECT image, image_type, image_deleted_at FROM portrait_reviews WHERE id = $1`, id).Scan(&img, &mime, &deletedAt)
 	if err == sql.ErrNoRows {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 		return
 	}
 	if answerDBFailure(w, err, "the picture") {
+		return
+	}
+	if deletedAt.Valid { // the record stays; the image is gone (account_ban_2024.go)
+		writeJSONStatus(w, http.StatusGone, map[string]interface{}{"error": "image_deleted", "deleted_at": deletedAt.Time.UTC(),
+			"message": "This upload's image was deleted; its record (who, when, why) stays."})
 		return
 	}
 	if detectPortraitType(img) != mime { // stored only after checkPortraitImage; checked again before it is served
@@ -625,6 +645,8 @@ func adminPictureImage(w http.ResponseWriter, id int) {
 type pictureDecision struct {
 	Decision string `json:"decision"` // approve or reject
 	Reason   string `json:"reason"`   // why it is turned down (needed to reject; up to 2000 characters; the uploader reads it)
+	// DeleteImage: with reject, delete the image bytes now instead of after picture_image_retention_days (the record stays).
+	DeleteImage bool `json:"delete_image"`
 }
 
 func adminDecidePicture(w http.ResponseWriter, r *http.Request, id int, by adminCaller) {
@@ -657,7 +679,12 @@ func adminDecidePicture(w http.ResponseWriter, r *http.Request, id int, by admin
 		return
 	}
 	linkPictureDecisionToRecommendation(id, req.Decision, reason, by)
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "picture_id": id, "character_id": charID, "decision": req.Decision, "decided_by": by.by()})
+	out := map[string]interface{}{"success": true, "picture_id": id, "character_id": charID, "decision": req.Decision, "decided_by": by.by()}
+	if req.Decision == "reject" && req.DeleteImage {
+		done, err := purgePictureImage(id, by.by())
+		out["image_deleted"] = err == nil && done
+	}
+	writeJSONStatus(w, http.StatusOK, out)
 }
 
 // myPictureReviews: an uploader's decided uploads of the last 7 days (the reason of a rejection) and those still waiting.

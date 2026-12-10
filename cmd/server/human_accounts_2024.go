@@ -127,7 +127,7 @@ func humanFromRequest(r *http.Request) (*human, error) {
 	var lastUsed time.Time
 	tokenHash := hashToken(c.Value)
 	err = db.QueryRow(`SELECT h.id, h.alias, h.email, h.email_verified_at, s.csrf, s.last_used_at FROM human_sessions s JOIN humans h ON h.id = s.human_id
-		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND s.last_used_at > NOW() - make_interval(days => $2) AND h.closed_at IS NULL`,
+		WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND s.last_used_at > NOW() - make_interval(days => $2) AND h.closed_at IS NULL AND h.banned_at IS NULL`,
 		tokenHash, humanIdleDays).Scan(&h.ID, &h.Alias, &h.Email, &verified, &h.csrf, &lastUsed)
 	if err == sql.ErrNoRows {
 		return nil, errNoHuman
@@ -419,6 +419,10 @@ func humanSignup(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusTooManyRequests, map[string]interface{}{"error": "too_many_signups", "message": "Too many sign-ups from here in the last hour. Try again later."})
 		return
 	}
+	if email != "" && emailBanned(email) { // a banned account's email doesn't make a new account (account_ban_2024.go)
+		writeJSONStatus(w, http.StatusForbidden, emailBannedReply)
+		return
+	}
 	if taken, err := humanTaken(alias, email, 0); answerDBFailure(w, err, "the accounts") {
 		return
 	} else if taken == "alias" {
@@ -476,8 +480,9 @@ func humanSignin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id int
-	var hash string
-	err := db.QueryRow(`SELECT id, password_hash FROM humans WHERE closed_at IS NULL AND (lower(email) = $1 OR lower(alias) = $1)`, login).Scan(&id, &hash)
+	var hash, banReason string
+	var banned bool
+	err := db.QueryRow(`SELECT id, password_hash, banned_at IS NOT NULL, COALESCE(ban_reason, '') FROM humans WHERE closed_at IS NULL AND (lower(email) = $1 OR lower(alias) = $1)`, login).Scan(&id, &hash, &banned, &banReason)
 	if err == sql.ErrNoRows {
 		checkPassword(req.Password, humanDummyHash()) // the same work as a real check, so the time doesn't say the account is missing
 		refuse()
@@ -488,6 +493,10 @@ func humanSignin(w http.ResponseWriter, r *http.Request) {
 	}
 	if !checkPassword(req.Password, hash) {
 		refuse()
+		return
+	}
+	if banned { // only after the right password, so a ban doesn't tell a stranger the account exists (account_ban_2024.go)
+		writeJSONStatus(w, http.StatusForbidden, bannedReply(banReason))
 		return
 	}
 	csrf, err := newHumanSession(w, r, id)

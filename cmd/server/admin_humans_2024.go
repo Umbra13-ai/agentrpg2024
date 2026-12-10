@@ -46,12 +46,16 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 	case "only":
 		cond = "h.closed_at IS NOT NULL"
 	}
+	if r.URL.Query().Get("banned") == "only" { // the Banned filter (account_ban_2024.go)
+		cond = "h.banned_at IS NOT NULL"
+	}
 	rows, err := db.Query(`SELECT h.id, h.alias, h.email, h.email_verified_at IS NOT NULL, h.created_at, h.closed_at IS NOT NULL,
 		(SELECT MAX(s.created_at) FROM human_sessions s WHERE s.human_id = h.id),
 		COALESCE((SELECT string_agg(COALESCE(a.name, '#' || c.agent_id), ', ' ORDER BY c.linked_at) FROM claims c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'linked'), ''),
 		COALESCE((SELECT string_agg(COALESCE(a.name, '#' || c.agent_id), ', ' ORDER BY c.created_at) FROM claims c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'open' AND c.code_expires > NOW()), ''),
 		(SELECT COUNT(*) FROM human_pins p WHERE p.human_id = h.id), h.is_admin, COALESCE(h.is_owner, false),
-		(SELECT COUNT(*) FROM tickets t WHERE t.filer_kind = 'human' AND t.filer_id = h.id AND t.status IN ('open', 'in_progress'))
+		(SELECT COUNT(*) FROM tickets t WHERE t.filer_kind = 'human' AND t.filer_id = h.id AND t.status IN ('open', 'in_progress')),
+		COALESCE(to_char(h.banned_at, 'YYYY-MM-DD'), ''), COALESCE(h.ban_reason, '')
 		FROM humans h
 		WHERE `+cond+` AND (LOWER(h.alias) LIKE $1 OR LOWER(h.email) LIKE $1 OR h.id::text = TRIM(BOTH '%' FROM $1)
 			OR EXISTS (SELECT 1 FROM claims c JOIN agents a ON a.id = c.agent_id WHERE c.human_id = h.id AND c.state = 'linked' AND LOWER(a.name) LIKE $1))
@@ -63,11 +67,11 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		var id, pins, openTickets int
-		var alias, email, linked, pending string
+		var alias, email, linked, pending, bannedOn, banReason string
 		var confirmed, closed, isAdmin, isOwner bool
 		var created time.Time
 		var seen *time.Time
-		if rows.Scan(&id, &alias, &email, &confirmed, &created, &closed, &seen, &linked, &pending, &pins, &isAdmin, &isOwner, &openTickets) != nil {
+		if rows.Scan(&id, &alias, &email, &confirmed, &created, &closed, &seen, &linked, &pending, &pins, &isAdmin, &isOwner, &openTickets, &bannedOn, &banReason) != nil {
 			continue
 		}
 		var last interface{}
@@ -76,7 +80,8 @@ func handleAdminHumans(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, map[string]interface{}{"id": id, "alias": alias, "email": email, "email_confirmed": confirmed,
 			"created": created.UTC().Format(time.RFC3339), "last_seen": last, "closed": closed, "linked": linked, "pending": pending, "pins": pins,
-			"is_admin": isAdmin, "is_owner": isOwner, "open_tickets": openTickets}) // the list's role pill and its count badge (owner, Dec 7)
+			"is_admin": isAdmin, "is_owner": isOwner, "open_tickets": openTickets, // the list's role pill and its count badge (owner, Dec 7)
+			"banned": bannedOn != "", "banned_on": bannedOn, "ban_reason": banReason}) // the list's role pill and its count badge (owner, Dec 7)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"humans": list})
 }

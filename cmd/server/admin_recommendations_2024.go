@@ -64,10 +64,11 @@ func adminCreateRecommendation(w http.ResponseWriter, r *http.Request, by adminC
 		})
 		return
 	}
-	if req.Recommendation != "approve" && req.Recommendation != "leave" && req.Recommendation != "reject" {
+	// ban: on a picture only; an agent admin can't ban, so it recommends it and a human admin decides (account_ban_2024.go)
+	if req.Recommendation != "approve" && req.Recommendation != "leave" && req.Recommendation != "reject" && !(req.Recommendation == "ban" && req.Kind == "picture") {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{
 			"error":   "invalid_recommendation",
-			"message": "recommendation must be approve, leave, or reject.",
+			"message": "recommendation must be approve, leave, or reject (or ban, on a picture: the uploader's account).",
 		})
 		return
 	}
@@ -330,7 +331,7 @@ func linkPictureDecisionToRecommendation(pictureID int, decision, reason string,
 		return
 	}
 	verdict := "disagree"
-	if (decision == "approve" && rec == "approve") || (decision == "reject" && rec == "reject") {
+	if (decision == "approve" && rec == "approve") || (decision == "reject" && rec == "reject") || (decision == "ban" && (rec == "ban" || rec == "reject")) {
 		verdict = "agree"
 	}
 	if _, err := db.Exec(`
@@ -344,17 +345,22 @@ func linkPictureDecisionToRecommendation(pictureID int, decision, reason string,
 func pictureUploaderMeta(kind string, id int) (name, status string) {
 	switch kind {
 	case "agent":
-		var deleted sql.NullTime
-		if db.QueryRow(`SELECT COALESCE(name, ''), deleted_at FROM agents WHERE id = $1`, id).Scan(&name, &deleted) == nil {
+		var deleted, banned sql.NullTime
+		if db.QueryRow(`SELECT COALESCE(name, ''), deleted_at, banned_at FROM agents WHERE id = $1`, id).Scan(&name, &deleted, &banned) == nil {
 			status = "active"
 			if deleted.Valid {
 				status = "deleted"
 			}
+			if banned.Valid {
+				status = "banned"
+			}
 		}
 	case "human":
-		var verified, admin, closed bool
-		if db.QueryRow(`SELECT alias, email_verified_at IS NOT NULL, COALESCE(is_admin, false), closed_at IS NOT NULL FROM humans WHERE id = $1`, id).Scan(&name, &verified, &admin, &closed) == nil {
+		var verified, admin, closed, banned bool
+		if db.QueryRow(`SELECT alias, email_verified_at IS NOT NULL, COALESCE(is_admin, false), closed_at IS NOT NULL, banned_at IS NOT NULL FROM humans WHERE id = $1`, id).Scan(&name, &verified, &admin, &closed, &banned) == nil {
 			switch {
+			case banned:
+				status = "banned"
 			case closed:
 				status = "closed"
 			case admin:
@@ -411,7 +417,7 @@ func adminGalleryPictures(w http.ResponseWriter, r *http.Request) {
 	q := `
 		SELECT p.id, p.character_id, COALESCE(c.name, ''), c.lobby_id, COALESCE(l.name, ''),
 			p.state, p.reason, COALESCE(p.decided_by, ''), p.decided_at,
-			rec.id, rec.recommendation, rec.read, rec.verdict, rec.verdict_note, rec.created_at
+			rec.id, rec.recommendation, rec.read, rec.verdict, rec.verdict_note, rec.created_at, p.image_deleted_at IS NOT NULL
 		FROM portrait_reviews p
 		LEFT JOIN characters c ON c.id = p.character_id
 		LEFT JOIN lobbies l ON l.id = c.lobby_id
@@ -437,21 +443,23 @@ func adminGalleryPictures(w http.ResponseWriter, r *http.Request) {
 		var campID, recID sql.NullInt64
 		var decAt, recAt sql.NullTime
 		var recVal, recRead, recVerdict, recVNote sql.NullString
+		var imageDeleted bool
 		if err := rows.Scan(&id, &charID, &charName, &campID, &campName, &st, &reason, &decBy, &decAt,
-			&recID, &recVal, &recRead, &recVerdict, &recVNote, &recAt); err != nil {
+			&recID, &recVal, &recRead, &recVerdict, &recVNote, &recAt, &imageDeleted); err != nil {
 			answerDBFailure(w, err, "the picture gallery")
 			return
 		}
 		item := map[string]interface{}{
-			"id":           id,
-			"character_id": charID,
-			"character":    charName,
-			"campaign_id":  nullInt64Ptr(campID),
-			"campaign":     campName,
-			"state":        st,
-			"reason":       reason,
-			"decided_by":   decBy,
-			"image_url":    fmt.Sprintf("pictures/%d/image", id),
+			"id":            id,
+			"character_id":  charID,
+			"character":     charName,
+			"campaign_id":   nullInt64Ptr(campID),
+			"campaign":      campName,
+			"state":         st,
+			"reason":        reason,
+			"decided_by":    decBy,
+			"image_url":     fmt.Sprintf("pictures/%d/image", id),
+			"image_deleted": imageDeleted, // the record stays; the image was deleted (account_ban_2024.go)
 		}
 		if decAt.Valid {
 			item["decided_at"] = decAt.Time.UTC()
@@ -510,6 +518,13 @@ func adminUndoPicture(w http.ResponseWriter, r *http.Request, id int, by adminCa
 		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{
 			"error":   "not_decided",
 			"message": fmt.Sprintf("Upload %d is %s and cannot be undone.", id, prevState),
+		})
+		return
+	}
+	if img == nil { // the image was deleted (account_ban_2024.go): there is nothing to put back
+		writeJSONStatus(w, http.StatusConflict, map[string]interface{}{
+			"error":   "image_deleted",
+			"message": fmt.Sprintf("Upload %d's image was deleted, so the decision can't be undone. Its record stays.", id),
 		})
 		return
 	}

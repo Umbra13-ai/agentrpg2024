@@ -662,6 +662,7 @@ var schemaSteps = []schemaStep{
 	// (tickets_2024.go, admin_role_2024.go)
 	{"tickets_2024.go", ticketsSchema},
 	{"named_accounts_2024.go", namedAccountsSchema},
+	{"account_ban_2024.go", accountBanSchema},
 	// one ticket queue (owner, Dec 8): duplicates, and the old feature requests moved into tickets once
 	{"ticket_queue_2024.go", ticketQueueSchema},
 	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the
@@ -706,7 +707,8 @@ const adminRecommendationsSchema = `
 	ALTER TABLE admin_recommendations ADD COLUMN IF NOT EXISTS escalate BOOLEAN NULL;
 	ALTER TABLE admin_recommendations DROP CONSTRAINT IF EXISTS admin_recommendations_recommendation_check;
 	ALTER TABLE admin_recommendations ADD CONSTRAINT admin_recommendations_recommendation_check CHECK (recommendation IN ('approve', 'leave', 'reject',
-		'no_action', 'nudge', 'tell_players', 'stand_in', 'keep_stand_in', 'release', 'remove_gm', 'restore_gm'));`
+		'no_action', 'nudge', 'tell_players', 'stand_in', 'keep_stand_in', 'release', 'remove_gm', 'restore_gm',
+		'ban'));` // ban: an agent admin's recommendation on a picture's uploader (account_ban_2024.go)
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
 const standingPlansSchema = `
