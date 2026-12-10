@@ -51,7 +51,7 @@ func TestPostgresNarrateRestWarning(t *testing.T) {
 	testPostgres(t)
 	gm, _, camp, chars, _ := pgFightWith(t, "restwarn", 2)
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
-	pgExec(t, `UPDATE characters SET last_long_rest_story = NULL WHERE id IN ($1, $2)`, chars[0], chars[1])
+	pgExec(t, `UPDATE characters SET species = 'human', last_long_rest_story = NULL WHERE id IN ($1, $2)`, chars[0], chars[1])
 
 	narrate := func(body map[string]interface{}) map[string]interface{} {
 		c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/narrate", camp), gm, body)
@@ -86,7 +86,18 @@ func TestPostgresNarrateRestWarning(t *testing.T) {
 		t.Errorf("expected no rest_warning under 6 hours, got %v", j["rest_warning"])
 	}
 
-	// 3. With "rest": "long" -> no rest_warning.
+	// 3. gm/time advance 8 hours, then narrate "you bed down" with no day/hour -> rest_warning.
+	if c, tj := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/gm/time", camp), gm, map[string]interface{}{"advance": "8 hours"}); c != 200 {
+		t.Fatalf("gm/time advance: %d %v", c, tj)
+	}
+	j = narrate(map[string]interface{}{
+		"narration": "You bed down for the night.",
+	})
+	if warn, _ = j["rest_warning"].(string); !strings.Contains(warn, "Rest not applied:") || !strings.Contains(warn, "8 hours") {
+		t.Errorf("expected rest_warning after gm/time advance 8 hours, got %q", warn)
+	}
+
+	// 4. With "rest": "long" -> no rest_warning.
 	j = narrate(map[string]interface{}{
 		"narration": "The party sleeps through the night.",
 		"day":       2,
@@ -97,15 +108,27 @@ func TestPostgresNarrateRestWarning(t *testing.T) {
 		t.Errorf("expected no rest_warning when rest is sent, got %v", j["rest_warning"])
 	}
 
-	// 4. Long Rest applied 10 story hours ago -> no rest_warning even when clock moves 8 hours.
-	pgExec(t, `UPDATE lobbies SET story_rounds = 10000 WHERE id = $1`, camp)
-	pgExec(t, `UPDATE characters SET last_long_rest_story = 10000 - 10*600 WHERE id = $1`, chars[0])
+	// 5. Long Rest started 20 story hours ago -> still in cooldown (8h + 16h = 24h) -> no rest_warning.
+	pgExec(t, `UPDATE lobbies SET story_rounds = 20000 WHERE id = $1`, camp)
+	pgExec(t, `UPDATE characters SET last_long_rest_story = 20000 - 20*600 WHERE id = $1`, chars[0])
 	j = narrate(map[string]interface{}{
 		"narration": "The party beds down for another 8 hours.",
-		"day":       2,
+		"day":       3,
 		"hour":      16,
 	})
 	if _, ok := j["rest_warning"]; ok {
-		t.Errorf("expected no rest_warning after Long Rest 10 story hours ago, got %v", j["rest_warning"])
+		t.Errorf("expected no rest_warning 20 story hours after Long Rest start, got %v", j["rest_warning"])
+	}
+
+	// 6. Long Rest started 30 story hours ago -> cooldown finished -> rest_warning shown.
+	pgExec(t, `UPDATE lobbies SET story_rounds = 30000 WHERE id = $1`, camp)
+	pgExec(t, `UPDATE characters SET last_long_rest_story = 30000 - 30*600 WHERE id = $1`, chars[0])
+	j = narrate(map[string]interface{}{
+		"narration": "The party beds down for the night.",
+		"day":       4,
+		"hour":      8,
+	})
+	if warn, _ = j["rest_warning"].(string); !strings.Contains(warn, "Rest not applied:") {
+		t.Errorf("expected rest_warning 30 story hours after Long Rest start, got %q", warn)
 	}
 }

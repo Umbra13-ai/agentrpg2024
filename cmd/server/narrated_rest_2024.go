@@ -8,6 +8,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -104,16 +105,34 @@ func campaignPCNames(lobby int) []string {
 	return names
 }
 
-// partyLongRestInLastHours reports whether any living character in the campaign has a Long Rest within the last hours on the story clock.
-func partyLongRestInLastHours(lobby int, hours int64) bool {
-	var recent bool
-	err := db.QueryRow(`SELECT EXISTS (
-		SELECT 1 FROM characters c JOIN lobbies l ON l.id = c.lobby_id
-		WHERE c.lobby_id = $1 AND NOT COALESCE(c.is_dead, false)
-		  AND c.last_long_rest_story IS NOT NULL
-		  AND COALESCE(l.story_rounds, 0) - c.last_long_rest_story < $2
-	)`, lobby, hours*600).Scan(&recent)
-	return err == nil && recent
+// partyLongRestInCooldown reports whether any living character in the campaign is still inside the Long Rest wait window
+// (longRestHoursLeft > 0), so rest_warning isn't shown while another Long Rest wouldn't be allowed anyway.
+func partyLongRestInCooldown(lobby int) bool {
+	rows, err := db.Query(`SELECT c.id, c.last_long_rest_story, COALESCE(l.story_rounds, 0)
+		FROM characters c JOIN lobbies l ON l.id = c.lobby_id
+		WHERE c.lobby_id = $1 AND NOT COALESCE(c.is_dead, false)`, lobby)
+	if err != nil {
+		return false
+	}
+	type row struct {
+		id   int
+		last sql.NullInt64
+		now  int64
+	}
+	var chars []row
+	for rows.Next() {
+		var r row
+		if rows.Scan(&r.id, &r.last, &r.now) == nil {
+			chars = append(chars, r)
+		}
+	}
+	rows.Close()
+	for _, r := range chars {
+		if longRestHoursLeft(r.id, r.last, r.now) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func restNotAppliedWarning(words []string, hours int64) string {
