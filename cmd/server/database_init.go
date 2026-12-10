@@ -655,6 +655,7 @@ var schemaSteps = []schemaStep{
 	// owner, Dec 9 (the ticket board of the approved design): triage fields, the fixed and verified commits, the stage times, and the
 	// needs_info status (tickets_board_2024.go)
 	{"tickets_board_2024.go", ticketBoardSchema},
+	{"admin_issues_2024.go", reviewByExceptionClear},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.
@@ -2273,6 +2274,35 @@ const ticketBoardSchema = `
 		WHERE t2.id = t.id AND t.status = 'fixed' AND t.fixed_at IS NULL;
 	UPDATE tickets t SET fixed_commit = e.commit_sha FROM (SELECT DISTINCT ON (ticket_id) ticket_id, commit_sha FROM ticket_events
 		WHERE commit_sha <> '' ORDER BY ticket_id, at DESC, id DESC) e WHERE e.ticket_id = t.id AND t.status = 'fixed' AND t.fixed_commit = '';
-	UPDATE tickets SET verified_at = fixed_at, verified_by = fixed_by, verified_commit = fixed_commit WHERE status = 'fixed' AND verified_at IS NULL;
+	-- only the tickets fixed before the board went live (Dec 10 00:30 UTC) count as verified: the steps run at every start, and a ticket
+	-- fixed since then waits for the agent admin's verify
+	UPDATE tickets SET verified_at = fixed_at, verified_by = fixed_by, verified_commit = fixed_commit WHERE status = 'fixed' AND verified_at IS NULL
+		AND fixed_at < TIMESTAMPTZ '2026-12-10 00:30:00+00';
 	UPDATE tickets t SET closed_at = COALESCE((SELECT MAX(at) FROM ticket_events WHERE ticket_id = t.id AND field = 'status' AND new_value = t.status), t.updated_at)
 		WHERE t.status IN ('wont_fix', 'duplicate') AND t.closed_at IS NULL`
+
+// reviewByExceptionClear (owner, Dec 9: "get those other tickets out of my queue", review by exception): once, every agent admin's
+// ticket status step made before Dec 10 03:00 UTC and not yet reviewed is marked reviewed (agree) with the owner's reason, except
+// ticket #11 (Lumen's own action) and every non-ticket decision (pictures, GM steps, hidden text, settings stay for the owner). Each
+// review is a row of the action log. The marker row in admin_options makes it run once, so a review undone later is not redone.
+const reviewByExceptionClear = `
+	WITH marker AS (SELECT 1 FROM admin_options WHERE key = 'oneoff_review_clear_dec9'),
+	picked AS (
+		SELECT e.id FROM ticket_events e LEFT JOIN admin_reviews r ON r.source = 'ticket' AND r.source_id = e.id
+		WHERE e.by_whom LIKE 'admin agent %' AND e.field = 'status' AND e.ticket_id <> 11 AND e.at < TIMESTAMPTZ '2026-12-10 03:00:00+00'
+			AND r.id IS NULL AND NOT EXISTS (SELECT 1 FROM marker)
+	),
+	reviewed AS (
+		INSERT INTO admin_reviews (source, source_id, verdict, note, by_whom)
+		SELECT 'ticket', id, 'agree', 'Not needing owner review (owner, Dec 9: review by exception)', 'operator' FROM picked
+		ON CONFLICT (source, source_id) DO NOTHING RETURNING source_id
+	),
+	logged AS (
+		INSERT INTO admin_changes (kind, row_id, field, old_value, new_value, by_whom, note)
+		SELECT 'review', source_id, 'ticket', '', 'agree', 'operator', 'One-off clear: not needing owner review (owner, Dec 9: review by exception)' FROM reviewed
+		RETURNING row_id
+	)
+	INSERT INTO admin_options (key, value, updated_by)
+	SELECT 'oneoff_review_clear_dec9', 'cleared ' || (SELECT COUNT(*) FROM logged) || ' ticket reviews', 'operator'
+	WHERE NOT EXISTS (SELECT 1 FROM marker)
+	ON CONFLICT (key) DO NOTHING`

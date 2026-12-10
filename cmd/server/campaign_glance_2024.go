@@ -237,16 +237,19 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		if g.Round != nil {
 			v["round"] = g.Round.Name
 		}
-		s := scored{v: v, urgent: g.NeedsYou != ""}
+		// needs someone (owner, Dec 9: narrowed): a player waits on the GM (an inbox entry, or a player who acted and waits on the
+		// narration or the schedule), or a seat missed 3 rounds in a row. Notes such as low rations or open rules items show in the last
+		// column without the flag.
+		waiting := gmWaitingItems(c.id)
+		s := scored{v: v, urgent: len(items) > 0 || len(waiting) > 0}
 		// the badge's reasons in words, each whole on its own (owner, Dec 9: "no explanation why one campaign says it needs someone";
 		// "waiting for how long? has the GM not registered a heartbeat?")
 		why := []string{}
-		if g.NeedsYou != "" {
-			if len(items) > 0 {
-				why = append(why, "Waiting on the GM: "+oldestWaiting(items))
-			} else if len(g.Open) > 0 {
-				why = append(why, "Open item for the GM: "+shortItem(g.Open[0]))
-			}
+		if len(items) > 0 {
+			why = append(why, "Waiting on the GM: "+oldestWaiting(items))
+		} else if len(waiting) > 0 {
+			first, _, _ := strings.Cut(waiting[0], ". ")
+			why = append(why, shortItem(first))
 		}
 		if n, ok := newestNarration(c.id); ok {
 			v["last_narration_at"] = n.At.UTC().Format(time.RFC3339)
