@@ -206,7 +206,7 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 		opened := now.Add(-time.Duration(10-i) * time.Hour)
 		closed := opened.Add(45 * time.Minute)
 		var rid int
-		if err := db.QueryRow(`INSERT INTO campaign_rounds (lobby_id, round_number, opened_at, closed_at) VALUES ($1, $2, $3, $4) RETURNING id`,
+		if err := db.QueryRow(`INSERT INTO campaign_rounds (lobby_id, kind, number, opened_at, clock_from, closed_at) VALUES ($1, 'noncombat', $2, $3, $3, $4) RETURNING id`,
 			camp, i+10, opened, closed).Scan(&rid); err != nil {
 			t.Fatalf("insert round: %v", err)
 		}
@@ -220,7 +220,7 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 		if i == 0 {
 			how = "stand_in"
 		}
-		if _, err := db.Exec(`INSERT INTO turn_results (round_id, combatant_id, how) VALUES ($1, $2, $3)`, rid, chars[1], how); err != nil {
+		if _, err := db.Exec(`INSERT INTO turn_results (round_id, combatant_id, how, at) VALUES ($1, $2, $3, $4)`, rid, chars[1], how, res); err != nil {
 			t.Fatalf("insert turn_result: %v", err)
 		}
 	}
@@ -231,6 +231,8 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	}
 	t.Cleanup(func() { db.Exec(`DELETE FROM tickets WHERE id = $1`, tid) })
 
+	healthListOnly = camp
+	t.Cleanup(func() { healthListOnly = 0 })
 	list, err := campaignHealthList()
 	if err != nil {
 		t.Fatalf("campaignHealthList: %v", err)

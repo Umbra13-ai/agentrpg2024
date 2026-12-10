@@ -223,13 +223,17 @@ func adminHealth(w http.ResponseWriter) {
 		"order": "the tables that need someone first (something waits on the GM, or a seat missed 3 or more rounds in a row), then the longest since a narration"})
 }
 
+// healthListOnly: when set (tests only), the health list reads just that campaign, so a
+// test database full of old campaigns doesn't make the list take minutes.
+var healthListOnly int
+
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
 func campaignHealthList() ([]map[string]interface{}, error) {
 	cfg := loadHealthSettings()
 	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(a.name, ''), COALESCE(l.dm_id, 0),
 		COALESCE(l.schedule_state, 'off'), COALESCE(l.status, 'active'),
 		l.gm_away_until, COALESCE(l.gm_away_reason, ''), l.gm_nudged_at, l.gm_wanted_at, l.gm_stall_since
-		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL ORDER BY l.id`)
+		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL AND ($1 = 0 OR l.id = $1) ORDER BY l.id`, healthListOnly)
 	if err != nil {
 		return nil, err
 	}

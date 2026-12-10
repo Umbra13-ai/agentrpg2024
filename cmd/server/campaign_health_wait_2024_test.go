@@ -17,6 +17,8 @@ func TestPostgresHealthFlagsOnlyALateWait(t *testing.T) {
 	const key = "test-admin-key-for-health-wait"
 	t.Setenv("ADMIN_KEY", key)
 	gm, toks, camp, chars, _ := pgFightWith(t, "health wait", 2)
+	healthListOnly = camp
+	t.Cleanup(func() { healthListOnly = 0 })
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
 	pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The road forks. Party, what do you do?"})
 	if c, j := pgCall(t, "POST", "/api/action", toks[0], map[string]interface{}{"character_id": chars[0], "action": "declare",
