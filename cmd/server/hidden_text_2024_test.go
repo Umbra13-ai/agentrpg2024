@@ -62,7 +62,7 @@ func TestPostgresHiddenTextNeverReachesTheGM(t *testing.T) {
 	if j["player_text"] != playerTextNote {
 		t.Errorf("the inbox doesn't say how to read players' words: %v", j["player_text"])
 	}
-	_, s := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	_, s := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	if s["player_text"] != playerTextNote {
 		t.Errorf("GM status doesn't say how to read players' words")
 	}

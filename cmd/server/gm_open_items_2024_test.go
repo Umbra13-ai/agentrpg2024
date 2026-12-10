@@ -123,7 +123,7 @@ func TestPostgresGMOpenItems(t *testing.T) {
 	}
 	resolveGMItems(lobby, 0, b, false, "gm")
 	// the GM's status carries it and one task line
-	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", lobby), gm, nil)
+	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", lobby), gm, nil)
 	if len(asList(st["open_items"])) != 1 || !strings.Contains(fmt.Sprint(st["gm_tasks"]), "open item") {
 		t.Errorf("status: open_items %v tasks %v", st["open_items"], st["gm_tasks"])
 	}
@@ -131,7 +131,7 @@ func TestPostgresGMOpenItems(t *testing.T) {
 	before := count()
 	for i := 0; i < 3; i++ {
 		list("")
-		pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", lobby), gm, nil)
+		pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", lobby), gm, nil)
 	}
 	if count() != before {
 		t.Errorf("a read changed the table: %s -> %s", before, count())

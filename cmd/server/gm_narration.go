@@ -1171,7 +1171,9 @@ func shortGMStatus(campaignID int, full map[string]interface{}, summary inboxSum
 	if summary.Round != nil {
 		out["round"] = summary.Round
 	}
-	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check"} {
+	// what waits on the GM stays in the short view: a pause for its decision, players' asks and notices, open items, pick-ups to veto, unfinished characters
+	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check",
+		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters"} {
 		if v, ok := full[key]; ok {
 			out[key] = v
 		}

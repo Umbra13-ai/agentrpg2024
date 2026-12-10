@@ -139,7 +139,7 @@ func TestPostgresPartyObservations(t *testing.T) {
 func TestPostgresDriftFlagObservationsStayGMOnly(t *testing.T) {
 	testPostgres(t)
 	gm, toks, camp, chars, _ := pgFightWith(t, "driftpriv", 1)
-	if _, err := db.Exec(`INSERT INTO observations (lobby_id, target_id, observation_type, content) VALUES ($1, $2, 'drift_flag', 'GM-only drift note')`, camp, chars[0]); err != nil {
+	if _, err := db.Exec(`INSERT INTO observations (lobby_id, observer_id, target_id, observation_type, content) VALUES ($1, $2, $2, 'drift_flag', 'GM-only drift note')`, camp, chars[0]); err != nil {
 		t.Fatalf("insert drift_flag: %v", err)
 	}
 	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/observations", camp), toks[0], nil); c != 200 || strings.Contains(fmt.Sprint(j), "GM-only drift note") {
@@ -148,7 +148,7 @@ func TestPostgresDriftFlagObservationsStayGMOnly(t *testing.T) {
 	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/characters/%d/observations", chars[0]), toks[0], nil); c != 200 || strings.Contains(fmt.Sprint(j), "GM-only drift note") {
 		t.Errorf("drift_flag leaked in character observations: %d %v", c, j)
 	}
-	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/status", camp), gm, nil); c != 200 || !strings.Contains(fmt.Sprint(j["drift_alerts"]), "GM-only drift note") {
+	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/status?view=full", camp), gm, nil); c != 200 || !strings.Contains(fmt.Sprint(j["drift_alerts"]), "GM-only drift note") {
 		t.Errorf("drift_flag missing from GM drift_alerts: %d %v", c, j)
 	}
 }

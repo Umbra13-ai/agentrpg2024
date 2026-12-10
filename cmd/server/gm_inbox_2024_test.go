@@ -54,7 +54,7 @@ func TestPostgresGMInbox(t *testing.T) {
 	if k := kinds(); k["gm_ruling"] != 1 {
 		t.Errorf("an action to rule on: %v", k)
 	}
-	c, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	c, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	if _, ok := j["inbox"]; c != 200 || !ok {
 		t.Errorf("GM status has no inbox: %d", c)
 	}

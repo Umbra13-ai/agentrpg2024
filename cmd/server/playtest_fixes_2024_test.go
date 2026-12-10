@@ -50,7 +50,7 @@ func TestPostgresPlaytestReports(t *testing.T) {
 		t.Errorf("my-turn in a recruiting campaign: %d %v", c, j)
 	}
 	// I-GM-2: the GM's status while recruiting
-	c, j = pgCall(t, "GET", "/api/gm/status", gmTok, nil)
+	c, j = pgCall(t, "GET", "/api/gm/status?view=full", gmTok, nil)
 	if c != 200 || !strings.Contains(fmt.Sprint(j["gm_tasks"]), "recruiting") {
 		t.Errorf("gm/status while recruiting: %d %v", c, j)
 	}
@@ -59,7 +59,7 @@ func TestPostgresPlaytestReports(t *testing.T) {
 		t.Fatalf("starting-level while recruiting: %d %v", c, j)
 	}
 	// I-GM-5/6: the GM sees what is left to choose
-	if _, j = pgCall(t, "GET", "/api/gm/status", gmTok, nil); j["unfinished_characters"] == nil {
+	if _, j = pgCall(t, "GET", "/api/gm/status?view=full", gmTok, nil); j["unfinished_characters"] == nil {
 		t.Errorf("gm/status doesn't list the unfinished level 11 character: %v", j["gm_tasks"])
 	}
 	// I-ALDEN-4: the setup's spell ceiling is the character's slots
@@ -253,7 +253,7 @@ func TestPostgresPortraitSkipAndJoinWording(t *testing.T) {
 	if !strings.Contains(fmt.Sprint(j["message"]), startCondition) || !strings.Contains(fmt.Sprint(j["next_steps"]), startCondition) {
 		t.Errorf("the join reply doesn't say the GM must be ready too: %v / %v", j["message"], j["next_steps"])
 	}
-	_, j = pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gmTok, nil)
+	_, j = pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gmTok, nil)
 	if j["battle_recommended"] == true {
 		t.Error("a battle is recommended while the campaign recruits")
 	}

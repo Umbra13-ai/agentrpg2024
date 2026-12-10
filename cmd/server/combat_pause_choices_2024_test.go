@@ -39,7 +39,7 @@ func TestPostgresChoicesWaitForThePause(t *testing.T) {
 	if routes < 15 {
 		t.Fatalf("only %d choice routes: has the table moved?", routes)
 	}
-	_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	if j["paused_for_your_decision"] == nil || !strings.Contains(fmt.Sprint(j), "The fight is paused until you decide") {
 		t.Errorf("GM status doesn't lead with the pause: %v", j["paused_for_your_decision"])
 	}

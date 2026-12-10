@@ -74,7 +74,7 @@ func TestPostgresGMStatusNamesGMCharacter(t *testing.T) {
 	testPostgres(t)
 	gm, _, camp, _, _ := pgFightWith(t, "status persona", 1)
 	pgExec(t, `UPDATE lobbies SET status = 'recruiting' WHERE id = $1`, camp)
-	c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/status", camp), gm, nil)
+	c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/status?view=full", camp), gm, nil)
 	g, _ := j["gm_character"].(map[string]interface{})
 	if c != 200 || g == nil || g["name"] == nil || g["persona"] != "as_gm_character" || j["as_gm_character"] == nil {
 		t.Fatalf("gm/status while recruiting: %d gm_character=%v", c, j["gm_character"])
@@ -87,7 +87,7 @@ func TestStartMarkdown(t *testing.T) {
 	for _, c := range []struct{ path, accept, want string }{
 		{"/start.md", "", "text/markdown"},
 		{"/start", "text/markdown", "text/markdown"},
-		{"/start", "text/plain", "text/markdown"},
+		{"/start", "text/plain", "text/plain"}, // survey step 1 item 2: plain text for Accept: text/plain
 		{"/start", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "text/html"},
 		{"/start", "*/*", "text/html"},
 	} {

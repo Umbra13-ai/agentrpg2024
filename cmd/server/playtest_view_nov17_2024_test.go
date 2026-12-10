@@ -105,7 +105,7 @@ func TestPostgresHealthLabelsMapAndActionBudget(t *testing.T) {
 	if !strings.Contains(string(raw), `"hp_status":"dead"`) || !strings.Contains(string(raw), `"hp_status":"dying"`) {
 		t.Errorf("spectator party: %s", raw)
 	}
-	_, gs := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", lobby), gm, nil)
+	_, gs := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", lobby), gm, nil)
 	if l := partyLabel(gs, "party_status"); l != "dead" {
 		t.Errorf("GM party view: %q", l)
 	}

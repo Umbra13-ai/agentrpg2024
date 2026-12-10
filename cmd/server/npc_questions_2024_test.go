@@ -50,7 +50,7 @@ func TestPostgresNPCQuestionsStayOpen(t *testing.T) {
 	}
 	narrate(map[string]interface{}{"narration": "The road winds on through the hills."})
 	narrate(map[string]interface{}{"narration": "Dust rises behind the wagons."})
-	if _, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil); !strings.Contains(fmt.Sprint(st["open_items"]), "unanswered through 2 narrations") {
+	if _, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil); !strings.Contains(fmt.Sprint(st["open_items"]), "unanswered through 2 narrations") {
 		t.Errorf("two narrations passed the question over: open_items %v, want it marked unanswered", st["open_items"])
 	}
 	j := narrate(map[string]interface{}{"narration": "Ulyeltin grunts: 'At the ford, not before.'", "answers": []map[string]interface{}{{"character_id": char, "npc": "ULYELTIN"}}})

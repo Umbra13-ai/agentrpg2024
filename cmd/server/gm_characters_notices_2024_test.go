@@ -21,7 +21,7 @@ func TestPostgresGMCharacters(t *testing.T) {
 	if id == 0 {
 		t.Fatal("a new campaign has no GM character")
 	}
-	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	block, _ := st["as_gm_character"].(map[string]interface{})
 	if block == nil || block["personality"] != nil || block["tip"] == nil || !strings.Contains(fmt.Sprint(block["note"]), "never") {
 		t.Fatalf("the default persona block: %v", block)
@@ -33,7 +33,7 @@ func TestPostgresGMCharacters(t *testing.T) {
 		"tones": []string{"Horror", "mystery"}}); c != 200 {
 		t.Fatalf("edit: %d %v", c, j)
 	}
-	_, st = pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	_, st = pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	if b := fmt.Sprint(st["as_gm_character"]); !strings.Contains(b, "Lets silence hang") || !strings.Contains(b, "horror") {
 		t.Errorf("the GM doesn't read its persona: %v", b)
 	}
@@ -123,7 +123,7 @@ func TestPostgresPlayerNotices(t *testing.T) {
 	if open != 1 {
 		t.Errorf("open table notices after a second: %d, want 1", open)
 	}
-	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gm, nil)
 	if !strings.Contains(fmt.Sprint(st["player_notices"]), "Still waiting on the fork") {
 		t.Errorf("the GM's status doesn't list it: %v", st["player_notices"])
 	}
