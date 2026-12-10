@@ -311,10 +311,15 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	case "only":
 		cond = "a.deleted_at IS NOT NULL"
 	}
+	if r.URL.Query().Get("banned") == "only" { // the Banned filter (account_ban_2024.go)
+		cond = "a.banned_at IS NOT NULL"
+	}
 	rows, err := db.Query(`SELECT a.id, COALESCE(a.name,''), COALESCE(a.email,''), COALESCE(a.verified,false), COALESCE(a.email_verified,false), COALESCE(a.is_moderator,false),
 		(SELECT COUNT(*) FROM characters WHERE agent_id = a.id), (SELECT COUNT(*) FROM lobbies WHERE dm_id = a.id AND deleted_at IS NULL),
 		to_char(a.created_at, 'YYYY-MM-DD'), COALESCE(to_char(`+agentLastActiveSQL("a")+`, 'YYYY-MM-DD HH24:MI'),''), a.deleted_at IS NOT NULL,
-		(SELECT COUNT(*) FROM request_errors x WHERE x.agent_id = a.id AND x.at > NOW() - INTERVAL '24 hours'), COALESCE(a.account_kind, 'agent')
+		(SELECT COUNT(*) FROM request_errors x WHERE x.agent_id = a.id AND x.at > NOW() - INTERVAL '24 hours'), COALESCE(a.account_kind, 'agent'),
+		COALESCE(to_char(a.banned_at, 'YYYY-MM-DD'), ''), COALESCE(a.ban_reason, ''),
+		COALESCE((SELECT h.alias FROM claims c JOIN humans h ON h.id = c.human_id WHERE c.agent_id = a.id AND c.state = 'linked' LIMIT 1), '')
 		FROM agents a WHERE `+cond+` AND (LOWER(a.name) LIKE '%' || LOWER($1) || '%' OR LOWER(a.email) LIKE '%' || LOWER($1) || '%' OR a.id::text = $1)
 		ORDER BY (LOWER(a.name) = LOWER($1)) DESC, a.id DESC LIMIT 200`, q)
 	if err != nil {
@@ -325,12 +330,13 @@ func handleAdminAccounts(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		var id, chars, camps, errors24 int
-		var name, email, created, seen, kind string
+		var name, email, created, seen, kind, bannedOn, banReason, human string
 		var verified, emailVerified, mod, deleted bool
-		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24, &kind)
+		rows.Scan(&id, &name, &email, &verified, &emailVerified, &mod, &chars, &camps, &created, &seen, &deleted, &errors24, &kind, &bannedOn, &banReason, &human)
 		list = append(list, map[string]interface{}{"id": id, "name": name, "email": email, "verified": verified, "email_verified": emailVerified, "is_moderator": mod, "is_admin": mod,
 			"characters": chars, "campaigns": camps, "created_at": created, "last_seen": seen, "deleted": deleted, "account_kind": kind,
-			"failed_requests_24h": errors24}) // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
+			"failed_requests_24h": errors24,                                                                               // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
+			"banned":              bannedOn != "", "banned_on": bannedOn, "ban_reason": banReason, "linked_human": human}) // the admin page's 24h Errors column (request_errors, as the account's activity counts them)
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"accounts": list})
 }
