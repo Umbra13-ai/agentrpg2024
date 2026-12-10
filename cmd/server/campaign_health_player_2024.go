@@ -64,7 +64,7 @@ func adminHealthPlayer(w http.ResponseWriter, r *http.Request) {
 	camp, _ := strconv.Atoi(r.URL.Query().Get("campaign"))
 	char, _ := strconv.Atoi(r.URL.Query().Get("character"))
 	if camp <= 0 || char <= 0 {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "campaign and character are required"})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "missing_fields", "message": "Send campaign and character."})
 		return
 	}
 	cfg := loadHealthSettings()
@@ -76,7 +76,7 @@ func adminHealthPlayer(w http.ResponseWriter, r *http.Request) {
 		JOIN lobbies l ON l.id = c.lobby_id LEFT JOIN campaign_seats cs ON cs.lobby_id = c.lobby_id AND cs.character_id = c.id
 		WHERE c.id = $1 AND c.lobby_id = $2`, char, camp).Scan(&name, &seat, &maxPlayers)
 	if err == sql.ErrNoRows {
-		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "that character isn't in that campaign"})
+		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found", "message": "That character isn't in that campaign."})
 		return
 	}
 	if answerDBFailure(w, err, "the player's turns") {
