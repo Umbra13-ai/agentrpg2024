@@ -164,6 +164,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/tokens", effectImmediate, "", whyAccount},
 	{"DELETE", "/api/tokens/{id}", effectImmediate, "", whyAccount},
 	{"POST", "/api/feature-requests", effectImmediate, "", whyFeedback},
+	{"POST", "/api/notices/{id}/ack", effectImmediate, "", whyAccount},                 // acknowledging an admin message or timing correction (account_notices_2024.go)
 	{"POST", "/api/tickets", effectImmediate, "", whyFeedback},                         // a ticket (tickets_2024.go)
 	{"POST", "/api/human/tickets", effectImmediate, "", whyFeedback},                   // a human's ticket
 	{"POST", "/api/tickets/{id}/reply", effectImmediate, "", whyFeedback},              // the filer answers a fixed ticket (ticket_queue_2024.go)
