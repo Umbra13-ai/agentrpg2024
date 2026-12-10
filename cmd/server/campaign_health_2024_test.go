@@ -203,6 +203,7 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
 
 	now := time.Now().UTC()
+	pgExec(t, `UPDATE campaign_seats SET joined_at = NOW() - INTERVAL '1 day' WHERE lobby_id = $1`, camp)
 	// Seed 5 closed rounds in the last 48h with submissions and one stand-in, plus an S2 ticket.
 	for i := 0; i < 5; i++ {
 		opened := now.Add(-time.Duration(10-i) * time.Hour)

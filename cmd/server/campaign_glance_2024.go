@@ -298,11 +298,17 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		}
 
 		var waits []healthWait
+		waiting := map[string]bool{}
 		for _, it := range items {
 			waits = append(waits, healthWait{Since: it.Since, Who: it.Who, What: it.Kind})
+			waiting[it.Who] = true
 		}
+		// a player who acted since the narration, unless the inbox already lists them (one line per player)
 		for _, a := range actedSinceNarration(c.id) {
-			waits = append(waits, healthWait{Since: a.at, Who: a.name, What: a.kind})
+			if !waiting[a.name] {
+				waits = append(waits, healthWait{Since: a.at, Who: a.name, What: a.kind})
+				waiting[a.name] = true
+			}
 		}
 
 		var gmCheckIns []time.Time
