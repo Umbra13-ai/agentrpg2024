@@ -80,4 +80,42 @@ func TestPostgresRoundSubmissionIsCheckedWhenSent(t *testing.T) {
 		"description": "I cast Command on the innkeeper: Flee!"}); c != 202 {
 		t.Errorf("a spell at an NPC named in the description: %d %v", c, j)
 	}
+
+	// B1, never lose a turn (Dec 10). A feature with every use spent: refused now, nothing saved
+	pgExec(t, `UPDATE characters SET class = 'fighter', class_resources_used = '{"second_wind": 9}'::jsonb WHERE id = $1`, cal)
+	before := saved(cal)
+	if c, j := pgCall(t, "POST", "/api/action", calTok, map[string]interface{}{"action": "second_wind", "description": "I catch my breath"}); c != 400 ||
+		!strings.Contains(fmt.Sprint(j["problems"]), "Second Wind has no uses left") {
+		t.Errorf("a feature with no uses left: %d %v", c, j)
+	}
+	if saved(cal) != before {
+		t.Errorf("the refused feature was saved")
+	}
+	// an item the character doesn't carry: refused now
+	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "use_item", "item": "Potion of Giant Strength", "description": "I drink it"}); c != 400 ||
+		!strings.Contains(fmt.Sprint(j["problems"]), "isn't in your inventory") {
+		t.Errorf("an item not carried: %d %v", c, j)
+	}
+	// no slot left, but the character's own rest waits earlier in the round: saved with a warning, which the GM's view shows
+	pgExec(t, `UPDATE characters SET spell_slots_used = '{"1": 2}'::jsonb WHERE id = $1`, ben)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", ben), benTok, map[string]interface{}{"type": "short"}); c != 202 {
+		t.Fatalf("Ben's rest saved: %d %v", c, j)
+	}
+	c, j = pgCall(t, "POST", "/api/action", benTok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1, "target_id": ann, "description": "I heal Ann"})
+	if c != 202 || !strings.Contains(fmt.Sprint(j["warning"]), "will fail unless your rest") || j["replace"] == nil {
+		t.Errorf("a slot a waiting rest could give back: %d %v", c, j)
+	}
+	_, rv := pgCall(t, "GET", base+"/round", gm, nil)
+	if !strings.Contains(fmt.Sprint(rv["submissions"]), "will fail unless your rest") {
+		t.Errorf("the GM's round view doesn't show the warning: %v", rv["submissions"])
+	}
+	// a warned turn is replaced by the next story action
+	if c, j := pgCall(t, "POST", "/api/action", benTok, map[string]interface{}{"action": "cast", "spell_slug": "cure-wounds", "slot_level": 1, "target_id": cal, "description": "I heal Cal instead"}); c != 202 {
+		t.Errorf("the replacing turn: %d %v", c, j)
+	}
+	var pendingStory, replaced int
+	db.QueryRow(`SELECT COUNT(*) FILTER (WHERE status = 'pending' AND story), COUNT(*) FILTER (WHERE status = 'withdrawn' AND result LIKE 'replaced%') FROM round_submissions WHERE character_id = $1`, ben).Scan(&pendingStory, &replaced)
+	if pendingStory != 1 || replaced != 1 {
+		t.Errorf("replacing a warned turn: %d pending story steps, %d replaced (want 1 and 1)", pendingStory, replaced)
+	}
 }

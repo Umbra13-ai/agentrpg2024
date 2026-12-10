@@ -355,6 +355,7 @@ var schemaSteps = []schemaStep{
 	{"schedule_2024.go", turnScheduleSeatsBackfill},
 	// a round outside a fight: each character's submission, its steps in the order sent (round_effects_2024.go, noncombat_round_2024.go)
 	{"noncombat_round_2024.go", roundSubmissionsSchema},
+	{"round_effects_2024.go", `ALTER TABLE round_submissions ADD COLUMN IF NOT EXISTS warning TEXT NOT NULL DEFAULT ''`}, // "will fail unless ..." (B1, never lose a turn)
 	// the Starting Equipment at Higher Levels money a character has had, so a second start higher doesn't pay it twice (campaign_levels_2024.go)
 	{"campaign_levels_2024.go", `ALTER TABLE characters ADD COLUMN IF NOT EXISTS starting_money INTEGER DEFAULT 0`},
 	// a campaign started with its first round held for a session zero (table_hold_2024.go)

@@ -39,12 +39,13 @@ type submissionStep struct {
 	What        string    `json:"what"`
 	Status      string    `json:"status"` // pending, applied, refused, ruled, withdrawn
 	Result      string    `json:"result,omitempty"`
+	Warning     string    `json:"warning,omitempty"` // saved with a warning: what must happen first or it fails at resolution (B1)
 	SubmittedAt time.Time `json:"submitted_at"`
 }
 
 // roundSteps reads a round's submission steps (charID 0: every character's), in the order they were sent.
 func roundSteps(q rowsQuerier, roundID, charID int) ([]submissionStep, error) {
-	rows, err := q.Query(`SELECT id, character_id, step, method, path, body, what, status, result, submitted_at FROM round_submissions
+	rows, err := q.Query(`SELECT id, character_id, step, method, path, body, what, status, result, warning, submitted_at FROM round_submissions
 		WHERE round_id = $1 AND ($2 = 0 OR character_id = $2) ORDER BY submitted_at, id`, roundID, charID)
 	if err != nil {
 		return nil, err
@@ -53,7 +54,7 @@ func roundSteps(q rowsQuerier, roundID, charID int) ([]submissionStep, error) {
 	var out []submissionStep
 	for rows.Next() {
 		var s submissionStep
-		if err := rows.Scan(&s.ID, &s.CharacterID, &s.Step, &s.Method, &s.Path, &s.Body, &s.What, &s.Status, &s.Result, &s.SubmittedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.CharacterID, &s.Step, &s.Method, &s.Path, &s.Body, &s.What, &s.Status, &s.Result, &s.Warning, &s.SubmittedAt); err != nil {
 			return nil, err
 		}
 		s.SubmittedAt = s.SubmittedAt.UTC()
