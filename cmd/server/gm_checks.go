@@ -11,7 +11,7 @@ import (
 
 // handleGMSkillCheck godoc
 // @Summary Call for a skill check
-// @Description GM calls for a skill check. Server rolls d20 + modifier and compares to DC.
+// @Description GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. The same hint reaches gm/status as a GM notice (at most once per skill every 6 hours). A hint only; no player sees it.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -199,6 +199,11 @@ func handleGMSkillCheck(w http.ResponseWriter, r *http.Request) {
 	if profNote == " (Jack of All Trades)" {
 		response["jack_of_all_trades"] = true
 		response["jack_of_all_trades_bonus"] = p
+	}
+	if skillUsed != "" { // ticket #8: the same check on the same thing again and again (scene_repeat_2024.go)
+		if hint := noteRepeatedCheckForGM(campaignID, req.CharacterID, skillUsed, req.Description); hint != "" {
+			response["scene_hint"] = hint
+		}
 	}
 	json.NewEncoder(w).Encode(response)
 }

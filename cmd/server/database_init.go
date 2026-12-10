@@ -145,6 +145,22 @@ var schemaSteps = []schemaStep{
 			acknowledged BOOLEAN NOT NULL DEFAULT FALSE,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 		)`},
+	{"scene_repeat_2024.go", `CREATE TABLE IF NOT EXISTS scene_checks (
+			id SERIAL PRIMARY KEY,
+			lobby_id INTEGER NOT NULL,
+			character_id INTEGER,
+			skill TEXT NOT NULL,
+			subject TEXT NOT NULL DEFAULT '',
+			said TEXT NOT NULL DEFAULT '',
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		)`},
+	{"scene_repeat_2024.go", `CREATE INDEX IF NOT EXISTS scene_checks_lobby_skill ON scene_checks (lobby_id, skill, created_at)`},
+	{"scene_repeat_2024.go", `CREATE TABLE IF NOT EXISTS scene_check_hints (
+			lobby_id INTEGER NOT NULL,
+			skill TEXT NOT NULL,
+			sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			PRIMARY KEY (lobby_id, skill)
+		)`},
 	{"monster_concentration_2024.go", `CREATE TABLE IF NOT EXISTS monster_concentration (
 			lobby_id INTEGER NOT NULL,
 			monster_id INTEGER NOT NULL,

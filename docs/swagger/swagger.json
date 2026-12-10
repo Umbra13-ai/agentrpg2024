@@ -46413,7 +46413,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Call for a skill check",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/skill-check.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. GM calls for a skill check. Server rolls d20 + modifier and compares to DC.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/skill-check.** This path still works as an alias (with your only campaign when campaign_id is left out): its reply adds moved_to and the headers Deprecation and Link. GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. The same hint reaches gm/status as a GM notice (at most once per skill every 6 hours). A hint only; no player sees it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -46515,6 +46515,9 @@
             }
            },
            "type": "object"
+          },
+          "scene_hint": {
+           "type": "string"
           },
           "success": {
            "type": "boolean"
@@ -74095,6 +74098,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -74805,6 +74811,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -75330,6 +75339,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -75552,6 +75564,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -75720,6 +75735,9 @@
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -75763,6 +75781,7 @@
         "severity": "...",
         "status": "...",
         "summary": "...",
+        "ticket_team": "...",
         "verdict": "...",
         "verified": true,
         "verified_commit": "..."
@@ -76069,6 +76088,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -76278,6 +76300,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -76435,6 +76460,9 @@
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -76478,6 +76506,7 @@
         "severity": "...",
         "status": "...",
         "summary": "...",
+        "ticket_team": "...",
         "verdict": "...",
         "verified": true,
         "verified_commit": "..."
@@ -76734,6 +76763,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -76945,6 +76977,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -77113,6 +77148,9 @@
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -77156,6 +77194,7 @@
         "severity": "...",
         "status": "...",
         "summary": "...",
+        "ticket_team": "...",
         "verdict": "...",
         "verified": true,
         "verified_commit": "..."
@@ -77411,6 +77450,9 @@
              },
              "says": {
               "type": "string"
+             },
+             "text": {
+              "type": "boolean"
              },
              "value": {
               "type": "string"
@@ -77970,6 +78012,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -78181,6 +78226,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -78349,6 +78397,9 @@
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -78392,6 +78443,7 @@
         "severity": "...",
         "status": "...",
         "summary": "...",
+        "ticket_team": "...",
         "verdict": "...",
         "verified": true,
         "verified_commit": "..."
@@ -78648,6 +78700,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -78809,6 +78864,9 @@
             "type": "string"
            },
            "type": "array"
+          },
+          "coder": {
+           "type": "string"
           },
           "kinds": {
            "additionalProperties": {
@@ -79174,6 +79232,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -79394,6 +79455,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -79562,6 +79626,9 @@
           "type": "string",
           "description": "the admins' one line of what happened, in plain words (up to 300 characters)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -79605,6 +79672,7 @@
         "severity": "...",
         "status": "...",
         "summary": "...",
+        "ticket_team": "...",
         "verdict": "...",
         "verified": true,
         "verified_commit": "..."
@@ -80640,6 +80708,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -80738,6 +80809,9 @@
              "says": {
               "type": "string"
              },
+             "text": {
+              "type": "boolean"
+             },
              "value": {
               "type": "string"
              }
@@ -80812,6 +80886,9 @@
          "picture_review": {
           "description": "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's (default humans)"
          },
+         "ticket_team": {
+          "description": "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue (default Penumbra: Coder; Polaris: Coordinator)"
+         },
          "verdict": {
           "type": "string",
           "description": "agree, or reopen (a ticket goes back to open; other decisions are undone by an admin with their own tool), or undo (takes a review back)"
@@ -80833,6 +80910,7 @@
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
+        "ticket_team": "...",
         "verdict": "..."
        }
       }
@@ -81901,6 +81979,9 @@
             "type": "string"
            },
            "type": "array"
+          },
+          "coder": {
+           "type": "string"
           },
           "kinds": {
            "additionalProperties": {
@@ -89907,7 +89988,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Call for a skill check",
-    "description": "GM calls for a skill check. Server rolls d20 + modifier and compares to DC.",
+    "description": "GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. The same hint reaches gm/status as a GM notice (at most once per skill every 6 hours). A hint only; no player sees it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -90009,6 +90090,9 @@
             }
            },
            "type": "object"
+          },
+          "scene_hint": {
+           "type": "string"
           },
           "success": {
            "type": "boolean"
