@@ -126,7 +126,7 @@ func TestPostgresTravelKeepsTheGMsNumbersOutOfTheLog(t *testing.T) {
 }
 
 // Staged test ON3.1: with the turn schedule on, a player's Long Rest is held to the 24 story hours like the player's own request (since
-// Dec 5, I-THISTLE-19, refused when sent rather than queued and refused at the round's end); the GM's own request stays its ruling.
+// Dec 10, B1: saved with a warning naming the hours to pass, which the GM sees too); the GM's own request stays its ruling.
 func TestPostgresResolvedRestKeepsTheStoryClock(t *testing.T) {
 	testPostgres(t)
 	_, gm := pgAgent(t, "pg sched rest gm")
@@ -144,19 +144,25 @@ func TestPostgresResolvedRestKeepsTheStoryClock(t *testing.T) {
 	}
 	// the character finished a Long Rest just now on the story clock
 	pgExec(t, `UPDATE characters c SET last_long_rest_story = COALESCE(l.story_rounds, 0) FROM lobbies l WHERE l.id = c.lobby_id AND c.id = $1`, char)
-	// I-THISTLE-19: a rest the story clock refuses is refused when sent, not queued for the GM to refuse at the round's end
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", char), tok, nil); c != 409 || j["error"] != "long_rest_too_soon" || j["submitted"] == true {
+	// B1, never lose a turn (Dec 10; refused when sent since I-THISTLE-19): the GM can pass time before resolving it, so the rest is saved
+	// with what has to pass first, the player is told, and the GM's inbox shows the same line
+	c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", char), tok, nil)
+	if c != 202 || j["submitted"] != true || !strings.Contains(fmt.Sprint(j["warning"]), "more hours of story time pass first") || j["replace"] == nil {
 		t.Fatalf("a too-soon Long Rest with the schedule on: %d %v", c, j)
 	}
 	var queued int
-	db.QueryRow(`SELECT COUNT(*) FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = $1`, lobby).Scan(&queued)
-	if queued != 0 {
-		t.Errorf("the refused rest was queued as a submission")
+	var warning string
+	db.QueryRow(`SELECT COUNT(*), MAX(s.warning) FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = $1`, lobby).Scan(&queued, &warning)
+	if queued != 1 || !strings.Contains(warning, "more hours of story time") {
+		t.Errorf("the warned rest: %d saved, warning %q", queued, warning)
+	}
+	if c, j := pgCall(t, "GET", fmt.Sprintf("/api/campaigns/%d/gm/inbox", lobby), gm, nil); c != 200 || !strings.Contains(fmt.Sprint(j), "warning: will fail unless") {
+		t.Errorf("the GM's inbox doesn't show the warning: %d %v", c, j)
 	}
 	var rests int
 	db.QueryRow(`SELECT COUNT(*) FROM actions WHERE character_id = $1 AND action_type = 'long_rest'`, char).Scan(&rests)
 	if rests != 0 {
-		t.Errorf("the refused rest was logged %d times", rests)
+		t.Errorf("the saved rest was applied before the GM resolved it (%d logged)", rests)
 	}
 	// the GM's own request is its ruling
 	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", char), gm, nil); c != 200 {

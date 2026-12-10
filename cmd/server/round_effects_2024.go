@@ -463,14 +463,19 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if err != nil || sub == nil {
 		return false, err
 	}
-	if e.Character == byActor && f.CompanionID == 0 && submissionRefused(w, lobby, charID, raw) {
-		return true, nil // refused as the turn would be at resolution (I-THISTLE-17): nothing saved
+	var warning string // B1, never lose a turn: what must happen first, or it fails at resolution; told now, kept with it for the GM
+	if e.Character == byActor && f.CompanionID == 0 {
+		refused, why := submissionCheck(w, sub, raw)
+		if refused {
+			return true, nil // refused as the turn would be at resolution (I-THISTLE-17): nothing saved
+		}
+		warning = why
 	}
-	if longRestRefused(w, r, charID, raw) {
-		return true, nil // a Long Rest the story clock refuses is refused now, not at resolution (I-THISTLE-19, I-ALDEN-10): nothing saved
+	if why := longRestWarning(r, charID, raw); why != "" {
+		warning = why // a Long Rest the story clock refuses now: saved, with what has to pass first (B1; was refused, I-THISTLE-19)
 	}
 	story := e.Character == byActor && f.CompanionID == 0 && actionUsesBeat(f.Action)
-	reply, status, err := saveSubmission(sub, r, raw, story)
+	reply, status, err := saveSubmission(sub, r, raw, story, warning)
 	if err != nil {
 		return false, err
 	}
@@ -537,7 +542,7 @@ func hasPlayedARound(lobby, charID int) (bool, error) {
 
 // saveSubmission stores the request as the next step of the character's submission for the open round and answers what was saved,
 // with the reminder (Matt, section 4). A character whose turn has resolved, or a second story action, is refused (409).
-func saveSubmission(s *pendingSubmission, r *http.Request, raw []byte, story bool) (map[string]interface{}, int, error) {
+func saveSubmission(s *pendingSubmission, r *http.Request, raw []byte, story bool, warning string) (map[string]interface{}, int, error) {
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, 0, err
@@ -557,9 +562,16 @@ func saveSubmission(s *pendingSubmission, r *http.Request, raw []byte, story boo
 	}
 	if story {
 		var what string
-		var m, p, b string
-		err := tx.QueryRow(`SELECT method, path, body FROM round_submissions WHERE round_id = $1 AND character_id = $2 AND status = 'pending' AND story LIMIT 1`, s.Round.ID, s.CharacterID).Scan(&m, &p, &b)
+		var m, p, b, warned string
+		var oldID int
+		err := tx.QueryRow(`SELECT id, method, path, body, warning FROM round_submissions WHERE round_id = $1 AND character_id = $2 AND status = 'pending' AND story LIMIT 1`, s.Round.ID, s.CharacterID).Scan(&oldID, &m, &p, &b, &warned)
 		what = submissionWhat(m, p, []byte(b))
+		if err == nil && warned != "" { // a turn saved with a warning is replaced by the next one the player sends (B1)
+			if _, err := tx.Exec(`UPDATE round_submissions SET status = 'withdrawn', result = 'replaced by the player''s next turn (it was saved with a warning)' WHERE id = $1`, oldID); err != nil {
+				return nil, 0, err
+			}
+			err = sql.ErrNoRows
+		}
 		if err == nil {
 			return map[string]interface{}{"error": "one_story_action_per_round", "round": s.Round.Number,
 				"message": fmt.Sprintf("%s's submission for round %d already holds a story action (%s): a round is one turn, with one action. To change it, withdraw the submission (DELETE /api/campaigns/%d/round?character_id=%d) and send the turn again. Nothing was saved.",
@@ -578,9 +590,9 @@ func saveSubmission(s *pendingSubmission, r *http.Request, raw []byte, story boo
 	}
 	what := submissionWhat(r.Method, r.URL.Path, raw)
 	var step int
-	if err := tx.QueryRow(`INSERT INTO round_submissions (round_id, character_id, step, method, path, body, what, story, submitted_at)
-		VALUES ($1, $2, (SELECT COALESCE(MAX(step), 0) + 1 FROM round_submissions WHERE round_id = $1 AND character_id = $2), $3, $4, $5, $6, $7, $8)
-		RETURNING step`, s.Round.ID, s.CharacterID, r.Method, path, string(raw), what, story, now).Scan(&step); err != nil {
+	if err := tx.QueryRow(`INSERT INTO round_submissions (round_id, character_id, step, method, path, body, what, story, submitted_at, warning)
+		VALUES ($1, $2, (SELECT COALESCE(MAX(step), 0) + 1 FROM round_submissions WHERE round_id = $1 AND character_id = $2), $3, $4, $5, $6, $7, $8, $9)
+		RETURNING step`, s.Round.ID, s.CharacterID, r.Method, path, string(raw), what, story, now, warning).Scan(&step); err != nil {
 		return nil, 0, err
 	}
 	if err := writeAction(tx, s.Lobby, s.CharacterID, "submission", fmt.Sprintf("%s submits for round %d: %s", s.Name, s.Round.Number, what), ""); err != nil {
@@ -592,6 +604,13 @@ func saveSubmission(s *pendingSubmission, r *http.Request, raw []byte, story boo
 	reply := map[string]interface{}{"success": true, "submitted": true, "applied": false, "outcome": outcomeQueued, "spent": "nothing yet: what it costs is spent when the GM resolves it", "round": s.Round.Number, "step": step, "what": what,
 		"message": submittedReminder(s, now),
 		"note":    fmt.Sprintf("The turn schedule saves a game action outside a fight as your submission for the round: the GM applies it at a check-in, and the server checks it then. GET /api/campaigns/%d/round shows your submission and the round; DELETE /api/campaigns/%d/round?character_id=%d withdraws it.", s.Lobby, s.Lobby, s.CharacterID)}
+	if warning != "" {
+		reply["warning"] = warning
+		reply["replace"] = fmt.Sprintf("Saved, but it fails at resolution unless that happens first. To replace it, withdraw it (DELETE /api/campaigns/%d/round?character_id=%d) and send another turn, or leave it.", s.Lobby, s.CharacterID)
+		if story {
+			reply["replace"] = "Saved, but it fails at resolution unless that happens first. The next story action you send this round replaces it; or leave it."
+		}
+	}
 	return reply, http.StatusAccepted, nil
 }
 
@@ -648,13 +667,16 @@ func submissionWhat(method, path string, raw []byte) string {
 	return what
 }
 
-// submissionRefused checks a submitted action with the one check of a turn's steps (validateTurnSteps, pending_turns_2024.go: the spell,
-// its slot, the target, the fields) before it is saved, so what can't work is refused now, in the player's window, and not first at the GM's
-// resolution (I-THISTLE-17: a cast with no slot of its level left was saved, then refused and the turn lost). It writes the refusal.
-func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) bool {
+// submissionCheck checks a submitted action with the one check of a turn's steps (checkTurnSteps, pending_turns_2024.go: the spell,
+// its slot, a feature's uses, an item carried, the target, the fields) before it is saved, so what can't work is refused now, in the
+// player's window, and not first at the GM's resolution (I-THISTLE-17: a cast with no slot of its level left was saved, then refused
+// and the turn lost). B1, never lose a turn: what a rest would cure (a slot or a feature's uses spent) is saved with a warning instead
+// when the character's own rest waits earlier in this round. It writes a refusal (refused true), or answers the warning to save with it.
+func submissionCheck(w http.ResponseWriter, sub *pendingSubmission, raw []byte) (refused bool, warning string) {
+	lobby, charID := sub.Lobby, sub.CharacterID
 	var step map[string]interface{}
 	if json.Unmarshal(raw, &step) != nil || step == nil {
-		return false // the route answers the malformed body
+		return false, "" // the route answers the malformed body
 	}
 	for k := range step {
 		if kk := game.Key(k); kk == game.Key("character_id") || kk == game.Key("campaign_id") { // a step's own fields: the turn names its character
@@ -664,38 +686,62 @@ func submissionRefused(w http.ResponseWriter, lobby, charID int, raw []byte) boo
 	if why := cantActBecause(charID); why != "" && fmt.Sprint(step["action"]) != "death_save" { // the action gate's answer (actions.go), now
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "incapacitated", "blocking_condition": why,
 			"message": fmt.Sprintf("You cannot take actions while %s. Nothing was saved.", why), "hint": cantActNote(why)})
-		return true
+		return true, ""
 	}
-	problems, _ := validateTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
+	problems, _, restable := checkTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
+	if len(restable) > 0 && restWaitsInRound(sub.Round.ID, charID) {
+		cured := map[string]bool{}
+		for _, p := range restable {
+			cured[p] = true
+		}
+		var left, warn []string
+		for _, p := range problems {
+			if cured[p] {
+				warn = append(warn, p)
+			} else {
+				left = append(left, p)
+			}
+		}
+		problems = left
+		if len(problems) == 0 {
+			return false, "will fail unless your rest saved earlier in this round gives it back first: " + strings.Join(warn, "; ")
+		}
+	}
 	if len(problems) == 0 {
-		return false
+		return false, ""
 	}
 	writeJSONStatus(w, http.StatusBadRequest, withActionOptions(charID, problems, map[string]interface{}{"error": "invalid_submission", "problems": problems,
 		"message": "This turn can't work as things stand: " + strings.Join(problems, "; ") + ". Nothing was saved: change it and send it again before your window closes."}))
-	return true
+	return true, ""
 }
 
-// longRestRefused: a player's Long Rest submission that the story clock refuses (longRestTooSoon) is answered now with the reason, before
-// it takes the round's one submission; the GM's resolution would only refuse it later and reopen the seat (I-THISTLE-19, I-ALDEN-10). It
-// writes the refusal (true) or passes (false).
-func longRestRefused(w http.ResponseWriter, r *http.Request, charID int, raw []byte) bool {
+// restWaitsInRound: the character's own rest (POST /api/characters/{id}/rest) is saved, unresolved, in this round's submission.
+func restWaitsInRound(roundID, charID int) bool {
+	var waits bool
+	db.QueryRow(`SELECT EXISTS (SELECT 1 FROM round_submissions WHERE round_id = $1 AND character_id = $2 AND status = 'pending'
+		AND method = 'POST' AND (path LIKE '%/rest' OR path LIKE '%/rest?%'))`, roundID, charID).Scan(&waits)
+	return waits
+}
+
+// longRestWarning: a player's Long Rest submission that the story clock refuses now (longRestTooSoon) is saved with what has to pass
+// first, because the GM can pass time before resolving it (B1, never lose a turn: it was refused at once, I-THISTLE-19, I-ALDEN-10, and
+// before that refused only at resolution). "" when the rest can start now, or the request isn't a Long Rest.
+func longRestWarning(r *http.Request, charID int, raw []byte) string {
 	if r.Method != http.MethodPost || !strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/rest") {
-		return false
+		return ""
 	}
 	var body struct {
 		Type string `json:"type"`
 	}
 	json.Unmarshal(raw, &body)
 	if restKind(body.Type) != "long" {
-		return false
+		return ""
 	}
 	why := longRestTooSoon(charID)
 	if why == nil {
-		return false
+		return ""
 	}
-	why["hint"] = "Nothing was saved and your round's turn is still open. Ask the GM to pass the time if the story has moved on, or send another turn."
-	writeJSONStatus(w, http.StatusConflict, why)
-	return true
+	return fmt.Sprintf("will fail unless %v more hours of story time pass first: a creature waits 16 hours after finishing a Long Rest before starting another. The GM can pass the time (gm/pass-time) before resolving it", why["story_hours_left"])
 }
 
 // choiceWaitsForPause: a character's choice (a level-up, a feature's option, spells prepared: whyChoice) is refused while its campaign's fight

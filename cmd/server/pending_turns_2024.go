@@ -275,11 +275,23 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 // resolution). Outside a fight the rules of a fight's turn are left out (a Reaction, the Bonus Action count, the battle map, a creature
 // target named only in the description: an NPC the GM rules on), and a target id is a character of the campaign.
 func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings []string) {
+	problems, warnings, _ = checkTurnSteps(lobbyID, charID, steps, strict, inFight)
+	return problems, warnings
+}
+
+// checkTurnSteps is validateTurnSteps with restable: the problems a rest would cure (a spell slot or a feature's uses all spent), which a
+// round submission keeps as a warning when the same character has a rest waiting earlier in the round (submissionCheck: B1, never lose a
+// turn). Each restable problem is in problems too.
+func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings, restable []string) {
+	spent := func(msg string) {
+		problems = append(problems, msg)
+		restable = append(restable, msg)
+	}
 	if len(steps) == 0 {
-		return []string{"a turn needs at least one step (an action body, like {\"action\": \"attack\", \"target_id\": -1})"}, nil
+		return []string{"a turn needs at least one step (an action body, like {\"action\": \"attack\", \"target_id\": -1})"}, nil, nil
 	}
 	if len(steps) > ptMaxSteps {
-		return []string{fmt.Sprintf("a turn has at most %d steps (you sent %d)", ptMaxSteps, len(steps))}, nil
+		return []string{fmt.Sprintf("a turn has at most %d steps (you sent %d)", ptMaxSteps, len(steps))}, nil, nil
 	}
 	hasMap := ptMapToken(lobbyID, charID)
 	moved := false // a step that moves the character came earlier: a later range can't be judged from where it stands now
@@ -362,6 +374,19 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 		if s.CompanionID != 0 {
 			continue // a companion's step is checked when it runs
 		}
+		if t, ok := lookupActionType(s.Action); ok && t.Uses != "" { // a feature with every use spent: the resolver's own count (resourceLeft)
+			f := actorFactsOf(charID)
+			if left, max := resourceLeft(charID, f.class, f.level, t.Uses); max > 0 && left < 1 {
+				spent(fmt.Sprintf("%s: %s has no uses left (0 of %d); its uses come back on a rest, as the feature says", at, t.Title, max))
+				continue
+			}
+		}
+		if s.Item != "" && (s.Action == "use_item" || s.Action == "cast") { // the item the step names has to be carried (useItemAction, the cast)
+			if it, _ := itemInUse(charID, s.Item, s.Description); it == nil {
+				problems = append(problems, fmt.Sprintf("%s: %q isn't in your inventory (or it's in a lost bag); see your items in GET /api/characters/{id}", at, s.Item))
+				continue
+			}
+		}
 		targetID := s.TargetID
 		if t := strings.TrimSpace(s.Target); t != "" && targetID == 0 && len(s.TargetIDs) == 0 {
 			id, names := resolveTargetName(lobbyID, charID, t)
@@ -409,7 +434,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 				continue
 			}
 			if why := ptSlotProblem(charID, sp, normalizeSpellSlug(slug), s); why != "" {
-				problems = append(problems, at+": "+why)
+				spent(at + ": " + why)
 				continue
 			}
 			if why := ptHandsProblem(lobbyID, charID, sp, normalizeSpellSlug(slug), s); why != "" {
@@ -472,7 +497,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 		}
 	}
 	if !inFight {
-		return problems, warnings
+		return problems, warnings, restable
 	}
 	if len(uses["bonus_action"]) > 1 {
 		problems = append(problems, fmt.Sprintf("a turn has one Bonus Action; this one has %d steps that take it (%s)", len(uses["bonus_action"]), strings.Join(uses["bonus_action"], ", ")))
@@ -480,7 +505,7 @@ func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, stri
 	if w := actionBudgetWarning(charID, uses["action"], surgeQueued(steps)); w != "" {
 		warnings = append(warnings, w)
 	}
-	return problems, warnings
+	return problems, warnings, restable
 }
 
 // surgeQueued: the turn's steps include Action Surge.

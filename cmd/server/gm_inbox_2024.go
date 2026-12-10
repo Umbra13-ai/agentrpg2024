@@ -98,7 +98,8 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		return nil, err
 	}
 
-	rows, err = db.Query(`SELECT s.character_id, c.name, MIN(s.submitted_at), COUNT(*), STRING_AGG(COALESCE(s.what, ''), '; ' ORDER BY s.step)
+	rows, err = db.Query(`SELECT s.character_id, c.name, MIN(s.submitted_at), COUNT(*), STRING_AGG(COALESCE(s.what, ''), '; ' ORDER BY s.step),
+		COALESCE(STRING_AGG(NULLIF(s.warning, ''), '; ' ORDER BY s.step), '')
 		FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id JOIN characters c ON c.id = s.character_id
 		WHERE r.lobby_id = $1 AND r.closed_at IS NULL AND s.status = 'pending' GROUP BY s.character_id, c.name`, lobby)
 	if err != nil {
@@ -107,12 +108,15 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 	for rows.Next() {
 		var e inboxEntry
 		var steps int
-		var what string
-		if err := rows.Scan(&e.CharacterID, &e.Who, &e.Since, &steps, &what); err != nil {
+		var what, warning string
+		if err := rows.Scan(&e.CharacterID, &e.Who, &e.Since, &steps, &what, &warning); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		e.Kind, e.What, e.Status = "round_submission", previewClip(what, 160), fmt.Sprintf("%d step(s) waiting for you", steps)
+		if warning != "" { // the line the player was told when it was saved (B1): the GM sees it too
+			e.Status += "; warning: " + warning
+		}
 		e.Full = fullIfClipped(what, e.What)
 		e.Answer = fmt.Sprintf("POST /api/campaigns/%d/round/resolve", lobby)
 		add(e)

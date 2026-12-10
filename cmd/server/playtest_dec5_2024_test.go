@@ -134,13 +134,13 @@ func TestPostgresPlaytestDec5(t *testing.T) {
 	// I-THISTLE-19, I-ALDEN-10, I-ALDEN-9: with the schedule on, a too-soon Long Rest is refused when sent; a seat that only spoke shows it
 	pgCall(t, "PATCH", base+"/schedule", gm, map[string]interface{}{"state": "on"})
 	pgExec(t, `UPDATE characters SET last_long_rest_story = (SELECT story_rounds FROM lobbies WHERE id = $1) WHERE id = $2`, camp, chars[0])
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), toks[0], map[string]interface{}{"type": "long"}); c != 409 || j["error"] != "long_rest_too_soon" {
-		t.Errorf("a too-soon Long Rest sent in a round: %d %v (want 409 at once, not queued)", c, j)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), toks[0], map[string]interface{}{"type": "long"}); c != 202 || !strings.Contains(fmt.Sprint(j["warning"]), "will fail unless") {
+		t.Errorf("a too-soon Long Rest sent in a round: %d %v (want saved with a warning: B1, Dec 10)", c, j)
 	}
 	var queued int
 	db.QueryRow(`SELECT COUNT(*) FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id WHERE r.lobby_id = $1 AND s.character_id = $2`, camp, chars[0]).Scan(&queued)
-	if queued != 0 {
-		t.Errorf("the refused rest was saved as the round's submission")
+	if queued != 1 {
+		t.Errorf("the warned rest: %d submissions saved, want 1", queued)
 	}
 	pgCall(t, "POST", "/api/action", toks[1], map[string]interface{}{"character_id": chars[1], "action": "speak", "description": "\"Who goes there?\""})
 	_, sch := pgCall(t, "GET", base+"/schedule", gm, nil)

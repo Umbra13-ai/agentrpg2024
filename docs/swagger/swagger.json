@@ -4894,6 +4894,10 @@
               "format": "date-time",
               "type": "string"
              },
+             "warning": {
+              "description": "saved with a warning: what must happen first or it fails at resolution (B1)",
+              "type": "string"
+             },
              "what": {
               "type": "string"
              }
