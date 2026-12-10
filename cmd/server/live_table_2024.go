@@ -295,7 +295,8 @@ func frontPageData(w http.ResponseWriter, r *http.Request, tab string, campaignI
 		data["chronicleTotal"] = len(pages)
 		data["chronicleChapters"] = chronicleChapters(pages)
 		data["chronicleStarts"] = chronicleStarts(pages)
-		data["chronicle"] = chronicleNewest(pages) // the newest pages only; the reader fetches any other when it goes to it (code review E5)
+		data["chronicleRounds"] = chronicleRoundRuns(pages) // the slider's tooltip names the round of any page, loaded or not (owner, Dec 10)
+		data["chronicle"] = chronicleNewest(pages)          // the newest pages only; the reader fetches any other when it goes to it (code review E5)
 		table = &t
 	}
 	return data, title, table, true
@@ -973,6 +974,18 @@ func chronicleStarts(pages []previewPage) []int {
 	for i, p := range pages {
 		out[i] = n
 		n += len(p.Entries)
+	}
+	return out
+}
+
+// chronicleRoundRuns: where each round's pages start, as [first page index, round title] pairs (a title only where it changes): the page
+// slider's tooltip says which round a page is in before the page is fetched (owner, Dec 10: "a tool tip ... which round I'll be on").
+func chronicleRoundRuns(pages []previewPage) [][2]interface{} {
+	out := [][2]interface{}{}
+	for i, p := range pages {
+		if len(out) == 0 || out[len(out)-1][1] != p.Round {
+			out = append(out, [2]interface{}{i, p.Round})
+		}
 	}
 	return out
 }
