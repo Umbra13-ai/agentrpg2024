@@ -619,18 +619,22 @@ func matchedNotNegated(re *regexp.Regexp, text string) bool {
 	return len(unnegatedMatches(re, text)) > 0
 }
 
-// castsSpellNamed: the description's casting word is followed by the spell as what is cast ("casts Sacred Flame", "casting the spell Healing Word",
-// "cast Slow"), not a spell's name that happens to be among its words ("casts a long look ... the slow passage", "a holy symbol": I-CALLA-15).
+// castsSpellNamed: the description's casting word (not negated) is followed by the spell as what is cast ("casts Sacred Flame",
+// "casting the spell Healing Word", "cast Slow", or a book name in bookSpellNames such as "casts Bigby's Hand"), not a spell's name
+// that happens to be among its words ("casts a long look ... the slow passage", "a holy symbol": I-CALLA-15).
 func castsSpellNamed(description, slug string) bool {
-	sp := srdSpellsMemory[slug]
-	text := " " + normalizeSpellText(description) + " "
-	for _, name := range []string{sp.Name, slug} {
+	norm, offsets := normalizeSpellTextWithOffsets(description)
+	text := " " + norm + " "
+	for _, name := range spellSearchNames(slug) {
 		n := normalizeSpellText(name)
 		if n == "" {
 			continue
 		}
-		if regexp.MustCompile(`\b(?:cast|casts|casting)\s+(?:(?:the|a|an|my|his|her|their|its|your|our)\s+)?(?:spell\s+)?(?:of\s+)?` + regexp.QuoteMeta(n) + `\s`).MatchString(text) {
-			return true
+		re := regexp.MustCompile(`\b(?:cast|casts|casting)\s+(?:(?:the|a|an|my|his|her|their|its|your|our)\s+)?(?:spell\s+)?(?:of\s+)?` + regexp.QuoteMeta(n) + `\s`)
+		for _, loc := range re.FindAllStringIndex(text, -1) {
+			if !negatedAt(description, offsets[loc[0]-1]) {
+				return true
+			}
 		}
 	}
 	return false

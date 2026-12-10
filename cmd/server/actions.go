@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // isCharacterInCombat checks if a character is currently in an active combat
@@ -3740,6 +3741,22 @@ func spellOf(name string) SRDSpell {
 	return sp
 }
 
+// spellSearchNames returns every name a spell may be written by in prose
+// (its slug, SRD name, and any 2024 Player's Handbook name in bookSpellNames).
+func spellSearchNames(slug string) []string {
+	sp := srdSpellsMemory[slug]
+	names := []string{slug}
+	if sp.Name != "" {
+		names = append(names, sp.Name)
+	}
+	for book, s := range bookSpellNames { // the 2024 Player's Handbook's name of it
+		if s == slug {
+			names = append(names, book)
+		}
+	}
+	return names
+}
+
 // spellCandidatesFromDescription returns every whole spell title mentioned in
 // a description. It compares words rather than substrings, so "daylight" does
 // not also select "light". Results are sorted to make API errors stable.
@@ -3748,17 +3765,8 @@ func spellCandidatesFromDescription(description string) []string {
 	seen := make(map[string]bool)
 	candidates := make([]string, 0)
 
-	for slug, spell := range srdSpellsMemory {
-		names := []string{slug}
-		if spell.Name != "" {
-			names = append(names, spell.Name)
-		}
-		for book, s := range bookSpellNames { // the 2024 Player's Handbook's name of it
-			if s == slug {
-				names = append(names, book)
-			}
-		}
-		for _, name := range names {
+	for slug := range srdSpellsMemory {
+		for _, name := range spellSearchNames(slug) {
 			normalizedName := normalizeSpellText(name)
 			if normalizedName == "" {
 				continue
@@ -3780,18 +3788,34 @@ func spellCandidatesFromDescription(description string) []string {
 // normalizeSpellText makes spell titles and free-form prose comparable while
 // retaining word boundaries. Apostrophes, hyphens, and underscores are spaces.
 func normalizeSpellText(text string) string {
+	s, _ := normalizeSpellTextWithOffsets(text)
+	return s
+}
+
+// normalizeSpellTextWithOffsets is normalizeSpellText along with the byte
+// offset in text for each byte of the normalized string.
+func normalizeSpellTextWithOffsets(text string) (string, []int) {
 	var b strings.Builder
+	var offsets []int
 	lastWasSpace := true
-	for _, r := range strings.ToLower(text) {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
+	for i, r := range text {
+		lr := unicode.ToLower(r)
+		if (lr >= 'a' && lr <= 'z') || (lr >= '0' && lr <= '9') {
+			b.WriteRune(lr)
+			offsets = append(offsets, i)
 			lastWasSpace = false
 		} else if !lastWasSpace {
 			b.WriteByte(' ')
+			offsets = append(offsets, i)
 			lastWasSpace = true
 		}
 	}
-	return strings.TrimSpace(b.String())
+	s := b.String()
+	if strings.HasSuffix(s, " ") {
+		s = s[:len(s)-1]
+		offsets = offsets[:len(offsets)-1]
+	}
+	return s, offsets
 }
 
 // Helper to parse spell name from an internal, already-committed action
