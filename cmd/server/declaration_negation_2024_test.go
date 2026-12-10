@@ -16,7 +16,7 @@ func TestDeclaredSpellNegation(t *testing.T) {
 		{"She spends nothing, then spends a spell slot anyway.", true},
 		{"No time to waste: she spends a spell slot.", true},
 	} {
-		if got, _ := declaredSpell(c.text); got != c.want {
+		if got, _, _ := declaredSpell(c.text); got != c.want {
 			t.Errorf("declaredSpell(%q) = %v, want %v", c.text, got, c.want)
 		}
 	}

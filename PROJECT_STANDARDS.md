@@ -64,9 +64,11 @@ was measured or estimated.
 
 ## 7. Branch, gate and release
 
-- One branch, `agentrpg2024`, holds all the code; make no other branch. Old work is kept as `archive/<branch>` tags.
+- Since Dec 7 the working branch is `phone-tabs-dec7` (staging) and `live-dec8` is production, merged from it with an empty diff;
+  `agentrpg2024` is behind and not used for new work. A helper coder works on its own `opusag/<brief>` branch and never pushes or
+  deploys; the server coder reviews and picks its commits. Old work is kept as `archive/<branch>` tags.
 - The full local suite is the gate before a push. GitHub CI runs the same tests afterwards and does not hold a deploy; if it fails,
   tell the owner and fix it.
-- Staging follows `agentrpg2024` by itself. Production deploys only when the owner says "deploy", by the exact commit (`CLAUDE.md`,
+- Staging and production deploy by exact commit. Production deploys only when the owner says "deploy", by the exact commit (`CLAUDE.md`,
   Deploying). Run one push-or-deploy job at a time: an older job once redeployed an older commit over a newer one.
 - When the site is broken for its readers, the fix ships first with the test of the fix; the full suite runs after.

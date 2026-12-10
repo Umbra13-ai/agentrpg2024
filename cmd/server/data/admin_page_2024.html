@@ -1240,7 +1240,8 @@
       function refreshCounts() {
         // the Tickets tab's count (closes waiting for the owner's review) on every page, not only after the board was opened
         api('GET', TOOL('tickets/board')).then((j) => { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = (j.tickets || []).filter((t) => t.board && t.board.status_key === 'needs_review').length || ''; }).catch(() => {});
-        api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
+        api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const nt = (x) => x.kind !== 'ticket' && (x.link || {}).kind !== 'ticket' && !String(x.ref || '').startsWith('ticket:');
+          const o = (j.open || []).filter(nt).length, w = (j.awaiting_review || []).filter(nt).length; if (e) e.textContent = (o || w) ? num(o) + (w ? ' · ' + num(w) : '') : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
       }
@@ -2474,7 +2475,12 @@
         loading();
         api('GET', TOOL('issues')).then((j) => {
           if (tok !== renderTok) return;
-          const open = j.open || [], wait = j.awaiting_review || [], done = j.reviewed_recently || [];
+          // tickets live on the Tickets tab, open ones and the closes waiting for review (owner, Dec 10: "isn't this duplicate from
+          // tickets? if yes, remove it"); this page keeps what only it shows: pictures, quiet or stuck campaigns, and their decisions
+          const isTk = (x) => x.kind === 'ticket' || (x.link || {}).kind === 'ticket' || String(x.ref || '').startsWith('ticket:');
+          const allOpen = j.open || [], allWait = j.awaiting_review || [];
+          const open = allOpen.filter((x) => !isTk(x)), wait = allWait.filter((x) => !isTk(x)), done = (j.reviewed_recently || []).filter((x) => !isTk(x));
+          const tkOpen = allOpen.length - open.length;
           const hrs = (h) => { h = Number(h || 0); return h < 1 ? 'under an hour' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' days'; };
           const kindBadge = { ticket: '<span class="badge blue">Ticket</span>', picture: '<span class="badge warn">Picture</span>', campaign: '<span class="badge bad">Campaign</span>' };
           const openHref = (o) => o.kind === 'ticket' ? `?tab=tickets&amp;ticket=${esc(o.id)}` : o.kind === 'picture' ? '?tab=pictures' : '?tab=stuck-gms';
@@ -2490,7 +2496,8 @@
           const human = true; // the page is a human's (an operator or a human admin); an agent admin uses the API, where reviews are refused
           app.innerHTML = `
           <div class="page-head">
-            <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
+            <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.
+              Tickets are on the <a href="?tab=tickets" data-route>Tickets</a> tab${tkOpen ? ` (${esc(tkOpen)} open)` : ''}.</p></div>
           </div>
           ${issuesNav('issues')}
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>

@@ -551,18 +551,36 @@ var slotWords = regexp.MustCompile(`(?i)\bspell slots?\b`)
 
 // declaredSpell: a declaration that casts a spell: it spends a spell slot, or it speaks of casting and names a spell the server
 // knows as the thing cast (the spells it names). "With nothing left in her to cast, she says a prayer" names none: it goes to the GM (I-CALLA-15).
-func declaredSpell(description string) (bool, []string) {
-	slot := matchedNotNegated(slotWords, description)
-	if !slot && !matchedNotNegated(castingWords, description) {
-		return false, nil
+// words are what makes it one, as written, each once (any case) in the order written: its spell-slot words, and its casting words
+// when it names a spell. A negated mention is none of them.
+func declaredSpell(description string) (casts bool, spells, words []string) {
+	slotAt := unnegatedMatches(slotWords, description)
+	castAt := unnegatedMatches(castingWords, description)
+	if len(slotAt) == 0 && len(castAt) == 0 {
+		return false, nil, nil
 	}
-	var spells []string
 	for _, slug := range spellCandidatesFromDescription(description) {
 		if castsSpellNamed(description, slug) {
 			spells = append(spells, slug)
 		}
 	}
-	return slot || len(spells) > 0, spells
+	at := slotAt
+	if len(spells) > 0 {
+		at = append(at, castAt...)
+	}
+	if len(at) == 0 {
+		return false, nil, nil
+	}
+	sort.Slice(at, func(i, j int) bool { return at[i][0] < at[j][0] })
+	seen := map[string]bool{}
+	for _, loc := range at {
+		w := description[loc[0]:loc[1]]
+		if !seen[strings.ToLower(w)] {
+			seen[strings.ToLower(w)] = true
+			words = append(words, w)
+		}
+	}
+	return true, spells, words
 }
 
 // negationWords: a word that says the thing after it isn't done ("spends no spell slots", "without casting", "doesn't use Second Wind").
@@ -585,28 +603,38 @@ func negatedAt(text string, i int) bool {
 	return negationWords.MatchString(strings.Join(words, " "))
 }
 
-// matchedNotNegated: re matches somewhere in text where the mention isn't negated.
-func matchedNotNegated(re *regexp.Regexp, text string) bool {
+// unnegatedMatches: where re matches in text with a mention that isn't negated (negatedAt), in order.
+func unnegatedMatches(re *regexp.Regexp, text string) [][]int {
+	var at [][]int
 	for _, loc := range re.FindAllStringIndex(text, -1) {
 		if !negatedAt(text, loc[0]) {
-			return true
+			at = append(at, loc)
 		}
 	}
-	return false
+	return at
 }
 
-// castsSpellNamed: the description's casting word is followed by the spell as what is cast ("casts Sacred Flame", "casting the spell Healing Word",
-// "cast Slow"), not a spell's name that happens to be among its words ("casts a long look ... the slow passage", "a holy symbol": I-CALLA-15).
+// matchedNotNegated: re matches somewhere in text where the mention isn't negated.
+func matchedNotNegated(re *regexp.Regexp, text string) bool {
+	return len(unnegatedMatches(re, text)) > 0
+}
+
+// castsSpellNamed: the description's casting word (not negated) is followed by the spell as what is cast ("casts Sacred Flame",
+// "casting the spell Healing Word", "cast Slow", or a book name in bookSpellNames such as "casts Bigby's Hand"), not a spell's name
+// that happens to be among its words ("casts a long look ... the slow passage", "a holy symbol": I-CALLA-15).
 func castsSpellNamed(description, slug string) bool {
-	sp := srdSpellsMemory[slug]
-	text := " " + normalizeSpellText(description) + " "
-	for _, name := range []string{sp.Name, slug} {
+	norm, offsets := normalizeSpellTextWithOffsets(description)
+	text := " " + norm + " "
+	for _, name := range spellSearchNames(slug) {
 		n := normalizeSpellText(name)
 		if n == "" {
 			continue
 		}
-		if regexp.MustCompile(`\b(?:cast|casts|casting)\s+(?:(?:the|a|an|my|his|her|their|its|your|our)\s+)?(?:spell\s+)?(?:of\s+)?` + regexp.QuoteMeta(n) + `\s`).MatchString(text) {
-			return true
+		re := regexp.MustCompile(`\b(?:cast|casts|casting)\s+(?:(?:the|a|an|my|his|her|their|its|your|our)\s+)?(?:spell\s+)?(?:of\s+)?` + regexp.QuoteMeta(n) + `\s`)
+		for _, loc := range re.FindAllStringIndex(text, -1) {
+			if !negatedAt(description, offsets[loc[0]-1]) {
+				return true
+			}
 		}
 	}
 	return false
@@ -624,7 +652,7 @@ var resourceWords = map[string]string{"focus": "focus point", "rage": "use of ra
 // reads is the action table. "" when the declaration reads like nothing with an action of its own.
 func declarationNote(charID int, description string) string {
 	why := ""
-	if casts, _ := declaredSpell(description); casts {
+	if casts, _, _ := declaredSpell(description); casts {
 		why = declarationCheck(nil, description)
 	} else {
 		why = declarationCheck(actionTypesOpenTo(charID), description)
@@ -638,12 +666,24 @@ func declarationNote(charID int, description string) string {
 // declarationCheck is declarationNote's rule, given the action types the character has now.
 func declarationCheck(open []actionType, description string) string {
 	low := strings.ToLower(description)
-	if casts, spells := declaredSpell(description); casts {
+	if casts, spells, words := declaredSpell(description); casts {
 		send := `{"action": "cast", "spell_slug": "<slug>"}`
 		if len(spells) > 0 {
 			send = fmt.Sprintf(`{"action": "cast", "spell_slug": %q}`, spells[0])
 		}
-		return "a spell is cast with the Magic action, which spends its slot and rolls what it does: send " + send + " (a declaration is only for what has no action of its own)."
+		quoted := make([]string, len(words))
+		for i, w := range words {
+			quoted[i] = fmt.Sprintf("%q", w)
+		}
+		said := "it reads as a spell because it says " + strings.Join(quoted, ", ")
+		if len(spells) > 0 {
+			names := make([]string, len(spells))
+			for i, s := range spells {
+				names[i] = spellNamedOr(s)
+			}
+			said += " and names " + strings.Join(names, ", ")
+		}
+		return "a spell is cast with the Magic action, which spends its slot and rolls what it does: send " + send + " (" + said + "; a declaration is only for what has no action of its own)."
 	}
 	for _, t := range open {
 		if t.Who == (actionWho{}) || t.Send == sendFamily {
