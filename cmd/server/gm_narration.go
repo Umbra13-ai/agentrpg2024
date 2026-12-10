@@ -1770,10 +1770,28 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		if restKindAsked != "long" && mentionsMeal(req.Narration) {
 			response["meal_tip"] = mealTip
 		}
+		_, roundsBefore, startMinBefore := whereState(campaignID)
+		beforeMin := startMinBefore + roundsBefore/10
+		var prevNarrationMin sql.NullInt64
+		db.QueryRow(`SELECT last_narration_clock_min FROM lobbies WHERE id = $1`, campaignID).Scan(&prevNarrationMin)
 		if setWhere(campaignID, where) { // the players' where-you-are line (where_you_are_2024.go)
 			response["where_you_are"] = whereYouAre(campaignID)
 			if where.Day != nil || where.Hour != nil {
 				response["clock_note"] = clockSetNote
+			}
+		}
+		_, roundsAfter, startMinAfter := whereState(campaignID)
+		clockNowMin := startMinAfter + roundsAfter/10
+		movedMin := clockNowMin - beforeMin
+		if prevNarrationMin.Valid {
+			movedMin = clockNowMin - prevNarrationMin.Int64
+		}
+		db.Exec(`UPDATE lobbies SET last_narration_clock_min = $2 WHERE id = $1`, campaignID, clockNowMin)
+		if movedHours := movedMin / 60; movedHours >= 6 && restKindAsked == "" {
+			if words := narratedRestTriggerWords(req.Narration, campaignPCNames(campaignID)); len(words) > 0 && !partyLongRestInCooldown(campaignID) {
+				warn := restNotAppliedWarning(words, movedHours)
+				response["rest_warning"] = warn
+				addGMNotice(campaignID, warn)
 			}
 		}
 		if answered := answerNPCQuestions(campaignID, req.Answers); len(answered) > 0 { // the questions it answers close (npc_questions_2024.go)

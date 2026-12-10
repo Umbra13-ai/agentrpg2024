@@ -672,6 +672,8 @@ var schemaSteps = []schemaStep{
 	// needs_info status (tickets_board_2024.go)
 	{"tickets_board_2024.go", ticketBoardSchema},
 	{"admin_issues_2024.go", reviewByExceptionClear},
+	// ticket #23 (narrated_rest_2024.go): story calendar minutes at the previous narration, so gm/time advance + narrate counts as a clock move.
+	{"narrated_rest_2024.go", `ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS last_narration_clock_min BIGINT`},
 }
 
 // standingPlansSchema: a plan, and each member who joined it with its own stop conditions and its state when it joined.

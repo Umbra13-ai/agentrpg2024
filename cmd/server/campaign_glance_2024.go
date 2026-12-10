@@ -133,6 +133,37 @@ func campaignParty(lobby int, status map[int]string) ([]glanceSeat, error) {
 	return out, nil
 }
 
+// waitClock: what Campaign Health needs to time a wait on one campaign: its time now and its GM check-ins when a schedule is running.
+type waitClock struct {
+	now       time.Time
+	in        checkInInputs
+	scheduled bool
+	limit     time.Duration
+	grace     time.Duration
+}
+
+func waitClockOf(lobby int) waitClock {
+	w := waitClock{now: time.Now(), limit: time.Duration(adminOptionInt("health_wait_minutes")) * time.Minute,
+		grace: time.Duration(adminOptionInt("health_grace_minutes")) * time.Minute}
+	if in, now, err := loadCheckIn(lobby); err == nil {
+		w.in, w.now = in, now
+		w.scheduled = in.Timed && in.State != scheduleOff && in.State != schedulePaused && len(in.Sched.GM) > 0
+	}
+	return w
+}
+
+// plainItem: an open item for the owner's eyes: its sentences that name no request (no "/api/", "POST ", "GET "), at most 200 characters.
+func plainItem(s string) string {
+	var keep []string
+	for _, sent := range strings.SplitAfter(strings.TrimSpace(strings.TrimPrefix(s, "⚠️ ")), ". ") {
+		if strings.Contains(sent, "/api/") || strings.Contains(sent, "POST ") || strings.Contains(sent, "GET ") || strings.Contains(sent, "PATCH ") {
+			continue
+		}
+		keep = append(keep, sent)
+	}
+	return shortItem(strings.TrimSpace(strings.Join(keep, "")))
+}
+
 // oldestWaiting: the oldest inbox entry, in words ("Calla's declare, waiting 2h 10m"), "" for none.
 func oldestWaiting(items []inboxEntry) string {
 	var o *inboxEntry
@@ -194,7 +225,10 @@ func adminHealth(w http.ResponseWriter) {
 
 // campaignHealthList: every running campaign's summary, the ones that need someone first.
 func campaignHealthList() ([]map[string]interface{}, error) {
-	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(a.name, ''), COALESCE(l.dm_id, 0), COALESCE(l.schedule_state, 'off')
+	cfg := loadHealthSettings()
+	rows, err := db.Query(`SELECT l.id, COALESCE(l.name, ''), COALESCE(a.name, ''), COALESCE(l.dm_id, 0),
+		COALESCE(l.schedule_state, 'off'), COALESCE(l.status, 'active'),
+		l.gm_away_until, COALESCE(l.gm_away_reason, ''), l.gm_nudged_at, l.gm_wanted_at, l.gm_stall_since
 		FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.status = 'active' AND l.deleted_at IS NULL ORDER BY l.id`)
 	if err != nil {
 		return nil, err
@@ -202,11 +236,17 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 	type camp struct {
 		id, gmID     int
 		name, gm, st string
+		status       string
+		awayUntil    sql.NullTime
+		awayReason   string
+		nudgedAt     sql.NullTime
+		wantedAt     sql.NullTime
+		stallSince   sql.NullTime
 	}
 	var camps []camp
 	for rows.Next() {
 		var c camp
-		if err := rows.Scan(&c.id, &c.name, &c.gm, &c.gmID, &c.st); err != nil {
+		if err := rows.Scan(&c.id, &c.name, &c.gm, &c.gmID, &c.st, &c.status, &c.awayUntil, &c.awayReason, &c.nudgedAt, &c.wantedAt, &c.stallSince); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -217,9 +257,21 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		return nil, err
 	}
 	type scored struct {
-		v      map[string]interface{}
-		urgent bool
-		since  time.Duration
+		v     map[string]interface{}
+		rank  int
+		since time.Duration
+	}
+	colorRank := func(col string) int {
+		switch col {
+		case "red":
+			return 3
+		case "yellow":
+			return 2
+		case "green":
+			return 1
+		default:
+			return 0
+		}
 	}
 	var all []scored
 	for _, c := range camps {
@@ -231,47 +283,136 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		if err != nil {
 			return nil, err
 		}
-		v := map[string]interface{}{"id": c.id, "name": c.name, "gm": c.gm, "gm_id": c.gmID, "schedule_state": c.st,
-			"party": g.Party, "needs_you": g.NeedsYou, "oldest_waiting": g.OldestWaiting, "open_items": len(g.Open) + len(items), "quiet": g.Quiet,
-			"story_clock": g.StoryClock}
+		w := waitClockOf(c.id)
+		part, err := loadCampaignParticipation(c.id, g.Party, w, cfg)
+		if err != nil {
+			return nil, err
+		}
+		tickets, err := campaignOpenPriorityTickets(c.id)
+		if err != nil {
+			return nil, err
+		}
+
+		var waits []healthWait
+		for _, it := range items {
+			waits = append(waits, healthWait{Since: it.Since, Who: it.Who, What: it.Kind})
+		}
+		for _, a := range actedSinceNarration(c.id) {
+			waits = append(waits, healthWait{Since: a.at, Who: a.name, What: a.kind})
+		}
+
+		var gmCheckIns []time.Time
+		oldestWaitMinutes := 0
+		var oldestSince *time.Time
+		for i := range waits {
+			if oldestSince == nil || waits[i].Since.Before(*oldestSince) {
+				t := waits[i].Since
+				oldestSince = &t
+			}
+		}
+		if oldestSince != nil {
+			if w.scheduled {
+				gmCheckIns = gmCheckInsOf(w.in.Sched, oldestSince.Add(-time.Minute), w.now.Add(2*time.Hour))
+				if g1, ok := firstAtOrAfter(gmCheckIns, *oldestSince); ok && w.now.After(g1) {
+					oldestWaitMinutes = int(w.now.Sub(g1).Minutes())
+				}
+			} else if w.now.After(*oldestSince) {
+				oldestWaitMinutes = int(w.now.Sub(*oldestSince).Minutes())
+			}
+		}
+
+		var lastNarAt *time.Time
+		var since time.Duration
+		if n, ok := newestNarration(c.id); ok {
+			t := n.At
+			lastNarAt = &t
+			since = w.now.Sub(n.At)
+		} else {
+			since = 1 << 62
+		}
+
+		facts := healthFacts{
+			Status:          c.status,
+			ScheduleState:   c.st,
+			Scheduled:       w.scheduled,
+			Now:             w.now,
+			GMName:          c.gm,
+			GMAwayReason:    c.awayReason,
+			LastNarrationAt: lastNarAt,
+			GMCheckIns:      gmCheckIns,
+			Waits:           waits,
+			Players:         part.Players,
+			GMShort:         part.GM.Short,
+			OpenTickets:     tickets,
+		}
+		if c.awayUntil.Valid {
+			t := c.awayUntil.Time
+			facts.GMAwayUntil = &t
+		}
+		if c.nudgedAt.Valid {
+			t := c.nudgedAt.Time
+			facts.GMNudgedAt = &t
+		}
+		if c.wantedAt.Valid {
+			t := c.wantedAt.Time
+			facts.GMWantedAt = &t
+		}
+		if c.stallSince.Valid {
+			t := c.stallSince.Time
+			facts.GMStallSince = &t
+		}
+		if ci := checkInAt(w.in, w.now); ci.Round != nil && ci.GMOverdue != nil {
+			facts.GMOverdueMsg = ci.GMOverdue.Message
+			t := ci.GMOverdue.CheckIn
+			facts.GMOverdueAt = &t
+		}
+
+		color, reasons := evaluateCampaignHealth(facts, cfg)
+		if reasons == nil {
+			reasons = []string{}
+		}
+		needsSomeone := color == "red" || color == "yellow"
+
+		v := map[string]interface{}{
+			"id": c.id, "name": c.name, "gm": c.gm, "gm_id": c.gmID, "schedule_state": c.st,
+			"party": g.Party, "needs_you": g.NeedsYou, "oldest_waiting": g.OldestWaiting,
+			"open_items": len(g.Open) + len(items), "open_items_count": len(g.Open) + len(items),
+			"waiting_count": len(waits), "oldest_wait_minutes": oldestWaitMinutes,
+			"quiet": g.Quiet, "story_clock": g.StoryClock,
+			"participation": part,
+			"health":        map[string]interface{}{"color": color, "reasons": reasons},
+			"needs_someone": needsSomeone,
+		}
 		if g.Round != nil {
 			v["round"] = g.Round.Name
 		}
-		// needs someone (owner, Dec 9: narrowed): a player waits on the GM (an inbox entry, or a player who acted and waits on the
-		// narration or the schedule), or a seat missed 3 rounds in a row. Notes such as low rations or open rules items show in the last
-		// column without the flag.
-		waiting := gmWaitingItems(c.id)
-		s := scored{v: v, urgent: len(items) > 0 || len(waiting) > 0}
-		// the badge's reasons in words, each whole on its own (owner, Dec 9: "no explanation why one campaign says it needs someone";
-		// "waiting for how long? has the GM not registered a heartbeat?")
-		why := []string{}
-		if len(items) > 0 {
-			why = append(why, "Waiting on the GM: "+oldestWaiting(items))
-		} else if len(waiting) > 0 {
-			first, _, _ := strings.Cut(waiting[0], ". ")
-			why = append(why, shortItem(first))
+		// the card's Details (owner, Dec 10 mockup): each wait in words, and the open items without request paths
+		waitList := []string{}
+		for _, wt := range waits {
+			who := wt.Who
+			if who == "" {
+				who = "a player"
+			}
+			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s", who, strings.ReplaceAll(wt.What, "_", " "), waitedFor(w.now.Sub(wt.Since))))
 		}
-		if n, ok := newestNarration(c.id); ok {
-			v["last_narration_at"] = n.At.UTC().Format(time.RFC3339)
-			s.since = time.Since(n.At)
-		} else {
-			s.since = 1 << 62
-		}
-		for _, p := range g.Party {
-			if p.InARow >= 3 && !p.Dead {
-				s.urgent = true
-				why = append(why, fmt.Sprintf("%s missed %d rounds in a row", p.Name, p.InARow))
+		openList := []string{}
+		for _, o := range inboxOpenItems(c.id) {
+			if t := plainItem(o); t != "" {
+				openList = append(openList, t)
 			}
 		}
-		v["needs_someone"] = s.urgent
-		if len(why) > 0 {
-			v["needs_why"] = why
+		v["waiting_list"], v["open_list"], v["open_items_count"] = waitList, openList, len(openList)
+		if lastNarAt != nil {
+			v["last_narration_at"] = lastNarAt.UTC().Format(time.RFC3339)
 		}
-		all = append(all, s)
+		if needsSomeone && len(reasons) > 0 {
+			v["needs_why"] = reasons
+		}
+		all = append(all, scored{v: v, rank: colorRank(color), since: since})
 	}
 	sort.SliceStable(all, func(i, j int) bool {
-		if all[i].urgent != all[j].urgent {
-			return all[i].urgent
+		if all[i].rank != all[j].rank {
+			return all[i].rank > all[j].rank
 		}
 		return all[i].since > all[j].since
 	})

@@ -31596,6 +31596,9 @@
           "rest_tip": {
            "type": "string"
           },
+          "rest_warning": {
+           "type": "string"
+          },
           "round_wrap": {
            "type": "string"
           },
@@ -75749,6 +75752,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -75820,6 +75862,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
@@ -76474,6 +76529,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -76545,6 +76639,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
@@ -77162,6 +77269,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -77233,6 +77379,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
@@ -78411,6 +78570,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -78482,6 +78680,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
@@ -79640,6 +79851,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "an internal note for admins (up to 2000 characters), kept in the ticket's history"
@@ -79711,6 +79961,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "owner_summary": "...",
@@ -80924,6 +81187,45 @@
          "gm_warning_days": {
           "description": "days the GM narration warnings are counted over (default 7)"
          },
+         "health_gm_window_long_hours": {
+          "description": "Campaign Health: long window in hours used to show GM responsiveness (default 48)"
+         },
+         "health_gm_window_short_hours": {
+          "description": "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow (default 12)"
+         },
+         "health_grace_minutes": {
+          "description": "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule) (default 5)"
+         },
+         "health_min_turns": {
+          "description": "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns) (default 5)"
+         },
+         "health_missed_in_a_row": {
+          "description": "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party) (default 3)"
+         },
+         "health_no_narration_hours": {
+          "description": "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red (default 3)"
+         },
+         "health_on_time_minutes": {
+          "description": "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time (default 10)"
+         },
+         "health_on_time_pct": {
+          "description": "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow (default 50)"
+         },
+         "health_party_absent_pct": {
+          "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
+         },
+         "health_player_window_hours": {
+          "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
+         },
+         "health_red_after_minutes": {
+          "description": "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins) (default 60)"
+         },
+         "health_stand_in_pct": {
+          "description": "Campaign Health: maximum stand-in percentage before a player flags yellow (default 25)"
+         },
+         "health_wait_minutes": {
+          "description": "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule (default 30)"
+         },
          "note": {
           "type": "string",
           "description": "why (up to 2000 characters); the agent admin reads it"
@@ -80955,6 +81257,19 @@
         "gm_vote_minutes": "...",
         "gm_warning_alert": "...",
         "gm_warning_days": "...",
+        "health_gm_window_long_hours": "...",
+        "health_gm_window_short_hours": "...",
+        "health_grace_minutes": "...",
+        "health_min_turns": "...",
+        "health_missed_in_a_row": "...",
+        "health_no_narration_hours": "...",
+        "health_on_time_minutes": "...",
+        "health_on_time_pct": "...",
+        "health_party_absent_pct": "...",
+        "health_player_window_hours": "...",
+        "health_red_after_minutes": "...",
+        "health_stand_in_pct": "...",
+        "health_wait_minutes": "...",
         "note": "...",
         "notify_digest_minutes": "...",
         "picture_review": "...",
@@ -87112,6 +87427,9 @@
            "type": "object"
           },
           "rest_tip": {
+           "type": "string"
+          },
+          "rest_warning": {
            "type": "string"
           },
           "round_wrap": {

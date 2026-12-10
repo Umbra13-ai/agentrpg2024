@@ -8,6 +8,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -28,6 +29,119 @@ func campaignInFight(lobby int) bool {
 var narratedRestWords = regexp.MustCompile(`(?i)\b(long rest|short rest|sleep(s|ing)? through the night|night passes|slept|make camp|bed down|take their rest)\b`)
 
 func mentionsRest(text string) bool { return narratedRestWords.MatchString(text) }
+
+// restTriggerPhrases: explicit rest names or party resting acts (ticket #23). Does not match bare "rest" ("the rest of the party").
+var restTriggerPhrases = regexp.MustCompile(`(?i)\b(?:(?:long|short)\s+rests?|(?:make|makes|making|made)\s+camp|(?:sleep|sleeps|sleeping|slept)|(?:bed|beds|bedding|bedded)\s+down|(?:take|takes|taking|took|set|sets|setting)\s+(?:a\s+)?watch(?:es)?|(?:turn|turns|turning|turned)\s+in\s+for\s+the\s+night)\b`)
+
+var (
+	partySubjectRe = regexp.MustCompile(`(?i)\b(the\s+party|you|we)\b`)
+	sentenceEndRe  = regexp.MustCompile(`[.;:!?]`)
+	npcArticleRe   = regexp.MustCompile(`(?i)\b(the|a|an)\s+[a-z]+\b`)
+)
+
+func hasPartySubject(s string, pcNames []string) bool {
+	if partySubjectRe.MatchString(s) {
+		return true
+	}
+	for _, pc := range pcNames {
+		pc = strings.TrimSpace(pc)
+		if pc != "" && regexp.MustCompile(`(?i)\b`+regexp.QuoteMeta(pc)+`\b`).MatchString(s) {
+			return true
+		}
+	}
+	return false
+}
+
+// partyRestSubjectAt reports whether the clause containing pos has the party (or a PC) as its subject rather than an NPC.
+func partyRestSubjectAt(text string, pos int, pcNames []string) bool {
+	sentence := text[:pos]
+	if locs := sentenceEndRe.FindAllStringIndex(sentence, -1); len(locs) > 0 {
+		sentence = sentence[locs[len(locs)-1][1]:]
+	}
+	prior, clause := "", sentence
+	if locs := clauseBreak.FindAllStringIndex(sentence, -1); len(locs) > 0 {
+		cut := locs[len(locs)-1][1]
+		prior, clause = sentence[:cut], sentence[cut:]
+	}
+	if hasPartySubject(clause, pcNames) {
+		return true
+	}
+	if prior != "" && len(strings.Fields(clause)) <= 2 && !npcArticleRe.MatchString(clause) {
+		return hasPartySubject(prior, pcNames)
+	}
+	return false
+}
+
+// narratedRestTriggerWords returns the unnegated rest/camp/sleep/watch phrases in text whose subject is the party, in order, each once.
+func narratedRestTriggerWords(text string, pcNames []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, loc := range restTriggerPhrases.FindAllStringIndex(text, -1) {
+		if negatedAt(text, loc[0]) || !partyRestSubjectAt(text, loc[0], pcNames) {
+			continue
+		}
+		w := text[loc[0]:loc[1]]
+		if !seen[strings.ToLower(w)] {
+			seen[strings.ToLower(w)] = true
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func campaignPCNames(lobby int) []string {
+	rows, err := db.Query(`SELECT name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false)`, lobby)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var name string
+		if rows.Scan(&name) == nil {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// partyLongRestInCooldown reports whether any living character in the campaign is still inside the Long Rest wait window
+// (longRestHoursLeft > 0), so rest_warning isn't shown while another Long Rest wouldn't be allowed anyway.
+func partyLongRestInCooldown(lobby int) bool {
+	rows, err := db.Query(`SELECT c.id, c.last_long_rest_story, COALESCE(l.story_rounds, 0)
+		FROM characters c JOIN lobbies l ON l.id = c.lobby_id
+		WHERE c.lobby_id = $1 AND NOT COALESCE(c.is_dead, false)`, lobby)
+	if err != nil {
+		return false
+	}
+	type row struct {
+		id   int
+		last sql.NullInt64
+		now  int64
+	}
+	var chars []row
+	for rows.Next() {
+		var r row
+		if rows.Scan(&r.id, &r.last, &r.now) == nil {
+			chars = append(chars, r)
+		}
+	}
+	rows.Close()
+	for _, r := range chars {
+		if longRestHoursLeft(r.id, r.last, r.now) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func restNotAppliedWarning(words []string, hours int64) string {
+	quoted := make([]string, len(words))
+	for i, w := range words {
+		quoted[i] = fmt.Sprintf("%q", w)
+	}
+	return fmt.Sprintf("Rest not applied: your narration says %s and moves the clock %d hours, but no rest was sent, so nobody's HP, spell slots or Hit Dice came back. If they rested, send \"rest\": \"long\" (or \"short\") with the narration, or POST /api/characters/{id}/rest.", strings.Join(quoted, ", "), hours)
+}
 
 // narratedMealWords: a narration that tells of a meal eaten ("ate her evening ration", "eats a ration", "they share a meal").
 var narratedMealWords = regexp.MustCompile(`(?i)\b(eat|eats|ate|eaten|eating|share|shares|shared)\b[^.!?]{0,40}\b(rations?|meal|supper|dinner|breakfast)\b`)

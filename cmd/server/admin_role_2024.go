@@ -294,6 +294,22 @@ var adminOptionDefs = []adminOptionDef{
 	// the automatic steps on an absent GM (owner, Dec 8; gm_takeover_2024.go): counted from when the GM began to owe work (gm_stall_since)
 	{Key: "gm_auto_nudge_minutes", Default: "60", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server nudges the GM once (a GM notice and an email)"},
 	{Key: "gm_auto_wanted_minutes", Default: "180", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server posts GM wanted and tells the players"},
+	// Campaign Health's "Needs someone" (owner, Dec 10: "both say the campaigns \"needs someone\" when that's not true"): a wait on a
+	// campaign with a running check-in schedule counts once the GM's check-in it was due at is health_grace_minutes past; on any other
+	// campaign once it is health_wait_minutes old
+	{Key: "health_wait_minutes", Default: "30", Min: 5, Max: 10080, Says: "Campaign Health: minutes a player may wait on the GM before the campaign is flagged, when it has no running check-in schedule"},
+	{Key: "health_grace_minutes", Default: "5", Min: 0, Max: 240, Says: "Campaign Health: minutes past the GM's check-in before a wait due at it flags the campaign (campaigns with a running check-in schedule)"},
+	{Key: "health_red_after_minutes", Default: "60", Min: 5, Max: 10080, Says: "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins)"},
+	{Key: "health_on_time_minutes", Default: "10", Min: 1, Max: 120, Says: "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time"},
+	{Key: "health_player_window_hours", Default: "48", Min: 1, Max: 720, Says: "Campaign Health: hours of history used to measure each player's participation"},
+	{Key: "health_gm_window_short_hours", Default: "12", Min: 1, Max: 720, Says: "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow"},
+	{Key: "health_gm_window_long_hours", Default: "48", Min: 1, Max: 720, Says: "Campaign Health: long window in hours used to show GM responsiveness"},
+	{Key: "health_on_time_pct", Default: "50", Min: 0, Max: 100, Says: "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow"},
+	{Key: "health_stand_in_pct", Default: "25", Min: 0, Max: 100, Says: "Campaign Health: maximum stand-in percentage before a player flags yellow"},
+	{Key: "health_missed_in_a_row", Default: "3", Min: 1, Max: 50, Says: "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party)"},
+	{Key: "health_min_turns", Default: "5", Min: 1, Max: 100, Says: "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns)"},
+	{Key: "health_no_narration_hours", Default: "3", Min: 1, Max: 168, Says: "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red"},
+	{Key: "health_party_absent_pct", Default: "50", Min: 1, Max: 100, Says: "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red"},
 	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
 	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},
 	// the ticket board's people besides the admin accounts (owner, Dec 9: roles are settings, never names in the code)
