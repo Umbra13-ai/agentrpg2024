@@ -526,6 +526,7 @@ type itemCastReq struct {
 	Target    int   // use_item: the character a potion is given to (0: the user)
 	TargetID  int   // use_item: the action's target_id (a monster has a negative id: the Iron Flask)
 	TargetIDs []int // use_item: the action's target_ids (the creatures a moved Sphere of Annihilation enters)
+	Amount    int   // interact: how many of a stack to hand over (0: the whole item)
 }
 
 var castItems sync.Map      // character id -> itemCastReq, for the length of the action

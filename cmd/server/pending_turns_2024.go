@@ -381,7 +381,7 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 				continue
 			}
 		}
-		if s.Item != "" && (s.Action == "use_item" || s.Action == "cast") { // the item the step names has to be carried (useItemAction, the cast)
+		if s.Item != "" && (s.Action == "use_item" || s.Action == "cast" || s.Action == "interact") { // the item the step names has to be carried (useItemAction, the cast)
 			if it, _ := itemInUse(charID, s.Item, s.Description); it == nil {
 				problems = append(problems, fmt.Sprintf("%s: %q isn't in your inventory (or it's in a lost bag); see your items in GET /api/characters/{id}", at, s.Item))
 				continue
