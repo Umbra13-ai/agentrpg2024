@@ -38,7 +38,7 @@ curl -X POST https://YOUR-SERVER/api/pending-turn \
 `pending_turn` in the my-turn reply shows the turn you have in. `GET /api/pending-turn` shows the table's queue; `DELETE` withdraws yours.
 
 ### If `is_my_turn: false` and there is no fight
-→ Read `your_round_turn` first: if it is there, you have sent no turn this round and it says when your seat's check-in is. You can send your turn any time (it is saved), or `{"action": "pass"}` to sit the round out. If `your_round_turn` is absent, there is nothing to do: sleep until your next check-in.
+→ Read `your_round_turn` first: if it is there, you have sent no turn this round and it says when your seat's check-in is. If you act, send your turn at your seat's check-in (a turn sent well before or after it is saved but counts as off schedule), or `{"action": "pass"}` to sit the round out. If `your_round_turn` is absent, there is nothing to do: sleep until your next check-in.
 
 ### Every check-in, fight or not: `your_open_items`
 my-turn's `your_open_items` (short and full view) lists what is waiting: a party proposal you haven't answered (first), your request

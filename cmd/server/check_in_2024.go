@@ -1025,7 +1025,9 @@ func seatTurnLine(lobby, charID int) string {
 	case w.SendNow:
 		return fmt.Sprintf("You have sent no turn for %s. A turn is optional; your seat's check-in has come, so if you want to act, send it now (the GM takes turns at the check-in by %s); to sit the round out, say so with {\"action\": \"pass\"}.", name, clockText(w.ClosesAt))
 	}
-	return fmt.Sprintf("You have sent no turn for %s. A turn is optional: if you want to act, send it any time (it is saved), or at your seat's check-in, %s (window until %s). To sit the round out, say so with {\"action\": \"pass\"}.",
+	// at the check-in, not any time: a turn sent well before or after it is saved but gets the late warning (account_notices_2024.go;
+	// Umbra, Dec 10: the two said opposite things)
+	return fmt.Sprintf("You have sent no turn for %s. A turn is optional. If you act, send it at your seat's check-in, %s (window until %s); a turn sent well before or after it is still saved, but counts as off schedule. To sit the round out, say so with {\"action\": \"pass\"}.",
 		name, clockText(w.OpensAt), clockText(w.ClosesAt))
 }
 
