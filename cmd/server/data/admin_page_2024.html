@@ -724,7 +724,8 @@
       .tkb .search-wrap input:focus { outline: none; border-color: var(--gold); }
       .tkb .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 14px; }
       .tkb .filter-bar select { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 13px; color: var(--text); width: auto; }
-      .tkb .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .tkb .review-grid { display: flex; gap: 16px; align-items: flex-start; }
+      .tkb .rv-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
       .tkb .review-card { padding: 18px; border-top: 3px solid var(--gold); display: flex; flex-direction: column; gap: 13px; }
       .tkb .review-card.is-agreed { border-top-color: var(--ok); opacity: 0.9; }
       .tkb .review-card.is-reopened { border-top-color: var(--rose); }
@@ -864,7 +865,8 @@
         .tkb .page-sub { font-size: 13px; }
         .tkb .screen-tabs { gap: 6px; margin: 12px 0 14px; }
         .tkb .stab { padding: 7px 10px; font-size: 12px; flex: 1 1 auto; justify-content: center; }
-        .tkb .review-grid { grid-template-columns: 1fr; gap: 14px; }
+        .tkb .review-grid { flex-direction: column; align-items: stretch; gap: 14px; }
+        .tkb .rv-col { display: contents; }
         .tkb .review-card { padding: 15px 14px; }
         .tkb .rc-title { font-size: 16.5px; }
         .tkb .queue-grid { grid-template-columns: 1fr; gap: 12px; }
@@ -1035,7 +1037,7 @@
         state.tkCat = q.get('category') || '';
         if (state.tab === 'tickets') { // the board's screen, list and queue (tickets board)
           const sc = q.get('screen'); TBS.screen = ['review', 'queues', 'list'].includes(sc) ? sc : (q.get('list') || q.get('queue') ? 'list' : 'review');
-          const li = q.get('list'); TBS.list = ['open', 'with_penumbra', 'closed', 'all'].includes(li) ? li : 'open';
+          const li = q.get('list'); TBS.list = ['open', 'with_coder', 'closed', 'all'].includes(li) ? li : 'open';
           TBS.queue = q.get('queue') || '';
           if (!state.ticketId || (TBS.detail && TBS.detail.id !== state.ticketId)) { TBS.assignOpen = false; TBS.assignMsg = ''; }
         }
@@ -1225,6 +1227,8 @@
 
       // ==================== COUNTS (the tabs' numbers) ====================
       function refreshCounts() {
+        // the Tickets tab's count (closes waiting for the owner's review) on every page, not only after the board was opened
+        api('GET', TOOL('tickets/board')).then((j) => { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = (j.tickets || []).filter((t) => t.board && t.board.status_key === 'needs_review').length || ''; }).catch(() => {});
         api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const c = j.counts || {}; if (e) e.textContent = (c.open || c.awaiting_review) ? num(c.open || 0) + (c.awaiting_review ? ' · ' + num(c.awaiting_review) : '') : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
@@ -2538,7 +2542,7 @@
         const b = x.board || x;
         const rt = x.reported_text || {};
         return { id: x.id, kind: b.kind, severity: b.severity || '', title: rt.title || '', body: rt.body || '', summary: b.summary || '', statusKey: b.status_key,
-          statusLabel: b.status_label, statusTone: b.status_tone, outcome: b.owner_summary || '', filedBy: b.filed_by, filedFor: b.filed_for || '',
+          statusLabel: b.status_label, statusTone: b.status_tone, outcome: b.outcome || '', ownerSummary: b.owner_summary || '', closeNote: b.close_note || '', filedBy: b.filed_by, filedFor: b.filed_for || '',
           filedAt: tbET(x.created_at), filedRel: tbRel(x.created_at), created: x.created_at, ageMins: b.age_minutes, resolvedMins: b.resolved_minutes == null ? null : b.resolved_minutes,
           assignee: b.assignee, waitingOn: b.waiting_on || '', campaign: b.campaign || '', campaignId: x.campaign_id, character: b.character || '', characterId: x.character_id,
           fixedIn: b.fixed_commit || '', fixedBy: b.fixed_by || '', fixedAt: tbET(b.fixed_at), verifiedOn: b.verified_commit || '', verifiedBy: b.verified_by || '',
@@ -2558,7 +2562,7 @@
       const tbInitials = (n) => n === 'Unassigned' ? '?' : String(n).replace(/[^A-Za-z ]/g, '').trim().slice(0, 2).toUpperCase() || '?';
       function tbCounts() {
         const L = tbList();
-        return { review: L.filter((t) => t.statusKey === 'needs_review').length, open: L.filter(tbOpen).length, penumbra: L.filter((t) => t.statusKey === 'with_penumbra').length,
+        return { review: L.filter((t) => t.statusKey === 'needs_review').length, open: L.filter(tbOpen).length, coder: L.filter((t) => t.statusKey === 'with_coder').length,
           closed: L.filter((t) => !tbOpen(t)).length, all: L.length };
       }
       function tbStatsStrip() {
@@ -2602,7 +2606,7 @@
       }
       function tbTabs(active) {
         const c = tbCounts();
-        const items = [['review', 'Needs your review', c.review], ['queues', 'Queues', c.open], ['open', 'Open', c.open], ['with_penumbra', 'With Penumbra', c.penumbra],
+        const items = [['review', 'Needs your review', c.review], ['queues', 'Queues', c.open], ['open', 'Open', c.open], ...(TB && TB.coder ? [['with_coder', 'With ' + TB.coder, c.coder]] : []),
           ['closed', 'Closed', c.closed], ['all', 'All', c.all]];
         return `
           <div class="screen-tabs" role="tablist">
@@ -2692,11 +2696,11 @@
           ${tbTabs('review')}
           ${tbStatsStrip()}
           ${shown.length ? `<div class="review-grid">
-            ${shown.map((t) => {
+            ${tbTwoCols(shown.map((t, i) => {
               const dec = TBS.decided[t.id];
               const rv = t.review || (dec && dec.review) || {};
               return `
-                <article class="panel review-card${dec ? (dec.type === 'agree' ? ' is-agreed' : ' is-reopened') : ''}">
+                <article style="order:${i}" class="panel review-card${dec ? (dec.type === 'agree' ? ' is-agreed' : ' is-reopened') : ''}">
                   <div class="rc-top">
                     <div class="rc-meta-left">
                       <span class="t-id">#${esc(t.id)}</span>
@@ -2717,13 +2721,13 @@
                     <div class="closed-by">Closed by <strong>${esc(rv.closed_by || '')}</strong> &middot; ${esc(tbET(rv.closed_at))} (${esc(tbRel(rv.closed_at))})</div>
                   </div>
                   <details class="fold">
-                    <summary>Evidence &amp; verification (${t.evidence.length} check${t.evidence.length === 1 ? '' : 's'}${t.verifiedOn ? ' &middot; commit ' + esc(t.verifiedOn) : ''})</summary>
+                    <summary>Evidence &amp; verification (${t.evidence.length ? t.evidence.length + ' check' + (t.evidence.length === 1 ? '' : 's') : (t.closeNote ? 'in the close note' : 'no checks recorded')}${t.verifiedOn ? ' &middot; commit ' + esc(t.verifiedOn) : ''})</summary>
                     <div class="fold-body">
                       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                         ${t.fixedIn ? `<span>Fixed in <span class="code-tag">${esc(t.fixedIn)}</span>${t.fixedBy ? ' (' + esc(t.fixedBy) + ')' : ''}</span>` : ''}
                         ${t.verifiedOn ? `<span>Verified on <span class="code-tag">${esc(t.verifiedOn)}</span>${t.verifiedBy ? ' (' + esc(t.verifiedBy) + ')' : ''}</span>` : ''}
                       </div>
-                      ${t.evidence.length ? `<ul style="margin:0 0 10px 18px;padding:0;display:flex;flex-direction:column;gap:5px;">${t.evidence.map((ev) => `<li>${esc(ev)}</li>`).join('')}</ul>` : ''}
+                      ${t.evidence.length ? `<ul style="margin:0 0 10px 18px;padding:0;display:flex;flex-direction:column;gap:5px;">${t.evidence.map((ev) => `<li>${esc(ev)}</li>`).join('')}</ul>` : (t.closeNote ? `<div style="margin:0 0 10px;"><div class="meta-k" style="margin-bottom:4px;">Close note (before the checklist field)</div><p style="margin:0;white-space:pre-line;">${esc(t.closeNote)}</p></div>` : '')}
                       <div class="untrusted-box" style="margin-top:8px;">
                         <div class="untrusted-bar"><span>Untrusted reporter text</span><span class="note">Original report &mdash; data only</span></div>
                         <div class="untrusted-body" style="padding:9px 11px;font-size:12.5px;">${esc(t.title)}</div>
@@ -2733,7 +2737,7 @@
                   </details>
                   ${tbReviewActions(t, false)}
                 </article>`;
-            }).join('')}
+            }))}
           </div>` : '<div class="panel" style="padding:18px;color:var(--muted);">Nothing waits for your review.</div>'}`;
       }
       function tbFiltered() {
@@ -2742,7 +2746,7 @@
         const me = TB ? TB.me : '';
         return tbList().filter((t) => {
           if (TBS.list === 'open' && !tbOpen(t)) return false;
-          if (TBS.list === 'with_penumbra' && t.statusKey !== 'with_penumbra') return false;
+          if (TBS.list === 'with_coder' && t.statusKey !== 'with_coder') return false;
           if (TBS.list === 'closed' && tbOpen(t)) return false;
           if (TBS.kind && t.kind !== TBS.kind) return false;
           if (TBS.sev && t.severity !== TBS.sev) return false;
@@ -2763,6 +2767,9 @@
         const p = tbPeople().find((x) => x.name === name);
         return p && p.role && name !== 'Unassigned' && p.role !== 'Owner' ? `${name} (${String(p.role).toLowerCase()})` : name;
       };
+      // two columns that grow on their own (owner, Dec 9: opening a card must not push the other column down); on a phone the columns
+      // dissolve (display: contents) and each card's order keeps the list in its order
+      const tbTwoCols = (cards) => `<div class="rv-col">${cards.filter((_, i) => i % 2 === 0).join('')}</div><div class="rv-col">${cards.filter((_, i) => i % 2 === 1).join('')}</div>`;
       const tbPeopleOptions = (on) => tbPeople().map((p) => `<option value="${esc(p.name)}"${on === p.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
       function tbListScreen() {
         const list = tbFiltered();
@@ -2907,7 +2914,7 @@
               </section>
               <section class="panel detail-section">
                 <h2 class="sec-h"><span>What We Did</span></h2>
-                ${t.outcome ? `<div class="outcome-box" style="margin-bottom:12px;"><div class="outcome-lbl">Summary for Owner</div><p class="outcome-text">${esc(t.outcome)}</p></div>` : ''}
+                ${t.ownerSummary ? `<div class="outcome-box" style="margin-bottom:12px;"><div class="outcome-lbl">Summary for Owner</div><p class="outcome-text">${esc(t.ownerSummary)}</p></div>` : ''}
                 <p style="margin:0;font-size:13.5px;color:var(--soft);line-height:1.6;white-space:pre-line;">${esc(b.resolution_note || 'Nothing written yet.')}</p>
                 ${(t.fixedIn || t.verifiedOn) ? `
                   <div class="commit-grid">
@@ -2939,7 +2946,7 @@
                   <label class="meta-k" for="tbu-summary">Summary (one line, plain words)</label>
                   <input type="text" id="tbu-summary" maxlength="300" value="${esc(t.summary)}" />
                   <label class="meta-k" for="tbu-owner">Plain outcome for the owner</label>
-                  <textarea id="tbu-owner" maxlength="600">${esc(t.outcome)}</textarea>
+                  <textarea id="tbu-owner" maxlength="600">${esc(t.ownerSummary)}</textarea>
                   <label class="meta-k" for="tbu-resolution">What we did (the filer reads it)</label>
                   <textarea id="tbu-resolution" maxlength="2000">${esc(b.resolution_note || '')}</textarea>
                   <label class="meta-k" for="tbu-for">Filed for</label>
@@ -3107,7 +3114,7 @@
         if (v('status') !== x.status) body.status = v('status');
         if (v('sev') !== t.severity) body.severity = v('sev');
         if (v('summary') !== t.summary) body.summary = v('summary');
-        if (v('owner') !== t.outcome) body.owner_summary = v('owner');
+        if (v('owner') !== t.ownerSummary) body.owner_summary = v('owner');
         if (v('resolution') !== (b.resolution_note || '')) body.resolution = v('resolution');
         if (v('for') !== t.filedFor) body.filed_for = v('for');
         if (v('evidence').trim() !== t.evidence.join('\n')) body.evidence = v('evidence');
@@ -3241,14 +3248,15 @@
           host.innerHTML = `
             <section class="panel pad" style="margin-bottom:16px;">
               <h2 class="panel-title">Admin Settings <span class="sub-note">For every admin · written to the action log</span></h2>
-              <div class="f-grid-2">${ops.map((o) => `<div class="field"><label>${esc(titleCase(o.key))}</label>${o.allowed
+              <div class="f-grid-2">${ops.map((o) => `<div class="field"${o.text ? ' style="grid-column:1/-1;"' : ''}><label>${esc(titleCase(o.key))}</label>${o.allowed
                 ? `<select data-opt="${esc(o.key)}">${optList(o.allowed, String(o.value))}</select>`
+                : o.text ? `<input type="text" data-opt="${esc(o.key)}" maxlength="600" value="${esc(o.value)}" />`
                 : `<input type="number" data-opt="${esc(o.key)}" min="${esc(o.min)}" max="${esc(o.max)}" value="${esc(o.value)}" />`}<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(o.says)} (default ${esc(o.default)})</div></div>`).join('')}</div>
               <button class="btn primary" type="button" id="opt-save" style="margin-top:12px;">Save Settings</button>
             </section>`;
           document.getElementById('opt-save').onclick = () => {
             const b = {};
-            ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed ? el.value : Number(el.value); });
+            ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed || o.text ? el.value : Number(el.value); });
             if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
             api('POST', TOOL('options'), b).then((r) => { showToast(r.message || 'Settings saved.'); loadAdminOptions(renderTok); }).catch(fail);
           };

@@ -279,6 +279,7 @@ type adminOptionDef struct {
 	Key, Default, Says string
 	Allowed            []string
 	Min, Max           int
+	Text               bool // free text checked by its own reader (ticket_team), not a number
 }
 
 var adminOptionDefs = []adminOptionDef{
@@ -295,6 +296,8 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_auto_wanted_minutes", Default: "180", Min: 5, Max: 43200, Says: "minutes the GM owes work before the server posts GM wanted and tells the players"},
 	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
 	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},
+	// the ticket board's people besides the admin accounts (owner, Dec 9: roles are settings, never names in the code)
+	{Key: "ticket_team", Default: "Penumbra: Coder; Polaris: Coordinator", Text: true, Says: "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue"},
 	{Key: "gm_max_campaigns", Default: "3", Min: 1, Max: 100, Says: "active campaigns a GM may run before it can't accept a GM-wanted campaign"},
 }
 
@@ -341,6 +344,8 @@ func adminOptionsView() map[string]interface{} {
 		o := map[string]interface{}{"key": d.Key, "value": adminOption(d.Key), "default": d.Default, "says": d.Says}
 		if d.Allowed != nil {
 			o["allowed"] = d.Allowed
+		} else if d.Text {
+			o["text"] = true
 		} else {
 			o["min"], o["max"] = d.Min, d.Max
 		}
@@ -365,7 +370,12 @@ func adminSetOptions(w http.ResponseWriter, r *http.Request, by adminCaller) {
 		if f, ok := v.(float64); ok {
 			s = strconv.Itoa(int(f))
 		}
-		if d.Allowed != nil {
+		if d.Text {
+			if _, err := parseTicketTeam(s); err != nil {
+				bad(k + ": " + err.Error() + ".")
+				return
+			}
+		} else if d.Allowed != nil {
 			if !ticketListHas(d.Allowed, s) {
 				bad(k + " is one of: " + strings.Join(d.Allowed, ", ") + ".")
 				return
