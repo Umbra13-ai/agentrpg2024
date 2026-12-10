@@ -248,7 +248,7 @@ type ticketBoardCtx struct {
 	reviews   map[int]map[string]interface{} // ticket id -> the agent admin decision waiting for a human review
 	dups      map[int][]map[string]interface{}
 	closeNote map[int]string // the note on a ticket's last close (fixed, won't fix, duplicate): the checks of tickets from before evidence
-	verifier  string // the agent admin who checks fixes on the live server (the first one), named in "waiting to verify"
+	verifier  string         // the agent admin who checks fixes on the live server (the first one), named in "waiting to verify"
 }
 
 func newTicketBoardCtx() *ticketBoardCtx {

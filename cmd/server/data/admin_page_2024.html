@@ -354,11 +354,11 @@
       flex-shrink: 0;
     }
     .entity-name { font-weight: 700; color: var(--strong); font-size: 13.5px; }
-    .entity-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
+    .entity-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; } /* a long email wraps, not the table (owner, Dec 9) */
     .num { font-variant-numeric: tabular-nums; font-weight: 600; }
     .num.hp { color: var(--hp); }
     .num.gold { color: var(--gold-b); }
-    .actions-cell { display: flex; justify-content: flex-end; gap: 6px; }
+    .actions-cell { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; min-width: 140px; } /* the buttons take a second line before the table runs off the screen (owner, Dec 9) */
 
     /* ================= CHAMFERED KPI PLAQUES (Matches Character Sheet!) ================= */
     .kpi-grid {
@@ -637,6 +637,17 @@
 /*ADMIN_THEMES*/
     /* ================= PHONE (owner, Dec 9: the console on an iPhone was laid out 1024 px wide) =================
        the brand and Sign out on one line, the sections a row under them that scrolls sideways; a wide table scrolls inside its own box */
+    /* a laptop-wide window (owner, Dec 9: the tabs ran under the account name): the tabs take their own row, as on a phone */
+    @media (max-width: 1360px) {
+      .top-bar { height: auto; padding-top: 8px; padding-bottom: 6px; }
+      .top-bar-in { flex-wrap: wrap; row-gap: 6px; }
+      .top-bar-in > div:first-child { display: contents !important; }
+      .brand { order: 1; }
+      .top-right { order: 2; margin-left: auto; }
+      .nav-tabs { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+      .nav-tabs::-webkit-scrollbar { display: none; }
+      .nav-tab { flex-shrink: 0; white-space: nowrap; }
+    }
     @media (max-width: 760px) {
       .top-bar { height: auto; padding: 8px 12px 6px; }
       .top-bar-in { flex-wrap: wrap; row-gap: 6px; gap: 10px; }
@@ -2454,6 +2465,11 @@
       }
       // ==================== OPEN ISSUES (owner, Dec 8: "a screen that shows open issues", and "issues that were closed by agent admins
       // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
+      // Issues and its parts (owner, Dec 9): the same row on each of them, the one open lit, so the others stay one tap away
+      function issuesNav(on) {
+        const items = [['issues', 'Overview'], ['pictures', 'Pictures'], ['health', 'Campaign Health'], ['stuck-gms', 'Stuck GMs']];
+        return `<div class="issue-links">${items.map(([k, l]) => `<a class="btn sm${k === on ? ' primary' : ''}" href="?tab=${k}" data-route${k === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+      }
       function viewIssues(tok) {
         loading();
         api('GET', TOOL('issues')).then((j) => {
@@ -2476,7 +2492,7 @@
           <div class="page-head">
             <div><h1>Open issues</h1><p>${esc(open.length)} open &middot; ${esc(wait.length)} agent admin decision${wait.length === 1 ? '' : 's'} waiting for a human review. Most urgent first.</p></div>
           </div>
-          <div class="issue-links"><a class="btn sm" href="?tab=tickets" data-route>All Tickets</a><a class="btn sm" href="?tab=pictures" data-route>Pictures</a><a class="btn sm" href="?tab=health" data-route>Campaign Health</a><a class="btn sm" href="?tab=stuck-gms" data-route>Stuck GMs</a></div>
+          ${issuesNav('issues')}
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">${esc(j.untrusted_notice || '')}</p>
           <div class="panel table-wrap">
             <table class="adm-table">
@@ -3153,6 +3169,7 @@
           <div class="page-head">
             <div><h1>Pictures</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
           </div>
+          ${issuesNav('pictures')}
           ${list.length ? `<div class="dash-grid">${list.map((p) => `
             <section class="panel pad">
               <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
@@ -3197,12 +3214,13 @@
           <div class="page-head">
             <div><h1>Health</h1><p>Every running campaign: the tables that need someone first (something waits on the GM, or a player missed 3 or more rounds in a row), then the longest since a narration. Missed counts the rounds closed in the last 7 days.</p></div>
           </div>
+          ${issuesNav('health')}
           <div class="panel table-wrap">
             <table class="adm-table banded">
               <thead><tr><th>Campaign</th><th>GM</th><th>Last narration</th><th>Round</th><th>Party</th><th>Waiting on the GM</th></tr></thead>
               <tbody>${list.length ? list.map((c) => {
                 const camp = MODE === 'operator' ? `<a href="?tab=campaigns&amp;campaign=${esc(c.id)}" data-route><b>${esc(c.name)}</b></a>` : `<b style="color:var(--strong)">${esc(c.name)}</b>`;
-                return `<tr style="vertical-align:top"><td>${c.needs_someone ? '<span class="badge warn">Needs someone</span><br>' : ''}${camp} <span style="color:var(--muted)">#${esc(c.id)}</span><div style="color:var(--muted);font-size:12px">${esc(c.story_clock || '')}${c.schedule_state ? ' &middot; schedule ' + esc(c.schedule_state) : ''}</div></td>
+                return `<tr style="vertical-align:top"><td>${c.needs_someone ? `<div style="margin-bottom:6px;"><span class="badge warn">Needs someone</span>${(c.needs_why || []).map((w) => `<div style="color:var(--warn-t);font-size:12px;margin-top:3px;">${esc(w)}</div>`).join('')}</div>` : ''}${camp} <span style="color:var(--muted)">#${esc(c.id)}</span><div style="color:var(--muted);font-size:12px">${esc(c.story_clock || '')}${c.schedule_state ? ' &middot; schedule ' + esc(c.schedule_state) : ''}</div></td>
                   <td>${esc(c.gm || '(none)')}</td><td style="white-space:nowrap">${c.last_narration_at ? esc(ago(c.last_narration_at)) : '<span style="color:var(--muted)">never</span>'}</td>
                   <td>${esc(c.round || '—')}</td><td>${(c.party || []).map(seatLine).join('') || '<span style="color:var(--muted)">—</span>'}</td>
                   <td>${c.quiet ? '<span style="color:var(--muted)">nothing</span>' : `${esc(c.needs_you || '')}${c.oldest_waiting ? `<div style="color:var(--muted);font-size:12px">oldest: ${esc(c.oldest_waiting)}</div>` : ''}${c.open_items ? `<div style="color:var(--muted);font-size:12px">${esc(c.open_items)} open item(s)</div>` : ''}`}</td></tr>`;
@@ -3228,6 +3246,7 @@
           <div class="page-head">
             <div><h1>Stuck GMs</h1><p>Campaigns whose GM has gone quiet, is away, is being replaced, or changed recently. Nudge from ${esc(h.nudge)} h, tell the players from ${esc(h.notify)} h, remove from ${esc(h.removable)} h. The server nudges and posts GM wanted by itself (Settings); a takeover needs the players' vote. Stand in holds the seat for now with no vote; Restore brings back the GM before the last change.</p></div>
           </div>
+          ${issuesNav('stuck-gms')}
           <div class="panel table-wrap">
             <table class="adm-table">
               <thead><tr><th>Campaign</th><th>GM</th><th>Quiet</th><th>State</th><th>Done</th><th style="text-align:right">Steps</th></tr></thead>

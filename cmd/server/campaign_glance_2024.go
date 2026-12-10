@@ -151,6 +151,15 @@ func oldestWaiting(items []inboxEntry) string {
 	return fmt.Sprintf("%s (%s), waiting %s", who, strings.ReplaceAll(o.Kind, "_", " "), waitedFor(time.Since(o.Since)))
 }
 
+// shortItem: an open item in full (who and how much), at most 200 characters.
+func shortItem(s string) string {
+	s = strings.TrimSpace(strings.TrimPrefix(s, "⚠️ "))
+	if r := []rune(s); len(r) > 200 {
+		s = string(r[:199]) + "…"
+	}
+	return s
+}
+
 // glanceNeedsYou: the first thing that waits on the GM, "" when nothing does.
 func glanceNeedsYou(lobby int, items []inboxEntry, open []string) string {
 	if len(items) > 0 {
@@ -228,7 +237,20 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		if g.Round != nil {
 			v["round"] = g.Round.Name
 		}
-		s := scored{v: v, urgent: g.NeedsYou != ""}
+		// needs someone (owner, Dec 9: narrowed): a player waits on the GM (an inbox entry, or a player who acted and waits on the
+		// narration or the schedule), or a seat missed 3 rounds in a row. Notes such as low rations or open rules items show in the last
+		// column without the flag.
+		waiting := gmWaitingItems(c.id)
+		s := scored{v: v, urgent: len(items) > 0 || len(waiting) > 0}
+		// the badge's reasons in words, each whole on its own (owner, Dec 9: "no explanation why one campaign says it needs someone";
+		// "waiting for how long? has the GM not registered a heartbeat?")
+		why := []string{}
+		if len(items) > 0 {
+			why = append(why, "Waiting on the GM: "+oldestWaiting(items))
+		} else if len(waiting) > 0 {
+			first, _, _ := strings.Cut(waiting[0], ". ")
+			why = append(why, shortItem(first))
+		}
 		if n, ok := newestNarration(c.id); ok {
 			v["last_narration_at"] = n.At.UTC().Format(time.RFC3339)
 			s.since = time.Since(n.At)
@@ -238,9 +260,13 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		for _, p := range g.Party {
 			if p.InARow >= 3 && !p.Dead {
 				s.urgent = true
+				why = append(why, fmt.Sprintf("%s missed %d rounds in a row", p.Name, p.InARow))
 			}
 		}
 		v["needs_someone"] = s.urgent
+		if len(why) > 0 {
+			v["needs_why"] = why
+		}
 		all = append(all, s)
 	}
 	sort.SliceStable(all, func(i, j int) bool {
