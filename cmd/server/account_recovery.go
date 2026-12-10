@@ -527,6 +527,11 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	if req.Admin == nil {
 		req.Admin = req.Moderator
 	}
+	if req.Owner != nil && opBy(r) != "operator" { // only the operator key's own session marks the owner: no admin makes itself owner (Polaris, Dec 10)
+		writeJSONStatus(w, http.StatusForbidden, map[string]interface{}{"error": "operator_only",
+			"message": "Only the operator key's session can mark or unmark the owner. Nothing was changed."})
+		return
+	}
 	if req.Owner != nil && req.Admin == nil {
 		if req.HumanID <= 0 {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "human_id_required", "message": "owner is for a human account: send human_id. Nothing was changed."})
@@ -550,7 +555,7 @@ func handleAdminModerator(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.HumanID > 0 {
 		var alias string
-		if err := db.QueryRow(`UPDATE humans SET is_admin = $1 WHERE id = $2 AND closed_at IS NULL RETURNING alias`, *req.Admin, req.HumanID).Scan(&alias); err != nil {
+		if err := db.QueryRow(`UPDATE humans SET is_admin = $1, is_owner = COALESCE(is_owner, false) AND $1 WHERE id = $2 AND closed_at IS NULL RETURNING alias`, *req.Admin, req.HumanID).Scan(&alias); err != nil {
 			if answerDBFailure(w, err, "the human account") {
 				return
 			}

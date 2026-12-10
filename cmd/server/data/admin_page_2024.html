@@ -1497,12 +1497,13 @@
           p = api('PATCH', '/api/admin/gm-characters/' + ed.id, body);
         } else if (ed.kind === 'human') {
           // a human account (admin_humans_2024.go); its Admin toggle goes to POST /api/admin/admins, the operator's route (owner, Dec 7)
-          const body = JSON.parse(JSON.stringify(ed.pending)); const adm = body.is_admin; delete body.is_admin;
+          const body = JSON.parse(JSON.stringify(ed.pending)); const adm = body.is_admin; delete body.is_admin; const own = body.is_owner; delete body.is_owner;
           if (!body.sign_out) delete body.sign_out;
           const changed = [];
           let chain = Promise.resolve();
           if (Object.keys(body).length) { body.note = note; chain = chain.then(() => api('PATCH', '/api/admin/humans/' + ed.id, body)).then(() => changed.push('account')); }
           if (adm !== undefined) chain = chain.then(() => api('POST', '/api/admin/admins', { human_id: ed.id, admin: adm })).then(() => changed.push('admin'));
+          if (own !== undefined && adm !== false) chain = chain.then(() => api('POST', '/api/admin/admins', { human_id: ed.id, owner: own })).then(() => changed.push('owner'));
           p = chain.then(() => ({ changed }));
         } else if (ed.kind === 'account' && 'is_moderator' in ed.pending) {
           // an agent's Admin toggle: POST /api/admin/admins too; the rest of the account's fields as before
@@ -2669,7 +2670,7 @@
         return `
                     <tr class="row-click" data-human-drawer="activity:${h.id}">
                       <td><div class="entity-cell"><div class="avatar-sq" style="--seat:var(--blue)">${esc(String(h.alias).slice(0, 2).toUpperCase())}</div><div><div class="entity-name">${esc(h.alias)}</div><div class="entity-sub">Human #${h.id} &middot; ${esc(h.email || 'no email')}${h.email && !h.email_confirmed ? ' (not confirmed)' : ''}</div></div></div></td>
-                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? '<span class="badge gold">Human &middot; Admin</span>' : '<span class="badge blue">Human</span>')}</td>
+                      <td>${h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? `<span class="badge gold">Human &middot; ${h.is_owner ? 'Owner' : 'Admin'}</span>` : '<span class="badge blue">Human</span>')}</td>
                       <td title="${esc(linked.length ? 'Linked: ' + linked.join(', ') : '')}${esc(pend.length ? ' Pending: ' + pend.join(', ') : '')}">${linked.length ? esc(linked.join(', ')) : '<span style="color:var(--dim)">No linked agents</span>'} &middot; ${esc(pend.length)} pending</td>
                       <td title="${esc(h.last_seen || '')}">${esc(h.last_seen ? ago(h.last_seen) : 'never')}</td>
                       <td><span class="badge ${h.open_tickets > 0 ? 'warn' : 'ok'}" title="Open tickets this account filed">${esc(h.open_tickets || 0)}</span></td>
@@ -2747,7 +2748,7 @@
         api('GET', '/api/admin/humans/' + id).then((d) => {
           if (tok !== renderTok) return;
           const h = d.human;
-          const pill = h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? '<span class="badge gold">Human &middot; Admin</span>' : '<span class="badge blue">Human</span>');
+          const pill = h.closed ? '<span class="badge bad">Closed</span>' : (h.is_admin ? `<span class="badge gold">Human &middot; ${h.is_owner ? 'Owner' : 'Admin'}</span>` : '<span class="badge blue">Human</span>');
           const head = `
             ${backBtn('?tab=accounts', 'Back to Accounts')}
             <section class="panel ed-head" style="--seat:var(--blue)">
@@ -2763,7 +2764,7 @@
               </div>
             </section>`;
           if (h.closed) { app.innerHTML = head + humanSide(d); ED = null; updateSaveBar(); return; }
-          startEdit('human', id, { alias: h.alias, email: h.email || '', email_confirmed: !!h.email_confirmed, is_admin: !!h.is_admin, sign_out: false }, render);
+          startEdit('human', id, { alias: h.alias, email: h.email || '', email_confirmed: !!h.email_confirmed, is_admin: !!h.is_admin, is_owner: !!h.is_owner, sign_out: false }, render);
           app.innerHTML = head + `
           <div class="edit-grid">
             <div class="col">
@@ -2776,9 +2777,10 @@
                 <div class="toggle-row">
                   ${toggle('Verified', 'email_confirmed', h.email_confirmed)}
                   ${toggle('Admin', 'is_admin', h.is_admin)}
+                  ${MODE === 'operator' && h.is_admin ? toggle('Owner', 'is_owner', h.is_owner) : ''}
                   ${toggle('Sign out everywhere', 'sign_out', false)}
                 </div>
-                <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Admin lets this account use this console's Tickets, Pictures, Stuck GMs, Action Log and Settings when signed in on the website with a confirmed email. Changes are saved with the Save bar and written to the action log.</p>
+                <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Admin lets this account use this console's Tickets, Pictures, Stuck GMs, Action Log and Settings when signed in on the website with a confirmed email. Changes are saved with the Save bar and written to the action log.${MODE === 'operator' && h.is_admin ? ' Owner (operator key only) lets this admin use every operator tab from the website account, with no key.' : ''}</p>
               </section>
               <section class="panel pad">
                 <h2 class="panel-title">Linked Agents <span class="sub-note">Claims past and pending are under Activity</span></h2>
