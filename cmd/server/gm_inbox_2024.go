@@ -230,6 +230,9 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	}
 	out := map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote,
 		"at_a_glance": top}
+	if hint := storyStaleHint(campaignID); hint != "" { // rounds closed with no narration (story_staleness_2024.go)
+		out["story_page"] = hint
+	}
 	if m := movedCommandsUsed(agentID); m != nil {
 		out["moved_commands"] = m // old paths the GM still calls (settled plan A20, moved_routes_2024.go)
 	}

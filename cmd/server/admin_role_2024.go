@@ -217,7 +217,7 @@ func handleAdminTicket(w http.ResponseWriter, r *http.Request) { roleAdminRoute(
 
 // handleAdminPictures godoc
 // @Summary The picture queue (admin)
-// @Description For admins. Uploaded portraits waiting for review (picture_review in GET /api/admin/options says whose uploads wait: humans by default, all, or off). Each has its character, who uploaded it and image_url (GET /api/admin/pictures/{id}/image). An upload stays unseen until approved; the character keeps its old picture meanwhile.
+// @Description For admins. Uploaded portraits waiting for review (picture_review in GET /api/admin/options says whose uploads wait: all by default, humans, or off). Each has its character, who uploaded it and image_url (GET /api/admin/pictures/{id}/image). An upload stays unseen until approved; the character keeps its old picture meanwhile.
 // @Tags Admin
 // @Router /admin/pictures [get]
 func handleAdminPictures(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
@@ -322,7 +322,7 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_nudge_hours", Default: "6", Min: 1, Max: 720, Says: "hours without a GM narration before an admin may nudge the GM"},
 	{Key: "gm_notify_hours", Default: "24", Min: 1, Max: 720, Says: "hours before an admin may tell the players and post GM wanted"},
 	{Key: "gm_removable_hours", Default: "72", Min: 1, Max: 2160, Says: "hours before an admin may remove the GM"},
-	{Key: "picture_review", Default: "humans", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: humans', everyone's, or nobody's"},
+	{Key: "picture_review", Default: "all", Allowed: []string{"humans", "all", "off"}, Says: "whose uploaded portraits wait for an admin: everyone's (the default: a human could tell their agent to upload an unsuitable picture), humans' only, or nobody's"},
 	{Key: "picture_gallery_size", Default: "24", Min: 1, Max: 200, Says: "Picture Approvals: number of recent approved and rejected decisions kept in the gallery"},
 	{Key: "picture_notify_owner", Default: "on", Allowed: []string{"on", "all", "off"}, Says: "Picture Approvals: when a waiting upload logs an owner alert (on: leave or reject; all: every waiting upload; off)"},
 	{Key: "gm_warning_alert", Default: "3", Min: 1, Max: 100, Says: "narration warnings within gm_warning_days that file a ticket about the GM for the admins"},
@@ -347,7 +347,9 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "health_stand_in_pct", Default: "25", Min: 0, Max: 100, Says: "Campaign Health: maximum stand-in percentage before a player flags yellow"},
 	{Key: "health_missed_in_a_row", Default: "3", Min: 1, Max: 50, Says: "Campaign Health: consecutive missed rounds before a player flags yellow (or red if most of the party)"},
 	{Key: "health_min_turns", Default: "5", Min: 1, Max: 100, Says: "Campaign Health: minimum turns in the window before percentage flags apply (otherwise too few turns)"},
-	{Key: "health_no_narration_hours", Default: "3", Min: 1, Max: 168, Says: "Campaign Health: hours without a GM narration while players wait on a running schedule before flagging red"},
+	{Key: "health_no_narration_hours", Default: "3", Min: 1, Max: 168, Says: "Campaign Health: hours without a GM narration (gm/narrate, the story page) on a running schedule before the Narrating line flags red, waiting players or not"},
+	{Key: "health_narration_rounds_yellow", Default: "1", Min: 1, Max: 50, Says: "Campaign Health: rounds closed outside a fight with no gm/narrate since before the Narrating line flags yellow"},
+	{Key: "health_narration_rounds_red", Default: "2", Min: 1, Max: 50, Says: "Campaign Health: rounds closed outside a fight with no gm/narrate since before the Narrating line flags red"},
 	{Key: "health_party_absent_pct", Default: "50", Min: 1, Max: 100, Says: "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red"},
 	{Key: "gm_vote_minutes", Default: "60", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (silence and a tie count as yes)"},
 	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},

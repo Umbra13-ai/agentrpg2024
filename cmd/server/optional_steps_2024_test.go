@@ -14,6 +14,7 @@ import (
 // it; none of it ever holds the character back from being ready or joining. The shop is not part of this: it is as it was.
 func TestPostgresThePortraitIsAnsweredNotSkipped(t *testing.T) {
 	testPostgres(t)
+	pictureReviewOff(t) // uploads apply at once in this test
 	gm, gmTok := pgAgent(t, "optional gm")
 	_, tok := pgAgent(t, "optional player")
 	_, j := pgCall(t, "POST", "/api/characters", tok, pgRogue(fmt.Sprintf("Pg Optional %d", gm)))
