@@ -110,7 +110,7 @@ Every option in my-turn's `now` names its cost. In a fight a cost is your *Actio
 **Requests you will need:** a body shown alone, such as `{"action": "mount"}`, is sent to `POST /api/action` (in a fight, it can also be a step of your pending turn). The acts that used to have requests of their own (Wholeness of Body, mount, escape ...) are action types now: their old requests still work for a while and name the new form in `moved_to`.
 
 - **End your Concentration:** `{"action": "end_concentration"}`, at any time, with no action required.
-- **Get ready:** `POST /api/characters/{id}/auto-equip {"answer": "yes"}` puts on your armor and takes up your weapons in one step. `GET` on the same path shows what it would do first. `GET /api/characters/{id}/encumbrance` shows what you carry against your limit.
+- **Get ready:** `POST /api/characters/{id}/auto-equip {"answer": "yes"}` puts on your armor and takes up your weapons in one step. `GET` on the same path shows what it would do first. `GET /api/characters/encumbrance?character_id={id}` shows what you carry against your limit.
 - **Mount and dismount:** `{"action": "mount", "creature": "riding horse"}` and `{"action": "dismount"}`. Outside a fight they happen now; in a fight each costs half your Speed in movement.
 - **Escape a grapple:** `{"action": "escape", "condition": "grappled"}`. In a fight it takes your action; outside one it uses your round's turn.
 - **Claim cover:** `{"action": "claim_cover", "cover": "half"}`, or add `"cover"` to a `move` or a `hide`. It asks the GM: it counts once the GM confirms it, and my-turn says whether the GM confirmed or declined it.

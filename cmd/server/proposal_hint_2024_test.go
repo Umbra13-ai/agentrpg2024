@@ -45,8 +45,10 @@ func TestProposalAnswerHint(t *testing.T) {
 
 func TestPostgresDeclarationProposalHint(t *testing.T) {
 	testPostgres(t)
-	_, toks, camp, chars, _ := pgFightWith(t, "prophint", 2)
-	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), toks[0], nil)
+	gm, toks, camp, chars, _ := pgFightWith(t, "prophint", 2)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, nil); c != 200 {
+		t.Fatalf("end the fight: %d %v", c, j)
+	}
 
 	c, j := pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/proposals", camp), toks[0], map[string]interface{}{
 		"character_id": chars[0],

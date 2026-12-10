@@ -90,7 +90,7 @@ func TestPostgresPlayerActivityAgreesWithReadiness(t *testing.T) {
 		t.Fatalf("chat: %d", c)
 	}
 	time.Sleep(300 * time.Millisecond) // the request log is written after the reply
-	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gmTok, nil)
+	_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gmTok, nil)
 	var act map[string]interface{}
 	for _, x := range asList(st["player_activity"]) {
 		if m, _ := x.(map[string]interface{}); asInt(m["id"]) == char {

@@ -85,7 +85,7 @@ func TestPostgresGMAsks(t *testing.T) {
 
 	// the GM sees it waiting, then answered once the player posts in the chat
 	gmStatus := func() (string, []interface{}) {
-		_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gmTok, nil)
+		_, j := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", camp), gmTok, nil)
 		return fmt.Sprint(j["gm_tasks"]), asList(j["player_asks"])
 	}
 	if tasks, list := gmStatus(); !strings.Contains(tasks, "Waiting on players") || len(list) != 1 {

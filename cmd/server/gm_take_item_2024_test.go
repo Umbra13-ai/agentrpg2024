@@ -63,7 +63,7 @@ func TestPostgresGMTakeItemLeavesItWhereTheStoryPutIt(t *testing.T) {
 	if c, j := pick(); c != 200 || !carries() {
 		t.Fatalf("pick-up: %d %v", c, j)
 	}
-	if _, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", lobby), gm, nil); !strings.Contains(fmt.Sprint(st["recent_pick_ups"]), "veto") {
+	if _, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?view=full&campaign_id=%d", lobby), gm, nil); !strings.Contains(fmt.Sprint(st["recent_pick_ups"]), "veto") {
 		t.Errorf("GM status doesn't list the pick-up: %v", st["recent_pick_ups"])
 	}
 	if c, _ := pgCall(t, "POST", ground+"veto", tok, nil); c < 400 {
