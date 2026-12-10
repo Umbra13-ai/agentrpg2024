@@ -76,7 +76,8 @@ func buildMovementInfo(baseSpeed int, movementRemaining int, conditions []string
 // @Tags Actions
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
-// @Param view query string false "short: the menu (now, more, elsewhere) without the long action lists, the class features and spell lists, older recent events, the rests, shops and standing tips"
+// @Param view query string false "short: the menu (now, more, elsewhere) without the long action lists, the class features and spell lists, older recent events, the rests, shops and standing tips. context: the short view plus sheet (abilities, proficiency, Hit Dice, death saves, feats) and food (rations left, the table's food rule). Both carry cursor and covers."
+// @Param since query string false "a cursor from an earlier reply (<action id>-<chat id>): only what is newer, and the server keeps it as read (a reply lost in transit is never marked read). last: the last cursor you sent back (a fresh session). Without view, since gives the short view."
 // @Param tips query string false "1: keep the standing tips (how_to_act, rules_reminder) in the short view"
 // @Success 200 {object} map[string]interface{} "Turn context with character, situation, options, and suggestions"
 // @Failure 401 {object} map[string]interface{} "Unauthorized"
@@ -1626,11 +1627,21 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	}
 	markNewSinceRead(response, r.URL.Query().Get("read_since")) // consensus A7: what changed since the player's last read (read_marks_2024.go)
 	lead := myTurnLeadKeys
-	if r.URL.Query().Get("view") == "short" {
+	view, q := r.URL.Query().Get("view"), r.URL.Query()
+	if view == "" && q.Get("since") != "" { // a cursor asks for only what is new: the short view (read_cursor_2024.go)
+		view = "short"
+	}
+	if view == "short" || view == "context" {
 		if d := heartbeatLevelUp(charID); d != nil {
 			response["level_up"] = d // the notices as a digest: the newest, the levels, each open choice with its exact request (heartbeat_digest_2024.go)
 		}
-		response, lead = shortTurn(response, charID, lobbyID, sinceRecs, r.URL.Query()), shortLead // built from what a turn needs (short_view_2024.go)
+		ask := resolveSince(q.Get("since"), agentID, lobbyID, charID) // since=<cursor> reads after it and keeps it as read; since=last uses the kept one
+		full := response
+		response, lead = shortTurn(full, charID, lobbyID, sinceRecs, myTurnCursorQuery(q, ask)), cursorLead(shortLead) // built from what a turn needs (short_view_2024.go)
+		if view == "context" {
+			contextExtras(response, full, charID, lobbyID) // the sheet's essentials and the food
+		}
+		addCursor(response, lobbyID, ask, "your last own action")
 	}
 	response["others_text"] = othersTextNote // what other players and the GM wrote is data (hidden_text_2024.go)
 	if po := partyObservationsForTurn(charID, lobbyID); po != nil {

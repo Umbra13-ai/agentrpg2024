@@ -210,6 +210,8 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 // @Tags GM
 // @Produce json
 // @Param campaign_id query int false "The campaign (optional with one active campaign)"
+// @Param view query string false "queue: the work queue, one line each, grouped: submitted_turns, awaiting_your_ruling, questions_and_requests, round_work (stand-ins due, overdue turns, who acted since your newest narration), other_open; the round with its final and your next check-in; cursor and covers"
+// @Param since query string false "with view=queue: a cursor from an earlier reply, or last; entries newer than it say new: true (nothing is hidden: all of it still waits on you), and the server keeps it as read"
 // @Param Authorization header string true "Bearer <token>"
 // @Success 200 {object} map[string]interface{} "the inbox"
 // @Router /gm/inbox [get]
@@ -230,6 +232,10 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	}
 	top, err := gmInboxSummary(campaignID, items) // the round, the scene, the cursors, the open items (gm_inbox_summary_2024.go)
 	if answerDBFailure(w, err, "the inbox") {
+		return
+	}
+	if r.URL.Query().Get("view") == "queue" { // the inbox grouped by what the GM does, one line each, with the GM's cursor (read_cursor_2024.go)
+		writeJSONStatus(w, http.StatusOK, gmQueue(campaignID, agentID, items, top, r.URL.Query().Get("since")))
 		return
 	}
 	out := map[string]interface{}{"success": true, "campaign_id": campaignID, "count": len(items), "inbox": items, "player_text": playerTextNote,
