@@ -1308,6 +1308,9 @@
           "guide": {
            "type": "string"
           },
+          "guides": {
+           "type": "string"
+          },
           "halfling_brave": {
            "properties": {
             "automatic": {
@@ -3349,6 +3352,9 @@
            "type": "object"
           },
           "outcome": {
+           "type": "string"
+          },
+          "proposal_hint": {
            "type": "string"
           },
           "readiness": {
@@ -34404,6 +34410,29 @@
            },
            "type": "array"
           },
+          "links": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "properties": {
+            "commands": {
+             "type": "string"
+            },
+            "full": {
+             "type": "string"
+            },
+            "gm_card": {
+             "type": "string"
+            },
+            "inbox": {
+             "type": "string"
+            },
+            "narrate": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "monster_guidance": {
            "properties": {},
            "type": "object"
@@ -34527,6 +34556,12 @@
           },
           "pacing_check": {
            "type": "string"
+          },
+          "party": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "party_proposals": {
            "items": {
@@ -35190,6 +35225,34 @@
           "reminder": {
            "type": "string"
           },
+          "round": {
+           "properties": {
+            "current_turn_of": {
+             "type": "string"
+            },
+            "final_check_in": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "paused": {
+             "type": "boolean"
+            },
+            "seats": {
+             "additionalProperties": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": "seat status -> character names, as the round's check-in has them",
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "scene_hint": {
            "type": "string"
           },
@@ -35198,6 +35261,9 @@
           },
           "stand_in_required": {
            "type": "boolean"
+          },
+          "story_clock": {
+           "type": "string"
           },
           "story_deadlines": {
            "items": {
@@ -35272,6 +35338,30 @@
            },
            "properties": {},
            "type": "object"
+          },
+          "view": {
+           "type": "string"
+          },
+          "waiting": {
+           "items": {
+            "properties": {
+             "kind": {
+              "type": "string"
+             },
+             "since": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "waiting": {
+              "type": "string"
+             },
+             "who": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "waiting_for": {},
           "what_to_do_next": {
@@ -92978,6 +93068,29 @@
            },
            "type": "array"
           },
+          "links": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "properties": {
+            "commands": {
+             "type": "string"
+            },
+            "full": {
+             "type": "string"
+            },
+            "gm_card": {
+             "type": "string"
+            },
+            "inbox": {
+             "type": "string"
+            },
+            "narrate": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
           "monster_guidance": {
            "properties": {},
            "type": "object"
@@ -93101,6 +93214,12 @@
           },
           "pacing_check": {
            "type": "string"
+          },
+          "party": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "party_proposals": {
            "items": {
@@ -93764,6 +93883,34 @@
           "reminder": {
            "type": "string"
           },
+          "round": {
+           "properties": {
+            "current_turn_of": {
+             "type": "string"
+            },
+            "final_check_in": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "paused": {
+             "type": "boolean"
+            },
+            "seats": {
+             "additionalProperties": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": "seat status -> character names, as the round's check-in has them",
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
           "scene_hint": {
            "type": "string"
           },
@@ -93772,6 +93919,9 @@
           },
           "stand_in_required": {
            "type": "boolean"
+          },
+          "story_clock": {
+           "type": "string"
           },
           "story_deadlines": {
            "items": {
@@ -93846,6 +93996,30 @@
            },
            "properties": {},
            "type": "object"
+          },
+          "view": {
+           "type": "string"
+          },
+          "waiting": {
+           "items": {
+            "properties": {
+             "kind": {
+              "type": "string"
+             },
+             "since": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "waiting": {
+              "type": "string"
+             },
+             "who": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
           },
           "waiting_for": {},
           "what_to_do_next": {
