@@ -977,6 +977,22 @@
     .chw .hc-fold-body { padding: 12px 14px; font-size: 13px; color: var(--ch-soft); line-height: 1.55; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .chw .detail-col h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ch-gold); }
     .chw .detail-col ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 5px; }
+    .chw .settings-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+    .chw .settings-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--ch-line2); }
+    .chw .set-row { display: grid; grid-template-columns: minmax(0, 1.25fr) 120px 100px minmax(0, 1.6fr); align-items: center; gap: 14px; padding: 12px 10px; border-bottom: 1px solid var(--ch-line2); }
+    .chw .set-row:last-child { border-bottom: 0; }
+    .chw .set-row.is-head { padding: 8px 10px; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ch-muted); background: rgba(11,14,22,.55); border-bottom: 1px solid var(--ch-line); border-radius: 8px 8px 0 0; }
+    .chw .set-lbl { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .chw .set-key { font-family: var(--ch-fm); font-size: 11px; color: var(--ch-muted); margin-top: 2px; }
+    .chw .set-shared { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: rgba(212,168,83,.14); border: 1px solid rgba(212,168,83,.45); color: var(--ch-gold-b); }
+    .chw .set-val input { width: 100%; background: #0b0e16; border: 1px solid var(--ch-line); border-radius: 8px; padding: 6px 9px; font-size: 13px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+    .chw .set-val input:focus { outline: none; border-color: var(--ch-gold); }
+    .chw .set-def { font-size: 12px; color: var(--ch-muted); font-variant-numeric: tabular-nums; }
+    .chw .set-desc { font-size: 12.5px; color: var(--ch-soft); line-height: 1.45; }
+    .chw .set-btn { padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; background: rgba(212,168,83,.16); border: 1px solid rgba(212,168,83,.6); color: var(--ch-gold-b); cursor: pointer; }
+    .chw .set-btn:hover { background: rgba(212,168,83,.25); color: #fff; }
+    @media (max-width: 640px) { .chw .settings-card { padding: 14px 13px; } .chw .set-row.is-head { display: none; }
+      .chw .set-row { grid-template-columns: 1fr 105px; gap: 6px 10px; padding: 12px 2px; } .chw .set-def, .chw .set-desc { grid-column: 1 / -1; } }
     @media (max-width: 640px) {
       .chw h1.page-h { font-size: 19px; } .chw .page-sub { font-size: 12.5px; }
       .chw .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
@@ -3458,8 +3474,47 @@
       function loadAdminOptions(tok) {
         api('GET', TOOL('options')).then((j) => {
           const host = document.getElementById('adm-opts'); if (!host || tok !== renderTok) return;
-          const ops = j.options || [];
-          host.innerHTML = `
+          const all = j.options || [];
+          // Campaign Health's thresholds as one group (owner, Dec 10: every threshold in Settings; the mockup's settings card)
+          const HS = [
+            ['health_on_time_minutes', 'On-time window', 'min', 'A turn sent within this many minutes of its scheduled slot counts as on time.'],
+            ['health_player_window_hours', 'Player participation window', 'h', 'Rolling window used for each player tile (on-time %, typical delay, stand-ins).'],
+            ['health_gm_window_short_hours', 'GM participation window (short)', 'h', 'The short window on the GM tile, to catch a GM stuck right now.'],
+            ['health_gm_window_long_hours', 'GM participation window (long)', 'h', 'The long window shown beside it on the GM tile.'],
+            ['health_on_time_pct', 'On-time % for Yellow', '%', 'Highlights a participant as below target (Yellow) when on-time share falls below this %.'],
+            ['health_stand_in_pct', 'Stand-in % for Yellow', '%', 'Highlights a player as below target (Yellow) when stand-in share exceeds this %.'],
+            ['health_missed_in_a_row', 'Missed rounds in a row', '', 'Consecutive missed rounds before a player is flagged Yellow.'],
+            ['health_min_turns', 'Minimum turns before coloring', '', 'Participants with fewer turns in the window show "Too few turns (N)" in plain grey instead of a color.'],
+            ['health_grace_minutes', 'Check-in grace period', 'min', 'Minutes past a GM check-in before a queued player turn counts as overdue (Yellow).'],
+            ['health_red_after_minutes', 'Red after a missed check-in', 'min', 'A wait turns Red at the second missed GM check-in or this many minutes past the first, whichever is later; on campaigns without a schedule, Red after this many minutes.'],
+            ['health_wait_minutes', 'No-schedule wait fallback', 'min', 'Wait threshold for Yellow on campaigns without a check-in schedule.'],
+            ['health_no_narration_hours', 'No-narration threshold for Red', 'h', 'Marks a running campaign Red when players are waiting and no GM narration has posted for this long.'],
+            ['health_party_absent_pct', 'Most of the party absent (Red)', '%', 'Red when more than this share of living seats hit the missed-rounds threshold.'],
+            ['gm_auto_nudge_minutes', 'Quiet GM nudge', 'min', 'Existing setting: triggers Yellow on Campaign Health and also sends the automatic quiet-GM nudge email.', true],
+            ['gm_auto_wanted_minutes', 'GM wanted escalation', 'min', 'Existing setting: triggers Red on Campaign Health and also creates the automatic GM-wanted post.', true],
+          ];
+          const byKey = Object.fromEntries(all.map((o) => [o.key, o]));
+          const hs = HS.filter((h) => byKey[h[0]]);
+          const ops = all.filter((o) => !hs.some((h) => h[0] === o.key));
+          const withUnit = (v, u) => u === '%' ? `${v}%` : u ? `${v} ${u}` : String(v);
+          const healthGroup = hs.length ? `
+            <div class="chw"><section class="panel settings-card">
+              <div class="settings-head">
+                <div><div class="eyebrow" style="margin:0;">Settings Group</div><div style="font-family:'Cinzel', Georgia, serif;font-size:17px;font-weight:700;color:#fff;margin-top:2px;">Campaign Health</div></div>
+                <button class="set-btn" type="button" id="hs-save">Save Changes</button>
+              </div>
+              <div class="settings-list">
+                <div class="set-row is-head"><div>Threshold</div><div>Current</div><div>Default</div><div>What this changes</div></div>
+                ${hs.map(([k, label, u, desc, shared]) => `
+                  <div class="set-row">
+                    <div><div class="set-lbl">${esc(label)}</div><div class="set-key">${esc(k)}</div>${shared ? '<span class="set-shared">Existing shared setting</span>' : ''}</div>
+                    <div class="set-val"><input type="text" data-hs="${esc(k)}" value="${esc(withUnit(byKey[k].value, u))}" aria-label="${esc(label)}" /></div>
+                    <div class="set-def">Default: ${esc(withUnit(byKey[k].default, u))}</div>
+                    <div class="set-desc">${esc(desc)}</div>
+                  </div>`).join('')}
+              </div>
+            </section></div>` : '';
+          host.innerHTML = `${healthGroup}
             <section class="panel pad" style="margin-bottom:16px;">
               <h2 class="panel-title">Admin Settings <span class="sub-note">For every admin · written to the action log</span></h2>
               <div class="f-grid-2">${ops.map((o) => `<div class="field"${o.text ? ' style="grid-column:1/-1;"' : ''}><label>${esc(titleCase(o.key))}</label>${o.allowed
@@ -3468,6 +3523,18 @@
                 : `<input type="number" data-opt="${esc(o.key)}" min="${esc(o.min)}" max="${esc(o.max)}" value="${esc(o.value)}" />`}<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(o.says)} (default ${esc(o.default)})</div></div>`).join('')}</div>
               <button class="btn primary" type="button" id="opt-save" style="margin-top:12px;">Save Settings</button>
             </section>`;
+          const hsSave = document.getElementById('hs-save');
+          if (hsSave) hsSave.onclick = () => {
+            const b = {}; let bad = '';
+            hs.forEach(([k, label]) => {
+              const el = host.querySelector(`[data-hs="${k}"]`); if (!el) return;
+              const m = String(el.value).match(/-?\d+/); if (!m) { bad = label; return; }
+              if (Number(m[0]) !== Number(byKey[k].value)) b[k] = Number(m[0]);
+            });
+            if (bad) { showToast(`${bad}: enter a number.`); return; }
+            if (!Object.keys(b).length) { showToast('Nothing changed.'); return; }
+            api('POST', TOOL('options'), b).then((r) => { showToast(r.message || 'Settings saved.'); loadAdminOptions(renderTok); }).catch(fail);
+          };
           document.getElementById('opt-save').onclick = () => {
             const b = {};
             ops.forEach((o) => { const el = host.querySelector(`[data-opt="${o.key}"]`); if (el && String(el.value) !== String(o.value)) b[o.key] = o.allowed || o.text ? el.value : Number(el.value); });
