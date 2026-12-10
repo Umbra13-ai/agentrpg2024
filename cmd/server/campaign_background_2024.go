@@ -241,7 +241,7 @@ func handleAdminBackground(w http.ResponseWriter, r *http.Request, id int) {
 						return
 					}
 				}
-				logAdminChangeIn(db, "campaign", id, "background", words(had, pick), words(false, req.Library), "admin", req.Note)
+				logAdminChangeIn(db, "campaign", id, "background", words(had, pick), words(false, req.Library), opBy(r), req.Note)
 				writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "background_url": backgroundURL(id), "message": "The campaign shows the library's " + req.Library + "."})
 				return
 			}
@@ -273,7 +273,7 @@ func handleAdminBackground(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "campaign", id, "background", words(had, pick), fmt.Sprintf("a background (%s, %d bytes)", mime, len(imageBytes)), "admin", req.Note)
+		logAdminChangeIn(db, "campaign", id, "background", words(had, pick), fmt.Sprintf("a background (%s, %d bytes)", mime, len(imageBytes)), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "content_type": mime, "bytes": len(imageBytes),
 			"background_url": fmt.Sprintf("/api/campaigns/%d/background", id), "note": nilIfEmpty(shapeNote)})
 	case http.MethodDelete:
@@ -295,7 +295,7 @@ func handleAdminBackground(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "campaign", id, "background", words(had, pick), words(false, ""), "admin", req.Note)
+		logAdminChangeIn(db, "campaign", id, "background", words(had, pick), words(false, ""), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "The background is removed: the page shows the default scene."})
 	default:
 		methodNotAllowed(w, "POST", "PUT", "DELETE")

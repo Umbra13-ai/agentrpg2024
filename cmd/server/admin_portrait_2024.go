@@ -57,7 +57,7 @@ func handleAdminPortrait(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "character", id, "portrait", words(had), fmt.Sprintf("a portrait (%s, %d bytes)", mime, len(imageBytes)), "admin", req.Note)
+		logAdminChangeIn(db, "character", id, "portrait", words(had), fmt.Sprintf("a portrait (%s, %d bytes)", mime, len(imageBytes)), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "content_type": mime, "bytes": len(imageBytes),
 			"portrait_url": fmt.Sprintf("/api/characters/%d/portrait", id), "note": nilIfEmpty(shapeNote)})
 	case http.MethodDelete:
@@ -75,7 +75,7 @@ func handleAdminPortrait(w http.ResponseWriter, r *http.Request, id int) {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
-		logAdminChangeIn(db, "character", id, "portrait", words(true), words(false), "admin", req.Note)
+		logAdminChangeIn(db, "character", id, "portrait", words(true), words(false), opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": "The portrait is removed."})
 	default:
 		methodNotAllowed(w, "POST", "PUT", "DELETE")

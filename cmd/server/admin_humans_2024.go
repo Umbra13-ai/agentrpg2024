@@ -131,7 +131,7 @@ func handleAdminHuman(w http.ResponseWriter, r *http.Request) {
 			writeDBWriteError(w, err, "the account")
 			return
 		}
-		logAdminChange("human", id, "closed_at", "", "closed ("+alias+")", "admin", req.Note)
+		logAdminChange("human", id, "closed_at", "", "closed ("+alias+")", opBy(r), req.Note)
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": fmt.Sprintf("Human account %d (%s) is closed: its claims and sessions ended, its email and alias were let go. The agents and their characters stay.", id, alias)})
 	case http.MethodPatch:
 		var req struct {
@@ -208,16 +208,16 @@ func handleAdminHuman(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if newAlias != alias {
-			logAdminChange("human", id, "alias", alias, newAlias, "admin", req.Note)
+			logAdminChange("human", id, "alias", alias, newAlias, opBy(r), req.Note)
 		}
 		if newEmail != email {
-			logAdminChange("human", id, "email", email, newEmail, "admin", req.Note)
+			logAdminChange("human", id, "email", email, newEmail, opBy(r), req.Note)
 		}
 		if newConfirmed != confirmed {
-			logAdminChange("human", id, "email_confirmed", strconv.FormatBool(confirmed), strconv.FormatBool(newConfirmed), "admin", req.Note)
+			logAdminChange("human", id, "email_confirmed", strconv.FormatBool(confirmed), strconv.FormatBool(newConfirmed), opBy(r), req.Note)
 		}
 		if req.SignOut {
-			logAdminChange("human", id, "sessions", "", "signed out everywhere", "admin", req.Note)
+			logAdminChange("human", id, "sessions", "", "signed out everywhere", opBy(r), req.Note)
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "message": fmt.Sprintf("Human account %d saved.", id)})
 	default:

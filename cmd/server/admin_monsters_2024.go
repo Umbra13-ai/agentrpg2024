@@ -171,7 +171,7 @@ func adminMonsterToken(w http.ResponseWriter, r *http.Request, c compendiumEntry
 		return "no token"
 	}
 	if changed, ok := putMonsterToken(w, r, c.Key, req.ImageBase64); ok {
-		logAdminChangeIn(db, "monster", 0, "token of "+c.Key+" ("+c.Monster.Name+")", words(had), words(changed == "saved"), "admin", req.Note)
+		logAdminChangeIn(db, "monster", 0, "token of "+c.Key+" ("+c.Monster.Name+")", words(had), words(changed == "saved"), opBy(r), req.Note)
 	}
 }
 

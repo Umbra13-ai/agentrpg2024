@@ -35,7 +35,7 @@ func requireEditorAdmin(w http.ResponseWriter, r *http.Request) (adminCaller, bo
 
 // editorBy: how the change log names an editor's caller (the operator stays "admin", as before).
 func editorBy(c adminCaller) string {
-	if c.Kind == "operator" {
+	if c.Kind == "operator" && c.Label == "" {
 		return "admin"
 	}
 	return c.by()

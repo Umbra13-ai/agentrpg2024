@@ -353,7 +353,7 @@ func requireAdmin(w http.ResponseWriter, r *http.Request) bool {
 		writeJSONStatus(w, http.StatusTooManyRequests, map[string]interface{}{"error": "too_many_attempts", "message": "Too many wrong admin keys: try again in 15 minutes."})
 		return false
 	}
-	if adminKeyOK(r) || adminCookieOK(r) {
+	if ownerHumanOf(r) > 0 || adminKeyOK(r) || adminCookieOK(r) { // the owner's own session (named_accounts_2024.go), a key, the page's session
 		return true
 	}
 	if r.Header.Get("X-Admin-Key") != "" {
@@ -1112,7 +1112,7 @@ func handleAdminCampaigns(w http.ResponseWriter, r *http.Request) {
 }
 
 func adminRowRoutes(w http.ResponseWriter, r *http.Request, table, kind string, id int, rest []string) {
-	adminRowRoutesAs(w, r, adminCaller{Kind: "operator"}, table, kind, id, rest)
+	adminRowRoutesAs(w, r, adminCaller{Kind: "operator", Label: opBy(r)}, table, kind, id, rest)
 }
 
 // adminRowRoutesAs: the row routes for this caller. An admin agent edits with a reason ("note") and never deletes or restores (the
