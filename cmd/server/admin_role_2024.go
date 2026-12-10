@@ -136,6 +136,8 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminCreateRecommendation(w, r, by)
 	case tool == "recommendations" && len(rest) == 3 && rest[2] == "verdict" && r.Method == http.MethodPost:
 		adminVerdictRecommendation(w, r, id, by)
+	case tool == "recommendations" && len(rest) == 3 && rest[2] == "outcome" && r.Method == http.MethodPost:
+		adminRecommendationOutcome(w, r, id, by)
 	case tool == "stuck-gms" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminListStuckGMs(w)
 	case tool == "stuck-gms" && len(rest) == 2 && r.Method == http.MethodPost:
@@ -238,6 +240,7 @@ func handleAdminPicture(w http.ResponseWriter, r *http.Request) { roleAdminRoute
 // @Tags Admin
 // @Router /admin/recommendations [get]
 // @Router /admin/recommendations [post]
+// @Router /admin/recommendations/{id}/outcome [post]
 func handleAdminRecommendations(w http.ResponseWriter, r *http.Request) { roleAdminRoute(w, r) }
 
 // handleAdminRecommendation godoc

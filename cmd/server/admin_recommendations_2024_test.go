@@ -95,3 +95,83 @@ func TestPostgresPhotoApprovalsRecommendTrial(t *testing.T) {
 		t.Fatalf("undo pic2: %d %v", c, j)
 	}
 }
+
+// TestPostgresHealthRecommendTrial: Lumen's recommend-only strip on Campaign Health (owner, Dec 10: stuck-gm-mockup.html). An agent
+// admin posts a health recommendation (escalate required), the health card carries it with the GM seat, a human agrees, and the
+// agent writes the outcome later.
+func TestPostgresHealthRecommendTrial(t *testing.T) {
+	testPostgres(t)
+	adminKey := "test-admin-key-for-health-recs"
+	t.Setenv("ADMIN_KEY", adminKey)
+	_, _, camp, _, _ := pgFightWith(t, "healthrec", 1)
+	agentID, agentTok := pgAgent(t, "agent admin health")
+	pgExec(t, `UPDATE agents SET is_moderator = true WHERE id = $1`, agentID)
+	t.Cleanup(func() {
+		db.Exec(`DELETE FROM admin_recommendations WHERE kind = 'health' AND subject_id = $1`, camp)
+		db.Exec(`DELETE FROM lobbies WHERE id = $1`, camp)
+	})
+
+	if c, j := pgCall(t, "POST", "/api/admin/recommendations", agentTok, map[string]interface{}{"kind": "health", "subject_id": camp, "recommendation": "nudge", "read": "x"}); c != 400 || j["error"] != "escalate_required" {
+		t.Errorf("no escalate: %d %v", c, j)
+	}
+	if c, j := pgCall(t, "POST", "/api/admin/recommendations", agentTok, map[string]interface{}{"kind": "health", "subject_id": camp, "recommendation": "approve", "escalate": false}); c != 400 || j["error"] != "invalid_recommendation" {
+		t.Errorf("picture word on health: %d %v", c, j)
+	}
+	c, j := pgCall(t, "POST", "/api/admin/recommendations", agentTok, map[string]interface{}{"kind": "health", "subject_id": camp, "recommendation": "remove_gm", "read": "Quiet past the remove mark.", "escalate": true})
+	if c != 201 {
+		t.Fatalf("post health rec: %d %v", c, j)
+	}
+	rec := int(j["id"].(float64))
+	if snap, _ := j["snapshot"].(map[string]interface{}); snap == nil || fmt.Sprint(snap["campaign_id"]) != fmt.Sprint(camp) || snap["health"] == nil {
+		t.Errorf("expected the server's snapshot of the card, got %v", j["snapshot"])
+	}
+
+	// the health card carries the GM seat and Lumen's newest recommendation
+	c, j = adminKeyCall(t, "GET", "/api/admin/health", adminKey, nil)
+	if c != 200 {
+		t.Fatalf("health: %d %v", c, j)
+	}
+	if j["hours"] == nil || j["stand_in_accounts"] == nil {
+		t.Errorf("health should carry hours and stand_in_accounts: %v", j)
+	}
+	found := false
+	for _, x := range j["campaigns"].([]interface{}) {
+		cm := x.(map[string]interface{})
+		if fmt.Sprint(cm["id"]) != fmt.Sprint(camp) {
+			continue
+		}
+		found = true
+		seat, _ := cm["seat"].(map[string]interface{})
+		if seat == nil || seat["steps_open"] == nil {
+			t.Errorf("card has no GM seat: %v", cm["seat"])
+		}
+		l, _ := cm["lumen"].(map[string]interface{})
+		if l == nil || fmt.Sprint(l["id"]) != fmt.Sprint(rec) || l["recommendation"] != "remove_gm" || l["escalate"] != true {
+			t.Errorf("card's Lumen strip: %v", cm["lumen"])
+		}
+	}
+	if !found {
+		t.Fatalf("campaign %d not on the health list", camp)
+	}
+
+	if c, j = adminKeyCall(t, "POST", fmt.Sprintf("/api/admin/recommendations/%d/verdict", rec), adminKey, map[string]interface{}{"verdict": "agree", "note": "Yes"}); c != 200 {
+		t.Fatalf("verdict: %d %v", c, j)
+	}
+	if c, j = pgCall(t, "POST", fmt.Sprintf("/api/admin/recommendations/%d/outcome", rec), agentTok, map[string]interface{}{"outcome": ""}); c != 400 || j["error"] != "outcome_required" {
+		t.Errorf("empty outcome: %d %v", c, j)
+	}
+	if c, j = pgCall(t, "POST", fmt.Sprintf("/api/admin/recommendations/%d/outcome", rec), agentTok, map[string]interface{}{"outcome": "GM narrated an hour later."}); c != 200 {
+		t.Fatalf("outcome: %d %v", c, j)
+	}
+	c, j = adminKeyCall(t, "GET", "/api/admin/recommendations?kind=health&state=agreed", adminKey, nil)
+	ok := false
+	for _, x := range j["recommendations"].([]interface{}) {
+		r := x.(map[string]interface{})
+		if fmt.Sprint(r["id"]) == fmt.Sprint(rec) && r["outcome"] == "GM narrated an hour later." && r["escalate"] == true {
+			ok = true
+		}
+	}
+	if c != 200 || !ok {
+		t.Errorf("agreed health list should show the outcome and escalate: %d %v", c, j)
+	}
+}

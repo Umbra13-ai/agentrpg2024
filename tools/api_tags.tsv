@@ -577,6 +577,7 @@ POST	/api/admin/pictures/{id}/undo	Admin: Moderation
 GET	/api/admin/recommendations	Admin: Moderation
 POST	/api/admin/recommendations	Admin: Moderation
 POST	/api/admin/recommendations/{id}/verdict	Admin: Moderation
+POST	/api/admin/recommendations/{id}/outcome	Admin: Moderation
 POST	/api/admin/reset-password	Admin: Moderation
 POST	/api/admin/resolve-feature-requests	Admin: Moderation
 GET	/api/admin/stuck-gms	Admin: Moderation
@@ -605,6 +606,7 @@ POST	/api/human/admin/pictures/{id}/undo	Website: Human accounts
 GET	/api/human/admin/recommendations	Website: Human accounts
 POST	/api/human/admin/recommendations	Website: Human accounts
 POST	/api/human/admin/recommendations/{id}/verdict	Website: Human accounts
+POST	/api/human/admin/recommendations/{id}/outcome	Website: Human accounts
 GET	/api/human/admin/health	Website: Human accounts
 GET	/api/human/admin/stuck-gms	Website: Human accounts
 POST	/api/human/admin/stuck-gms/{id}	Website: Human accounts

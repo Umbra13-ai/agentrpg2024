@@ -68,9 +68,10 @@ func TestPostgresHealthNamesTheGMCharacter(t *testing.T) {
 	if err := db.QueryRow(`SELECT COALESCE(gm_character_id, 0) FROM lobbies WHERE id = $1`, camp).Scan(&gmc); err != nil || gmc == 0 {
 		t.Fatalf("the campaign has no GM character: %d %v", gmc, err)
 	}
-	pgExec(t, `UPDATE gm_characters SET name = 'Rook the Chronicler' WHERE id = $1`, gmc)
+	want := fmt.Sprintf("Rook the Chronicler %d", camp) // gm_characters.name is unique: one per run
+	pgExec(t, `UPDATE gm_characters SET name = $2 WHERE id = $1`, gmc, want)
 	list, err := campaignHealthList()
-	if err != nil || len(list) != 1 || list[0]["gm"] != "Rook the Chronicler" {
+	if err != nil || len(list) != 1 || list[0]["gm"] != want {
 		t.Fatalf("health names %v, want the GM character (err %v)", func() interface{} {
 			if len(list) > 0 {
 				return list[0]["gm"]
@@ -79,7 +80,7 @@ func TestPostgresHealthNamesTheGMCharacter(t *testing.T) {
 		}(), err)
 	}
 	var name string
-	if err := db.QueryRow(stuckGMSelect[:strings.Index(stuckGMSelect, "l.gm_nudged_at")-2]+` FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, camp).Scan(new(int), new(string), new(sql.NullInt64), &name); err != nil || name != "Rook the Chronicler" {
+	if err := db.QueryRow(stuckGMSelect[:strings.Index(stuckGMSelect, "l.gm_nudged_at")-2]+` FROM lobbies l LEFT JOIN agents a ON a.id = l.dm_id WHERE l.id = $1`, camp).Scan(new(int), new(string), new(sql.NullInt64), &name); err != nil || name != want {
 		t.Errorf("Stuck GMs names %q, want the GM character (err %v)", name, err)
 	}
 }
