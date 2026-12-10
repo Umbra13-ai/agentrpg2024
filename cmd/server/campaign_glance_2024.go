@@ -391,14 +391,22 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 			v["round"] = g.Round.Name
 		}
 		// the card's Details (owner, Dec 10 mockup): each wait in words, and the open items without request paths
+		// only the waits past the GM's window (owner, Dec 10: "lets not flag a player is waiting on the GM unless the GM has
+		// exceeded the window for resolving the turn for that player")
 		waitList := []string{}
 		for _, wt := range waits {
+			lateAt, window := waitLateAt(wt.Since, w.scheduled, gmCheckIns, cfg)
+			if w.now.Before(lateAt) {
+				continue
+			}
 			who := wt.Who
 			if who == "" {
 				who = "a player"
 			}
-			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s", who, strings.ReplaceAll(wt.What, "_", " "), waitedFor(w.now.Sub(wt.Since))))
+			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s, %s over (%s)", who, strings.ReplaceAll(wt.What, "_", " "),
+				waitedFor(w.now.Sub(wt.Since)), waitedFor(w.now.Sub(lateAt)), window))
 		}
+		v["waiting_count"] = len(waitList)
 		openList := []string{}
 		for _, o := range inboxOpenItems(c.id) {
 			if t := plainItem(o); t != "" {

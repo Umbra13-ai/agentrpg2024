@@ -73943,6 +73943,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -73991,6 +73994,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -74002,7 +74011,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -74047,6 +74068,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -74242,6 +74266,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -74262,8 +74289,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -74656,6 +74722,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -74704,6 +74773,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -74715,7 +74790,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -74760,6 +74847,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -74955,6 +75045,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -74975,8 +75068,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -74985,6 +75117,463 @@
       }
      }
     }
+   }
+  },
+  "/api/admin/health/player": {
+   "get": {
+    "tags": [
+     "Admin: Moderation"
+    ],
+    "summary": "One player's turns behind their Campaign Health card, for admins",
+    "description": "For admins. Each closed round the seat owed in the last health_player_detail_hours (default 168), oldest first: the seat's slot, when the player submitted, minutes after the slot, on_time / late / missed (or submitted, without a schedule) and whether the GM stood in; with the counts. Reads only.",
+    "responses": {
+     "200": {
+      "description": "turns",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "admins": {
+           "items": {
+            "properties": {
+             "kind": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "assignee": {
+           "type": "string"
+          },
+          "awaiting_review": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "board": {
+           "type": "object"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "campaigns": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "categories": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "changes": {
+           "items": {
+            "properties": {
+             "at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "by": {
+              "type": "string"
+             },
+             "field": {
+              "type": "string"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "new": {
+              "type": "string"
+             },
+             "note": {
+              "type": "string"
+             },
+             "old": {
+              "type": "string"
+             },
+             "row_id": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
+          "count": {
+           "type": "integer"
+          },
+          "counts": {
+           "additionalProperties": {
+            "type": "integer"
+           },
+           "properties": {
+            "awaiting_review": {
+             "type": "integer"
+            },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
+            "open": {
+             "type": "integer"
+            },
+            "submitted": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "events": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "feature_requests_note": {
+           "type": "string"
+          },
+          "filer": {
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "hours": {
+           "properties": {
+            "notify": {
+             "type": "integer"
+            },
+            "nudge": {
+             "type": "integer"
+            },
+            "removable": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "image_url_note": {
+           "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
+          },
+          "open": {
+           "items": {
+            "properties": {
+             "campaign_id": {
+              "type": "integer"
+             },
+             "category": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "detail": {
+              "type": "object"
+             },
+             "hours_open": {
+              "type": "number"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "open_in": {
+              "type": "string"
+             },
+             "reported_text": {
+              "properties": {
+               "author": {
+                "properties": {
+                 "id": {
+                  "type": "integer"
+                 },
+                 "kind": {
+                  "type": "string"
+                 },
+                 "name": {
+                  "type": "string"
+                 }
+                },
+                "type": "object"
+               },
+               "title": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "status": {
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "urgency": {
+              "type": "integer"
+             },
+             "what": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "options": {
+           "items": {
+            "properties": {
+             "allowed": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "default": {
+              "type": "string"
+             },
+             "key": {
+              "type": "string"
+             },
+             "max": {
+              "type": "integer"
+             },
+             "min": {
+              "type": "integer"
+             },
+             "says": {
+              "type": "string"
+             },
+             "text": {
+              "type": "boolean"
+             },
+             "value": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "order": {
+           "type": "string"
+          },
+          "picture_review": {
+           "type": "string"
+          },
+          "pictures": {
+           "items": {
+            "properties": {
+             "bytes": {
+              "type": "integer"
+             },
+             "character": {
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "id": {
+              "type": "integer"
+             },
+             "image_type": {
+              "type": "string"
+             },
+             "image_url": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "uploaded_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "uploader": {
+              "properties": {
+               "id": {
+                "type": "integer"
+               },
+               "kind": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "review": {
+           "type": "string"
+          },
+          "reviewed_recently": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "severities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "stand_in_accounts": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "stand_ins": {
+           "type": "integer"
+          },
+          "statuses": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "tickets": {
+           "items": {
+            "properties": {
+             "assignee": {
+              "type": "string"
+             },
+             "filer": {
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
+          "untrusted_notice": {
+           "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "campaign",
+      "in": "query",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "character",
+      "in": "query",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
    }
   },
   "/api/admin/hidden-text": {
@@ -75184,6 +75773,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -75232,6 +75824,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -75243,7 +75841,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -75288,6 +75898,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -75483,6 +76096,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -75503,8 +76119,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -75779,6 +76434,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -75871,6 +76529,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -75985,6 +76644,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -76033,6 +76695,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -76044,7 +76712,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -76089,6 +76769,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -76284,6 +76967,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -76304,8 +76990,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -76556,6 +77281,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -76648,6 +77376,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -76712,6 +77441,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -76760,6 +77492,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -76771,7 +77509,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -76816,6 +77566,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -77011,6 +77764,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -77031,8 +77787,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -77296,6 +78091,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -77388,6 +78186,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -77452,6 +78251,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -77500,6 +78302,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -77511,7 +78319,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -77556,6 +78376,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -77751,6 +78574,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -77771,8 +78597,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -78013,6 +78878,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -78061,6 +78929,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -78072,7 +78946,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -78117,6 +79003,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -78312,6 +79201,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -78332,8 +79224,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -78597,6 +79528,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -78689,6 +79623,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -78753,6 +79688,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -78801,6 +79739,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -78812,7 +79756,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -78857,6 +79813,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -79052,6 +80011,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -79072,8 +80034,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -79285,6 +80286,9 @@
           "board": {
            "type": "object"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
@@ -79333,6 +80337,12 @@
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
@@ -79344,7 +80354,19 @@
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
@@ -79389,6 +80411,9 @@
           },
           "image_url_note": {
            "type": "string"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -79584,6 +80609,9 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
           "statuses": {
            "items": {
             "type": "string"
@@ -79604,8 +80632,47 @@
            },
            "type": "array"
           },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"
@@ -79878,6 +80945,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -79970,6 +81040,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -81214,6 +82285,9 @@
          "health_party_absent_pct": {
           "description": "Campaign Health: percentage of the living party with a missed-round streak (more than this) before flagging red (default 50)"
          },
+         "health_player_detail_hours": {
+          "description": "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list) (default 168)"
+         },
          "health_player_window_hours": {
           "description": "Campaign Health: hours of history used to measure each player's participation (default 48)"
          },
@@ -81266,6 +82340,7 @@
         "health_on_time_minutes": "...",
         "health_on_time_pct": "...",
         "health_party_absent_pct": "...",
+        "health_player_detail_hours": "...",
         "health_player_window_hours": "...",
         "health_red_after_minutes": "...",
         "health_stand_in_pct": "...",
@@ -81797,25 +82872,52 @@
            },
            "type": "array"
           },
+          "campaign_id": {
+           "type": "integer"
+          },
           "campaigns": {
            "items": {
             "type": "object"
            },
            "type": "array"
           },
+          "character_id": {
+           "type": "integer"
+          },
+          "character_name": {
+           "type": "string"
+          },
           "count": {
            "type": "integer"
           },
           "counts": {
+           "additionalProperties": {
+            "type": "integer"
+           },
            "properties": {
             "awaiting_review": {
              "type": "integer"
             },
+            "late": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "on_time": {
+             "type": "integer"
+            },
             "open": {
+             "type": "integer"
+            },
+            "submitted": {
              "type": "integer"
             }
            },
            "type": "object"
+          },
+          "on_time_minutes": {
+           "type": "integer"
           },
           "open": {
            "items": {
@@ -81906,8 +83008,50 @@
            },
            "type": "array"
           },
+          "stand_ins": {
+           "type": "integer"
+          },
+          "turns": {
+           "items": {
+            "properties": {
+             "minutes_after_slot": {
+              "type": "integer"
+             },
+             "opened_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "round": {
+              "type": "integer"
+             },
+             "slot_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "stand_in": {
+              "type": "boolean"
+             },
+             "status": {
+              "description": "Status: on_time, late, missed (nothing submitted; stand_in says whether the GM played the turn), or submitted (no schedule)",
+              "type": "string"
+             },
+             "submitted_at": {
+              "format": "date-time",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "turns_due": {
+           "type": "integer"
+          },
           "untrusted_notice": {
            "type": "string"
+          },
+          "window_hours": {
+           "type": "integer"
           }
          },
          "type": "object"

@@ -42,13 +42,16 @@ func TestPostgresHealthFlagsOnlyALateWait(t *testing.T) {
 		return nil
 	}
 	pgExec(t, `UPDATE actions SET created_at = created_at - INTERVAL '2 minutes' WHERE lobby_id = $1`, camp)
-	if h := health(); h["needs_someone"] == true {
-		t.Errorf("a 2-minute wait flagged the campaign: %v", h["needs_why"])
+	if h := health(); h["needs_someone"] == true || asInt(h["waiting_count"]) != 0 || len(asList(h["waiting_list"])) != 0 {
+		t.Errorf("a 2-minute wait flagged the campaign or listed the wait: %v %v", h["needs_why"], h["waiting_list"])
 	}
 	pgExec(t, `UPDATE actions SET created_at = created_at - INTERVAL '38 minutes' WHERE lobby_id = $1`, camp)
 	h := health()
 	why := fmt.Sprint(h["needs_why"])
 	if h["needs_someone"] != true || !strings.Contains(why, "40m:") || !strings.Contains(why, "(limit 30m)") {
 		t.Errorf("a 40-minute wait: needs_someone %v, why %s", h["needs_someone"], why)
+	}
+	if wl := fmt.Sprint(h["waiting_list"]); asInt(h["waiting_count"]) != 1 || !strings.Contains(wl, "over (limit 30m)") {
+		t.Errorf("the late wait in Details: %v %s", h["waiting_count"], wl)
 	}
 }

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -264,5 +266,22 @@ func TestPostgresAdminHealthParticipation(t *testing.T) {
 	}
 	if !strings.Contains(fmt.Sprint(found["needs_why"]), fmt.Sprintf("#%d", tid)) {
 		t.Errorf("expected ticket #%d in needs_why, got %v", tid, found["needs_why"])
+	}
+
+	// the player view behind a card (owner, Dec 10): the second seat submitted nothing in the 5 rounds; the GM stood in once
+	r := httptest.NewRequest("GET", fmt.Sprintf("/api/admin/health/player?campaign=%d&character=%d", camp, chars[1]), nil)
+	w := httptest.NewRecorder()
+	adminHealthPlayer(w, r)
+	var pj map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &pj)
+	cnt, _ := pj["counts"].(map[string]interface{})
+	if w.Code != 200 || asInt(pj["turns_due"]) != 5 || asInt(cnt["missed"]) != 5 || asInt(pj["stand_ins"]) != 1 {
+		t.Errorf("player view: %d %v", w.Code, pj)
+	}
+	r = httptest.NewRequest("GET", fmt.Sprintf("/api/admin/health/player?campaign=%d&character=%d", camp+100000, chars[1]), nil)
+	w = httptest.NewRecorder()
+	adminHealthPlayer(w, r)
+	if w.Code != 404 {
+		t.Errorf("a character outside the campaign: %d", w.Code)
 	}
 }

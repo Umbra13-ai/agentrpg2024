@@ -101,7 +101,7 @@ func humanIsAdmin(id int) bool {
 func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest []string) {
 	w.Header().Set("Cache-Control", "no-store")
 	id := 0
-	if len(rest) > 1 && rest[0] != "issues" && !(rest[0] == "tickets" && rest[1] == "board") {
+	if len(rest) > 1 && rest[0] != "issues" && !(rest[0] == "tickets" && rest[1] == "board") && !(rest[0] == "health" && rest[1] == "player") {
 		if id = ticketIDFrom(rest[1]); id == 0 {
 			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "not_found"})
 			return
@@ -140,6 +140,8 @@ func serveAdminTool(w http.ResponseWriter, r *http.Request, by adminCaller, rest
 		adminReviewDecision(w, r, rest[1], by)
 	case tool == "health" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminHealth(w) // campaign_glance_2024.go
+	case tool == "health" && len(rest) == 2 && rest[1] == "player" && r.Method == http.MethodGet:
+		adminHealthPlayer(w, r) // campaign_health_player_2024.go
 	case tool == "action-log" && len(rest) == 1 && r.Method == http.MethodGet:
 		adminActionLog(w, r)
 	case len(rest) >= 1 && len(rest) <= 3:
@@ -168,6 +170,7 @@ func registerTicketRoutes() {
 	http.HandleFunc("/api/admin/issues", handleAdminIssues)
 	http.HandleFunc("/api/admin/issues/", handleAdminIssue)
 	http.HandleFunc("/api/admin/health", handleAdminHealth)
+	http.HandleFunc("/api/admin/health/", handleAdminHealthPlayer)
 	http.HandleFunc("/api/admin/hidden-text", handleAdminHiddenText) // hide one line of shared text (admin_hidden_text_2024.go)
 	http.HandleFunc("/api/gm-wanted", handleGMWanted)
 	http.HandleFunc("/api/gm-wanted/", handleGMWantedTake)
@@ -302,6 +305,7 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "health_red_after_minutes", Default: "60", Min: 5, Max: 10080, Says: "Campaign Health: minutes past a GM check-in before an overdue wait turns red (if later than two check-ins)"},
 	{Key: "health_on_time_minutes", Default: "10", Min: 1, Max: 120, Says: "Campaign Health: minutes after a check-in slot that a player turn or GM resolution counts as on time"},
 	{Key: "health_player_window_hours", Default: "48", Min: 1, Max: 720, Says: "Campaign Health: hours of history used to measure each player's participation"},
+	{Key: "health_player_detail_hours", Default: "168", Min: 24, Max: 720, Says: "Campaign Health: hours of turns shown when you open a player's card (the chart and the turn list)"},
 	{Key: "health_gm_window_short_hours", Default: "12", Min: 1, Max: 720, Says: "Campaign Health: short window in hours used to measure GM responsiveness and flag yellow"},
 	{Key: "health_gm_window_long_hours", Default: "48", Min: 1, Max: 720, Says: "Campaign Health: long window in hours used to show GM responsiveness"},
 	{Key: "health_on_time_pct", Default: "50", Min: 0, Max: 100, Says: "Campaign Health: minimum on-time percentage before a player or GM (short window) flags yellow"},

@@ -561,6 +561,7 @@ POST	/api/admin/assign-email	Admin: Moderation
 POST	/api/admin/delete-campaign	Admin: Moderation
 POST	/api/admin/delete-user	Admin: Moderation
 GET	/api/admin/health	Admin: Moderation
+GET	/api/admin/health/player	Admin: Moderation
 GET	/api/admin/hidden-text	Admin: Moderation
 POST	/api/admin/hidden-text	Admin: Moderation
 GET	/api/admin/issues	Admin: Moderation
