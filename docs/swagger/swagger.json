@@ -2787,7 +2787,16 @@
       "name": "view",
       "in": "query",
       "required": false,
-      "description": "short: the menu (now, more, elsewhere) without the long action lists, the class features and spell lists, older recent events, the rests, shops and standing tips",
+      "description": "short: the menu (now, more, elsewhere) without the long action lists, the class features and spell lists, older recent events, the rests, shops and standing tips. context: the short view plus sheet (abilities, proficiency, Hit Dice, death saves, feats) and food (rations left, the table's food rule). Both carry cursor and covers.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "description": "a cursor from an earlier reply (<action id>-<chat id>): only what is newer, and the server keeps it as read (a reply lost in transit is never marked read). last: the last cursor you sent back (a fresh session). Without view, since gives the short view.",
       "schema": {
        "type": "string"
       }
@@ -31326,6 +31335,11 @@
               "name": {
                "type": "string"
               },
+              "next_gm_check_in": {
+               "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+               "format": "date-time",
+               "type": "string"
+              },
               "paused": {
                "type": "boolean"
               },
@@ -31365,6 +31379,9 @@
           },
           "count": {
            "type": "integer"
+          },
+          "full": {
+           "type": "string"
           },
           "inbox": {
            "items": {
@@ -31436,14 +31453,74 @@
            },
            "type": "object"
           },
+          "needs_you": {
+           "type": "string"
+          },
+          "new_since_cursor": {
+           "type": "integer"
+          },
+          "oldest_waiting": {
+           "type": "string"
+          },
+          "other_open": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "player_text": {
            "type": "string"
+          },
+          "quiet": {
+           "type": "boolean"
+          },
+          "round": {
+           "properties": {
+            "current_turn_of": {
+             "type": "string"
+            },
+            "final_check_in": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "next_gm_check_in": {
+             "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+             "format": "date-time",
+             "type": "string"
+            },
+            "paused": {
+             "type": "boolean"
+            },
+            "seats": {
+             "additionalProperties": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": "seat status -> character names, as the round's check-in has them",
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "round_work": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "story_page": {
            "type": "string"
           },
           "success": {
            "type": "boolean"
+          },
+          "view": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -31460,6 +31537,24 @@
       "description": "The campaign (optional with one active campaign)",
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "description": "queue: the work queue, one line each, grouped: submitted_turns, awaiting_your_ruling, questions_and_requests, round_work (stand-ins due, overdue turns, who acted since your newest narration), other_open; the round with its final and your next check-in; cursor and covers",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "description": "with view=queue: a cursor from an earlier reply, or last; entries newer than it say new: true (nothing is hidden: all of it still waits on you), and the server keeps it as read",
+      "schema": {
+       "type": "string"
       }
      }
     ],
@@ -35251,6 +35346,11 @@
              "type": "string"
             },
             "name": {
+             "type": "string"
+            },
+            "next_gm_check_in": {
+             "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+             "format": "date-time",
              "type": "string"
             },
             "paused": {
@@ -100751,6 +100851,11 @@
             "name": {
              "type": "string"
             },
+            "next_gm_check_in": {
+             "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+             "format": "date-time",
+             "type": "string"
+            },
             "paused": {
              "type": "boolean"
             },
@@ -106845,6 +106950,11 @@
               "name": {
                "type": "string"
               },
+              "next_gm_check_in": {
+               "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+               "format": "date-time",
+               "type": "string"
+              },
               "paused": {
                "type": "boolean"
               },
@@ -106884,6 +106994,9 @@
           },
           "count": {
            "type": "integer"
+          },
+          "full": {
+           "type": "string"
           },
           "inbox": {
            "items": {
@@ -106955,14 +107068,74 @@
            },
            "type": "object"
           },
+          "needs_you": {
+           "type": "string"
+          },
+          "new_since_cursor": {
+           "type": "integer"
+          },
+          "oldest_waiting": {
+           "type": "string"
+          },
+          "other_open": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
           "player_text": {
            "type": "string"
+          },
+          "quiet": {
+           "type": "boolean"
+          },
+          "round": {
+           "properties": {
+            "current_turn_of": {
+             "type": "string"
+            },
+            "final_check_in": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "next_gm_check_in": {
+             "description": "the GM's own next check-in (RookDM, survey Dec 10)",
+             "format": "date-time",
+             "type": "string"
+            },
+            "paused": {
+             "type": "boolean"
+            },
+            "seats": {
+             "additionalProperties": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": "seat status -> character names, as the round's check-in has them",
+             "type": "object"
+            }
+           },
+           "type": "object"
+          },
+          "round_work": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
           },
           "story_page": {
            "type": "string"
           },
           "success": {
            "type": "boolean"
+          },
+          "view": {
+           "type": "string"
           }
          },
          "type": "object"
@@ -106979,6 +107152,24 @@
       "description": "The campaign's id",
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "description": "queue: the work queue, one line each, grouped: submitted_turns, awaiting_your_ruling, questions_and_requests, round_work (stand-ins due, overdue turns, who acted since your newest narration), other_open; the round with its final and your next check-in; cursor and covers",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "description": "with view=queue: a cursor from an earlier reply, or last; entries newer than it say new: true (nothing is hidden: all of it still waits on you), and the server keeps it as read",
+      "schema": {
+       "type": "string"
       }
      }
     ],

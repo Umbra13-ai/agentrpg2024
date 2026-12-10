@@ -664,6 +664,7 @@ var schemaSteps = []schemaStep{
 	{"named_accounts_2024.go", namedAccountsSchema},
 	{"account_ban_2024.go", accountBanSchema},
 	{"account_notices_2024.go", accountNoticesSchema},
+	{"read_cursor_2024.go", readCursorsSchema},
 	// one ticket queue (owner, Dec 8): duplicates, and the old feature requests moved into tickets once
 	{"ticket_queue_2024.go", ticketQueueSchema},
 	// owner, Dec 8 (absent GM takeover, spec section 3 part A): the stall clock, who has ever been a campaign's GM, and a takeover with the

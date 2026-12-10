@@ -46,7 +46,7 @@ func shortViewKeys(t *testing.T) map[string]bool {
 	}
 	code := string(src)
 	keys := map[string]bool{}
-	for _, k := range shortLead {
+	for _, k := range cursorLead(shortLead) { // with the cursor's and view=context's keys (read_cursor_2024.go)
 		keys[k] = true
 	}
 	quoted := regexp.MustCompile(`"([a-z_]+)"`)

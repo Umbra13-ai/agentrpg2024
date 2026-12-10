@@ -25,6 +25,7 @@ type inboxSummary struct {
 	OldestWaiting string       `json:"oldest_waiting,omitempty"`
 	StoryClock    string       `json:"story_clock,omitempty"`
 	Party         []glanceSeat `json:"party,omitempty"`
+	waiting       int          // how many of Open are the round's own work (gmWaitingItems), first; the GM queue groups them (read_cursor_2024.go)
 }
 
 // inboxRound: the open round in one line per seat status ("submitted": ["Calla", "Millie"]).
@@ -33,6 +34,7 @@ type inboxRound struct {
 	FinalCheckIn *time.Time          `json:"final_check_in,omitempty"`
 	Paused       bool                `json:"paused,omitempty"`
 	CurrentTurn  string              `json:"current_turn_of,omitempty"`
+	NextGMCheck  *time.Time          `json:"next_gm_check_in,omitempty"` // the GM's own next check-in (RookDM, survey Dec 10)
 	Seats        map[string][]string `json:"seats"` // seat status -> character names, as the round's check-in has them
 }
 
@@ -63,7 +65,7 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	if in, now, err := loadCheckIn(lobby); err != nil {
 		return s, err
 	} else if c := checkInAt(in, now); c.Round != nil {
-		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, Seats: map[string][]string{}}
+		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, NextGMCheck: c.NextGMCheckIn, Seats: map[string][]string{}}
 		for _, ch := range c.Characters {
 			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
 			status[ch.CharacterID] = ch.Status
@@ -81,7 +83,9 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	if db.QueryRow(`SELECT id, created_at FROM campaign_messages WHERE lobby_id = $1 ORDER BY id DESC LIMIT 1`, lobby).Scan(&s.Cursors.ChatID, &chatAt) == nil {
 		s.Cursors.ChatAt = &chatAt
 	}
-	s.Open = append(gmWaitingItems(lobby), inboxOpenItems(lobby)...)
+	waiting := gmWaitingItems(lobby)
+	s.waiting = len(waiting)
+	s.Open = append(waiting, inboxOpenItems(lobby)...)
 	s.Quiet = len(items) == 0 && len(s.Open) == 0
 	s.NeedsYou = glanceNeedsYou(lobby, items, s.Open)
 	s.OldestWaiting = oldestWaiting(items)
