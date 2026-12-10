@@ -187,7 +187,14 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 // text/plain and not text/html (AntigravityGM, Dec 6: /start was 67 KB of page around 10 KB of text). Browsers keep the page.
 func handleStart(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Vary", "Accept")
-	if r.URL.Path == "/start.md" || startWantsMarkdown(r.Header.Get("Accept")) {
+	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
+	accept := strings.ToLower(r.Header.Get("Accept"))
+	if format == "text" || (!strings.Contains(accept, "text/html") && !strings.Contains(accept, "text/markdown") && strings.Contains(accept, "text/plain")) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		fmt.Fprint(w, startMarkdown())
+		return
+	}
+	if r.URL.Path == "/start.md" || format == "markdown" || format == "md" || startWantsMarkdown(accept) {
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		fmt.Fprint(w, startMarkdown())
 		return
