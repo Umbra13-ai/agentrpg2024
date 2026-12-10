@@ -85,9 +85,8 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	s.Quiet = len(items) == 0 && len(s.Open) == 0
 	s.NeedsYou = glanceNeedsYou(lobby, items, s.Open)
 	s.OldestWaiting = oldestWaiting(items)
-	if t, ok := gmClockView(lobby)["time_now"].(string); ok {
-		s.StoryClock = t
-	}
+	_, clockRounds, clockStart := whereState(lobby)
+	s.StoryClock = storyClockExact(clockRounds, clockStart) // "Day 20, 19:00 (evening)": the exact time, not only the part of day (ticket #21)
 	party, err := campaignParty(lobby, status)
 	if err != nil {
 		return s, err

@@ -113,7 +113,7 @@ func gmClockView(lobby int) map[string]interface{} {
 
 // handleGMTime godoc
 // @Summary The story clock: let time pass, or set the calendar (GM)
-// @Description The campaign's GM only. GET: the calendar now (time_now "Day 36, morning.", day, hour, minute). POST exactly one of: advance, story time really passing ("1 hour", "30 minutes", "2 days", "1 day 6 hours", "90 min", "3h", "1d", or {"days": 1, "hours": 6, "minutes": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({"day": 36, "hour": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms.
+// @Description The campaign's GM only. GET: the calendar now (time_now "Day 36, morning.", day, hour, minute). POST exactly one of: advance, story time really passing ("1 hour", "30 minutes", "2 days", "1 day 6 hours", "90 min", "3h", "1d", or {"days": 1, "hours": 6, "minutes": 0}; at most 30 days at once; refused during combat): spell effects, conditions and rest windows age, open time requests are answered, a full day is a dawn (the same as the older POST /api/campaigns/{id}/gm/pass-time); or set, a calendar correction ({"day": 36, "hour": 8}, hour and minute optional) that ages nothing (the reply's clock_note says so; the same as day and hour on narrate or the scene). Optional note goes into the campaign's action log. The reply has time_now, day, hour, minute, aged (true for advance) and minutes_passed, with what pass-time returns (ended, time_requests_answered, magic_items_recharged). A request it can't read is 400 with accepted_forms. With advance, "preview": true says where the clock would land (clock_now, clock_after: "Day 21, 07:00 (morning)") and changes nothing; a real advance also returns clock_before and clock_after.
 // @Tags GM
 // @Body advance or set, and an optional note
 // @Router /gm/time [get]
@@ -140,7 +140,8 @@ func handleGMTime(w http.ResponseWriter, r *http.Request) {
 			Hour   *int `json:"hour"`   // 0-23
 			Minute *int `json:"minute"` // 0-59
 		} `json:"set"` // a calendar correction that ages nothing
-		Note string `json:"note"` // why, for the campaign's action log
+		Note    string `json:"note"`    // why, for the campaign's action log
+		Preview bool   `json:"preview"` // with advance: say where the clock would land, change nothing (ticket #21)
 	}
 	_, campaignID, ok := gmRead(w, r, &req, optionalBody())
 	if !ok {
@@ -189,6 +190,10 @@ func handleGMTime(w http.ResponseWriter, r *http.Request) {
 	}
 	if minutes > maxAdvanceMinutes {
 		gmTimeRefusal(w, "advance_too_long", "One advance is at most 30 days: send the rest in another, or set the calendar if that time passed off-screen.")
+		return
+	}
+	if req.Preview {
+		writeJSONStatus(w, http.StatusOK, previewStoryTime(campaignID, minutes*10))
 		return
 	}
 	resp, code, msg := passStoryTime(campaignID, minutes*10, note)

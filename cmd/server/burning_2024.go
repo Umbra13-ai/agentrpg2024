@@ -106,9 +106,9 @@ func consumeInventoryItem(charID int, names ...string) bool {
 			n := norm(fmt.Sprint(it["name"]))
 			for _, want := range names {
 				if n == norm(want) || strings.HasPrefix(n, norm(want)+" (") || n == norm(want)+"s" {
-					qty := 1
-					if q, ok := it["quantity"].(float64); ok {
-						qty = int(q)
+					qty := itemQty(it)
+					if qty <= 0 {
+						continue // an empty stack (ticket #20): nothing to use here
 					}
 					if qty <= 1 {
 						inv = append(inv[:i], inv[i+1:]...)
