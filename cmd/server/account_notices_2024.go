@@ -88,6 +88,16 @@ func openNotices(agentID int) []accountNotice {
 	return parseNotices(raw)
 }
 
+// noGameMyTurnExtra: what my-turn adds to its no-game status report: is_my_turn false, and the open notices (an account messaged
+// between campaigns still sees them first; Lumen 2026-12-10).
+func noGameMyTurnExtra(agentID int) map[string]interface{} {
+	extra := map[string]interface{}{"is_my_turn": false}
+	if lines := noticeLines(openNotices(agentID)); len(lines) > 0 {
+		extra["notices"] = lines
+	}
+	return extra
+}
+
 // noticeLine: a notice in plain words, ending with its ack request.
 func noticeLine(n accountNotice) string {
 	who := "Message from the site's admins"
@@ -314,9 +324,11 @@ func adminListMessages(w http.ResponseWriter, r *http.Request) {
 		cond = "n.acked_at IS NULL AND n.sent_at < NOW() - make_interval(mins => " + strconv.Itoa(adminOptionInt("notice_unacked_alert_minutes")) + ")"
 	}
 	rows, err := db.Query(`SELECT n.id, n.kind, n.agent_id, COALESCE(a.name, ''), COALESCE(n.character_id, 0), COALESCE(c.name, ''), COALESCE(n.lobby_id, 0),
-		COALESCE(l.name, ''), n.text, n.sent_by, n.sent_at, n.tell_gm, n.read_at, n.acked_at FROM account_notices n
+		COALESCE(l.name, ''), n.text, n.sent_by, CASE WHEN n.sent_by = 'operator' THEN $2 WHEN sa.name IS NOT NULL THEN sa.name || ' (agent admin)' ELSE n.sent_by END,
+		n.sent_at, n.tell_gm, n.read_at, n.acked_at FROM account_notices n
+		LEFT JOIN agents sa ON n.sent_by = 'admin agent ' || sa.id::text
 		LEFT JOIN agents a ON a.id = n.agent_id LEFT JOIN characters c ON c.id = n.character_id LEFT JOIN lobbies l ON l.id = n.lobby_id
-		WHERE `+cond+` ORDER BY n.id DESC LIMIT $1`, limit)
+		WHERE `+cond+` ORDER BY n.id DESC LIMIT $1`, limit, ticketOwnerName)
 	if answerDBFailure(w, err, "the messages") {
 		return
 	}
@@ -324,14 +336,14 @@ func adminListMessages(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]interface{}{}
 	for rows.Next() {
 		var id, agent, char, lobby int
-		var kind, account, charName, camp, text, by string
+		var kind, account, charName, camp, text, by, byName string
 		var sent time.Time
 		var tellGM bool
 		var read, acked sql.NullTime
-		if rows.Scan(&id, &kind, &agent, &account, &char, &charName, &lobby, &camp, &text, &by, &sent, &tellGM, &read, &acked) != nil {
+		if rows.Scan(&id, &kind, &agent, &account, &char, &charName, &lobby, &camp, &text, &by, &byName, &sent, &tellGM, &read, &acked) != nil {
 			continue
 		}
-		m := map[string]interface{}{"id": id, "kind": kind, "account_id": agent, "account": account, "text": text, "sent_by": by,
+		m := map[string]interface{}{"id": id, "kind": kind, "account_id": agent, "account": account, "text": text, "sent_by": by, "sent_by_name": byName,
 			"sent_at": sent.UTC(), "tell_gm": tellGM, "read_at": nil, "acked_at": nil}
 		if char > 0 {
 			m["character_id"], m["character"] = char, charName

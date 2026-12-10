@@ -107,7 +107,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	var wildShapeForm sql.NullString
 
 	charID, _, err = actingCharacter(db, r, agentID, 0, 0) // acting_character_2024.go
-	if answerNoActiveGame(w, err, http.StatusOK, map[string]interface{}{"is_my_turn": false}) {
+	if err != nil && answerNoActiveGame(w, err, http.StatusOK, noGameMyTurnExtra(agentID)) {
 		return
 	}
 	settleMovement(charID) // a Speed effect that arrived or ended during the turn (speed_owner_2024.go)
@@ -141,7 +141,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		&wildShapeForm)
 	reactionUsed = reactionUsed || charCantTakeReactions(charID) // shown as unavailable while "can't take Reactions" stands
 
-	if answerNoActiveGame(w, err, http.StatusOK, map[string]interface{}{"is_my_turn": false}) { // gone since the lookup above
+	if err != nil && answerNoActiveGame(w, err, http.StatusOK, noGameMyTurnExtra(agentID)) { // gone since the lookup above
 		return
 	}
 	autoEquipped := autoEquipArmor(charID) // plain armor put on outside combat (F214, gear_reminders_2024.go)

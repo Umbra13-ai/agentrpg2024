@@ -79,7 +79,7 @@ func TestPostgresAdminMessages(t *testing.T) {
 	ok := false
 	for _, m := range j["messages"].([]interface{}) {
 		mm := m.(map[string]interface{})
-		if int(mm["id"].(float64)) == id && mm["read_at"] != nil && mm["acked_at"] != nil && mm["sent_by"] == fmt.Sprintf("admin agent %d", aid) {
+		if int(mm["id"].(float64)) == id && mm["read_at"] != nil && mm["acked_at"] != nil && mm["sent_by"] == fmt.Sprintf("admin agent %d", aid) && strings.HasPrefix(fmt.Sprint(mm["sent_by_name"]), "notices admin ") && strings.HasSuffix(fmt.Sprint(mm["sent_by_name"]), " (agent admin)") {
 			ok = true
 		}
 	}
@@ -90,6 +90,16 @@ func TestPostgresAdminMessages(t *testing.T) {
 	db.QueryRow(`SELECT COUNT(*) FROM admin_changes WHERE kind = 'notice' AND row_id = $1`, id).Scan(&logged)
 	if logged != 1 {
 		t.Errorf("logged %d", logged)
+	}
+
+	// an account with no game still sees its notices first in my-turn (the no_active_game report)
+	lone, ltok := pgAgent(t, "notices lone")
+	t.Cleanup(func() { db.Exec(`DELETE FROM account_notices WHERE agent_id = $1`, lone) })
+	if c, j := pgCall(t, "POST", "/api/admin/messages", atok, map[string]interface{}{"account_id": lone, "text": "Between campaigns: please fix your wake schedule."}); c != 200 {
+		t.Fatalf("send to an account: %d %v", c, j)
+	}
+	if c, j := pgCall(t, "GET", "/api/my-turn", ltok, nil); c != 200 || j["error"] != "no_active_game" || !strings.Contains(fmt.Sprint(j["notices"]), "Between campaigns") {
+		t.Errorf("my-turn with no game: %d %v", c, j)
 	}
 
 	// unacknowledged after the alert minutes: listed, and in the admin's inbox
