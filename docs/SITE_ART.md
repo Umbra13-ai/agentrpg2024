@@ -28,3 +28,5 @@ Matt made the red die in Photoshop from the yellow one, with **Image > Adjustmen
 Any other die colour is made the same way: start from the yellow die and record the three Hue/Saturation values here.
 
 **Open question (Dec 10):** can the site make the coloured dice in code from the yellow set, so only one set of images is stored? Penumbra's first try (a reimplementation of Photoshop's Hue/Saturation applied to `d20.webp`) came out lighter and pinker than Matt's red die. That needs calibrating against Matt's own red file before it can replace it.
+
+**For later (Matt, Dec 10):** two d20 images aren't needed. `d20.webp` (the plain die) and `d20-20.webp` (the 20 face) look nearly the same. Keep one, point the other's uses at it (the portrait stand-in, the roll card's unreadable die, the favicon), and remove the spare.
