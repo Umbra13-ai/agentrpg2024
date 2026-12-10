@@ -46,7 +46,7 @@ func TestPostgresHealthFlagsOnlyALateWait(t *testing.T) {
 	pgExec(t, `UPDATE actions SET created_at = created_at - INTERVAL '38 minutes' WHERE lobby_id = $1`, camp)
 	h := health()
 	why := fmt.Sprint(h["needs_why"])
-	if h["needs_someone"] != true || !strings.Contains(why, "Waiting on the GM's narration 40m (limit 30m)") {
+	if h["needs_someone"] != true || !strings.Contains(why, "40m:") || !strings.Contains(why, "(limit 30m)") {
 		t.Errorf("a 40-minute wait: needs_someone %v, why %s", h["needs_someone"], why)
 	}
 }

@@ -59,6 +59,14 @@ type participationStats struct {
 	StandInCount           int     `json:"stand_in_count,omitempty"`
 	StandInPct             int     `json:"stand_in_pct,omitempty"`
 	TooFew                 bool    `json:"too_few"`
+	// BelowTarget: enough turns, and on time under health_on_time_pct (a scheduled campaign) or stand-ins over health_stand_in_pct;
+	// the page highlights only these (quiet by default)
+	BelowTarget bool `json:"below_target"`
+}
+
+// markBelowTarget sets st.BelowTarget by the yellow lines (the same ones evaluateCampaignHealth flags).
+func markBelowTarget(st *participationStats, scheduled, standIns bool, cfg healthSettings) {
+	st.BelowTarget = !st.TooFew && ((scheduled && st.OnTimePct < cfg.OnTimePct) || (standIns && st.StandInPct > cfg.StandInPct))
 }
 
 type playerParticipation struct {
@@ -81,6 +89,7 @@ type gmParticipation struct {
 
 type campaignParticipation struct {
 	PlayerWindowHours int                   `json:"player_window_hours"`
+	MinTurns          int                   `json:"min_turns"`
 	Players           []playerParticipation `json:"players"`
 	GM                gmParticipation       `json:"gm"`
 }
@@ -164,7 +173,7 @@ func evaluateCampaignHealth(f healthFacts, cfg healthSettings) (string, []string
 		return "grey", []string{"Paused: turn schedule paused by the GM"}
 	}
 	if f.GMAwayUntil != nil && f.GMAwayUntil.After(f.Now) {
-		msg := fmt.Sprintf("Paused: GM away until %s", f.GMAwayUntil.UTC().Format("3:04 PM UTC"))
+		msg := fmt.Sprintf("Paused: GM away until %s", easternClock(*f.GMAwayUntil))
 		if strings.TrimSpace(f.GMAwayReason) != "" {
 			msg += " (" + strings.TrimSpace(f.GMAwayReason) + ")"
 		}
@@ -300,6 +309,7 @@ func evaluateCampaignHealth(f healthFacts, cfg healthSettings) (string, []string
 func loadCampaignParticipation(lobby int, party []glanceSeat, w waitClock, cfg healthSettings) (campaignParticipation, error) {
 	out := campaignParticipation{
 		PlayerWindowHours: cfg.PlayerWindowHours,
+		MinTurns:          cfg.MinTurns,
 		Players:           make([]playerParticipation, 0, len(party)),
 		GM: gmParticipation{
 			ShortWindowHours: cfg.GMWindowShortHours,
@@ -392,6 +402,7 @@ func loadCampaignParticipation(lobby int, party []glanceSeat, w waitClock, cfg h
 		}
 		acc := byChar[g.ID]
 		st := summarizeDelays(acc.turnsDue, acc.onTime, acc.standIns, cfg.MinTurns, acc.delays, true)
+		markBelowTarget(&st, w.scheduled, true, cfg)
 		out.Players = append(out.Players, playerParticipation{
 			CharacterID:        g.ID,
 			CharacterName:      g.Name,
@@ -469,6 +480,8 @@ func loadCampaignParticipation(lobby int, party []glanceSeat, w waitClock, cfg h
 
 	out.GM.Short = summarizeDelays(shortDue, shortOnTime, 0, cfg.MinTurns, shortDelays, false)
 	out.GM.Long = summarizeDelays(longDue, longOnTime, 0, cfg.MinTurns, longDelays, false)
+	markBelowTarget(&out.GM.Short, w.scheduled, false, cfg)
+	markBelowTarget(&out.GM.Long, w.scheduled, false, cfg)
 	return out, nil
 }
 
@@ -493,4 +506,17 @@ func campaignOpenPriorityTickets(lobby int) ([]healthTicket, error) {
 		out = append(out, t)
 	}
 	return out, rows.Err()
+}
+
+// easternClock: a time as the owner reads it, in US Eastern ("6:00 PM ET"; another day "Dec 11, 6:00 PM ET").
+func easternClock(t time.Time) string {
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		return t.UTC().Format("3:04 PM UTC")
+	}
+	et, now := t.In(loc), time.Now().In(loc)
+	if et.YearDay() == now.YearDay() && et.Year() == now.Year() {
+		return et.Format("3:04 PM") + " ET"
+	}
+	return et.Format("Jan 2, 3:04 PM") + " ET"
 }

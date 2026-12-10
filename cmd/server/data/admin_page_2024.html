@@ -890,6 +890,102 @@
         .tkb .filter-bar { padding: 10px; gap: 8px; }
         .tkb .filter-bar select { flex: 1 1 45%; font-size: 12.5px; padding: 8px; }
       }
+
+    /* ==================== CAMPAIGN HEALTH (owner, Dec 10: the mockup's Option A, cards; Projects\Agent RPG mockups\campaign-health-2026-12-10) ==================== */
+    .chw { --ch-line: #262e43; --ch-line2: rgba(255,255,255,.065); --ch-soft: #cbd5e1; --ch-muted: #8b97ab; --ch-dim: #5b6679; --ch-gold: #d4a853; --ch-gold-b: #eab95c;
+      --ch-panel-top: rgba(24,30,48,.96); --ch-panel-bot: rgba(16,21,35,.99); --ch-fm: 'Cascadia Code', 'Consolas', ui-monospace, monospace;
+      --green: #34d399; --green-bg: rgba(16,185,129,.14); --green-bd: rgba(52,211,153,.48); --yellow: #f59e0b; --yellow-bg: rgba(245,158,11,.15); --yellow-bd: rgba(245,158,11,.5);
+      --red: #f43f5e; --red-bg: rgba(244,63,94,.16); --red-bd: rgba(244,63,94,.52); --grey: #94a3b8; --grey-bg: rgba(148,163,184,.13); --grey-bd: rgba(148,163,184,.38); }
+    .chw .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ch-gold); margin-bottom: 4px; }
+    .chw .head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .chw h1.page-h { margin: 0; font-family: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; font-size: 23px; font-weight: 700; letter-spacing: .04em; color: #fff; line-height: 1.2; }
+    .chw .page-sub { margin: 5px 0 0; font-size: 13.5px; color: var(--ch-muted); }
+    .chw .updated-pill { font-size: 12px; color: var(--ch-muted); padding: 5px 11px; border-radius: 999px; background: #121726; border: 1px solid var(--ch-line); white-space: nowrap; }
+    .chw .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .chw .sum-tile { padding: 13px 15px; border-radius: 13px; text-align: left; background: linear-gradient(180deg, var(--ch-panel-top), var(--ch-panel-bot)); border: 1px solid var(--ch-line); border-left: 4px solid var(--ch-line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: border-color .14s, transform .1s, background .14s; cursor: pointer; color: inherit; font: inherit; }
+    .chw .sum-tile:hover { transform: translateY(-1px); border-color: rgba(212,168,83,.55); }
+    .chw .sum-tile.is-red { border-left-color: var(--red); } .chw .sum-tile.is-yellow { border-left-color: var(--yellow); }
+    .chw .sum-tile.is-green { border-left-color: var(--green); } .chw .sum-tile.is-grey { border-left-color: var(--grey); }
+    .chw .sum-tile.is-red.is-active { background: var(--red-bg); border-color: var(--red-bd); } .chw .sum-tile.is-yellow.is-active { background: var(--yellow-bg); border-color: var(--yellow-bd); }
+    .chw .sum-tile.is-green.is-active { background: var(--green-bg); border-color: var(--green-bd); } .chw .sum-tile.is-grey.is-active { background: var(--grey-bg); border-color: var(--grey-bd); }
+    .chw .sum-lbl { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .chw .sum-sub { font-size: 11.5px; color: var(--ch-muted); margin-top: 2px; }
+    .chw .sum-cnt { font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+    .chw .is-red .sum-lbl, .chw .is-red .sum-cnt { color: #fda4af; } .chw .is-yellow .sum-lbl, .chw .is-yellow .sum-cnt { color: #fcd34d; }
+    .chw .is-green .sum-lbl, .chw .is-green .sum-cnt { color: #6ee7b7; } .chw .is-grey .sum-lbl, .chw .is-grey .sum-cnt { color: #cbd5e1; }
+    .chw .st-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; border: 1px solid; }
+    .chw .st-pill svg, .chw .sum-lbl svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .chw .st-red { background: var(--red-bg); border-color: var(--red-bd); color: #fda4af; } .chw .st-yellow { background: var(--yellow-bg); border-color: var(--yellow-bd); color: #fcd34d; }
+    .chw .st-green { background: var(--green-bg); border-color: var(--green-bd); color: #6ee7b7; } .chw .st-grey { background: var(--grey-bg); border-color: var(--grey-bd); color: #cbd5e1; }
+    .chw .cards-stack { display: flex; flex-direction: column; gap: 14px; }
+    .chw .health-card { padding: 18px 20px; border-left: 5px solid var(--ch-line); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .chw .health-card.st-border-red { border-left-color: var(--red); } .chw .health-card.st-border-yellow { border-left-color: var(--yellow); }
+    .chw .health-card.st-border-green { border-left-color: var(--green); } .chw .health-card.st-border-grey { border-left-color: var(--grey); opacity: .9; }
+    .chw .hc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding-bottom: 11px; border-bottom: 1px solid var(--ch-line2); }
+    .chw .hc-reason { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.4; flex: 1 1 240px; }
+    .chw .hc-reason.is-red { color: #fecdd3; } .chw .hc-reason.is-yellow { color: #fef3c7; } .chw .hc-reason.is-green { color: #d1fae5; } .chw .hc-reason.is-grey { color: #cbd5e1; }
+    .chw .hc-mid { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+    .chw .hc-title-wrap { min-width: 0; }
+    .chw .hc-title { margin: 0; font-family: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; font-size: 19px; font-weight: 700; color: #fff; line-height: 1.2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+    .chw .hc-title a { color: #fff; }
+    .chw .hc-id { font-family: var(--ch-fm); font-size: 12.5px; color: var(--ch-gold-b); font-weight: 700; }
+    .chw .hc-meta { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12.5px; color: var(--ch-muted); }
+    .chw .hc-meta strong { color: var(--ch-soft); font-weight: 600; }
+    .chw .hc-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chw .fact-box { padding: 6px 11px; border-radius: 9px; background: rgba(11,14,22,.72); border: 1px solid var(--ch-line); min-width: 96px; }
+    .chw .fact-box span { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ch-muted); }
+    .chw .fact-box b { display: block; font-size: 13.5px; font-weight: 700; color: #fff; margin-top: 1px; }
+    .chw .fact-box.warn { border-color: var(--yellow-bd); background: rgba(245,158,11,.08); } .chw .fact-box.warn b { color: #fcd34d; }
+    .chw .fact-box.danger { border-color: var(--red-bd); background: rgba(244,63,94,.09); } .chw .fact-box.danger b { color: #fda4af; }
+    .chw .gm-tile { padding: 11px 14px; border-radius: 11px; background: rgba(11,14,22,.58); border: 1px solid var(--ch-line); display: grid; grid-template-columns: 185px minmax(0, 1fr); align-items: center; gap: 14px; }
+    .chw .gm-tile.has-warn { border-color: var(--yellow-bd); background: linear-gradient(90deg, rgba(245,158,11,.1), rgba(11,14,22,.72)); }
+    .chw .gm-tile.has-danger { border-color: var(--red-bd); background: linear-gradient(90deg, rgba(244,63,94,.13), rgba(11,14,22,.74)); }
+    .chw .gm-id-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .chw .gm-role-k { font-size: 9.5px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ch-muted); }
+    .chw .gm-tile.has-danger .gm-role-k { color: #fda4af; } .chw .gm-tile.has-warn .gm-role-k { color: #fcd34d; }
+    .chw .gm-name { font-weight: 700; font-size: 14px; color: #fff; }
+    .chw .gm-windows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chw .gm-win { padding: 7px 10px; border-radius: 8px; background: rgba(7,9,15,.55); border: 1px solid var(--ch-line2); display: flex; flex-direction: column; gap: 2px; }
+    .chw .gm-win.is-warn { border-color: var(--yellow-bd); background: rgba(245,158,11,.08); } .chw .gm-win.is-danger { border-color: var(--red-bd); background: rgba(244,63,94,.1); }
+    .chw .gm-win-h { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ch-muted); display: flex; justify-content: space-between; align-items: center; }
+    .chw .gm-win.is-danger .gm-win-h { color: #fda4af; } .chw .gm-win.is-warn .gm-win-h { color: #fcd34d; }
+    .chw .gm-win-line { font-size: 12px; color: var(--ch-soft); font-variant-numeric: tabular-nums; }
+    .chw .gm-win-line strong { color: #fff; font-weight: 700; }
+    .chw .gm-win.is-danger .gm-win-line strong { color: #fda4af; } .chw .gm-win.is-warn .gm-win-line strong { color: #fcd34d; }
+    .chw .party-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .chw .p-chip { padding: 10px 12px; border-radius: 10px; background: rgba(11,14,22,.52); border: 1px solid var(--ch-line2); display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .chw .p-chip.has-warn { border-color: var(--yellow-bd); background: linear-gradient(180deg, rgba(245,158,11,.1), rgba(11,14,22,.78)); }
+    .chw .p-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .chw .p-name { font-weight: 700; font-size: 13px; color: var(--ch-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chw .p-name a { color: inherit; }
+    .chw .p-chip.has-warn .p-name { color: #fff; }
+    .chw .p-seat { font-family: var(--ch-fm); font-size: 11px; color: var(--ch-muted); padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.05); flex-shrink: 0; }
+    .chw .p-metric { font-size: 11.5px; color: var(--ch-muted); line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .chw .p-metric strong { color: var(--ch-soft); font-weight: 600; }
+    .chw .p-chip.has-warn .p-metric strong { color: #fcd34d; font-weight: 700; }
+    .chw .p-flag-lbl { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; margin-top: 2px; width: fit-content; }
+    .chw .p-flag-lbl.warn { background: var(--yellow-bg); border: 1px solid var(--yellow-bd); color: #fcd34d; }
+    .chw .p-sub-quiet { font-size: 11px; color: var(--ch-dim); }
+    .chw .p-empty { padding: 10px 12px; border-radius: 10px; background: rgba(11,14,22,.5); border: 1px dashed var(--ch-line); font-size: 12.5px; color: var(--ch-muted); }
+    .chw details.hc-fold { background: rgba(11,14,22,.6); border: 1px solid var(--ch-line); border-radius: 10px; overflow: hidden; }
+    .chw details.hc-fold summary { padding: 9px 13px; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 700; color: var(--ch-soft); }
+    .chw details.hc-fold summary::-webkit-details-marker { display: none; }
+    .chw details.hc-fold summary::after { content: '▸'; color: var(--ch-gold-b); font-size: 13px; transition: transform .15s; }
+    .chw details.hc-fold[open] summary::after { transform: rotate(90deg); }
+    .chw details.hc-fold[open] summary { border-bottom: 1px solid var(--ch-line2); color: var(--ch-gold-b); }
+    .chw .hc-fold-body { padding: 12px 14px; font-size: 13px; color: var(--ch-soft); line-height: 1.55; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .chw .detail-col h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--ch-gold); }
+    .chw .detail-col ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 5px; }
+    @media (max-width: 640px) {
+      .chw h1.page-h { font-size: 19px; } .chw .page-sub { font-size: 12.5px; }
+      .chw .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+      .chw .sum-tile { padding: 10px 11px; } .chw .sum-cnt { font-size: 22px; }
+      .chw .health-card { padding: 14px 13px; gap: 11px; } .chw .hc-title { font-size: 16.5px; } .chw .hc-reason { font-size: 13px; }
+      .chw .hc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .chw .gm-tile { grid-template-columns: 1fr; gap: 9px; padding: 11px; } .chw .gm-windows { grid-template-columns: 1fr; gap: 7px; }
+      .chw .party-grid { grid-template-columns: 1fr; gap: 7px; } .chw .hc-fold-body { grid-template-columns: 1fr; gap: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -3206,34 +3302,126 @@
         return out.join('<br>');
       }
       // every running campaign at a glance (owner, Dec 8; GET <tool>/health, campaign_glance_2024.go): the ones that need someone first
+      // ==================== CAMPAIGN HEALTH (owner, Dec 10: "a color code system so I can see at a quick glance how each campaign is
+      // going"; the mockup's Option A, cards, built as drawn, demo nav removed; colors and reasons come from the server, health_ settings)
+      const CH_ICONS = {
+        red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        yellow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 12 12 22 2 12 12 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        green: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
+        grey: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg>',
+      };
+      const CH_WORD = { red: 'Red · Action', yellow: 'Yellow · Watch', green: 'Green · Healthy', grey: 'Grey · Paused' };
+      const CHF = { filter: 'all' };
       function viewHealth(tok) {
         loading();
         api('GET', TOOL('health')).then((j) => {
           if (tok !== renderTok) return;
-          const list = j.campaigns || [];
-          const seatLine = (p) => {
-            const bad = (p.missed_in_a_row || 0) >= 3;
-            const parts = [p.check_in ? esc(p.check_in) : '', 'HP ' + esc(p.hp), esc(p.rations) + ' rations', p.missed_7d ? 'missed ' + esc(p.missed_7d) : '', p.missed_in_a_row ? `<span style="color:${bad ? 'var(--rose)' : 'var(--amber)'}">${esc(p.missed_in_a_row)} in a row</span>` : '', p.round_status ? esc(String(p.round_status).replace(/_/g, ' ')) : ''].filter(Boolean).join(' &middot; ');
-            const name = MODE === 'operator' ? `<a href="?tab=characters&amp;char=${esc(p.id)}" data-route>${esc(p.name)}</a>` : esc(p.name);
-            return `<div style="white-space:nowrap;${p.dead ? 'opacity:.5;' : ''}"><b style="color:var(--text)">${name}</b> <span style="color:var(--muted)">${parts}</span></div>`;
+          const all = (j.campaigns || []).map((c) => Object.assign({ hc: (c.health && c.health.color) || 'green' }, c));
+          const count = (k) => all.filter((c) => c.hc === k).length;
+          const list = CHF.filter === 'all' ? all : all.filter((c) => c.hc === CHF.filter);
+          const etNow = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET';
+          const mins = (m) => { m = Math.round(Number(m || 0)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+          const seatTag = (p) => p.seat_minute != null ? ':' + String(p.seat_minute).padStart(2, '0') : (p.check_in ? String(p.check_in) : '');
+          const sched = { on: 'On', off: 'Off', paused: 'Paused' };
+          const tiles = [
+            { key: 'red', lbl: CH_WORD.red, sub: 'Overdue or stalled' }, { key: 'yellow', lbl: CH_WORD.yellow, sub: 'Nudge, gaps, or S1/S2' },
+            { key: 'green', lbl: CH_WORD.green, sub: 'On cadence' }, { key: 'grey', lbl: CH_WORD.grey, sub: 'Not running on purpose' }];
+          const gmTile = (c) => {
+            const g = (c.participation || {}).gm; if (!g) return '';
+            const lvl = (w, short) => !w.below_target ? '' : (short && c.hc === 'red' ? 'danger' : 'warn');
+            const l12 = lvl(g.short || {}, true), l48 = lvl(g.long || {}, false);
+            const tile = l12 === 'danger' || l48 === 'danger' ? 'danger' : (l12 || l48 ? 'warn' : '');
+            const win = (label, w, l) => `
+              <div class="gm-win${l ? ' is-' + l : ''}">
+                <div class="gm-win-h"><span>${esc(label)}</span>${l ? `<span>${l === 'danger' ? 'Stuck now' : 'Below target'}</span>` : ''}</div>
+                ${w.too_few ? `<div class="gm-win-line" style="color:var(--ch-muted);">Too few turns (${esc(w.turns_due || 0)})</div>`
+                  : `<div class="gm-win-line">On time <strong>${esc(w.on_time_count)}/${esc(w.turns_due)} (${esc(w.on_time_pct)}%)</strong> &middot; avg ${esc(mins(w.avg_minutes_after_slot))} &middot; typical ${esc(mins(w.median_minutes_after_slot))}</div>`}
+              </div>`;
+            return `
+              <div class="gm-tile${tile ? ' has-' + tile : ''}">
+                <div class="gm-id-col">
+                  <span class="gm-role-k">GM Participation${tile ? ' · Below Target' : ''}</span>
+                  <span class="gm-name">${esc(c.gm || '(none)')}</span>
+                  <span class="p-sub-quiet">Last narration ${c.last_narration_at ? esc(ago(c.last_narration_at)) : 'never'}</span>
+                </div>
+                <div class="gm-windows">${win(`Last ${g.short_window_hours} hours`, g.short || {}, l12)}${win(`Last ${g.long_window_hours} hours`, g.long || {}, l48)}</div>
+              </div>`;
+          };
+          const party = (c) => {
+            const pp = c.participation || {}, ps = pp.players || [], hrs = pp.player_window_hours || 48;
+            if (!ps.length) return '<div class="p-empty">No seated characters yet.</div>';
+            return `<div class="party-grid">${ps.map((p) => {
+              const warn = p.below_target;
+              const name = MODE === 'operator' ? `<a href="?tab=characters&amp;char=${esc(p.character_id)}" data-route>${esc(p.character_name)}</a>` : esc(p.character_name);
+              return `
+                <div class="p-chip${warn ? ' has-warn' : ''}">
+                  <div class="p-head"><span class="p-name" title="${esc(p.character_name)}">${name}</span>${seatTag(p) ? `<span class="p-seat">${esc(seatTag(p))}</span>` : ''}</div>
+                  ${p.too_few ? `<div class="p-metric" style="color:var(--ch-muted);">Too few turns (${esc(p.turns_due || 0)})</div><div class="p-sub-quiet">Needs ${esc(pp.min_turns || 5)}+ turns in ${esc(hrs)}h to color</div>`
+                    : `<div class="p-metric">On time (${esc(hrs)}h): <strong>${esc(p.on_time_count)}/${esc(p.turns_due)} (${esc(p.on_time_pct)}%)</strong> &middot; avg ${esc(mins(p.avg_minutes_after_slot))} &middot; typical ${esc(mins(p.median_minutes_after_slot))}</div>
+                       <div class="p-metric">Stand-in: <strong>${esc(p.stand_in_count || 0)} of ${esc(p.turns_due)} (${esc(p.stand_in_pct || 0)}%)</strong></div>
+                       ${warn ? '<span class="p-flag-lbl warn">Below target</span>' : (p.submitted_this_round ? '<span class="p-sub-quiet">Submitted this round</span>' : '')}`}
+                </div>`;
+            }).join('')}</div>`;
+          };
+          const details = (c) => {
+            const wl = c.waiting_list || [], ol = c.open_list || [], n = wl.length, o = ol.length;
+            const head = n ? `${n} ${n === 1 ? 'action' : 'actions'} waiting on ${esc(c.gm || 'the GM')}${c.oldest_wait_minutes ? ` (oldest ${esc(mins(c.oldest_wait_minutes))}${c.schedule_state === 'on' ? ' past check-in' : ''})` : ''}` : 'Nothing waiting';
+            return `
+              <details class="hc-fold">
+                <summary><span>Details &middot; ${head} &middot; ${esc(o)} open ${o === 1 ? 'item' : 'items'}</span></summary>
+                <div class="hc-fold-body">
+                  <div class="detail-col"><h4>Waiting on GM (${esc(n)})</h4><ul>${wl.map((w) => `<li>${esc(w)}</li>`).join('') || '<li>Nothing</li>'}</ul></div>
+                  <div class="detail-col"><h4>Open Items (${esc(o)})</h4><ul>${ol.map((w) => `<li>${esc(w)}</li>`).join('') || '<li>None</li>'}</ul></div>
+                </div>
+              </details>`;
+          };
+          const card = (c) => {
+            const k = c.hc, rs = (c.health && c.health.reasons) || [];
+            const reason = rs.length ? rs.join(' · ') : (k === 'green' ? 'On cadence' : '');
+            const nTone = k === 'red' ? ' danger' : k === 'yellow' ? ' warn' : '';
+            const wc = c.waiting_count || 0;
+            const name = MODE === 'operator' ? `<a href="?tab=campaigns&amp;campaign=${esc(c.id)}" data-route>${esc(c.name)}</a>` : esc(c.name);
+            return `
+              <article class="panel health-card st-border-${k}">
+                <div class="hc-top"><span class="st-pill st-${k}">${CH_ICONS[k]}<span>${esc(CH_WORD[k])}</span></span><span class="hc-reason is-${k}">${esc(reason)}</span></div>
+                <div class="hc-mid">
+                  <div class="hc-title-wrap">
+                    <h2 class="hc-title"><span>${name}</span><span class="hc-id">#${esc(c.id)}</span></h2>
+                    <div class="hc-meta"><span>GM <strong>${esc(c.gm || '(none)')}</strong></span>${c.story_clock ? `<span>${esc(c.story_clock)}</span>` : ''}<span>Schedule: <strong>${esc(sched[c.schedule_state] || titleCase(c.schedule_state || 'off'))}</strong></span></div>
+                  </div>
+                  <div class="hc-facts">
+                    <div class="fact-box${nTone}"><span>Last Narration</span><b>${c.last_narration_at ? esc(ago(c.last_narration_at)) : 'Not started'}</b></div>
+                    <div class="fact-box"><span>Round</span><b>${esc(c.round || 'Not started')}</b></div>
+                    <div class="fact-box"><span>Waiting</span><b>${esc(wc)} ${wc === 1 ? 'action' : 'actions'}</b></div>
+                    <div class="fact-box"><span>Open Items</span><b>${esc(c.open_items_count || 0)}</b></div>
+                  </div>
+                </div>
+                ${gmTile(c)}
+                ${party(c)}
+                ${details(c)}
+              </article>`;
           };
           app.innerHTML = `
-          <div class="page-head">
-            <div><h1>Health</h1><p>Every running campaign: the tables that need someone first (something waits on the GM, or a player missed 3 or more rounds in a row), then the longest since a narration. Missed counts the rounds closed in the last 7 days.</p></div>
-          </div>
-          ${issuesNav('health')}
-          <div class="panel table-wrap">
-            <table class="adm-table banded">
-              <thead><tr><th>Campaign</th><th>GM</th><th>Last narration</th><th>Round</th><th>Party</th><th>Waiting on the GM</th></tr></thead>
-              <tbody>${list.length ? list.map((c) => {
-                const camp = MODE === 'operator' ? `<a href="?tab=campaigns&amp;campaign=${esc(c.id)}" data-route><b>${esc(c.name)}</b></a>` : `<b style="color:var(--strong)">${esc(c.name)}</b>`;
-                return `<tr style="vertical-align:top"><td>${c.needs_someone ? `<div style="margin-bottom:6px;"><span class="badge warn">Needs someone</span>${(c.needs_why || []).map((w) => `<div style="color:var(--warn-t);font-size:12px;margin-top:3px;">${esc(w)}</div>`).join('')}</div>` : ''}${camp} <span style="color:var(--muted)">#${esc(c.id)}</span><div style="color:var(--muted);font-size:12px">${esc(c.story_clock || '')}${c.schedule_state ? ' &middot; schedule ' + esc(c.schedule_state) : ''}</div></td>
-                  <td>${esc(c.gm || '(none)')}</td><td style="white-space:nowrap">${c.last_narration_at ? esc(ago(c.last_narration_at)) : '<span style="color:var(--muted)">never</span>'}</td>
-                  <td>${esc(c.round || '—')}</td><td>${(c.party || []).map(seatLine).join('') || '<span style="color:var(--muted)">—</span>'}</td>
-                  <td>${c.quiet ? '<span style="color:var(--muted)">nothing</span>' : `${esc(c.needs_you || '')}${c.oldest_waiting ? `<div style="color:var(--muted);font-size:12px">oldest: ${esc(c.oldest_waiting)}</div>` : ''}${c.open_items ? `<div style="color:var(--muted);font-size:12px">${esc(c.open_items)} open item(s)</div>` : ''}`}</td></tr>`;
-              }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No running campaigns.</td></tr>'}</tbody>
-            </table>
+          <div class="chw">
+            <div class="head-row">
+              <div>
+                <div class="eyebrow">Admin Console &middot; Live Tables</div>
+                <h1 class="page-h">Campaign Health</h1>
+                <p class="page-sub">At-a-glance status for every table, sorted Red &rarr; Yellow &rarr; Green &rarr; Grey. Waiting clock starts at the GM check-in.</p>
+              </div>
+              <span class="updated-pill">Checked ${esc(etNow)} &middot; ${esc(all.length)} ${all.length === 1 ? 'table' : 'tables'}</span>
+            </div>
+            ${issuesNav('health')}
+            <div class="summary-strip" role="group" aria-label="Filter campaigns by health">
+              ${tiles.map((t) => `
+                <button class="sum-tile is-${t.key}${CHF.filter === t.key ? ' is-active' : ''}" data-ch-filter="${CHF.filter === t.key ? 'all' : t.key}" type="button">
+                  <div><div class="sum-lbl">${CH_ICONS[t.key]}${esc(t.lbl)}</div><div class="sum-sub">${esc(t.sub)}</div></div>
+                  <span class="sum-cnt">${esc(count(t.key))}</span>
+                </button>`).join('')}
+            </div>
+            <div class="cards-stack">${list.length ? list.map(card).join('') : `<section class="panel pad">${empty('No campaigns here.')}</section>`}</div>
           </div>`;
+          app.querySelectorAll('[data-ch-filter]').forEach((b) => { b.onclick = () => { CHF.filter = b.dataset.chFilter; viewHealth(renderTok); }; });
         }).catch(fail);
       }
       function viewStuck(tok) {

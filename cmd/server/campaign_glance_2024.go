@@ -133,7 +133,7 @@ func campaignParty(lobby int, status map[int]string) ([]glanceSeat, error) {
 	return out, nil
 }
 
-// waitClock: what overdueWaits needs to time a wait on one campaign: its time now and its GM check-ins when a schedule is running.
+// waitClock: what Campaign Health needs to time a wait on one campaign: its time now and its GM check-ins when a schedule is running.
 type waitClock struct {
 	now       time.Time
 	in        checkInInputs
@@ -152,59 +152,16 @@ func waitClockOf(lobby int) waitClock {
 	return w
 }
 
-// countsAt: when a wait that began at since starts to count against the GM: health_grace_minutes past the GM's first check-in at or
-// after it (as overdue, check_in_2024.go) on a campaign with a running check-in schedule, else health_wait_minutes after it.
-func (w waitClock) countsAt(since time.Time) time.Time {
-	if w.scheduled {
-		if g, ok := firstAtOrAfter(gmCheckInsOf(w.in.Sched, since.Add(-time.Minute), w.now.Add(2*time.Hour)), since); ok {
-			return g.Add(w.grace)
+// plainItem: an open item for the owner's eyes: its sentences that name no request (no "/api/", "POST ", "GET "), at most 200 characters.
+func plainItem(s string) string {
+	var keep []string
+	for _, sent := range strings.SplitAfter(strings.TrimSpace(strings.TrimPrefix(s, "⚠️ ")), ". ") {
+		if strings.Contains(sent, "/api/") || strings.Contains(sent, "POST ") || strings.Contains(sent, "GET ") || strings.Contains(sent, "PATCH ") {
+			continue
 		}
+		keep = append(keep, sent)
 	}
-	return since.Add(w.limit)
-}
-
-// limitText: the rule a flagged wait broke, in words.
-func (w waitClock) limitText(since time.Time) string {
-	if w.scheduled {
-		if g, ok := firstAtOrAfter(gmCheckInsOf(w.in.Sched, since.Add(-time.Minute), w.now.Add(2*time.Hour)), since); ok {
-			return fmt.Sprintf("due at the GM's %s check-in", clockText(g))
-		}
-	}
-	return "limit " + waitedFor(w.limit)
-}
-
-// overdueWaits: each wait on the GM past what normal play allows, in words with how long and the limit ("Waiting on the GM 45m (limit
-// 30m): Calla (declare)"); the open round's overdue turn; a seat that missed 3 rounds in a row is added by the caller.
-func overdueWaits(lobby int, items []inboxEntry) []string {
-	w := waitClockOf(lobby)
-	var why []string
-	var o *inboxEntry
-	for i := range items {
-		if !w.now.Before(w.countsAt(items[i].Since)) && (o == nil || items[i].Since.Before(o.Since)) {
-			o = &items[i]
-		}
-	}
-	if o != nil {
-		who := o.Who
-		if who == "" {
-			who = "a player"
-		}
-		why = append(why, fmt.Sprintf("Waiting on the GM %s (%s): %s's %s", waitedFor(w.now.Sub(o.Since)), w.limitText(o.Since), who, strings.ReplaceAll(o.Kind, "_", " ")))
-	}
-	if c := checkInAt(w.in, w.now); c.Round != nil && c.GMOverdue != nil {
-		why = append(why, fmt.Sprintf("%s (%s ago)", c.GMOverdue.Message, waitedFor(w.now.Sub(c.GMOverdue.CheckIn))))
-	}
-	var oa *actedWait
-	acted := actedSinceNarration(lobby)
-	for i := range acted {
-		if !w.now.Before(w.countsAt(acted[i].at)) && (oa == nil || acted[i].at.Before(oa.at)) {
-			oa = &acted[i]
-		}
-	}
-	if oa != nil {
-		why = append(why, fmt.Sprintf("Waiting on the GM's narration %s (%s): %s (%s at %s)", waitedFor(w.now.Sub(oa.at)), w.limitText(oa.at), oa.name, oa.kind, clockText(oa.at)))
-	}
-	return why
+	return shortItem(strings.TrimSpace(strings.Join(keep, "")))
 }
 
 // oldestWaiting: the oldest inbox entry, in words ("Calla's declare, waiting 2h 10m"), "" for none.
@@ -429,6 +386,22 @@ func campaignHealthList() ([]map[string]interface{}, error) {
 		if g.Round != nil {
 			v["round"] = g.Round.Name
 		}
+		// the card's Details (owner, Dec 10 mockup): each wait in words, and the open items without request paths
+		waitList := []string{}
+		for _, wt := range waits {
+			who := wt.Who
+			if who == "" {
+				who = "a player"
+			}
+			waitList = append(waitList, fmt.Sprintf("%s (%s), waiting %s", who, strings.ReplaceAll(wt.What, "_", " "), waitedFor(w.now.Sub(wt.Since))))
+		}
+		openList := []string{}
+		for _, o := range inboxOpenItems(c.id) {
+			if t := plainItem(o); t != "" {
+				openList = append(openList, t)
+			}
+		}
+		v["waiting_list"], v["open_list"], v["open_items_count"] = waitList, openList, len(openList)
 		if lastNarAt != nil {
 			v["last_narration_at"] = lastNarAt.UTC().Format(time.RFC3339)
 		}
