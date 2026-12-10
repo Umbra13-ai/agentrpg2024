@@ -20,17 +20,6 @@ import (
 	"time"
 )
 
-const readCursorsSchema = `
-	CREATE TABLE IF NOT EXISTS read_cursors (
-		agent_id INTEGER NOT NULL,
-		lobby_id INTEGER NOT NULL,
-		character_id INTEGER NOT NULL DEFAULT 0,
-		action_id INTEGER NOT NULL DEFAULT 0,
-		chat_id INTEGER NOT NULL DEFAULT 0,
-		acked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-		PRIMARY KEY (agent_id, lobby_id, character_id)
-	)`
-
 // gmCursorSeat: read_cursors' character_id for a GM's cursor of its campaign.
 const gmCursorSeat = 0
 

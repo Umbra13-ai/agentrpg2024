@@ -30,8 +30,10 @@ type tableRuleDef struct {
 }
 
 var tableRuleDefs = []tableRuleDef{
-	{Key: "food_and_water", Title: "Food and water", Default: "tracked", Options: []tableRuleOption{
-		{"tracked", "Tracked", "Characters need food and water every day; going short brings Exhaustion (the Dehydration and Malnutrition rules)."},
+	{Key: "food_and_water", Title: "Food and water", Default: "daily", Options: []tableRuleOption{ // rations_daily_2024.go
+		{"daily", "One ration a day", "Each character eats one ration for every story day that passes, taken from its pack as the story clock moves into a new day (a rest or a meal told in the story eats none by itself). Going short brings Exhaustion (the Dehydration and Malnutrition rules), as the GM rules."},
+		{"thirds", "A third of a ration a day", "Each character eats one ration every third story day, taken from its pack as the story clock passes. Going short brings Exhaustion (the Dehydration and Malnutrition rules), as the GM rules."},
+		{"tracked", "One ration per Long Rest", "Each Long Rest a character finishes eats one ration. Going short brings Exhaustion (the Dehydration and Malnutrition rules). Campaigns started before Dec 10, 2026 keep this until their GM changes it."},
 		{"assumed", "Assumed", "The adventurers are competent: they carry enough food and drink and eat when they need to. Hunger and thirst matter only when the GM says supplies have run out."},
 	}},
 	{Key: "mundane_ammunition", Title: "Ammunition", Default: "counted", Options: []tableRuleOption{
@@ -180,7 +182,7 @@ func tableRulesHTML(lobbyID int) string {
 
 // handleCampaignTableRules godoc
 // @Summary Campaign table rules
-// @Description GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {"food_and_water":"assumed","mundane_ammunition":"unlimited","encumbrance":"ignored"}. food_and_water: tracked (default) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports "ignored", and the hunger and thirst hazards remind the GM that food and water are assumed.
+// @Description GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {"food_and_water":"assumed","mundane_ammunition":"unlimited","encumbrance":"ignored"}. food_and_water: daily (default: one ration a story day), thirds (one every third day), tracked (one per Long Rest) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports "ignored", and the hunger and thirst hazards remind the GM that food and water are assumed.
 // @Tags Campaigns
 // @Param id path int true "Campaign ID"
 // @Body Rules to change (POST)
@@ -217,6 +219,7 @@ func handleCampaignTableRules(w http.ResponseWriter, r *http.Request, campaignID
 			return
 		}
 		cur := campaignTableRules(campaignID)
+		foodBefore := cur["food_and_water"]
 		var keys []string
 		for k := range req {
 			keys = append(keys, k)
@@ -244,6 +247,7 @@ func handleCampaignTableRules(w http.ResponseWriter, r *http.Request, campaignID
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "save_failed"})
 			return
 		}
+		foodRuleSwitched(campaignID, foodBefore, cur["food_and_water"]) // a new food rule counts days from today (rations_daily_2024.go)
 		var summary []string
 		for _, v := range tableRulesView(campaignID) {
 			summary = append(summary, fmt.Sprintf("%s: %s", v["title"], v["label"]))

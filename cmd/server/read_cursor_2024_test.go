@@ -90,7 +90,7 @@ func TestPostgresReadCursor(t *testing.T) {
 	_, j = pgCall(t, "GET", "/api/my-turn?view=context", toks[0], nil)
 	sheet, _ := j["sheet"].(map[string]interface{})
 	food, _ := j["food"].(map[string]interface{})
-	if j["view"] != "context" || sheet["stats"] == nil || sheet["proficiency_bonus"] == nil || food["rations_left"] == nil || food["rule"] != "tracked" || j["you"] == nil || j["scene"] == nil {
+	if j["view"] != "context" || sheet["stats"] == nil || sheet["proficiency_bonus"] == nil || food["rations_left"] == nil || food["rule"] != "daily" || j["you"] == nil || j["scene"] == nil {
 		t.Errorf("context: view %v sheet %v food %v", j["view"], sheet, food)
 	}
 

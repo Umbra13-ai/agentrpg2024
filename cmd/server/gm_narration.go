@@ -1177,7 +1177,8 @@ func shortGMStatus(campaignID int, full map[string]interface{}, summary inboxSum
 	}
 	// what waits on the GM stays in the short view: a pause for its decision, players' asks and notices, open items, pick-ups to veto, unfinished characters
 	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check",
-		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters", "story_page"} {
+		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters", "story_page",
+		"reminder"} { // reminder: the GM's next and final check-in, read when it signs in (I-THISTLE-8)
 		if v, ok := full[key]; ok {
 			out[key] = v
 		}
@@ -1840,7 +1841,9 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			response["rest_tip"] = "Your narration tells of a rest, but no rest was applied to the sheets. Send the narration with \"rest\": \"long\" (or \"short\") to pass the time and give every character present its benefits in one step."
 		}
 		if restKindAsked != "long" && mentionsMeal(req.Narration) {
-			response["meal_tip"] = mealTip
+			if tip := mealTipFor(campaignID); tip != "" {
+				response["meal_tip"] = tip
+			}
 		}
 		_, roundsBefore, startMinBefore := whereState(campaignID)
 		beforeMin := startMinBefore + roundsBefore/10

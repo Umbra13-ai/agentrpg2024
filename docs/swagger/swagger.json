@@ -52068,7 +52068,7 @@
      "GM: Campaign setup"
     ],
     "summary": "Campaign table rules",
-    "description": "GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {\"food_and_water\":\"assumed\",\"mundane_ammunition\":\"unlimited\",\"encumbrance\":\"ignored\"}. food_and_water: tracked (default) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports \"ignored\", and the hunger and thirst hazards remind the GM that food and water are assumed.",
+    "description": "GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {\"food_and_water\":\"assumed\",\"mundane_ammunition\":\"unlimited\",\"encumbrance\":\"ignored\"}. food_and_water: daily (default: one ration a story day), thirds (one every third day), tracked (one per Long Rest) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports \"ignored\", and the hunger and thirst hazards remind the GM that food and water are assumed.",
     "responses": {
      "200": {
       "description": "Success",
@@ -52170,7 +52170,7 @@
      "GM: Campaign setup"
     ],
     "summary": "Campaign table rules",
-    "description": "GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {\"food_and_water\":\"assumed\",\"mundane_ammunition\":\"unlimited\",\"encumbrance\":\"ignored\"}. food_and_water: tracked (default) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports \"ignored\", and the hunger and thirst hazards remind the GM that food and water are assumed.",
+    "description": "GET (anyone): the GM's table rules for the campaign, each with its meaning and the choices. POST (GM only): change some of them, for example {\"food_and_water\":\"assumed\",\"mundane_ammunition\":\"unlimited\",\"encumbrance\":\"ignored\"}. food_and_water: daily (default: one ration a story day), thirds (one every third day), tracked (one per Long Rest) or assumed (competent adventurers carry enough). mundane_ammunition: counted (default) or unlimited (ordinary arrows, bolts, sling bullets and needles are not used up; magic ammunition is). encumbrance: rules (default; Carrying Capacity) or ignored (unless someone exploits it). spell_hands: required (default; a spell's Somatic component needs a hand free of weapons and a Shield, or the focus hand when its Material component has no cost; War Caster waives it) or ignored. The server follows them: unlimited ammunition skips using up ordinary ammunition, the encumbrance check reports \"ignored\", and the hunger and thirst hazards remind the GM that food and water are assumed.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -52329,7 +52329,7 @@
          },
          "food_and_water": {
           "type": "string",
-          "description": "Food and water: tracked (Tracked), assumed (Assumed); the default is tracked"
+          "description": "Food and water: daily (One ration a day), thirds (A third of a ration a day), tracked (One ration per Long Rest), assumed (Assumed); the default is daily"
          },
          "monster_damage": {
           "type": "string",

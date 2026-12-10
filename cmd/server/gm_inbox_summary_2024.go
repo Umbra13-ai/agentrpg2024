@@ -35,7 +35,7 @@ type inboxRound struct {
 	Paused       bool                `json:"paused,omitempty"`
 	CurrentTurn  string              `json:"current_turn_of,omitempty"`
 	NextGMCheck  *time.Time          `json:"next_gm_check_in,omitempty"` // the GM's own next check-in (RookDM, survey Dec 10)
-	Seats        map[string][]string `json:"seats"` // seat status -> character names, as the round's check-in has them
+	Seats        map[string][]string `json:"seats"`                      // seat status -> character names, as the round's check-in has them
 }
 
 // inboxScene: the newest narration's first line and when it was sent.

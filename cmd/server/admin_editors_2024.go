@@ -256,6 +256,7 @@ func applyCampaignSettings(lobby int, s campaignSettings, note, by string) ([]st
 		if _, err := db.Exec(`UPDATE lobbies SET table_rules = $1 WHERE id = $2`, b, lobby); err != nil {
 			return nil, err
 		}
+		foodRuleSwitched(lobby, before["food_and_water"], cur["food_and_water"]) // rations_daily_2024.go
 		for _, k := range keys {
 			if before[k] != rules[k] {
 				d, _ := tableRuleDefByKey(k)

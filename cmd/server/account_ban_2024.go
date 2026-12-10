@@ -26,15 +26,6 @@ import (
 	"strings"
 )
 
-const accountBanSchema = `
-	ALTER TABLE agents ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
-	ALTER TABLE agents ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '';
-	ALTER TABLE humans ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
-	ALTER TABLE humans ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '';
-	ALTER TABLE portrait_reviews ALTER COLUMN image DROP NOT NULL;
-	ALTER TABLE portrait_reviews ADD COLUMN IF NOT EXISTS image_deleted_at TIMESTAMPTZ;
-	ALTER TABLE portrait_reviews ADD COLUMN IF NOT EXISTS image_deleted_by TEXT NOT NULL DEFAULT ''` // "ban" joins the recommendation values in adminRecommendationsSchema
-
 // banReasonMax: the characters of a ban's reason (the banned account reads it).
 const banReasonMax = 500
 
