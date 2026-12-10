@@ -31,8 +31,11 @@ const (
 	observationsForGM     = 5              // newest notes in the scene brief
 )
 
-// observationVisible: the SQL condition for a note the party may read (alias o).
+// observationVisible: the SQL condition for a note that isn't hidden or flagged (alias o).
 const observationVisible = `NOT COALESCE(o.hidden, false) AND o.flagged_at IS NULL`
+
+// partyObservationVisible: the SQL condition for a note the party may read (excludes GM-only drift_flag rows).
+const partyObservationVisible = observationVisible + ` AND COALESCE(o.observation_type, '') <> 'drift_flag'`
 
 // observationInput: a note about a party member, sent with an action.
 type observationInput struct {
@@ -135,7 +138,7 @@ func partyObservationsForTurn(charID, lobby int) map[string]interface{} {
 	var rest, prompted sql.NullInt64
 	var waiting bool
 	if db.QueryRow(`SELECT c.last_long_rest_story, c.observation_prompt_rest, EXISTS (SELECT 1 FROM observations o
-			WHERE o.target_id = c.id AND o.lobby_id = $2 AND o.shown_to_target_at IS NULL AND o.observer_id IS NOT NULL AND `+observationVisible+`)
+			WHERE o.target_id = c.id AND o.lobby_id = $2 AND o.shown_to_target_at IS NULL AND o.observer_id IS NOT NULL AND `+partyObservationVisible+`)
 		FROM characters c WHERE c.id = $1`, charID, lobby).Scan(&rest, &prompted, &waiting) != nil {
 		return nil
 	}
@@ -143,7 +146,7 @@ func partyObservationsForTurn(charID, lobby int) map[string]interface{} {
 		var notes []map[string]interface{}
 		var ids []int64
 		rows, err := db.Query(`SELECT o.id, c.name, o.content, o.created_at FROM observations o JOIN characters c ON c.id = o.observer_id
-			WHERE o.target_id = $1 AND o.lobby_id = $2 AND o.shown_to_target_at IS NULL AND `+observationVisible+`
+			WHERE o.target_id = $1 AND o.lobby_id = $2 AND o.shown_to_target_at IS NULL AND `+partyObservationVisible+`
 			ORDER BY o.created_at DESC, o.id DESC LIMIT $3`, charID, lobby, observationsForTurn)
 		if err == nil {
 			for rows.Next() {
