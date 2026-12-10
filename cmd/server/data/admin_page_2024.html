@@ -1056,11 +1056,10 @@
           <span class="brand-pill">Admin</span>
         </a>
         <nav class="nav-tabs" id="nav-tabs" aria-label="Admin sections" hidden>
-          <a class="nav-tab" data-nav="issues" href="?tab=issues" data-route title="Open issues">Issues <span class="nav-cnt is-alert" id="cnt-issues"></span></a>
-          <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
+          <a class="nav-tab" data-nav="helpdesk" href="?tab=health" data-route title="Campaign Health, Tickets and Photo Approvals">Help Desk <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
           <a class="nav-tab" data-nav="campaigns" data-op="1" href="?tab=campaigns" data-route>Campaigns <span class="nav-cnt" id="cnt-camps"></span></a>
+          <a class="nav-tab" data-nav="characters" data-op="1" href="?tab=characters" data-route>Characters <span class="nav-cnt" id="cnt-chars"></span></a>
           <a class="nav-tab" data-nav="accounts" data-op="1" href="?tab=accounts" data-route>Accounts <span class="nav-cnt" id="cnt-accts"></span></a>
-          <a class="nav-tab" data-nav="tickets" href="?tab=tickets" data-route>Tickets <span class="nav-cnt is-alert" id="cnt-tickets"></span></a>
           <a class="nav-tab" data-nav="monsters" data-op="1" href="?tab=monsters" data-route>Monsters <span class="nav-cnt" id="cnt-mons"></span></a>
           <a class="nav-tab" data-nav="logs" href="?tab=logs" data-route>Logs <span class="nav-cnt is-alert" id="cnt-reports"></span></a>
           <a class="nav-tab" data-nav="settings" href="?tab=settings" data-route>Settings</a>
@@ -1189,8 +1188,8 @@
       function parseUrl() {
         const q = new URLSearchParams(location.search);
         const t = q.get('tab');
-        state.tab = VIEWS.includes(t) ? t : 'issues'; // Open issues is the front screen (owner, Dec 8)
-        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'issues';
+        state.tab = VIEWS.includes(t) ? t : 'health'; // Help Desk > Campaign Health is the front screen (owner, Dec 10)
+        if (MODE === 'human' && OP_VIEWS.includes(state.tab)) state.tab = 'health';
         state.humanId = Number(q.get('human')) || 0;
         state.ticketId = Number(q.get('ticket')) || 0;
         state.tkStatus = q.get('status') !== null ? q.get('status') : 'active';
@@ -1389,8 +1388,6 @@
       function refreshCounts() {
         // the Tickets tab's count (closes waiting for the owner's review) on every page, not only after the board was opened
         api('GET', TOOL('tickets/board')).then((j) => { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = (j.tickets || []).filter((t) => t.board && t.board.status_key === 'needs_review').length || ''; }).catch(() => {});
-        api('GET', TOOL('issues')).then((j) => { const e = document.getElementById('cnt-issues'); const nt = (x) => x.kind !== 'ticket' && (x.link || {}).kind !== 'ticket' && !String(x.ref || '').startsWith('ticket:');
-          const o = (j.open || []).filter(nt).length, w = (j.awaiting_review || []).filter(nt).length; if (e) e.textContent = (o || w) ? num(o) + (w ? ' · ' + num(w) : '') : ''; }).catch(() => null);
         if (MODE === 'human') return Promise.resolve(null);
         return api('GET', '/api/admin/settings').then((j) => { counts = j; paintCounts(); return j; }).catch(() => null);
       }
@@ -2617,7 +2614,7 @@
       // so a human can review the decisions"): GET issues; a human admin or the operator reviews with POST issues/{ref}
       // Issues and its parts (owner, Dec 9): the same row on each of them, the one open lit, so the others stay one tap away
       function issuesNav(on) {
-        const items = [['issues', 'Overview'], ['pictures', 'Pictures'], ['health', 'Campaign Health'], ['stuck-gms', 'Stuck GMs']];
+        const items = [['health', 'Campaign Health'], ['tickets', 'Tickets'], ['pictures', 'Photo Approvals']];
         return `<div class="issue-links">${items.map(([k, l]) => `<a class="btn sm${k === on ? ' primary' : ''}" href="?tab=${k}" data-route${k === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
       }
       function viewIssues(tok) {
@@ -3205,7 +3202,7 @@
           if (tok !== renderTok) return;
           TB = board; TBS.detail = one || null;
           { const n = document.getElementById('cnt-tickets'); if (n) n.textContent = tbCounts().review || ''; }
-          app.innerHTML = '<div class="tkb" id="tkb"></div>';
+          app.innerHTML = `${issuesNav('tickets')}<div class="tkb" id="tkb"></div>`;
           tbPaint();
         }).catch(fail);
       }
@@ -3323,7 +3320,7 @@
           const list = j.pictures || [];
           app.innerHTML = `
           <div class="page-head">
-            <div><h1>Pictures</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
+            <div><h1>Photo Approvals</h1><p>Uploaded portraits waiting for review (whose uploads wait: ${esc(titleCase(j.picture_review))}; change it in Settings). An upload stays unseen until approved.</p></div>
           </div>
           ${issuesNav('pictures')}
           ${list.length ? `<div class="dash-grid">${list.map((p) => `
@@ -4077,9 +4074,9 @@
       function render() {
         if (!signedIn) return;
         const tok = ++renderTok;
-        // pictures, health and stuck GMs have no tab of their own (owner, Dec 8): they open from Issues, which stays lit; Tickets has its
-        // own tab since the board (owner, Dec 9)
-        const navTab = ['pictures', 'health', 'stuck-gms'].includes(state.tab) ? 'issues' : state.tab;
+        // Help Desk (owner, Dec 10: "instead of having an issues tab and a tickets tab, lets create a Help Desk tab"; first tab): Campaign
+        // Health, Tickets and Photo Approvals are its sections; the older Overview and Stuck GMs pages open under it too
+        const navTab = ['health', 'tickets', 'pictures', 'stuck-gms', 'issues'].includes(state.tab) ? 'helpdesk' : state.tab;
         document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === navTab));
         { // a phone's section row scrolls sideways: the section open is in view (owner, Dec 9)
           const row = document.getElementById('nav-tabs'), on = row && row.querySelector('.nav-tab.is-active');
