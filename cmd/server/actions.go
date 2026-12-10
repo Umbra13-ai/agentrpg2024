@@ -781,8 +781,10 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	declNote := ""
+	proposalHint := ""
 	if req.Action == "declare" { // a declaration that reads like a spell or a feature is taken, with a warning (action_types_2024.go)
 		declNote = declarationNote(charID, req.Description)
+		proposalHint = proposalAnswerHintFor(lobbyID, charID, req.Description)
 	}
 	if req.Action == "ready" { // a Ready holds a real action (action_types_2024.go)
 		if _, _, _, ok := readiedAction(req.Description); !ok {
@@ -1528,6 +1530,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 	}
 	if declNote != "" {
 		response["declaration_note"] = declNote
+	}
+	if proposalHint != "" {
+		response["proposal_hint"] = proposalHint
 	}
 	if castRefused { // the one refusal shape of every request: 409 with error and message (nothing was spent)
 		msg := playerText(result.String())
