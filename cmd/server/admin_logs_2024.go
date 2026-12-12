@@ -170,6 +170,7 @@ func handleAdminReports(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var old, title string
+		by := opBy(r) // who, read before the transaction (code review Dec 10, finding 5)
 		err = inTx(func(tx *sql.Tx) error {
 			if err := tx.QueryRow(`SELECT COALESCE(status,''), title FROM feature_requests WHERE id = $1 FOR UPDATE`, id).Scan(&old, &title); err != nil {
 				if dbFailed(err) {
@@ -183,7 +184,7 @@ func handleAdminReports(w http.ResponseWriter, r *http.Request) {
 			if old == req.Status {
 				return nil
 			}
-			return logAdminChangeIn(tx, "report", id, "status", old, req.Status, opBy(r), req.Note)
+			return logAdminChangeIn(tx, "report", id, "status", old, req.Status, by, req.Note)
 		})
 		if answerHelperDBFailure(w, err) {
 			return

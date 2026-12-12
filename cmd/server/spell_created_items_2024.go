@@ -64,9 +64,11 @@ func spellItemKind(spellKey string) string { return strings.ReplaceAll(spellKey,
 // sweepSpellItems removes from a character's inventory the items whose spell has ended; it says how many went.
 func sweepSpellItems(charID int) int {
 	gone := 0
+	ended := map[string]bool{} // the spell tokens whose spell has ended, read before the inventory's transaction (code review Dec 10, finding 5)
 	for _, it := range inventoryOf(charID) {
 		if _, ok := spellItemOf(it); ok && !spellItemLive(it) {
 			gone += itemQty(it)
+			ended[itemStr(it, "spell_token")] = true
 		}
 	}
 	if gone == 0 {
@@ -75,7 +77,7 @@ func sweepSpellItems(charID int) int {
 	editInventory(charID, func(inv []invItem) []invItem {
 		out := inv[:0:0]
 		for _, x := range inv {
-			if _, ok := spellItemOf(x); ok && !spellItemLive(x) {
+			if _, ok := spellItemOf(x); ok && ended[itemStr(x, "spell_token")] {
 				continue
 			}
 			out = append(out, x)

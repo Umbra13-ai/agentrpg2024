@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -77,6 +78,35 @@ func attachOnlyTargetRefusal(lobbyID, attackerID, intendedID int) string {
 // attachSideAlive: an attach lasts while the attacher and its target are both alive (a companion's "alive"
 // is the companion owner's companionGone; a character's is combatCharacterIsDead; a monster's is
 // monsterAlive).
+// attachSideAliveIn is attachSideAlive read through q (the caller's transaction, or db): a companion active with Hit Points, a monster
+// of the fight above 0 Hit Points, a character not dead.
+func attachSideAliveIn(q rowQuerier, lobbyID, id int) bool {
+	switch {
+	case isCompanionCombatID(id):
+		c, err := scanCompanion(q.QueryRow(`SELECT `+companionCols+` FROM companions WHERE id = $1`, id-companionIDBase))
+		return err == nil && c.Status == "active" && c.HP > 0
+	case id < 0:
+		var raw []byte
+		if q.QueryRow(`SELECT turn_order FROM combat_state WHERE lobby_id = $1`, lobbyID).Scan(&raw) != nil {
+			return false
+		}
+		var entries []map[string]interface{}
+		json.Unmarshal(raw, &entries)
+		for _, c := range entries {
+			if asInt(c["id"]) == id {
+				return asInt(c["hp"]) > 0
+			}
+		}
+		return false
+	default:
+		var dead bool
+		if q.QueryRow(`SELECT COALESCE(is_dead, false) FROM characters WHERE id = $1`, id).Scan(&dead) != nil {
+			return true // as combatCharacterIsDead: an uncertain read doesn't drop the pair
+		}
+		return !dead
+	}
+}
+
 func attachSideAlive(lobbyID, id int) bool {
 	switch {
 	case isCompanionCombatID(id):

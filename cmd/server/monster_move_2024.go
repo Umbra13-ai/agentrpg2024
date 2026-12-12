@@ -18,6 +18,7 @@ import (
 // open map transaction (the transaction guard flags bare db reads there; the row view must be the tx's).
 type attachPairQuerier interface {
 	Query(query string, args ...interface{}) (*sql.Rows, error)
+	QueryRow(query string, args ...interface{}) *sql.Row
 }
 
 // attachCarriedPairs: the live attaches in the campaign, source id -> target id, read on the given handle.
@@ -42,11 +43,17 @@ func attachCarriedPairs(q attachPairQuerier, lobbyID int) map[int]int {
 		log.Printf("monster move: couldn't read the attaches in campaign %d: %v", lobbyID, err)
 		return carried
 	}
-	defer rows.Close()
+	var pairs [][2]int
 	for rows.Next() {
 		var src, tgt int
-		if rows.Scan(&src, &tgt) == nil && attachSideAlive(lobbyID, src) && attachSideAlive(lobbyID, tgt) {
-			carried[src] = tgt
+		if rows.Scan(&src, &tgt) == nil {
+			pairs = append(pairs, [2]int{src, tgt})
+		}
+	}
+	rows.Close()
+	for _, p := range pairs { // whether each side lives, read on the same handle: in a map write, its transaction (code review Dec 10, finding 5)
+		if attachSideAliveIn(q, lobbyID, p[0]) && attachSideAliveIn(q, lobbyID, p[1]) {
+			carried[p[0]] = p[1]
 		}
 	}
 	return carried

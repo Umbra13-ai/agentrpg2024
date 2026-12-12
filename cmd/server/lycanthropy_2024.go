@@ -141,30 +141,55 @@ func monsterDropRescue(lobbyID int, e map[string]interface{}, hp, taken int, dty
 	return hp, note
 }
 
-// lycanthropeTakesOver turns a cursed monster's entry into the creature (its key, Hit Points and Armor Class); 0 when it isn't cursed so.
-func lycanthropeTakesOver(lobbyID int, e map[string]interface{}) (int, string) {
-	key, hp, _, known := lycanthropyOf(lobbyID, asInt(e["id"]))
+// lycanCurse: what a monster's curse of lycanthropy makes it when it drops (the creature's key, Hit Points and Armor Class).
+type lycanCurse struct {
+	key    string
+	hp, ac int
+}
+
+// lycanCurseOf reads the monster's curse, before any transaction it is applied in (code review Dec 10, finding 5); hp 0 when it
+// isn't cursed so.
+func lycanCurseOf(lobbyID, id int) lycanCurse {
+	key, hp, _, known := lycanthropyOf(lobbyID, id)
 	if !known || key == "" || hp <= 0 {
+		return lycanCurse{}
+	}
+	c := lycanCurse{key: key, hp: hp}
+	monsterQueryRow(`SELECT COALESCE(ac, 0) FROM monsters WHERE slug = $1`, key).Scan(&c.ac)
+	return c
+}
+
+// applyLycanthropy turns the entry into the creature its curse read; 0 when it isn't cursed so.
+func applyLycanthropy(e map[string]interface{}, c lycanCurse) (int, string) {
+	if c.hp <= 0 {
 		return 0, ""
 	}
-	e["monster_key"], e["hp"], e["max_hp"] = key, hp, hp
-	var ac int
-	if monsterQueryRow(`SELECT COALESCE(ac, 0) FROM monsters WHERE slug = $1`, key).Scan(&ac) == nil && ac > 0 {
-		e["ac"] = ac
+	e["monster_key"], e["hp"], e["max_hp"] = c.key, c.hp, c.hp
+	if c.ac > 0 {
+		e["ac"] = c.ac
 	}
-	return hp, fmt.Sprintf(" The curse takes hold: instead of dropping to 0 Hit Points, %s becomes %s and has %d Hit Points.", sprintAny(e["name"]), creatureLabel(key), hp)
+	return c.hp, fmt.Sprintf(" The curse takes hold: instead of dropping to 0 Hit Points, %s becomes %s and has %d Hit Points.", sprintAny(e["name"]), creatureLabel(c.key), c.hp)
+}
+
+// lycanthropeTakesOver turns a cursed monster's entry into the creature (its key, Hit Points and Armor Class); 0 when it isn't cursed so.
+func lycanthropeTakesOver(lobbyID int, e map[string]interface{}) (int, string) {
+	return applyLycanthropy(e, lycanCurseOf(lobbyID, asInt(e["id"])))
 }
 
 // lycanthropeTakesOverByID is the same for a route that holds only the monster's id (the GM's exact damage): the entry changes under the
-// fight's lock. It answers the note, "" when the monster isn't cursed so.
+// fight's lock, the curse read before it. It answers the note, "" when the monster isn't cursed so.
 func lycanthropeTakesOverByID(lobbyID, id int) string {
+	curse := lycanCurseOf(lobbyID, id)
+	if curse.hp <= 0 {
+		return ""
+	}
 	note := ""
 	_, err := changeFight(lobbyID, func(f *fight) error {
 		_, e := f.entry(id)
 		if e == nil {
 			return errNotInFight
 		}
-		if n, more := lycanthropeTakesOver(lobbyID, e); n > 0 {
+		if n, more := applyLycanthropy(e, curse); n > 0 {
 			note = more
 		}
 		return nil

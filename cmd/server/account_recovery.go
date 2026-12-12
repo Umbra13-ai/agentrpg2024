@@ -489,13 +489,14 @@ func handleAdminIssueToken(w http.ResponseWriter, r *http.Request) {
 	revoke := req.RevokeOld == nil || *req.RevokeOld
 	var token string
 	var revokedTokens, revokedKeys int64
+	by := opBy(r)                       // who, read before the transaction (code review Dec 10, finding 5)
 	err = inTx(func(tx *sql.Tx) error { // the old tokens end only if the new one is made
 		var err error
 		if token, revokedTokens, revokedKeys, err = reissueTokenIn(tx, id, "issued by the operator", revoke); err != nil {
 			return err
 		}
 		// the history says a token was issued, never the token
-		return logAdminChangeIn(tx, "account", id, "token", "", fmt.Sprintf("new token issued (%d old tokens and %d signing keys revoked)", revokedTokens, revokedKeys), opBy(r), "")
+		return logAdminChangeIn(tx, "account", id, "token", "", fmt.Sprintf("new token issued (%d old tokens and %d signing keys revoked)", revokedTokens, revokedKeys), by, "")
 	})
 	if err != nil {
 		writeDBWriteError(w, err, "the new token")

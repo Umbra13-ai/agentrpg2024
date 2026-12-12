@@ -174,12 +174,13 @@ func smiteSpendChange(charID, slot int, free bool) func(*spent) error {
 
 // trySmiteSpend runs the smite's spend and its Bonus Action in a transaction that is rolled back: the check of castPlannedSmite's spend.
 func trySmiteSpend(charID, slot int, free bool, cost turnCost) error {
+	change := smiteSpendChange(charID, slot, free) // reads the class before the transaction opens (code review Dec 10, finding 5)
 	tx, err := db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, _, err := changeSpentTx(tx, charID, smiteSpendChange(charID, slot, free)); err != nil {
+	if _, _, err := changeSpentTx(tx, charID, change); err != nil {
 		return err
 	}
 	return cost.spendIn(tx, charID)

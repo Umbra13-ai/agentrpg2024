@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -346,6 +347,38 @@ func battleMapReply(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
+// lockBattleMapWrite begins a map write's transaction: it locks the fight's row and checks the map, the turn and the turn's start are
+// as the checks read them, unlocked, before it (code review Dec 10, finding 5). Changed since: 409 with stale (stale_map, or
+// stale_path_preview for a move), nothing written. false: the reply is written.
+func lockBattleMapWrite(w http.ResponseWriter, r *http.Request, campaignID int, revision string, turn int, started time.Time, stale string) (*sql.Tx, bool) {
+	tx, err := db.BeginTx(r.Context(), nil)
+	if err != nil {
+		battleMapError(w, 500, "map_unavailable")
+		return nil, false
+	}
+	var nowTurn int
+	var nowStarted time.Time
+	var raw []byte
+	err = tx.QueryRow(`SELECT c.current_turn_index, c.turn_started_at, c.battle_map FROM combat_state c JOIN lobbies l ON l.id=c.lobby_id
+  WHERE c.lobby_id=$1 AND c.active AND l.status='active' FOR NO KEY UPDATE OF c`, campaignID).Scan(&nowTurn, &nowStarted, &raw)
+	var now encounterMap
+	if err == nil && len(raw) > 0 && json.Unmarshal(raw, &now) != nil {
+		err = errors.New("invalid_stored_map")
+	}
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		battleMapError(w, 404, "no_active_encounter")
+	case err != nil:
+		battleMapError(w, 500, "map_unavailable")
+	case now.Revision != revision || nowTurn != turn || !nowStarted.Equal(started):
+		battleMapError(w, 409, stale)
+	default:
+		return tx, true
+	}
+	tx.Rollback()
+	return nil, false
+}
+
 func battleMapError(w http.ResponseWriter, status int, code string) {
 	battleMapReply(w, status, map[string]string{"error": code})
 }
@@ -386,23 +419,16 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	if r.Method == http.MethodPost && req.CharacterID > 0 {
 		settleMovement(req.CharacterID) // a Speed effect that arrived or ended during the turn (speed_owner_2024.go)
 	}
-	tx, err := db.BeginTx(r.Context(), nil)
-	if err != nil {
-		battleMapError(w, 500, "map_unavailable")
-		return
-	}
-	defer tx.Rollback()
+	// read and checked without a transaction: the checks call many helpers (speed, conditions, spaces, fear, grapples) that read through
+	// db, and a lock held meanwhile sent each of them to a second connection (code review Dec 10, finding 5). A write then locks the
+	// fight's row and checks nothing it read has changed (lockBattleMapWrite); a read takes no lock (database review E6).
 	var turn int
 	var started time.Time
 	var raw, order []byte
-	lock := "" // a read (GET, a preview) takes no lock: it waited behind every write of the fight's row (database review E6)
-	if r.Method == http.MethodPut || (r.Method == http.MethodPost && operation == "move") {
-		lock = " FOR NO KEY UPDATE OF c"
-	}
-	err = tx.QueryRow(`
+	err = db.QueryRow(`
   SELECT c.current_turn_index, c.turn_started_at, c.battle_map, c.turn_order
   FROM combat_state c JOIN lobbies l ON l.id=c.lobby_id
-  WHERE c.lobby_id=$1 AND c.active AND l.status='active'`+lock, campaignID).Scan(&turn, &started, &raw, &order)
+  WHERE c.lobby_id=$1 AND c.active AND l.status='active'`, campaignID).Scan(&turn, &started, &raw, &order)
 	if errors.Is(err, sql.ErrNoRows) {
 		battleMapError(w, 404, "no_active_encounter")
 		return
@@ -467,6 +493,13 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 					battleMapReply(w, 400, map[string]string{"error": "invalid_map", "message": "A blocked move left a shared space invalid. Adjust the tokens together."})
 					return
 				}
+			}
+			tx, ok := lockBattleMapWrite(w, r, campaignID, m.Revision, turn, started, "stale_map")
+			if !ok {
+				return
+			}
+			defer tx.Rollback()
+			if !req.ForcedMovement {
 				if why := attachCarryProblem(tx, campaignID, m, req.Map); why != "" { // an attached monster moves with its target (monster_move_2024.go)
 					battleMapReply(w, 409, map[string]string{"error": "attach_carry_required", "message": why})
 					return
@@ -546,10 +579,11 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 	var hp, movement, exhaustion int
 	var dead bool
 	var conditions []byte
-	err = tx.QueryRow(`SELECT hp, COALESCE(is_dead,false), COALESCE(movement_remaining,30),
+	err = db.QueryRow(`SELECT hp, COALESCE(is_dead,false), COALESCE(movement_remaining,30),
  COALESCE(exhaustion_level,0), COALESCE(conditions,'[]') FROM characters
- WHERE id=$1 AND lobby_id=$2 AND agent_id=$3 FOR NO KEY UPDATE`, req.CharacterID, campaignID, agentID).
+ WHERE id=$1 AND lobby_id=$2 AND agent_id=$3`, req.CharacterID, campaignID, agentID).
 		Scan(&hp, &dead, &movement, &exhaustion, &conditions)
+	movementRead := movement // as read: the move's write checks the row still says so
 	if errors.Is(err, sql.ErrNoRows) {
 		battleMapError(w, 403, "character_not_in_campaign")
 		return
@@ -563,7 +597,7 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		for i, e := range initiative {
 			order[i] = e.ID
 		}
-		companionMapMove(w, r, tx, campaignID, m, order, turn, started, req, operation)
+		companionMapMove(w, r, campaignID, m, order, turn, started, req, operation)
 		return
 	}
 	actorIndex, problem := m.playerToken(req.CharacterID)
@@ -724,6 +758,23 @@ func handleBattleMap(w http.ResponseWriter, r *http.Request, campaignID int, rou
 		}
 	}
 	opportunity := opportunityTriggers(campaignID, m, startToken, traversed) // monsters whose reach the character leaves
+	tx, ok := lockBattleMapWrite(w, r, campaignID, m.Revision, turn, started, "stale_path_preview")
+	if !ok {
+		return
+	}
+	defer tx.Rollback()
+	var hpNow, movementNow, exhaustionNow int
+	var deadNow bool
+	var conditionsNow []byte
+	if err := tx.QueryRow(`SELECT hp, COALESCE(is_dead,false), COALESCE(movement_remaining,30), COALESCE(exhaustion_level,0), COALESCE(conditions,'[]')
+ FROM characters WHERE id=$1 FOR NO KEY UPDATE`, actor.ID).Scan(&hpNow, &deadNow, &movementNow, &exhaustionNow, &conditionsNow); err != nil {
+		battleMapError(w, 500, "map_unavailable")
+		return
+	}
+	if hpNow != hp || deadNow != dead || movementNow != movementRead || exhaustionNow != exhaustion || !bytes.Equal(conditionsNow, conditions) {
+		battleMapError(w, 409, "stale_path_preview") // the character changed since the checks read it: preview again
+		return
+	}
 	m.Tokens[actorIndex] = actor
 	carried := carryAttachedTokens(tx, campaignID, &m, actor.ID, actor.Name, startToken.Position, actor.Position, actor.Altitude) // an attached monster moves with it
 	carried = append(carried, dragGrappled(&m, dragged, actor.Position.X-startToken.Position.X, actor.Position.Y-startToken.Position.Y, actor.Name)...)

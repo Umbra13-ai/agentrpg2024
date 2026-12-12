@@ -24,6 +24,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"github.com/lib/pq"
 	"log"
@@ -405,6 +406,12 @@ func adminOptionDefOf(key string) (adminOptionDef, bool) {
 }
 
 // adminOption: a setting's value (its default when unset or unreadable).
+// adminOptionDefault: the option's default, when it was never set.
+func adminOptionDefault(key string) string {
+	d, _ := adminOptionDefOf(key)
+	return d.Default
+}
+
 func adminOption(key string) string {
 	d, _ := adminOptionDefOf(key)
 	var v string
@@ -492,7 +499,10 @@ func adminSetOptions(w http.ResponseWriter, r *http.Request, by adminCaller) {
 	}
 	err := inTx(func(tx *sql.Tx) error {
 		for k, v := range set {
-			old := adminOption(k)
+			old := adminOptionDefault(k)
+			if err := tx.QueryRow(`SELECT value FROM admin_options WHERE key = $1 FOR UPDATE`, k).Scan(&old); err != nil && !errors.Is(err, sql.ErrNoRows) { // the old value, in this transaction (code review Dec 10, finding 5)
+				return err
+			}
 			if _, err := tx.Exec(`INSERT INTO admin_options (key, value, updated_at, updated_by) VALUES ($1, $2, NOW(), $3)
 				ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = NOW(), updated_by = $3`, k, v, by.by()); err != nil {
 				return err

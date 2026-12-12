@@ -28,8 +28,21 @@ var armorInfoCache sync.Map // slug -> ArmorInfo, or notArmor for a name the tab
 // notArmor marks a name that isn't armor (most items a shop is asked about): remembered too, so it isn't read again.
 type notArmor struct{}
 
+// armorTable: the armor table's rows by slug, read once (loadArmorInfoCache, or the first lookup: armorTableOnce). readArmorInfo
+// answers from it, so a lookup inside a request's transaction never reads through a second connection (code review Dec 10,
+// finding 5: the cache's miss read db.QueryRow while its caller's transaction was open).
+var (
+	armorTable     sync.Map // slug -> ArmorInfo
+	armorTableOnce sync.Once
+	armorTableOK   bool
+)
+
 // loadArmorInfoCache reads the whole armor table once, at start (after syncArmorToSRDTable).
 func loadArmorInfoCache() {
+	armorTableOnce.Do(loadArmorTable)
+}
+
+func loadArmorTable() {
 	rows, err := db.Query(`SELECT slug, ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor`)
 	if err != nil {
 		log.Printf("armor cache: %v", err)
@@ -41,11 +54,14 @@ func loadArmorInfoCache() {
 		var info ArmorInfo
 		if rows.Scan(&slug, &info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement) == nil {
 			armorInfoCache.Store(slug, info)
+			armorTable.Store(slug, info)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		log.Printf("armor cache: %v", err)
+		return
 	}
+	armorTableOK = true
 }
 
 // getArmorInfo fetches armor data from the database (kept after the first read: armorInfoCache)
@@ -72,8 +88,16 @@ func getArmorInfo(armorSlug string) (*ArmorInfo, error) {
 func readArmorInfo(armorName string) (*ArmorInfo, error) {
 	var info ArmorInfo
 	var err error
+	armorTableOnce.Do(loadArmorTable)
 	for _, slug := range armorTableSlugs(armorName) {
-		err = db.QueryRow(`SELECT ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor WHERE slug = $1`, slug).Scan(&info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement)
+		if armorTableOK { // the table as read once: reference data, written only at start
+			err = sql.ErrNoRows
+			if v, ok := armorTable.Load(slug); ok {
+				info, err = v.(ArmorInfo), nil
+			}
+		} else { // the table couldn't be read whole: ask for this one
+			err = db.QueryRow(`SELECT ac, type, stealth_disadvantage, COALESCE(str_req, 0) FROM armor WHERE slug = $1`, slug).Scan(&info.AC, &info.Type, &info.StealthDisadvantage, &info.StrengthRequirement)
+		}
 		if err == nil {
 			low := strings.ToLower(armorName)
 			if strings.HasPrefix(low, "mithral armor") {

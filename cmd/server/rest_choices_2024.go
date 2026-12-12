@@ -13,6 +13,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -167,7 +168,11 @@ func takeChangeWindow(charID int, choice string) (bool, error) {
 
 // takeChangeWindowIn is takeChangeWindow inside a caller's transaction (the change and the window's close are one write).
 func takeChangeWindowIn(tx *sql.Tx, charID int, choice string) (bool, error) {
-	if inCharacterSetup(charID) {
+	var status string // in setup: the campaign hasn't started (shopOpen's rule), read in tx (code review Dec 10, finding 5)
+	if err := tx.QueryRow(`SELECT COALESCE(l.status,'') FROM characters c LEFT JOIN lobbies l ON l.id = c.lobby_id WHERE c.id = $1`, charID).Scan(&status); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	if status != "active" && status != "completed" {
 		return true, nil
 	}
 	res, err := tx.Exec(`UPDATE characters SET rest_choices_open = rest_choices_open - $2 WHERE id = $1 AND rest_choices_open ? $2`, charID, choice)

@@ -142,6 +142,7 @@ func endAttachSuffocation(lobbyID, attacherID, targetID int, rowText string) (st
 	if err != nil && err != sql.ErrNoRows {
 		return "", err
 	}
+	name := creatureName(lobbyID, targetID) // read before the transaction: not through a second connection while it is open (code review Dec 10, finding 5)
 	tx, err := db.Begin()
 	if err != nil {
 		return "", err
@@ -164,7 +165,6 @@ func endAttachSuffocation(lobbyID, attacherID, targetID int, rowText string) (st
 	case rowErr != sql.ErrNoRows:
 		return "", rowErr
 	}
-	name := creatureName(lobbyID, targetID)
 	note := fmt.Sprintf(" %s can breathe again.", name)
 	if gained > 0 {
 		if err := removeExhaustionAnyIn(tx, lobbyID, targetID, gained); err != nil {

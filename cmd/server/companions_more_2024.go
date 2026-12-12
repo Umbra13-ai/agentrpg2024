@@ -21,7 +21,6 @@ package main
 //     1d4 + 3, 2d6 + 3 + modifier, 2d12 + 3 + modifier; +1d4/1d6/1d12 per slot level above 5). "large" or "huge" in the description.
 
 import (
-	"database/sql"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -203,7 +202,7 @@ func activeCompanionCombatIDs(lobbyID int) []int {
 }
 
 // companionMapMove: the owner's player previews or moves a companion's token.
-func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campaignID int, m encounterMap, order []int, turn int, started time.Time, req mapRequest, operation string) {
+func companionMapMove(w http.ResponseWriter, r *http.Request, campaignID int, m encounterMap, order []int, turn int, started time.Time, req mapRequest, operation string) {
 	c, ok := loadCompanion(req.CompanionID)
 	if !ok || c.OwnerID != req.CharacterID || c.Status != "active" || c.HP <= 0 {
 		battleMapReply(w, 404, map[string]string{"error": "companion_not_found", "message": "That isn't one of your companions here (GET /api/my-turn lists them)."})
@@ -281,7 +280,12 @@ func companionMapMove(w http.ResponseWriter, r *http.Request, tx *sql.Tx, campai
 		cost += step
 	}
 	opportunity := opportunityTriggers(campaignID, m, startToken, traversed)
-	before := cloneMap(m) // the map before this move, for what it sets off (afterBattleMapChange)
+	before := cloneMap(m)                                                                           // the map before this move, for what it sets off (afterBattleMapChange)
+	tx, ok := lockBattleMapWrite(w, r, campaignID, m.Revision, turn, started, "stale_path_preview") // the checks read unlocked; the write locks and re-checks (battle_map.go)
+	if !ok {
+		return
+	}
+	defer tx.Rollback()
 	m.Tokens[idx] = actor
 	carried := carryAttachedTokens(tx, campaignID, &m, actor.ID, actor.Name, startToken.Position, actor.Position, actor.Altitude) // an attached monster moves with it
 	if err := writeBattleMapIn(tx, campaignID, &m); err != nil {                                                                  // the one map writer, in this locked transaction (battle_map_owner_2024.go)

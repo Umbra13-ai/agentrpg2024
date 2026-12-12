@@ -162,6 +162,8 @@ func pickUpFromGround(charID, droppedID int) (string, string) {
 	// the character's inventory (locked first, as every inventory change: inventory_2024.go) and the item on the ground (locked)
 	// in one transaction: one character takes it
 	var name string
+	// the table's encumbrance rule, read before the transaction (code review Dec 10, finding 5); the item must be in this campaign
+	encumbranceIgnored := lobby.Valid && tableRule(int(lobby.Int64), "encumbrance") == "ignored"
 	_, err := changeInventory(charID, func(tx *sql.Tx, inv []invItem) ([]invItem, error) {
 		var dropLobby int
 		var bundleRaw string
@@ -212,7 +214,7 @@ func pickUpFromGround(charID, droppedID int) (string, string) {
 		var str int
 		var species string
 		tx.QueryRow(`SELECT COALESCE(str, 10), COALESCE(species, '') FROM characters WHERE id = $1`, charID).Scan(&str, &species)
-		if carryingOf(str, species, inv, dropLobby).Status == "over_drag_limit" { // more than it can even drag (SRD-GL-CarryingCapacity-1/2)
+		if !encumbranceIgnored && carryingOf(str, species, inv, 0).Status == "over_drag_limit" { // more than it can even drag (SRD-GL-CarryingCapacity-1/2)
 			return nil, codeRefusal("too_heavy_to_move")
 		}
 		if _, err := tx.Exec(`UPDATE dropped_items SET taken_by = $1, taken_at = NOW() WHERE id = $2`, charID, droppedID); err != nil {
