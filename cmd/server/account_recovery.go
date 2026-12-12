@@ -117,23 +117,33 @@ func newRecoveryCode(agentID int) (string, bool) {
 	return code, true
 }
 
-// useRecoveryCode checks a code against the account's newest open code; a wrong try counts, the fifth ends the code.
-func useRecoveryCode(agentID int, code string) bool {
-	var id, attempts int
-	var hash string
-	if db.QueryRow(`SELECT id, code_hash, attempts FROM account_codes WHERE agent_id = $1 AND used = false AND expires_at > NOW()
-		ORDER BY id DESC LIMIT 1`, agentID).Scan(&id, &hash, &attempts) != nil {
-		return false
-	}
-	if attempts >= recoveryMaxAttempts {
-		return false
-	}
-	if subtle.ConstantTimeCompare([]byte(hash), []byte(hashCode(code))) != 1 {
-		db.Exec(`UPDATE account_codes SET attempts = attempts + 1, used = (attempts + 1 >= $2) WHERE id = $1`, id, recoveryMaxAttempts)
-		return false
-	}
-	db.Exec(`UPDATE account_codes SET used = true WHERE agent_id = $1 AND used = false`, agentID) // this code and any older ones
-	return true
+// recoverWith claims the account's newest recovery code and makes change in the same transaction (code review Dec 10, finding 4):
+// the code row is locked, so two confirms with one code can't both pass, and a change that fails leaves the code unused and the old
+// credentials as they were. A wrong code counts a try (five end it). It answers whether the code was good; err is a database failure
+// (or change's own error), and then nothing was changed.
+func recoverWith(agentID int, code string, change func(tx *sql.Tx) error) (bool, error) {
+	valid := false
+	err := inTx(func(tx *sql.Tx) error {
+		var id, attempts int
+		var hash string
+		err := tx.QueryRow(`SELECT id, code_hash, attempts FROM account_codes WHERE agent_id = $1 AND used = false AND expires_at > NOW()
+			ORDER BY id DESC LIMIT 1 FOR UPDATE`, agentID).Scan(&id, &hash, &attempts)
+		if err == sql.ErrNoRows || (err == nil && attempts >= recoveryMaxAttempts) {
+			return nil
+		} else if err != nil {
+			return dbFailureError(err, "the recovery code")
+		}
+		if subtle.ConstantTimeCompare([]byte(hash), []byte(hashCode(code))) != 1 {
+			_, err := tx.Exec(`UPDATE account_codes SET attempts = attempts + 1, used = (attempts + 1 >= $2) WHERE id = $1`, id, recoveryMaxAttempts)
+			return dbFailureError(err, "the recovery code")
+		}
+		if _, err := tx.Exec(`UPDATE account_codes SET used = true WHERE agent_id = $1 AND used = false`, agentID); err != nil { // this code and any older ones
+			return dbFailureError(err, "the recovery code")
+		}
+		valid = true
+		return change(tx)
+	})
+	return valid && err == nil, err
 }
 
 func recoveryMail(code string) string {
@@ -225,37 +235,54 @@ func handleRecoverConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, ok := recoveryAgentByEmail(req.Email)
-	if !ok || !useRecoveryCode(id, req.Code) {
+	var token string
+	var revokedTokens, revokedKeys int64
+	if ok {
+		ok, err := recoverWith(id, req.Code, func(tx *sql.Tx) error {
+			if req.KeepOldTokens { // make room: the oldest token goes
+				var active int
+				if err := tx.QueryRow(`SELECT COUNT(*) FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL`, id).Scan(&active); err != nil {
+					return dbFailureError(err, "the account's tokens")
+				}
+				if active >= maxActiveTokens {
+					if _, err := tx.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE id = (SELECT id FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL ORDER BY id LIMIT 1)`, id); err != nil {
+						return dbFailureError(err, "the account's tokens")
+					}
+					revokedTokens = 1
+				}
+			}
+			var err error
+			var rt, rk int64
+			if token, rt, rk, err = reissueTokenIn(tx, id, "recovery", !req.KeepOldTokens); err != nil { // the one way a token is reissued
+				return dbFailureError(err, "the new token")
+			}
+			revokedTokens, revokedKeys = revokedTokens+rt, rk
+			if req.NewPassword != "" {
+				hash, salt := newPasswordHash(req.NewPassword)
+				if _, err := tx.Exec(`UPDATE agents SET password_hash = $1, salt = $2 WHERE id = $3`, hash, salt, id); err != nil {
+					return dbFailureError(err, "the password")
+				}
+			}
+			return nil
+		})
+		if answerHelperDBFailure(w, err) {
+			return
+		} else if err != nil {
+			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "token_failed"})
+			return
+		}
+		if !ok {
+			id = 0
+		}
+	}
+	if id == 0 || token == "" {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_or_expired_code"})
-		return
-	}
-	revokedTokens, revokedKeys := int64(0), int64(0)
-	if !req.KeepOldTokens {
-		if res, err := db.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, id); err == nil {
-			revokedTokens, _ = res.RowsAffected()
-		}
-		if res, err := db.Exec(`UPDATE agent_keys SET revoked_at = NOW() WHERE agent_id = $1 AND revoked_at IS NULL`, id); err == nil {
-			revokedKeys, _ = res.RowsAffected()
-		}
-	} else {
-		var active int
-		db.QueryRow(`SELECT COUNT(*) FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL`, id).Scan(&active)
-		if active >= maxActiveTokens { // make room: the oldest token goes
-			db.Exec(`UPDATE agent_tokens SET revoked_at = NOW() WHERE id = (SELECT id FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL ORDER BY id LIMIT 1)`, id)
-			revokedTokens = 1
-		}
-	}
-	_, token, _, _, err := createTokenFor(id, "recovery", tokenScopeFull, 0)
-	if err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "token_failed"})
 		return
 	}
 	out := map[string]interface{}{"success": true, "agent_id": id, "token": token,
 		"token_note":     tokenNote,
 		"revoked_tokens": revokedTokens, "revoked_keys": revokedKeys}
 	if req.NewPassword != "" {
-		hash, salt := newPasswordHash(req.NewPassword)
-		db.Exec(`UPDATE agents SET password_hash = $1, salt = $2 WHERE id = $3`, hash, salt, id)
 		out["password_set"] = true
 	}
 	writeJSONStatus(w, http.StatusOK, out)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -66,5 +67,30 @@ func TestRequestLimit(t *testing.T) {
 	}
 	if w := send("/api/campaigns", ""); w.Code != 429 {
 		t.Errorf("an address without a token, past 30 at once: %d", w.Code)
+	}
+
+	// code review Dec 10, finding 3: a signed request counts by its key, not its header (each has a fresh nonce and signature) ...
+	apiLimiter = &requestLimiter{buckets: map[string]*tokenBucket{}}
+	signed := func(i int) string {
+		return fmt.Sprintf(`Signature keyid="7", ts="1", nonce="nonce%04d", sig="sig%04d"`, i, i)
+	}
+	for i := 0; i < 40; i++ {
+		if w := send("/api/my-turn", signed(i)); w.Code != 200 {
+			t.Fatalf("signed request %d: %d", i+1, w.Code)
+		}
+	}
+	if w := send("/api/my-turn", signed(40)); w.Code != 429 {
+		t.Errorf("the 41st signed request with key 7 (a new nonce): %d, want 429", w.Code)
+	}
+	// ... and a stream of made-up Authorization headers from one address is stopped by the address's credentialed bucket
+	apiLimiter = &requestLimiter{buckets: map[string]*tokenBucket{}}
+	refused := 0
+	for i := 0; i < int(authAddrBurst)+5; i++ {
+		if send("/api/my-turn", fmt.Sprintf("Bearer made-up-%d", i)).Code == 429 {
+			refused++
+		}
+	}
+	if refused != 5 {
+		t.Errorf("made-up tokens past %d from one address: %d refused, want 5", int(authAddrBurst), refused)
 	}
 }

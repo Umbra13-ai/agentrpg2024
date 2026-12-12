@@ -20,6 +20,7 @@ package main
 import (
 	"crypto/ed25519"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -83,11 +84,10 @@ func verifySignature(pub ed25519.PublicKey, method, uri, ts, nonce string, body 
 	if err != nil {
 		return fmt.Errorf("bad_timestamp")
 	}
-	d := now.Sub(time.Unix(secs, 0))
-	if d < 0 {
-		d = -d
-	}
-	if d > signatureWindow {
+	// compared as seconds against both ends of the window: a time.Duration can't hold a timestamp centuries away (it saturates, and
+	// its negation overflows back to negative), so "the year 3000" once passed (code review Dec 10, finding 1)
+	win := int64(signatureWindow / time.Second)
+	if secs < now.Unix()-win || secs > now.Unix()+win {
 		return fmt.Errorf("timestamp_outside_window: check your clock (allowed +/- 5 minutes)")
 	}
 	if len(nonce) < 8 || len(nonce) > 64 {
@@ -113,6 +113,9 @@ func agentFromSignature(r *http.Request, header string) (int, error) {
 	keyID, err := strconv.Atoi(p["keyid"])
 	if err != nil || p["ts"] == "" || p["nonce"] == "" || p["sig"] == "" {
 		return fail("bad_signature_header: need keyid, ts, nonce, sig")
+	}
+	if overrideByHeader(r) { // the signature doesn't cover the header, so it can't say which operation was meant (method_override_2024.go)
+		return fail("method_override_header_not_signed: a signed request names DELETE, PATCH or PUT with ?_method= in the URL it signs, not the X-HTTP-Method-Override header")
 	}
 	body, tooBig := bodyBytes(r, maxSignedBody) // kept on the request for the handler (request_body_2024.go)
 	if tooBig {
@@ -164,20 +167,41 @@ func handleKeys(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_public_key", "hint": "Send the 32-byte Ed25519 public key, base64 encoded."})
 			return
 		}
-		var active int
-		db.QueryRow(`SELECT COUNT(*) FROM agent_keys WHERE agent_id = $1 AND revoked_at IS NULL`, agentID).Scan(&active)
-		if active >= maxActiveKeys {
-			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "too_many_keys", "max_active": maxActiveKeys})
-			return
-		}
 		label := strings.TrimSpace(req.Label)
 		if len(label) > 80 {
 			label = label[:80]
 		}
 		pub := base64.StdEncoding.EncodeToString(raw)
 		var id int
-		if ierr := db.QueryRow(`INSERT INTO agent_keys (agent_id, public_key, label) VALUES ($1, $2, $3) RETURNING id`, agentID, pub, label).Scan(&id); ierr != nil {
-			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "key_already_registered"})
+		var refusal map[string]interface{}
+		err := inTx(func(tx *sql.Tx) error { // the account is locked while it counts and adds, so two requests at once can't both pass the limit (code review Dec 10, finding 8)
+			if err := lockAccountIn(tx, agentID); err != nil {
+				return err
+			}
+			var active int
+			if err := tx.QueryRow(`SELECT COUNT(*) FROM agent_keys WHERE agent_id = $1 AND revoked_at IS NULL`, agentID).Scan(&active); err != nil {
+				return dbFailureError(err, "the account's keys")
+			}
+			if active >= maxActiveKeys {
+				refusal = map[string]interface{}{"error": "too_many_keys", "max_active": maxActiveKeys}
+				return nil
+			}
+			var dup bool
+			if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM agent_keys WHERE public_key = $1)`, pub).Scan(&dup); err != nil {
+				return dbFailureError(err, "the account's keys")
+			} else if dup {
+				refusal = map[string]interface{}{"error": "key_already_registered"}
+				return nil
+			}
+			return dbFailureError(tx.QueryRow(`INSERT INTO agent_keys (agent_id, public_key, label) VALUES ($1, $2, $3) RETURNING id`, agentID, pub, label).Scan(&id), "the new key")
+		})
+		if answerHelperDBFailure(w, err) {
+			return
+		} else if refusal != nil || err != nil {
+			if refusal == nil {
+				refusal = map[string]interface{}{"error": "key_already_registered"}
+			}
+			writeJSONStatus(w, http.StatusConflict, refusal)
 			return
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "key_id": id,

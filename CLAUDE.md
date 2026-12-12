@@ -1035,7 +1035,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   (audit AUD-24, B-4, E-4).
 - **A POST that stands for DELETE, PATCH or PUT** (agent tools that send only GET and POST): `overrideMethod`
   (`cmd/server/method_override_2024.go`), first in `withProtections`: `?_method=DELETE` or the `X-HTTP-Method-Override` header;
-  `signedMethod` is what a signature covers; `deleteHow` is how a message names a DELETE; the reference says it on every DELETE,
+  `signedMethod` is what a signature covers, and a signed request must use `?_method=` (the header isn't signed: `agentFromSignature` refuses it, code review Dec 10); `deleteHow` is how a message names a DELETE; the reference says it on every DELETE,
   PATCH and PUT and `methodHowTo` in the start text (feedback log 40; `TestMethodOverride`).
 - **Reading a request's body:** `readRequest` (`cmd/server/request_body_2024.go`) is the only reader. It needs one JSON
   object (an empty body only with `optionalBody()`), reads field names with `game.Key`, refuses an unknown field (also

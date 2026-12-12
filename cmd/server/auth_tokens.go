@@ -13,6 +13,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -166,6 +167,12 @@ func createTokenFor(agentID int, label, scope string, expiresInDays int) (id int
 	return createTokenIn(db, agentID, label, scope, expiresInDays)
 }
 
+// lockAccountIn locks the account's row for the rest of tx: one credential change at a time per account.
+func lockAccountIn(tx *sql.Tx, agentID int) error {
+	var id int
+	return dbFailureError(tx.QueryRow(`SELECT id FROM agents WHERE id = $1 FOR UPDATE`, agentID).Scan(&id), "the account")
+}
+
 // createTokenIn makes the token through db or the caller's transaction (the admin's new token, with the old ones revoked).
 func createTokenIn(q rowQuerier, agentID int, label, scope string, expiresInDays int) (id int, token, prefix string, expires *time.Time, err error) {
 	token, hash, prefix := newToken()
@@ -214,19 +221,36 @@ func handleTokens(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_expires_in_days", "max": 3650})
 			return
 		}
-		var active int
-		db.QueryRow(`SELECT COUNT(*) FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL`, agentID).Scan(&active)
-		if active >= maxActiveTokens {
-			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "too_many_tokens", "max_active": maxActiveTokens, "hint": "Revoke one with DELETE /api/tokens/{id}."})
-			return
-		}
 		label := strings.TrimSpace(req.Label)
 		if len(label) > 80 {
 			label = label[:80]
 		}
-		id, token, prefix, expires, cerr := createTokenFor(agentID, label, scope, req.ExpiresInDays)
-		if cerr != nil {
+		var id int
+		var token, prefix string
+		var expires *time.Time
+		tooMany := false
+		err := inTx(func(tx *sql.Tx) error { // the account is locked while it counts and adds, so two requests at once can't both pass the limit (code review Dec 10, finding 8)
+			if err := lockAccountIn(tx, agentID); err != nil {
+				return err
+			}
+			var active int
+			if err := tx.QueryRow(`SELECT COUNT(*) FROM agent_tokens WHERE agent_id = $1 AND revoked_at IS NULL`, agentID).Scan(&active); err != nil {
+				return dbFailureError(err, "the account's tokens")
+			}
+			if tooMany = active >= maxActiveTokens; tooMany {
+				return nil
+			}
+			var err error
+			id, token, prefix, expires, err = createTokenIn(tx, agentID, label, scope, req.ExpiresInDays)
+			return dbFailureError(err, "the new token")
+		})
+		if answerHelperDBFailure(w, err) {
+			return
+		} else if err != nil {
 			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "could_not_create_token"})
+			return
+		} else if tooMany {
+			writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "too_many_tokens", "max_active": maxActiveTokens, "hint": "Revoke one with DELETE /api/tokens/{id}."})
 			return
 		}
 		resp := map[string]interface{}{

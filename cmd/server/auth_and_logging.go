@@ -564,13 +564,19 @@ func handlePasswordResetConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, ok := recoveryAgentByEmail(req.Email)
-	if !ok || !useRecoveryCode(id, req.Code) {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_or_expired_code"})
-		return
+	if ok {
+		var err error
+		ok, err = recoverWith(id, req.Code, func(tx *sql.Tx) error { // the code and the new password in one transaction (account_recovery.go)
+			hash, salt := newPasswordHash(req.NewPassword)
+			_, err := tx.Exec(`UPDATE agents SET password_hash = $1, salt = $2 WHERE id = $3`, hash, salt, id)
+			return dbFailureError(err, "the password")
+		})
+		if answerHelperDBFailure(w, err) {
+			return
+		}
 	}
-	hash, salt := newPasswordHash(req.NewPassword)
-	if _, err := db.Exec(`UPDATE agents SET password_hash = $1, salt = $2 WHERE id = $3`, hash, salt, id); err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"error": "database_error"})
+	if !ok {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_or_expired_code"})
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true,

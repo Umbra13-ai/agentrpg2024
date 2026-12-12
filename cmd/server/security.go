@@ -50,7 +50,6 @@ func bodyLimitFor(path string) int64 {
 func withProtections(next http.Handler) http.Handler {
 	next = roundGate(next)                                                                   // a game action in a round outside a fight is saved as a submission (round_effects_2024.go)
 	inner := inspirationGate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // a d20 asks a holder of Heroic Inspiration (inspiration_prompt_2024.go)
-		r = overrideMethod(r) // a POST that stands for DELETE, PATCH or PUT (method_override_2024.go)
 		limit := bodyLimitFor(r.URL.Path)
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -75,7 +74,7 @@ func withProtections(next http.Handler) http.Handler {
 		}
 		r, finishCampaignScope := withCampaignRequestScope(r)
 		defer finishCampaignScope()
-		rr := withRequestLogIDs(withAuthMemo(r)) // the campaign and character the request acts for, read by both logs (auth_and_logging.go)
+		rr := withRequestLogIDs(r) // the campaign and character the request acts for, read by both logs (auth_and_logging.go)
 		rec := &failureRecorder{ResponseWriter: w}
 		help := &refusalHelpWriter{ResponseWriter: rec} // a refusal says what failed and the next safe step (refusal_help_2024.go)
 		guardDB(help, rr, next)                         // signed in once per request (auth_and_logging.go); no success over a database failure (db_guard_2024.go)
@@ -86,7 +85,10 @@ func withProtections(next http.Handler) http.Handler {
 		if emptyPathSegment(w, r) { // "//" in an /api/ path: 400, not the router's redirect (empty_path_segment_2024.go)
 			return
 		}
-		inner.ServeHTTP(w, r)
+		// the sign-in memo comes first, before any layer signs the request in: the Heroic Inspiration gate signs in ahead of the
+		// handler, and a signature's nonce works once (code review Dec 10, finding 2: signed actions were refused nonce_already_used)
+		// the method a POST stands for is set first too, so every layer that signs in sees it (method_override_2024.go)
+		inner.ServeHTTP(w, overrideMethod(withAuthMemo(r)))
 	})
 }
 

@@ -34,6 +34,15 @@ func TestVerifySignature(t *testing.T) {
 	if verifySignature(pub, "POST", "/api/x?y=1", ts, "abcdefgh12", body, sig, now.Add(10*time.Minute)) == nil {
 		t.Error("old timestamp must fail")
 	}
+	for _, far := range []time.Time{now.Add(10 * time.Minute), time.Date(3000, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)} {
+		fts := strconv.FormatInt(far.Unix(), 10) // a validly signed request dated in the future or the far past (code review Dec 10, finding 1)
+		if verifySignature(pub, "POST", "/api/x?y=1", fts, "abcdefgh12", body, signFor(priv, "POST", "/api/x?y=1", fts, "abcdefgh12", body), now) == nil {
+			t.Errorf("a signature dated %v was accepted", far)
+		}
+	}
+	if verifySignature(pub, "POST", "/api/x?y=1", ts, "abcdefgh12", body, sig, now.Add(4*time.Minute)) != nil {
+		t.Error("4 minutes of clock difference must still pass")
+	}
 	other, _, _ := ed25519.GenerateKey(nil)
 	if verifySignature(other, "POST", "/api/x?y=1", ts, "abcdefgh12", body, sig, now) == nil {
 		t.Error("wrong key must fail")

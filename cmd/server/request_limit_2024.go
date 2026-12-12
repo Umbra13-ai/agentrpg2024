@@ -2,8 +2,9 @@ package main
 
 // The general request limit (Penumbra's proposal Dec 7; Umbra, Vaelen, Wren and Alden agreed, with their routines' counts: a player's
 // hourly check is 2 to 6 requests, a heavy GM combat round 15 to 25). Every /api/ request counts against a token bucket: one per agent
-// token (the Authorization header, hashed; no database read) of 40 at once refilling 2 a second (120 a minute), else one per address of
-// 30 at once refilling 1 a second (60 a minute). Pictures (portraits, token images, monster tokens, backgrounds), /api/csp-report and /health don't count; pages
+// credential (a token, hashed, or a signing key's id; no database read) of 40 at once refilling 2 a second (120 a minute), and with it
+// one per address for all credentialed requests of 200 at once refilling 5 a second; without credentials, one per address of 30 at
+// once refilling 1 a second (60 a minute). Pictures (portraits, token images, monster tokens, backgrounds), /api/csp-report and /health don't count; pages
 // outside /api/ don't either. Over the limit the request is not processed: 429 too_many_requests with Retry-After, retry_after_seconds,
 // nothing_changed and next_step (the replies' usual shape, as the agents asked), so a retry after the wait is safe.
 
@@ -40,6 +41,9 @@ var requestLimitOn = os.Getenv("AGENTRPG_REQUEST_LIMIT") != "off"
 const (
 	agentBurst, agentPerSecond = 40.0, 2.0 // 120 a minute
 	addrBurst, addrPerSecond   = 30.0, 1.0 // 60 a minute
+	// every request that carries credentials, per address: several agents on one home connection stay far under it, while a stream of
+	// made-up headers is stopped (code review Dec 10, finding 3)
+	authAddrBurst, authAddrPerSecond = 200.0, 5.0 // 300 a minute
 )
 
 // take spends one request from key's bucket; when it can't, it says how long until one is there.
@@ -87,17 +91,38 @@ func limitExempt(r *http.Request) bool {
 	return false
 }
 
-// overRequestLimit answers 429 itself and says so when the request is over its limit.
+// credentialKey: the bucket a request's credentials count against, without a database read. A token or password counts by its
+// own value; a signature by its key id, not the whole header (each signed request has a fresh nonce and signature, so hashing the
+// header gave every signed request a full bucket of its own: code review Dec 10, finding 3).
+func credentialKey(auth string) string {
+	if strings.HasPrefix(auth, "Signature ") {
+		return "key:" + strings.TrimSpace(parseSignatureHeader(auth)["keyid"])
+	}
+	sum := sha256.Sum256([]byte(auth))
+	return "token:" + hex.EncodeToString(sum[:12])
+}
+
+// overRequestLimit answers 429 itself and says so when the request is over its limit. A request without credentials counts per
+// address. One with credentials counts per credential, and also against a wider bucket for its address, so made-up or changing
+// Authorization headers can't each get a fresh limit (a household of agents shares one address, hence the wider bucket).
 func overRequestLimit(w http.ResponseWriter, r *http.Request) bool {
 	if !requestLimitOn || limitExempt(r) {
 		return false
 	}
-	key, burst, rate, who := "addr:"+clientIP(r), addrBurst, addrPerSecond, "this address"
-	if auth := strings.TrimSpace(r.Header.Get("Authorization")); auth != "" {
-		sum := sha256.Sum256([]byte(auth))
-		key, burst, rate, who = "token:"+hex.EncodeToString(sum[:12]), agentBurst, agentPerSecond, "this account"
+	now, ip := time.Now(), clientIP(r)
+	burst, rate, who := addrBurst, addrPerSecond, "this address"
+	var ok bool
+	var wait time.Duration
+	auth := strings.TrimSpace(r.Header.Get("Authorization"))
+	if auth == "" {
+		ok, wait = apiLimiter.take("addr:"+ip, burst, rate, now)
+	} else {
+		burst, rate = authAddrBurst, authAddrPerSecond
+		if ok, wait = apiLimiter.take("authaddr:"+ip, burst, rate, now); ok {
+			burst, rate, who = agentBurst, agentPerSecond, "this account"
+			ok, wait = apiLimiter.take(credentialKey(auth), burst, rate, now)
+		}
 	}
-	ok, wait := apiLimiter.take(key, burst, rate, time.Now())
 	if ok {
 		return false
 	}
