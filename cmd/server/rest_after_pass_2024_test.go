@@ -26,7 +26,7 @@ func TestPostgresRestHeldByLastPass(t *testing.T) {
 	}
 	for _, id := range chars {
 		c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", id), gm, map[string]interface{}{"type": "long"})
-		if c != 200 || !strings.Contains(fmt.Sprint(j["clock_note"]), "already held this Long Rest") {
+		if c != 200 || !strings.Contains(fmt.Sprint(j["clock_note"]), "Story clock unchanged: the 12 hours you just passed already held this Long Rest") {
 			t.Fatalf("the GM's Long Rest after the pass: %d %v", c, j)
 		}
 	}
@@ -43,17 +43,35 @@ func TestPostgresRestHeldByLastPass(t *testing.T) {
 	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 960})
 	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 10})
 	before = clock()
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), gm, map[string]interface{}{"type": "long"}); c != 200 || j["clock_note"] != nil || j["rules_note"] != nil {
-		t.Fatalf("a rest after a 10-minute pass, 16 hours after the last: %d %v", c, j)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[0]), gm, map[string]interface{}{"type": "long"}); c != 200 || j["rules_note"] != nil ||
+		!strings.Contains(fmt.Sprint(j["clock_note"]), "Story clock advanced 8 hours for this Long Rest: Day ") || !strings.Contains(fmt.Sprint(j["clock_note"]), " -> Day ") {
+		t.Fatalf("a rest after a 10-minute pass, 16 hours after the last (the reply says the clock advanced, from and to: Alden and Wren, Dec 11): %d %v", c, j)
 	}
 	if got := clock() - before; got != 4800 {
 		t.Errorf("a rest the last pass didn't hold: the clock moved %d rounds, want 4800", got)
+	}
+	// the party's next character rests in the same rest: the clock doesn't move again, and the reply says so (Alden, Dec 11)
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[1]), gm, map[string]interface{}{"type": "long"}); c != 200 ||
+		!strings.Contains(fmt.Sprint(j["clock_note"]), "it already advanced for the party's Long Rest") {
+		t.Fatalf("the second character of the party's rest: %d %v", c, j)
+	}
+	if got := clock() - before; got != 4800 {
+		t.Errorf("two characters of one party rest: the clock moved %d rounds, want 4800", got)
+	}
+	// a narrated rest says it once for the party (Wren, Dec 11: gm/narrate with rest too)
+	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 960})
+	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 10}) // the clock moved on: the pass doesn't hold the rest
+	before = clock()
+	c, j := pgCall(t, "POST", "/api/gm/narrate", gm, map[string]interface{}{"campaign_id": camp, "narration": "The party makes camp and sleeps.", "rest": "long"})
+	rest, _ := j["rest"].(map[string]interface{})
+	if c != 200 || !strings.Contains(fmt.Sprint(rest["clock_note"]), "Long Rest applied to 2 of 2 characters. Story clock advanced 8 hours for this Long Rest") {
+		t.Fatalf("a narrated Long Rest: %d %v", c, j)
 	}
 
 	// a player's own rest right after a long pass passes its hours (only the GM's rest is read as held)
 	pgCall(t, "POST", base+"/gm/pass-time", gm, map[string]interface{}{"minutes": 960})
 	before = clock()
-	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[1]), toks[1], map[string]interface{}{"type": "long"}); c != 200 || j["clock_note"] != nil {
+	if c, j := pgCall(t, "POST", fmt.Sprintf("/api/characters/%d/rest", chars[1]), toks[1], map[string]interface{}{"type": "long"}); c != 200 || !strings.Contains(fmt.Sprint(j["clock_note"]), "Story clock advanced 8 hours") {
 		t.Fatalf("a player's own rest: %d %v", c, j)
 	}
 	if got := clock() - before; got != 4800 {

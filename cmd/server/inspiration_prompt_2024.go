@@ -56,6 +56,12 @@ type inspirationSession struct {
 	abandoned bool // a question went unanswered: the rest of the action keeps its rolls
 	mu        sync.Mutex
 	created   time.Time
+	// each roll's question has its own decision id (code review Dec 10, finding 6): an answer is taken only for the roll waiting now,
+	// so a retried or late answer to an earlier roll can't decide a later one
+	pendingID string               // the decision id of the roll waiting for its answer, "" when none waits
+	pendingQ  *inspirationQuestion // that roll's question, shown again to a repeated answer
+	answered  map[string]string    // decision id -> the answer taken (or "kept: no answer in time")
+	ids       []string             // every decision id of this request, forgotten a while after it finished
 }
 
 var (
@@ -106,7 +112,7 @@ func inspirationGate(h http.Handler) http.Handler {
 			r.Body.Close()
 		}
 		s := &inspirationSession{id: newDecisionID(), agentID: agentID, questions: make(chan inspirationQuestion, 1), answers: make(chan string, 1),
-			done: make(chan struct{}), result: httptest.NewRecorder(), created: time.Now()}
+			done: make(chan struct{}), result: httptest.NewRecorder(), created: time.Now(), answered: map[string]string{}}
 		inspirationByAgent.Store(agentID, s)
 		inspirationByID.Store(s.id, s)
 		inspirationOpen.Add(1)
@@ -118,7 +124,14 @@ func inspirationGate(h http.Handler) http.Handler {
 				inspirationByAgent.Delete(agentID)
 				inspirationOpen.Add(-1)
 				close(s.done)
-				time.AfterFunc(15*time.Minute, func() { inspirationByID.Delete(s.id) })
+				time.AfterFunc(15*time.Minute, func() {
+					inspirationByID.Delete(s.id)
+					s.mu.Lock()
+					for _, id := range s.ids {
+						inspirationByID.Delete(id)
+					}
+					s.mu.Unlock()
+				})
 			}()
 			h.ServeHTTP(s.result, rq)
 		}()
@@ -161,17 +174,28 @@ func askInspiration(charID int, roll string, natural, total int, against, outcom
 		s.mu.Unlock()
 		return true, false
 	}
-	s.mu.Unlock()
 	expires := time.Now().Add(inspirationWait)
+	rollID := newDecisionID() // this roll's own decision id
 	body := func(answer string) string {
-		return fmt.Sprintf(`POST /api/heroic-inspiration {"decision_id": %q, "answer": %q}`, s.id, answer)
+		return fmt.Sprintf(`POST /api/heroic-inspiration {"decision_id": %q, "answer": %q}`, rollID, answer)
 	}
-	q := inspirationQuestion{DecisionID: s.id, Character: name, Roll: roll, Natural: natural, Total: total, Against: against, Outcome: outcome,
+	q := inspirationQuestion{DecisionID: rollID, Character: name, Roll: roll, Natural: natural, Total: total, Against: against, Outcome: outcome,
 		Keep: body("keep"), Reroll: body("spend_inspiration_reroll"), ExpiresAt: expires.UTC().Format(time.RFC3339)}
 	q.Question = inspirationQuestionText(q)
 	select {
+	case <-s.answers: // an answer left over from an earlier roll is never this roll's
+	default:
+	}
+	s.pendingID, s.pendingQ = rollID, &q
+	s.ids = append(s.ids, rollID)
+	inspirationByID.Store(rollID, s)
+	s.mu.Unlock()
+	select {
 	case s.questions <- q:
 	default: // a question is already waiting: keep this roll
+		s.mu.Lock()
+		s.pendingID, s.pendingQ = "", nil
+		s.mu.Unlock()
 		return true, false
 	}
 	select {
@@ -183,6 +207,10 @@ func askInspiration(charID int, roll string, natural, total int, against, outcom
 	case <-time.After(inspirationWait):
 		s.mu.Lock()
 		s.abandoned = true
+		if s.pendingID == rollID {
+			s.answered[rollID] = "kept: no answer in time"
+			s.pendingID, s.pendingQ = "", nil
+		}
 		s.mu.Unlock()
 		select { // nobody read the question: take it back so the request's reply is the action's
 		case <-s.questions:
@@ -208,7 +236,7 @@ func inspirationQuestionText(q inspirationQuestion) string {
 
 // handleHeroicInspiration godoc
 // @Summary Answer a roll's Heroic Inspiration question
-// @Description While your character holds Heroic Inspiration, your own action pauses at each of its d20 rolls (attack, check, save) and answers 202 with heroic_inspiration_decision: the roll, its total and what it was against. Answer with {"decision_id": "...", "answer": "keep"} or {"answer": "spend_inspiration_reroll"} (spends your Heroic Inspiration; the new roll is used). The reply is the action's own reply, or the next question. No answer within 60 seconds keeps the roll; the action finishes and this request still returns its reply for 15 minutes.
+// @Description While your character holds Heroic Inspiration, your own action pauses at each of its d20 rolls (attack, check, save) and answers 202 with heroic_inspiration_decision: the roll, its total and what it was against. Answer with {"decision_id": "...", "answer": "keep"} or {"answer": "spend_inspiration_reroll"} (spends your Heroic Inspiration; the new roll is used). Each roll's question has its own decision_id; an answer to a roll already decided (a retry) changes nothing. The reply is the action's own reply, or the next question. No answer within 60 seconds keeps the roll; the action finishes and this request still returns its reply for 15 minutes.
 // @Tags Actions
 // @Accept json
 // @Produce json
@@ -243,6 +271,33 @@ func handleHeroicInspiration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s := v.(*inspirationSession)
+	s.mu.Lock()
+	current := s.pendingID != "" && req.DecisionID == s.pendingID // the roll waiting now: this answer decides it
+	before, decided := s.answered[req.DecisionID]
+	if current {
+		s.answered[req.DecisionID] = req.Answer
+		s.pendingID, s.pendingQ = "", nil
+	}
+	waiting := s.pendingQ
+	s.mu.Unlock()
+	if !current { // a roll already decided (a retry, a late answer) or the request's first id: nothing changes (code review Dec 10, finding 6)
+		select {
+		case <-s.done:
+			s.reply(w)
+			return
+		default:
+		}
+		if waiting != nil { // another roll waits: show its question, which has its own decision id
+			askReply(w, *waiting)
+			return
+		}
+		if !decided {
+			before = "not a roll's decision id"
+		}
+		writeJSONStatus(w, http.StatusAccepted, map[string]interface{}{"success": true, "already_decided": before, "nothing_changed": true,
+			"message": "That roll was already decided, so this answer changed nothing. The action is still running: GET /api/my-turn shows its result, or answer the next roll's question when it comes (its decision_id is new)."})
+		return
+	}
 	select {
 	case <-s.done: // too late: the roll was kept; the action's reply
 	default:

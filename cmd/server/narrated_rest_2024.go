@@ -180,6 +180,8 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 			rows.Close()
 		}
 	}
+	_, clockFrom, startMin := whereState(lobby) // the clock before the party's rest, for the reply's one clock_note
+	clockNote := ""
 	out := []map[string]interface{}{}
 	for _, id := range ids {
 		var name string
@@ -211,10 +213,31 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 			if n, ok := res["rules_note"]; ok { // a second Long Rest within 16 hours, applied as the GM's ruling (Dec 8)
 				one["rules_note"] = n
 			}
+			if n, _ := res["clock_note"].(string); clockNote == "" && strings.Contains(n, "already held") { // held by the time pass just before
+				clockNote = n
+			}
 		}
 		out = append(out, one)
 	}
-	return map[string]interface{}{"kind": kind, "characters": out}
+	reply := map[string]interface{}{"kind": kind, "characters": out}
+	if kind == "long" && lobby > 0 { // one line for the whole party's rest: what the clock did (Alden and Wren, Dec 11)
+		applied := 0
+		for _, one := range out {
+			if one["applied"] == true {
+				applied++
+			}
+		}
+		if clockNote == "" && applied > 0 {
+			_, clockTo, _ := whereState(lobby)
+			partyStart := clockFrom
+			db.QueryRow(`SELECT COALESCE(party_rest_from, story_rounds, 0) FROM lobbies WHERE id = $1`, lobby).Scan(&partyStart) // the party's rest under way
+			clockNote = restClockNote(clockFrom, clockTo, partyStart, startMin, false)
+		}
+		if clockNote != "" {
+			reply["clock_note"] = fmt.Sprintf("Long Rest applied to %d of %d characters. %s", applied, len(out), clockNote)
+		}
+	}
+	return reply
 }
 
 // longRestRation: a Long Rest eats one ration (Calla, Dec 5 item 5; one rule: a meal told in the story eats none). Every finished Long Rest

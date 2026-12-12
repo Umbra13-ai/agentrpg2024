@@ -291,6 +291,21 @@ func restOnStoryClock(lobby int, kind string, rounds int) (int64, error) {
 	return start, nil
 }
 
+// restClockNote: what a Long Rest did to the campaign's story clock, said in the rest's own reply (Alden and Wren, Dec 11: four rests
+// in a row moved the clock once, correctly, but every reply read the same, so a GM advanced it again by hand). Three cases: it advanced
+// (from and to), it already advanced for the party's rest under way, or the GM finished a rest the story already spent (advance_time
+// false). The fourth, held by the GM's time pass just before, is said by the caller (restHeldByLastPass). A notice only: nothing asks.
+func restClockNote(before, after, partyStart, startMin int64, noAdvance bool) string {
+	switch {
+	case noAdvance:
+		return fmt.Sprintf("Story clock unchanged at %s: advance_time false finished a rest the story already spent, so no hours passed.", storyClockExact(after, startMin))
+	case after > before:
+		return fmt.Sprintf("Story clock advanced %s for this Long Rest: %s -> %s.", storyLengthText(int((after-before)/10)), storyClockExact(before, startMin), storyClockExact(after, startMin))
+	}
+	return fmt.Sprintf("Story clock unchanged at %s: it already advanced for the party's Long Rest, which began at %s. Don't advance it again by hand.",
+		storyClockExact(after, startMin), storyClockExact(partyStart, startMin))
+}
+
 // longRestHoursLeft returns how many story hours remain before charID may start another Long Rest
 // (0 when allowed or no prior Long Rest is recorded). One owner for the rest's length + longRestWaitRounds rule.
 func longRestHoursLeft(charID int, last sql.NullInt64, now int64) int64 {

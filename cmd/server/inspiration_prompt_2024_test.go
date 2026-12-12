@@ -43,6 +43,10 @@ func TestPostgresHeroicInspirationAsksAtTheRoll(t *testing.T) {
 	if r := fmt.Sprint(j["result"]); c != 200 || !(strings.Contains(r, "HIT") || strings.Contains(r, "MISS")) || !held() {
 		t.Fatalf("keep: %d %v (held %v)", c, j, held())
 	}
+	// a retried or late answer to a roll already decided changes nothing (code review Dec 10, finding 6: each roll has its own id)
+	if c, j = answer(q["decision_id"], "spend_inspiration_reroll"); c != 200 || strings.Contains(fmt.Sprint(j["result"]), "Heroic Inspiration spent") || !held() {
+		t.Fatalf("a second answer to the kept roll: %d %v (held %v)", c, j, held())
+	}
 
 	c, j = attack()
 	if q = question(j); c != 202 || q == nil {
