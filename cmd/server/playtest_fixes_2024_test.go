@@ -290,6 +290,8 @@ func TestPostgresHeldWeaponViewsAgree(t *testing.T) {
 	// a character saved before the sync: the Mace stored "held", the hand empty (written as the old server left it)
 	pgExec(t, `UPDATE characters SET inventory = (SELECT jsonb_agg(CASE WHEN e->>'name' = 'Mace' THEN jsonb_set(e, '{location}', '"held"') ELSE e END)
 		FROM jsonb_array_elements(inventory::jsonb) e), equipped_main_hand = NULL WHERE id = $1`, id)
-	repairHeldMarks()
+	if err := repairHeldMarks(); err != nil {
+		t.Fatalf("repairHeldMarks: %v", err)
+	}
 	check("after the start-up repair of a stale character", false)
 }

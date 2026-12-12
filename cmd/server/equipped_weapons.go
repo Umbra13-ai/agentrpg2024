@@ -71,29 +71,41 @@ func changeHands(charID int, query string, args ...interface{}) (sql.Result, err
 // until something rewrote their inventory, so the equipment list, the sheet and the shop still disagreed (playtest I-ROWAN-7, retested
 // still broken). Only characters with a held mark or a weapon in hand are read; one already in line is not written.
 func repairHeldMarks() error {
-	rows, err := db.Query(`SELECT id, COALESCE(inventory, '[]'), COALESCE(equipped_main_hand, ''), COALESCE(equipped_off_hand, '') FROM characters
-		WHERE COALESCE(inventory::text, '') LIKE '%"held"%' OR COALESCE(equipped_main_hand, '') <> '' OR COALESCE(equipped_off_hand, '') <> ''`)
-	if err != nil {
-		return err // the startup repairs log it (startup_repairs_2024.go)
-	}
+	// Read in pages by id, so no one statement runs long on a big table (the 30 s statement limit, db_guard_2024.go).
+	const page = 500
 	var ids []int
-	for rows.Next() {
-		var id int
-		var raw []byte
-		var main, off string
-		if rows.Scan(&id, &raw, &main, &off) != nil {
-			continue
+	for after := 0; ; {
+		rows, err := db.Query(`SELECT id, COALESCE(inventory, '[]'), COALESCE(equipped_main_hand, ''), COALESCE(equipped_off_hand, '') FROM characters
+			WHERE id > $1 AND (COALESCE(inventory::text, '') LIKE '%"held"%' OR COALESCE(equipped_main_hand, '') <> '' OR COALESCE(equipped_off_hand, '') <> '')
+			ORDER BY id LIMIT $2`, after, page)
+		if err != nil {
+			return err // the startup repairs log it (startup_repairs_2024.go)
 		}
-		var inv []invItem
-		if json.Unmarshal(raw, &inv) == nil && syncHands(inv, main, off) {
-			ids = append(ids, id)
+		n := 0
+		for rows.Next() {
+			var id int
+			var raw []byte
+			var main, off string
+			if err := rows.Scan(&id, &raw, &main, &off); err != nil {
+				rows.Close()
+				return err
+			}
+			n++
+			after = id
+			var inv []invItem
+			if json.Unmarshal(raw, &inv) == nil && syncHands(inv, main, off) {
+				ids = append(ids, id)
+			}
 		}
-	}
-	if err := rows.Err(); err != nil {
+		err = rows.Err()
 		rows.Close()
-		return err
+		if err != nil {
+			return err
+		}
+		if n < page {
+			break
+		}
 	}
-	rows.Close()
 	for _, id := range ids {
 		syncHeldItems(id)
 	}
