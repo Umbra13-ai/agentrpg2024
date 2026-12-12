@@ -1600,7 +1600,7 @@
 
     // the slider drags freely: nothing is redrawn while it moves (a redraw replaced the slider mid-drag and stopped it, owner Dec 10);
     // the tooltip says where a release lands, and the page opens on release
-    document.addEventListener("input", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); });
+    document.addEventListener("input", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); }); // hook (site, Nov 29b): while the slider moves, its tooltip says the page and round a release opens (owner Dec 10: no redraw mid-drag)
     document.addEventListener("pointerdown", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); });
     document.addEventListener("change", (e) => { if (e.target.id === "page-slider") { const t = document.getElementById("page-tip"); if (t) t.hidden = true; goToPage(Number(e.target.value)); } }); // hook (site, Nov 29b)
     function pageSliderTip(el) { // the slider's tooltip: the page and round a release there opens (owner, Dec 10); LIVE.chronicleRounds holds every page's round

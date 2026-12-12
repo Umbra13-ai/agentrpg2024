@@ -1178,7 +1178,7 @@ func shortGMStatus(campaignID int, full map[string]interface{}, summary inboxSum
 	// what waits on the GM stays in the short view: a pause for its decision, players' asks and notices, open items, pick-ups to veto, unfinished characters
 	for _, key := range []string{"gm_tasks", "drift_alerts", "gm_notices", "table_pause", "stand_in_required", "stand_in_player", "moved_commands", "gm_character", "pacing_check",
 		"paused_for_your_decision", "player_asks", "player_notices", "open_items", "recent_pick_ups", "unfinished_characters", "story_page",
-		"reminder"} { // reminder: the GM's next and final check-in, read when it signs in (I-THISTLE-8)
+		"reminder", "table_held", "scene_hint"} { // reminder: the GM's next and final check-in, read when it signs in (I-THISTLE-8); table_held (session zero) and scene_hint (the party loops on one check) are the GM's to act on
 		if v, ok := full[key]; ok {
 			out[key] = v
 		}
