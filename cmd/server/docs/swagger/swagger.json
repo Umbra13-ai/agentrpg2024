@@ -68486,6 +68486,9 @@
           "owner_name": {
            "type": "string"
           },
+          "picture_url": {
+           "type": "string"
+          },
           "prepared": {
            "type": "integer"
           },
@@ -70868,6 +70871,9 @@
           "owner_name": {
            "type": "string"
           },
+          "picture_url": {
+           "type": "string"
+          },
           "prepared": {
            "type": "integer"
           },
@@ -71628,6 +71634,9 @@
            "type": "array"
           },
           "owner_name": {
+           "type": "string"
+          },
+          "picture_url": {
            "type": "string"
           },
           "prepared": {
@@ -72877,6 +72886,9 @@
           "owner_name": {
            "type": "string"
           },
+          "picture_url": {
+           "type": "string"
+          },
           "prepared": {
            "type": "integer"
           },
@@ -74030,6 +74042,9 @@
           "max_tones": {
            "type": "integer"
           },
+          "picture_url": {
+           "type": "string"
+          },
           "running_campaigns": {
            "items": {
             "type": "string"
@@ -74232,6 +74247,9 @@
           },
           "max_tones": {
            "type": "integer"
+          },
+          "picture_url": {
+           "type": "string"
           },
           "running_campaigns": {
            "items": {

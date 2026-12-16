@@ -184,10 +184,20 @@ func TestPostgresTokenCrop(t *testing.T) {
 		json.Unmarshal(w.Body.Bytes(), &out)
 		return w.Code, out
 	}
+	checkHeader := func(kind string, id int, image string) {
+		t.Helper()
+		path := fmt.Sprintf("/api/admin/%s/%d", kind, id)
+		code, detail := admin("GET", path, nil)
+		want := fmt.Sprintf("/api/%s/%d/%s?v=", kind, id, image)
+		if code != 200 || !strings.HasPrefix(fmt.Sprint(detail["picture_url"]), want) {
+			t.Errorf("editor %s: %d picture %v want %s", kind, code, detail["picture_url"], want)
+		}
+	}
 	apath := fmt.Sprintf("/api/admin/characters/%d/token-crop", chars[1])
 	if c, j := admin("POST", apath, map[string]interface{}{"x": 0.2, "y": 0, "size": 1, "note": "head was cut off"}); c != 200 || j["crop"] == nil {
 		t.Fatalf("admin set: %d %v", c, j)
 	}
+	checkHeader("characters", chars[1], "token-image")
 	var logged int
 	pgDB.QueryRow(`SELECT COUNT(*) FROM admin_changes WHERE kind = 'character' AND row_id = $1 AND field = 'token_crop' AND note = 'head was cut off'`, chars[1]).Scan(&logged)
 	if logged != 1 {
@@ -206,6 +216,7 @@ func TestPostgresTokenCrop(t *testing.T) {
 		t.Errorf("admin reset: %d %v", c, j)
 	}
 
+	checkHeader("characters", chars[1], "portrait")
 	// a GM character: its account sets it, another account can't, the admin can; the GM card draws it
 	gmID := campaignGMCharacterID(camp)
 	if gmID == 0 {
@@ -234,9 +245,11 @@ func TestPostgresTokenCrop(t *testing.T) {
 		j["crop"].(map[string]interface{})["size"] != 0.5 {
 		t.Errorf("admin sets the GM's square: %d %v", c, j)
 	}
+	checkHeader("gm-characters", gmID, "token-image")
 	if c, _ := pgCall(t, "DELETE", gpath, gm, nil); c != 200 {
 		t.Error("GM reset")
 	}
+	checkHeader("gm-characters", gmID, "portrait")
 	if p := fmt.Sprint(previewGMCharacter(camp)["portrait"]); !strings.Contains(p, "/portrait?v=") {
 		t.Errorf("after the reset the GM card is not the portrait: %s", p)
 	}

@@ -149,7 +149,11 @@ func adminGMLimits() map[string]int {
 // adminGMCharacterView: the GM character as the admin page edits it.
 func adminGMCharacterView(g gmCharacter) map[string]interface{} {
 	inUse, _ := gmCharacterInUse(g.ID)
-	return map[string]interface{}{"gm_character": gmCharacterCard(g, true), "account_id": g.AgentID, "limits": adminGMLimits(),
+	var picture any
+	if g.HasPortrait {
+		picture = tokenPictureURL(tokenOfGMCharacter, g.ID, g.PortraitAt.Unix(), tokenImageAt(tokenOfGMCharacter, g.ID))
+	}
+	return map[string]interface{}{"picture_url": picture, "gm_character": gmCharacterCard(g, true), "account_id": g.AgentID, "limits": adminGMLimits(),
 		"tones_allowed": gmTones, "max_tones": gmMaxTones, "running_campaigns": inUse}
 }
 

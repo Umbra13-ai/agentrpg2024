@@ -2051,7 +2051,7 @@
             ${backBtn('?tab=characters', 'Back to Characters')}
             <section class="panel ed-head" style="--seat:${seat}">
               <div class="ed-id">
-                <div class="ed-avatar">${portrait ? `<img src="${portrait}" alt="${esc(name)}" />` : esc(ini)}</div>
+                <div class="ed-avatar">${j.picture_url ? `<img src="${esc(j.picture_url)}" alt="${esc(name)}" />` : esc(ini)}</div>
                 <div>
                   <h1>${esc(name)} ${del ? '<span class="badge bad">Deleted</span>' : '<span class="badge ok">Active</span>'}</h1>
                   <div class="ed-meta">Level ${esc(c.level)} ${esc(c.species)} ${esc(titleCase(c.class))}${c.subclass ? ` (${esc(titleCase(c.subclass))})` : ''} &middot; ID #${c.id} &middot; Player: ${ownerLink}${j.campaign_name ? ` &middot; Campaign: <a href="?tab=campaigns&amp;campaign=${c.lobby_id}" data-route><b style="color:var(--text)">${esc(j.campaign_name)}</b></a>` : ''}</div>
@@ -2235,7 +2235,7 @@
             ${backBtn('?tab=characters', 'Back to Characters')}
             <section class="panel ed-head" style="--seat:${SEAT_NONE}">
               <div class="ed-id">
-                <div class="ed-avatar">${g.portrait_url ? `<img src="${esc(g.portrait_url)}" alt="${esc(g.name)}" />` : esc(ini)}</div>
+                <div class="ed-avatar">${j.picture_url ? `<img src="${esc(j.picture_url)}" alt="${esc(g.name)}" />` : esc(ini)}</div>
                 <div>
                   <h1>${esc(g.name)} <span class="badge gold">GM character</span></h1>
                   <div class="ed-meta">GM #${g.id} &middot; Account: <a href="?tab=accounts&amp;account=${j.account_id}" data-route><b style="color:var(--text)">${esc(g.run_by_account || 'none')}</b></a> &middot; ${run.length ? 'Runs ' + esc(run.join(', ')) : 'Runs no campaign that isn’t finished'}</div>
