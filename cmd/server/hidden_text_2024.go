@@ -84,9 +84,34 @@ const playerTextNote = "Fields that quote players (what, description, message, n
 // trusted notice (security review F1, Dec 6). So every request body that isn't a GM route has its "[GM" written as "(GM", in every
 // string, also when a character of it is sent as a JSON escape; the GM's own routes keep them (an award's reason may carry one: gm_guide.md).
 
-// gmWritesNotes: the path is a GM route (/api/gm/..., /api/campaigns/{id}/gm/...), where only the campaign's GM is let in.
+// gmWritesNotes permits GM-only commands. Both round handlers call ptRequireGM
+// before readRequest. Round opening has no fields, and submissions are player text.
 func gmWritesNotes(path string) bool {
-	return strings.HasPrefix(path, "/api/gm/") || strings.Contains(path, "/gm/") || strings.HasSuffix(path, "/gm")
+	if strings.HasPrefix(path, "/api/gm/") {
+		return true
+	}
+	rest, ok := strings.CutPrefix(path, "/api/campaigns/")
+	if !ok {
+		return false
+	}
+	id, route, ok := strings.Cut(rest, "/")
+	if !ok {
+		return false
+	}
+	if n, err := strconv.Atoi(id); err != nil || n <= 0 {
+		return false
+	}
+	return route == "gm" || strings.HasPrefix(route, "gm/") || route == "round/stand-in" || route == "round/resolve"
+}
+
+// A scheduled turn is saved before its route reads the request. Clean the stored
+// body and the direct request in the same order, including escaped characters.
+func cleanRequestText(raw []byte, gmOnly bool) []byte {
+	raw = cleanHiddenText(raw)
+	if gmOnly {
+		return raw
+	}
+	return defangGMNotes(raw)
 }
 
 // jsonEscape: a JSON \u escape, which can spell any character of "[GM".

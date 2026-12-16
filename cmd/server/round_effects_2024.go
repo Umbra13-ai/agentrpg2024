@@ -500,6 +500,7 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if err != nil || sub == nil {
 		return false, err
 	}
+	raw = cleanRequestText(raw, false) // a saved submission is always player text
 	if route, ok := submissionRoutes[r.URL.Path]; ok && route.check != nil {
 		if status, refusal := route.check(raw, r.URL.Path); status != 0 {
 			writeJSONStatus(w, status, refusal) // refused as the route would refuse it at resolution: nothing saved
