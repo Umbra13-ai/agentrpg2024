@@ -426,8 +426,8 @@ func moreSpellEconomy(charID int, action, description string) string {
 			return "item_bonus"
 		}
 		return "use_item" // the attack is a Magic action
-	case "gaseous_form":
-		return "use_item" // ending it is a Magic action
+	case "gaseous_form", "hurl_flame":
+		return "use_item" // Magic action
 	case "dash":
 		if _, ok := charBuff(charID, "expeditious_retreat"); ok {
 			var used bool

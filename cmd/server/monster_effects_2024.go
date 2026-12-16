@@ -1139,7 +1139,7 @@ func parseSuccessImmunityDuration(text string) (int, string) {
 // defense during a preview.
 func (e saveEffect) rollForTarget(lobby, target, totalDamage int, apply bool) game.SaveResult {
 	ctx := saveCtx{lobby: lobby, saver: target, ability: e.Ability, dc: e.DC,
-		spell: e.IsSpell, against: e.Conditions, source: e.SourceID, fiendOrUndead: e.FromUndead, peek: !apply}
+		spell: e.IsSpell, spellSlug: e.SpellSlug, against: e.Conditions, source: e.SourceID, fiendOrUndead: e.FromUndead, peek: !apply}
 	if len(e.AutoSucceedTypes) > 0 { // "(Constructs and Undead succeed automatically)"
 		for _, ct := range creatureTypeWords(creatureTypeOf(lobby, target)) {
 			if slices.Contains(e.AutoSucceedTypes, ct) {

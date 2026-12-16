@@ -1408,7 +1408,7 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		if t := requestCharacterTarget(req); t > 0 { // the character the request names, for every action (aimedCharacter)
 			defer scopedStore(&aimedTargets, charID, t)()
 		}
-		if (attackAction || req.Action == "grapple" || req.Action == "shove" || req.Action == "cast" || req.Action == "spiritual_weapon" || req.Action == "flame_blade" || req.Action == "influence" || req.Action == "divine_spark" || req.Action == "lands_aid" || req.Action == "quivering_palm" || req.Action == "flurry_of_blows" || req.Action == "martial_arts" || req.Action == "stunning_strike") && req.TargetID != 0 {
+		if (attackAction || req.Action == "grapple" || req.Action == "shove" || req.Action == "cast" || req.Action == "spiritual_weapon" || req.Action == "hurl_flame" || req.Action == "flame_blade" || req.Action == "influence" || req.Action == "divine_spark" || req.Action == "lands_aid" || req.Action == "quivering_palm" || req.Action == "flurry_of_blows" || req.Action == "martial_arts" || req.Action == "stunning_strike") && req.TargetID != 0 {
 			defer scopedStore(&attackTargets, charID, req.TargetID)()
 		}
 		if req.Action == "cast" { // a character a spell is aimed at, by any of the request's character fields, is one of the cast's targets,
@@ -2191,6 +2191,15 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				fromItem = plan
 			}
 		}
+		if hasSpell {
+			slot := requestedSlotLevel
+			if fromItem != nil {
+				slot = fromItem.Level
+			}
+			if why := directedSpellRefusal(charID, spellKey, spell, level, slot); why != "" {
+				return refusedText(why)
+			}
+		}
 		if fromItem == nil && hasSpell { // a free use, a Ritual and a higher slot asked at once: the player picks (cast_mode_2024.go)
 			if why := castModeConflict(charID, class, level, spellKey, spell, description); why != "" {
 				return refusedText(why)
@@ -2686,7 +2695,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				// Elemental Affinity and Empowered Evocation: one damage roll of the spell (spell_one_roll_2024.go)
 				oneRoll := spellOneRollBonus(charID, spellKey, spell)
 				if beams, _, _ := beamPlan(spellKey, spell.Level, slotLevel, level); beams > 0 {
-					oneRoll = oneRollBonus{} // a spell of separate beams or darts adds it to the first that hits, on that line (resolveSpellOnMonster)
+					oneRoll = oneRollBonus{} // a spell of separate beams or darts adds it to the first that hits, on that line (resolveProjectiles)
 				}
 				dmg += oneRoll.Total()
 				elementalAffinityNote := oneRoll.Note()
@@ -3655,6 +3664,33 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 	case "extinguish":
 		return extinguishSelf(charID) // burning_2024.go
 
+	case "hurl_flame":
+		if why := actionRefusal("hurl_flame", charID).text(); why != "" {
+			return refusedText(why)
+		}
+		target := attackTargetOf(charID)
+		lobby := lobbyOfChar(charID)
+		if _, ok := creatureByID(lobby, target); !ok || isCompanionCombatID(target) {
+			return refusedText("Choose one creature with target_id. Nothing was spent.")
+		}
+		if target < 0 {
+			if ok, why := validateAttackTarget(lobby, target); !ok {
+				return refusedText(why)
+			}
+		}
+		const key = "produce-flame"
+		sp := srdSpellsMemory[key]
+		sp.Range = "60 feet"
+		if why := spellRangeProblem(lobby, charID, sp, []int{target}); why != "" {
+			return refusedText(why)
+		}
+		if target > 0 {
+			defer scopedStore(&castTargets, charID, []int{target})()
+		}
+		dice := game.ScaledCantripDamage(sp.DamageAtCharLevel, level)
+		mod := spellModFor(charID, key, class, intl, wis, cha)
+		dmg := game.RollDamage(dice, false) + potentSpellcastingBonus(charID, class, level, sp.Level)
+		return withSpellResolution(charID, key, sp, dice, dmg, 0, level, mod, spellDCWith(charID, class, level, mod), "Hurl Flame (Magic action).")
 	case "spiritual_weapon", "flame_blade", "gaseous_form": // the spells' own actions (spells_more_2024.go)
 		return moreSpellAction(charID, action, description, attackTargetOf(charID))
 

@@ -435,6 +435,9 @@ var actionTypes = []actionType{
 	{Name: "spiritual_weapon", Target: true, Needs: needEnemy, Title: "Spiritual Weapon's attack", Section: "Spells' own actions", Category: catAttack, Cost: costBonus, Tags: []string{"attack", "spell"}, Who: actionWho{Effect: "spiritual_weapon"}, Fields: []string{"target_id", "description"},
 		What:    "The spectral weapon moves up to 20 feet and makes a melee spell attack against a creature within 5 feet of it (target_id): 1d8 + your spellcasting modifier Force, +1d8 a slot level above 2.",
 		Example: `{"action": "spiritual_weapon", "target_id": -1}`},
+	{Name: "hurl_flame", Target: true, Needs: needEnemy, Title: "Hurl Flame", Section: "Spells' own actions", Category: catAttack, Cost: costAction, Tags: []string{"attack", "spell"}, Who: actionWho{Effect: "produce_flame"}, Fields: []string{"target_id"},
+		What:    "While Produce Flame lasts, take a Magic action to make one ranged spell attack within 60 feet. The flame remains.",
+		Example: `{"action": "hurl_flame", "target_id": -1}`},
 	{Name: "flame_blade", Target: true, Needs: needEnemy, Title: "Flame Blade", Section: "Spells' own actions", Category: catAttack, Cost: costAction, Tags: []string{"attack", "spell"}, Who: actionWho{Effect: "flame_blade"}, Fields: []string{"target_id", "description"},
 		What:    "A melee spell attack with the blade (a Magic action, target_id): 3d6 + your spellcasting modifier Fire, +1d6 a slot level above 2. \"evoke\" brings it back (a Bonus Action); \"let go\" is free.",
 		Example: `{"action": "flame_blade", "target_id": -1}`},
@@ -906,7 +909,7 @@ func (t actionType) refusal(f *actorFacts) *whoRefusal {
 		}
 	}
 	if w.Effect != "" && !f.hasEffect(w.Effect) {
-		return no("effect_required", "it needs the %s spell in effect on you (cast it first; it lasts while you keep Concentration).", titleCase(strings.ReplaceAll(w.Effect, "_", " ")))
+		return no("effect_required", "it needs the %s spell in effect on you (cast it first).", titleCase(strings.ReplaceAll(w.Effect, "_", " ")))
 	}
 	if w.Companion != "" {
 		found := false

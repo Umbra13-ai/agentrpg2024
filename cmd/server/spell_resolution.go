@@ -108,55 +108,6 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 	attackName := "Spell attack against " + name
 	var lines []string
 
-	if count, beamDice, auto := beamPlan(spellKey, spell.Level, slotLevel, charLevel); count > 0 {
-		// each beam (or dart) is its own attack roll: its line is the attacker's line (HeadForAttacker), and a hit's riders (Hex,
-		// Hunter's Mark: hit_riders_2024.go) are rolled for that beam once it has hit
-		total, hits := 0, 0
-		var beams []string
-		var rs []hitRider
-		anyCrit := false
-		bonus := &firstHit{left: spellOneRollBonus(charID, spellKey, spell)} // Empowered Evocation, Elemental Affinity: one roll of the spell
-		unit := "Beam"
-		if auto {
-			unit = "Dart"
-		}
-		for i := 0; i < count; i++ {
-			crit := false
-			line := fmt.Sprintf("%s %d", unit, i+1)
-			if !auto { // Magic Missile hits without a roll
-				ar, out, rollNote := spellAttack()
-				line = fmt.Sprintf("%s %d: %s%s", unit, i+1, ar.LineForAttacker(attackName, out), rollNote)
-				if !out.Hit {
-					beams = append(beams, line+".")
-					continue
-				}
-				crit = out.Critical
-				anyCrit = anyCrit || crit
-			}
-			d := game.RollDamage(beamDice, crit)
-			d += agonizingBlastBonus(charID, spellKey) // each beam's damage roll
-			d, bonusNote := bonus.add(d)
-			total += d
-			hits++
-			var beamRs []hitRider
-			if !auto { // Hex and Hunter's Mark need a hit with an attack roll: a dart has none (R34)
-				beamRs = hitRiders(charID, monster, crit)
-			}
-			rs = append(rs, beamRs...)
-			if auto {
-				line += fmt.Sprintf(" hits: %d %s damage%s%s.", d, dtype, bonusNote, riderNote(beamRs))
-			} else {
-				line += fmt.Sprintf(", %d %s damage%s%s.", d, dtype, bonusNote, riderNote(beamRs))
-			}
-			beams = append(beams, line)
-		}
-		if total == 0 {
-			return fmt.Sprintf(" Against %s: %s All %d missed.", name, strings.Join(beams, " "), count)
-		}
-		text, _ := damageMonster(lobbyID, monster, total, dtype, anyCrit)
-		return fmt.Sprintf(" Against %s: %s %d of %d hit for %d %s damage. %s%s", name, strings.Join(beams, " "), hits, count, total, dtype, text, dealRiders(lobbyID, monster, rs, anyCrit))
-	}
-
 	hybrid := isHybridSpell(spell) // Ice Knife: the shard's attack, then the explosion's save, hit or miss
 	if hybrid {
 		ar, out, rollNote := spellAttack()
@@ -272,7 +223,7 @@ func resolveSpellOnMonster(charID int, spellKey string, spell SRDSpell, damageDi
 				if disWhy != "" {
 					dis = []string{disWhy}
 				}
-				sv := monsterSpellSaveBy(lobbyID, id, ability, saveDC, stakes, dis, charID)
+				sv := monsterSpellSaveBy(lobbyID, id, ability, saveDC, stakes, dis, charID, spellKey)
 				saved = sv.Success
 				how = sv.Clause()
 			}
@@ -381,8 +332,13 @@ func castingTimeKind(castingTime string) string {
 
 // withSpellResolution appends the result against a targeted monster to the cast text.
 func withSpellResolution(charID int, spellKey string, spell SRDSpell, damageDice string, rolled, slotLevel, charLevel, spellMod, saveDC int, castText string) actionOutcome {
-	res := resolveSpellOnMonster(charID, spellKey, spell, damageDice, rolled, slotLevel, charLevel, spellMod, saveDC) +
-		resolveSpellOnCharacters(charID, spellKey, spell, slotLevel, damageDice, rolled, charLevel, spellMod, saveDC)
+	var res string
+	if count, dice, auto := beamPlan(spellKey, spell.Level, slotLevel, charLevel); count > 0 {
+		res = resolveProjectiles(charID, spellKey, spell, count, dice, auto, charLevel, spellMod)
+	} else {
+		res = resolveSpellOnMonster(charID, spellKey, spell, damageDice, rolled, slotLevel, charLevel, spellMod, saveDC) +
+			resolveSpellOnCharacters(charID, spellKey, spell, slotLevel, damageDice, rolled, charLevel, spellMod, saveDC)
+	}
 	if spellKey == "spirit-guardians" { // the Emanation keeps working at the end of enemies' turns (spirit_guardians_2024.go)
 		registerSpiritGuardians(charID, damageDice, spell.DamageType, saveDC, spellMonsterTargets(charID))
 		res += " The spirits stay around you while you concentrate: an enemy that ends its turn within 15 feet of you, or that enters the area, makes the save (once per turn)."

@@ -56,6 +56,7 @@ var buffSpells = map[string]buffSpell{
 	"beacon-of-hope":                {"beacon_of_hope", 10, false, func(int) int { return 99 }},
 	"blur":                          {"blur", 10, true, nil},
 	"death-ward":                    {"death_ward", 4800, false, nil},
+	"produce-flame":                 {"produce_flame", 100, true, nil},
 	"divine-favor":                  {"divine_favor", 10, true, nil},
 	"enhance-ability":               {"enhance_ability", 600, false, onePlusAbove(2)},
 	"fire-shield":                   {"fire_shield", 100, true, nil},
@@ -88,6 +89,7 @@ var buffLabels = map[string][2]string{
 	"beacon_of_hope":                {"Beacon of Hope", "Advantage on Wisdom saves and Death Saving Throws; healing at its maximum"},
 	"blur":                          {"Blur", "Attack rolls against it have Disadvantage (not from Blindsight or Truesight)"},
 	"death_ward":                    {"Death Ward", "The first drop to 0 Hit Points is a drop to 1 instead (8 hours)"},
+	"produce_flame":                 {"Produce Flame", "Light in hand. Use hurl_flame as a Magic action within 60 feet."},
 	"divine_favor":                  {"Divine Favor", "Weapon hits deal 1d4 Radiant damage more (1 minute)"},
 	"enhance_ability":               {"Enhance Ability", "Advantage on ability checks with the chosen ability"},
 	"fire_shield":                   {"Fire Shield", "Resistance (Cold for warm, Fire for chill); 2d8 back at a creature that hits it in melee within 5 feet"},
@@ -115,7 +117,7 @@ var buffLabels = map[string][2]string{
 }
 
 // the effects that last their full duration without the caster's Concentration
-var buffNoConcentration = []string{"aid", "barkskin", "death_ward", "divine_favor", "fire_shield", "foresight", "freedom_of_movement",
+var buffNoConcentration = []string{"aid", "barkskin", "death_ward", "divine_favor", "produce_flame", "fire_shield", "foresight", "freedom_of_movement",
 	"heroes_feast", "longstrider", "magic_weapon", "mind_blank", "mirror_image", "protection_from_poison", "sanctuary",
 	"see_invisibility", "true_seeing", "warding_bond", "glibness"}
 
@@ -439,6 +441,9 @@ func resolveBuffSpell(charID, lobby int, spell SRDSpell, spellKey string, slotLe
 	case "sanctuary":
 		add(ids[0], strconv.Itoa(saveDC))
 		out = fmt.Sprintf("For 1 minute a creature that attacks %s makes a DC %d Wisdom save or loses the attack; the ward ends if %s attacks, casts a spell or deals damage. Areas of effect still reach them.", who, saveDC, who)
+	case "produce-flame":
+		add(charID, "")
+		out = "For 10 minutes the flame sheds light. Use hurl_flame with target_id as a Magic action to attack within 60 feet."
 	case "divine-favor":
 		add(charID, "")
 		out = "For 1 minute your weapon hits deal 1d4 Radiant damage more."

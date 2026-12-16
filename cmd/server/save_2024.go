@@ -490,7 +490,8 @@ var saveAdjustRows = []func(c *saveCtx) (int, string){
 		return buffSaveBonus(c.saver), "Warding Bond +1"
 	},
 	func(c *saveCtx) (int, string) { // cover: its bonus to AC is also a bonus to Dexterity saves (the most protective source only)
-		if c.saver == 0 || !c.is("dex") { // a monster's too (SRD-GL-Cover-2)
+		// Sacred Flame ignores partial cover on the save. Total Cover still prevents targeting.
+		if c.saver == 0 || !c.is("dex") || c.spellSlug == "sacred-flame" {
 			return 0, ""
 		}
 		cover := coverBonusOf(c.lobby, c.saver)

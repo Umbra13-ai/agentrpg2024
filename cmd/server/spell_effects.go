@@ -287,43 +287,12 @@ func damageCharacterDealt(targetID, dmg int, dtype string, critical ...bool) (st
 	return d.Sentence(dtype), d.Dealt
 }
 
-// dartsOnCharacters: a spell's automatic darts (Magic Missile) shared out over the characters it is aimed at (dartShares), each dart a hit that hands
-// its on-hit riders (Hex, Hunter's Mark) over; the Brooch of Shielding is immune. One clause per character, the damage one hit for the Hit Point owner.
-func dartsOnCharacters(charID int, spellKey string, spell SRDSpell, count int, dice string, ids []int) string {
-	shares := dartShares(count, ids)
-	bonus := &firstHit{left: spellOneRollBonus(charID, spellKey, spell)} // Empowered Evocation, Elemental Affinity: one roll of the spell
-	var lines []string
-	for _, id := range ids {
-		n := shares[id]
-		if n == 0 {
-			continue
-		}
-		if magicMissileImmune(id, spell.Name) {
-			lines = append(lines, fmt.Sprintf(" %s is immune to Magic Missile (Brooch of Shielding).", characterNameOf(id)))
-			continue
-		}
-		total := 0
-		bonusNote := ""
-		for d := 0; d < n; d++ {
-			roll, note := bonus.add(game.RollDamage(dice, false))
-			total += roll
-			bonusNote += note
-		}
-		// no Hex or Hunter's Mark: they need a hit with an attack roll, and a dart makes none (R34)
-		lines = append(lines, fmt.Sprintf(" %s: %d of %d dart(s) hit%s, %s.", characterNameOf(id), n, count, bonusNote, damageCharacterWithRiders(id, total, "force", false, nil)))
-	}
-	return strings.Join(lines, "")
-}
-
 // resolveSpellOnCharacters applies a damaging spell to the characters in target_ids (or a character target_id): a spell attack against
 // their Armor Class, or their saving throw against the spell save DC.
 func resolveSpellOnCharacters(charID int, spellKey string, spell SRDSpell, slotLevel int, damageDice string, rolled, charLevel, spellMod, saveDC int) string {
 	ids := spellCharacterTargets(charID)
 	if len(ids) == 0 {
 		return ""
-	}
-	if count, dice, auto := beamPlan(spellKey, spell.Level, slotLevel, charLevel); auto && count > 0 { // Magic Missile: no attack roll, no save
-		return dartsOnCharacters(charID, spellKey, spell, count, dice, ids)
 	}
 	dtype := strings.ToLower(spell.DamageType)
 	var lines []string
