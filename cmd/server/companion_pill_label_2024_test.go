@@ -8,7 +8,7 @@ func TestCompanionPillLabel(t *testing.T) {
 		{"Odalys's riding horse", "Odalys Wexley", "riding horse"},
 		{"Odalys Wexley's riding horse", "Odalys Wexley", "riding horse"},
 		{"odalys\u2019s Riding Horse", "Odalys Wexley", "Riding Horse"},
-		{"Owl", "Brisa Underbough", "Owl"},
+		{"Owl", "Brisa Fernhollow", "Owl"},
 		{"Biscuit", "Odalys Wexley", "Biscuit"},
 		{"Marigold's familiar", "Odalys Wexley", "Marigold's familiar"}, // another character's possessive stays
 		{"Odalys's ", "Odalys Wexley", "Odalys's "},                     // nothing left: keep the name

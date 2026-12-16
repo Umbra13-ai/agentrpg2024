@@ -33,7 +33,7 @@ func TestPostgresResolvedTurnOwesOnlyACheckOrAMarkedReply(t *testing.T) {
 	t.Setenv(testClockEnv, "1")
 	testPostgres(t)
 	lobby, gm, ann, ben, annTok, benTok, base := scheduledPair(t, "Pg Turn Owes", "")
-	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "declare", "description": "I ask Carlon quietly whether the caravan master has been paid."}); c != 202 {
+	if c, j := pgCall(t, "POST", "/api/action", annTok, map[string]interface{}{"action": "declare", "description": "I ask Ostrel quietly whether the caravan master has been paid."}); c != 202 {
 		t.Fatalf("Ann's turn: %d %v", c, j)
 	}
 	if c, j := pgCall(t, "POST", "/api/action", benTok, map[string]interface{}{"action": "search", "skill": "perception", "description": "I look the wagons over for a loose axle pin."}); c != 202 {
@@ -60,9 +60,9 @@ func TestPostgresResolvedTurnOwesOnlyACheckOrAMarkedReply(t *testing.T) {
 		body map[string]interface{}
 		code string
 	}{
-		{map[string]interface{}{"character_id": ann, "gm_note": "Answer as Carlon."}, "gm_note_needs_response_due"},
+		{map[string]interface{}{"character_id": ann, "gm_note": "Answer as Ostrel."}, "gm_note_needs_response_due"},
 		{map[string]interface{}{"response_due": true}, "character_id_required"},
-		{map[string]interface{}{"character_id": ann, "response_due": true, "ruling": "Carlon shrugs."}, "ruling_or_response_due"},
+		{map[string]interface{}{"character_id": ann, "response_due": true, "ruling": "Ostrel shrugs."}, "ruling_or_response_due"},
 		{map[string]interface{}{"character_id": ann, "response_due": true, "gm_note": strings.Repeat("x", gmNoteMax+1)}, "gm_note_too_long"},
 	} {
 		if c, j := pgCall(t, "POST", base+"/round/resolve", gm, bad.body); c != 400 || j["error"] != bad.code {
@@ -80,14 +80,14 @@ func TestPostgresResolvedTurnOwesOnlyACheckOrAMarkedReply(t *testing.T) {
 	}
 
 	// Ann's turn stands with a reply marked due: listed exactly once, with the note, until a narration names it
-	c, j := pgCall(t, "POST", base+"/round/resolve", gm, map[string]interface{}{"character_id": ann, "response_due": true, "gm_note": "Answer as Carlon. Only Ann is in earshot."})
+	c, j := pgCall(t, "POST", base+"/round/resolve", gm, map[string]interface{}{"character_id": ann, "response_due": true, "gm_note": "Answer as Ostrel. Only Ann is in earshot."})
 	if c != 200 {
 		t.Fatalf("resolve Ann: %d %v", c, j)
 	}
 	r := j["resolved"].([]interface{})[0].(map[string]interface{})
 	due, _ := r["reply_due"].(map[string]interface{})
 	annAction := asInt(due["action_id"])
-	if annAction == 0 || due["gm_note"] != "Answer as Carlon. Only Ann is in earshot." {
+	if annAction == 0 || due["gm_note"] != "Answer as Ostrel. Only Ann is in earshot." {
 		t.Fatalf("the reply marked due: %v", r)
 	}
 	if note := fmt.Sprint(r["note"]); !strings.HasPrefix(note, stoodAsWritten+" Still due: ") || !strings.Contains(note, "the reply you marked due") {
@@ -100,7 +100,7 @@ func TestPostgresResolvedTurnOwesOnlyACheckOrAMarkedReply(t *testing.T) {
 			t.Fatalf("%s: Ann's turn is listed %d time(s), want once: %v", when, len(own), own)
 		}
 		status := fmt.Sprint(own[0]["status"])
-		if !strings.HasPrefix(status, "you marked a reply due: Answer as Carlon. Only Ann is in earshot.") || strings.Contains(status, "holds the beat open") || own[0]["group"] != groupRuling {
+		if !strings.HasPrefix(status, "you marked a reply due: Answer as Ostrel. Only Ann is in earshot.") || strings.Contains(status, "holds the beat open") || own[0]["group"] != groupRuling {
 			t.Errorf("%s: Ann's entry: status %q, group %v", when, status, own[0]["group"])
 		}
 	}
@@ -136,7 +136,7 @@ func TestPostgresResolvedTurnOwesOnlyACheckOrAMarkedReply(t *testing.T) {
 	annListedOnce("after a refused narration")
 
 	// the narration that names each one settles it
-	if c, j := pgCall(t, "POST", base+"/gm/narrate", gm, map[string]interface{}{"narration": "Carlon leans close: \"Paid in full, and he counted it twice.\"",
+	if c, j := pgCall(t, "POST", base+"/gm/narrate", gm, map[string]interface{}{"narration": "Ostrel leans close: \"Paid in full, and he counted it twice.\"",
 		"reviews": []map[string]interface{}{{"action_id": annAction, "how": "resolved"}}}); c != 200 {
 		t.Fatalf("the reply to Ann: %d %v", c, j)
 	}
