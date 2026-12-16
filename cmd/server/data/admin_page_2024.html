@@ -1899,7 +1899,20 @@
       }
       function tokenSquareCard(path) { // the token square's editor (token_crop_page_2024.go) in its panel
         const host = document.getElementById('tc-host'); if (!host || typeof tokenCropEditor !== 'function') return;
-        host.appendChild(tokenCropEditor({ load: () => api('GET', path), save: (b) => { b.note = 'admin page'; return api('POST', path, b); }, reset: () => api('DELETE', path, { note: 'admin page' }), toast: (t) => showToast(t), fail }));
+        // Keep the header on the saved square. Capture this editor's image before the request
+        // so a late response cannot change another character or discard unsaved fields.
+        const avatar = app.querySelector('.ed-head .ed-avatar img');
+        const syncAvatar = (state) => {
+          const url = state.token_url || state.portrait_url;
+          if (avatar && url) avatar.src = url;
+          return state;
+        };
+        host.appendChild(tokenCropEditor({
+          load: () => api('GET', path).then(syncAvatar),
+          save: (b) => api('POST', path, { ...b, note: 'admin page' }).then(syncAvatar),
+          reset: () => api('DELETE', path, { note: 'admin page' }).then(syncAvatar),
+          toast: (t) => showToast(t), fail
+        }));
       }
       function rosterRow(o) {
         return `

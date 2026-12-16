@@ -40,6 +40,10 @@ func TestTokenCropFit(t *testing.T) {
 		!strings.Contains(adminPageHTML, "tokenSquareCard('/api/admin/gm-characters/'") || !strings.Contains(profileManagerHTML, "/*TOKEN_CROP_EDITOR*/") {
 		t.Error("the admin page or the profile manager lacks the token square editor")
 	}
+	// Both admin editors must refresh the header from the saved token on load, save and reset.
+	if !strings.Contains(adminPageHTML, "state.token_url || state.portrait_url") || strings.Count(adminPageHTML, ".then(syncAvatar)") != 3 {
+		t.Error("the admin header must follow the saved token square and fall back to the portrait on reset")
+	}
 	for _, want := range []string{"'wheel'", "'pointerdown'", "'pointermove'", "pinch", "type='range'", "tc-prev round", "tc-prev square", "Save token square", "Reset to the middle"} {
 		if !strings.Contains(tokenCropEditorJS, want) {
 			t.Errorf("the editor lacks %s", want)
