@@ -607,6 +607,9 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 			}
 			step := stepResult(s, status, result, reply)
 			step["id"] = s.ID
+			if note := declaredCastInBody(s.Body); note != "" && status == ran { // a spell told in a declaration cast nothing (gm_inbox_2024.go)
+				step["declared_cast"] = note
+			}
 			results = append(results, step)
 		} else {
 			results = append(results, map[string]interface{}{"id": s.ID, "step": s.Step, "what": s.What, "status": status, "result": result})

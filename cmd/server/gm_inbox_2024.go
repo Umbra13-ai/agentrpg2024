@@ -15,6 +15,7 @@ package main
 // The questions and time requests are also open items (they are kept there); the inbox reads them from gmOpenItems.
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"sort"
@@ -212,7 +213,7 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 	}
 
 	rows, err = db.Query(`SELECT s.character_id, c.name, MIN(s.submitted_at), COUNT(*), STRING_AGG(COALESCE(s.what, ''), '; ' ORDER BY s.step),
-		COALESCE(STRING_AGG(NULLIF(s.warning, ''), '; ' ORDER BY s.step), ''), MIN(r.number)
+		COALESCE(STRING_AGG(NULLIF(s.warning, ''), '; ' ORDER BY s.step), ''), MIN(r.number), COALESCE(json_agg(s.body ORDER BY s.step)::text, '[]')
 		FROM round_submissions s JOIN campaign_rounds r ON r.id = s.round_id JOIN characters c ON c.id = s.character_id
 		WHERE r.lobby_id = $1 AND r.closed_at IS NULL AND s.status = 'pending' GROUP BY s.character_id, c.name`, lobby)
 	if err != nil {
@@ -221,14 +222,17 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 	for rows.Next() {
 		var e inboxEntry
 		var steps, number int
-		var what, warning string
-		if err := rows.Scan(&e.CharacterID, &e.Who, &e.Since, &steps, &what, &warning, &number); err != nil {
+		var what, warning, bodies string
+		if err := rows.Scan(&e.CharacterID, &e.Who, &e.Since, &steps, &what, &warning, &number, &bodies); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		e.Kind, e.What, e.Status = "round_submission", previewClip(what, 160), turnQueuedStatus(number, steps)
 		if warning != "" { // the line the player was told when it was saved (B1): the GM sees it too
 			e.Status += "; warning: " + warning
+		}
+		if note := submittedDeclaredCastNote(bodies); note != "" { // a spell told in a declaration will cast nothing (action_types_2024.go)
+			e.Status += "; " + note
 		}
 		e.Full = fullIfClipped(what, e.What)
 		e.Answer = resolveTurnCall(lobby, e.CharacterID) + ". " + rulingOnlyWhen + " " + narrateOnlyWhen + " " + replyDueHow
@@ -269,6 +273,9 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		}
 		if a.UsesBeat && !named {
 			e.Status += "; it holds the beat open until reviewed"
+		}
+		if note := declaredCastGMNote(a.Type, a.Description); note != "" { // a spell told in a declaration was never cast (action_types_2024.go)
+			e.Status += "; " + note
 		}
 		if ok && t.DCByGM { // the roll is in result; the DC and what the total finds are the GM's (actions_checks_2024.go)
 			if named && a.Stood {
@@ -433,4 +440,31 @@ func inboxTask(lobby int, items []inboxEntry) string {
 	}
 	return fmt.Sprintf("%d player action(s) wait on you, the oldest from %s (%s): GET /api/campaigns/%d/gm/inbox lists each with the request that resolves it.",
 		len(work), work[0].Who, work[0].Age, lobby)
+}
+
+// submittedDeclaredCastNote: declaredCastGMNote for a turn saved in a round, read from its steps' request bodies (a JSON list of the
+// bodies as text); "" when no step is a declaration that reads as a cast.
+func submittedDeclaredCastNote(bodies string) string {
+	var list []string
+	if json.Unmarshal([]byte(bodies), &list) != nil {
+		return ""
+	}
+	for _, b := range list {
+		if note := declaredCastInBody(b); note != "" {
+			return note
+		}
+	}
+	return ""
+}
+
+// declaredCastInBody: declaredCastGMNote for one saved request body ({"action": ..., "description": ...}).
+func declaredCastInBody(body string) string {
+	var step struct {
+		Action      string `json:"action"`
+		Description string `json:"description"`
+	}
+	if json.Unmarshal([]byte(body), &step) != nil {
+		return ""
+	}
+	return declaredCastGMNote(step.Action, step.Description)
 }

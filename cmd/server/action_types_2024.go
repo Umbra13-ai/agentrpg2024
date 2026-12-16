@@ -656,7 +656,8 @@ var resourceWords = map[string]string{"focus": "focus point", "rage": "use of ra
 // declarationNote is the warning on a declaration (declare, "other"): the GM rules on what the character does, and a declaration
 // rolls and spends nothing. A description that reads like casting a spell, or names a feature the character has from the action
 // table's limited ones (Divine Spark, Second Wind ...) or the resource such a feature spends (Channel Divinity, Focus Points ...),
-// is still taken, and the reply (and the GM, in the log) is told which action does it. Owner, Dec 3 2026: words don't reliably show
+// is still taken, and the reply is told which action does it; the GM's inbox entry for the turn says what it didn't do
+// (declaredCastGMNote). Owner, Dec 3 2026: words don't reliably show
 // intent ("the storm rages"), so they never refuse a turn; the GM, who rules on every declaration, has the final word. Everything it
 // reads is the action table. "" when the declaration reads like nothing with an action of its own.
 func declarationNote(charID int, description string) string {
@@ -670,6 +671,18 @@ func declarationNote(charID int, description string) string {
 		return ""
 	}
 	return "Taken as a declaration, which rolls and spends nothing; the GM rules on it. If you meant to use it, " + why
+}
+
+// declaredCastGMNote: the line on the GM's inbox entry for a declaration that reads as casting a spell (declaredSpell), so a turn
+// that stood is never told back as a cast: a declaration casts nothing and spends no slot. "" for any other turn.
+func declaredCastGMNote(action, description string) string {
+	if canonicalAction(action) != "declare" {
+		return ""
+	}
+	if casts, _, _ := declaredSpell(description); !casts {
+		return ""
+	}
+	return "this was a declare: no spell was cast and no spell slot was spent (the player was told to send the cast action)"
 }
 
 // declarationCheck is declarationNote's rule, given the action types the character has now.
