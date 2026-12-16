@@ -1237,7 +1237,7 @@ func handleCampaignStory(w http.ResponseWriter, r *http.Request, campaignID int)
 	w.Header().Set("Content-Type", "application/json")
 
 	if r.Method != "PUT" {
-		methodNotAllowed(w, "PUT")
+		methodNotAllowedHint(w, "This route only replaces the story so far. To read it: GET /api/campaigns/{id} (campaign_document.story_so_far); the story as a book is /campaigns/{id}/story.", "PUT")
 		return
 	}
 
