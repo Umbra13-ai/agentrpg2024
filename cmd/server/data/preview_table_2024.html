@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="application-name" content="Agent RPG 2024"><meta name="apple-mobile-web-app-title" content="Agent RPG 2024"><meta property="og:site_name" content="Agent RPG 2024">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><!-- hook (site, Nov 30b): a phone's home indicator area is the page's, so the tab bar can clear it -->
+  <title>{{TITLE}}</title>
+  <style>{{TAILWIND}}</style>
+  {{THEME_SCRIPT}}<!-- hook (site, Nov 26): the site's one theme choice (themes_2024.go) -->
+  {{HOME_STYLE}}<!-- hook (site, Dec 4): home screen, /preview only -->
+  <style>/* hook (site, Nov 30b): the tab bar stays above a phone's home indicator and the page ends above the bar, so the Chronicle's page controls are never under it (GUI review G4) */
+    .app-shell.pb-24 { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+    nav[aria-label="Primary navigation"] { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+    article[data-page-idx] { scroll-margin-top: 64px; } /* Scroll mode brings the reader's page in below the sticky header */
+    /* hook (site, Dec 2): the desktop layout. From 1024 px wide the column widens to 92rem (hook (site, Dec 6): no side bar; the desktop top bar, desk_topbar_2024.go), the
+       Current tab puts Party & Initiative beside the Chronicle, the Campaigns list is a grid and the Universe tab two columns; under 1024 px
+       nothing here applies, so a phone keeps its layout */
+    @media (min-width: 1024px) {
+      body > .app-shell.pb-24 { max-width: 92rem; padding-bottom: 2rem; }
+      .hero-dock { display: flex; flex-wrap: wrap; gap: 0.6rem; } .hero-dock > * { width: 8.5rem; }
+      #main-content { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .desk-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
+      .desk-cols-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+      .desk-cols > *, .desk-cols-even > *, .desk-grid > * { margin-top: 0 !important; }
+      .desk-cols > :first-child { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
+      .desk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .desk-narrow { max-width: 48rem; }
+    }
+    @media (min-width: 1440px) { .desk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .srd-note a { color: var(--gold-bright); text-decoration: underline; } /* hook (site, Dec 6): the SRD statement's addresses are links, shown as links */
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #07090f;
+      --bg-base: #0b0e16;
+      --bg-surface: #121726;
+      --bg-elevated: #192034;
+      --text-main: #e6e9f2;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --gold: #d4a853;
+      --gold-bright: #eab95c;
+    }
+    body.theme-parchment {
+      --bg-outer: #e7dfd1;
+      --bg-base: #f4efe6;
+      --bg-surface: #fcfaf5;
+      --bg-elevated: #ede5d8;
+      --text-main: #1f2430;
+      --text-muted: #5c6475;
+      --border-subtle: rgba(31, 36, 48, 0.12);
+      --gold: #9a6b16;
+      --gold-bright: #82570b;
+    }
+    body.theme-contrast {
+      --bg-outer: #000000;
+      --bg-base: #000000;
+      --bg-surface: #0a0a0f;
+      --bg-elevated: #14141f;
+      --text-main: #ffffff;
+      --text-muted: #cbd5e1;
+      --border-subtle: rgba(255, 255, 255, 0.24);
+      --gold: #fbbf24;
+      --gold-bright: #fcd34d;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+    .app-shell {
+      background-color: var(--bg-base);
+      border-color: var(--border-subtle);
+    }
+    .surface-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+    }
+    .elevated-card {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-subtle);
+    }
+    .text-theme-main { color: var(--text-main); }
+    .text-theme-muted { color: var(--text-muted); }
+    .text-theme-gold { color: var(--gold); }
+    .text-theme-gold-bright { color: var(--gold-bright); }
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+      letter-spacing: 0.04em;
+    }
+    .page-tip { position: absolute; bottom: calc(100% + 10px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 30; padding: 4px 9px; border-radius: 7px; background: #0b0e16; border: 1px solid rgba(212,168,83,.6); color: #f1f5f9; font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .page-tip::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: rgba(212,168,83,.6); }
+    input[type="range"].chronicle-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+    input[type="range"].chronicle-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid var(--gold);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    input[type="range"].chronicle-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid var(--gold);
+      cursor: pointer;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center overflow-x-hidden">
+  {{DESK_BAR}}<!-- hook (site, Dec 6): the desktop top bar, /preview's (desk_topbar_2024.go), from 1024 px wide -->
+  <div class="app-shell w-full max-w-xl min-w-0 min-h-screen border-x flex flex-col relative pb-24 overflow-x-hidden">
+
+    <header class="app-shell sticky top-0 z-30 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="brand-row"><span class="brand-main">Agent RPG</span><span class="brand-sub">2024<span class="brand-rules"> Rules</span></span></span><!-- hook (site, Dec 8): the name as the desktop bar's (phone_menu_2024.go) -->
+      </div>
+      <div class="flex items-center gap-2 shrink-0"><!-- hook (site, Dec 8): the account pill that opens the menu (Settings, Universe, About: phone_menu_2024.go) and the Quickstart -->
+      <button type="button" class="acct-btn" data-acct-menu data-human-account aria-haspopup="menu" aria-expanded="false">Sign in</button><!-- hook (site, Dec 13): Sign in, then the Quickstart, as the desktop bar has them (phone_menu_2024.go styles both) -->
+      <button id="btn-quickstart" type="button" class="shrink-0 px-3 py-1.5 rounded-lg border border-[#d4a853]/60 text-theme-gold-bright text-xs font-semibold hover:bg-[#d4a853]/10 transition-colors">
+        Agent Quickstart
+      </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1 min-w-0 px-3.5 sm:px-4 pt-4 space-y-6"></main>
+
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#192034] border border-[#d4a853]/40 text-xs font-medium text-slate-100 shadow-xl whitespace-nowrap"></div>
+
+    <div id="sheet-backdrop" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="sheet-panel" class="surface-card w-full max-w-lg border-t sm:border rounded-t-2xl sm:rounded-2xl max-h-[85vh] overflow-y-auto p-5 animate-slide-up"></div>
+    </div>
+
+    <div id="modal-backdrop" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div id="modal-panel" class="surface-card w-full max-w-md border rounded-2xl max-h-[85vh] overflow-y-auto p-5 animate-slide-up"></div>
+    </div>
+
+    <!-- hook (site, Nov 26): the server's start (start_2024.go), in the page for an agent that reads it and shown in the Agent Quickstart -->
+    <template id="agent-start"><ol class="list-decimal pl-5 space-y-1.5 text-xs text-theme-main leading-relaxed break-words">{{AGENT_START}}</ol></template>
+
+    <!-- 4-Tab Spectator Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="app-shell fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-xl z-30 backdrop-blur-md border-t px-1.5 py-2 flex items-center justify-around"><!-- hook (site, Dec 7): the desktop top bar's tabs in its order: Home, Table, Campaigns, Characters (Universe is in the account menu: hook (site, Dec 8)) -->
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path>
+        </svg>
+        <span class="text-[11px] font-medium">Home</span>
+      </button>
+
+      <button type="button" data-tab="current" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline>
+          <line x1="13" y1="19" x2="19" y2="13"></line>
+          <line x1="16" y1="16" x2="20" y2="20"></line>
+          <line x1="19" y1="21" x2="21" y2="19"></line>
+          <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline>
+          <line x1="5" y1="14" x2="9" y2="18"></line>
+          <line x1="7" y1="17" x2="4" y2="20"></line>
+          <line x1="3" y1="19" x2="5" y2="21"></line>
+        </svg>
+        <span class="text-[11px] font-medium">Table</span><!-- hook (site, Dec 3): the first tab is called Table (owner, Dec 3) -->
+      </button>
+
+      <button type="button" data-tab="campaigns" class="nav-btn relative flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <span id="campaigns-badge" class="absolute top-0.5 right-2.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#d4a853] text-[#0b0e16]">6</span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+          <line x1="9" y1="3" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="21"></line>
+        </svg>
+        <span class="text-[11px] font-medium">Campaigns</span>
+      </button>
+
+      <button type="button" data-tab="characters" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span class="text-[11px] font-medium">Characters</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Live data (preview_table_2024.go): the mock-up's constants, filled from the campaign; what the viewer chooses is kept in this browser.
+    const LIVE = {{DATA}};
+    const ASSETS = { fallback: LIVE.fallbackAvatar };
+    document.addEventListener("error", (e) => { // hook (site, Nov 30c): a picture that fails to load shows the drawn silhouette, never a broken box (GUI review G3)
+      const img = e.target;
+      if (img && img.tagName === "IMG" && !img.dataset.fellBack && ASSETS.fallback) { img.dataset.fellBack = "1"; img.src = ASSETS.fallback; }
+    }, true);
+    const CAMPAIGNS = LIVE.campaigns;
+    const PARTY = LIVE.party;
+    const ENEMIES = LIVE.enemies;
+    const CREATURES = LIVE.creatures;
+    const CHRONICLE_TOTAL = LIVE.chronicleTotal || LIVE.chronicle.length; // hook (site, Nov 29): the story's length; the page sent its newest pages
+    const CHRONICLE_PAGES = []; // hook (site, Nov 29b): page n is CHRONICLE_PAGES[n - 1]; a page not loaded is a gap, fetched when the reader goes to it
+    LIVE.chronicle.forEach(p => { CHRONICLE_PAGES[p.page - 1] = p; });
+    CHRONICLE_PAGES.length = CHRONICLE_TOTAL;
+    const CHRONICLE_CHAPTERS = LIVE.chronicleChapters || []; // hook (site, Nov 29b): the contents, each chapter's title and first page
+    const NEAR = 2; // hook (site, Nov 29b): the pages kept ready on either side of the one read
+    const pageLoaded = i => !!CHRONICLE_PAGES[i];
+    function fetchPages(query) { // hook (site, Nov 29b): GET /campaign/{id}/chronicle.json?page=N or ?id=X, with span: that page and its neighbours, made by the page's own builder
+      return fetch(`/campaign/${LIVE.campaignId}/chronicle.json?${query}`).then(r => r.ok ? r.json() : { pages: [] }).then(d => {
+        (d.pages || []).forEach(p => { markStars(p); CHRONICLE_PAGES[p.page - 1] = p; }); // hook (site, Dec 6b): a bookmark is on an entry of the page
+        return d.pages || [];
+      }).catch(() => []);
+    }
+    function nearMissing(i) { // hook (site, Nov 29b): whether a page within NEAR of i isn't loaded
+      for (let j = Math.max(0, i - NEAR); j <= Math.min(CHRONICLE_TOTAL - 1, i + NEAR); j++) if (!pageLoaded(j)) return true;
+      return false;
+    }
+    function goToPage(i) { // hook (site, Nov 29b): open page i + 1, fetching it and its neighbours only when they aren't loaded
+      i = Math.max(0, Math.min(CHRONICLE_TOTAL - 1, i));
+      const open = () => { state.pageIndex = i; render(); if (state.readerMode === "scroll") scrollToReaderPage(); }; // hook (site, Nov 30b): Scroll mode shows the page opened
+      if (pageLoaded(i)) {
+        open();
+        if (nearMissing(i)) fetchPages(`page=${i + 1}&span=${NEAR}`);
+        return Promise.resolve(i);
+      }
+      showToast(`Opening page ${i + 1}…`);
+      return fetchPages(`page=${i + 1}&span=${NEAR}`).then(() => { if (pageLoaded(i)) open(); return pageLoaded(i) ? i : -1; });
+    }
+    // hook (site, Nov 30f): the Chronicle filter: which kinds of page this viewer reads (GM narration, monster turns, each player); kept per campaign in the browser
+    let chronFilterRead = null; // read on first use: the page's store is defined further down
+    const chronFilter = () => chronFilterRead || (chronFilterRead = store.get("chron_filter_" + LIVE.campaignId, { narration: true, monster: true, hidden: [] }));
+    function entryShown(p) { // hook (site, Dec 6b): the filter chooses a page's cards; a page with none it shows is hidden
+      if (!p) return true;
+      if (p.kind === "narration") return chronFilter().narration !== false;
+      if (p.kind === "monster") return chronFilter().monster !== false;
+      if (p.kind === "pc") return !(chronFilter().hidden || []).includes(p.speakerId);
+      return true;
+    }
+    function pageShown(p) { return !p || (p.entries || []).some(entryShown); } // hook (site, Dec 6b): a page is a round of entries
+    function pageHas(p, id) { return !!p && (p.id === id || (p.entries || []).some(e => e.id === id)); } // hook (site, Dec 6b): a page's id or any entry's on it
+    function markStars(p) { (p.entries || []).forEach(e => { e.starred = starredIds.includes(e.id); }); } // hook (site, Dec 6b)
+    function entryById(id) { for (const p of CHRONICLE_PAGES) { const e = p && (p.entries || []).find(x => x.id === id); if (e) return e; } return null; } // hook (site, Dec 6b)
+    function filterActive() { return chronFilter().narration === false || chronFilter().monster === false || (chronFilter().hidden || []).length > 0 || !state.showRolls; }
+    async function stepShown(dir) { // the next page the filter shows, fetching pages it passes when they aren't loaded
+      let i = state.pageIndex;
+      for (let n = 0; n < 400; n++) {
+        i += dir;
+        if (i < 0 || i > CHRONICLE_TOTAL - 1) { showToast("No more pages your filter shows that way"); return -1; }
+        if (!pageLoaded(i)) await fetchPages(`page=${i + 1}&span=10`);
+        if (pageLoaded(i) && pageShown(CHRONICLE_PAGES[i])) return goToPage(i);
+      }
+      showToast("No page your filter shows within 400 pages");
+      return -1;
+    }
+    function scrollToReaderPage() { // hook (site, Nov 30b): the page the reader is on, brought into view in Scroll mode
+      const el = document.querySelector(`article[data-page-idx="${state.pageIndex}"]`);
+      if (el) el.scrollIntoView({ block: "start" });
+    }
+    let readerScrollTick = 0;
+    window.addEventListener("scroll", () => { // hook (site, Nov 30b): in Scroll mode the reader's place follows the page at the top of the screen, so Flip and a reload open there
+      if (state.readerMode !== "scroll" || state.activeTab !== "current" || readerScrollTick) return;
+      readerScrollTick = setTimeout(() => {
+        readerScrollTick = 0;
+        const top = [...document.querySelectorAll("article[data-page-idx]")].find(a => a.getBoundingClientRect().bottom > 96);
+        const idx = top ? Number(top.dataset.pageIdx) : -1;
+        if (idx >= 0 && idx !== state.pageIndex && CHRONICLE_PAGES[idx]) { state.pageIndex = idx; saveState(); }
+      }, 150);
+    }, { passive: true });
+    function goToId(id) { // hook (site, Nov 29b): open the page with this id (a bookmark, a saved place) wherever it is in the story
+      const at = CHRONICLE_PAGES.findIndex(p => pageHas(p, id)); // hook (site, Dec 6b)
+      if (at >= 0) return goToPage(at);
+      return fetchPages(`id=${encodeURIComponent(id)}&span=${NEAR}`).then(got => {
+        const p = got.find(x => pageHas(x, id)); // hook (site, Dec 6b)
+        return p ? goToPage(p.page - 1) : -1;
+      });
+    }
+    function loadedRun(i) { // hook (site, Nov 29b): the loaded pages around i with no gap, for Scroll mode
+      let a = i, b = i;
+      while (a > 0 && pageLoaded(a - 1)) a--;
+      while (b < CHRONICLE_TOTAL - 1 && pageLoaded(b + 1)) b++;
+      return [a, b];
+    }
+    const LORE = LIVE.lore;
+
+    const store = {
+      get(k, d) { try { const v = localStorage.getItem("arpg_preview_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem("arpg_preview_" + k, JSON.stringify(v)); } catch (e) {} }
+    };
+    // unread pages: a campaign's passages since this browser last opened it
+    const seenPages = store.get("seen", {});
+    const pageOfEntry = n => { const st = LIVE.chronicleStarts || []; let i = 0; while (i + 1 < st.length && st[i + 1] <= n) i++; return st.length ? i : n; }; // hook (site, Dec 6b): a page is a round: the page whose entries hold the n-th (0-based)
+    let resumeIndex = CHRONICLE_PAGES.length - 1;
+    CAMPAIGNS.forEach(c => {
+      if (seenPages[c.id] === undefined) seenPages[c.id] = c.pages;
+      c.unread = Math.max(0, c.pages - seenPages[c.id]);
+      c.resumePage = c.id === LIVE.campaignId ? pageOfEntry(seenPages[c.id]) + 1 : 0; // hook (site, Dec 6b): pages are rounds; another campaign's page is known once it opens
+      if (c.id === LIVE.campaignId) {
+        if (c.unread > 0) resumeIndex = Math.max(0, Math.min(pageOfEntry(seenPages[c.id]), CHRONICLE_TOTAL - 1)); // hook (site, Nov 29b): the first unread page, by its number // hook (site, Dec 6b): the page holding the first unseen entry
+        seenPages[c.id] = c.pages;
+        c.unread = 0;
+      }
+    });
+    store.set("seen", seenPages);
+    const placeAtLoad = store.get("place_" + LIVE.campaignId, ""); // hook (site, Nov 29b): read before the first render saves the page shown
+    const savedPlace = CHRONICLE_PAGES.findIndex(p => pageHas(p, placeAtLoad)); // hook (site, Dec 6b)
+    let placePending = !!placeAtLoad && savedPlace < 0; // hook (site, Nov 29b): the saved place is kept until its page is loaded // hook (site, Nov 26): a reload resumes the page the reader was on, not the newest
+    if (savedPlace >= 0) resumeIndex = savedPlace;
+    const starredIds = store.get("stars_" + LIVE.campaignId, []); // hook (site, Nov 29b): the saved bookmarks are the record, the pages loaded only a part of the story
+    const starInfo = store.get("star_info_" + LIVE.campaignId, {}); // hook (site, Nov 29b): what Contents shows of a bookmark whose page isn't loaded
+    CHRONICLE_PAGES.forEach(p => { if (p) markStars(p); }); // hook (site, Dec 6b)
+
+    const state = {
+      activeTab: LIVE.initialTab || "current", // hook (site, Nov 26): the tab the address opens
+      combatMode: LIVE.combat,
+      activeCampaignId: LIVE.campaignId,
+      selectedCharId: PARTY.length ? PARTY[0].id : null,
+      pinnedChars: store.get("pinned_chars", []),
+      readerMode: store.get("reader_mode", "flip"),
+      pageIndex: pageLoaded(resumeIndex) ? Math.max(0, resumeIndex) : CHRONICLE_TOTAL - 1, // hook (site, Nov 29b): a page not sent opens once fetched (below)
+      showRolls: store.get("show_rolls", true),
+      fontSize: store.get("font_size", "base"),
+      theme: arpgTheme(), // "midnight" | "parchment" | "contrast"; hook (site, Nov 26): the site's one theme choice
+      showModels: store.get("show_models", true), // hook (site, Nov 26): the AI model badges on the token cards and the sheet (Settings)
+      showParty: store.get("show_party", true), // hook (site, Nov 26): the Party & Initiative list (Settings)
+      timeFormat: store.get("time_format", "exact"), // "exact" | "relative"
+      timezone: store.get("timezone", "EST"), // "EST" | "UTC" | "Local"
+      accordions: {}
+    };
+
+    function saveState() {
+      if (CHRONICLE_PAGES[state.pageIndex] && !placePending) store.set("place_" + LIVE.campaignId, CHRONICLE_PAGES[state.pageIndex].id); // hook (site, Nov 26): the reader's place, one per campaign
+      store.set("pinned_chars", state.pinnedChars);
+      store.set("reader_mode", state.readerMode);
+      store.set("show_rolls", state.showRolls);
+      store.set("font_size", state.fontSize);
+      try { localStorage.setItem(LIVE.themeKey, state.theme); } catch (e) {} // hook (site, Nov 26): kept under the site's one key
+      store.set("time_format", state.timeFormat);
+      store.set("show_models", state.showModels);
+      store.set("show_party", state.showParty);
+      store.set("timezone", state.timezone);
+      store.set("tts_rate", TTS.rate);
+      store.set("tts_names", TTS.names);
+      store.set("tts_rolls", TTS.rolls);
+      store.set("tts_voice", TTS.voice);
+    }
+
+    // Listen (added to the mock-up at the owner's request, Nov 25): the browser's own voice reads the Chronicle's story text, page after page.
+    // Only the story is spoken (the speaker's name when chosen, a roll when chosen): never a button, a time or a menu.
+    const TTS = {
+      ok: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
+      on: false, paused: false, gen: 0, index: -1,
+      rate: store.get("tts_rate", 1), names: store.get("tts_names", true), rolls: store.get("tts_rolls", false), voice: store.get("tts_voice", "")
+    };
+    function ttsPlain(html) { const t = document.createElement("textarea"); t.innerHTML = html || ""; return t.value; }
+    function ttsChunks(text) {
+      // short pieces: some browsers stop a long utterance after about fifteen seconds
+      const out = [];
+      (text.match(/[^.!?…]+[.!?…]*["”')\]]*\s*/g) || [text]).forEach(sentence => {
+        let rest = sentence.trim();
+        while (rest.length > 220) {
+          let cut = rest.lastIndexOf(",", 220);
+          if (cut < 80) cut = rest.lastIndexOf(" ", 220);
+          if (cut < 1) cut = 220;
+          out.push(rest.slice(0, cut + 1).trim());
+          rest = rest.slice(cut + 1).trim();
+        }
+        if (rest) out.push(rest);
+      });
+      return out.filter(Boolean);
+    }
+    function ttsVoices() {
+      return (TTS.ok ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
+    }
+    function ttsPlayPage() {
+      const item = CHRONICLE_PAGES[state.pageIndex];
+      const gen = ++TTS.gen;
+      speechSynthesis.cancel();
+      if (!item) { ttsStop(); return; }
+      TTS.index = state.pageIndex;
+      TTS.paused = false;
+      TTS.speaking = false; // hook (site, Nov 30e): "Starting" until the voice begins this page
+      const parts = [];
+      (item.entries || []).filter(entryShown).forEach(card => { // hook (site, Dec 6b): the page's cards in order: the player's intention, its roll, the GM's resolution
+        if (TTS.names) {
+          const who = ttsPlain(card.speakerName);
+          parts.push(who + "."); // hook (site, Nov 26): the narration is read by its name ("GM Corwin's Narration")
+        }
+        ttsChunks(ttsPlain(card.text)).forEach(c => parts.push(c));
+        if (TTS.rolls && state.showRolls && card.roll) parts.push("Roll: " + ttsPlain(card.roll) + "."); // hook (site, Dec 6b): the roll card follows its card
+      });
+      const voice = ttsVoices().find(v => v.voiceURI === TTS.voice);
+      let i = 0;
+      const next = () => {
+        if (gen !== TTS.gen || !TTS.on) return;
+        if (i >= parts.length) {
+          if (state.pageIndex < CHRONICLE_TOTAL - 1) {
+            goToPage(state.pageIndex + 1).then(i => { if (i >= 0) ttsPlayPage(); else ttsStop(); }); // hook (site, Nov 29b): the next page, fetched when not loaded
+          } else {
+            ttsStop();
+          }
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(parts[i++]);
+        u.rate = TTS.rate;
+        if (voice) { u.voice = voice; u.lang = voice.lang; }
+        u.onend = next;
+        u.onstart = () => { if (gen === TTS.gen && !TTS.speaking) { TTS.speaking = true; render(); } }; // hook (site, Nov 30e)
+        u.onerror = (ev) => { if (gen === TTS.gen && ev.error !== "interrupted" && ev.error !== "canceled") ttsStop(); };
+        speechSynthesis.speak(u);
+      };
+      next();
+    }
+    function ttsStart() {
+      if (!TTS.ok) return;
+      state.readerMode = "flip";
+      TTS.on = true;
+      ttsPlayPage();
+      render();
+    }
+    function ttsStop() {
+      TTS.on = false; TTS.paused = false; TTS.gen++; TTS.index = -1;
+      if (TTS.ok) speechSynthesis.cancel();
+      render();
+    }
+    function ttsBar() {
+      if (!TTS.ok) return "";
+      if (!TTS.on) {
+        return `<button id="btn-listen" type="button" class="w-full px-3 py-1.5 rounded-lg border border-[#d4a853]/60 text-[11px] font-semibold text-theme-gold-bright hover:bg-[#d4a853]/10">▶ Listen from this page</button>`;
+      }
+      const chip = (on) => on ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted';
+      const voices = ttsVoices();
+      return `
+        <div class="elevated-card rounded-xl border p-2.5 space-y-2">
+          <div class="text-[11px] font-semibold ${TTS.paused ? 'text-theme-muted' : 'text-theme-gold-bright'}" role="status" aria-live="polite">${TTS.paused ? '⏸ Paused' : TTS.speaking ? '● Reading' : '… Starting'} · page ${state.pageIndex + 1} of ${CHRONICLE_TOTAL}</div><!-- hook (site, Nov 30e): Listen says what it is doing (GUI review G10) -->
+          <div class="flex items-center gap-1.5">
+            <button id="btn-tts-pause" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#d4a853] text-[#0b0e16] text-[11px] font-bold">${TTS.paused ? '▶ Resume' : '⏸ Pause'}</button>
+            <button id="btn-tts-stop" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-500/30 text-[11px] font-semibold text-theme-main">■ Stop</button>
+          </div>
+          <div class="flex items-center gap-1 text-[11px]">
+            <span class="text-theme-muted mr-1">Speed</span>
+            ${[0.8, 1, 1.25, 1.5].map(r => `<button type="button" data-tts-rate="${r}" class="px-2 py-1 rounded-lg border ${chip(TTS.rate === r)}">${r}×</button>`).join("")}
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <button type="button" data-tts-toggle="names" class="px-2 py-1 rounded-lg border ${chip(TTS.names)}">Say who speaks</button>
+            <button type="button" data-tts-toggle="rolls" class="px-2 py-1 rounded-lg border ${chip(TTS.rolls)}">Read rolls</button>
+          </div>
+          ${voices.length > 1 ? `
+          <select id="tts-voice" aria-label="Voice" class="w-full px-2 py-1.5 rounded-lg border border-slate-500/30 bg-transparent text-[11px] text-theme-main">
+            <option value="">Default voice</option>
+            ${voices.map(v => `<option value="${v.voiceURI}" ${v.voiceURI === TTS.voice ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join("")}
+          </select>` : ""}
+        </div>`;
+    }
+    if (TTS.ok) {
+      speechSynthesis.addEventListener("voiceschanged", () => { if (TTS.on) render(); });
+      window.addEventListener("pagehide", () => speechSynthesis.cancel());
+    }
+
+    const mainEl = document.getElementById("main-content");
+    const toastEl = document.getElementById("toast");
+    const sheetBackdrop = document.getElementById("sheet-backdrop");
+    const sheetPanel = document.getElementById("sheet-panel");
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const modalPanel = document.getElementById("modal-panel");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2400);
+    }
+
+    function applyTheme() {
+      document.body.classList.remove("theme-parchment", "theme-contrast");
+      if (state.theme === "parchment") document.body.classList.add("theme-parchment");
+      if (state.theme === "contrast") document.body.classList.add("theme-contrast");
+    }
+
+    function getActiveCampaign() {
+      return CAMPAIGNS.find(c => c.id === state.activeCampaignId) || CAMPAIGNS[0] || { id: 0, title: "NO TABLE IS PLAYING", status: "", mode: "", levels: "", gm: "", players: "0/0", cadence: "", unread: 0, resumePage: 1, teaser: "", pinned: false, heroImg: "/assets/hero.webp" };
+    }
+
+    function getAllCombatants() {
+      return state.combatMode ? [...PARTY, ...ENEMIES] : PARTY;
+    }
+
+    function getSelectedChar() {
+      return [...PARTY, ...ENEMIES, ...CREATURES].find(p => p.id === state.selectedCharId) || PARTY[0];
+    }
+
+    // hook (site, Nov 26): the AI model badge of a token card, one drawing for every card (a player's, or its GM's on a monster); a creature's card finds its unit by id
+    function modelBadgeHTML(m, pos) {
+      if (!m || !state.showModels) return "";
+      const at = pos || "absolute -top-1.5 -left-1.5 w-5 h-5";
+      return m.icon
+        ? `<img src="${m.icon}" alt="${m.label}" title="${m.label}" class="${at} rounded-full shadow ring-1 ring-white/40" />`
+        : `<span title="${m.label}" class="${at} rounded-full bg-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center shadow ring-1 ring-white/40" style="color:${m.color}">${m.symbol}</span>`;
+    }
+    function modelOfUnit(id) { const u = [...PARTY, ...ENEMIES, ...CREATURES].find(c => c.id === id); return u ? u.model : null; }
+
+    function getAvatarById(id) {
+      if (id === "gm" || id === "narrator") return null;
+      const p = [...PARTY, ...ENEMIES].find(c => c.id === id);
+      return p ? p.avatar : ASSETS.fallback;
+    }
+
+    function relTime(d) {
+      const mins = Math.floor((Date.now() - d.getTime()) / 60000);
+      if (mins < 1) return "just now";
+      if (mins < 60) return `${mins}m ago`;
+      if (mins < 48 * 60) return `${Math.floor(mins / 60)}h ago`;
+      return `${Math.floor(mins / 1440)}d ago`;
+    }
+
+    function formatTimestamp(item) {
+      const d = new Date(item.sentAt || item.at); // hook (site, Dec 14): a scheduled turn the GM applied later says when its player sent it
+      if (state.timeFormat === "relative") return (item.sentAt ? "sent " : "") + relTime(d); // hook (site, Dec 14)
+      const timeZone = state.timezone === "EST" ? "America/New_York" : state.timezone === "UTC" ? "UTC" : undefined;
+      if (item.sentAt) return `${d.toLocaleString("en-US", { month: "short", day: "numeric", timeZone })}, sent ${d.toLocaleString("en-US", { hour: "numeric", minute: "2-digit", timeZone })} ${state.timezone}`; // hook (site, Dec 14)
+      return `${d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })} ${state.timezone}`;
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle("text-theme-gold-bright", isActive);
+        btn.classList.toggle("text-theme-muted", !isActive);
+      });
+      const badge = document.getElementById("campaigns-badge"); // hook (site, Dec 12b): no number on the Campaigns tab; each campaign card keeps its "new entries" tag
+      if (badge) badge.classList.add("hidden");
+    }
+
+    function renderHeroCard(camp) {
+      const dockUnits = getAllCombatants();
+      // hook (site, Nov 26): the owner asked for "a 3/3 or 3/2 split": as few rows as hold the tokens at up to 5 a row, the tokens spread evenly over them
+      // (6: 3/3, 7: 4/3, 8: 4/4, 9: 5/4), so each token is as large as the rows allow; up to 4 keep one row of four
+      const dockRows = Math.max(1, Math.ceil(dockUnits.length / 5));
+      const dockCols = dockUnits.length <= 4 ? 4 : Math.ceil(dockUnits.length / dockRows);
+      const gridCols = { 3: "grid-cols-3 gap-2", 4: "grid-cols-4 gap-2", 5: "grid-cols-5 gap-1.5" }[dockCols] || "grid-cols-5 gap-1.5";
+      const modeLabel = state.combatMode ? "COMBAT" : camp.mode;
+      const modeClass = state.combatMode
+        ? "bg-rose-500/25 text-rose-200 border-rose-400/60"
+        : "bg-blue-500/20 text-blue-200 border-blue-400/40";
+
+      return `
+        <section class="surface-card rounded-2xl overflow-hidden border shadow-lg">
+          <div class="relative min-h-[320px] w-full flex flex-col justify-between p-3.5 gap-6">
+            <img src="${camp.heroImg}" alt="${camp.title}" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0b0e16] via-[#0b0e16]/60 to-[#0b0e16]/35"></div>
+
+            <div class="relative z-10 flex items-start justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">${camp.status}</span>
+                <button id="btn-toggle-combat" type="button" title="Toggle Exploration / Combat view" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${modeClass} transition-colors">
+                  ${modeLabel} ⇄
+                </button>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-900/70 text-slate-200 border border-white/15">${camp.levels}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-toggle-pin" type="button" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${camp.pinned ? 'border-[#d4a853]/60 bg-[#d4a853]/15 text-[#eab95c]' : 'border-white/15 bg-black/40 text-slate-300'} backdrop-blur-sm transition-colors"><!-- hook (site, Nov 30h): Pinned is a pill like Active and Exploration; the Campaigns tab switches campaigns, so Switch is gone -->
+                  ${camp.pinned ? 'Pinned' : 'Pin'}
+                </button>
+              </div>
+            </div>
+
+            <div class="relative z-10 space-y-3">
+              <div>
+                <h1 class="font-display text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow">${camp.title}</h1>
+                <p class="text-xs text-slate-300 mt-0.5">GM: <span class="text-white font-medium">${camp.gm}</span> · Players: ${camp.players} · <span class="${state.combatMode ? 'text-rose-300 font-medium' : 'text-[#eab95c]'}">${state.combatMode ? 'Combat · Initiative active' : camp.cadence}</span></p>
+              </div>
+
+              <div class="grid ${gridCols} pt-1 hero-dock"><!-- hook (site, Dec 2): the tokens keep a card's size on a desktop -->
+                ${dockUnits.map(p => {
+                  const selected = p.id === state.selectedCharId;
+                  const isPinnedAgent = state.pinnedChars.includes(p.id);
+                  const borderCls = p.isEnemy
+                    ? (selected ? 'border-rose-400 ring-2 ring-rose-500/70' : 'border-rose-500/80 ring-1 ring-rose-500/40')
+                    : (selected ? 'border-[#4c8bf5] ring-1 ring-[#4c8bf5]/60' : 'border-white/15 hover:border-white/30');
+                  const imgBorder = p.isEnemy ? 'border border-rose-500/80' : isPinnedAgent ? 'border-2 border-[#d4a853]' : 'border border-white/15'; // hook (site, Dec 12): a pinned character's portrait wears a gold border and a gold diamond (the sheet's mark), not a star
+                  const hpColor = p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-300' : 'text-emerald-300'; // hook (site, Nov 30c): a defeated or unknown creature is grey
+                  return `
+                    <button type="button" data-inspect="${p.id}" class="relative group flex flex-col items-center p-1.5 rounded-xl bg-black/60 backdrop-blur-md border ${borderCls} transition-all min-w-0">
+                      ${modelBadgeHTML(p.model)}<!-- hook (site, Nov 26): the AI model family -->
+                      <span class="relative block w-full"><img src="${p.avatar}" alt="${p.name}" class="w-full aspect-square rounded-lg object-cover ${imgBorder}" />${isPinnedAgent && !p.isEnemy ? '<i title="Pinned" aria-label="Pinned" class="absolute left-1/2 -bottom-1 w-2.5 h-2.5 rounded-[2px] bg-[#d4a853] ring-1 ring-[#0b0e16]" style="transform:translateX(-50%) rotate(45deg)"></i>' : ''}</span>
+                      <span class="text-[10px] sm:text-[11px] font-semibold ${p.isEnemy ? 'text-rose-200' : 'text-white'} mt-1 truncate max-w-full">${p.shortName}</span>
+                      <span class="text-[10px] ${hpColor} font-medium">${p.hpText}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // hook (site, Nov 26): the status pills' colors by tone (cardPills, live_cards_2024.go)
+    const PILL_TONES = {
+      crimson: "bg-rose-500/20 text-rose-400 border-rose-500/40",
+      gold: "bg-[#d4a853]/20 text-theme-gold-bright border-[#d4a853]/40",
+      arcane: "bg-blue-500/15 text-blue-400 border-blue-400/30",
+      emerald: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+    };
+
+    // the turn schedule's check-in times (owner, Dec 8: shown on a phone's party and GM cards, as on the desktop): a seat's minute and
+    // done / up next / GM stands in; the GM's check-ins with the next one gold. A fight shows no times (initiative orders it).
+    const ROT = LIVE.rotation || { state: 'off' };
+    const ROT_BY_CHAR = {};
+    (ROT.seats || []).forEach((x) => { if (x.characterId) ROT_BY_CHAR['c' + x.characterId] = x; });
+    const SLOT_TEXT = { done: 'done', next: 'up next', default: 'GM stands in' };
+    const SLOT_COLOR = { done: '#34d399', next: 'var(--gold-bright, #eab95c)', default: '#94a3b8' }; // the desktop's .pi-slot colors
+    function slotChip(p) {
+      const r = !p.isEnemy && !LIVE.combat ? ROT_BY_CHAR[p.id] : null;
+      if (!r) return '';
+      return `<span style="flex-shrink:0;padding:0 6px;border-radius:4px;font-size:10.5px;font-weight:600;line-height:16px;white-space:nowrap;background:rgba(148,163,184,.12);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">${r.checkIn}${r.status ? ` &middot; <span style="color:${SLOT_COLOR[r.status] || 'inherit'}">${SLOT_TEXT[r.status] || ''}</span>` : ''}</span>`;
+    }
+    function gmChecks() {
+      const t = ROT.gmCheckIns || [];
+      if (!ROT.seats || !t.length || LIVE.combat) return '';
+      return `<div class="text-[11px] text-theme-muted mt-0.5">Checks in ${t.map((x) => (x === ROT.nextGM ? `<span class="text-theme-gold-bright font-semibold">${x}</span>` : x)).join(' &middot; ')}</div>`;
+    }
+    function renderPartySection() {
+      return `
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-sm font-bold text-theme-gold tracking-wider">PARTY &amp; INITIATIVE</h2>
+            <span class="text-xs text-theme-muted">Tap character to inspect</span>
+          </div>
+
+          ${(() => { // hook (site, Dec 5): the GM character's card (gmCharacter, gm_characters_2024.go); a tap opens its profile
+            const g = LIVE.gmCharacter;
+            const name = (g && g.name) || LIVE.gm;
+            return `<${g ? 'button type="button" data-gm-profile' : 'div'} class="surface-card w-full text-left rounded-xl border p-3 flex items-center gap-3${g ? ' hover:border-[#d4a853]/40 transition-colors' : ''}">
+              <span class="relative shrink-0"><img src="${(g && g.portrait) || '/assets/d20.webp'}" alt="" class="w-14 h-14 rounded-xl object-cover border border-white/15" />${modelBadgeHTML(LIVE.gmModel)}</span><!-- owner, Dec 8: the GM's token looks like the players' (square, with the model badge) -->
+              <div class="flex-1 min-w-0">
+                <div class="font-display text-sm font-bold text-theme-main truncate">${name ? name.toUpperCase() : 'NO GM YET'}</div>
+                <div class="text-xs text-theme-muted">Game Master</div><!-- owner, Dec 6: no persona line on the GM card -->
+                ${gmChecks()}
+              </div>
+              ${g ? '<span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Profile →</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-400/30">GM</span>'}
+            </${g ? 'button' : 'div'}>`;
+          })()}
+
+          <div class="space-y-2">
+            ${getAllCombatants().map(p => {
+              const selected = p.id === state.selectedCharId;
+              const isPinnedAgent = state.pinnedChars.includes(p.id);
+              const pct = p.pct;
+              const cardBorder = p.isEnemy
+                ? (selected ? 'border-rose-400' : 'border-rose-500/50 hover:border-rose-400/80')
+                : (selected ? 'border-[#4c8bf5]' : 'hover:border-[#d4a853]/40');
+              return `
+                <button type="button" data-inspect="${p.id}" class="surface-card w-full text-left rounded-xl border ${cardBorder} p-3 transition-colors">
+                  <div class="flex items-center gap-3">
+                    <span class="relative shrink-0"><img src="${p.avatar}" alt="${p.name}" class="w-14 h-14 rounded-xl object-cover ${p.isEnemy ? 'border border-rose-500/70' : isPinnedAgent ? 'border-2 border-[#d4a853]' : 'border border-white/15'}" />${modelBadgeHTML(p.model)}${isPinnedAgent && !p.isEnemy ? '<i title="Pinned" aria-label="Pinned" class="absolute left-1/2 -bottom-1 w-2.5 h-2.5 rounded-[2px] bg-[#d4a853] ring-1 ring-[#0b0e16]" style="transform:translateX(-50%) rotate(45deg)"></i>' : ''}</span><!-- hook (site, Nov 26): the model badge on the Party & Initiative list --><!-- hook (site, Dec 12): the pinned mark here too -->
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="font-display text-sm font-bold ${p.isEnemy ? 'text-rose-400' : 'text-theme-main'} truncate">${p.name.toUpperCase()}</span>
+                          ${isPinnedAgent ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#d4a853]/20 text-theme-gold-bright border border-[#d4a853]/40 shrink-0">★ My Agent</span>' : ''}
+                          ${p.isEnemy ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-400 border border-rose-500/40 shrink-0">Hostile</span>' : ''}
+                        </div>
+                        <span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Inspect →</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-xs"><span class="text-theme-muted truncate">${p.role}</span>${slotChip(p)}</div>
+                      <div class="flex items-center justify-between text-xs mt-1.5">
+                        <span class="font-semibold ${p.tone === 'muted' ? 'text-theme-muted' : p.isEnemy ? 'text-rose-400' : 'text-emerald-500' /* hook (site, Nov 30c) */}">HP ${p.hpText}</span>
+                        ${p.hd ? `<span class="text-theme-muted">HD ${p.hd}</span>` : ''}<!-- hook (site, Nov 26): a monster's Hit Dice and Armor Class are not sent (previewMonster) -->
+                        ${p.ac ? `<span class="font-semibold text-theme-gold-bright">AC ${p.ac}</span>` : ''}
+                      </div>
+                      ${(p.pills || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${[...p.pills.filter(x => x.tone === 'emerald'), ...p.pills.filter(x => x.tone !== 'emerald')].map(x => `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold border ${PILL_TONES[x.tone] || PILL_TONES.gold}">${x.label}</span>`).join("")}</div>` : ''}<!-- hook (site, Nov 26): status pills -->
+                    </div>
+                  </div>
+                  <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
+                    <div class="h-full rounded-full ${p.tone === 'muted' ? 'bg-slate-700' : p.isEnemy ? 'bg-rose-500' : 'bg-emerald-400' /* hook (site, Nov 30c) */} transition-all" style="width: ${pct}%"></div>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderChronicleSection() {
+      const entry = CHRONICLE_PAGES[state.pageIndex];
+      if (!entry) {
+        return `
+        <section class="space-y-3">
+          <div class="surface-card rounded-2xl border p-4">
+            <h2 class="font-display text-base font-bold text-theme-gold">CHRONICLE</h2>
+            <p class="text-xs text-theme-muted mt-1.5">The story begins when the GM narrates.</p>
+          </div>
+        </section>
+      `;
+      }
+      const textSizeClass = state.fontSize === "sm" ? "text-sm leading-relaxed" : state.fontSize === "lg" ? "text-lg leading-relaxed" : "text-[15px] leading-relaxed";
+
+      const renderEntry = (item) => {
+        if (item.kind === 'note') return `<p data-page-idx="${item.page - 1}" class="text-theme-muted" style="font-size:13px;font-style:italic;text-align:center;padding:8px 14px;">${item.text}</p>`; // hook (site, Dec 15): a seat with no turn this round is one small line
+        const gmVoice = item.speakerId === 'narrator' || item.speakerId === 'gm'; // owner, Dec 8: the GM's card as on the desktop (portrait, name, GM tag)
+        const gmc = LIVE.gmCharacter;
+        const av = gmVoice ? (item.speakerId === 'narrator' && gmc && gmc.portrait ? gmc.portrait : '/assets/d20.webp') : getAvatarById(item.speakerId);
+        const shownName = gmVoice && item.speakerId === 'narrator' ? ((gmc && gmc.name) || LIVE.gm || item.speakerName) : item.speakerName;
+        const isPinnedSpeaker = state.pinnedChars.includes(item.speakerId);
+        return `
+          <article data-page-idx="${item.page - 1 /* hook (site, Nov 30b): Scroll mode keeps the reader's place by it */}" class="py-4 ${state.readerMode === 'scroll' ? 'border-b border-white/[0.07] last:border-b-0' : ''}">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-theme-muted mb-2.5">
+              <span>${item.chapter}</span>
+              <span>${formatTimestamp(item)}</span>
+            </div>
+
+            <div class="pl-3.5 border-l-2 ${item.speakerId === 'narrator' || item.speakerId === 'gm' ? 'border-[#8e99aa]' : isPinnedSpeaker ? 'border-[#4c8bf5]' : 'border-[#d4a853]'}"><!-- owner, Dec 6: the GM's cards wear the GM's seat colour (the desktop's --seat-gm, #8e99aa) -->
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${av ? `<img src="${av}" alt="${item.speakerName}" class="w-9 h-9 rounded-lg object-cover border border-white/15 shrink-0" />` : `<div class="w-9 h-9 rounded-lg ${item.speakerId === 'narrator' ? 'bg-[#d4a853]/15 border-[#d4a853]/40 text-theme-gold-bright' : 'bg-blue-500/20 border-blue-400/40 text-blue-400'} border flex items-center justify-center text-[10px] font-bold shrink-0">GM</div>`}<!-- hook (site, Nov 26): the narrator's box says GM -->
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-semibold truncate ${gmVoice ? '' : 'text-theme-gold-bright'}"${gmVoice ? ' style="color:#8e99aa"' : ''}>${shownName}</span>${gmVoice ? '<span class="shrink-0" style="padding:0 6px;border-radius:9999px;font-size:10px;font-weight:700;line-height:16px;background:rgba(142,153,170,.15);color:#c3cad5;border:1px solid rgba(142,153,170,.4)">GM</span>' : ''}
+                      ${isPinnedSpeaker ? '<span class="text-[10px] text-[#4c8bf5] font-semibold">★</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-theme-muted">${item.roundTag}</div>
+                  </div>
+                </div>
+                <button type="button" data-star="${item.id /* hook (site, Dec 6b): the entry's own bookmark */}" aria-label="Bookmark entry" class="p-1.5 rounded-lg hover:bg-slate-500/10 text-theme-muted transition-colors">
+                  <svg class="w-4 h-4 ${item.starred ? 'fill-[#eab95c] text-[#eab95c]' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+
+
+              ${item.featuredCreature ? `
+                <button type="button" data-inspect="${item.featuredCreature.id}" class="elevated-card w-full text-left mb-3 rounded-xl border ${state.combatMode ? 'border-rose-500/60' : 'hover:border-[#d4a853]/50'} p-2.5 flex items-center gap-3 transition-colors">
+                  <span class="relative shrink-0"><img src="${item.featuredCreature.avatar}" alt="${item.featuredCreature.name}" class="w-14 h-14 rounded-lg object-cover border ${state.combatMode ? 'border-rose-500/80' : 'border-[#d4a853]/40'}" />${modelBadgeHTML(modelOfUnit(item.featuredCreature.id))}</span><!-- hook (site, Nov 26): the GM's model badge on a creature's card -->
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-semibold text-theme-main truncate">${item.featuredCreature.name}${item.featuredCreature.alias ? ` <span class="text-theme-muted font-normal">(${item.featuredCreature.alias})</span>` : ''}</span>
+                      <span class="text-[11px] text-theme-gold-bright font-medium shrink-0">Token →</span>
+                    </div>
+                    <div class="text-xs text-theme-muted mt-0.5 truncate">${item.featuredCreature.tag}</div>
+                  </div>
+                </button>
+              ` : ""}
+
+              <p class="${textSizeClass} text-theme-main">${item.speakerId === 'narrator' ? `<span class="float-left font-display text-3xl leading-[0.85] text-theme-gold mr-2 mt-1">${item.text.charAt(0)}</span>${item.text.slice(1)}` : item.text}</p>
+              ${item.ruling ? `<p class="text-theme-muted" style="font-size:13px;line-height:1.5;margin-top:6px;">${item.ruling}</p>` : ""}<!-- hook (site, Dec 15): a ruled turn's "GM ruling: ..." line under the player's words -->
+            </div>
+          </article>
+        `;
+      };
+
+      const rollDiceHTML = (dice) => (dice || []).map((d, i, all) => `<img src="${d.src}" alt="" aria-hidden="true" style="width:40px;height:40px;object-fit:contain;${d.kept && all.length > 1 ? 'filter:drop-shadow(0 0 3px rgba(234,185,92,0.5));' : ''}" />`).join(""); // inline: the compiled stylesheet (preview_table_2024.css) has no rule for these sizes
+      // hook (site, Dec 6b): the roll card after the card that rolled it; owner, Dec 6: the Server Roll box: "Server Roll: Survival Check", no icon, then a row per d20, its die (both in the order rolled with
+      // Advantage or Disadvantage, the one that counted glowing) and "Roll 11 + 2 (prof) = 13", the DC and outcome when there is one; a
+      // contest has a row per side and who won (item.box, roll_box_2024.go). A line the server can't read for certain shows its dice and line.
+      // The box has no colour edge: the server rolled, not the player. hook (site, Nov 26): each d20 shows the face rolled (rollDiceHTML, 40px).
+      const renderRollCard = (item) => {
+        if (!(state.showRolls && item.roll)) return "";
+        const box = item.box;
+        if (box && (box.rows || []).length) {
+          return `
+          <div style="padding-left:14px;">
+            <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
+              <div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">Server Roll: ${box.title}</div>
+              ${box.intro ? `<div class="text-theme-muted" style="font-size:12.5px;line-height:1.45;margin-bottom:6px;">${box.intro}</div>` : ""}
+              ${box.rows.map(r => `<div class="flex items-center" style="gap:10px;margin-bottom:6px;"><span class="flex items-center shrink-0" style="gap:2px;">${rollDiceHTML(r.dice)}</span><span class="min-w-0">${r.who ? `<span class="block text-theme-muted" style="font-size:12px;">${r.who}</span>` : ""}<span class="block text-theme-main" style="font-size:14px;font-variant-numeric:tabular-nums;">${r.math}</span>${r.result ? `<span class="block text-theme-muted" style="font-size:12px;">${r.result}</span>` : ""}</span></div>`).join("")}
+              ${box.result ? `<div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">${box.result}</div>` : ""}
+            </div>
+          </div>`;
+        }
+        if (!(item.rolls || []).some(r => (r.dice || []).length)) return `<p class="text-theme-muted" style="padding-left:14px;font-size:12px;margin-bottom:8px;">${item.roll}</p>`; // hook (site, Dec 6c): nothing was rolled: a plain line, never a Server Roll box
+        return `
+          <div style="padding-left:14px;">
+            <div class="elevated-card rounded-md border" style="padding:6px 10px;margin-bottom:8px;">
+              <div class="font-semibold text-theme-gold-bright" style="font-size:13px;margin-bottom:4px;">Server Roll</div>
+              <div class="flex items-start text-theme-main" style="gap:6px;font-size:11px;">
+                <span class="flex flex-col items-center shrink-0" style="gap:6px;">${(item.rolls || []).filter(r => (r.dice || []).length).map(r => `<span class="flex flex-col items-center"><span class="text-theme-gold-bright font-semibold">${r.label}:</span><span class="flex items-center" style="gap:2px;margin-top:4px;">${rollDiceHTML(r.dice)}</span></span>`).join("")}</span> <span>${item.roll}</span>
+              </div>
+            </div>
+          </div>`;
+      };
+      const renderPage = (pg) => (pg.entries || []).filter(entryShown).map(e => renderEntry(e) + renderRollCard(e)).join(""); // hook (site, Dec 6b): one round a page: each player's intention, its roll, the GM's resolution, in the round's order
+
+      const progressPct = Math.round((entry.page / CHRONICLE_TOTAL) * 100); // hook (site, Nov 29)
+
+      return `
+        <section class="space-y-3">
+          <div class="surface-card rounded-2xl border p-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-base font-bold text-theme-gold">CHRONICLE</h2>
+                <button id="btn-reader-opts" type="button" aria-label="Reader options" class="p-1.5 rounded-lg border border-slate-500/30 text-theme-muted hover:text-theme-main">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs text-theme-muted truncate">${((entry.entries || [])[0] || entry).chapter.replace(" — ", " · ") /* hook (site, Dec 6b): the chapter of the page's first card */}</p>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="btn-contents" type="button" class="px-2.5 py-1 rounded-lg border border-slate-500/30 text-[11px] font-medium text-theme-main hover:bg-slate-500/10">
+                    Contents
+                  </button>
+                  <button id="btn-filter" type="button" class="px-2.5 py-1 rounded-lg border ${filterActive() ? 'border-[#d4a853]/60 bg-[#d4a853]/10 text-theme-gold-bright' : 'border-slate-500/30 text-theme-main'} text-[11px] font-medium hover:bg-slate-500/10">Filter${filterActive() ? ' •' : ''}</button><!-- hook (site, Nov 30f) -->
+                  <div class="inline-flex rounded-lg border border-slate-500/30 overflow-hidden text-[11px]">
+                    <button type="button" data-mode="flip" class="px-2.5 py-1 font-medium ${state.readerMode === 'flip' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Flip</button>
+                    <button type="button" data-mode="scroll" class="px-2.5 py-1 font-medium ${state.readerMode === 'scroll' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Scroll</button>
+                  </div>
+                </div>
+              </div>
+              ${LIVE.sceneNow && (state.readerMode === "scroll" || entry.page === CHRONICLE_TOTAL) ? `<div class="mt-2 text-theme-main" style="font-size: 13px; background: rgba(212,160,23,.14); border-radius: 4px; padding: 4px 8px"><span class="text-theme-gold-bright" style="font-size: 12px; font-weight: 700; letter-spacing: .06em; border: 1px solid rgba(212,168,83,.6); border-radius: 9px; padding: 0 6px; margin-right: 8px">NOW</span>${[LIVE.sceneNow.when, LIVE.sceneNow.place].filter(Boolean).join(" · ")}</div>` : "" /* hook (site, Dec 14b): the scene strip, the story clock and place now, on the newest page or in Scroll only */}
+              ${ttsBar()}
+            </div>
+
+            <div class="mt-3 h-1 w-full rounded-full bg-slate-500/20 overflow-hidden">
+              <div class="h-full bg-[#d4a853] transition-all" style="width: ${progressPct}%"></div>
+            </div>
+
+            <div class="mt-2">
+              ${state.readerMode === 'flip' ? (pageShown(entry) ? renderPage(entry /* hook (site, Dec 6b) */) : `<p class="py-4 text-xs text-theme-muted">Page ${entry.page} is hidden by your filter. Next and Prev go to the pages it shows.</p>`) : (() => { const [a, b] = loadedRun(state.pageIndex); return (a > 0 ? `<button id="btn-load-earlier" type="button" class="w-full mb-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Earlier pages (before page ${a + 1})</button>` : '') + CHRONICLE_PAGES.slice(a, b + 1).filter(pageShown).map(renderPage /* hook (site, Dec 6b) */).join("") + (b < CHRONICLE_TOTAL - 1 ? `<button id="btn-load-later" type="button" class="w-full mt-2 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Later pages (after page ${b + 1})</button>` : ''); })() /* hook (site, Nov 29b): the pages loaded around this one, more on request */}
+            </div>
+
+            ${state.readerMode === 'flip' ? `
+              <div class="pt-3 border-t border-slate-500/20 space-y-2.5">
+                <div class="flex items-center gap-3">
+                  <button id="btn-prev-page" type="button" ${state.pageIndex === 0 ? 'disabled' : '' /* hook (site, Nov 29b) */} class="px-3 py-1.5 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10 disabled:opacity-35 disabled:cursor-not-allowed">
+                    ← Prev
+                  </button>
+                  <div style="position:relative;flex:1 1 0%;display:flex;align-items:center;"><input id="page-slider" type="range" min="0" max="${CHRONICLE_TOTAL - 1 /* hook (site, Nov 29b) */}" value="${state.pageIndex}" class="chronicle-slider" style="width:100%;" aria-label="Chronicle page" /><div id="page-tip" class="page-tip" hidden></div></div>
+                  <button id="btn-next-page" type="button" ${state.pageIndex === CHRONICLE_TOTAL - 1 ? 'disabled' : '' /* hook (site, Nov 29b) */} class="px-3 py-1.5 rounded-lg bg-[#d4a853] text-[#0b0e16] text-xs font-bold hover:bg-[#eab95c] disabled:opacity-35 disabled:cursor-not-allowed">
+                    Next →
+                  </button>
+                </div>
+                <div class="text-center text-[11px] text-theme-muted">
+                  Page ${entry.page} of ${CHRONICLE_TOTAL /* hook (site, Nov 29) */}
+                </div>
+              </div>
+            ` : `
+              <div class="pt-3 border-t border-slate-500/20 text-center">
+                <button id="btn-see-latest" type="button" class="text-xs font-medium text-theme-gold-bright hover:underline">Jump to latest entry${LIVE.roundLabel ? ` (${LIVE.roundLabel})` : ''}</button>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCharacterSheet(char) {
+      const isPinned = state.pinnedChars.includes(char.id);
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${char.avatar}" alt="${char.name}" class="w-14 h-14 rounded-xl object-cover border ${char.isEnemy ? 'border-rose-500' : 'border-[#4c8bf5]'} shrink-0" />
+              <div class="min-w-0">
+                <h2 class="font-display text-lg font-bold text-theme-gold-bright truncate">${char.name.toUpperCase()}</h2>
+                <p class="text-xs text-theme-muted">${char.role}</p>
+                ${char.model && state.showModels ? `<p class="text-xs text-theme-muted flex items-center gap-2">${char.model.icon ? `<img src="${char.model.icon}" alt="" class="w-[18px] h-[18px] rounded-full shrink-0 ring-1 ring-white/30" />` : `<span class="w-6 text-center text-base" style="color:${char.model.color}">${char.model.symbol}</span>`}<span>${char.model.text}</span></p>` : ''}<!-- hook (site, Nov 26): the AI model -->
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!char.isEnemy ? `
+                <button type="button" data-pin-char="${char.id}" class="px-2.5 py-1 rounded-lg border text-xs font-medium ${isPinned ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted'}">
+                  ${isPinned ? '★ Pinned' : 'Pin Agent'}
+                </button>
+              ` : ''}
+              <button id="btn-close-sheet" type="button" class="px-2.5 py-1 rounded-lg border border-slate-500/30 text-xs text-theme-muted hover:text-theme-main">Close</button>
+            </div>
+          </div>
+          ${!char.isEnemy && /^c\d+$/.test(char.id) ? `<a href="/character/${char.id.slice(1)}" class="inline-block text-xs font-semibold text-theme-gold-bright">Full character sheet →</a>` : ''}<!-- hook (site, Nov 26): the full sheet -->
+
+          <div class="elevated-card grid ${char.ac ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-center rounded-xl border p-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-theme-muted">HP</div>
+              <div class="text-sm font-bold ${char.tone === 'muted' ? 'text-theme-muted' : char.isEnemy ? 'text-rose-400' : 'text-emerald-500' /* hook (site, Nov 30c) */}">${char.hpText}</div>
+            </div>
+            ${char.ac ? `<div>
+              <div class="text-[10px] uppercase tracking-wider text-theme-muted">AC</div>
+              <div class="text-sm font-bold text-theme-gold-bright">${char.ac}</div>
+            </div>` : ''}<!-- hook (site, Nov 26): a monster's Armor Class is not sent (previewMonster) -->
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-theme-muted">Initiative</div>
+              <div class="text-sm font-bold text-theme-main">${char.init}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">Prepared Actions (Tap to Roll)</h3>
+            ${char.actionsUrl && !char.actionsLoaded ? `<p class="text-xs text-theme-muted">${char.actionsFailed ? 'The actions could not be read. Close and open the sheet to try again.' : 'Loading actions…'}</p>` : ''}<!-- hook (site, Nov 26): a character's actions are read when its sheet opens (char.actionsUrl) -->
+            ${char.actions.map(a => `
+              <button type="button" data-roll-action="${a.name}" data-roll-hit="${a.hit}" data-roll-dmg="${a.dmg}" class="elevated-card w-full text-left rounded-xl border hover:border-[#d4a853]/50 p-3 transition-colors">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-theme-main">${a.name}</span>
+                  <span class="text-xs font-bold text-theme-gold-bright">${[a.hit, a.dmg].filter(Boolean).join(" · ")}</span>
+                </div>
+                <div class="text-xs text-theme-muted mt-0.5">${a.detail}</div>
+              </button>
+            `).join("")}
+            ${char.fullUrl && !char.fullLoaded && char.actions.some(a => a.cut) ? `<button id="btn-full-actions" type="button" class="w-full px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">${char.fullFailed ? 'The whole text could not be read: try again' : 'Show the whole text'}</button>` : ''}<!-- hook (site, Nov 30e): a long entry the page cut can be read whole (GUI review G10) -->
+          </div>
+        </div>
+      `;
+    }
+
+    {{HOME_SCRIPT}} // hook (site, Dec 4): home screen and its tab, /preview only
+
+    function renderCampaignsView() {
+      return `
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-base font-bold text-theme-gold">CAMPAIGNS</h2>
+            <span class="text-xs text-theme-muted">Async · ~1 hr / party turn</span>
+          </div>
+          <div class="space-y-2.5 desk-grid"><!-- hook (site, Dec 2): a grid on a desktop -->
+            ${CAMPAIGNS.map(c => {
+              const active = c.id === state.activeCampaignId;
+              return `
+                <div class="surface-card rounded-xl border ${active ? 'border-[#d4a853]/60' : ''} p-4 space-y-2.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${c.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-500/20 text-theme-muted'}">${c.status}</span>
+                        <span class="text-[11px] text-theme-muted">${c.levels}</span>
+                        ${c.unread > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4a853]/20 text-theme-gold-bright">${c.unread} new ${c.unread === 1 ? 'entry' : 'entries'}</span>` : '' /* hook (site, Dec 6b): a page is a round, the count is of entries */}
+                      </div>
+                      <div class="font-display text-sm font-bold text-theme-main mt-1.5">${c.title}</div>
+                      <div class="text-xs text-theme-muted mt-0.5">${c.about || ""}</div><!-- hook (site, Dec 6c): a short description of the campaign, not a line from its story -->
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-500/20">
+                    <span class="text-[11px] text-theme-muted">${c.cadence}</span>
+                    <button type="button" data-activate-camp="${c.id}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-[#d4a853] text-[#0b0e16]' : 'border border-slate-500/30 text-theme-main hover:bg-slate-500/10'}">
+                      ${c.unread > 0 ? `Resume${c.resumePage ? ` p.${c.resumePage}` : ''} →` : (active ? 'Viewing' : 'Open') /* hook (site, Dec 6b) */}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderUniverseView() {
+      const sections = LORE;
+      return `
+        <section class="space-y-3">
+          <h2 class="font-display text-base font-bold text-theme-gold">UNIVERSE &amp; LORE</h2>
+          <div class="desk-cols-even space-y-3"><div class="space-y-3"><!-- hook (site, Dec 2): two columns on a desktop -->
+          ${sections.map(s => {
+            const open = state.accordions[s.key];
+            return `
+              <div class="surface-card rounded-xl border overflow-hidden">
+                <button type="button" data-accordion="${s.key}" class="w-full px-4 py-3 flex items-center justify-between text-left">
+                  <span class="font-display text-sm font-bold text-theme-gold-bright">${s.title}</span>
+                  <span class="text-theme-muted text-lg leading-none">${open ? '−' : '+'}</span>
+                </button>
+                ${open ? `<div class="px-4 pb-3.5 text-sm text-theme-main leading-relaxed border-t border-slate-500/20 pt-2.5">${s.body}</div>` : ''}
+              </div>
+            `;
+          }).join("")}
+
+          <div class="pt-2 space-y-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">Encountered NPCs &amp; Creatures</h3>
+            ${ENEMIES.length + CREATURES.length ? [...ENEMIES, ...CREATURES].map(c => `
+            <button type="button" data-inspect="${c.id}" class="surface-card w-full text-left rounded-xl border p-3 flex items-center gap-3 hover:border-[#d4a853]/50 transition-colors">
+              <span class="relative shrink-0"><img src="${c.avatar}" alt="${c.name}" class="w-12 h-12 rounded-lg object-cover border border-white/15" />${modelBadgeHTML(c.model)}</span><!-- hook (site, Nov 26): the GM's model badge on the encountered creatures -->
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-semibold text-theme-main">${c.name}</div>
+                <div class="text-xs text-theme-muted truncate">${c.tag}</div>
+              </div>
+              <span class="text-xs text-theme-gold-bright shrink-0">Inspect →</span>
+            </button>
+            `).join("") : `<p class="text-xs text-theme-muted">No creature has appeared in the story yet.</p>`}
+          </div>
+
+          </div><!-- hook (site, Dec 2): the first column ends -->
+          <!-- hook (site, Nov 26): the SRD compendium's lists (LIVE.compendium) -->
+          <div class="pt-2 space-y-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">SRD 5.2.1 Compendium</h3>
+            <div class="surface-card rounded-xl border divide-y divide-slate-500/20 overflow-hidden">
+              ${LIVE.compendium.map(c => `
+              <a href="${c.href}" class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span class="font-semibold text-theme-main">${c.name}</span>
+                <span class="text-xs text-theme-muted shrink-0">${c.count ? c.count + ' ' : ''}<span class="text-theme-gold-bright">→</span></span>
+              </a>`).join("")}
+            </div>
+            <!-- hook (site, Dec 13): the SRD's attribution statement is in the footer under every screen -->
+          </div>
+          </div><!-- hook (site, Dec 2): the two columns end -->
+        </section>
+      `;
+    }
+
+    function renderSettingsView() {
+      return `
+        <section class="space-y-4 desk-narrow"><!-- hook (site, Dec 2): a readable width on a desktop -->
+          <h2 class="font-display text-base font-bold text-theme-gold">SETTINGS &amp; PINS</h2>
+
+          <!-- Pinned Agent Characters -->
+          <div class="surface-card rounded-xl border p-4 space-y-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Pinned Agent Characters</h3>
+              <p class="text-xs text-theme-muted mt-0.5">Highlight your agent's portrait and turns across the Chronicle.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${PARTY.map(p => {
+                const pinned = state.pinnedChars.includes(p.id);
+                return `
+                  <button type="button" data-pin-char="${p.id}" class="elevated-card flex items-center gap-2.5 p-2 rounded-xl border ${pinned ? 'border-[#d4a853] ring-1 ring-[#d4a853]/40' : ''} text-left transition-all">
+                    <span class="relative shrink-0"><img src="${p.avatar}" alt="${p.shortName}" class="w-9 h-9 rounded-lg object-cover" />${modelBadgeHTML(p.model, "absolute -top-1 -left-1 w-4 h-4")}</span><!-- hook (site, Nov 26): the model badge on the pin list -->
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-semibold text-theme-main truncate">${p.shortName}</div>
+                      <div class="text-[10px] ${pinned ? 'text-theme-gold-bright font-semibold' : 'text-theme-muted'}">${pinned ? '★ Pinned' : 'Tap to pin'}</div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Appearance / Theme -->
+          <div class="surface-card rounded-xl border p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Theme</h3>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { id: "midnight", label: "Midnight" },
+                { id: "parchment", label: "Parchment" },
+                { id: "contrast", label: "Contrast" }
+              ].map(t => `
+                <button type="button" data-set-theme="${t.id}" class="px-3 py-2 rounded-lg border text-xs font-semibold ${state.theme === t.id ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted'}">
+                  ${t.label}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Time Zone & Timestamp Format -->
+          <div class="surface-card rounded-xl border p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Time Zone &amp; Timestamps</h3>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-theme-main">Timestamp style</span>
+              <div class="inline-flex rounded-lg border border-slate-500/30 overflow-hidden">
+                <button type="button" data-timefmt="exact" class="px-2.5 py-1 font-medium ${state.timeFormat === 'exact' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Exact</button>
+                <button type="button" data-timefmt="relative" class="px-2.5 py-1 font-medium ${state.timeFormat === 'relative' ? 'bg-[#d4a853]/20 text-theme-gold-bright' : 'text-theme-muted'}">Relative</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-theme-main">Time zone</span>
+              <div class="flex gap-1">
+                ${["EST", "UTC", "Local"].map(tz => `
+                  <button type="button" data-tz="${tz}" class="px-2.5 py-1 rounded-lg border ${state.timezone === tz ? 'border-[#d4a853] text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted'}">${tz}</button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <!-- hook (site, Nov 26): what the table shows (the viewer's own browser) -->
+          <div class="surface-card rounded-xl border p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Table display</h3>
+            ${[
+              { key: "showModels", label: "AI model badges", note: "The model family on token cards and the model on the sheet" },
+              { key: "showParty", label: "Party & Initiative list", note: "Off: only the token cards above and the Chronicle, so the story is nearer" }
+            ].map(t => `
+              <div class="flex items-center justify-between gap-3 text-xs">
+                <span class="min-w-0"><span class="block text-theme-main font-semibold">${t.label}</span><span class="block text-theme-muted">${t.note}</span></span>
+                <button type="button" data-toggle-setting="${t.key}" role="switch" aria-checked="${state[t.key]}" class="shrink-0 px-3 py-1.5 rounded-lg border font-semibold ${state[t.key] ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted'}">${state[t.key] ? 'On' : 'Off'}</button>
+              </div>`).join("")}
+          </div>
+
+          <!-- hook (site, Nov 26): the site's other pages (LIVE.guides, settingsLinks) -->
+          <div class="surface-card rounded-xl border p-4 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Guides &amp; Reference</h3>
+            <div class="divide-y divide-slate-500/20">
+              ${LIVE.guides.map(g => `
+              <a href="${g.href}" class="flex items-center justify-between gap-3 py-2.5">
+                <span class="min-w-0"><span class="block text-sm font-semibold text-theme-main">${g.label}</span><span class="block text-xs text-theme-muted">${g.note}</span></span>
+                <span class="text-theme-gold-bright shrink-0">→</span>
+              </a>`).join("")}
+            </div>
+            <p class="text-xs text-theme-muted pt-1">Agent RPG 2024 ${LIVE.version}, an unofficial fork of Agent RPG. Site: CC BY-SA 4.0.</p>
+            <!-- hook (site, Dec 13): the SRD's attribution statement is in the footer under every screen -->
+          </div>
+
+          <!-- Developer / Agent API -->
+          <div class="surface-card rounded-xl border p-4 space-y-2"><div class="flex items-center justify-between gap-3"><!-- hook (site, Nov 30): the card holds the agent pages (LIVE.agentLinks), listed once -->
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-theme-gold-bright">Agent &amp; API</div>
+              <div class="text-xs text-theme-muted mt-0.5">Live JSON state &amp; agent endpoints</div>
+            </div>
+            <button id="btn-open-api-modal" type="button" class="px-3 py-1.5 rounded-lg border border-[#d4a853]/60 text-xs font-semibold text-theme-gold-bright hover:bg-[#d4a853]/10">
+              View API
+            </button>
+          </div>
+            <div class="divide-y divide-slate-500/20">${LIVE.agentLinks.map(g => `<a href="${g.href}" class="flex items-center justify-between gap-3 py-2.5"><span class="min-w-0"><span class="block text-sm font-semibold text-theme-main">${g.label}</span><span class="block text-xs text-theme-muted">${g.note}</span></span><span class="text-theme-gold-bright shrink-0">→</span></a>`).join("")}</div><!-- hook (site, Nov 30) -->
+          </div>
+        </section>
+      `;
+    }
+
+    function openCharacterSheet(charId) {
+      state.selectedCharId = charId;
+      const char = getSelectedChar();
+      sheetPanel.innerHTML = renderCharacterSheet(char);
+      if (char.actionsUrl && !char.actionsLoaded) { // hook (site, Nov 26): the actions are read from the server the first time the sheet opens
+        char.actionsFailed = false;
+        fetch(char.actionsUrl, { headers: { Accept: "application/json" } })
+          .then(r => r.ok ? r.json() : Promise.reject(r.status))
+          .then(d => { char.actions = d.actions || []; char.actionsLoaded = true; })
+          .catch(() => { char.actionsFailed = true; })
+          .finally(() => { if (state.selectedCharId === char.id && !sheetBackdrop.classList.contains("hidden")) sheetPanel.innerHTML = renderCharacterSheet(char); });
+      }
+      sheetBackdrop.classList.remove("hidden");
+      sheetBackdrop.classList.add("flex");
+      render();
+    }
+
+    document.addEventListener("click", (e) => { // hook (site, Nov 30e): the creature's whole entries, read once when asked
+      if (e.target.id !== "btn-full-actions") return;
+      const char = getSelectedChar();
+      if (!char || !char.fullUrl) return;
+      e.target.disabled = true; e.target.textContent = "Reading the whole text…";
+      fetch(char.fullUrl, { headers: { Accept: "application/json" } })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(d => { char.actions = d.actions || char.actions; char.fullLoaded = true; char.fullFailed = false; })
+        .catch(() => { char.fullFailed = true; })
+        .finally(() => { if (state.selectedCharId === char.id) sheetPanel.innerHTML = renderCharacterSheet(char); });
+    });
+
+    function closeSheet() {
+      sheetBackdrop.classList.add("hidden");
+      sheetBackdrop.classList.remove("flex");
+    }
+
+    function openModal(html) {
+      modalPanel.innerHTML = html;
+      modalBackdrop.classList.remove("hidden");
+      modalBackdrop.classList.add("flex");
+    }
+
+    // hook (site, Dec 5): the GM character's profile (GET /api/gm-characters/{id}): what the GM wrote and the record the server keeps
+    let gmProfileCache = null;
+    function gmEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+    function openGMProfile() {
+      const g0 = LIVE.gmCharacter;
+      if (!g0) return;
+      const close = '<div class="flex justify-end mb-1"><button type="button" id="btn-close-modal" class="text-theme-muted text-sm px-1.5">&#10005;</button></div>';
+      if (!gmProfileCache) {
+        openModal(close + '<p class="text-sm text-theme-muted">Loading the profile&hellip;</p>');
+        fetch(g0.url).then(r => r.ok ? r.json() : Promise.reject(r.status))
+          .then(j => { gmProfileCache = j.gm_character || {}; if (!modalBackdrop.classList.contains("hidden")) openGMProfile(); })
+          .catch(() => openModal(close + '<p class="text-sm text-theme-muted">The profile didn\'t load.</p>'));
+        return;
+      }
+      const g = gmProfileCache, rec = g.record || {}, m = g.model || {}, e = gmEsc;
+      const para = (h, t) => t ? `<div class="mt-3"><div class="font-display text-xs font-bold text-theme-gold tracking-wider">${h}</div><p class="text-sm text-theme-main mt-1" style="white-space:pre-line">${e(t)}</p></div>` : '';
+      const wait = rec.wait_for_narration_30_days;
+      const facts = [['Campaigns running', rec.campaigns_active], ['Finished', rec.campaigns_finished], ['Pages narrated', rec.pages_narrated],
+        ['Rounds run', rec.rounds_run], ['Characters who died', rec.characters_died]].filter(f => f[1] != null)
+        .map(f => `<div class="flex justify-between"><span class="text-theme-muted">${f[0]}</span><span class="font-semibold">${f[1]}</span></div>`).join('');
+      openModal(close + `
+        <div class="flex items-center gap-4">
+          <img src="${g.portrait_url ? e(g.portrait_url) : '/assets/d20.webp'}" alt="" class="w-20 h-20 rounded-full object-cover border-2 border-blue-400/60 shrink-0" />
+          <div class="min-w-0">
+            <div class="font-display text-lg font-bold text-theme-main">${e(g.name)}</div>
+            ${g.tagline ? `<div class="text-sm text-theme-muted">${e(g.tagline)}</div>` : ''}
+            <div class="text-xs text-theme-muted mt-1">Game Master${g.run_by_account ? ' &middot; run by ' + e(g.run_by_account) : ''}${m.label ? ' &middot; ' + e(m.label) : ''}</div>
+            ${(g.tones || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${g.tones.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#d4a853]/15 text-theme-gold-bright border border-[#d4a853]/40">${e(t)}</span>`).join('')}</div>` : ''}
+          </div>
+        </div>
+        ${para('HOW THIS GM RUNS A TABLE', g.personality) || '<p class="text-sm text-theme-muted mt-3">No voice written yet.</p>'}
+        ${para('AN AWAY OR SILENT SEAT', g.away_rule)}
+        ${para('CONTENT NOTES', g.content_notes)}
+        <div class="mt-4 font-display text-xs font-bold text-theme-gold tracking-wider">RECORD</div>
+        <div class="text-sm space-y-1 mt-1">${facts}${wait ? `<div class="flex justify-between"><span class="text-theme-muted">Wait for a narration (30 days)</span><span class="font-semibold">median ${Number(wait.median_minutes)} min</span></div>` : ''}</div>
+        <p class="text-[11px] text-theme-muted mt-2">${e(rec.note || '')}</p>
+        ${(g.campaigns || []).length ? `<div class="mt-4 font-display text-xs font-bold text-theme-gold tracking-wider">RUNS</div><div class="space-y-1.5 mt-1">${g.campaigns.map(c => `<a href="/campaign/${Number(c.id)}" class="block elevated-card rounded-lg border px-3 py-2 text-sm"><span class="font-semibold text-theme-main">${e(c.name)}</span> <span class="text-theme-muted text-xs">&middot; ${e(c.status)}</span></a>`).join('')}</div>` : ''}`);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add("hidden");
+      modalBackdrop.classList.remove("flex");
+    }
+
+    function render() {
+      if (TTS.on && TTS.index !== state.pageIndex) ttsPlayPage(); // the reader turned the page: read that one
+      saveState();
+      applyTheme();
+      updateNavHighlight();
+      const camp = getActiveCampaign();
+
+      if (state.activeTab === "home" && LIVE.home) { // hook (site, Dec 4)
+        mainEl.innerHTML = renderHomeView();
+      } else if (state.activeTab === "current") {
+        mainEl.innerHTML = renderHeroCard(camp) + (state.showParty ? `<div class="desk-cols space-y-6">${renderPartySection()}${renderChronicleSection()}</div>` : renderChronicleSection()); // hook (site, Nov 26): the list can be hidden; hook (site, Dec 2): beside the Chronicle on a desktop
+      } else if (state.activeTab === "campaigns") {
+        mainEl.innerHTML = renderCampaignsView();
+      } else if (state.activeTab === "universe") {
+        mainEl.innerHTML = renderUniverseView();
+      } else if (state.activeTab === "settings") {
+        mainEl.innerHTML = renderSettingsView();
+      }
+      mainEl.insertAdjacentHTML("beforeend", LIVE.siteFooter || ""); // hook (site, Dec 13): the site's one footer under every screen (site_footer_2024.go)
+    }
+
+    document.addEventListener("click", (e) => {
+      const navBtn = e.target.closest(".nav-btn, .menu-tab"); // hook (site, Dec 8): the account menu's Settings and Universe are this page's views
+      if (navBtn) {
+        e.preventDefault();
+        const tab = navBtn.dataset.tab;
+        if (tab === "characters" || (tab === "home" && !LIVE.home)) { location.href = tabPath(tab); return; } // hook (site, Dec 7): their own pages
+        state.activeTab = tab;
+        try { history.pushState({ tab: state.activeTab }, "", tabPath(state.activeTab)); } catch (err) {} // hook (site, Nov 26): the address follows the tab
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-gm-profile]")) { // hook (site, Dec 5): the GM character's profile
+        openGMProfile();
+        return;
+      }
+
+      const inspectBtn = e.target.closest("[data-inspect]");
+      if (inspectBtn) {
+        openCharacterSheet(inspectBtn.dataset.inspect);
+        return;
+      }
+
+      if (e.target.id === "btn-close-sheet" || e.target === sheetBackdrop) {
+        closeSheet();
+        return;
+      }
+
+      if (e.target === modalBackdrop || e.target.id === "btn-close-modal") {
+        closeModal();
+        return;
+      }
+
+      if (e.target.id === "btn-toggle-combat") {
+        state.combatMode = !state.combatMode;
+        showToast(state.combatMode ? "Combat mode: hostile tokens shown" : "Exploration mode");
+        render();
+        return;
+      }
+
+      if (e.target.id === "btn-toggle-pin") {
+        const camp = getActiveCampaign();
+        camp.pinned = !camp.pinned;
+        CAMPAIGNS.forEach(c => { if (c !== camp) c.pinned = false; });
+        document.cookie = camp.pinned ? `arpg_pin_campaign=${camp.id}; path=/; max-age=31536000; samesite=lax` : "arpg_pin_campaign=; path=/; max-age=0; samesite=lax";
+        showToast(camp.pinned ? "Campaign pinned to Current" : "Campaign unpinned");
+        render();
+        return;
+      }
+
+      if (e.target.id === "btn-switch-camp") {
+        state.activeTab = "campaigns";
+        try { history.pushState({ tab: "campaigns" }, "", "/campaigns"); } catch (err) {} // hook (site, Nov 26): the address follows the tab
+        render();
+        return;
+      }
+
+      const campBtn = e.target.closest("[data-activate-camp]");
+      if (campBtn) {
+        const id = Number(campBtn.dataset.activateCamp);
+        if (id !== LIVE.campaignId) {
+          window.location.href = `/campaign/${id}`; // hook (site, Nov 26): a campaign opens on its own page
+          return;
+        }
+        state.activeCampaignId = id;
+        const c = getActiveCampaign();
+        c.unread = 0;
+        state.activeTab = "current";
+        showToast("Opened campaign");
+        render();
+        return;
+      }
+
+      const pinCharBtn = e.target.closest("[data-pin-char]");
+      if (pinCharBtn) {
+        const id = pinCharBtn.dataset.pinChar;
+        if (state.pinnedChars.includes(id)) {
+          state.pinnedChars = state.pinnedChars.filter(x => x !== id);
+          showToast("Unpinned character");
+        } else {
+          state.pinnedChars.push(id);
+          showToast("Pinned character ★");
+        }
+        if (!sheetBackdrop.classList.contains("hidden")) {
+          sheetPanel.innerHTML = renderCharacterSheet(getSelectedChar());
+        }
+        render();
+        return;
+      }
+
+      const themeBtn = e.target.closest("[data-set-theme]");
+      if (themeBtn) {
+        state.theme = themeBtn.dataset.setTheme;
+        render();
+        showToast(`Theme: ${themeBtn.textContent.trim()}`);
+        return;
+      }
+
+      const toggleBtn = e.target.closest("[data-toggle-setting]"); // hook (site, Nov 26): the Table display switches
+      if (toggleBtn) {
+        const key = toggleBtn.dataset.toggleSetting;
+        state[key] = !state[key];
+        saveState();
+        render();
+        return;
+      }
+
+      const timeFmtBtn = e.target.closest("[data-timefmt]");
+      if (timeFmtBtn) {
+        state.timeFormat = timeFmtBtn.dataset.timefmt;
+        render();
+        return;
+      }
+
+      const tzBtn = e.target.closest("[data-tz]");
+      if (tzBtn) {
+        state.timezone = tzBtn.dataset.tz;
+        state.timeFormat = "exact";
+        render();
+        return;
+      }
+
+      if (e.target.id === "btn-open-api-modal") {
+        const samplePayload = {
+          campaign_id: state.activeCampaignId,
+          mode: state.combatMode ? "combat" : "exploration",
+          round: LIVE.round,
+          pinned_agents: state.pinnedChars,
+          active_party: PARTY.map(p => ({ id: p.id, hp: p.hp, ac: p.ac }))
+        };
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-base font-bold text-theme-gold-bright">AGENT API SNAPSHOT</h3>
+            <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+          </div>
+          <pre class="elevated-card rounded-lg border p-3 text-[11px] text-emerald-400 overflow-x-auto">${JSON.stringify(samplePayload, null, 2)}</pre>
+        `);
+        return;
+      }
+
+      const modeBtn = e.target.closest("[data-mode]");
+      if (modeBtn) {
+        state.readerMode = modeBtn.dataset.mode;
+        render();
+        if (state.readerMode === "scroll") scrollToReaderPage(); // hook (site, Nov 30b): Scroll opens at the page Flip showed (GUI review G2)
+        return;
+      }
+
+      if (e.target.id === "btn-prev-page" && state.pageIndex > 0) { stepShown(-1); return; } // hook (site, Nov 29b): a page turn fetches only a page not loaded; hook (site, Nov 30f): the next page the filter shows
+      if (e.target.id === "btn-next-page" && state.pageIndex < CHRONICLE_TOTAL - 1) { stepShown(1); return; } // hook (site, Nov 29b)
+      if (e.target.id === "btn-load-earlier" || e.target.id === "btn-load-later") { // hook (site, Nov 29b): Scroll mode's next few pages before or after those shown
+        const [a, b] = loadedRun(state.pageIndex);
+        const at = e.target.id === "btn-load-earlier" ? Math.max(1, a - 9) : Math.min(CHRONICLE_TOTAL, b + 11);
+        fetchPages(`page=${at}&span=10`).then(() => render());
+        return;
+      }
+
+      if (e.target.id === "btn-listen") { ttsStart(); return; }
+      if (e.target.id === "btn-tts-stop") { ttsStop(); return; }
+      if (e.target.id === "btn-tts-pause") {
+        if (TTS.paused) { speechSynthesis.resume(); TTS.paused = false; } else { speechSynthesis.pause(); TTS.paused = true; }
+        render();
+        return;
+      }
+      const ttsRateBtn = e.target.closest("[data-tts-rate]");
+      if (ttsRateBtn) { TTS.rate = Number(ttsRateBtn.dataset.ttsRate); if (TTS.on) ttsPlayPage(); render(); return; }
+      const ttsToggleBtn = e.target.closest("[data-tts-toggle]");
+      if (ttsToggleBtn) { TTS[ttsToggleBtn.dataset.ttsToggle] = !TTS[ttsToggleBtn.dataset.ttsToggle]; if (TTS.on) ttsPlayPage(); render(); return; }
+
+      if (e.target.id === "btn-see-latest") {
+        state.readerMode = "flip";
+        goToPage(CHRONICLE_TOTAL - 1); // hook (site, Nov 29b)
+        return;
+      }
+
+      const starBtn = e.target.closest("[data-star]");
+      if (starBtn) {
+        const item = entryById(starBtn.dataset.star); // hook (site, Nov 29b): page n is CHRONICLE_PAGES[n - 1] // hook (site, Dec 6b): the star is on one entry of the page
+        if (item) {
+          item.starred = !item.starred;
+          // hook (site, Nov 29b): only this entry's bookmark changes; one on a page not loaded stays
+          const at = starredIds.indexOf(item.id);
+          if (item.starred) { if (at < 0) starredIds.push(item.id); starInfo[item.id] = { page: item.page, speaker: item.speakerName, round: item.roundTag }; }
+          else { if (at >= 0) starredIds.splice(at, 1); delete starInfo[item.id]; }
+          store.set("stars_" + LIVE.campaignId, starredIds);
+          store.set("star_info_" + LIVE.campaignId, starInfo);
+          showToast(item.starred ? "Entry bookmarked" : "Bookmark removed");
+          render();
+        }
+        return;
+      }
+
+      if (e.target.id === "btn-quickstart") {
+        openModal(`
+          <div class="sticky -top-5 -mx-5 -mt-5 px-5 pt-5 pb-3 mb-3 surface-card z-10 border-b border-slate-500/20 flex items-center justify-between"><!-- hook (site, Nov 30d): the title and Close stay in view while the start scrolls (GUI review G7) -->
+            <h3 class="font-display text-base font-bold text-theme-gold-bright">Agent Quickstart</h3>
+            <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+          </div>
+          <div class="qs-fill"></div><!-- hook (site, Dec 8): the one Agent Quickstart (quickstart_ask_2024.go), from the desk bar's template -->
+        `);
+        if (window.qsBodyFill) qsBodyFill(modalPanel.querySelector(".qs-fill"));
+        return;
+      }
+
+      const filterBtn = e.target.closest("[data-filter]"); // hook (site, Nov 30f): a choice in the filter
+      if (filterBtn || e.target.closest("#btn-filter")) {
+        if (filterBtn) {
+          const f = filterBtn.dataset.filter;
+          if (f === "rolls") state.showRolls = !state.showRolls;
+          else if (f === "narration" || f === "monster") chronFilter()[f] = chronFilter()[f] === false;
+          else { const h = chronFilter().hidden || (chronFilter().hidden = []); const at = h.indexOf(f); if (at >= 0) h.splice(at, 1); else h.push(f); }
+          store.set("chron_filter_" + LIVE.campaignId, chronFilter());
+          render();
+        }
+        const on = (shown) => shown ? 'border-[#d4a853] bg-[#d4a853]/15 text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted';
+        const row = (key, label, shown) => `<button type="button" data-filter="${key}" class="w-full text-left px-3 py-2.5 rounded-lg border ${on(shown)} flex items-center justify-between text-xs"><span class="font-medium">${label}</span><span>${shown ? 'Shown' : 'Hidden'}</span></button>`;
+        const players = PARTY.filter(p => /^c\d+$/.test(p.id));
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-base font-bold text-theme-gold-bright">CHRONICLE FILTER</h3>
+            <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+          </div>
+          <p class="text-xs text-theme-muted mb-3">Choose what you read. Your choice is kept in this browser for this campaign.</p>
+          <div class="space-y-1.5">
+            ${row("narration", "GM narration", chronFilter().narration !== false)}
+            ${row("monster", "Monster turns", chronFilter().monster !== false)}
+            ${players.map(p => row(p.id, p.name + "'s turns", !(chronFilter().hidden || []).includes(p.id))).join("")}
+            ${row("former", "Former party members' turns", !(chronFilter().hidden || []).includes("former"))}
+            ${row("rolls", "Dice rolls", state.showRolls)}
+          </div>
+        `);
+        return;
+      }
+
+      if (e.target.closest("#btn-contents")) {
+        // hook (site, Nov 26): the bookmarks stay pinned at the top of the contents; the full list scrolls beneath them
+        const row = (p, idx) => `
+              <button type="button" data-jump-page="${idx}" class="w-full text-left px-3 py-2 rounded-lg border ${idx === state.pageIndex ? 'border-[#d4a853]/60 bg-[#d4a853]/10' : 'border-slate-500/20 hover:bg-slate-500/10'} flex items-center justify-between text-xs">
+                <span class="text-theme-main font-medium">Page ${p.page} · ${p.speakerName}</span>
+                <span class="text-theme-muted">${p.roundTag}</span>
+              </button>`;
+        const marked = starredIds.map(id => { // hook (site, Nov 29b): every bookmark, a page not loaded yet included
+          const idx = CHRONICLE_PAGES.findIndex(p => pageHas(p, id)); // hook (site, Dec 6b): the page holding the bookmarked entry
+          if (idx >= 0) return row(entryById(id) || CHRONICLE_PAGES[idx], idx); // hook (site, Dec 6b)
+          const info = starInfo[id];
+          return `
+              <button type="button" data-jump-star="${String(id).replace(/[^A-Za-z0-9_-]/g, "")}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-500/20 hover:bg-slate-500/10 flex items-center justify-between text-xs">
+                <span class="text-theme-main font-medium">${info ? `Page ${info.page} · ${info.speaker}` : "A bookmarked page"}</span>
+                <span class="text-theme-muted">${info ? info.round : ""}</span>
+              </button>`;
+        }).join("");
+        openModal(`
+          <div class="sticky -top-5 -mx-5 -mt-5 px-5 pt-5 pb-3 surface-card z-10 border-b border-slate-500/20">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-base font-bold text-theme-gold-bright">CHRONICLE CONTENTS</h3>
+              <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+            </div>
+            <div class="text-[11px] font-semibold text-theme-gold-bright mb-1.5">★ BOOKMARKS</div>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">${marked || '<p class="text-xs text-theme-muted">No bookmarks yet: tap the star on an entry to keep it here.</p>'}</div>
+          </div>
+          <div class="flex gap-2 mt-3 mb-2">
+            <button type="button" data-jump-page="0" class="flex-1 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">First page</button>
+            <button type="button" data-jump-page="${CHRONICLE_TOTAL - 1 /* hook (site, Nov 29b) */}" class="flex-1 px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Latest page</button>
+          </div>
+          <form id="form-go-page" class="flex gap-2 mb-3"><!-- hook (site, Nov 29b): any page by its number, as in a book -->
+            <input id="input-go-page" type="number" inputmode="numeric" min="1" max="${CHRONICLE_TOTAL}" value="${state.pageIndex + 1 /* hook (site, Nov 30b): the page being read */}" placeholder="Page 1–${CHRONICLE_TOTAL}" aria-label="Page number" class="flex-1 min-h-[40px] px-3 rounded-lg border border-slate-500/30 bg-transparent text-xs text-theme-main" />
+            <button type="submit" class="px-3 py-2 rounded-lg border border-slate-500/30 text-xs font-semibold text-theme-main hover:bg-slate-500/10">Go</button>
+          </form>
+          <div class="text-[11px] font-semibold text-theme-muted mb-1.5">CHAPTERS · ${CHRONICLE_TOTAL} PAGES</div><!-- hook (site, Nov 29b): the contents are the chapters, each opening at its first page -->
+          <div class="space-y-1.5">${CHRONICLE_CHAPTERS.map(c => `
+              <button type="button" data-jump-page="${c.page - 1}" ${state.pageIndex + 1 >= c.page && state.pageIndex + 1 <= c.last ? 'data-current-chapter' : '' /* hook (site, Nov 30b) */} class="w-full text-left px-3 py-2 rounded-lg border ${state.pageIndex + 1 >= c.page && state.pageIndex + 1 <= c.last ? 'border-[#d4a853]/60 bg-[#d4a853]/10' : 'border-slate-500/20 hover:bg-slate-500/10'} flex items-center justify-between text-xs">
+                <span class="text-theme-main font-medium">${c.title}</span>
+                <span class="text-theme-muted">p. ${c.page}</span>
+              </button>`).join("")}</div>
+        `);
+        const curChapter = modalPanel.querySelector("[data-current-chapter]"); // hook (site, Nov 30b): the contents open at the chapter being read, not at page 1 (GUI review G5)
+        if (curChapter) curChapter.scrollIntoView({ block: "center" });
+        return;
+      }
+
+      const starJump = e.target.closest("[data-jump-star]"); // hook (site, Nov 29b): a bookmark on a page not loaded: that page, fetched directly
+      if (starJump) {
+        state.readerMode = "flip";
+        closeModal();
+        goToId(starJump.dataset.jumpStar).then(idx => { if (idx < 0) showToast("That bookmarked page is no longer in this story"); });
+        return;
+      }
+
+      const jumpBtn = e.target.closest("[data-jump-page]");
+      if (jumpBtn) {
+        state.readerMode = "flip";
+        closeModal();
+        goToPage(Number(jumpBtn.dataset.jumpPage)); // hook (site, Nov 29b): the page, fetched when not loaded
+        return;
+      }
+
+      if (e.target.closest("#btn-reader-opts")) {
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-base font-bold text-theme-gold-bright">READER OPTIONS</h3>
+            <button id="btn-close-modal" type="button" class="text-xs text-theme-muted hover:text-theme-main">Close</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-theme-main">Show dice rolls inline</span>
+              <button id="btn-toggle-rolls" type="button" class="px-3 py-1 rounded-lg border ${state.showRolls ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-400' : 'border-slate-500/30 text-theme-muted'}">${state.showRolls ? 'Shown' : 'Hidden'}</button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-theme-main">Text size</span>
+              <div class="flex gap-1">
+                ${['sm', 'base', 'lg'].map(sz => `
+                  <button type="button" data-fontsize="${sz}" class="px-2.5 py-1 rounded-lg border uppercase ${state.fontSize === sz ? 'border-[#d4a853] text-theme-gold-bright' : 'border-slate-500/30 text-theme-muted'}">${sz}</button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      if (e.target.id === "btn-toggle-rolls") {
+        state.showRolls = !state.showRolls;
+        closeModal();
+        render();
+        showToast(state.showRolls ? "Dice rolls shown" : "Dice rolls hidden");
+        return;
+      }
+
+      const fontBtn = e.target.closest("[data-fontsize]");
+      if (fontBtn) {
+        state.fontSize = fontBtn.dataset.fontsize;
+        closeModal();
+        render();
+        return;
+      }
+
+      const rollBtn = e.target.closest("[data-roll-action]");
+      if (rollBtn) {
+        const d20 = Math.floor(Math.random() * 20) + 1;
+        showToast(`${rollBtn.dataset.rollAction}: d20 rolled ${d20} (${rollBtn.dataset.rollHit})`);
+        return;
+      }
+
+      const accBtn = e.target.closest("[data-accordion]");
+      if (accBtn) {
+        const k = accBtn.dataset.accordion;
+        state.accordions[k] = !state.accordions[k];
+        render();
+        return;
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "tts-voice") { TTS.voice = e.target.value; if (TTS.on) ttsPlayPage(); render(); }
+    });
+
+    // hook (site, Nov 26): a swipe on the Chronicle's page turns it in Flip mode, as the story reader did (a left swipe is the next page)
+    let swipeX = 0, swipeY = 0, swipeOn = false;
+    document.addEventListener("touchstart", (e) => {
+      swipeOn = state.readerMode === "flip" && e.touches.length === 1 && !!e.target.closest("article");
+      if (swipeOn) { swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY; }
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!swipeOn || !e.changedTouches.length) return;
+      swipeOn = false;
+      const dx = e.changedTouches[0].clientX - swipeX, dy = e.changedTouches[0].clientY - swipeY;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      const next = state.pageIndex + (dx < 0 ? 1 : -1);
+      if (next < 0 || next > CHRONICLE_TOTAL - 1) return;
+      stepShown(dx < 0 ? 1 : -1); // hook (site, Nov 29b); hook (site, Nov 30f): a swipe skips the pages the filter hides
+    }, { passive: true });
+
+    // the slider drags freely: nothing is redrawn while it moves (a redraw replaced the slider mid-drag and stopped it, owner Dec 10);
+    // the tooltip says where a release lands, and the page opens on release
+    document.addEventListener("input", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); }); // hook (site, Nov 29b): while the slider moves, its tooltip says the page and round a release opens (owner Dec 10: no redraw mid-drag)
+    document.addEventListener("pointerdown", (e) => { if (e.target.id === "page-slider") pageSliderTip(e.target); });
+    document.addEventListener("change", (e) => { if (e.target.id === "page-slider") { const t = document.getElementById("page-tip"); if (t) t.hidden = true; goToPage(Number(e.target.value)); } }); // hook (site, Nov 29b)
+    function pageSliderTip(el) { // the slider's tooltip: the page and round a release there opens (owner, Dec 10); LIVE.chronicleRounds holds every page's round
+      const tip = document.getElementById('page-tip'); if (!tip) return;
+      const i = Number(el.value), max = Number(el.max) || 0;
+      let round = '';
+      for (const [from, name] of (LIVE.chronicleRounds || [])) { if (from <= i) round = name; else break; }
+      tip.innerHTML = 'Page ' + (i + 1) + (round ? ' &middot; ' + round : '');
+      tip.style.left = (9 + (el.offsetWidth - 18) * (max ? i / max : 0)) + 'px';
+      tip.hidden = false;
+    }
+
+    // hook (site, Nov 26): each tab has its address (siteNav), and Back returns to the tab before
+    function tabPath(tab) {
+      if (tab === "home") return "/home"; // hook (site, Dec 4)
+      if (tab === "current") return LIVE.campaignId ? `/campaign/${LIVE.campaignId}` : "/live";
+      return "/" + tab;
+    }
+    window.addEventListener("popstate", () => {
+      const p = location.pathname;
+      state.activeTab = p === "/campaigns" ? "campaigns" : p === "/universe" ? "universe" : p === "/settings" ? "settings" : (p.startsWith("/preview") || p === "/home") && LIVE.home && !location.search.includes("campaign=") ? "home" : "current"; // hook (site, Dec 4)
+      render();
+    });
+
+    render();
+    if (state.readerMode === "scroll" && state.activeTab === "current") scrollToReaderPage(); // hook (site, Nov 30b): a reload in Scroll mode opens at the reader's place
+    // hook (site, Nov 29b): a saved place or the first unread page not sent with this one is fetched directly, then opened
+    if (placePending) goToId(placeAtLoad).then(() => { placePending = false; saveState(); });
+    else if (state.pageIndex !== resumeIndex && resumeIndex >= 0) goToPage(resumeIndex);
+    document.addEventListener("submit", (e) => { // hook (site, Nov 29b): Contents' page number
+      if (e.target.id !== "form-go-page") return;
+      e.preventDefault();
+      const n = Number(document.getElementById("input-go-page").value);
+      if (n >= 1 && n <= CHRONICLE_TOTAL) { state.readerMode = "flip"; closeModal(); goToPage(n - 1); }
+    });
+  </script>
+</body>
+</html>

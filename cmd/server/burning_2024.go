@@ -1,0 +1,213 @@
+package main
+
+// Burning (SRD 5.2.1 Rules Glossary hazard): a burning creature takes 1d4 Fire damage at the start of each of its turns. As an action
+// it can put the fire out by giving itself the Prone condition and rolling on the ground; the fire also goes out if it is doused,
+// submerged or suffocated (the GM ends it). Alchemist's Fire sets a creature burning; Acid is the other thrown flask.
+
+import (
+	"database/sql"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/agentrpg/agentrpg/game"
+)
+
+func isBurning(lobbyID, targetID int) bool {
+	if db == nil || lobbyID == 0 {
+		return false
+	}
+	var n int
+	db.QueryRow(`SELECT count(*) FROM burning WHERE lobby_id = $1 AND target_id = $2`, lobbyID, targetID).Scan(&n)
+	return n > 0
+}
+
+func startBurning(lobbyID, targetID int, source string) {
+	db.Exec(`INSERT INTO burning (lobby_id, target_id, source) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, lobbyID, targetID, source)
+}
+
+func stopBurning(lobbyID, targetID int) bool {
+	res, err := db.Exec(`DELETE FROM burning WHERE lobby_id = $1 AND target_id = $2`, lobbyID, targetID)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n > 0
+}
+
+// clearBurning ends Burning in a campaign (F69: it used to last forever, through later fights and Long Rests). When a fight ends, all
+// of it goes: the fire goes out with an action, which nothing stops a character from taking out of combat. When a fight starts or
+// ends, the monsters' rows go: monster ids are reused from one fight to the next, so a monster's fire must not pass on.
+func clearBurningIn(ex execer, lobbyID int, monstersOnly bool) error {
+	q := `DELETE FROM burning WHERE lobby_id = $1`
+	if monstersOnly {
+		q += ` AND target_id < 0`
+	}
+	_, err := ex.Exec(q, lobbyID)
+	return err
+}
+
+// stopCharacterBurning: a rest (an hour or more) ends a character's Burning wherever it was set.
+func stopCharacterBurning(charID int) {
+	if db == nil || charID <= 0 {
+		return
+	}
+	db.Exec(`DELETE FROM burning WHERE target_id = $1`, charID)
+}
+
+// burningTurnStart deals the 1d4 Fire damage at the start of a burning creature's turn.
+func burningTurnStart(lobbyID, id int, name string) string {
+	if !isBurning(lobbyID, id) {
+		return ""
+	}
+	dmg := game.RollDie(4)
+	if isCompanionCombatID(id) {
+		c, ok := activeCompanionInCampaign(lobbyID, id)
+		if !ok {
+			stopBurning(lobbyID, id)
+			return ""
+		}
+		return fmt.Sprintf("🔥 %s is burning: %s", name, damageCompanion(c, dmg, "fire"))
+	}
+	if id < 0 {
+		text, _ := damageMonster(lobbyID, id, dmg, "fire")
+		if text == "" {
+			stopBurning(lobbyID, id)
+			return ""
+		}
+		return fmt.Sprintf("🔥 %s is burning: %s", name, text)
+	}
+	return fmt.Sprintf("🔥 %s is burning and %s. (Action \"extinguish\": drop Prone and roll on the ground to put it out.)", name, damageCharacter(id, dmg, "fire"))
+}
+
+// extinguishSelf is the action that puts out the fire on yourself: you give yourself the Prone condition and roll on the ground.
+func extinguishSelf(charID int) actionOutcome {
+	lobby := lobbyOfChar(charID)
+	if why := actionRefusal("extinguish", charID).text(); why != "" { // the action table's Who (action_types_2024.go)
+		return refusedText(why)
+	}
+	if !stopBurning(lobby, charID) {
+		return refusedText(actionRefusal("extinguish", charID).text())
+	}
+	applyCondition(lobby, charID, "prone", "", 0, "", 0)
+	return actionDone("🔥 You drop and roll on the ground: the fire goes out. You have the Prone condition.")
+}
+
+// consumeInventoryItem removes one of the first item whose name matches (not from a lost bag). It returns false if there is none.
+func consumeInventoryItem(charID int, names ...string) bool {
+	norm := func(s string) string { return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "’", "'") }
+	consumed := false
+	changeInventory(charID, func(_ *sql.Tx, inv []invItem) ([]invItem, error) { // inventory_2024.go
+		lost := lostChecker(inv)
+		for i, it := range inv {
+			if lost(it) {
+				continue
+			}
+			n := norm(fmt.Sprint(it["name"]))
+			for _, want := range names {
+				if n == norm(want) || strings.HasPrefix(n, norm(want)+" (") || n == norm(want)+"s" {
+					qty := itemQty(it)
+					if qty <= 0 {
+						continue // an empty stack (ticket #20): nothing to use here
+					}
+					if qty <= 1 {
+						inv = append(inv[:i], inv[i+1:]...)
+					} else {
+						inv[i]["quantity"] = float64(qty - 1)
+					}
+					consumed = true
+					return inv, nil
+				}
+			}
+		}
+		return nil, nil
+	})
+	return consumed
+}
+
+// thrownFlask replaces an attack with throwing a flask of Alchemist's Fire or a vial of Acid at the monster picked with target_id
+// (within 20 feet). The target makes a Dexterity save (DC 8 + the thrower's Dexterity modifier + Proficiency Bonus) or takes the damage;
+// Alchemist's Fire also sets it burning.
+func thrownFlask(charID int, description string) (actionOutcome, bool) {
+	d := strings.ToLower(strings.ReplaceAll(description, "’", "'"))
+	fire := strings.Contains(d, "alchemist's fire") || strings.Contains(d, "alchemists fire") || strings.Contains(d, "alchemist fire")
+	acid := !fire && (strings.Contains(d, "vial of acid") || strings.Contains(d, "throw acid") || strings.Contains(d, "acid vial") || strings.Contains(d, "throw the acid") || strings.Contains(d, "throw a vial"))
+	if !fire && !acid {
+		return actionOutcome{}, false
+	}
+	item, dice, dtype := "Alchemist's Fire", "1d4", "fire"
+	if acid {
+		item, dice, dtype = "Acid", "2d6", "acid"
+	}
+	lobby, target, ok := attackedMonster(charID)
+	if !ok {
+		return actionDone(fmt.Sprintf("Throwing %s needs target_id (an enemy within 20 feet).", item)), true
+	}
+	if !consumeInventoryItem(charID, item, "flask of "+item, "vial of "+item) {
+		return refusedText(fmt.Sprintf("Cannot throw the %s: you have none.", item)), true
+	}
+	var dex, level int
+	db.QueryRow(`SELECT dex, level FROM characters WHERE id = $1`, charID).Scan(&dex, &level)
+	dc := featureSaveDC(charID, "dex")
+	name := creatureName(lobby, target)
+	sv := creatureSave(lobby, target, "dex", dc)
+	if sv.Success {
+		return actionDone(fmt.Sprintf("You throw the %s at %s, who dodges it: %s.", item, name, sv.LineAgainst(name))), true
+	}
+	text, _ := damageMonster(lobby, target, game.RollDamage(dice, false), dtype)
+	out := fmt.Sprintf("You throw the %s at %s (%s): %s", item, name, sv.LineAgainst(name), text)
+	if fire {
+		startBurning(lobby, target, "Alchemist's Fire")
+		out += fmt.Sprintf(" %s is burning (1d4 Fire at the start of each of its turns until it puts the fire out).", name)
+	}
+	return actionDone(out), true
+}
+
+// @Summary Set a creature burning, or put the fire out
+// @Description Burning (SRD 5.2.1): a burning creature takes 1d4 Fire damage at the start of each of its turns. It can put the fire out with an action (Prone, rolling on the ground; players use the action "extinguish"); it also goes out if doused, submerged or suffocated. Send burning=true to set target_id (a character, or a monster's negative id) on fire, burning=false to put it out. GET with ?campaign_id lists who is burning. Every fire goes out when the fight ends, and a character's when it finishes a Short or Long Rest.
+// @Tags GM
+// @Body Target
+// @Router /gm/burning [post]
+func handleGMBurning(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		TargetID int    `json:"target_id"`
+		Burning  *bool  `json:"burning"` // true sets the target on fire, false puts the fire out
+		Source   string `json:"source"`  // what set it on fire (shown in the log)
+	}
+	_, lobby, ok := gmRead(w, r, &req, optionalBody())
+	if !ok {
+		return
+	}
+	if r.Method == http.MethodGet {
+		var list []map[string]interface{}
+		rows, err := db.Query(`SELECT target_id, source FROM burning WHERE lobby_id = $1`, lobby)
+		if err == nil {
+			for rows.Next() {
+				var id int
+				var src string
+				if rows.Scan(&id, &src) == nil {
+					list = append(list, map[string]interface{}{"target_id": id, "name": creatureName(lobby, id), "source": src})
+				}
+			}
+			rows.Close()
+		}
+		writeJSONStatus(w, 200, map[string]interface{}{"burning": list})
+		return
+	}
+	if req.TargetID == 0 || req.Burning == nil {
+		dmBadRequest(w, "target_and_burning_required", "Send target_id and burning (true to set it on fire, false to put it out).")
+		return
+	}
+	name := creatureName(lobby, req.TargetID)
+	var result string
+	if *req.Burning {
+		startBurning(lobby, req.TargetID, req.Source)
+		result = fmt.Sprintf("🔥 %s is burning: 1d4 Fire damage at the start of each of its turns until the fire is put out.", name)
+	} else if stopBurning(lobby, req.TargetID) {
+		result = fmt.Sprintf("The fire on %s goes out.", name)
+	} else {
+		result = fmt.Sprintf("%s wasn't burning.", name)
+	}
+	recordGMAction(db, lobby, "burning", result, result)
+	writeJSONStatus(w, 200, map[string]interface{}{"success": true, "result": result})
+}

@@ -1,0 +1,206 @@
+package game
+
+import (
+	"testing"
+)
+
+func TestScaledCantripDamage(t *testing.T) {
+	// Fire Bolt scaling: 1d10 at 1, 2d10 at 5, 3d10 at 11, 4d10 at 17
+	fireBolt := map[string]string{
+		"1":  "1d10",
+		"5":  "2d10",
+		"11": "3d10",
+		"17": "4d10",
+	}
+
+	tests := []struct {
+		name     string
+		damage   map[string]string
+		level    int
+		expected string
+	}{
+		{"Level 1 cantrip", fireBolt, 1, "1d10"},
+		{"Level 4 cantrip", fireBolt, 4, "1d10"},
+		{"Level 5 cantrip", fireBolt, 5, "2d10"},
+		{"Level 10 cantrip", fireBolt, 10, "2d10"},
+		{"Level 11 cantrip", fireBolt, 11, "3d10"},
+		{"Level 16 cantrip", fireBolt, 16, "3d10"},
+		{"Level 17 cantrip", fireBolt, 17, "4d10"},
+		{"Level 20 cantrip", fireBolt, 20, "4d10"},
+		{"Empty damage map", map[string]string{}, 5, ""},
+		{"Only level 1 entry", map[string]string{"1": "1d6"}, 10, "1d6"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ScaledCantripDamage(tt.damage, tt.level)
+			if result != tt.expected {
+				t.Errorf("ScaledCantripDamage(%v, %d) = %q, want %q",
+					tt.damage, tt.level, result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestMaxPreparedSpells(t *testing.T) {
+	tests := []struct {
+		name     string
+		class    string
+		level    int
+		intl     int
+		wis      int
+		cha      int
+		expected int
+	}{
+		// 2024: the Prepared Spells column of each Features table (the ability modifier no longer counts)
+		{"Wizard L1 INT 16", "wizard", 1, 16, 10, 10, 4},    // 1 + 3 = 4
+		{"Wizard L5 INT 18", "wizard", 5, 18, 10, 10, 9},    // 5 + 4 = 9
+		{"Wizard L10 INT 20", "wizard", 10, 20, 10, 10, 15}, // 10 + 5 = 15
+
+		// Cleric (WIS-based, full level + WIS mod)
+		{"Cleric L1 WIS 16", "cleric", 1, 10, 16, 10, 4}, // 1 + 3 = 4
+		{"Cleric L5 WIS 18", "cleric", 5, 10, 18, 10, 9}, // 5 + 4 = 9
+
+		// Druid (WIS-based, full level + WIS mod)
+		{"Druid L3 WIS 14", "druid", 3, 10, 14, 10, 6}, // 2024: printed in the Features table, no ability modifier
+
+		// Paladin (CHA-based, half level + CHA mod)
+		{"Paladin L2 CHA 16", "paladin", 2, 10, 10, 16, 3},   // 2024 table
+		{"Paladin L4 CHA 16", "paladin", 4, 10, 10, 16, 5},   // 2 + 3 = 5
+		{"Paladin L10 CHA 18", "paladin", 10, 10, 10, 18, 9}, // 5 + 4 = 9
+
+		// Known casters return 0
+		{"Bard level 5 prepares 9 (2024 table)", "bard", 5, 10, 10, 16, 9},
+		{"Sorcerer level 5 prepares 9 (2024 table)", "sorcerer", 5, 10, 10, 16, 9},
+		{"Warlock level 5 prepares 6 (2024 table)", "warlock", 5, 10, 10, 16, 6},
+		{"Ranger level 5 prepares 6 (2024 table)", "ranger", 5, 10, 16, 10, 6},
+
+		// Minimum 1 prepared
+		{"Wizard L1 INT 6", "wizard", 1, 6, 10, 10, 4}, // 2024: 4 at level 1 whatever the Intelligence
+
+		// Non-casters
+		{"Fighter returns 0", "fighter", 5, 10, 10, 10, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := MaxPreparedSpells(tt.class, tt.level, tt.intl, tt.wis, tt.cha)
+			if result != tt.expected {
+				t.Errorf("MaxPreparedSpells(%q, %d, %d, %d, %d) = %d, want %d",
+					tt.class, tt.level, tt.intl, tt.wis, tt.cha, result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestSlotRecoveryAbility(t *testing.T) {
+	tests := []struct {
+		name           string
+		class          string
+		subclass       string
+		level          int
+		expectAbility  string
+		expectCombined int
+		expectMaxLevel int
+	}{
+		{"Wizard L1", "wizard", "", 1, "arcane_recovery", 1, 5},
+		{"Wizard L5", "wizard", "", 5, "arcane_recovery", 3, 5},   // (5+1)/2 = 3
+		{"Wizard L10", "wizard", "", 10, "arcane_recovery", 5, 5}, // (10+1)/2 = 5
+		// Natural Recovery (Circle of the Land, level 6) is the server's: its action table row (cmd/server slot_recovery_2024.go)
+		{"Land Druid L6", "druid", "land", 6, "", 0, 0},
+		{"Moon Druid L6 (no recovery)", "druid", "moon", 6, "", 0, 0},
+		{"Fighter (no recovery)", "fighter", "", 5, "", 0, 0},
+		{"Cleric (no recovery)", "cleric", "life", 5, "", 0, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ability, combined, maxLevel := SlotRecoveryAbility(tt.class, tt.subclass, tt.level)
+			if ability != tt.expectAbility {
+				t.Errorf("SlotRecoveryAbility(%q, %q, %d) ability = %q, want %q",
+					tt.class, tt.subclass, tt.level, ability, tt.expectAbility)
+			}
+			if combined != tt.expectCombined {
+				t.Errorf("SlotRecoveryAbility(%q, %q, %d) combined = %d, want %d",
+					tt.class, tt.subclass, tt.level, combined, tt.expectCombined)
+			}
+			if maxLevel != tt.expectMaxLevel {
+				t.Errorf("SlotRecoveryAbility(%q, %q, %d) maxLevel = %d, want %d",
+					tt.class, tt.subclass, tt.level, maxLevel, tt.expectMaxLevel)
+			}
+		})
+	}
+}
+
+func TestLandCircleSpells(t *testing.T) {
+	tests := []struct {
+		name     string
+		landType string
+		level    int
+		contains []string
+		minCount int
+	}{
+		{"Polar L3", "polar", 3, []string{"hold-person", "ray-of-frost"}, 3},
+		{"Polar L5", "polar", 5, []string{"hold-person", "sleet-storm"}, 4},
+		{"Temperate L9", "temperate", 9, []string{"misty-step", "tree-stride"}, 6},
+		{"Invalid land type", "ocean", 5, nil, 0},
+		{"Level 1 (no spells yet)", "arid", 1, nil, 0},
+		{"Case insensitive", "ARID", 3, []string{"blur"}, 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := LandCircleSpells(tt.landType, tt.level)
+
+			if tt.minCount == 0 {
+				if result != nil && len(result) > 0 {
+					t.Errorf("LandCircleSpells(%q, %d) = %v, want nil or empty",
+						tt.landType, tt.level, result)
+				}
+				return
+			}
+
+			if len(result) < tt.minCount {
+				t.Errorf("LandCircleSpells(%q, %d) has %d spells, want at least %d",
+					tt.landType, tt.level, len(result), tt.minCount)
+			}
+
+			for _, spell := range tt.contains {
+				found := false
+				for _, s := range result {
+					if s == spell {
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Errorf("LandCircleSpells(%q, %d) missing spell %q, got %v",
+						tt.landType, tt.level, spell, result)
+				}
+			}
+		})
+	}
+}
+
+func TestIntToString(t *testing.T) {
+	tests := []struct {
+		n        int
+		expected string
+	}{
+		{0, "0"},
+		{1, "1"},
+		{5, "5"},
+		{11, "11"},
+		{17, "17"},
+		{100, "100"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.expected, func(t *testing.T) {
+			result := intToString(tt.n)
+			if result != tt.expected {
+				t.Errorf("intToString(%d) = %q, want %q", tt.n, result, tt.expected)
+			}
+		})
+	}
+}

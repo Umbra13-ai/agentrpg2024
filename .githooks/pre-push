@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# One branch (PROJECT_STANDARDS.md §7): a push to any branch but agentrpg2024 is refused; pushing tags (archive/<branch>) is
+# allowed. Deleting a branch is allowed only for a session's own (claude/...) whose work is kept: its head is in agentrpg2024 or
+# is its archive/<branch> tag (CLAUDE.md, One branch).
+# The release gate: what reaches agentrpg2024, which the test server and production deploy by exact commit, passed the full local suite on
+# that exact commit, or is a recorded urgent fix (tools/release_gate.sh).
+# Git gives one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
+status=0
+zero=0000000000000000000000000000000000000000
+while read -r lref lsha rref rsha; do
+	case "$rref" in
+	refs/tags/*) ;;
+	refs/heads/agentrpg2024)
+		if [ "$lsha" = "$zero" ]; then echo "pre-push: refused: deleting agentrpg2024." >&2; status=1; continue; fi
+		bash "$(git rev-parse --show-toplevel)/tools/release_gate.sh" "$lsha" >&2 || status=1 ;;
+	*)
+		if [ "$lsha" = "$zero" ]; then
+			b=${rref#refs/heads/}
+			case "$b" in
+			claude/*)
+				main=$(git rev-parse -q --verify refs/remotes/origin/agentrpg2024 || git rev-parse -q --verify refs/heads/agentrpg2024)
+				if git merge-base --is-ancestor "$rsha" "$main" 2>/dev/null ||
+					[ "$(git rev-parse -q --verify "refs/tags/archive/$b^{commit}")" = "$rsha" ]; then continue; fi
+				echo "pre-push: refused: deleting $b, whose work is in neither agentrpg2024 nor an archive/$b tag (fetch first if it is)." >&2 ;;
+			*) echo "pre-push: refused: deleting $b; only a session's own claude/... branch is deleted (CLAUDE.md, One branch)." >&2 ;;
+			esac
+			status=1; continue
+		fi
+		echo "pre-push: refused: $rref. Push only to agentrpg2024 (PROJECT_STANDARDS.md §7)." >&2; status=1 ;;
+	esac
+done
+exit $status

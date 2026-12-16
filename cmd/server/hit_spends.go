@@ -1,0 +1,44 @@
+package main
+
+// Resources that are spent "when you hit" and still spent before the hit is settled (Eldritch Smite). The attack code rolls the damage
+// before the server compares the roll with the monster's AC, so these are recorded as pending and given back when the attack misses, and
+// kept when it hits. A smite spell (Divine, Searing, Shining Smite, Paladin's Smite) is no longer one: it is cast on the settled hit
+// (smite_2024.go), so a miss spends nothing.
+
+import (
+	"sync"
+)
+
+type pendingSpend struct {
+	EldritchLevel int // Eldritch Smite Pact Magic slot level (0 = none)
+}
+
+var hitSpends sync.Map // character id -> pendingSpend
+
+func notePendingSpend(charID int, f func(*pendingSpend)) {
+	p := pendingSpend{}
+	if v, ok := hitSpends.Load(charID); ok {
+		p = v.(pendingSpend)
+	}
+	f(&p)
+	hitSpends.Store(charID, p)
+}
+
+// clearPendingSpends starts a new attack (and keeps what an attack that hit spent).
+func clearPendingSpends(charID int) { hitSpends.Delete(charID) }
+
+// refundMissedSpends gives back what a missed attack spent "on a hit".
+func refundMissedSpends(charID int) {
+	v, ok := hitSpends.LoadAndDelete(charID)
+	if !ok {
+		return
+	}
+	p := v.(pendingSpend)
+	changeSpent(charID, func(s *spent) error { // everything given back in one locked step (resources_2024.go)
+		if p.EldritchLevel > 0 {
+			regainSlotIn(s.Slots, p.EldritchLevel) // a Warlock's Pact Magic slots are its spell_slots_used (F132)
+			s.regain("eldritch_smite", 1)
+		}
+		return nil
+	})
+}

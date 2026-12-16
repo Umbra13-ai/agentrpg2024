@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <g transform="rotate(45 48 48)" stroke="#2b2110" stroke-width="3" stroke-linejoin="round">
+    <path d="M43 10 L48 2 L53 10 L53 66 L43 66 Z" fill="#d3a953"/>
+    <path d="M48 4 L53 10 L53 66 L48 66 Z" fill="#c69948" stroke="none"/>
+    <path d="M43 10 L48 2 L53 10 L53 66 L43 66 Z" fill="none"/>
+    <rect x="31" y="65" width="34" height="7" rx="2" fill="#af823e"/>
+    <rect x="44" y="72" width="8" height="15" fill="#a47c37"/>
+    <circle cx="48" cy="91" r="4.5" fill="#d3a953"/>
+  </g>
+  <g stroke="#2b2110" stroke-width="3" stroke-linejoin="round">
+    <path d="M22 24 Q48 16 74 24 L74 50 C74 70 56 82 48 88 C40 82 22 70 22 50 Z" fill="#d3a953"/>
+    <path d="M48 19.5 Q61 20 74 24 L74 50 C74 70 56 82 48 88 Z" fill="#af823e" stroke="none"/>
+    <path d="M22 24 Q48 16 74 24 L74 50 C74 70 56 82 48 88 C40 82 22 70 22 50 Z" fill="none"/>
+    <path d="M30 32 Q48 27 66 32 L66 50 C66 64 54 73 48 78 C42 73 30 64 30 50 Z" fill="none" stroke-width="2.5"/>
+    <circle cx="48" cy="50" r="8" fill="#c69948"/>
+    <circle cx="45.5" cy="47.5" r="2.5" fill="#f3dfa6" stroke="none"/>
+  </g>
+</svg>

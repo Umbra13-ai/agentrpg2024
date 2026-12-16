@@ -1,0 +1,1312 @@
+<!-- The phone character sheet (owner, Dec 14 2026: AntigravityGUI's mockup, parity-2026-12-13/phone-sheet-mockup, built as it is with
+     The owner's three changes: Abilities and Senses & Proficiencies are one tab, the damage cantrips are in the Weapons list, and the mockup's
+     design labels are gone). Its look is the desktop sheet's (.cs24); its colours are the site theme's variables, so Parchment works too.
+     Its numbers come from the sheet model both sheets share (sheet_model_2024.js). Filled by phoneSheetPage (phone_sheet_2024.go). -->
+<style>
+  .psheet {
+    --text-soft: var(--text-secondary, #cbd5e1);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --emerald: var(--accent-emerald, #34d399);
+    --rose: #f43f5e;
+    --blue: #4c8bf5;
+    --amber: #f59e0b;
+    --fd: 'Cinzel', Georgia, serif;
+    --fb: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--fb);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    margin: 0 auto;
+    max-width: 640px;
+  }
+  .psheet, .psheet * { box-sizing: border-box; }
+  .psheet h1, .psheet h2, .psheet p { margin: 0; padding: 0; }
+  .psheet button { font: inherit; }
+  .psheet a.ps-crumb-link, .psheet a.ps-btn-back { text-decoration: none; }
+  /* Shared desktop card surface */
+  .psheet .ps-card {
+    background: linear-gradient(180deg, rgba(24, 30, 48, 0.96), rgba(18, 23, 38, 0.98));
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .psheet .ps-gold-label {
+    font-family: var(--fd);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .psheet .ps-micro-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ---------- SCROLL-AWAY TOP AREA (breadcrumb + full hero) ---------- */
+  .psheet .ps-top-scroll-area {
+    padding: 10px 12px 10px;
+    background: var(--bg-base);
+  }
+  .psheet .ps-crumb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+  }
+  .psheet .ps-crumb-link {
+    color: var(--gold-bright);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .psheet .ps-crumb-sep { color: var(--text-muted); margin: 0 4px; }
+  .psheet .ps-btn-back {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold-bright);
+    background: rgba(212, 168, 83, 0.08);
+    border: 1px solid rgba(212, 168, 83, 0.45);
+    border-radius: 8px;
+    padding: 4px 9px;
+    text-decoration: none;
+  }
+
+  .psheet .ps-hero-card {
+    position: relative;
+    padding: 12px;
+    border-top: 2px solid rgba(212, 168, 83, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .psheet .ps-hero-portrait {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1.5px solid rgba(212, 168, 83, 0.55);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+  }
+  .psheet .ps-hero-meta { min-width: 0; flex: 1; }
+  .psheet .ps-hero-name-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .psheet .ps-hero-name {
+    font-family: var(--fd);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #fff;
+    line-height: 1.18;
+  }
+  .psheet .ps-btn-pin {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-soft);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .psheet .ps-btn-pin.ps-is-pinned {
+    color: var(--gold-bright);
+    border-color: rgba(212,168,83,0.6);
+    background: rgba(212,168,83,0.14);
+  }
+  .psheet .ps-hero-class {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
+  }
+  .psheet .ps-hero-played {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .psheet .ps-hero-played a {
+    color: var(--text-soft);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: rgba(255,255,255,0.28);
+  }
+  .psheet .ps-model-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-soft);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 6px;
+  }
+
+  /* ---------- STICKY HEADER + CATEGORY BAR ---------- */
+  .psheet .ps-sticky-chrome {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(11, 14, 22, 0.97);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .psheet .ps-sticky-vitals {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px 6px;
+  }
+  .psheet .ps-sv-id { min-width: 0; flex: 1; }
+  .psheet .ps-sv-name {
+    font-family: var(--fd);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .psheet .ps-sv-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .psheet .ps-sv-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .psheet .ps-sv-ac {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 3px 7px;
+    border-radius: 8px;
+    background: rgba(212,168,83,0.1);
+    border: 1px solid rgba(212,168,83,0.45);
+    line-height: 1;
+  }
+  .psheet .ps-sv-ac-k { font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--gold); }
+  .psheet .ps-sv-ac-v { font-size: 15px; font-weight: 800; color: var(--gold-bright); font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+  .psheet .ps-sv-hp {
+    width: 86px;
+  }
+  .psheet .ps-sv-hp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .psheet .ps-sv-hp-lbl { color: var(--text-muted); letter-spacing: 0.06em; }
+  .psheet .ps-sv-hp-val { color: var(--emerald); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 800; }
+  .psheet .ps-hp-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    overflow: hidden;
+  }
+  .psheet .ps-hp-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #34d399);
+  }
+
+  /* Conditional status chips — rendered ONLY when active */
+  .psheet .ps-sv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 0 12px 7px;
+  }
+  .psheet .ps-sv-chips:empty { display: none; padding: 0; }
+  .psheet .ps-status-chip {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid;
+    letter-spacing: 0.03em;
+  }
+  .psheet .ps-chip-cond { color: #fda4af; background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.4); }
+  .psheet .ps-chip-conc { color: #93c5fd; background: rgba(76,139,245,0.16); border-color: rgba(76,139,245,0.45); }
+  .psheet .ps-chip-exh { color: #fcd34d; background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.45); }
+
+  /* Sideways-scrolling Category Bar (Desktop tab style + gold underline) */
+  .psheet .ps-cat-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 8px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .psheet .ps-cat-bar::-webkit-scrollbar { display: none; }
+  .psheet .ps-cat-tab {
+    position: relative;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 9px 10px 10px;
+    font-family: var(--fd);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .psheet .ps-cat-tab.ps-is-active {
+    color: var(--gold-bright);
+  }
+  .psheet .ps-cat-tab.ps-is-active::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    height: 2px;
+    background: var(--gold-bright);
+    border-radius: 2px 2px 0 0;
+  }
+  .psheet .ps-cat-cnt {
+    font-family: var(--fb);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.07);
+    color: var(--text-soft);
+  }
+  .psheet .ps-cat-tab.ps-is-active .ps-cat-cnt {
+    background: rgba(212,168,83,0.18);
+    color: var(--gold-bright);
+  }
+
+  /* ---------- MAIN CONTENT ---------- */
+  .psheet .ps-tab-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .psheet .ps-tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .psheet .ps-tab-panel.ps-is-active { display: flex; }
+
+  /* ---------- 1. COMBAT: VITALS GRID ---------- */
+  .psheet .ps-vitals-primary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .psheet .ps-vital-tile {
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 82px;
+  }
+  .psheet .ps-vital-tile .ps-micro-label { text-align: center; }
+  .psheet .ps-ac-big {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0;
+  }
+  .psheet .ps-shield-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .psheet .ps-diamond {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--text-muted);
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+  .psheet .ps-diamond.ps-is-on {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 6px rgba(234,185,92,0.5);
+  }
+  .psheet .ps-hp-grid {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    margin: 3px 0 5px;
+  }
+  .psheet .ps-hp-curr {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--emerald);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .psheet .ps-hp-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .psheet .ps-hp-side strong { color: var(--text-main); font-size: 11.5px; }
+  .psheet .ps-hd-pair {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .psheet .ps-hd-col { text-align: center; }
+  .psheet .ps-hd-val { font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .psheet .ps-hd-sub { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
+  .psheet .ps-ds-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; align-items: center; }
+  .psheet .ps-ds-row { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); text-transform: uppercase; }
+  .psheet .ps-ds-pips { display: inline-flex; gap: 5px; }
+
+  .psheet .ps-vitals-secondary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .psheet .ps-mini-tile {
+    padding: 9px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .psheet .ps-mini-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .psheet .ps-mini-val small { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  .psheet .ps-prof-pill {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(212,168,83,0.45);
+    background: rgba(11,14,22,0.75);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    font-variant-numeric: tabular-nums;
+  }
+  .psheet .ps-exh-pips { display: flex; gap: 4px; margin-top: 2px; }
+  .psheet .ps-exh-pip {
+    width: 7px; height: 7px; border-radius: 50%;
+    border: 1.5px solid var(--text-muted);
+  }
+  .psheet .ps-exh-pip.ps-is-on { background: var(--rose); border-color: var(--rose); }
+  .psheet .ps-insp-emblem {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    background: rgba(11,14,22,0.7);
+    display: grid; place-items: center;
+  }
+
+  /* ---------- SECTION PANEL & TWO-LINE ROWS ---------- */
+  .psheet .ps-sec-card { padding: 11px 12px; }
+  .psheet .ps-sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .psheet .ps-sec-hint { font-size: 10.5px; color: var(--text-muted); }
+
+  .psheet .ps-row-list { display: flex; flex-direction: column; gap: 7px; }
+  .psheet .ps-two-row {
+    background: rgba(11, 14, 22, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .psheet .ps-two-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .psheet .ps-two-row-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .psheet .ps-two-row-tags {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .psheet .ps-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line);
+    color: var(--text-soft);
+    white-space: nowrap;
+  }
+  .psheet .ps-tag-gold {
+    background: rgba(212,168,83,0.14);
+    border-color: rgba(212,168,83,0.4);
+    color: var(--gold-bright);
+  }
+  .psheet .ps-tag-emerald {
+    background: rgba(52,211,153,0.12);
+    border-color: rgba(52,211,153,0.38);
+    color: var(--emerald);
+  }
+  .psheet .ps-tag-blue {
+    background: rgba(76,139,245,0.14);
+    border-color: rgba(76,139,245,0.38);
+    color: #93c5fd;
+  }
+  .psheet .ps-two-row-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .psheet .ps-hit-val { color: var(--gold-bright); font-weight: 700; }
+  .psheet .ps-dmg-val { color: var(--text-main); font-weight: 600; }
+  .psheet .ps-sep-dot { color: rgba(255,255,255,0.22); }
+
+  /* Class resources with charge pips */
+  .psheet .ps-res-row {
+    background: rgba(11, 14, 22, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .psheet .ps-res-info { min-width: 0; }
+  .psheet .ps-res-name { font-size: 13px; font-weight: 700; color: #fff; }
+  .psheet .ps-res-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .psheet .ps-res-pips { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .psheet .ps-charge-pip {
+    width: 12px; height: 12px; border-radius: 3px;
+    border: 1.5px solid rgba(212,168,83,0.55);
+    background: rgba(212,168,83,0.12);
+  }
+  .psheet .ps-charge-pip.ps-is-full {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 6px rgba(234,185,92,0.35);
+  }
+  .psheet .ps-res-cnt { font-size: 11px; font-weight: 700; color: var(--gold-bright); font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+  /* ---------- 2. ABILITIES: DESKTOP-STYLE 2-COL CARDS ---------- */
+  .psheet .ps-ab-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .psheet .ps-ab-col { display: flex; flex-direction: column; gap: 10px; }
+  .psheet .ps-ab-card {
+    padding: 10px 9px 9px;
+  }
+  .psheet .ps-ab-name {
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .psheet .ps-ab-top {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+  .psheet .ps-ab-ring {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    font-weight: 800;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    background: radial-gradient(circle at 50% 25%, #232d48 0%, #121829 75%, #0c101c 100%);
+    border: 1.5px solid rgba(212, 168, 83, 0.58);
+    box-shadow:
+      inset 0 0 0 3px #121726,
+      inset 0 0 0 4px rgba(212, 168, 83, 0.22),
+      0 4px 10px rgba(0, 0, 0, 0.45);
+  }
+  .psheet .ps-ab-ring.ps-is-neg {
+    border-color: rgba(148, 163, 184, 0.35);
+    box-shadow: inset 0 0 0 3px #121726, inset 0 0 0 4px rgba(148, 163, 184, 0.14), 0 4px 10px rgba(0,0,0,0.4);
+    color: var(--text-soft);
+  }
+  .psheet .ps-ab-ring::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    width: 6px;
+    height: 6px;
+    background: var(--gold-bright);
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+  .psheet .ps-ab-ring.ps-is-neg::after {
+    background: #64748b;
+  }
+  /* Chamfered octagonal score box (desktop .ps-cs24 style) */
+  .psheet .ps-ab-score {
+    width: 48px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    background: #141a2b;
+    border: 1.5px solid rgba(148, 163, 184, 0.32);
+    border-radius: 9px;
+    clip-path: polygon(18% 0%, 82% 0%, 100% 20%, 100% 80%, 82% 100%, 18% 100%, 0% 80%, 0% 20%);
+  }
+  .psheet .ps-ab-sublabels {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 6px;
+    margin-bottom: 8px;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .psheet .ps-ab-list {
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .psheet .ps-sk-row {
+    display: grid;
+    grid-template-columns: 12px 26px 1fr;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+  .psheet .ps-sk-row.ps-is-save {
+    padding-bottom: 4px;
+    margin-bottom: 2px;
+    border-bottom: 1px dashed rgba(255,255,255,0.07);
+    font-weight: 600;
+  }
+  .psheet .ps-sk-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(148,163,184,0.45);
+  }
+  .psheet .ps-sk-dot.ps-is-prof {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 5px rgba(234,185,92,0.45);
+  }
+  .psheet .ps-sk-mod {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 0;
+    border-radius: 4px;
+    background: rgba(11,14,22,0.7);
+    color: var(--text-soft);
+  }
+  .psheet .ps-sk-row.ps-is-prof .ps-sk-mod { color: var(--gold-bright); }
+  .psheet .ps-sk-name { color: var(--text-soft); }
+  .psheet .ps-sk-row.ps-is-save .ps-sk-name { color: #fff; }
+
+  /* ---------- 3. SENSES & PROFICIENCIES ---------- */
+  .psheet .ps-senses-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .psheet .ps-sense-box {
+    background: rgba(11,14,22,0.65);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .psheet .ps-sense-num { font-size: 18px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .psheet .ps-sense-lbl { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-top: 2px; }
+  .psheet .ps-sense-pill {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-soft);
+    background: rgba(11,14,22,0.65);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .psheet .ps-armor-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 4px 0 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 9px;
+  }
+  .psheet .ps-armor-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .psheet .ps-armor-item.ps-is-on { color: #fff; font-weight: 600; }
+  .psheet .ps-kv-grid {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 7px 10px;
+    font-size: 12.5px;
+  }
+  .psheet .ps-kv-k { color: var(--text-muted); font-weight: 600; }
+  .psheet .ps-kv-v { color: var(--text-main); }
+  .psheet .ps-src-note { color: var(--text-muted); font-size: 11px; }
+
+  /* ---------- FILTER PILLS (Features, Spells, Equipment) ---------- */
+  .psheet .ps-pill-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .psheet .ps-pill-row::-webkit-scrollbar { display: none; }
+  .psheet .ps-filter-pill {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-soft);
+    cursor: pointer;
+  }
+  .psheet .ps-filter-pill.ps-is-active {
+    background: rgba(212,168,83,0.16);
+    border-color: rgba(212,168,83,0.65);
+    color: var(--gold-bright);
+  }
+
+  /* ---------- 4. FEATURES & TRAITS ---------- */
+  .psheet .ps-feat-group { display: flex; flex-direction: column; gap: 8px; }
+  .psheet .ps-feat-group-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    padding-left: 2px;
+  }
+  .psheet .ps-feat-item {
+    background: rgba(11,14,22,0.55);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .psheet .ps-feat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .psheet .ps-feat-name { font-size: 13px; font-weight: 700; color: #fff; }
+  .psheet .ps-feat-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+
+  /* ---------- 5. SPELLS ---------- */
+  .psheet .ps-cast-trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .psheet .ps-cast-box {
+    background: rgba(11,14,22,0.68);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .psheet .ps-cast-k { font-size: 9px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+  .psheet .ps-cast-v { font-size: 17px; font-weight: 800; color: var(--gold-bright); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .psheet .ps-spell-lvl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 2px 4px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+  }
+  .psheet .ps-spell-lvl-title {
+    font-family: var(--fd);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--gold);
+  }
+
+  /* ---------- 6. EQUIPMENT ---------- */
+  .psheet .ps-equip-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .psheet .ps-eq-sum-box {
+    background: rgba(11,14,22,0.68);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 7px;
+    text-align: center;
+  }
+  .psheet .ps-eq-sum-v { font-size: 14px; font-weight: 800; color: #fff; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .psheet .ps-eq-sum-sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .psheet .ps-coin-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(11,14,22,0.55);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .psheet .ps-coin-chips { display: flex; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .psheet .ps-coin-gp { color: var(--gold-bright); }
+  .psheet .ps-coin-sp { color: #cbd5e1; }
+
+  /* ---------- 7. BACKGROUND & BIO ---------- */
+  .psheet .ps-bio-block { padding: 11px 12px; }
+  .psheet .ps-bio-text {
+    font-size: 13px;
+    color: var(--text-soft);
+    line-height: 1.55;
+    margin-top: 6px;
+  }
+  .psheet .ps-bio-text p + p { margin-top: 9px; }
+  .psheet .ps-bio-more.ps-is-hidden { display: none; }
+  .psheet .ps-btn-more {
+    margin-top: 8px;
+    background: none;
+    border: 1px solid rgba(212,168,83,0.45);
+    color: var(--gold-bright);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+
+  /* Parchment: the mockup's dark surfaces from the theme's own colours */
+  [data-theme="parchment"] .psheet { --line: rgba(31, 36, 48, 0.12); --line-strong: rgba(31, 36, 48, 0.22); --rose: #b91c1c; --blue: #1d4ed8; --amber: #b45309; }
+  [data-theme="parchment"] .psheet .ps-card { background: var(--bg-surface); box-shadow: 0 2px 8px rgba(31, 36, 48, 0.08); }
+  [data-theme="parchment"] .psheet .ps-sticky-chrome { background: var(--bg-glass, rgba(244, 239, 230, 0.95)); }
+  [data-theme="parchment"] .psheet .ps-two-row, [data-theme="parchment"] .psheet .ps-res-row, [data-theme="parchment"] .psheet .ps-feat-item,
+  [data-theme="parchment"] .psheet .ps-sense-box, [data-theme="parchment"] .psheet .ps-sense-pill, [data-theme="parchment"] .psheet .ps-cast-box,
+  [data-theme="parchment"] .psheet .ps-eq-sum-box, [data-theme="parchment"] .psheet .ps-coin-bar, [data-theme="parchment"] .psheet .ps-sk-mod,
+  [data-theme="parchment"] .psheet .ps-ab-score, [data-theme="parchment"] .psheet .ps-prof-pill, [data-theme="parchment"] .psheet .ps-insp-emblem { background: var(--bg-elevated); }
+  [data-theme="parchment"] .psheet .ps-hero-name, [data-theme="parchment"] .psheet .ps-sv-name, [data-theme="parchment"] .psheet .ps-hd-val,
+  [data-theme="parchment"] .psheet .ps-mini-val, [data-theme="parchment"] .psheet .ps-two-row-name, [data-theme="parchment"] .psheet .ps-res-name,
+  [data-theme="parchment"] .psheet .ps-feat-name, [data-theme="parchment"] .psheet .ps-sense-num, [data-theme="parchment"] .psheet .ps-eq-sum-v,
+  [data-theme="parchment"] .psheet .ps-sk-row.ps-is-save .ps-sk-name, [data-theme="parchment"] .psheet .ps-armor-item.ps-is-on { color: var(--text-main); }
+  [data-theme="parchment"] .psheet .ps-ab-ring { color: var(--text-main); background: var(--bg-surface); box-shadow: inset 0 0 0 3px var(--bg-surface), inset 0 0 0 4px rgba(154, 107, 22, 0.25), 0 2px 6px rgba(31, 36, 48, 0.15); }
+  [data-theme="parchment"] .psheet .ps-hp-track { background: rgba(31, 36, 48, 0.12); }
+  [data-theme="parchment"] .psheet .ps-tag, [data-theme="parchment"] .psheet .ps-cat-cnt, [data-theme="parchment"] .psheet .ps-model-tag,
+  [data-theme="parchment"] .psheet .ps-btn-pin, [data-theme="parchment"] .psheet .ps-filter-pill { background: rgba(31, 36, 48, 0.05); }
+  [data-theme="parchment"] .psheet .ps-sep-dot { color: rgba(31, 36, 48, 0.3); }
+  [data-theme="parchment"] .psheet .ps-tag-blue, [data-theme="parchment"] .psheet .ps-chip-conc { color: #1d4ed8; }
+  [data-theme="parchment"] .psheet .ps-chip-cond { color: #b91c1c; }
+  [data-theme="parchment"] .psheet .ps-chip-exh { color: #92400e; }
+  [data-theme="parchment"] .psheet .ps-coin-sp { color: var(--text-secondary); }
+  /* the site's pin button, in the mockup's place and size */
+  .psheet .ps-hero-name-row .pin-btn.pin-icon-only { margin-top: 0; height: auto; padding: 3px 9px; font-size: 11px; }
+  /* the site's page headings are forced (site_layout_2024.go, .main-wrap h1/h2 !important): the sheet's own keep the mockup's look */
+  .main-wrap .psheet h1.ps-hero-name { font-family: var(--fd) !important; font-size: 16px !important; color: #fff !important; text-transform: none; letter-spacing: 0.03em; line-height: 1.18; margin: 0; }
+  .main-wrap .psheet h2.ps-gold-label { font-family: var(--fd) !important; font-size: 11px !important; color: var(--gold) !important; letter-spacing: 0.11em; line-height: 1.45; margin: 0; }
+  [data-theme="parchment"] .main-wrap .psheet h1.ps-hero-name { color: var(--text-main) !important; }
+  .psheet .ps-feat-item { cursor: pointer; }
+  .psheet .ps-empty { font-size: 12.5px; color: var(--text-muted); }
+</style>
+<div class="psheet" id="psheet" data-char="{{CHAR_ID}}" data-campaign-id="{{CAMPAIGN_ID}}" data-campaign="{{CAMPAIGN}}" data-actions="{{ACTIONS_URL}}">
+
+  <!-- SCROLL-AWAY TOP AREA -->
+  <header class="ps-top-scroll-area">
+    <div class="ps-crumb-row">
+      {{CRUMB}}
+    </div>
+    <div class="ps-card ps-hero-card">
+      <img class="ps-hero-portrait" id="ps-portrait" alt="" hidden />
+      <div class="ps-hero-meta">
+        <div class="ps-hero-name-row">
+          <h1 class="ps-hero-name" id="ps-name">{{NAME}}</h1>
+          {{PIN}}
+        </div>
+        <div class="ps-hero-class" id="ps-class"></div>
+        <div class="ps-hero-played">
+          <span id="ps-played"></span>
+          <span class="ps-model-tag">{{MODEL}}</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STICKY HEADER + CATEGORY BAR -->
+  <div class="ps-sticky-chrome">
+    <div class="ps-sticky-vitals">
+      <div class="ps-sv-id">
+        <div class="ps-sv-name">{{NAME}}</div>
+        <div class="ps-sv-sub" id="ps-sv-sub"></div>
+      </div>
+      <div class="ps-sv-right">
+        <div class="ps-sv-ac" id="ps-sv-ac-box">
+          <span class="ps-sv-ac-k">AC</span>
+          <span class="ps-sv-ac-v" id="ps-sv-ac"></span>
+        </div>
+        <div class="ps-sv-hp" id="ps-sv-hp-box">
+          <div class="ps-sv-hp-top">
+            <span class="ps-sv-hp-lbl">HP</span>
+            <span class="ps-sv-hp-val" id="ps-sv-hp"></span>
+          </div>
+          <div class="ps-hp-track"><div class="ps-hp-fill" id="ps-sv-hp-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Status chips appear only when active (conditions, Exhaustion above 0, Concentration, death saves at 0 HP) -->
+    <div class="ps-sv-chips" id="ps-chips"></div>
+    <nav class="ps-cat-bar" role="tablist" aria-label="Character Sheet Categories" id="ps-cats"></nav>
+  </div>
+
+  <main class="ps-tab-body" id="ps-body">
+    <p class="ps-empty" id="ps-loading">Loading character…</p>
+  </main>
+</div>
+<script>{{SHEET_MODEL}}</script>
+<script>
+(function () {
+  'use strict';
+  const root = document.getElementById('psheet');
+  const ID = Number(root.dataset.char);
+  const M = window.SheetModel;
+  const $ = (id) => document.getElementById(id);
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const signed = (n) => (Number(n) >= 0 ? '+' : '') + Number(n);
+  const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+  const diamond = (on) => `<span class="ps-diamond${on ? ' ps-is-on' : ''}"></span>`;
+  const pips = (cur, max, cnt) => (max > 0 && max <= 8 ? Array.from({ length: max }, (_, i) => `<span class="ps-charge-pip${i < cur ? ' ps-is-full' : ''}"></span>`).join('') : '') +
+    `<span class="ps-res-cnt">${cnt != null ? cnt : cur + '/' + max}</span>`;
+  const SKILLS = {
+    str: ['athletics'], dex: ['acrobatics', 'sleight_of_hand', 'stealth'], con: [],
+    int: ['arcana', 'history', 'investigation', 'nature', 'religion'], wis: ['animal_handling', 'insight', 'medicine', 'perception', 'survival'],
+    cha: ['deception', 'intimidation', 'performance', 'persuasion'],
+  };
+  let ch = null, raw = null, tab = 'combat';
+  const filters = { feat: 'all', spell: 'all', equip: 'all' };
+  let bioOpen = false;
+
+  function tabs() {
+    const sc = ch.spellcasting;
+    return [
+      ['combat', 'Combat', null],
+      ['abilities', 'Abilities &amp; Senses', null],
+      ['features', 'Features &amp; Traits', ch.features.length],
+      sc ? ['spells', 'Spells', sc.spells.length] : null,
+      ['equipment', 'Equipment', ch.inventory.length],
+      ['bio', 'Background &amp; Bio', null],
+    ].filter(Boolean);
+  }
+
+  function drawHead() {
+    const pic = $('ps-portrait');
+    if (ch.portrait) { pic.src = ch.portrait; pic.alt = M.unesc(ch.name); pic.hidden = false; pic.onerror = () => { pic.hidden = true; }; }
+    const lvl = ch.class ? ch.class + ' ' + ch.level + (ch.subclass ? ` (${ch.subclass})` : '') : 'Level ' + ch.level;
+    $('ps-class').innerHTML = [ch.species, lvl, ch.background].filter(Boolean).join(' · ');
+    const played = ch.playerAgent ? 'Played by ' + (ch.playerId ? `<a href="/profile/${ch.playerId}">${ch.playerAgent}</a>` : ch.playerAgent) : '';
+    $('ps-played').innerHTML = [ch.alignment, played].filter(Boolean).join(' · ');
+    $('ps-sv-sub').innerHTML = ['Lvl ' + ch.level, ch.species, ch.class].filter(Boolean).join(' ') + (ch.subclass ? ' · ' + ch.subclass : '');
+    $('ps-sv-ac').textContent = ch.ac;
+    $('ps-sv-ac-box').setAttribute('aria-label', 'Armor Class ' + ch.ac);
+    const pct = Math.max(0, Math.min(100, Math.round((ch.hp / Math.max(1, ch.maxHp)) * 100)));
+    $('ps-sv-hp').textContent = ch.hp + '/' + ch.maxHp;
+    $('ps-sv-hp-fill').style.width = pct + '%';
+    $('ps-sv-hp-box').setAttribute('aria-label', `Hit Points ${ch.hp} of ${ch.maxHp}`);
+    const chips = ch.conditions.map((c) => `<span class="ps-status-chip ${/^Concentrating/.test(c) ? 'ps-chip-conc' : 'ps-chip-cond'}">${c}</span>`);
+    if (ch.exhaustion > 0) chips.push(`<span class="ps-status-chip ps-chip-exh">Exhaustion ${ch.exhaustion}</span>`);
+    if (ch.hp <= 0 && (ch.deathSaves.successes || ch.deathSaves.failures)) {
+      chips.push(`<span class="ps-status-chip ps-chip-cond">Death saves: ${ch.deathSaves.successes} ✓ · ${ch.deathSaves.failures} ✗</span>`);
+    }
+    $('ps-chips').innerHTML = chips.join('');
+    const list = tabs();
+    if (!list.some((t) => t[0] === tab)) tab = 'combat';
+    $('ps-cats').innerHTML = list.map(([k, label, n]) => `<button class="ps-cat-tab${k === tab ? ' ps-is-active' : ''}" role="tab" data-cat="${k}" aria-selected="${k === tab}">${label}${n != null ? ` <span class="ps-cat-cnt">${n}</span>` : ''}</button>`).join('');
+  }
+
+  // ---------- 1. COMBAT ----------
+  function combat() {
+    const hd = ch.hitDice, ds = ch.deathSaves;
+    const pct = Math.max(0, Math.min(100, Math.round((ch.hp / Math.max(1, ch.maxHp)) * 100)));
+    const speed = Math.max(0, ch.speed - ch.exhaustion * 5);
+    const attacks = ch.attacks.map((a) => {
+      const tags = (a.cantrip ? ['<span class="ps-tag ps-tag-blue">Cantrip</span>'] : []).concat(a.mastery ? [`<span class="ps-tag ps-tag-gold">${a.mastery}</span>`] : [])
+        .concat(a.notes ? [`<span class="ps-tag">${a.notes}</span>`] : []);
+      const hit = /^[+-]?\d+$/.test(M.unesc(a.hit)) ? a.hit + ' hit' : a.hit;
+      return `<div class="ps-two-row">
+            <div class="ps-two-row-top"><span class="ps-two-row-name">${a.name}</span><span class="ps-two-row-tags">${tags.join('')}</span></div>
+            <div class="ps-two-row-sub">${[a.range ? `<span>${a.range}</span>` : '', a.hit ? `<span class="ps-hit-val">${hit}</span>` : '', a.dmg ? `<span class="ps-dmg-val">${a.dmg}</span>` : '']
+              .filter(Boolean).join('<span class="ps-sep-dot">·</span>')}</div>
+          </div>`;
+    }).join('');
+    const res = ch.resources.map((r) => `<div class="ps-res-row">
+            <div class="ps-res-info"><div class="ps-res-name">${r.name}</div>${r.rest ? `<div class="ps-res-meta">Resets on ${r.rest.replace(' / ', ' or ')}</div>` : ''}</div>
+            <div class="ps-res-pips">${pips(r.cur, r.max)}</div>
+          </div>`).join('');
+    return `
+      <div class="ps-vitals-primary">
+        <div class="ps-card ps-vital-tile">
+          <div class="ps-micro-label">Armor Class</div>
+          <div class="ps-ac-big">${ch.ac}</div>
+          <div class="ps-shield-row"><span>Shield</span>${diamond(ch.shield)}</div>
+        </div>
+        <div class="ps-card ps-vital-tile">
+          <div class="ps-micro-label">Hit Points</div>
+          <div class="ps-hp-grid">
+            <div class="ps-hp-curr">${ch.hp}</div>
+            <div class="ps-hp-side"><div><strong>${ch.tempHp}</strong> TEMP</div><div><strong>${ch.maxHp}</strong> MAX</div></div>
+          </div>
+          <div class="ps-hp-track"><div class="ps-hp-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="ps-card ps-vital-tile">
+          <div class="ps-micro-label">Hit Dice</div>
+          <div class="ps-hd-pair">
+            <div class="ps-hd-col"><div class="ps-hd-val">${hd.spent}</div><div class="ps-hd-sub">Spent</div></div>
+            <div class="ps-hd-col"><div class="ps-hd-val">${hd.total}${String(hd.die).toUpperCase()}</div><div class="ps-hd-sub">Max</div></div>
+          </div>
+        </div>
+        <div class="ps-card ps-vital-tile">
+          <div class="ps-micro-label">Death Saves</div>
+          <div class="ps-ds-rows">
+            <div class="ps-ds-row"><span class="ps-ds-pips">${[0, 1, 2].map((i) => diamond(i < ds.successes)).join('')}</span><span>Successes</span></div>
+            <div class="ps-ds-row"><span class="ps-ds-pips">${[0, 1, 2].map((i) => diamond(i < ds.failures)).join('')}</span><span>Failures</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ps-vitals-secondary">
+        <div class="ps-card ps-mini-tile"><div class="ps-micro-label">Initiative</div><div class="ps-mini-val">${signed(ch.initiative)}</div></div>
+        <div class="ps-card ps-mini-tile"><div class="ps-micro-label">Speed</div><div class="ps-mini-val">${speed} <small>ft</small></div></div>
+        <div class="ps-card ps-mini-tile"><div class="ps-micro-label">Size</div><div class="ps-mini-val" style="font-size:14.5px">${ch.size || '—'}</div></div>
+        <div class="ps-card ps-mini-tile"><div class="ps-micro-label">Prof. Bonus</div><div class="ps-prof-pill">${signed(ch.pb)}</div></div>
+        <div class="ps-card ps-mini-tile">
+          <div class="ps-micro-label">Exhaustion</div>
+          <div class="ps-mini-val" style="font-size:14px">${ch.exhaustion} <small>/ 6</small></div>
+          <div class="ps-exh-pips">${[0, 1, 2, 3, 4, 5].map((i) => `<span class="ps-exh-pip${i < ch.exhaustion ? ' ps-is-on' : ''}"></span>`).join('')}</div>
+        </div>
+        <div class="ps-card ps-mini-tile"><div class="ps-micro-label">Heroic Insp.</div><div class="ps-insp-emblem">${diamond(ch.inspiration)}</div></div>
+      </div>
+      <div class="ps-card ps-sec-card">
+        <div class="ps-sec-head"><h2 class="ps-gold-label">Weapons &amp; Damage Cantrips</h2></div>
+        <div class="ps-row-list">${attacks || '<p class="ps-empty">No weapons or damage cantrips.</p>'}</div>
+      </div>
+      ${res ? `<div class="ps-card ps-sec-card">
+        <div class="ps-sec-head"><h2 class="ps-gold-label">Class Resources</h2></div>
+        <div class="ps-row-list">${res}</div>
+      </div>` : ''}`;
+  }
+
+  // ---------- 2. ABILITIES & SENSES (one tab: owner, Dec 14) ----------
+  function abilityCard(k) {
+    const mod = ch.mods[k] || 0, sv = ch.saves[k] || { prof: false, val: mod };
+    const row = (prof, val, name, save) => `<div class="ps-sk-row${save ? ' ps-is-save' : ''}${prof ? ' ps-is-prof' : ''}"><span class="ps-sk-dot${prof ? ' ps-is-prof' : ''}"></span><span class="ps-sk-mod">${signed(val)}</span><span class="ps-sk-name">${name}</span></div>`;
+    const skills = SKILLS[k].map((s) => { const x = ch.skills[s] || { val: mod, prof: false }; return row(x.prof || x.exp, x.val, M.words(s).replace(/ Of /g, ' of ').replace(/ Hand$/, ' Hand'), false); });
+    return `<div class="ps-card ps-ab-card">
+            <div class="ps-ab-name">${M.ABIL[k]}</div>
+            <div class="ps-ab-top"><div class="ps-ab-ring${mod < 0 ? ' ps-is-neg' : ''}">${signed(mod)}</div><div class="ps-ab-score">${ch.stats[k] != null ? ch.stats[k] : '—'}</div></div>
+            <div class="ps-ab-sublabels"><span>Modifier</span><span>Score</span></div>
+            <div class="ps-ab-list">${row(sv.prof, sv.val, 'Saving Throw', true)}${skills.join('')}</div>
+          </div>`;
+  }
+  function abilities() {
+    const at = ch.armorTraining;
+    const armor = [['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy'], ['shields', 'Shields']]
+      .map(([k, l]) => `<span class="ps-armor-item${at[k] ? ' ps-is-on' : ''}">${diamond(at[k])}${l}</span>`).join('');
+    const kv = (k, v) => (v ? `<div class="ps-kv-k">${k}</div><div class="ps-kv-v">${v}</div>` : '');
+    const res = ch.resistanceList.map((x) => x.name + (x.from ? ` <span class="ps-src-note">(${x.from})</span>` : '')).join(', ');
+    const imm = ch.immunityList.map((x) => x.name + (x.from ? ` <span class="ps-src-note">(${x.from})</span>` : '')).join(', ');
+    return `
+      <div class="ps-ab-grid">
+        <div class="ps-ab-col">${['str', 'dex', 'con'].map(abilityCard).join('')}</div>
+        <div class="ps-ab-col">${['int', 'wis', 'cha'].map(abilityCard).join('')}</div>
+      </div>
+      <div class="ps-card ps-sec-card">
+        <div class="ps-sec-head"><h2 class="ps-gold-label">Senses &amp; Passive Scores</h2></div>
+        <div class="ps-senses-3">
+          <div class="ps-sense-box"><div class="ps-sense-num">${ch.passive.perception}</div><div class="ps-sense-lbl">Perception</div></div>
+          <div class="ps-sense-box"><div class="ps-sense-num">${ch.passive.insight}</div><div class="ps-sense-lbl">Insight</div></div>
+          <div class="ps-sense-box"><div class="ps-sense-num">${ch.passive.investigation}</div><div class="ps-sense-lbl">Investigation</div></div>
+        </div>
+        ${ch.vision.length ? `<div class="ps-sense-pill">${ch.vision.join(' · ')}</div>` : ''}
+      </div>
+      <div class="ps-card ps-sec-card">
+        <div class="ps-sec-head"><h2 class="ps-gold-label">Defenses &amp; Immunities</h2></div>
+        ${res || imm ? `<div class="ps-kv-grid">${kv('Resistances', res)}${kv('Immunities', imm)}</div>` : '<p class="ps-empty">None.</p>'}
+      </div>
+      <div class="ps-card ps-sec-card">
+        <div class="ps-sec-head"><h2 class="ps-gold-label">Equipment Training &amp; Proficiencies</h2></div>
+        <div class="ps-armor-row">${armor}</div>
+        <div class="ps-kv-grid">${kv('Weapons', ch.weaponsProf || '—')}${kv('Tools', ch.toolsProf || '—')}${kv('Languages', ch.languages || '—')}</div>
+      </div>`;
+  }
+
+  // ---------- 3. FEATURES & TRAITS ----------
+  function features() {
+    const groups = [];
+    ch.features.forEach((f) => { let g = groups.find((x) => x.name === f.group); if (!g) groups.push((g = { name: f.group, items: [] })); g.items.push(f); });
+    const resOf = (name) => ch.resources.find((r) => M.unesc(r.name).toLowerCase() === M.unesc(name).toLowerCase());
+    const pills = [`<button class="ps-filter-pill${filters.feat === 'all' ? ' ps-is-active' : ''}" data-ff="all">All (${ch.features.length})</button>`]
+      .concat(groups.map((g, i) => `<button class="ps-filter-pill${filters.feat === String(i) ? ' ps-is-active' : ''}" data-ff="${i}">${g.name.split(' · ')[0]} (${g.items.length})</button>`));
+    const body = groups.map((g, i) => (filters.feat === 'all' || filters.feat === String(i) ? `<div class="ps-feat-group">
+        <div class="ps-feat-group-title">${g.name}</div>
+        ${g.items.map((f) => { const r = resOf(f.name); return `<div class="ps-feat-item" data-full="0">
+          <div class="ps-feat-top"><span class="ps-feat-name">${f.name}</span>${r ? `<span class="ps-res-pips">${pips(r.cur, r.max)}</span>` : ''}</div>
+          <div class="ps-feat-desc" data-summary="${f.summary}" data-fulltext="${f.full}">${f.summary}</div>
+        </div>`; }).join('')}
+      </div>` : '')).join('');
+    return `<div class="ps-pill-row" id="ps-feat-filters">${pills.join('')}</div>${body || '<p class="ps-empty">No features yet.</p>'}`;
+  }
+
+  // ---------- 4. SPELLS ----------
+  function spells() {
+    const sc = ch.spellcasting;
+    if (!sc) return '<p class="ps-empty">This character casts no spells.</p>';
+    const lv = [...new Set(sc.spells.map((s) => s.lvl))].sort((a, b) => a - b);
+    const pact = /warlock/i.test(M.unesc(ch.class));
+    const slotAt = (L) => sc.slots.find((x) => x.lvl === L);
+    const title = (L) => (L === 0 ? 'Cantrips' : `${ord(L)}-Level ${slotAt(L) && pact ? '· Pact Slots' : 'Spells'}`);
+    const right = (L) => {
+      if (L === 0) return '<span class="ps-tag">At Will</span>';
+      const s = slotAt(L);
+      if (s) return `<span class="ps-res-pips">${pips(s.left, s.max, s.left + '/' + s.max + (pact ? ' · SR' : ''))}</span>`;
+      const higher = sc.slots.filter((x) => x.lvl > L).map((x) => x.lvl);
+      return higher.length ? `<span class="ps-sec-hint">Cast with a ${ord(higher[0])}-level ${pact ? 'Pact ' : ''}slot</span>` : '';
+    };
+    const order = lv.filter((L) => L === 0).concat(lv.filter((L) => L > 0).reverse());
+    const shown = filters.spell === 'all' ? order : order.filter((L) => String(L) === filters.spell);
+    const ab = M.unesc(sc.ability).slice(0, 3).toUpperCase();
+    const pills = [`<button class="ps-filter-pill${filters.spell === 'all' ? ' ps-is-active' : ''}" data-sf="all">All (${sc.spells.length})</button>`]
+      .concat(lv.map((L) => `<button class="ps-filter-pill${filters.spell === String(L) ? ' ps-is-active' : ''}" data-sf="${L}">${L === 0 ? 'Cantrips' : ord(L)} (${sc.spells.filter((s) => s.lvl === L).length})</button>`));
+    const cls = ch.class || 'Class';
+    const groups = shown.map((L) => `<div class="ps-card ps-sec-card">
+        <div class="ps-spell-lvl-head"><span class="ps-spell-lvl-title">${title(L)}</span>${right(L)}</div>
+        <div class="ps-row-list">${sc.spells.filter((s) => s.lvl === L).map((s) => {
+          const time = s.time ? s.time + (s.tags.includes('r') ? ' (Ritual)' : '') : '';
+          const school = s.school ? s.school + (s.conc ? ' · Conc.' : '') : '';
+          return `<div class="ps-two-row">
+            <div class="ps-two-row-top"><span class="ps-two-row-name">${s.name}</span><span class="ps-two-row-tags">${s.from ? `<span class="ps-tag ps-tag-gold">${s.from}</span>` : `<span class="ps-tag">${cls}</span>`}</span></div>
+            ${time || s.range || school ? `<div class="ps-two-row-sub">${[time, s.range, school].filter(Boolean).map((x) => `<span>${x}</span>`).join('<span class="ps-sep-dot">·</span>')}</div>` : ''}
+          </div>`; }).join('')}</div>
+      </div>`).join('');
+    return `
+      <div class="ps-cast-trio">
+        <div class="ps-cast-box"><div class="ps-cast-k">Spell Ability</div><div class="ps-cast-v">${ab || '—'}</div></div>
+        <div class="ps-cast-box"><div class="ps-cast-k">Save DC</div><div class="ps-cast-v">${sc.dc || '—'}</div></div>
+        <div class="ps-cast-box"><div class="ps-cast-k">Spell Attack</div><div class="ps-cast-v">${sc.atk || '—'}</div></div>
+      </div>
+      <div class="ps-pill-row" id="ps-spell-filters">${pills.join('')}</div>
+      <div class="ps-row-list" style="gap:12px">${groups}</div>`;
+  }
+
+  // ---------- 5. EQUIPMENT ----------
+  function equipment() {
+    const c = ch.coins, inv = ch.inventory, car = ch.carrying;
+    const coinParts = [['pp', c.pp], ['gp', c.gp], ['ep', c.ep], ['sp', c.sp], ['cp', c.cp]].filter((x) => x[1]).map((x) => x[1] + ' ' + x[0]);
+    const total = ch.coinTotal != null ? ch.coinTotal : c.gp + c.pp * 10 + c.ep / 2 + c.sp / 10 + c.cp / 100;
+    const att = ch.attunement, attUsed = att.filter(Boolean).length;
+    const where = { equipped: 'Equipped / Worn', backpack: 'Backpack', carried: 'Other' };
+    const tagOf = (g) => (g.where === 'equipped' ? (g.container ? 'Container' : 'Equipped') : g.where === 'backpack' ? 'In Backpack' : 'Carried');
+    const items = filters.equip === 'all' ? inv : inv.filter((g) => g.where === filters.equip);
+    const pills = [`<button class="ps-filter-pill${filters.equip === 'all' ? ' ps-is-active' : ''}" data-ef="all">All (${inv.length})</button>`]
+      .concat(Object.keys(where).map((k) => `<button class="ps-filter-pill${filters.equip === k ? ' ps-is-active' : ''}" data-ef="${k}">${where[k]}</button>`));
+    const rows = items.map((g) => `<div class="ps-two-row">
+        <div class="ps-two-row-top">
+          <span class="ps-two-row-name">${g.name}${g.qty > 1 ? ` <span style="color:var(--text-muted);font-weight:600">×${g.qty}</span>` : ''}</span>
+          <span class="ps-two-row-tags"><span class="ps-tag${g.where === 'equipped' ? ' ps-tag-emerald' : ''}">${tagOf(g)}</span></span>
+        </div>
+        <div class="ps-two-row-sub">${[g.note, g.weight != null ? `${Math.round(g.weight * 100) / 100} lb` : '—'].filter(Boolean).map((x) => `<span>${x}</span>`).join('<span class="ps-sep-dot">·</span>')}</div>
+      </div>`).join('');
+    return `
+      <div class="ps-equip-summary">
+        <div class="ps-eq-sum-box">
+          <div class="ps-micro-label">Weight</div>
+          <div class="ps-eq-sum-v">${Math.round(car.weight * 10) / 10} <small style="font-size:11px;color:var(--text-muted)">/ ${car.max} lb</small></div>
+          ${car.status ? `<div class="ps-eq-sum-sub"${/within/i.test(M.unesc(car.status)) ? ' style="color:var(--emerald)"' : ''}>${car.status}</div>` : ''}
+        </div>
+        <div class="ps-eq-sum-box">
+          <div class="ps-micro-label">Coin Total</div>
+          <div class="ps-eq-sum-v" style="color:var(--gold-bright)">${Math.round(total * 100) / 100} gp</div>
+          <div class="ps-eq-sum-sub">${coinParts.join(' · ') || 'No coin'}</div>
+        </div>
+        <div class="ps-eq-sum-box">
+          <div class="ps-micro-label">Attunement</div>
+          <div class="ps-eq-sum-v">${attUsed} <small style="font-size:11px;color:var(--text-muted)">/ ${att.length}</small></div>
+          <div class="ps-eq-sum-sub">${att.map((x) => diamond(!!x)).join(' ')}</div>
+        </div>
+      </div>
+      <div class="ps-pill-row" id="ps-equip-filters">${pills.join('')}</div>
+      <div class="ps-row-list">${rows || '<p class="ps-empty">Nothing here.</p>'}</div>`;
+  }
+
+  // ---------- 6. BACKGROUND & BIO ----------
+  function paras(t) { return String(t || '').split(/\n\s*\n|\n/).map((x) => x.trim()).filter(Boolean); }
+  function bio() {
+    const back = paras(ch.backstory), first = back.slice(0, 2), more = back.slice(2);
+    const camp = root.dataset.campaign ? M.esc(root.dataset.campaign) : '';
+    const kv = (k, v) => (v ? `<div class="ps-kv-k">${k}</div><div class="ps-kv-v">${v}</div>` : '');
+    const played = ch.playerAgent ? (ch.playerId ? `<a href="/profile/${ch.playerId}">${ch.playerAgent}</a>` : ch.playerAgent) : '';
+    return `
+      <div class="ps-card ps-bio-block">
+        <h2 class="ps-gold-label">Background &amp; Alignment</h2>
+        <div class="ps-kv-grid" style="margin-top:8px">${kv('Background', ch.background)}${kv('Alignment', ch.alignment)}${kv('Campaign', camp)}${kv('Played by', played)}</div>
+      </div>
+      ${ch.appearance ? `<div class="ps-card ps-bio-block"><h2 class="ps-gold-label">Appearance</h2><div class="ps-bio-text">${paras(ch.appearance).map((p) => `<p>${p}</p>`).join('')}</div></div>` : ''}
+      ${back.length ? `<div class="ps-card ps-bio-block">
+        <h2 class="ps-gold-label">Backstory</h2>
+        <div class="ps-bio-text">${first.map((p) => `<p>${p}</p>`).join('')}
+          ${more.length ? `<div class="ps-bio-more${bioOpen ? '' : ' ps-is-hidden'}">${more.map((p) => `<p>${p}</p>`).join('')}</div>
+          <button type="button" class="ps-btn-more" id="ps-bio-more">${bioOpen ? 'Show less' : 'Show more'}</button>` : ''}
+        </div>
+      </div>` : ''}
+      ${ch.personality ? `<div class="ps-card ps-bio-block"><h2 class="ps-gold-label">Personality</h2><div class="ps-bio-text">${paras(ch.personality).map((p) => `<p>${p}</p>`).join('')}</div></div>` : ''}
+      ${ch.observations.length ? `<div class="ps-card ps-bio-block"><h2 class="ps-gold-label">Party Observations</h2><div class="ps-bio-text">${ch.observations.map((o) => `<p><strong style="color:${o.color}">${o.by}:</strong> ${o.text}</p>`).join('')}</div></div>` : ''}
+      ${!ch.appearance && !back.length ? '<p class="ps-empty">The player has not written a character description yet.</p>' : ''}`;
+  }
+
+  const PANELS = { combat, abilities, features, spells, equipment, bio };
+  function draw() {
+    drawHead();
+    $('ps-body').innerHTML = `<section class="ps-tab-panel ps-is-active" data-panel="${tab}">${PANELS[tab]()}</section>`;
+  }
+
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('button, .ps-feat-item');
+    if (!t || !ch) return;
+    if (t.dataset.cat) {
+      tab = t.dataset.cat;
+      draw();
+      const b = root.querySelector(`.ps-cat-tab[data-cat="${tab}"]`);
+      if (b) b.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+      const chrome = root.querySelector('.ps-sticky-chrome');
+      if (chrome && chrome.getBoundingClientRect().top < 0) chrome.scrollIntoView({ block: 'start' });
+      history.replaceState(null, '', location.pathname + (tab === 'combat' ? '' : '?tab=' + tab));
+    } else if (t.dataset.ff) { filters.feat = t.dataset.ff; draw(); }
+    else if (t.dataset.sf) { filters.spell = t.dataset.sf; draw(); }
+    else if (t.dataset.ef) { filters.equip = t.dataset.ef; draw(); }
+    else if (t.id === 'ps-bio-more') { bioOpen = !bioOpen; draw(); }
+    else if (t.classList.contains('ps-feat-item')) {
+      const d = t.querySelector('.ps-feat-desc'), full = t.dataset.full === '1';
+      t.dataset.full = full ? '0' : '1';
+      d.innerHTML = (full ? d.dataset.summary : d.dataset.fulltext).replace(/\n/g, '<br>');
+    }
+  });
+
+  const want = new URLSearchParams(location.search).get('tab');
+  if (want && PANELS[want]) tab = want;
+  const campaignId = Number(root.dataset.campaignId) || 0;
+  const build = () => {
+    ch = M.toCharacter(ID, raw, { unit: { avatar: raw.profile.portrait_url || '' }, party: [], campaignId, campaignName: root.dataset.campaign || '' });
+    draw();
+  };
+  M.fetchCharacter(ID, root.dataset.actions || '')
+    .then((r) => { raw = r; build(); return M.fetchSpellInfo(r); })
+    .then((more) => { if (more) build(); })
+    .catch(() => { $('ps-body').innerHTML = '<p class="ps-empty">This character could not be read. Try again in a moment.</p>'; });
+})();
+</script>

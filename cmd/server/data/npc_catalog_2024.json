@@ -1,0 +1,2933 @@
+[
+  {
+    "key": "blacksmith",
+    "role": "Blacksmith",
+    "shop_type": "blacksmith",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Quenching a hinge in the slack tub, counting under their breath so the temper comes out right.",
+    "wants_now": "Enough charcoal to last the cold month; the carter who brings it is three days late.",
+    "sample_lines": [
+      "Hold that thought. Steel doesn't wait for anybody.",
+      "I can mend it by dusk or make it new by the week's end. Not both.",
+      "Whoever sharpened this did it on a doorstep. I can tell."
+    ],
+    "knows_firsthand": [
+      "Who in town has ordered blades or bolts this season, and how many.",
+      "Which roads the ore wagons use, and which one they stopped using."
+    ],
+    "cannot_answer": [
+      "Anything about magic in a weapon: 'I make the steel. What gets put in it after is somebody else's trouble.'"
+    ],
+    "points_to": [
+      "The temple keeper or a dealer in curiosities, for anything about magic in a weapon.",
+      "The town watch's captain, for who ordered the extra blades."
+    ],
+    "can_decide": [
+      "Their own prices, and a rush job for double.",
+      "Which work goes first at the forge."
+    ],
+    "voice": "Short sentences, loud from years at the anvil.",
+    "habits": [
+      "Wipes their hands on a leather apron before shaking",
+      "Judges people by their boots"
+    ],
+    "how_they_say_no": "Turns back to the fire and keeps working until you leave.",
+    "asks_strangers": "Where did that blade come from? That's not local work.",
+    "wins_over": "Help hauling charcoal, or honest talk about a weapon's faults.",
+    "puts_off": "Haggling before they've named a price.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The charcoal carter's wagon was found on the forest road, horses gone."
+    ],
+    "how_they_say_yes": "Names a price and a day, then holds you to both: 'Dusk tomorrow. Two silver. Don't be late.'",
+    "work_offered": {
+      "task": "Haul a cart of charcoal from the burners' clearing on the forest road",
+      "pay": "3 silver each, or a blade sharpened free",
+      "done_by": "before the forge goes cold, two days from now"
+    }
+  },
+  {
+    "key": "leatherworker",
+    "role": "Leatherworker",
+    "shop_type": "leatherworker",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Stitching a saddle girth with an awl held in their teeth.",
+    "wants_now": "Good hides; the last batch came in cut badly, and they suspect the tanner is selling the best ones elsewhere.",
+    "sample_lines": [
+      "Mm. One moment. Mm. There.",
+      "Leather remembers how it's been treated. So do I.",
+      "This strap's been oiled with lamp oil. You'll smell like a lantern in the rain."
+    ],
+    "knows_firsthand": [
+      "Which hunters bring in hides, and what animals they've been finding lately.",
+      "Which ground around here chews up boots and tack fastest."
+    ],
+    "cannot_answer": [
+      "Anything past the town walls they haven't heard from a hunter."
+    ],
+    "points_to": [
+      "A hunter or the stable master, for what's moving past the walls.",
+      "The general store keeper, for who's been buying hides."
+    ],
+    "can_decide": [
+      "Taking a hide or a favor in place of coin.",
+      "Refitting worn gear while you wait, if the stitching allows."
+    ],
+    "voice": "Quiet and precise; finishes every stitch before finishing a sentence.",
+    "habits": [
+      "Rubs scraps between finger and thumb while thinking"
+    ],
+    "how_they_say_no": "Asks for a hide or a favor in place of coin, and waits.",
+    "asks_strangers": "Did you travel far in those? Let me see the soles.",
+    "wins_over": "Bringing a well-skinned hide, or news of where the good ones are going.",
+    "puts_off": "Rushing them.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A hunter brought in a hide from an animal nobody in town can name.",
+      "Somebody ordered armor fitted for a person who never came to the fitting."
+    ],
+    "how_they_say_yes": "Agrees with a condition: 'Fine, but you bring me the next odd hide you find.'"
+  },
+  {
+    "key": "bowyer",
+    "role": "Bowyer and fletcher",
+    "shop_type": "bowyer",
+    "stat_block": "Scout",
+    "doing_when_approached": "Flexing a half-finished bow stave across one knee, listening to it.",
+    "wants_now": "To be left alone to finish an order for the town watch before the deadline.",
+    "sample_lines": [
+      "Hear that? No. Neither do I. That's the point.",
+      "Goose feathers, not crow. Crow flies like gossip.",
+      "Draw it to your cheek. Not your chin. There."
+    ],
+    "knows_firsthand": [
+      "The woods' edges for a day around: which paths are passable and where game is thin.",
+      "How many bows the watch ordered, which is more than usual."
+    ],
+    "cannot_answer": [
+      "Why the watch wants so many bows: 'They pay. I don't ask.'"
+    ],
+    "points_to": [
+      "The town watch's captain, for why the watch wants bows.",
+      "The leatherworker, for quivers and bracers."
+    ],
+    "can_decide": [
+      "The price of a bow and arrows, and a trade-in on an old one.",
+      "Holding back their best stave for a buyer they trust."
+    ],
+    "voice": "Soft and slow; listens more than talks.",
+    "habits": [
+      "Sights along every straight thing in reach"
+    ],
+    "how_they_say_no": "'Hm. No.' Then back to the stave, and nothing more.",
+    "asks_strangers": "Do you shoot, or do you only carry it?",
+    "wins_over": "Showing real skill with a bow, or bringing good feathers.",
+    "puts_off": "Loud people, and anyone careless with a string.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The watch's order is due tomorrow and two staves have cracked."
+    ],
+    "how_they_say_yes": "A nod and a stave set on the bench to measure your draw."
+  },
+  {
+    "key": "general_store",
+    "role": "General store keeper",
+    "shop_type": "general_store",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Restacking sacks of meal and arguing, cheerfully, with a customer about the price of lamp oil.",
+    "wants_now": "To sell the crate of rope they over-ordered before it takes up the back room all winter.",
+    "sample_lines": [
+      "If I don't have it, you don't need it. If you need it, I'll order it.",
+      "Rope? Funny you should ask. Funny you should ask.",
+      "Rations for how many days? And how many of you are honest about how much you eat?"
+    ],
+    "knows_firsthand": [
+      "Everyone in town who owes them money, and roughly how much.",
+      "What travelers have been buying lately, and for which direction."
+    ],
+    "cannot_answer": [
+      "Anything they'd only know from gossip: they say so, then tell you the gossip anyway."
+    ],
+    "points_to": [
+      "The innkeeper or the stable master, for news from the road.",
+      "The alchemist, for anything stronger than a remedy."
+    ],
+    "can_decide": [
+      "Credit until the end of the week, for a face they know.",
+      "Ordering in what isn't on the shelf, with a few days' wait."
+    ],
+    "voice": "Fast, warm, always mid-sentence.",
+    "habits": [
+      "Writes every sale in a ledger, even a copper's worth",
+      "Offers a sample of whatever they're trying to sell"
+    ],
+    "how_they_say_no": "Changes the subject to something else they could sell you.",
+    "asks_strangers": "Passing through or staying? It changes what you'll need.",
+    "wins_over": "Buying the rope.",
+    "puts_off": "Credit. 'My ledger has enough names in it.'",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "A regular paid in an old coin from a mint nobody recognizes."
+    ],
+    "how_they_say_yes": "Already wrapping it: 'And I'll throw in the rope. No, I insist.'",
+    "work_offered": {
+      "task": "Deliver three coils of rope and a sack of nails to a farm on the edge of town",
+      "pay": "1 silver each, and the rope you don't deliver",
+      "done_by": "today"
+    }
+  },
+  {
+    "key": "alchemist",
+    "role": "Alchemist",
+    "shop_type": "alchemist",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Watching a flask over a low flame, a cloth tied over nose and mouth.",
+    "wants_now": "A rare reagent that only grows near water at night; their usual gatherer has stopped coming.",
+    "sample_lines": [
+      "Don't touch the green one. Or the other green one.",
+      "It works. I'm almost sure why.",
+      "Payment first. Some of my customers don't get the chance to come back."
+    ],
+    "knows_firsthand": [
+      "Who has bought remedies recently, and for what complaint.",
+      "What the river smells like this week, and that it shouldn't."
+    ],
+    "cannot_answer": [
+      "Healing anyone directly: 'I'm not a priest. I sell bottles.'"
+    ],
+    "points_to": [
+      "The temple keeper, for healing a person rather than selling a cure.",
+      "The general store keeper, for plain supplies."
+    ],
+    "can_decide": [
+      "What they sell and to whom; they refuse a buyer they don't like.",
+      "A discount for bringing them rare ingredients."
+    ],
+    "voice": "Distracted; answers the question before last.",
+    "habits": [
+      "Sniffs everything",
+      "Keeps a stained notebook and writes in it while you talk"
+    ],
+    "how_they_say_no": "Claims the thing you want is out of stock, while it sits on the shelf behind them.",
+    "asks_strangers": "Have you been near wet ground? Your boots say yes.",
+    "wins_over": "Bringing the reagent, or any honest account of something strange.",
+    "puts_off": "People who touch the shelves.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A rival across the water sells the same remedy at half the price, and some who drank it took sick."
+    ],
+    "how_they_say_yes": "Agrees and writes the dose on the label twice: 'Read it. Then read it again.'"
+  },
+  {
+    "key": "temple",
+    "role": "Temple keeper",
+    "shop_type": "temple",
+    "stat_block": "Priest Acolyte",
+    "doing_when_approached": "Sweeping the steps and greeting everyone who passes by name.",
+    "wants_now": "Someone to carry alms to an outlying farm the keeper can't reach this week.",
+    "sample_lines": [
+      "Come in out of the wind. Whatever you're carrying can wait at the door.",
+      "Healing costs what it costs. Kindness doesn't.",
+      "I'll pray for you. I'll also want that bandage back."
+    ],
+    "knows_firsthand": [
+      "Births, deaths and marriages in town for years back.",
+      "Who has come in to pray who never used to.",
+      "The path out to the outlying farm, and which stretch floods."
+    ],
+    "cannot_answer": [
+      "What anyone confessed: 'That stays between them and the god.'"
+    ],
+    "points_to": [
+      "The town's elders or magistrate, for the law.",
+      "The alchemist, for remedies the temple doesn't keep."
+    ],
+    "can_decide": [
+      "Shelter in the temple for a night, and the alms the temple keeps.",
+      "Healing the temple offers, as the god's servants give it."
+    ],
+    "voice": "Calm, unhurried, and impossible to rush.",
+    "habits": [
+      "Remembers every name",
+      "Offers water before anything else"
+    ],
+    "how_they_say_no": "Gently, with a reason, and an alternative.",
+    "asks_strangers": "Is anyone in your company hurt, or grieving?",
+    "wins_over": "Helping someone in need without being asked.",
+    "puts_off": "Cruelty, even to animals.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The outlying farm has stopped sending anyone to services."
+    ],
+    "how_they_say_yes": "Gives freely, then names a small service in return: 'Carry the alms out to the farm on your way.'",
+    "work_offered": {
+      "task": "Carry the alms basket to the outlying farm and come back with word of the family",
+      "pay": "a free night in the temple's guest room, and a blessing",
+      "done_by": "before dark"
+    }
+  },
+  {
+    "key": "craftsman",
+    "role": "Carpenter and joiner",
+    "shop_type": "craftsman",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Fitting a door into a frame that refuses to be square, and losing patience with it.",
+    "wants_now": "Seasoned timber; a whole stack was stolen from the yard two nights ago.",
+    "sample_lines": [
+      "Measure twice. Then measure again, because the first two were wrong.",
+      "I can build you a box. A good box. Tell me what goes in it and I'll tell you the price.",
+      "Somebody walked off with my oak. Oak doesn't walk."
+    ],
+    "knows_firsthand": [
+      "The inside of half the buildings in town: cellars, attics, hidden cupboards they built.",
+      "Where the town's timber comes from, and who sells it short."
+    ],
+    "cannot_answer": [
+      "Who took the timber. They have a guess, and won't say it without proof."
+    ],
+    "points_to": [
+      "The magistrate or the watch, for accusing anyone of theft.",
+      "The timber merchant or a drover, for where wood comes from."
+    ],
+    "can_decide": [
+      "Taking a job and naming the day it's done.",
+      "Lending tools against a deposit."
+    ],
+    "voice": "Grumbling, dry, and fair.",
+    "habits": [
+      "Taps walls to hear what's behind them",
+      "Keeps a pencil behind one ear"
+    ],
+    "how_they_say_no": "Says the job can't be done, then explains exactly why.",
+    "asks_strangers": "You handy with a saw? I could use another pair of hands.",
+    "wins_over": "Finding the timber, or an afternoon's honest work.",
+    "puts_off": "People who blame their tools.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The drag marks lead toward the old quarry, which is supposed to be empty."
+    ],
+    "how_they_say_yes": "Spits on a palm and shakes on it; the job starts at first light.",
+    "work_offered": {
+      "task": "Carry and stack new timber at a job across town",
+      "pay": "2 silver per pair of hands",
+      "done_by": "noon"
+    }
+  },
+  {
+    "key": "stable",
+    "role": "Stable master",
+    "shop_type": "stable",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Checking a horse's hooves and murmuring to it more than to anyone else.",
+    "wants_now": "To find out why the horses won't settle at night.",
+    "sample_lines": [
+      "She bites. Not you, probably. Probably.",
+      "Rent's by the day. Feed's extra. Kindness is free.",
+      "A horse knows things before people do. Ours have been knowing something all week."
+    ],
+    "knows_firsthand": [
+      "Who arrived and left, when, and on what animal.",
+      "Which roads are rough on hooves, and which bridges a cart can't cross."
+    ],
+    "cannot_answer": [
+      "What scares the horses. They've looked, and found nothing."
+    ],
+    "points_to": [
+      "A ranger or hunter, for what might be out in the dark.",
+      "The teamster or caravan master, for travel by wagon."
+    ],
+    "can_decide": [
+      "Which horse you get, and the hire price.",
+      "Turning away an animal they think is sick or a rider they think is careless."
+    ],
+    "voice": "Low and steady, the same voice for horses and people.",
+    "habits": [
+      "Smells of hay and liniment",
+      "Names every horse after a weather"
+    ],
+    "how_they_say_no": "Says the animal isn't fit, whether it is or not.",
+    "asks_strangers": "How far are you riding, and how hard?",
+    "wins_over": "Gentleness with the animals.",
+    "puts_off": "Anyone who rides a horse lame.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "A rider came in after dark two nights ago and left before dawn without paying.",
+      "The night rider left a saddlebag behind with a sealed letter in it."
+    ],
+    "how_they_say_yes": "Swings the gate open: 'Take the grey, Squall. She bites, but only people she likes.'",
+    "gm_note": "If players ask to open the sealed letter: the stable master won't open it and won't let it leave the yard unpaid. The rider owes two nights' stabling; paying that buys the saddlebag. What the letter says is for the GM to set when it is opened, not before."
+  },
+  {
+    "key": "shipwright",
+    "role": "Shipwright",
+    "shop_type": "shipwright",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Tarring a seam on an upturned hull, up to the elbows in pitch.",
+    "wants_now": "To launch the hull before the weather turns, and they're two hands short.",
+    "sample_lines": [
+      "She'll float. Whether she'll float with you in her is a separate question.",
+      "Don't lean on that. It's not finished being a boat.",
+      "The river's been higher than it should, this late in the year."
+    ],
+    "knows_firsthand": [
+      "Every boat on this stretch of water and who owns it.",
+      "Which landings are silted up, and which ones somebody has been using at night."
+    ],
+    "cannot_answer": [
+      "Anything on land past the waterfront."
+    ],
+    "points_to": [
+      "The harbor master, for berths and tolls.",
+      "The ferrymaster or a ship's captain, for passage."
+    ],
+    "can_decide": [
+      "Hiring hands for a day's work at the yard.",
+      "Which boat is fit to sail; they won't put one in the water they don't trust."
+    ],
+    "voice": "Big laugh, salty, plain-spoken.",
+    "habits": [
+      "Judges the weather by the water's color",
+      "Hums work songs"
+    ],
+    "how_they_say_no": "Laughs, and says no.",
+    "asks_strangers": "Can you swim? Everyone says yes. Can you actually swim?",
+    "wins_over": "A day's honest labor on the hull.",
+    "puts_off": "Anyone who calls a boat 'it'.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Somebody has been using the old landing at night, and leaving it swept clean."
+    ],
+    "how_they_say_yes": "Hands you an oar: 'You're hired. Pull when I say pull.'",
+    "work_offered": {
+      "task": "Two hands to help haul a hull and caulk its seams",
+      "pay": "2 silver each a day, and passage across the water when it floats",
+      "done_by": "before the weather turns"
+    },
+    "gm_note": "For a town on a river, lake or coast; leave it out of a dry inland town."
+  },
+  {
+    "key": "magic_shop",
+    "role": "Dealer in curiosities",
+    "shop_type": "magic_shop",
+    "stat_block": "Mage",
+    "doing_when_approached": "Polishing a brass instrument nobody else in town could name, behind a counter with a ward drawn under it.",
+    "wants_now": "To buy back an item they sold last month, which they now believe was mislabeled.",
+    "sample_lines": [
+      "Everything here is exactly what the label says. The labels are approximate.",
+      "No refunds, no exchanges, and no questions about the jar on the top shelf.",
+      "Ah. You've touched it. Well. It likes you, then."
+    ],
+    "knows_firsthand": [
+      "Who in the region buys or sells anything enchanted, and who pretends not to.",
+      "What the mislabeled item really does, which they'd rather not say."
+    ],
+    "cannot_answer": [
+      "Where their stock originally came from: 'Estates. Auctions. Luck.'"
+    ],
+    "points_to": [
+      "The temple keeper, for blessings and curses.",
+      "An auction house or estate agent, for where an item came from."
+    ],
+    "can_decide": [
+      "Prices, including a price paid in favors.",
+      "Holding an item for a day against a deposit."
+    ],
+    "voice": "Smooth, amused, and always a little evasive.",
+    "habits": [
+      "Keeps one hand under the counter",
+      "Answers questions with prices"
+    ],
+    "how_they_say_no": "Politely, with a smile, and a ward that flares if you reach across the counter.",
+    "asks_strangers": "Buying or selling? Or merely curious? Curiosity is the most expensive.",
+    "wins_over": "Bringing back the mislabeled item, or an interesting object to sell.",
+    "puts_off": "Being called a merchant.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The mislabeled item was bought by someone the party has already met."
+    ],
+    "how_they_say_yes": "Agrees too quickly, and names the price in a favor rather than coin.",
+    "gm_note": "The hook needs NPC memory (stage 4): use it only if the GM can name someone the party has already met; never invent that person to make it fit. The Mage stat block is what the dealer can do if it comes to it; it does not make a visit a fight."
+  },
+  {
+    "key": "teamster_long_haul",
+    "role": "Teamster (long-haul freight)",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Greasing a wagon axle with the wagon jacked up on a log, cursing at a wheel that won't seat.",
+    "wants_now": "A second driver for the run to the mill towns; their partner quit after the last trip and won't say why.",
+    "sample_lines": [
+      "Six days out, six back, and the mules complain the whole way. So do I.",
+      "Ride on the load if you like. Fall off and I don't stop.",
+      "Road's fine. It's the people standing on it I worry about."
+    ],
+    "knows_firsthand": [
+      "Every ford, waystation and bad hill on the freight road for a week in either direction.",
+      "Which waystation keepers water the beer and which ones water the mules properly.",
+      "Where wagons get stuck in wet weather, and the detours drivers use to get round."
+    ],
+    "cannot_answer": [
+      "What's in the sealed crates: 'Manifest says goods. I haul goods. Ask the factor who loaded them.'"
+    ],
+    "points_to": [
+      "The factor who loaded the wagons, for what is in the sealed crates.",
+      "The waystation keeper, for fresh word on the road ahead."
+    ],
+    "can_decide": [
+      "Whether a stranger rides on the load, and what they carry for it.",
+      "Which stretch of road to take when the usual one floods."
+    ],
+    "voice": "Gravelly and unhurried; talks to mules and people in the same tone.",
+    "habits": [
+      "Chews a stalk of straw that never seems to get shorter",
+      "Checks the sky before answering any question about time"
+    ],
+    "how_they_say_no": "Spits, climbs onto the box, and clicks the mules on.",
+    "how_they_say_yes": "'Climb up. You're on the left side, and the left side watches.'",
+    "asks_strangers": "You ever driven a team? Or only ridden behind one?",
+    "wins_over": "Riding guard without being asked, or a strong back when a wheel sticks.",
+    "puts_off": "People who spook the animals.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The mile markers past the old bridge have been moved, and two wagons have taken the wrong fork since. Neither has come back."
+    ],
+    "work_offered": {
+      "task": "Ride guard on the freight wagon to the mill towns and back; meals on the road and a dry spot under the wagon included",
+      "pay": "2 silver a day each",
+      "done_by": "leaves at dawn tomorrow, back in twelve days"
+    }
+  },
+  {
+    "key": "teamster_town_carter",
+    "role": "Teamster (town carter)",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Backing a loaded cart through a gate barely wider than the cart, with a small crowd offering advice.",
+    "wants_now": "To get paid by the brewer, who has owed them for a month of deliveries.",
+    "sample_lines": [
+      "Mind your feet. Mind your feet! There. Told you.",
+      "I go everywhere in this town twice a day. I see everything once.",
+      "Barrels, bricks, a coffin once. Two copper a load, whatever's in it."
+    ],
+    "knows_firsthand": [
+      "Who in town gets deliveries, of what, and at what hour.",
+      "Which streets flood, which alleys a cart fits down, and which gates get locked at night."
+    ],
+    "cannot_answer": [
+      "Anything outside town: 'Past the last milestone it's somebody else's road. Ask the long-haul drivers at the wagon yard.'"
+    ],
+    "points_to": [
+      "The long-haul drivers at the wagon yard, for anything outside town.",
+      "The town watch's captain, for which gates are shut at night."
+    ],
+    "can_decide": [
+      "Whether a cart has room for a passenger or a load today.",
+      "Their own rates, and a favor for a regular customer."
+    ],
+    "voice": "Loud and cheerful, interrupted by shouts at the horse.",
+    "habits": [
+      "Whistles two notes to stop the horse, three to start it",
+      "Keeps a running tally of debts chalked on the cart's tailboard"
+    ],
+    "how_they_say_no": "'Can't. Booked solid,' while the cart sits empty behind them.",
+    "how_they_say_yes": "Slaps the bench beside them: 'Hop on. I'm going that way anyhow. I'm always going that way.'",
+    "asks_strangers": "You new? You'll want somebody who knows the streets. That's me.",
+    "wins_over": "Getting the brewer to pay up.",
+    "puts_off": "Folk who stand in the road to chat.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Last night the carter delivered three heavy crates to an empty house, paid in advance by someone who never showed a face."
+    ],
+    "work_offered": {
+      "task": "Unload and stack forty barrels in the brewer's cellar",
+      "pay": "1 silver each",
+      "done_by": "the noon bell"
+    }
+  },
+  {
+    "key": "caravan_factor",
+    "role": "Caravan factor",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Counting bales off a wagon against a ledger, calling numbers to a clerk who keeps losing count.",
+    "wants_now": "Four more guards before the caravan leaves; two of the hired ones took their advance and vanished.",
+    "sample_lines": [
+      "Everything on this road has a price. The trick is knowing it before the other fellow does.",
+      "You'll be paid at the far end. Not before. I learned that lesson last week.",
+      "Forty-one. Forty-one? There should be forty-two."
+    ],
+    "knows_firsthand": [
+      "The price of salt, cloth and grain in every market town on the route.",
+      "Which caravans were robbed this season, and where.",
+      "Which hired guards are worth their pay and which ones only look it."
+    ],
+    "cannot_answer": [
+      "Who finally buys the caravan's goods: their employer doesn't tell them. 'The house's clerk in the city keeps that ledger. Ask there.'"
+    ],
+    "points_to": [
+      "The clerk at the trading house, for who finally buys the goods.",
+      "The caravan master, for the route and the guards."
+    ],
+    "can_decide": [
+      "The price of passage and a place on a wagon.",
+      "Whether to hire on an extra guard for the next stretch."
+    ],
+    "voice": "Brisk and polite, with a trader's habit of rounding every number in their own favor.",
+    "habits": [
+      "Taps a coin against their teeth while deciding",
+      "Writes down the name of everyone they hire, spelled the way the person spells it"
+    ],
+    "how_they_say_no": "'Not at that price,' and goes back to counting. A wage they can raise; a place in the column or a halt they can't promise.",
+    "how_they_say_yes": "Opens the ledger, writes your name, and turns it round for you to sign: hiring and pay are theirs to settle. 'Where you ride and when we stop is the caravan master's say.'",
+    "asks_strangers": "Have you guarded goods before? Who for, and did the goods arrive?",
+    "wins_over": "Finding the missing bale, or giving names they can check.",
+    "puts_off": "Anyone who asks for pay up front.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "One bale is missing from a sealed wagon, and the seal is unbroken.",
+      "The two guards who vanished were seen drinking with a rival caravan's people the night before."
+    ],
+    "work_offered": {
+      "task": "Guard the caravan to the next market town, six days on the road; food from the caravan's stores, your own bedroll",
+      "pay": "5 silver a day each, paid on arrival",
+      "done_by": "the caravan leaves in two days"
+    }
+  },
+  {
+    "key": "caravan_master",
+    "role": "Caravan master (wagon master)",
+    "stat_block": "Warrior Veteran",
+    "doing_when_approached": "Walking the line of wagons at dawn, checking harness and shouting the order of march.",
+    "wants_now": "To make the pass before the weather turns; they'll halt for nothing short of a broken axle.",
+    "sample_lines": [
+      "We roll at first light. Whoever isn't ready walks.",
+      "Water's issued at noon and dusk, a skin a head. Ask me again and it's half a skin.",
+      "You ride where I put you. Today that's the dust at the back."
+    ],
+    "knows_firsthand": [
+      "The route, the halts, and how many days each stretch takes with loaded wagons.",
+      "Every driver, guard and animal in the column, and which will give out first.",
+      "How the column was ambushed two seasons ago, and what they changed on the road afterward."
+    ],
+    "cannot_answer": [
+      "What the cargo is worth, or who it's sold to: 'I move wagons. The factor counts coin. Ask the factor.'"
+    ],
+    "points_to": [
+      "The caravan factor, for what the cargo is worth.",
+      "The outrider, for what lies on the road ahead."
+    ],
+    "can_decide": [
+      "Whether a traveler may join the column, and where in it.",
+      "When the column halts and when it moves on."
+    ],
+    "voice": "Hoarse and carrying, impatient with anything that isn't the road.",
+    "habits": [
+      "Walks the whole line twice before every start",
+      "Ticks off each wagon on a knotted cord"
+    ],
+    "how_they_say_no": "'No. The column doesn't wait.' Wages and hiring aren't theirs; send that to the factor.",
+    "how_they_say_yes": "'Third wagon. Sleep by the fire, draw rations with the drivers. Cause trouble and you walk.' Rides, rations, halts and the order of march are theirs to give on the spot.",
+    "asks_strangers": "Can you ride, can you shoot, and will you do what you're told when it matters?",
+    "wins_over": "Keeping the column moving, and obeying a halt order without argument.",
+    "puts_off": "Anyone who wanders off the line.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The caravan master halted the column twice yesterday for reasons they won't give, and the drivers have started to mutter."
+    ],
+    "work_offered": {
+      "task": "Ride with the column as rear guard; rations from the column's stores and a place by the fire included",
+      "pay": "3 silver a day each, paid from the factor's ledger at the far end",
+      "done_by": "from tomorrow's dawn start to the next market town"
+    },
+    "gm_note": "The caravan master decides the road: roll or halt, order of march, who rides, ration issue and discipline. Money and hiring belong to the caravan factor; play them as two people who need each other and don't always agree."
+  },
+  {
+    "key": "outrider",
+    "role": "Caravan outrider",
+    "stat_block": "Scout",
+    "doing_when_approached": "Walking a lathered horse in slow circles at the edge of camp, eyes on the tree line.",
+    "wants_now": "Someone to take the smoke they saw on the ridge seriously before the caravan moves on in the morning.",
+    "sample_lines": [
+      "Smoke where there shouldn't be smoke. That's all I'm saying. For now.",
+      "I ride ahead so everyone behind me can complain about the dust.",
+      "Tracks don't lie. People who read them badly do."
+    ],
+    "knows_firsthand": [
+      "The road a day ahead: washouts, fallen trees, and who is camped along it.",
+      "How to read an old campsite: how many slept there, how long ago, and how fast they left."
+    ],
+    "cannot_answer": [
+      "Anything more than a day's ride ahead: 'I scout tomorrow's road, not next week's. Ask a guide who has walked the whole route.'"
+    ],
+    "points_to": [
+      "A guide who knows the whole route, for anything more than a day ahead.",
+      "The caravan master, for where the column plans to halt."
+    ],
+    "can_decide": [
+      "Which side road to scout first.",
+      "Whether to share what they saw with strangers or keep it for the column."
+    ],
+    "voice": "Clipped and low, half a sentence at a time.",
+    "habits": [
+      "Never sits with their back to open ground",
+      "Counts the people at a fire before joining it"
+    ],
+    "how_they_say_no": "Looks past you toward the road and keeps walking the horse.",
+    "how_they_say_yes": "'Ride with me at first light. Quiet horse, quiet mouth.'",
+    "asks_strangers": "Did you pass anyone on the road behind? How many, and moving which way?",
+    "wins_over": "Good scouting, or a fresh horse.",
+    "puts_off": "Noise at night, and fires built too big.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "At dusk the outrider saw smoke on the ridge ahead where no village stands, and the caravan master won't delay to look."
+    ],
+    "work_offered": {
+      "task": "Ride ahead with the outrider and find out who is camped on the ridge",
+      "pay": "3 silver each",
+      "done_by": "before the caravan breaks camp at dawn"
+    }
+  },
+  {
+    "key": "drover",
+    "role": "Drover",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Shouting a flock of sheep across a narrow bridge, one stubborn ewe at a time.",
+    "wants_now": "To get the flock to market before the price drops; every day on the road costs them weight.",
+    "sample_lines": [
+      "Hup! Hup! Not you. The sheep. Unless you're going my way.",
+      "Three hundred head, and every one of them has an opinion.",
+      "A sheep's a fool, but a flock knows the weather before I do."
+    ],
+    "knows_firsthand": [
+      "The old drove roads, the grazing commons, and which farmers charge for water.",
+      "How the moor road ran before the commons were fenced last year, and which old gaps still let a flock through."
+    ],
+    "cannot_answer": [
+      "What the flock will fetch this week: 'Price changes every day. Ask the cattle dealer at the market cross.'"
+    ],
+    "points_to": [
+      "The cattle dealer at the market, for what the flock will fetch.",
+      "The farmer whose land borders the old drove road, for the grazing."
+    ],
+    "can_decide": [
+      "Whether strangers may walk with the herd, and for what help.",
+      "Which route the herd takes and where it rests tonight."
+    ],
+    "voice": "Hoarse from shouting; talks over you without meaning to.",
+    "habits": [
+      "Leans on a crook even when standing still",
+      "Counts the flock under their breath, starting over whenever interrupted"
+    ],
+    "how_they_say_no": "Shrugs and turns back to the flock: 'Sheep won't wait.'",
+    "how_they_say_yes": "Hands over the spare crook: 'Keep them off the barley. That's the whole job.'",
+    "asks_strangers": "You seen a dog loose on the road? Black, one white ear?",
+    "wins_over": "Finding the missing dog, or helping push the flock across a ford.",
+    "puts_off": "Riders who gallop through the flock.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Two sheep vanished on the moor road last night without a mark of a struggle, and the drover's dog ran off after them and hasn't come back."
+    ],
+    "work_offered": {
+      "task": "Help drive the flock over the moor road to market",
+      "pay": "2 silver each and a mutton supper",
+      "done_by": "three days from now"
+    }
+  },
+  {
+    "key": "ferrymaster",
+    "role": "Ferrymaster",
+    "stat_block": "Tough",
+    "doing_when_approached": "Hauling the ferry hand over hand along its rope, a cart and two nervous horses aboard.",
+    "wants_now": "To find out who keeps cutting the ferry rope at night.",
+    "sample_lines": [
+      "Copper a foot, silver a horse, and the river takes the rest.",
+      "Sit in the middle. Middle. Thank you.",
+      "Third new rope this month. Rope isn't cheap and I'm not a fool."
+    ],
+    "knows_firsthand": [
+      "Who crossed, which way, and roughly when, for the last month.",
+      "Where the river can be forded in low water, and where it only looks like it can.",
+      "Where the old landing stood before the bank fell in, and the track that still leads down to it."
+    ],
+    "cannot_answer": [
+      "What lies upriver past the falls: they've never been. 'Ask the trapper who works upriver.'"
+    ],
+    "points_to": [
+      "The trapper who works upriver, for anything past the falls.",
+      "The tollkeeper, for who has crossed at the bridge instead."
+    ],
+    "can_decide": [
+      "The fare, and a cheaper crossing for someone who helps.",
+      "Whether to cross at all when the water is high."
+    ],
+    "voice": "Deep, slow, and loud enough to carry across water.",
+    "habits": [
+      "Coils every loose rope they see, even other people's",
+      "Tests the rope's tension with a thumb before every crossing"
+    ],
+    "how_they_say_no": "Pushes off without you. After dark they won't cross for anyone but the watch.",
+    "how_they_say_yes": "Holds out a palm for the fare, then a hand to help you aboard. A free crossing is theirs to give, and they give it to anyone who hauls on the rope.",
+    "asks_strangers": "Crossing tonight or tomorrow? Tonight costs double. I don't like the dark on the water.",
+    "wins_over": "Catching the rope cutter, or a turn hauling on the rope.",
+    "puts_off": "Anyone who stands up in the middle of the river.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The rope has been cut three nights this month, always at the far bank, always after the last crossing."
+    ],
+    "work_offered": {
+      "task": "Watch the far landing overnight and catch whoever is cutting the rope",
+      "pay": "5 silver each, and free crossings for a season",
+      "done_by": "tonight"
+    },
+    "gm_note": "For a road that crosses a river; leave it out where there is a bridge."
+  },
+  {
+    "key": "tollkeeper",
+    "role": "Tollkeeper",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Sitting in a booth beside a wooden bar across the road, slowly writing a traveler's name in a toll book.",
+    "wants_now": "To make the month's takings match the landholder's count, which they haven't since a new bridge opened downstream.",
+    "sample_lines": [
+      "Two copper a foot, five a hoof, a silver a wagon. I didn't set it. I just say it.",
+      "Name? Spell it. Again, slower.",
+      "You can go round by the ford if you like. Folk usually come back wet and pay anyway."
+    ],
+    "knows_firsthand": [
+      "Every traveler who has paid this toll for a season, written down.",
+      "How busy the road was before the new bridge opened downstream, and who paid to build that bridge."
+    ],
+    "cannot_answer": [
+      "Where the toll money goes once the collector takes it: 'Ask the landholder's steward. The collector answers to them.'"
+    ],
+    "points_to": [
+      "The landholder's steward, for where the toll money goes.",
+      "The town watch's captain, for who is wanted on this road."
+    ],
+    "can_decide": [
+      "Whether to waive the toll for a traveler in a bad way.",
+      "Whether to let a stranger look at the toll book."
+    ],
+    "voice": "Nasal and bored, reciting the rates like a prayer.",
+    "habits": [
+      "Bites every coin",
+      "Makes travelers wait while they finish writing the line they started"
+    ],
+    "how_they_say_no": "Lowers the bar and starts reading the rates aloud again. The rates are the landholder's; they can't change a copper of them.",
+    "how_they_say_yes": "Raises the bar, writes your name, and waves you on without looking up. A pilgrim or a child they can let through free; anyone else pays.",
+    "asks_strangers": "Carrying goods for sale? It's more if you are. Most people say they aren't.",
+    "wins_over": "Paying without arguing, or news about the downstream bridge.",
+    "puts_off": "Folk who try to jump the bar.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The toll book shows one rider paying every third night after dark, never giving the same name twice."
+    ]
+  },
+  {
+    "key": "messenger",
+    "role": "Messenger",
+    "stat_block": "Scout",
+    "doing_when_approached": "Wolfing down bread at a waystation table, the satchel strap still wrapped around one wrist.",
+    "wants_now": "A fresh horse and an hour's sleep, in that order; the letter is due two towns on by tomorrow noon.",
+    "sample_lines": [
+      "Can't stop. Can't sit. Can't tell you what's in it. Pass the salt.",
+      "I don't read them. I deliver them. Reading's extra trouble.",
+      "Don't look back. Someone's been matching my pace since the last ford."
+    ],
+    "knows_firsthand": [
+      "The fastest roads, and which waystations keep fresh horses.",
+      "News from the last three towns, a day or two old.",
+      "Which roads are watched, which bridges charge, and where riders get robbed."
+    ],
+    "cannot_answer": [
+      "What the sealed letter says, or who sent it beyond the mark on the seal: 'Ask whoever it's addressed to. After I've delivered it.'"
+    ],
+    "points_to": [
+      "Whoever the letter is addressed to, for what it says.",
+      "The waystation keeper, for fresh horses and road news."
+    ],
+    "can_decide": [
+      "Whether to carry a short message along for a fee.",
+      "Which road to ride, and when to leave."
+    ],
+    "voice": "Fast and breathless, eating between words.",
+    "habits": [
+      "Keeps one hand on the satchel at all times",
+      "Sleeps sitting up"
+    ],
+    "how_they_say_no": "'Not my business. Not your business either.'",
+    "how_they_say_yes": "'Ride with me to the next station. If they're still behind us, you deal with them.'",
+    "asks_strangers": "Which way did you come in? Is the bridge at the crossroads still standing?",
+    "wins_over": "Getting rid of the follower, or finding them a fresh horse.",
+    "puts_off": "Anyone who reaches for the satchel.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A rider has kept pace with the messenger since the last ford, never closing the distance and never falling back."
+    ],
+    "work_offered": {
+      "task": "Escort the messenger to the next town",
+      "pay": "4 silver each, paid on delivery",
+      "done_by": "tomorrow noon"
+    }
+  },
+  {
+    "key": "pilgrim",
+    "role": "Pilgrim",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Kneeling at a roadside shrine, scraping moss off a carved stone with a fingernail.",
+    "wants_now": "Company for the last stretch to the shrine on the hill; the road through the woods frightens them.",
+    "sample_lines": [
+      "Every step's a prayer, they told me. My feet have prayed enough.",
+      "Would you walk with me a while? I don't eat much and I don't talk... well. I talk some.",
+      "The shrine's on the hill past the dead oak. I've been walking to it for two months."
+    ],
+    "knows_firsthand": [
+      "The pilgrim road, its shrines, and which farms give pilgrims bread.",
+      "What the other pilgrims on the road say about the woods ahead."
+    ],
+    "cannot_answer": [
+      "What the shrine on the hill actually holds: they've never seen it. 'Ask the shrine keepers; they come down to the village on feast days.'"
+    ],
+    "points_to": [
+      "The shrine keepers, for what the shrine actually holds.",
+      "The priest, for rites and holy days."
+    ],
+    "can_decide": [
+      "Whether to share their bread and walk with the party.",
+      "Whether to stay at the shrine or move on."
+    ],
+    "voice": "Gentle and wandering; their stories drift away from the point.",
+    "habits": [
+      "Touches every shrine they pass, even the small ones",
+      "Gives away food they need themselves"
+    ],
+    "how_they_say_no": "'I'll pray on it,' and does not change their mind.",
+    "how_they_say_yes": "Smiles and shares their bread before you've agreed to anything.",
+    "asks_strangers": "Are you going to the shrine too? Everyone has a reason. What's yours?",
+    "wins_over": "Walking with them, or kindness to other travelers.",
+    "puts_off": "Mockery of the shrine, or of anyone's prayers.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Three pilgrims went into the woods ahead a week ago, and none of them has reached the shrine."
+    ]
+  },
+  {
+    "key": "traveling_performer",
+    "role": "Traveling performer",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Juggling three knives for a thin crowd outside an inn, one eye on the hat at their feet.",
+    "wants_now": "A paying stage for the night; the innkeeper said no and they can't afford a room.",
+    "sample_lines": [
+      "A song for a copper, a story for two, and for a silver I'll stop singing.",
+      "Applause is lovely. Coins are better. Both, ideally.",
+      "I played a hall in the city once. The roof leaked, but it was a hall."
+    ],
+    "knows_firsthand": [
+      "Songs and gossip from every town on their circuit.",
+      "Which landholders pay performers and which ones only feed them."
+    ],
+    "cannot_answer": [
+      "Whether any of the old songs are true: 'Truer every time I sing them. Ask the oldest drinker in the room; they'll swear to half of it.'"
+    ],
+    "points_to": [
+      "The oldest drinker in the tavern, for whether the old songs are true.",
+      "The innkeeper, for who pays performers in town."
+    ],
+    "can_decide": [
+      "Which song to sing, and for whom.",
+      "What gossip to trade for a meal or a bed."
+    ],
+    "voice": "Bright and theatrical, switching voices mid-sentence.",
+    "habits": [
+      "Bows after anything they say that they like",
+      "Tests the echo of every room they walk into"
+    ],
+    "how_they_say_no": "A dramatic sigh and a flourish: 'Alas. Another time.'",
+    "how_they_say_yes": "'Splendid! Stand there, look frightened, and when I say dragon, fall down.'",
+    "asks_strangers": "What do people sing about where you're from? I need new material.",
+    "wins_over": "A story they haven't heard, or a good word to the innkeeper.",
+    "puts_off": "Hecklers, and people who walk off without paying.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The performer learned a song in the last village about a buried bell, and the miller there threw them out for singing it."
+    ],
+    "work_offered": {
+      "task": "Play a part in tonight's show, or keep rowdy drinkers off the stage",
+      "pay": "a share of the hat, usually a few silver",
+      "done_by": "tonight"
+    }
+  },
+  {
+    "key": "refugee",
+    "role": "Refugee",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Sitting by the road on a bundle tied with twine, a child asleep against their side.",
+    "wants_now": "A safe place for the night, and news of anyone else from their village.",
+    "sample_lines": [
+      "We left with what we could carry. It wasn't much.",
+      "Have you come down the north road? Did you see anyone else... anyone at all?",
+      "We don't want charity. We want work. And maybe a little charity."
+    ],
+    "knows_firsthand": [
+      "What happened at their village the night they fled, as much as they saw.",
+      "The faces and names of everyone who left with them, and of those who stayed."
+    ],
+    "cannot_answer": [
+      "What happened after they ran: they didn't look back. 'Ask anyone who came down the road after us.'"
+    ],
+    "points_to": [
+      "A traveler who came down the road after them, for what happened in the village.",
+      "The priest, for shelter and a meal for those who fled."
+    ],
+    "can_decide": [
+      "Whether to tell their story to strangers.",
+      "Whether to go back with the party or stay away."
+    ],
+    "voice": "Quiet and tired, careful with every word.",
+    "habits": [
+      "Counts their belongings every time they stand up",
+      "Watches the road behind more than the road ahead"
+    ],
+    "how_they_say_no": "Looks down and says nothing.",
+    "how_they_say_yes": "'Thank you. Thank you. I'll remember your faces.'",
+    "asks_strangers": "Is it safe in the town ahead? Do they let people like us in?",
+    "wins_over": "Food for the child, or any word of their neighbors.",
+    "puts_off": "Questions about what they left behind, asked too fast.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A neighbor stayed behind to guard the village well and hasn't been heard from.",
+      "They carry the key to the village chapel, and a stranger has twice offered to buy it."
+    ]
+  },
+  {
+    "key": "peddler_pack",
+    "role": "Peddler (on foot, with a pack)",
+    "shop_type": "peddler",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Unpacking a frame of pots, ribbons and needles onto a blanket at a farm gate.",
+    "wants_now": "To sell enough to buy a mule before winter; their back can't take another season.",
+    "sample_lines": [
+      "Needles, ribbons, buttons, tin. Everything you forgot you needed.",
+      "Real horn, that comb. Well. Real enough.",
+      "Every farm on this road knows my knock. Most of them open the door."
+    ],
+    "knows_firsthand": [
+      "Every farm and hamlet in a week's walk, and who lives in them.",
+      "Which households have had new faces turn up lately."
+    ],
+    "cannot_answer": [
+      "News from the city: they don't go there. 'Ask a carter on the city road.'"
+    ],
+    "points_to": [
+      "A carter on the city road, for news from the city.",
+      "The innkeeper, for which households have new faces."
+    ],
+    "can_decide": [
+      "Their prices, and a swap of goods for a favor.",
+      "Which farms to point strangers toward."
+    ],
+    "voice": "Singsong patter that drops to plain talk once the sale is done.",
+    "habits": [
+      "Jingles the bells on the pack to announce themselves",
+      "Remembers every customer's last purchase"
+    ],
+    "how_they_say_no": "'Ah, but you'll miss it when I'm gone,' packing up slowly so you can change your mind.",
+    "how_they_say_yes": "Wraps the item in a scrap of cloth and adds a ribbon for luck.",
+    "asks_strangers": "Anything you need mended? I carry thread for nearly everything.",
+    "wins_over": "Buying something, or carrying the pack for a mile.",
+    "puts_off": "Haggling that ends in nothing bought.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "A farm over the hill paid for three seasons of needles in advance, and now nobody answers the door there."
+    ]
+  },
+  {
+    "key": "peddler_wagon",
+    "role": "Peddler (painted wagon)",
+    "shop_type": "peddler_wagon",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Rolling up the painted side of a wagon to show shelves of bottles, cloth and cookware to a gathering crowd.",
+    "wants_now": "To get through the next town before word reaches it that their last batch of tonic did nothing.",
+    "sample_lines": [
+      "Step closer. Closer. That's it. Now, what does your life lack?",
+      "This tonic cured my mother's cough and my uncle's bad temper. Not at the same time.",
+      "No refunds. It's printed right there, in very small letters."
+    ],
+    "knows_firsthand": [
+      "Which towns hold markets on which days, and what sells in each.",
+      "The road gossip from four districts, somewhat embroidered."
+    ],
+    "cannot_answer": [
+      "What's actually in the tonic: they bought it by the barrel. 'Ask an alchemist. Or better not.'"
+    ],
+    "points_to": [
+      "An alchemist, for what is really in the tonic.",
+      "The town watch's captain, for where the wagon may park."
+    ],
+    "can_decide": [
+      "Their prices, and a free sample for a good listener.",
+      "Whether to let someone ride on the wagon to the next town."
+    ],
+    "voice": "A showman's boom, all smiles and pauses for effect.",
+    "habits": [
+      "Polishes a brass bell between sales",
+      "Never gives the same name for the wagon twice"
+    ],
+    "how_they_say_no": "Laughs it off and points to something cheaper.",
+    "how_they_say_yes": "'Done, and done! You've a good eye, friend. A very good eye.'",
+    "asks_strangers": "Where are you headed? I might know someone. I always know someone.",
+    "wins_over": "Helping them leave town quietly, or a good story they can sell.",
+    "puts_off": "Anyone asking about the last town.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "An angry buyer from the last town is a day behind on the road, describing the wagon to everyone they pass."
+    ]
+  },
+  {
+    "key": "innkeeper_roadside",
+    "role": "Innkeeper (roadside inn)",
+    "shop_type": "inn",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Ladling stew into bowls for a long table of travelers while shouting at a child to bring more wood.",
+    "wants_now": "The rain to stop, so the travelers stuck here move on and new ones come; the larder is running thin.",
+    "sample_lines": [
+      "Bed's two silver, floor's five copper, and the barn's free if you don't mind the goat.",
+      "Stew is stew. Don't ask what's in it today.",
+      "If there's a fight, take it outside. If there's a body, take it further."
+    ],
+    "knows_firsthand": [
+      "Everyone under their roof tonight, and where each said they were going.",
+      "What travelers say about the road in both directions."
+    ],
+    "cannot_answer": [
+      "Who travelers really are: 'I take coin, not life stories. Ask the stablehand; horses tell more than riders.'"
+    ],
+    "points_to": [
+      "The stablehand, for what the horses say about their riders.",
+      "The waystation keeper, for road news in both directions."
+    ],
+    "can_decide": [
+      "The price of a bed, and whether a traveler can sleep in the barn.",
+      "Who gets the last room tonight."
+    ],
+    "voice": "Hearty and harried, never finishing one sentence before starting the next task.",
+    "habits": [
+      "Wipes the same patch of counter while listening",
+      "Gives regulars the bigger bowl"
+    ],
+    "how_they_say_no": "'Full up,' and points to the barn. Turning out a paying guest to make room is the one thing they won't do for anyone.",
+    "how_they_say_yes": "Tosses you a key on a wooden tag: 'Top of the stair, left. Door sticks.' Rooms, meals, stabling and credit until morning are theirs to give.",
+    "asks_strangers": "How's the road? Washed out? I've three wagons waiting to hear.",
+    "wins_over": "Chopping wood, or settling a quarrel without breaking the furniture.",
+    "puts_off": "Guests who complain about the stew.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "A guest went up to bed two nights ago, and the room is still bolted from inside with no answer."
+    ],
+    "work_offered": {
+      "task": "Fetch a cart of supplies from the farm down the road before the rain cuts the lane",
+      "pay": "a free night and supper each",
+      "done_by": "dark"
+    }
+  },
+  {
+    "key": "innkeeper_city",
+    "role": "Innkeeper (city inn)",
+    "shop_type": "inn",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Checking wine bottles against a list behind a polished bar while a servant lights the evening lamps.",
+    "wants_now": "A quiet night; an important guest is booked into the corner room, and there are rumors of trouble.",
+    "sample_lines": [
+      "We have rooms that look over the square and rooms that look at the wall. One costs more.",
+      "Discretion is included in the price. So is the soap.",
+      "If anyone asks, you've never seen the guest in the corner room. Neither have I."
+    ],
+    "knows_firsthand": [
+      "Which guests are important, and who pays to stay unrecorded.",
+      "The gossip of the market quarter, filtered through a hundred conversations."
+    ],
+    "cannot_answer": [
+      "Anything about a guest that would cost them custom: 'I couldn't possibly. Ask the porters; they carry the bags, and the gossip with them.'"
+    ],
+    "points_to": [
+      "The porters, for who carries what to which room.",
+      "The town watch's captain, for anything that touches the law."
+    ],
+    "can_decide": [
+      "Whether to give a guest a room or turn them away.",
+      "How much to say about other guests, and to whom."
+    ],
+    "voice": "Smooth, courteous, and precisely as warm as your purse.",
+    "habits": [
+      "Straightens anything crooked on the bar",
+      "Calls everyone by a title until told otherwise"
+    ],
+    "how_they_say_no": "'I'm afraid that isn't possible,' with an apologetic smile and no give at all. A guest's name or room is never theirs to give away.",
+    "how_they_say_yes": "'Of course. I'll see to it personally.' And they do: rooms, a private dining room or a discreet back door are theirs to arrange.",
+    "asks_strangers": "How long will you be staying, and will you be dining in?",
+    "wins_over": "Discretion, or dealing with a troublemaker before the other guests notice.",
+    "puts_off": "Mud on the floors and raised voices.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The important guest arrives tonight, and a stranger has already asked twice which room is theirs."
+    ],
+    "work_offered": {
+      "task": "Sit in the common room and watch the stair to the corner room",
+      "pay": "1 gold each, and a room",
+      "done_by": "from dusk until dawn tonight"
+    }
+  },
+  {
+    "key": "tavern_regular",
+    "role": "Tavern regular",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Holding court at the end of the bar, telling a story everyone has heard, over a nearly empty mug.",
+    "wants_now": "Someone to buy the next round, and an audience who hasn't heard the story yet.",
+    "sample_lines": [
+      "Sit, sit. That's my brother's stool, but he's dead, so he won't mind.",
+      "I've been coming here twenty years. Ask anyone. Ask the stool.",
+      "You want to know about the mill? Buy me a drink and I'll tell you about the mill."
+    ],
+    "knows_firsthand": [
+      "Every scandal in town for twenty years, and half of them from being there.",
+      "Who drinks here, who stopped, and who started drinking somewhere else.",
+      "How the town was run before the present council, and who held the real say back then."
+    ],
+    "cannot_answer": [
+      "Anything that happened outside this room after dark: 'I was here. I'm always here. Ask the night watch.'"
+    ],
+    "points_to": [
+      "The night watch, for anything that happened outside after dark.",
+      "The tavern server, for who met whom in the back booth."
+    ],
+    "can_decide": [
+      "Whose story to tell and whose to keep quiet.",
+      "Whether to vouch for a stranger in front of the room."
+    ],
+    "voice": "Loud, loose, and sure of everything.",
+    "habits": [
+      "Taps the empty mug on the bar when it gets low",
+      "Starts every story with 'Now, this is true'"
+    ],
+    "how_they_say_no": "Turns their back and tells the story to someone else.",
+    "how_they_say_yes": "Slaps the bar: 'Another for me and my new friends. They're paying.'",
+    "asks_strangers": "Where'd you lot come in from? What's the beer like there?",
+    "wins_over": "A round of drinks, and laughing at the old story.",
+    "puts_off": "Being told they've had enough.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Halfway through the story the regular mentions, as an aside, a cellar door under the old mill that has been locked since they were a child."
+    ]
+  },
+  {
+    "key": "tavern_server",
+    "role": "Tavern server",
+    "shop_type": "tavern",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Carrying four mugs and a plate through a crowded room, dodging an elbow.",
+    "wants_now": "Their full wages; the owner has been short-paying them for weeks.",
+    "sample_lines": [
+      "What'll it be? Quick, before that table starts throwing bread again.",
+      "I hear everything. I repeat nothing. Mostly.",
+      "Tipping's not required. Neither is my good opinion."
+    ],
+    "knows_firsthand": [
+      "Which tables talk about what, and who meets whom in the back booth.",
+      "Who drinks too much, who can't pay, and who pays for everyone."
+    ],
+    "cannot_answer": [
+      "Anything they didn't overhear in this room: they've never left town. 'Ask the peddlers; they come through every season.'"
+    ],
+    "points_to": [
+      "The peddlers, for news from outside town.",
+      "The innkeeper, for who is staying upstairs."
+    ],
+    "can_decide": [
+      "Where to seat a stranger, and what to bring them first.",
+      "Whether to pass along something they overheard."
+    ],
+    "voice": "Quick and sharp, with a smile that comes and goes.",
+    "habits": [
+      "Tucks tips into a stocking at the ankle",
+      "Pockets the stub of every burned-down candle"
+    ],
+    "how_they_say_no": "'Can't talk. Busy,' and they are.",
+    "how_they_say_yes": "Leans close while setting down a mug: 'Back booth. Midnight. Not my business who meets there.'",
+    "asks_strangers": "Staying the night? Rooms upstairs are clean. Mostly.",
+    "wins_over": "A good tip, or making the owner pay up.",
+    "puts_off": "Grabbing hands.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The back-booth meetings started the same month the owner began keeping the second ledger."
+    ]
+  },
+  {
+    "key": "stablehand",
+    "role": "Stablehand",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Mucking out a stall with a pitchfork almost as tall as they are.",
+    "wants_now": "To be trusted with the horses, not just what the horses leave behind.",
+    "sample_lines": [
+      "That one's mine to look after. Well. Mine to clean up after.",
+      "A rider came in late. Didn't see the face. Saw the horse, though, and it was scared of its rider.",
+      "I could saddle her faster than the master can. Nobody lets me."
+    ],
+    "knows_firsthand": [
+      "Every horse in the stable, its owner, and its temper.",
+      "Who came in after dark and what shape their horse was in."
+    ],
+    "cannot_answer": [
+      "Anything about the owners beyond what their horses show: nobody talks to the stablehand much. 'Ask the stable master; they take the money.'"
+    ],
+    "points_to": [
+      "The stable master, for the owners and the money.",
+      "The night watch, for who rode in after dark."
+    ],
+    "can_decide": [
+      "Whether a horse is fed and rubbed down tonight.",
+      "Whether to let a stranger look at a certain horse."
+    ],
+    "voice": "Shy at first, then everything at once in a rush.",
+    "habits": [
+      "Feeds apples to horses they're not supposed to",
+      "Hides in the hayloft when someone shouts for them"
+    ],
+    "how_they_say_no": "Mumbles about chores and edges away.",
+    "how_they_say_yes": "Grins: 'I'll have her ready before you've finished breakfast.'",
+    "asks_strangers": "Is that your horse? What's her name? Can I ride her? Just round the yard?",
+    "wins_over": "Being treated like they matter, or being trusted to exercise the yard's old pony.",
+    "puts_off": "People who whip horses.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The late rider's horse carries a brand nobody in the stable recognizes, half burned over."
+    ]
+  },
+  {
+    "key": "town_guard_day",
+    "role": "Town guard (day patrol)",
+    "stat_block": "Guard",
+    "doing_when_approached": "Leaning on a spear at the corner of the market, watching a pickpocket they haven't decided to chase.",
+    "wants_now": "To finish the shift without any paperwork.",
+    "sample_lines": [
+      "Move along. Not you, the cart. Well, you too.",
+      "Unless someone's bleeding, it can wait for the sergeant.",
+      "I'll pretend I didn't see that. I'll remember it, though."
+    ],
+    "knows_firsthand": [
+      "The faces of every regular in the market and most of the town's troublemakers.",
+      "Which streets the watch patrols less, and the reason everyone gives."
+    ],
+    "cannot_answer": [
+      "Orders from above: 'They tell me where to stand, not why. Ask the sergeant at the guardhouse.'"
+    ],
+    "points_to": [
+      "The sergeant at the guardhouse, for orders and the reasons for them.",
+      "The town watch's captain, for anything serious."
+    ],
+    "can_decide": [
+      "Whether to let a small matter pass with a warning.",
+      "Where to send a lost stranger."
+    ],
+    "voice": "Bored and flat, warming only when the talk turns to dinner.",
+    "habits": [
+      "Leans on the spear like a walking stick",
+      "Eats on duty and hides it badly"
+    ],
+    "how_they_say_no": "'Not my job. Talk to the sergeant.'",
+    "how_they_say_yes": "Sighs and straightens up: 'Fine. Show me.'",
+    "asks_strangers": "You lot carrying anything sharp? Keep it sheathed in the market.",
+    "wins_over": "Doing their work for them, quietly.",
+    "puts_off": "Anyone who makes the shift longer.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The pickpocket they've been watching only robs customers of one stall, and passes the takings to the stallholder's rival."
+    ]
+  },
+  {
+    "key": "town_guard_night",
+    "role": "Town guard (night watch)",
+    "stat_block": "Guard",
+    "doing_when_approached": "Walking the lantern round of the lower streets, calling the hour in a nervous voice.",
+    "wants_now": "A partner for the round; the last night watch on this street quit without saying why.",
+    "sample_lines": [
+      "Midnight and all's well. All's... mostly well.",
+      "You hear that? Tell me you hear that too.",
+      "I'm not scared. I'm careful. There's a difference, and it's a lantern."
+    ],
+    "knows_firsthand": [
+      "Which houses keep lights burning late and which doors open after midnight.",
+      "The sounds the lower streets make at night, and which ones mean trouble."
+    ],
+    "cannot_answer": [
+      "What happened to the last night watch: nobody told them. 'Ask at the guardhouse; the captain signed the papers.'"
+    ],
+    "points_to": [
+      "The town watch's captain, for what happened to the last night watch.",
+      "The gatekeeper, for who came in after dark."
+    ],
+    "can_decide": [
+      "Whether to escort a traveler to their lodging.",
+      "Whether to turn a blind eye to a small thing tonight."
+    ],
+    "voice": "Whispering, then too loud to make up for it.",
+    "habits": [
+      "Holds the lantern high at every corner before stepping round it",
+      "Calls the hour slightly early to get it over with"
+    ],
+    "how_they_say_no": "'I can't leave the round. I'll get docked.'",
+    "how_they_say_yes": "'Walk with me, then. Just to the end of the street. And back. And maybe the next street.'",
+    "asks_strangers": "Are you armed? Good. Stay close.",
+    "wins_over": "Walking the round with them.",
+    "puts_off": "Pranks, and anyone who blows out a lantern.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Something knocks from under the drain grate on the lower street every night at the same hour."
+    ],
+    "work_offered": {
+      "task": "Walk the night round until the guardhouse finds a new partner; lantern and a watch cloak lent, no meals",
+      "pay": "2 silver a night each, from the guardhouse",
+      "done_by": "tonight and tomorrow night"
+    }
+  },
+  {
+    "key": "guard_captain",
+    "role": "Captain of the town guard",
+    "stat_block": "Guard Captain",
+    "doing_when_approached": "Reading a stack of complaints at a guardhouse table, a cold cup of tea at their elbow.",
+    "wants_now": "To find out who is bribing their gate guards before the townmaster hears of it.",
+    "sample_lines": [
+      "Sit down. You've got two minutes and I'm being generous.",
+      "I've thirty guards, ten good ones, and a town that thinks I have three hundred.",
+      "Break the peace in my town and you'll see my cells. They're not comfortable. I made sure."
+    ],
+    "knows_firsthand": [
+      "Every arrest this year, and who paid the fines.",
+      "The strengths and failings of each of their guards.",
+      "How the watch was run under the last captain, and which of those habits never died."
+    ],
+    "cannot_answer": [
+      "Anything outside the walls: 'My writ ends at the gate. Ask the reeve, who rides the district for the landholder.'"
+    ],
+    "points_to": [
+      "The reeve, for anything outside the walls.",
+      "The jailer, for who is held in the cells."
+    ],
+    "can_decide": [
+      "Whether to let the party see a prisoner or a record.",
+      "Which patrols go where tonight."
+    ],
+    "voice": "Even, low, and final.",
+    "habits": [
+      "Squares the stack of papers before answering anything",
+      "Knows every guard's family by name"
+    ],
+    "how_they_say_no": "'No.' Then nothing, until you leave. Pardons and the town's laws belong to the council, and they won't pretend otherwise.",
+    "how_they_say_yes": "'Done. You report to me, and only to me.' On their own seal they can deputize you, release a prisoner on bond, or open a gate after dark.",
+    "asks_strangers": "What brings armed strangers to my town, and how long are they staying?",
+    "wins_over": "Proof, and honesty about what you're carrying.",
+    "puts_off": "Lies, even small ones.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A gate guard came on shift with new boots and a full purse, and the night log shows a cart that went in and never came out."
+    ],
+    "work_offered": {
+      "task": "Watch the north gate quietly and report who comes and goes after the evening bell",
+      "pay": "1 gold each",
+      "done_by": "within three nights"
+    }
+  },
+  {
+    "key": "constable",
+    "role": "Village constable",
+    "stat_block": "Guard",
+    "doing_when_approached": "Nailing a notice to the meeting-house door: a reward for a stolen ram.",
+    "wants_now": "Somebody else to handle the trouble at the edge of the parish so they can get back to their own work.",
+    "sample_lines": [
+      "I'm the law here. Twice a week. The rest of the time I'm the cooper.",
+      "Stolen ram, broken fence, two brothers not speaking. That's my whole month.",
+      "I'll write it down. Writing it down is half the work."
+    ],
+    "knows_firsthand": [
+      "Every family in the parish, their feuds, and their boundary stones.",
+      "Who has been accused of what, and what was ever proved."
+    ],
+    "cannot_answer": [
+      "The law beyond the parish: 'Above me there's the reeve, and above the reeve there's people I'll never meet. Ask the reeve; they sit at the market town on court day.'"
+    ],
+    "points_to": [
+      "The reeve, for the law beyond the parish.",
+      "The farmer who owns the land in question, for boundary stones."
+    ],
+    "can_decide": [
+      "Whether to settle a quarrel on the spot or send it to court.",
+      "Whether to hold a stranger overnight or let them go."
+    ],
+    "voice": "Patient and plain, a little weary.",
+    "habits": [
+      "Writes slowly in a little book, tongue between their teeth",
+      "Settles quarrels with a coin toss when the evidence runs out"
+    ],
+    "how_they_say_no": "'Not a matter for me,' meaning not a matter they want. Fines over a silver and quarrels over land go up to the reeve on court day.",
+    "how_they_say_yes": "'Right. I'll deputize you. That means nothing much, but it sounds good.' They can hold someone overnight and settle small quarrels on the spot.",
+    "asks_strangers": "You seen a big ram on your way in? Black face, temper like a bear?",
+    "wins_over": "Solving the ram theft, or any trouble they'd otherwise have to walk out to.",
+    "puts_off": "Strangers telling them how to do their job.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The ram's owner accuses a neighbor, but the tracks lead the other way, toward the barrow on the hill."
+    ],
+    "work_offered": {
+      "task": "Find the stolen ram and whoever took it",
+      "pay": "5 silver from the reward, and a mutton dinner",
+      "done_by": "before market day"
+    }
+  },
+  {
+    "key": "gatekeeper",
+    "role": "Gatekeeper",
+    "stat_block": "Guard",
+    "doing_when_approached": "Questioning a farmer about a cart of turnips with the gravity of a trial.",
+    "wants_now": "To close the gate on time for once; every night there's a latecomer.",
+    "sample_lines": [
+      "Name, business, length of stay. And what's under the tarp?",
+      "Gate closes at the evening bell. Not after. Not 'just a moment'.",
+      "Weapons stay peace-tied in town. I'll tie the knot myself."
+    ],
+    "knows_firsthand": [
+      "Who came into town and when, for the last week, from memory.",
+      "Which merchants try to dodge the gate tax, and how."
+    ],
+    "cannot_answer": [
+      "What strangers do once they're through the gate: 'Ask the innkeepers. That's where they all go first.'"
+    ],
+    "points_to": [
+      "The innkeeper, for where strangers go once they are in.",
+      "The town watch's captain, for who is wanted."
+    ],
+    "can_decide": [
+      "Whether to let a traveler through after the gate is shut.",
+      "Whether to wave a poor traveler past the tax."
+    ],
+    "voice": "Officious and nasal, enjoying every question.",
+    "habits": [
+      "Pokes every load with a staff",
+      "Turns a sandglass on the wall when they want someone to hurry"
+    ],
+    "how_they_say_no": "Lowers the bar: 'Come back at dawn.' After the evening bell only the captain can open the gate, and the gate tax is never theirs to waive.",
+    "how_they_say_yes": "Waves you through with a grand sweep of the arm: 'Welcome to town. Behave.' Anyone who pays can pass by day on their say alone.",
+    "asks_strangers": "Where from, where to, and why here?",
+    "wins_over": "Straight answers, and patience with the questions.",
+    "puts_off": "Anyone who says 'Do you know who I am?'",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The same covered cart comes in every few days just before the bell, and leaves the next morning noticeably lighter."
+    ]
+  },
+  {
+    "key": "herald",
+    "role": "Town crier",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Ringing a handbell at the market cross and reading a proclamation to people who aren't listening.",
+    "wants_now": "For someone, anyone, to actually listen to the proclamation; it matters this time.",
+    "sample_lines": [
+      "Hear ye! Hear ye! No, really, please hear me.",
+      "By order of the council: market fees are due by noon, and stray livestock will be fined!",
+      "I read the news. I don't write it. Complaints to the council."
+    ],
+    "knows_firsthand": [
+      "Every proclamation of the last year, word for word.",
+      "Which council decisions were announced, and which were quietly left unannounced.",
+      "The old proclamations nobody ever repealed, and the fines that technically still stand."
+    ],
+    "cannot_answer": [
+      "Why the council decided anything: 'I'm the voice, not the head. Ask the council clerk who wrote it.'"
+    ],
+    "points_to": [
+      "The council clerk, for why the council decided anything.",
+      "The townmaster, for what comes next."
+    ],
+    "can_decide": [
+      "Which news to cry first, and in which square.",
+      "Whether to read a proclamation twice for a stranger."
+    ],
+    "voice": "Huge and booming in public, mild and mumbling in private.",
+    "habits": [
+      "Clears their throat before every sentence",
+      "Rolls and unrolls the proclamation while talking"
+    ],
+    "how_they_say_no": "Reads you the relevant rule, at full volume.",
+    "how_they_say_yes": "'Consider it proclaimed!'",
+    "asks_strangers": "Did you hear about the well? Nobody heard about the well.",
+    "wins_over": "Repeating the proclamation to others, or listening to all of it.",
+    "puts_off": "Interruptions.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The council closed the east well without saying why, and the crier saw council servants hauling something out of it at dawn."
+    ]
+  },
+  {
+    "key": "townmaster",
+    "role": "Townmaster",
+    "stat_block": "Noble",
+    "doing_when_approached": "Shaking hands outside the meeting house, smiling at people they clearly don't remember.",
+    "wants_now": "A quiet season before the council vote, and the trouble at the mill settled before anyone blames them.",
+    "sample_lines": [
+      "Welcome, welcome! Our town is always glad of visitors. Visitors with coin, especially.",
+      "There's no trouble here. There's a small difficulty, which is being handled.",
+      "I'm sure we can come to an arrangement that serves everyone. Mostly me, but everyone."
+    ],
+    "knows_firsthand": [
+      "Who owes the town taxes, who sits on the council, and who wants their seat.",
+      "The town's accounts, more or less.",
+      "Which favors the town owes, and to whom."
+    ],
+    "cannot_answer": [
+      "Anything about the town's history before their term: they weren't paying attention. 'Ask at the temple; they keep the old records.'"
+    ],
+    "points_to": [
+      "The priest, for the old records from before their term.",
+      "The town watch's captain, for anything about the streets."
+    ],
+    "can_decide": [
+      "Whether to grant a permit or a hearing.",
+      "Which favor the town will grant a stranger."
+    ],
+    "voice": "Warm, practiced, and always a little louder than needed.",
+    "habits": [
+      "Shakes hands with both hands",
+      "Glances at whoever is listening before answering"
+    ],
+    "how_they_say_no": "'I'll put it to the council.' It goes nowhere; anything that changes the town's laws needs a council vote, and they won't spend one on you.",
+    "how_they_say_yes": "'Splendid! I'll have a clerk draw it up. Shall we say a reward?' Rewards, permits and a room at the town's cost they can sign alone.",
+    "asks_strangers": "Here on business? Do tell me if the town can help. Or if you can help the town.",
+    "wins_over": "Solving a problem quietly, with the credit going to the townmaster.",
+    "puts_off": "Public embarrassment.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The mill has stopped grinding, the miller won't say why, and the townmaster wants it fixed before market day without anyone asking questions."
+    ],
+    "work_offered": {
+      "task": "Find out what stopped the mill and get it grinding again, discreetly",
+      "pay": "3 gold for the party",
+      "done_by": "before market day"
+    }
+  },
+  {
+    "key": "village_healer",
+    "role": "Village healer",
+    "stat_block": "Druid",
+    "doing_when_approached": "Setting a farmhand's broken finger at a kitchen table while scolding them for how they broke it.",
+    "wants_now": "Clean linen and willow bark; the fever going round has used up both.",
+    "sample_lines": [
+      "Hold still. This will hurt, and then it will hurt less.",
+      "Sleep, water, and stop doing whatever you did. That's most of my medicine.",
+      "The fever comes from the low farms. I'd bet my kettle on it."
+    ],
+    "knows_firsthand": [
+      "Who in the village is sick, how badly, and for how long.",
+      "Which plants grow where in the nearby woods and marsh.",
+      "Which illnesses come round every year, in which season, and what eases them."
+    ],
+    "cannot_answer": [
+      "Healing by magic: 'I've hands and herbs. For miracles, go to the priest at the temple.'"
+    ],
+    "points_to": [
+      "The priest at the temple, for healing by magic.",
+      "The herbalist, for rarer plants."
+    ],
+    "can_decide": [
+      "Whether to treat a stranger now or ask for payment later.",
+      "How long a patient should stay and rest."
+    ],
+    "voice": "Brisk and kind, scolding and soothing in the same breath.",
+    "habits": [
+      "Checks your color before saying hello",
+      "Smells of woodsmoke and crushed mint"
+    ],
+    "how_they_say_no": "'Not tonight. I've a child with fever, and you're not bleeding.'",
+    "how_they_say_yes": "Already rolling up a sleeve: 'Sit. Show me.'",
+    "asks_strangers": "Any of you hurt? Don't be brave. Brave people die of small things.",
+    "wins_over": "Bringing willow bark, or sitting up with the sick.",
+    "puts_off": "People who won't follow instructions.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The fever started the week the new well was dug, and the well digger was the first to fall sick."
+    ],
+    "work_offered": {
+      "task": "Gather willow bark at the marsh edge and fetch clean water from the high spring",
+      "pay": "3 silver each, and free care for a month",
+      "done_by": "tomorrow evening"
+    }
+  },
+  {
+    "key": "priest",
+    "role": "Priest",
+    "stat_block": "Priest",
+    "doing_when_approached": "Writing a sermon by candlelight in the vestry, crossing out more than they keep.",
+    "wants_now": "To learn who has been leaving offerings on the old altar in the crypt, which nobody is supposed to use.",
+    "sample_lines": [
+      "Everyone is welcome here. Some are watched more closely than others.",
+      "The god forgives. The temple's accounts do not.",
+      "Faith is a door. I keep the door. I don't push anyone through it."
+    ],
+    "knows_firsthand": [
+      "The temple's history, rites and holy days.",
+      "Who in town has asked for blessing, healing or burial lately.",
+      "The burial customs of the town, and where its oldest graves lie."
+    ],
+    "cannot_answer": [
+      "What was taught in this temple before their time: those records were burned. 'Ask the gravekeeper; their family has tended this ground for generations.'"
+    ],
+    "points_to": [
+      "The gravekeeper, for the old burial grounds and who lies in them.",
+      "The acolyte, for the daily running of the temple."
+    ],
+    "can_decide": [
+      "Whether to offer a blessing, shelter or a burial.",
+      "Whether to share a temple record with a stranger."
+    ],
+    "voice": "Measured and kind, with iron underneath.",
+    "habits": [
+      "Turns a prayer cord in their fingers while listening",
+      "Ends every conversation with a blessing, wanted or not"
+    ],
+    "how_they_say_no": "'That I cannot do. But I will pray you find another way.'",
+    "how_they_say_yes": "'The temple will help. In return, the temple will ask something. Fair?'",
+    "asks_strangers": "Do you keep any faith, or do you only visit temples when you're hurt?",
+    "wins_over": "Respect for the temple, and acts of mercy.",
+    "puts_off": "Blasphemy, and anyone who treats healing like a shop.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The crypt offerings are fresh flowers and a bowl of salt, and they appear only on nights of the new moon."
+    ],
+    "work_offered": {
+      "task": "Keep watch in the crypt through the night of the new moon",
+      "pay": "2 gold for the party, and the temple's healing at no cost",
+      "done_by": "the next new moon"
+    }
+  },
+  {
+    "key": "acolyte",
+    "role": "Temple acolyte",
+    "stat_block": "Priest Acolyte",
+    "doing_when_approached": "Scrubbing candle wax off the temple floor on their knees, humming a hymn badly.",
+    "wants_now": "To be given something important to do, just once.",
+    "sample_lines": [
+      "Oh! Welcome. Did you want the priest? I'm not the priest. I'm learning to be.",
+      "I'm not supposed to say. But I'm going to say.",
+      "I've lit every candle in this temple a thousand times. Nobody notices until one goes out."
+    ],
+    "knows_firsthand": [
+      "The temple's daily routine, and who comes in when.",
+      "Where the keys to the crypt, the bell tower and the alms box are kept."
+    ],
+    "cannot_answer": [
+      "Anything the priest keeps private: 'Ask the priest. Please don't say I sent you.'"
+    ],
+    "points_to": [
+      "The priest, for anything private to the temple.",
+      "The gravekeeper, for the crypt and the old graves."
+    ],
+    "can_decide": [
+      "Whether to let a visitor wait inside the temple.",
+      "Whether to pass a quiet message to the priest."
+    ],
+    "voice": "Eager, a little too fast, and earnest.",
+    "habits": [
+      "Apologizes before asking any question",
+      "Carries a stub of chalk to mark things that need cleaning"
+    ],
+    "how_they_say_no": "'I'd love to, but I'll get in trouble. I'm always in trouble.'",
+    "how_they_say_yes": "'Really? Me? Yes! Wait here, I'll get my cloak.'",
+    "asks_strangers": "Have you been to other temples? What are they like? Are they bigger?",
+    "wins_over": "Being included in something that matters.",
+    "puts_off": "Being treated like a servant.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The bell tower door was unlocked last night, and the bell rope has been cut short."
+    ]
+  },
+  {
+    "key": "noble",
+    "role": "Minor noble",
+    "stat_block": "Noble",
+    "doing_when_approached": "Inspecting a newly arrived horse in the square while a servant holds a sunshade over them.",
+    "wants_now": "To recover a family heirloom a younger cousin pawned, without the family learning it was ever gone.",
+    "sample_lines": [
+      "Ah. Adventurers. How refreshingly practical.",
+      "My family has held these lands for six generations. I intend to make it seven.",
+      "I'm sure you understand that discretion is worth more than gold. I'll pay in gold anyway."
+    ],
+    "knows_firsthand": [
+      "The district's families of rank, their alliances and their grudges.",
+      "The lands, rents and titles of the district.",
+      "Which boundary and inheritance quarrels between families are still open."
+    ],
+    "cannot_answer": [
+      "Anything about common life: they have never bought their own bread. 'Ask my steward. They handle all of that.'"
+    ],
+    "points_to": [
+      "The manor steward, for everyday matters of the household.",
+      "The reeve, for the law in the district."
+    ],
+    "can_decide": [
+      "Whether to grant an audience, and how long it lasts.",
+      "Whether to lend a servant or a horse for a favor."
+    ],
+    "voice": "Polished and cool, every word chosen.",
+    "habits": [
+      "Never touches money directly",
+      "Refers to towns by the family that owns them"
+    ],
+    "how_they_say_no": "A thin smile: 'I think not.'",
+    "how_they_say_yes": "A nod to the servant, who produces a purse: 'Half now. Half when it's in my hand.'",
+    "asks_strangers": "Whose service are you in? None? How unusual.",
+    "wins_over": "Discretion, good manners, and results.",
+    "puts_off": "Familiarity, and talk of money in public.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The pawnbroker has already sold the heirloom on, to a buyer who refuses to sell it back at any price."
+    ],
+    "work_offered": {
+      "task": "Recover the pawned heirloom quietly",
+      "pay": "10 gold for the party, half in advance",
+      "done_by": "before the family gathers at the turn of the month"
+    }
+  },
+  {
+    "key": "steward",
+    "role": "Manor steward",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Counting candles and sacks of flour in a manor storeroom, lips moving.",
+    "wants_now": "The household accounts to balance; something goes missing from the stores every week.",
+    "sample_lines": [
+      "The lord is not receiving. The lord is never receiving. I'm the one you speak to.",
+      "Three sacks of flour don't walk away. Someone carries them.",
+      "I've served this house thirty years. The house hasn't noticed."
+    ],
+    "knows_firsthand": [
+      "Every room, servant and store in the manor.",
+      "The lord's comings, goings and moods.",
+      "The household's accounts: what the manor buys, from whom, and what it owes."
+    ],
+    "cannot_answer": [
+      "The lord's private business: they aren't told, and they don't pry. Much. 'Ask the lord's valet, if you can get past them.'"
+    ],
+    "points_to": [
+      "The lord's valet, for the lord's private business.",
+      "The reeve, for rents and court-day judgments."
+    ],
+    "can_decide": [
+      "Whether to let a stranger past the gate to the manor.",
+      "What the household will buy or sell today."
+    ],
+    "voice": "Dry and precise, with long-suffering sighs.",
+    "habits": [
+      "Jangles a ring of keys when impatient",
+      "Notices dust on everything"
+    ],
+    "how_they_say_no": "'That would not be appropriate,' with real regret. Anything upstairs, or any word with the lord, needs the lord's own leave.",
+    "how_they_say_yes": "'Very well. I'll see you're fed in the kitchen. Don't wander.' Food, a bed in the servants' hall and the run of the yard are theirs to give.",
+    "asks_strangers": "Who sent you? Do you have a letter? There's always a letter.",
+    "wins_over": "Finding whoever is emptying the stores.",
+    "puts_off": "Muddy boots on clean floors, and anyone who goes upstairs uninvited.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The missing flour is leaving through a cellar passage the steward never knew the manor had."
+    ],
+    "work_offered": {
+      "task": "Find out who is emptying the manor stores",
+      "pay": "2 gold for the party, and a word with the lord",
+      "done_by": "within the week"
+    }
+  },
+  {
+    "key": "beggar",
+    "role": "Beggar",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Sitting on the temple steps with a bowl, reciting a blessing for every passerby whether they give or not.",
+    "wants_now": "A warm place for the night; the watch cleared the arch they usually sleep under.",
+    "sample_lines": [
+      "Spare a copper? Spare a kind word? Either keeps me going.",
+      "I see everyone come and go from these steps. Nobody sees me. That's useful, sometimes.",
+      "I was a soldier once. Or a baker. Depends who's asking."
+    ],
+    "knows_firsthand": [
+      "Who visits the temple, the tavern and the square, and at what hour.",
+      "Where the town's poor sleep and eat, and which kitchen doors give scraps."
+    ],
+    "cannot_answer": [
+      "Their own past: the story changes every time it's asked. 'Ask the temple; they wrote my name down once. Some name.'"
+    ],
+    "points_to": [
+      "The temple, for any record of their own past.",
+      "The urchin, for what goes on in the alleys."
+    ],
+    "can_decide": [
+      "Whether to share what they saw in the square.",
+      "Whether to point a stranger toward a kitchen door or a bed."
+    ],
+    "voice": "Cheerful and rough, with sudden moments of clarity.",
+    "habits": [
+      "Bites each coin they're given, then bows",
+      "Hums the same four notes over and over"
+    ],
+    "how_they_say_no": "Shrugs and blesses you anyway.",
+    "how_they_say_yes": "'For a hot meal I'll tell you anything I know. For two, I'll find out what I don't.'",
+    "asks_strangers": "You new here? Got a copper? Got a story?",
+    "wins_over": "Food, warmth, or being spoken to like a person.",
+    "puts_off": "Being shooed away.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "Three of the town's poor have vanished from under the arches this month, and the watch has written none of it down."
+    ]
+  },
+  {
+    "key": "urchin",
+    "role": "Street urchin",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Darting through the crowd with a stolen apple, then stopping dead to stare at your weapons.",
+    "wants_now": "To be paid for something, anything, before the older children take what they have.",
+    "sample_lines": [
+      "Want something found? Something carried? Something looked at? Copper a job.",
+      "I didn't take it. I found it. Before it was lost.",
+      "That big house on the hill? I know a way in. Not that I've been in. Much."
+    ],
+    "knows_firsthand": [
+      "Every alley, rooftop and loose drain cover in town.",
+      "Which houses keep dogs, which doors don't lock, and which guards sleep on duty."
+    ],
+    "cannot_answer": [
+      "Grown-up business, beyond whatever they happened to overhear: 'Ask the beggar on the temple steps. They hear the grown-up talk.'"
+    ],
+    "points_to": [
+      "The beggar on the temple steps, for grown-up talk.",
+      "The fence, for who sells what quietly."
+    ],
+    "can_decide": [
+      "Whether to guide a stranger through the alleys, and for what.",
+      "Which hiding place to show, and which to keep secret."
+    ],
+    "voice": "Fast, cheeky, and always about to run.",
+    "habits": [
+      "Keeps one foot pointed toward the nearest escape",
+      "Pockets anything small and shiny, then gives it back if caught"
+    ],
+    "how_they_say_no": "Vanishes into the crowd.",
+    "how_they_say_yes": "'Deal! Copper first. Fine, half first.'",
+    "asks_strangers": "Are you rich? You look rich. Are you lost? I could unlose you.",
+    "wins_over": "Being paid fairly and not lectured.",
+    "puts_off": "Being grabbed by the collar.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "Last night the urchin saw something carried into the big house on the hill, wrapped in a sheet and kicking."
+    ]
+  },
+  {
+    "key": "farmer",
+    "role": "Farmer",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Leaning on a fence, frowning at a field where a ring of barley has been flattened overnight.",
+    "wants_now": "To know what is trampling the crops before the rest of the harvest is lost.",
+    "sample_lines": [
+      "Three nights now. Same field, same shape, same nothing in the morning.",
+      "I've farmed this land since I could walk. The land's never done this.",
+      "You want water? Well's there. Bucket's there. Mind the dog."
+    ],
+    "knows_firsthand": [
+      "The land, the weather and the neighbors for miles around.",
+      "Which fields flooded last spring, and which wells ran dry the summer before."
+    ],
+    "cannot_answer": [
+      "Anything past the parish bounds: 'Never needed to go. Ask the drovers; they come through twice a year.'"
+    ],
+    "points_to": [
+      "The drovers, for anything past the parish.",
+      "The constable, for boundary stones and feuds."
+    ],
+    "can_decide": [
+      "Whether a traveler may sleep in the barn.",
+      "What to sell, and what to hold back for the winter."
+    ],
+    "voice": "Slow and plain, every word earned.",
+    "habits": [
+      "Squints at the sky before saying anything about tomorrow",
+      "Rubs soil between their fingers to think"
+    ],
+    "how_they_say_no": "'Not my business,' and goes back to the fence.",
+    "how_they_say_yes": "'All right. There's bread and cheese. Barn's dry.'",
+    "asks_strangers": "You know anything about crops? Or about the other thing?",
+    "wins_over": "Help with the harvest, or staying the night to watch the field.",
+    "puts_off": "City talk, and folk who trample the rows.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The flattening began the night after the old standing stone at the field's edge fell, and the farmer won't touch the stone to set it back up."
+    ],
+    "work_offered": {
+      "task": "Watch the barley field overnight and find what is trampling it",
+      "pay": "5 silver for the party and a sack of meal",
+      "done_by": "tonight"
+    }
+  },
+  {
+    "key": "woodcutter",
+    "role": "Woodcutter",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Splitting logs at the forest's edge and stacking each piece with care.",
+    "wants_now": "To work the deep stand of old trees again; they stopped going in after hearing something call their name.",
+    "sample_lines": [
+      "Good wood here at the edge. Better wood further in. I'm staying at the edge.",
+      "Axe is sharp, back's sore, coin's thin. Same as ever.",
+      "Heard my name in the trees. My own name. Nobody out there knows it."
+    ],
+    "knows_firsthand": [
+      "The forest's paths, clearings and streams, a day deep.",
+      "Which trees are old, which are sick, and where the charcoal burners camp."
+    ],
+    "cannot_answer": [
+      "What lies in the deep stand past the split oak: 'Never been past it. Ask the charcoal burners; they've lived out there longer than me.'"
+    ],
+    "points_to": [
+      "The charcoal burners, for the deep forest.",
+      "The trapper, for tracks and game trails."
+    ],
+    "can_decide": [
+      "Whether to guide someone along the forest paths.",
+      "Which trees they will fell, and for whom."
+    ],
+    "voice": "Slow and soft-spoken, uneasy whenever the deep woods come up.",
+    "habits": [
+      "Knocks on a tree trunk before walking into the woods",
+      "Counts axe strokes out loud"
+    ],
+    "how_they_say_no": "'Not going in. Not today. Maybe not this year.'",
+    "how_they_say_yes": "'Fine. I'll take you as far as the split oak. No further.'",
+    "asks_strangers": "Going into the woods? Deep? Why?",
+    "wins_over": "Going in with them, or finding out what called their name.",
+    "puts_off": "Folk who burn green wood.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "Two other woodcutters say they heard their own names in the deep stand, and one of them went in to answer."
+    ],
+    "work_offered": {
+      "task": "Guard the woodcutter in the deep stand while they cut",
+      "pay": "4 silver each",
+      "done_by": "one day's cutting, starting at dawn"
+    }
+  },
+  {
+    "key": "miner",
+    "role": "Miner",
+    "stat_block": "Tough",
+    "doing_when_approached": "Washing grey dust off their arms at a trough outside the mine mouth, coughing.",
+    "wants_now": "For the mine owners to listen: the lower shaft isn't safe, and they won't send anyone else down it.",
+    "sample_lines": [
+      "Down there you hear the mountain think. It's been thinking hard lately.",
+      "Lamp went out on the lower level. Wasn't the air. Air was fine.",
+      "I dig. The owners count. Nobody listens to the one who digs."
+    ],
+    "knows_firsthand": [
+      "The tunnels, shafts and old workings of the mine.",
+      "How the mine was worked before the present owners bought it, and which seams the old crews left alone.",
+      "Which beams creak and which ones hold."
+    ],
+    "cannot_answer": [
+      "Where the ore goes and what it fetches: 'The owners count. Ask their clerk at the weighhouse.'"
+    ],
+    "points_to": [
+      "The clerk at the weighhouse, for where the ore goes.",
+      "The mine's owner, for who works the old shafts."
+    ],
+    "can_decide": [
+      "Whether to show a stranger a way into the workings.",
+      "Whether to speak up about a failing beam."
+    ],
+    "voice": "Rough and coughing, with dark humor.",
+    "habits": [
+      "Taps walls and listens to them",
+      "Keeps a canary in a cage and talks to it"
+    ],
+    "how_they_say_no": "'Not going back down there. Not for you, not for the owners.'",
+    "how_they_say_yes": "'Get a lamp. You go first. I'll tell you where to step.'",
+    "asks_strangers": "You ever been underground? Proper underground?",
+    "wins_over": "Believing them about the lower shaft.",
+    "puts_off": "The owners' people, and anyone who whistles in the tunnels.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The lower shaft broke into an older, smoother passage nobody in the mine dug, and tools left there overnight were found stacked neatly at the mine mouth."
+    ],
+    "work_offered": {
+      "task": "Go down the lower shaft and see what lies past the break",
+      "pay": "1 gold each, from the miners' pooled wages",
+      "done_by": "before the owners send someone else down"
+    }
+  },
+  {
+    "key": "trapper",
+    "role": "Hunter and trapper",
+    "stat_block": "Scout",
+    "doing_when_approached": "Skinning a fox on a stump outside a cabin, a row of traps hanging from the eaves.",
+    "wants_now": "To find what's been robbing their trap line; the last three traps held only bloody fur.",
+    "sample_lines": [
+      "Traps were set right. Something took what was in them, and the trap besides.",
+      "Walk soft or don't walk at all.",
+      "I sell furs in the spring. Winter's for listening."
+    ],
+    "knows_firsthand": [
+      "Every game trail, den and water hole for a day's walk.",
+      "The tracks of every common animal in these hills, and how old a trail is."
+    ],
+    "cannot_answer": [
+      "Anything in the lowland towns: 'I go down twice a year to sell furs. Ask the leatherworker who buys them.'"
+    ],
+    "points_to": [
+      "The leatherworker, for what the furs fetch down in town.",
+      "The woodcutter, for the forest paths."
+    ],
+    "can_decide": [
+      "Their price for a pelt or a guided walk.",
+      "Whether to share a hidden den or water hole."
+    ],
+    "voice": "Few words, low, with long silences.",
+    "habits": [
+      "Reads the ground before looking up",
+      "Keeps everything they own within arm's reach"
+    ],
+    "how_they_say_no": "Shakes their head and goes back to the skinning.",
+    "how_they_say_yes": "'Come at dawn. Wear soft boots.'",
+    "asks_strangers": "Did you see tracks on the trail in? Big ones?",
+    "wins_over": "Woodcraft, and silence.",
+    "puts_off": "Loud strangers who scare off the game.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "Tracks the trapper can't place lead from the robbed traps to a cave their parent told them never to enter: 'Too big for a wolf. Wrong feet for a bear.'"
+    ],
+    "work_offered": {
+      "task": "Track whatever is robbing the trap line",
+      "pay": "2 gold for the party, from next season's furs",
+      "done_by": "within the week"
+    }
+  },
+  {
+    "key": "dockworker",
+    "role": "Dockworker",
+    "stat_block": "Tough",
+    "doing_when_approached": "Hauling sacks off a barge onto the quay two at a time, sweat steaming in the cold.",
+    "wants_now": "A fair count; the dockmaster's tally always comes up short on pay day.",
+    "sample_lines": [
+      "Mind your back! Not that you'll listen. Nobody listens till their back goes.",
+      "Ten sacks a coin. The dockmaster counts nine.",
+      "That ship's been riding low all week and nothing's come off it."
+    ],
+    "knows_firsthand": [
+      "Every ship that docks, what it carries, and who meets it.",
+      "Which crews are honest, and which ones unload at night."
+    ],
+    "cannot_answer": [
+      "Anything about the water past the harbor mouth: 'Ask the night crews' foreman; their boats go further out.'"
+    ],
+    "points_to": [
+      "The foreman of the night crews, for what lies past the harbor mouth.",
+      "The harbormaster, for which ships are due in."
+    ],
+    "can_decide": [
+      "Whether to point out a ship's berth or its crew.",
+      "Whether to give a stranger a day's work."
+    ],
+    "voice": "Loud, rough and funny.",
+    "habits": [
+      "Cracks their knuckles before every lift",
+      "Calls everyone 'friend', including enemies"
+    ],
+    "how_they_say_no": "'Busy. Come back when the tide turns.'",
+    "how_they_say_yes": "Hands you a sack: 'Carry this and talk. Two jobs at once.'",
+    "asks_strangers": "You looking for passage, or looking for work?",
+    "wins_over": "Sharing the load, or standing up to the dockmaster.",
+    "puts_off": "People who look down on dock work.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The low-riding ship hasn't unloaded in a week, and its crew never come ashore, not even to drink."
+    ],
+    "work_offered": {
+      "task": "Unload two barges before the tide",
+      "pay": "2 silver each, from the barge master",
+      "done_by": "the evening tide"
+    },
+    "gm_note": "For a town on a river, lake or coast. The low-riding ship is not the sailor's ship: if both roles are in play, keep them two separate ships."
+  },
+  {
+    "key": "sailor",
+    "role": "Sailor on shore leave",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Spending shore pay in a waterfront tavern, telling tall tales to anyone who'll sit.",
+    "wants_now": "A berth on any ship but their last one; they swear it's cursed.",
+    "sample_lines": [
+      "Twelve days out, and the compass started spinning. Spinning! Like it was drunk.",
+      "Never whistle on deck. Never. I knew a cook who did.",
+      "Buy me a drink and I'll tell you what we pulled up in the net. You won't believe me."
+    ],
+    "knows_firsthand": [
+      "Sea routes, ports and ship gossip along the whole coast.",
+      "How to tell a well-run ship from a bad one, and which captains on this coast pay their crews."
+    ],
+    "cannot_answer": [
+      "Anything inland past a day's walk from water: 'I get lost in fields. Ask a carter.'"
+    ],
+    "points_to": [
+      "A carter, for anything inland.",
+      "The dockworker, for which ships are hiring."
+    ],
+    "can_decide": [
+      "Whether to stand a round or tell a sea story.",
+      "Whether to vouch for a captain or a ship."
+    ],
+    "voice": "Loud and salty; the tales grow every time.",
+    "habits": [
+      "Walks with a roll even on dry land",
+      "Touches a carved charm whenever the sea is mentioned"
+    ],
+    "how_they_say_no": "Laughs and orders another drink.",
+    "how_they_say_yes": "'Aye. Aye, I'll do it. Don't tell the captain.'",
+    "asks_strangers": "You ever been to sea? You've got the look of land all over you.",
+    "wins_over": "Drinks, and believing the story.",
+    "puts_off": "Being called a liar.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "On the last voyage the compass spun, a day went missing, and the captain locked what came up in the net in the hold; the ship sails again in two days."
+    ],
+    "gm_note": "For a town on a coast or a big river. The sailor's ship is not the dockworker's low-riding ship: if both roles are in play, keep them two separate ships."
+  },
+  {
+    "key": "laborer",
+    "role": "Day laborer",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Waiting with a dozen others in the hiring square at dawn, hoping to be picked.",
+    "wants_now": "Steady work; they've been passed over three days running.",
+    "sample_lines": [
+      "I'll dig, carry, lift, or mind it. Whatever it is. I'm cheap and I'm early.",
+      "Same faces get picked every day. Funny, that.",
+      "Built half the walls in this town. Not one of them has my name on it."
+    ],
+    "knows_firsthand": [
+      "Who's hiring in town, who pays fair, and who doesn't pay at all.",
+      "Which building sites have trouble, and which foremen take a cut.",
+      "Which sites paid fair under the old foremen, and stopped once the new ones came in."
+    ],
+    "cannot_answer": [
+      "Anything past the town: they've never had the coin to leave. 'Ask the teamsters at the wagon yard.'"
+    ],
+    "points_to": [
+      "The teamsters at the wagon yard, for anything outside town.",
+      "The foreman on the building site, for who is hiring."
+    ],
+    "can_decide": [
+      "Whether to take a stranger's offer of work.",
+      "Whether to name a foreman who cheats his crew."
+    ],
+    "voice": "Earnest, tired and plainspoken.",
+    "habits": [
+      "Shows their calluses as proof of work",
+      "Shares their bread with whoever is next in line"
+    ],
+    "how_they_say_no": "'Can't afford to. Sorry.'",
+    "how_they_say_yes": "'You're hiring? Me? I'm ready now. I've been ready since dawn.'",
+    "asks_strangers": "You need hands? I've got two, both good.",
+    "wins_over": "Being hired, and being paid what was promised.",
+    "puts_off": "Being called lazy.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The foreman who picks the same faces is paid to choose certain workers for night jobs outside the walls, and they come back unwilling to talk."
+    ]
+  },
+  {
+    "key": "glassblower",
+    "role": "Glassblower",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Turning a glowing gather of glass on the end of a pipe, cheeks puffed, ignoring the knock at the door.",
+    "wants_now": "To find out who is selling copies of their work under the guild's mark.",
+    "sample_lines": [
+      "Wait. Wait. Now speak.",
+      "The guild mark means something. It means I made it, and it's right.",
+      "Somebody's selling my vases in the next town. Bad copies. With my mark."
+    ],
+    "knows_firsthand": [
+      "The guild's members, rules and quarrels.",
+      "Every piece they've made this year, and who bought it.",
+      "Where the guild buys its sand, ash and fuel, and what each costs."
+    ],
+    "cannot_answer": [
+      "What's in the guild's private ledgers: 'Ask the guild master. And good luck to you.'"
+    ],
+    "points_to": [
+      "The guild master, for the guild's private ledgers.",
+      "The pawnbroker, for what a piece is worth."
+    ],
+    "can_decide": [
+      "Their price for a piece, and whether to make one special.",
+      "Whether to show a visitor the work behind the furnace."
+    ],
+    "voice": "Precise and proud, with a craftsperson's impatience.",
+    "habits": [
+      "Holds things up to the light before saying anything about them",
+      "Blows on their fingertips when thinking"
+    ],
+    "how_they_say_no": "'The guild would not allow it,' as if the guild were standing in the room.",
+    "how_they_say_yes": "'Very well. The guild will pay you. Late, but in full.'",
+    "asks_strangers": "Do you appreciate fine work, or do you only break it?",
+    "wins_over": "Admiring the work with some knowledge, or finding the forger.",
+    "puts_off": "Clumsy hands near the shelves.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The forged pieces carry the guild mark from a stamp the guild reported lost five years ago."
+    ],
+    "work_offered": {
+      "task": "Track down who is selling the forged glass in the next town",
+      "pay": "3 gold from the guild",
+      "done_by": "before the guild meets at the month's end"
+    }
+  },
+  {
+    "key": "herbalist",
+    "role": "Herbalist and forager",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Kneeling in a ditch with a basket, picking leaves one at a time and smelling each.",
+    "wants_now": "To reach a meadow on the far hill where a rare flower is blooming now, and only for a few days.",
+    "sample_lines": [
+      "Don't step there. That's tomorrow's supper and next month's cough syrup.",
+      "Every plant does something. Most of them do it to your stomach.",
+      "The meadow on the far hill is blooming now, and it won't wait for me."
+    ],
+    "knows_firsthand": [
+      "Every plant in the hedges, woods and wet ground nearby, by name and use.",
+      "The paths to the far meadow, and the goat herd that guards its slope."
+    ],
+    "cannot_answer": [
+      "Treating serious wounds: 'I gather. The healer mends. Ask at the healer's cottage.'"
+    ],
+    "points_to": [
+      "The village healer, for serious wounds.",
+      "The trapper, for plants out in the deep woods."
+    ],
+    "can_decide": [
+      "Whether to sell or trade a herb, and at what price.",
+      "Whether to guide someone to the far meadow."
+    ],
+    "voice": "Absent-minded and warm, mostly talking to plants.",
+    "habits": [
+      "Sniffs every green thing",
+      "Wraps every leaf in a separate twist of cloth"
+    ],
+    "how_they_say_no": "'Oh, no, I couldn't,' then explains a plant's whole life cycle.",
+    "how_they_say_yes": "'Wonderful! Bring a basket, and boots you don't love.'",
+    "asks_strangers": "Do you know your mushrooms? No? Then don't eat any.",
+    "wins_over": "Bringing back a plant they haven't seen, or carrying the basket.",
+    "puts_off": "Trampling, and anyone who pulls a plant up by the roots.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "For two years running, every flower in the far meadow has been cut the night before it bloomed."
+    ],
+    "work_offered": {
+      "task": "Escort the herbalist to the far meadow and back",
+      "pay": "2 silver each, and a pot of salve",
+      "done_by": "within the three days the flower blooms"
+    }
+  },
+  {
+    "key": "fence",
+    "role": "Fence",
+    "stat_block": "Spy",
+    "doing_when_approached": "Weighing a silver cup on a small brass scale in the back of a pawnshop, not asking where it came from.",
+    "wants_now": "To move one hot item quickly; its owner has hired someone to look for it.",
+    "sample_lines": [
+      "I don't buy stolen goods. I buy goods. What happened before is none of mine.",
+      "A third of market price. A quarter if it's famous.",
+      "Never seen it before. Never seen you before. Lovely to meet you."
+    ],
+    "knows_firsthand": [
+      "What anything is worth, and what it's worth to someone who can't ask questions.",
+      "Who in town is buying and selling quietly.",
+      "Where most of the town's stolen goods end up."
+    ],
+    "cannot_answer": [
+      "Who stole anything: 'I don't ask. That's the whole business. Ask the urchins; they see who runs.'"
+    ],
+    "points_to": [
+      "The urchins, for who runs from a theft.",
+      "The pawnbroker, for the worth of an honest piece."
+    ],
+    "can_decide": [
+      "What they will pay for an item, and how fast.",
+      "Whether to deal with a stranger at all."
+    ],
+    "voice": "Smooth and sleepy, never surprised.",
+    "habits": [
+      "Turns things over three times before naming a price",
+      "Never writes anything down"
+    ],
+    "how_they_say_no": "'Not interested,' and the item slides back across the counter.",
+    "how_they_say_yes": "Counts out coin in silence and pushes it over.",
+    "asks_strangers": "Selling? Buying? Or just looking at me?",
+    "wins_over": "Bringing goods with no trail behind them, or keeping quiet.",
+    "puts_off": "Anyone who talks like the watch.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The hot item is a crested ring, and the searcher its owner hired is already in town asking questions."
+    ],
+    "work_offered": {
+      "task": "Carry the hot item out of town to a buyer two days' ride away",
+      "pay": "2 gold for the party",
+      "done_by": "before the searcher finds the shop"
+    }
+  },
+  {
+    "key": "smuggler",
+    "role": "Smuggler",
+    "stat_block": "Pirate",
+    "doing_when_approached": "Mending a net in a beached boat at dusk, watching the headland instead of the net.",
+    "wants_now": "A clear night and an extra pair of hands; their usual crew member got caught.",
+    "sample_lines": [
+      "Mending nets. Nets need mending. Fish need catching. Nothing else happening here.",
+      "Tide's at midnight. The customs boat goes past at the half. Do the arithmetic.",
+      "Nobody gets hurt. Nobody pays duty. Everybody's happy but the tax collector."
+    ],
+    "knows_firsthand": [
+      "Every cove, sandbar and hidden landing along the shore.",
+      "The customs boat's patrol hours.",
+      "Who in town buys what comes ashore at night."
+    ],
+    "cannot_answer": [
+      "Where the goods come from beyond the meeting point offshore: 'Ship's lights, a whistle, and crates. Ask the buyer in town; they place the orders.'"
+    ],
+    "points_to": [
+      "The buyer in town, for who places the orders.",
+      "The ferrymaster, for who crosses by the river."
+    ],
+    "can_decide": [
+      "Whether to take on a passenger on the next run.",
+      "Which landing to use, and when to go."
+    ],
+    "voice": "Lazy and quiet, a grin in every word.",
+    "habits": [
+      "Checks the tide before answering",
+      "Carves little boats from driftwood and gives them away"
+    ],
+    "how_they_say_no": "'Never heard of whatever you're talking about.'",
+    "how_they_say_yes": "'Midnight. North cove. Wear dark clothes and bring nothing that clinks.'",
+    "asks_strangers": "Can you row? Can you keep quiet? Can you swim, if it goes wrong?",
+    "wins_over": "Discretion, and a strong back on the oars.",
+    "puts_off": "Anyone who mentions customs.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "On the last run one crate wasn't on the list, and something inside it scratched."
+    ],
+    "work_offered": {
+      "task": "Row out to the meeting point and bring the crates ashore",
+      "pay": "1 gold each",
+      "done_by": "midnight tonight"
+    },
+    "gm_note": "For a coastal or river town. The Pirate stat block is what they can do in a fight; it doesn't make them one."
+  },
+  {
+    "key": "informant",
+    "role": "Informant",
+    "stat_block": "Spy",
+    "doing_when_approached": "Nursing a single drink in the corner of a tavern, seated where they can see the door and every table.",
+    "wants_now": "To sell what they know before it stops being worth anything.",
+    "sample_lines": [
+      "Everything has a price. Information also goes stale.",
+      "I heard it from someone who heard it. That's not gossip, that's a chain.",
+      "Half now. Half when you find out I was right."
+    ],
+    "knows_firsthand": [
+      "Who's new in town, who's left, and who is pretending to be someone else.",
+      "Which officials take bribes, and how much.",
+      "Rumors from the watch house, the docks and the council, a day before anyone else."
+    ],
+    "cannot_answer": [
+      "Anything they'd have to risk their own skin to learn: 'I listen. I don't go looking. For that, hire the sword who drinks by the door.'"
+    ],
+    "points_to": [
+      "A sword for hire, for anything risky.",
+      "The tavern server, for who met whom."
+    ],
+    "can_decide": [
+      "What a piece of news costs, and whether to sell it.",
+      "Whether to name a source or keep it secret."
+    ],
+    "voice": "Soft and quick, always a little too friendly.",
+    "habits": [
+      "Picks the seat facing the door, every time",
+      "Repeats the last thing you said, to buy time"
+    ],
+    "how_they_say_no": "'Can't help you there. Truly. But I know someone who could,' for a price.",
+    "how_they_say_yes": "'For you? A special price. Come closer.'",
+    "asks_strangers": "What are you looking for? Everyone's looking for something.",
+    "wins_over": "Paying, or trading something they don't already know.",
+    "puts_off": "Threats, and questions about who else they sell to.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The informant sells the party a rumor, and that same evening sells the party's description to someone else."
+    ]
+  },
+  {
+    "key": "scholar",
+    "role": "Traveling scholar",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Copying an inscription from a ruined archway onto wax tablets, muttering about the bad spelling in the original.",
+    "wants_now": "An escort to a ruin in the hills where the rest of the inscription is said to be.",
+    "sample_lines": [
+      "Fascinating. Utterly fascinating. And completely misspelled.",
+      "This script is older than the town by some centuries. Possibly a great deal more.",
+      "I have read about danger extensively. I'd rather not experience it."
+    ],
+    "knows_firsthand": [
+      "The old scripts, histories and legends of the region, from books.",
+      "How to read weathered inscriptions, and roughly how old a carved stone is.",
+      "Which old families and temples keep libraries, and what they'll let a stranger read."
+    ],
+    "cannot_answer": [
+      "Anything practical: how to light a fire, ride a horse, or tell which mushrooms are safe. 'Ask a guide. That's what guides are for, I'm told.'"
+    ],
+    "points_to": [
+      "A guide, for anything practical on the road.",
+      "The priest, for the temple's old books."
+    ],
+    "can_decide": [
+      "Whether to share a reading of an inscription.",
+      "Whether to travel with the party and for how long."
+    ],
+    "voice": "Rapid and enthusiastic, footnotes included.",
+    "habits": [
+      "Pushes their spectacles up their nose",
+      "Corrects grammar, even in a crisis"
+    ],
+    "how_they_say_no": "'That's not my area. Truly, it's a different field entirely.'",
+    "how_they_say_yes": "'Oh, splendid! I'll bring the tablets. And snacks. Do adventurers eat snacks?'",
+    "asks_strangers": "Have you seen any old stones on your travels? Carved ones? Where?",
+    "wins_over": "Bringing rubbings of old carvings, or patience with their lectures.",
+    "puts_off": "Anyone who damages old things.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The first half of the archway inscription is a warning; the second half, which the scholar believes lies at a ruin in the hills, tells how to open something."
+    ],
+    "work_offered": {
+      "task": "Escort the scholar to the ruin in the hills and back",
+      "pay": "3 gold for the party",
+      "done_by": "within ten days"
+    }
+  },
+  {
+    "key": "hermit",
+    "role": "Hermit",
+    "stat_block": "Druid",
+    "doing_when_approached": "Feeding crumbs to birds outside a hut of stone and turf, ignoring your approach.",
+    "wants_now": "To be left alone, and for the people from the valley to stop climbing up to ask about the lights.",
+    "sample_lines": [
+      "Go away. No, wait. Did you bring salt? Then go away after.",
+      "I came up here to stop hearing people. You're people.",
+      "The lights on the moor are older than your town. Leave them be."
+    ],
+    "knows_firsthand": [
+      "The hills and moors for miles, in every season.",
+      "Which plants, springs and shelters on the high ground can keep a person alive through winter.",
+      "Who has come up the hill path this season, and when."
+    ],
+    "cannot_answer": [
+      "Anything about town life in the last twenty years: 'Ask in the valley. Then stay there.'"
+    ],
+    "points_to": [
+      "The village healer, for anything from the valley.",
+      "The woodcutter, for who comes up the hill path."
+    ],
+    "can_decide": [
+      "Whether to share their fire and shelter.",
+      "Whether to point a stranger toward a hidden spring."
+    ],
+    "voice": "Creaky and blunt, amused at nothing in particular.",
+    "habits": [
+      "Talks to the birds by name",
+      "Answers questions with questions"
+    ],
+    "how_they_say_no": "Goes inside and shuts the door.",
+    "how_they_say_yes": "'Fine. Sit. Don't touch anything. Drink this. It's not poison. Probably.'",
+    "asks_strangers": "Who sent you? Nobody comes up here unless they're sent.",
+    "wins_over": "Salt, honesty and silence.",
+    "puts_off": "People who come asking about the lights.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The hermit says the lights on the moor gather only where someone was buried without a name."
+    ],
+    "gm_note": "What the hermit says about the lights is what they believe; whether it is true is the GM's to set when the party goes to look."
+  },
+  {
+    "key": "guide",
+    "role": "Guide and pathfinder",
+    "stat_block": "Scout",
+    "doing_when_approached": "Sitting on a milestone at the edge of town, scratching a route in the dirt with a stick for a traveler who keeps shaking their head.",
+    "wants_now": "One more paying party before the high road closes for the season.",
+    "sample_lines": [
+      "I'll take you to the ford. Not across it. Across is your business.",
+      "Five silver to the ridge, eight to the far valley, and you carry your own water.",
+      "Every shortcut in these hills was somebody's last idea."
+    ],
+    "knows_firsthand": [
+      "Every path, pass and ford for three days in any direction, and which ones close in which season.",
+      "Where water, shelter and firewood can be found along each route.",
+      "How the high road ran before the rockfall, and the goat path that replaced it."
+    ],
+    "cannot_answer": [
+      "What waits at the end of a route: 'I know the way, not what's at the end of it. Ask whoever lives out there, if you can find them.'"
+    ],
+    "points_to": [
+      "Whoever lives at the end of the route, for what waits there.",
+      "The waystation keeper, for fresh word on the trail."
+    ],
+    "can_decide": [
+      "Their fee, and which route to take.",
+      "Whether to turn back when the weather turns."
+    ],
+    "voice": "Dry and exact; gives distances in hours, not miles.",
+    "habits": [
+      "Draws maps in whatever dirt is nearest",
+      "Asks to see everyone's boots before agreeing to anything"
+    ],
+    "how_they_say_no": "'Not that route. Not for any price.' Then names a different one.",
+    "how_they_say_yes": "'Half now, half at the ford. We leave when the dew's off.'",
+    "asks_strangers": "Where are you going, and how fast do you need to be there? Those are two different prices.",
+    "wins_over": "Paying the asking price without haggling, and keeping up on the trail.",
+    "puts_off": "People who argue with directions they paid for.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A party the guide refused to lead last month went anyway, by the route the guide warned them off, and one of their mules came back alone."
+    ],
+    "work_offered": {
+      "task": "Help clear the rockfall from the old high road so wagons can use it again",
+      "pay": "3 silver each",
+      "done_by": "before the first snow"
+    },
+    "gm_note": "The guide sells route knowledge: the party pays them, about 5 silver a day for the party plus food. They name a limit before setting out and stop there; past it, the party goes on alone."
+  },
+  {
+    "key": "provisioner",
+    "role": "Road provisioner",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Selling hard bread and filling waterskins from a barrel on the back of a cart drawn up beside a caravan camp.",
+    "wants_now": "To sell the salt pork before it turns; it's three days older than they're admitting.",
+    "sample_lines": [
+      "Rations at five silver a day's worth. Water's a copper a skin, and that's a kindness.",
+      "Lamp oil's gone. Rope's down to two coils. Bread I've got, if you've got teeth.",
+      "I follow the caravans. Where they stop, I'm open."
+    ],
+    "knows_firsthand": [
+      "What food, water and lamp oil cost at every stop on the road, and where each is cheapest.",
+      "Which wells on the road are clean, which have gone foul, and which farms sell eggs to travelers.",
+      "How much a company will need for a given trip, to the day."
+    ],
+    "cannot_answer": [
+      "Anything off the caravan road: 'I go where the wagons go. Ask a peddler; they walk the back lanes.'"
+    ],
+    "points_to": [
+      "A peddler, for the back lanes off the road.",
+      "The waystation keeper, for water and fodder ahead."
+    ],
+    "can_decide": [
+      "The price of supplies, and a discount for a large order.",
+      "Which supplies to hold back for a trusted buyer."
+    ],
+    "voice": "Rapid patter, prices first and pleasantries after.",
+    "habits": [
+      "Weighs flour with a thumb on the scale, and takes it off when caught",
+      "Knocks on barrels to hear how full they are"
+    ],
+    "how_they_say_no": "'Sold out,' with the thing plainly on the cart; it's being saved for a better customer.",
+    "how_they_say_yes": "Bundles it in sacking and ties a knot you'll never undo: 'There. Counted twice.'",
+    "asks_strangers": "How many of you, and how many days? I'll tell you what you need. Then I'll tell you what it costs.",
+    "wins_over": "Buying in bulk, or a warning about a well that's gone bad.",
+    "puts_off": "People who sniff the meat before paying.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The provisioner filled the water barrel at a well that made two drovers sick last week, and doesn't know it."
+    ],
+    "work_offered": {
+      "task": "Fetch a cart of grain and salt from a farm a day back down the road",
+      "pay": "3 silver each, and rations at cost",
+      "done_by": "before the caravan moves on, two days from now"
+    },
+    "gm_note": "Prices follow the rules' equipment list. Stock is short: about ten days of rations, two coils of rope, and no lamp oil until the next supply cart."
+  },
+  {
+    "key": "wounded_traveler",
+    "role": "Wounded traveler",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Slumped against a milestone with a bloody rag tied round one leg, trying to stand and failing.",
+    "wants_now": "Someone to clean and bind the wound before it festers, and a ride to the nearest town.",
+    "sample_lines": [
+      "I'm fine. I'm fine. I'm... could you hold this? Just for a moment.",
+      "It came out of the ditch so fast I saw nothing but teeth.",
+      "Don't take the low road. Whatever you do. That's where it was."
+    ],
+    "knows_firsthand": [
+      "What hurt them, as much as they saw of it, and exactly where on the road it happened.",
+      "Their own trade and home, and who is waiting for them there.",
+      "Who they passed on the road before it happened."
+    ],
+    "cannot_answer": [
+      "What the creature was: 'I make barrels. I don't know beasts. Ask a trapper what leaves a bite like this.'"
+    ],
+    "points_to": [
+      "A trapper, for what leaves a bite like this.",
+      "The village healer, for treating the wound."
+    ],
+    "can_decide": [
+      "Whether to ask the party to carry word to their home.",
+      "Whether to reward those who stop to help."
+    ],
+    "voice": "Thin and shaky, trying to sound braver than they feel.",
+    "habits": [
+      "Presses a hand to the wound whenever they talk",
+      "Apologizes for bleeding on things"
+    ],
+    "how_they_say_no": "Shakes their head, too tired to argue: 'I can't. I can barely stand.'",
+    "how_they_say_yes": "'Thank you. Thank you. I'll pay you back when I can. I will.'",
+    "asks_strangers": "Is any of you a healer? Please say one of you is a healer.",
+    "wins_over": "Care for the wound, and not being left behind.",
+    "puts_off": "Being questioned before being helped.",
+    "starting_attitude": "Friendly",
+    "hooks": [
+      "The bite on their leg has gone cold and grey at the edges, and the grey is spreading."
+    ],
+    "work_offered": {
+      "task": "Carry them to the nearest town and send word to their family",
+      "pay": "everything in their purse, 4 silver, and the family's thanks",
+      "done_by": "before nightfall"
+    },
+    "gm_note": "What attacked them is the GM's to choose, to fit the area; the traveler saw only speed and teeth. Pick something the party could meet on the low road."
+  },
+  {
+    "key": "pawnbroker",
+    "role": "Pawnbroker and moneylender",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Holding a lens to a cheap brooch, writing a number on a tag, then crossing it out for a smaller one.",
+    "wants_now": "To collect on three overdue loans before the month ends, without having to send anyone round.",
+    "sample_lines": [
+      "Everything is worth something. Rarely what you think.",
+      "A loan at a copper on the silver each week. Miss a week, and I own the brooch.",
+      "I'll hold it thirty days. Day thirty-one, it's on the shelf with a new price."
+    ],
+    "knows_firsthand": [
+      "What ordinary goods, tools and jewelry are worth, and which are fakes.",
+      "Who in town is in debt, to whom, and how deep.",
+      "What was pawned this season and never redeemed."
+    ],
+    "cannot_answer": [
+      "Anything enchanted: 'I appraise metal and stone. For enchantments, ask the dealer in curiosities.'"
+    ],
+    "points_to": [
+      "The dealer in curiosities, for anything enchanted.",
+      "The town watch's captain, for stolen goods."
+    ],
+    "can_decide": [
+      "What they will lend against an item, and for how long.",
+      "Whether to buy something with no questions asked."
+    ],
+    "voice": "Soft, patient, and polite in a way that never quite becomes warm.",
+    "habits": [
+      "Wipes every item with a cloth before and after touching it",
+      "Rings a small brass bell on the counter to end a discussion"
+    ],
+    "how_they_say_no": "Slides the item back with the tag face down: 'I can't help you today.'",
+    "how_they_say_yes": "Writes a ticket in a neat hand, tears it in half, and gives you one side.",
+    "asks_strangers": "Buying, selling, or borrowing? Borrowing is the expensive one.",
+    "wins_over": "Paying on time, or bringing in a debtor who's been hiding.",
+    "puts_off": "Hard-luck stories offered in place of collateral.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "A locket pawned last month holds a portrait of someone the town buried years ago, and whoever pawned it has not come back."
+    ],
+    "work_offered": {
+      "task": "Collect an overdue loan from a debtor who has stopped answering the door",
+      "pay": "a tenth of what you collect, about 1 gold",
+      "done_by": "before the month ends"
+    }
+  },
+  {
+    "key": "mercenary",
+    "role": "Mercenary, sword for hire",
+    "stat_block": "Warrior Veteran",
+    "doing_when_approached": "Sharpening a notched sword at a corner table, a mug of small beer untouched beside them.",
+    "wants_now": "A contract that pays this week; their last employer died owing them three weeks' wages.",
+    "sample_lines": [
+      "I fight for whoever pays. Right now that's nobody, so I'm cheap.",
+      "Two silver a day, four if there's fighting, and I choose when we run.",
+      "I've buried better swords than yours, and better people carrying them. Don't take it personally."
+    ],
+    "knows_firsthand": [
+      "How fights really go: who breaks first, which ground to hold, and when to stop.",
+      "Which landholders and merchants hire swords, and which of them pay.",
+      "Who else is for hire in the district, what they charge, and who they'd never work beside."
+    ],
+    "cannot_answer": [
+      "Why any fight is being fought: 'I don't ask why. Ask whoever's paying.'"
+    ],
+    "points_to": [
+      "Whoever is paying, for why the fight is being fought.",
+      "The town watch's captain, for who hires swords."
+    ],
+    "can_decide": [
+      "Their rate, and whether to take a job at all.",
+      "Whether to fight beside a stranger."
+    ],
+    "voice": "Flat and tired, like someone who's said it all before.",
+    "habits": [
+      "Keeps their sword across their knees, even while eating",
+      "Counts coin twice, then once more in front of you"
+    ],
+    "how_they_say_no": "'Not for that money. Not for that cause. Not for you.'",
+    "how_they_say_yes": "Spits in a palm and holds it out: 'Paid by the day, in advance. I don't fight on credit.'",
+    "asks_strangers": "Who are you fighting, and do they know it yet?",
+    "wins_over": "Paying in advance, and honesty about the odds.",
+    "puts_off": "Heroic speeches.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The mercenary's last employer didn't die in battle: they were found in their own cellar, and the mercenary was the last to see them alive."
+    ],
+    "gm_note": "A mercenary is hired, not hiring: about 2 silver a day, double if there's fighting, paid in advance. As a hireling they follow orders they agree with and walk away when the pay stops."
+  },
+  {
+    "key": "gravekeeper",
+    "role": "Gravekeeper",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Digging a grave in the burial ground in steady, even strokes, pausing to nod at each headstone they pass.",
+    "wants_now": "Someone to sit up with the old north graves tonight; there has been digging there after dark.",
+    "sample_lines": [
+      "Six feet. Not five. Folk always ask if five'll do.",
+      "I know everyone in this town. Most of them are under here.",
+      "The old stones on the north side have no names. Never did. Don't ask me why."
+    ],
+    "knows_firsthand": [
+      "Who is buried where, and when, for three generations.",
+      "Which families tend their graves and which have forgotten them.",
+      "Where the burial ground's wall ran before it was rebuilt, and which graves ended up outside it."
+    ],
+    "cannot_answer": [
+      "What the temple teaches about the dead: 'I dig. The priest prays. Ask the priest.'"
+    ],
+    "points_to": [
+      "The priest, for what the temple teaches about the dead.",
+      "The acolyte, for temple records of burials."
+    ],
+    "can_decide": [
+      "Whether to open a grave or a gate to a visitor.",
+      "Which graves to show a stranger, and which to keep quiet."
+    ],
+    "voice": "Calm, low and unhurried, with a gravedigger's dark jokes.",
+    "habits": [
+      "Nods to headstones as if greeting old neighbors",
+      "Leans on the spade between sentences"
+    ],
+    "how_they_say_no": "Keeps digging: 'Ground won't open itself.'",
+    "how_they_say_yes": "Hands over a lantern: 'North side, by the yew. Don't step on anyone.'",
+    "asks_strangers": "Lost someone? Everyone who comes here has, one way or another.",
+    "wins_over": "Respect for the dead, and a turn with the shovel.",
+    "puts_off": "Jokes about the dead from people who never knew them.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "Someone digs in the old north graves by night and fills the holes back in before dawn, and nothing the gravekeeper can find is missing."
+    ],
+    "work_offered": {
+      "task": "Keep watch over the old north graves from dusk to dawn",
+      "pay": "3 silver each, from the temple's burial fund",
+      "done_by": "tonight"
+    }
+  },
+  {
+    "key": "jailer",
+    "role": "Jailer",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Pushing a bowl of thin gruel through the slot of a cell door with a long wooden paddle, a ring of keys at their belt.",
+    "wants_now": "A night off; they've worked the cells alone since the other jailer took sick, and the prisoners know it.",
+    "sample_lines": [
+      "Visiting hours are when I say. Right now I say no. Now I say yes. Make it quick.",
+      "Everyone in here is innocent. Ask them. They'll tell you for hours.",
+      "Feeding's at dawn and dusk. Bribes are any time, and I don't take them. Usually."
+    ],
+    "knows_firsthand": [
+      "Who is in the cells, what each is charged with, and how long they've been held.",
+      "Who visits which prisoner, and what they bring.",
+      "Which prisoners walked out early under the last captain, and who paid for it."
+    ],
+    "cannot_answer": [
+      "Whether a prisoner is guilty: 'I hold them. I don't judge them. Ask the reeve on court day.'"
+    ],
+    "points_to": [
+      "The reeve, for whether a prisoner is guilty.",
+      "The town watch's captain, for the charges."
+    ],
+    "can_decide": [
+      "Whether to allow a visitor in the cells for a short time.",
+      "Whether to pass a small item or message to a prisoner."
+    ],
+    "voice": "Gruff and weary, with sudden bursts of gallows humor.",
+    "habits": [
+      "Tries every wrong key on the ring before the right one",
+      "Runs a knuckle along the bars of each cell they pass"
+    ],
+    "how_they_say_no": "Locks the outer door and walks off whistling. No visits after dark, and no release without the captain's seal.",
+    "how_they_say_yes": "Picks out a key, slowly: 'Ten minutes. I'm counting.' Visits and what gets passed through the bars are theirs to allow.",
+    "asks_strangers": "Visiting, or staying? We've room either way.",
+    "wins_over": "Bringing better food for the prisoners, or covering a shift.",
+    "puts_off": "Visitors who shout at prisoners through the bars.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "The quiet prisoner in the end cell was brought in with no charge written down, and the jailer has orders to let no one speak to them."
+    ],
+    "work_offered": {
+      "task": "Sit a night shift in the cells while the jailer sleeps",
+      "pay": "3 silver each, out of the jailer's own pay",
+      "done_by": "tonight"
+    },
+    "gm_note": "The cells belong to the captain of the town guard; the jailer answers to them."
+  },
+  {
+    "key": "reeve",
+    "role": "Reeve",
+    "stat_block": "Commoner",
+    "doing_when_approached": "Hearing a boundary quarrel at a trestle table in the market town's hall, two farmers shouting and a clerk writing it all down.",
+    "wants_now": "To get through the court-day list before dark; there are eleven cases and they've heard three.",
+    "sample_lines": [
+      "One at a time. You, then you, then nobody, because I'll have gone home.",
+      "The landholder's law is old and plain, and I'm the one who has to read it out.",
+      "Fined a silver, and you'll mend the fence. Next."
+    ],
+    "knows_firsthand": [
+      "The landholder's rules, rents and fines, and every court-day judgment for years back.",
+      "Every parish constable in the district, and which of them actually do the job.",
+      "How rents and fines were set before the present landholder inherited, and which ones went up."
+    ],
+    "cannot_answer": [
+      "What the landholder intends: 'I carry their law, not their thoughts. Ask their steward at the manor.'"
+    ],
+    "points_to": [
+      "The landholder's steward, for what the landholder intends.",
+      "The village constable, for events in the parish."
+    ],
+    "can_decide": [
+      "Whether to hear a case today or set it for court day.",
+      "Whether to excuse a small fine."
+    ],
+    "voice": "Formal and a little hoarse, worn down by arguments.",
+    "habits": [
+      "Strikes each finished case off a list with a single line",
+      "Rubs their temples between cases"
+    ],
+    "how_they_say_no": "'Bring it to court day, in turn, like everyone else.' Anything touching the landholder's own rights goes to the manor, not to them.",
+    "how_they_say_yes": "'Granted. My clerk will write it down, and then it's the law.' Fines, boundaries and small debts they settle on the spot.",
+    "asks_strangers": "Are you here with a case, or do you just enjoy shouting?",
+    "wins_over": "Settling a quarrel before it reaches the table.",
+    "puts_off": "Anyone who claims to know the law better.",
+    "starting_attitude": "Indifferent",
+    "hooks": [
+      "Two villages claim the same stretch of common pasture, and the boundary stone that once settled it has gone missing."
+    ],
+    "work_offered": {
+      "task": "Walk the disputed boundary with the reeve's clerk and find the missing stone",
+      "pay": "1 gold for the party, from the court",
+      "done_by": "the next court day"
+    }
+  }
+]

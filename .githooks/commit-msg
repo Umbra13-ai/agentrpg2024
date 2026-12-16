@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Refuses a commit message that holds a word on the list in .git/private-words (the list stays outside the repository).
+# Never prints the word.
+pw="$(git rev-parse --git-common-dir)/private-words"
+[ -f "$pw" ] || exit 0
+words=$(grep -v -e '^#' -e '^exempt:' "$pw" | grep . | paste -sd'|' -)
+[ -z "$words" ] && exit 0
+if grep -v '^#' "$1" | grep -qiwE -- "($words)"; then
+	echo "commit-msg: the message holds a word on the list in .git/private-words: reword it." >&2
+	exit 1
+fi
+exit 0
