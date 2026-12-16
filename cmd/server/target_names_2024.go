@@ -97,21 +97,28 @@ func noTargetHere(t string, names []string) string {
 }
 
 // casterNameAimed: the text before the caster's own name aims the spell at it: "on", "to", "at", "upon", "for", "target:", "targets",
-// "and", "heal", "bless" or a list's comma just before it. At a sentence's start, or after anything else, the name is the one
-// acting ("Brisa climbs up beside him"), not the target (ticket #19).
+// "and", "heal", "bless" just before it, or a list's comma (or "&") in a sentence that has already aimed ("bless Marigold, Brisa"). At a
+// sentence's start, or after anything else, the name is the one acting ("Brisa climbs up beside him", ticket #19; "Before the wagons
+// move, Brisa lays her hand on the carter's dressing": a comma after a clause is no list, Dec 16).
 func casterNameAimed(before string) bool {
 	b := strings.TrimRight(before, " ")
 	if strings.HasSuffix(b, ",") || strings.HasSuffix(b, "&") {
-		return true
+		sentence := b[strings.LastIndexAny(b, ".!?;:")+1:]
+		for _, w := range strings.Fields(strings.Trim(sentence, ",& ")) {
+			if casterAimWords[strings.Trim(w, ",&")] {
+				return true
+			}
+		}
+		return false
 	}
 	b = strings.TrimRight(b, ":")
 	f := strings.Fields(b)
 	if len(f) == 0 {
 		return false
 	}
-	switch f[len(f)-1] {
-	case "on", "to", "at", "for", "upon", "onto", "target", "targets", "targeting", "and", "heal", "heals", "healing", "bless", "blesses", "aid", "including":
-		return true
-	}
-	return false
+	return casterAimWords[f[len(f)-1]]
 }
+
+// casterAimWords: the words that aim a spell at the name after them.
+var casterAimWords = map[string]bool{"on": true, "to": true, "at": true, "for": true, "upon": true, "onto": true, "target": true, "targets": true,
+	"targeting": true, "and": true, "heal": true, "heals": true, "healing": true, "bless": true, "blesses": true, "aid": true, "including": true}

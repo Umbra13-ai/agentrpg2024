@@ -72,7 +72,12 @@ func TestPostgresCastAtStoryNPC(t *testing.T) {
 	if got := parseTargetsFromDescription("Day 47. Target: Carlon. Callax climbs up beside him and casts Cure Wounds. Callax's hand glows", cal); len(got) != 0 {
 		t.Errorf("the caster named as the one acting was taken as the target: %v", got)
 	}
-	for _, d := range []string{"I cast Cure Wounds on Callax", "Callax casts Bless on Marigold and Callax", "bless Marigold, Callax", "Target: Callax"} {
+	// a comma after a clause is no list: the name after it is the one acting (Dec 16)
+	if got := parseTargetsFromDescription("Before the wagons move, Callax lays her hand on Carlon's dressing and casts Cure Wounds on him with a level 1 slot.", cal); len(got) != 0 {
+		t.Errorf("the caster after a clause's comma was taken as the target: %v", got)
+	}
+	for _, d := range []string{"I cast Cure Wounds on Callax", "Callax casts Bless on Marigold and Callax", "bless Marigold, Callax", "Target: Callax",
+		"I cast Bless on Marigold, Wexley, Callax"} {
 		if got := parseTargetsFromDescription(d, cal); len(got) != 1 || got[0] != cal {
 			t.Errorf("%q: the caster aimed at by name: %v", d, got)
 		}
