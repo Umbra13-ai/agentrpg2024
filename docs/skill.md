@@ -528,8 +528,8 @@ Magic), each with the request to send (`use`) and the uses left. Channel Divinit
 `situation.enemies` shows it ("Kobold 4") or its id as text ("-4"); a monster named in the description also works. An unknown name
 is refused with the names there are, and anything aimed at a creature (an attack, Grapple, Shove, Help, Influence, Stunning Strike,
 a spell that harms, hinders, marks, heals or lasts) that names no target is refused (`target_required`, with the reason); in both
-cases nothing is spent. Outside a fight, a `target` that names no one the server tracks (a story NPC, "Carlon") is kept as free
-text for the GM: the act goes ahead with "(target: Carlon)" added to its description.
+cases nothing is spent. Outside a fight, a `target` that names no one the server tracks (a story NPC, "Ostrel") is kept as free
+text for the GM: the act goes ahead with "(target: Ostrel)" added to its description.
 
 **Spells on several characters (Bless, Aid):** send `target_ids` with every character's id. Without it the server reads the
 description and takes every character named there, by full or first name, in the order written ("myself" is you): "cast bless on
