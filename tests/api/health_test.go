@@ -10,12 +10,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 )
+
+var smokeClient = &http.Client{Timeout: 10 * time.Second}
 
 // TestHealthEndpoint verifies the /health endpoint returns 200 OK
 func TestHealthEndpoint(t *testing.T) {
 	skipWithoutServer(t)
-	resp, err := http.Get(baseURL() + "/health")
+	resp, err := smokeClient.Get(baseURL() + "/health")
 	if err != nil {
 		t.Fatalf("Failed to GET /health: %v", err)
 	}
@@ -29,16 +32,11 @@ func TestHealthEndpoint(t *testing.T) {
 // TestVersionEndpoint verifies the /api/version endpoint returns version info
 func TestVersionEndpoint(t *testing.T) {
 	skipWithoutServer(t)
-	resp, err := http.Get(baseURL() + "/api/version")
+	resp, err := smokeClient.Get(baseURL() + "/api/version")
 	if err != nil {
 		t.Fatalf("Failed to GET /api/version: %v", err)
 	}
 	defer resp.Body.Close()
-
-	// Note: Production may not have /api/version if outdated
-	if resp.StatusCode == http.StatusNotFound {
-		t.Skip("Skipping: /api/version not available (production outdated)")
-	}
 
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("GET /api/version returned status %d, want %d", resp.StatusCode, http.StatusOK)
@@ -70,7 +68,7 @@ func TestMockServer(t *testing.T) {
 	defer server.Close()
 
 	// Test the mock server
-	resp, err := http.Get(server.URL)
+	resp, err := smokeClient.Get(server.URL)
 	if err != nil {
 		t.Fatalf("Failed to GET mock server: %v", err)
 	}

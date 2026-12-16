@@ -46,7 +46,7 @@ func TestCommandIndexInSkillMd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := string(b)
+	s := strings.ReplaceAll(string(b), "\r\n", "\n")
 	i, j := strings.Index(s, commandsBegin), strings.Index(s, commandsEnd)
 	if i < 0 || j < i {
 		t.Fatal("skill.md has no command index markers")

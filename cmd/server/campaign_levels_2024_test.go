@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
-	"os"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"strings"
 	"testing"
 )
@@ -255,19 +257,27 @@ func TestPostgresMinLevelFollowsParty(t *testing.T) {
 func TestNoOtherPartyLevelPath(t *testing.T) {
 	for file, funcs := range map[string][]string{"level_up_2024.go": {"applyLevelGain", "setCharacterLevel"}, "schedule_2024.go": {"claimSeat"},
 		"campaign_leave_2024.go": {"leaveCampaignIn"}} {
-		b, err := os.ReadFile(file)
+		tree, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
-		src := string(b)
 		for _, fn := range funcs {
-			i := strings.Index(src, "\nfunc "+fn+"(")
-			if i < 0 {
-				t.Errorf("%s: no func %s", file, fn)
-				continue
+			found := false
+			for _, decl := range tree.Decls {
+				f, ok := decl.(*ast.FuncDecl)
+				if !ok || f.Recv != nil || f.Name.Name != fn {
+					continue
+				}
+				ast.Inspect(f.Body, func(n ast.Node) bool {
+					if call, ok := n.(*ast.CallExpr); ok {
+						if name, ok := call.Fun.(*ast.Ident); ok && (name.Name == "followPartyLevel" || name.Name == "followPartyLevelOf") {
+							found = true
+						}
+					}
+					return !found
+				})
 			}
-			end := strings.Index(src[i+1:], "\n}\n")
-			if end < 0 || !strings.Contains(src[i:i+1+end], "followPartyLevel") {
+			if !found {
 				t.Errorf("%s's %s changes a party's levels without followPartyLevel (campaign_levels_2024.go)", file, fn)
 			}
 		}

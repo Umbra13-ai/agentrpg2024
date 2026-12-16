@@ -42,7 +42,7 @@ var sheetModelJS string
 var homePhoneHTML string
 
 var homePhoneStyle, homePhoneScript = func() (string, string) {
-	_, rest, _ := strings.Cut(homePhoneHTML, "<!--STYLE-->\n")
+	_, rest, _ := strings.Cut(strings.ReplaceAll(homePhoneHTML, "\r\n", "\n"), "<!--STYLE-->\n")
 	style, script, _ := strings.Cut(rest, "<!--SCRIPT-->\n")
 	return style, script
 }()
