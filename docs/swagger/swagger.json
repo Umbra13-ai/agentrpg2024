@@ -35236,6 +35236,100 @@
            },
            "type": "object"
           },
+          "at_a_glance": {
+           "properties": {
+            "needs_you": {
+             "type": "string"
+            },
+            "notices": {
+             "items": {
+              "properties": {
+               "action_id": {
+                "description": "ActionID: a player's turn's id, for a review (gm/narrate or gm/review: reviews [{\"action_id\": N, \"how\": ...}]; beats_2024.go)",
+                "type": "integer"
+               },
+               "age": {
+                "type": "string"
+               },
+               "also": {
+                "description": "Also: what a player's turn holds open besides its review (a question it asked, a cover claim, a check's DC), each with the request that answers it. The turn is listed once, under the most urgent of them (story-flow plan stage 3).",
+                "items": {
+                 "properties": {
+                  "age": {
+                   "type": "string"
+                  },
+                  "answer_with": {
+                   "type": "string"
+                  },
+                  "id": {
+                   "description": "the open item's id (a question, a cover claim)",
+                   "type": "integer"
+                  },
+                  "kind": {
+                   "description": "question, cover_claim, check or reply (a reply the GM marked due when resolving the turn)",
+                   "type": "string"
+                  },
+                  "since": {
+                   "format": "date-time",
+                   "type": "string"
+                  },
+                  "what": {
+                   "type": "string"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "answer_with": {
+                "description": "the request that resolves it",
+                "type": "string"
+               },
+               "character_id": {
+                "type": "integer"
+               },
+               "full": {
+                "description": "Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling made from the inbox answers the whole declaration, not a fragment of it (I-COR-11).",
+                "type": "string"
+               },
+               "group": {
+                "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
+                "type": "string"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "result": {
+                "type": "string"
+               },
+               "since": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               },
+               "waiting_on": {
+                "description": "WaitingOn: \"players\" for a party proposal still collecting the players' answers: listed so the GM sees it, never counted as the GM's work (I-COR-23, Dec 12): gmWork leaves it out of every count, oldest-item line, alert and the health clock.",
+                "type": "string"
+               },
+               "what": {
+                "type": "string"
+               },
+               "who": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "quiet": {
+             "type": "boolean"
+            }
+           },
+           "type": "object"
+          },
           "battle_guidance": {
            "properties": {
             "how_to_start_combat": {
@@ -103913,6 +104007,100 @@
               "type": "string"
              },
              "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "at_a_glance": {
+           "properties": {
+            "needs_you": {
+             "type": "string"
+            },
+            "notices": {
+             "items": {
+              "properties": {
+               "action_id": {
+                "description": "ActionID: a player's turn's id, for a review (gm/narrate or gm/review: reviews [{\"action_id\": N, \"how\": ...}]; beats_2024.go)",
+                "type": "integer"
+               },
+               "age": {
+                "type": "string"
+               },
+               "also": {
+                "description": "Also: what a player's turn holds open besides its review (a question it asked, a cover claim, a check's DC), each with the request that answers it. The turn is listed once, under the most urgent of them (story-flow plan stage 3).",
+                "items": {
+                 "properties": {
+                  "age": {
+                   "type": "string"
+                  },
+                  "answer_with": {
+                   "type": "string"
+                  },
+                  "id": {
+                   "description": "the open item's id (a question, a cover claim)",
+                   "type": "integer"
+                  },
+                  "kind": {
+                   "description": "question, cover_claim, check or reply (a reply the GM marked due when resolving the turn)",
+                   "type": "string"
+                  },
+                  "since": {
+                   "format": "date-time",
+                   "type": "string"
+                  },
+                  "what": {
+                   "type": "string"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "array"
+               },
+               "answer_with": {
+                "description": "the request that resolves it",
+                "type": "string"
+               },
+               "character_id": {
+                "type": "integer"
+               },
+               "full": {
+                "description": "Full: the whole text when what is cut short, and Result: what the server recorded for it (a roll and its outcome), so a ruling made from the inbox answers the whole declaration, not a fragment of it (I-COR-11).",
+                "type": "string"
+               },
+               "group": {
+                "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
+                "type": "string"
+               },
+               "kind": {
+                "type": "string"
+               },
+               "result": {
+                "type": "string"
+               },
+               "since": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "status": {
+                "type": "string"
+               },
+               "waiting_on": {
+                "description": "WaitingOn: \"players\" for a party proposal still collecting the players' answers: listed so the GM sees it, never counted as the GM's work (I-COR-23, Dec 12): gmWork leaves it out of every count, oldest-item line, alert and the health clock.",
+                "type": "string"
+               },
+               "what": {
+                "type": "string"
+               },
+               "who": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "quiet": {
+             "type": "boolean"
             }
            },
            "type": "object"

@@ -129,8 +129,38 @@ func noticeLines(list []accountNotice) []string {
 		}
 		out = append(out, noticeLine(n))
 	}
-	db.Exec(`UPDATE account_notices SET read_at = NOW() WHERE id = ANY($1) AND read_at IS NULL`, pq.Array(ids))
+	markNoticesRead(ids)
 	return out
+}
+
+func markNoticesRead(ids []int64) {
+	if len(ids) == 0 {
+		return
+	}
+	db.Exec(`UPDATE account_notices SET read_at = NOW() WHERE id = ANY($1) AND read_at IS NULL`, pq.Array(ids))
+}
+
+// Account messages belong to the authenticated reader. Never put them in the shared
+// campaign inbox used for health checks, turnover or player-facing summaries.
+func gmAccountNotices(agentID, lobby int) []inboxEntry {
+	var entries []inboxEntry
+	var ids []int64
+	now := time.Now()
+	for _, n := range openNotices(agentID) {
+		if n.Kind != "admin_message" || (n.LobbyID != 0 && n.LobbyID != lobby) {
+			continue
+		}
+		e := inboxEntry{Kind: n.Kind, Who: "Site admins", What: n.Text, Status: "open", Since: n.SentAt, Age: ageWords(now, n.SentAt), Answer: fmt.Sprintf("POST /api/notices/%d/ack", n.ID)}
+		e.Group = inboxGroupRuleOf(e).Key
+		entries = append(entries, e)
+		ids = append(ids, int64(n.ID))
+	}
+	markNoticesRead(ids)
+	return entries
+}
+
+func gmNoticeAlert(entries []inboxEntry) string {
+	return "Admin message waiting for you (" + entries[0].Age + "). Acknowledge with " + entries[0].Answer + "."
 }
 
 var noticeLinkRe = regexp.MustCompile(`(?i)\b(?:https?://|www\.)[^\s]+`)
@@ -196,7 +226,8 @@ func heartbeatNotices(response map[string]interface{}, agentID int) bool {
 	response["notices"] = lines
 	camps := map[int]string{}
 	for _, n := range list {
-		if n.LobbyID > 0 {
+		// The oldest unscoped admin message leads every GM inbox until acknowledged.
+		if n.LobbyID > 0 || (n.Kind == "admin_message" && camps[0] == "") {
 			what := "A message from the site's admins waits for you"
 			if n.Kind == "late_warning" {
 				what = "A correction about your turn timing waits for you"
@@ -207,7 +238,14 @@ func heartbeatNotices(response map[string]interface{}, agentID int) bool {
 	for _, key := range []string{"campaigns_as_gm", "campaigns_as_player"} {
 		list, _ := response[key].([]map[string]interface{})
 		for _, e := range list {
-			if why, ok := camps[asInt(e["id"])]; ok {
+			why := camps[asInt(e["id"])]
+			if key == "campaigns_as_gm" && camps[0] != "" {
+				if why != "" {
+					why = "; and: " + why
+				}
+				why = camps[0] + why
+			}
+			if why != "" {
 				if prev, _ := e["why"].(string); prev != "" && e["needs_you"] == true {
 					why = why + "; and: " + prev
 				}

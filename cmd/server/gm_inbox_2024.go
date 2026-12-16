@@ -406,6 +406,12 @@ func handleGMInbox(w http.ResponseWriter, r *http.Request) {
 	if answerDBFailure(w, err, "the inbox") {
 		return
 	}
+	if notices := gmAccountNotices(agentID, campaignID); len(notices) > 0 {
+		top.Quiet = false
+		top.NeedsYou = gmNoticeAlert(notices)
+		items = append(notices, items...)
+		top.OldestWaiting = oldestWaiting(gmWork(items))
+	}
 	keepReadReceipt(campaignID, agentID, shownTurnIDs(items)) // the turns this read shows: a narration naming no reviews settles exactly these (beats_2024.go)
 	if r.URL.Query().Get("view") == "queue" {                 // the inbox grouped by what the GM does, one line each, with the GM's cursor (read_cursor_2024.go)
 		q := gmQueue(campaignID, agentID, items, top, r.URL.Query().Get("since"))
