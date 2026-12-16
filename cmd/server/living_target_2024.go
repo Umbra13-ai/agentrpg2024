@@ -65,6 +65,10 @@ func spellAllyAim(charID int, description string) allyAim {
 	if len(a.IDs) > 0 || len(a.Combatants) > 0 {
 		return a
 	}
+	if v, ok := storyTargets.Load(charID); ok && v.(string) != "" { // the request's "target" is a story character: the GM applies it to them
+		a.Others = true
+		return a
+	}
 	if named := parseTargetsFromDescription(description, charID); len(named) > 0 {
 		a.IDs, a.Described = named, true
 		return a

@@ -48,6 +48,10 @@ func isCharacterInCombat(characterID int) (campaignID int, inCombat bool, err er
 // every action type (feedback log 44: Divine Spark aimed at an ally by id healed the caster, because only the description was read).
 var aimedTargets sync.Map
 
+// storyTargets: charID -> the story character (an NPC the server doesn't track) the request's "target" names, outside a fight, for
+// the request's length. A spell that helps goes to the GM for that one (spellAllyAim), whatever names the description also holds.
+var storyTargets sync.Map
+
 // scopedStore sets a request's value for a character in one of the per-character maps and returns what puts back the value it found
 // (Gemini audit F-03): a request the server runs inside another for the same character (a replay, a readied action, a pending turn's step)
 // leaves the outer request's value as it was, instead of deleting it.
@@ -134,7 +138,7 @@ func characterNamedIn(description string, attackerID int) int {
 }
 
 // parseTargetsFromDescription finds every character a description names (F229): "bless Odalys Wexley, Marigold and Brisa
-// Underbough" gives all three, in the order they're written. A character counts when its full name or its first name (a whole
+// Fernhollow" gives all three, in the order they're written. A character counts when its full name or its first name (a whole
 // word) appears; "myself", "me" and "self" name the caster. Used by spells that take several creatures (Bless, Aid).
 func parseTargetsFromDescription(description string, casterID int) []int {
 	var lobbyID int
@@ -1044,6 +1048,9 @@ func handleAction(w http.ResponseWriter, r *http.Request) {
 		_, names := resolveTargetName(lobbyID, charID, "")
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "target_required", "message": why, "targets": names, "hint": "Your action was not used."})
 		return
+	}
+	if storyName != "" { // the target the request names is a story character: it, not a name the description holds, is the aim
+		defer scopedStore(&storyTargets, charID, storyName)()
 	}
 	// who a question is put to is a name, and an answer names an open question put to this character: both before anything is written
 	// (party_questions_2024.go)

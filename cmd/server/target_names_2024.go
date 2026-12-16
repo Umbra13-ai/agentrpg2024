@@ -67,8 +67,8 @@ func wordIn(d, s string) bool {
 
 func isAlnum(c byte) bool { return c >= 'a' && c <= 'z' || c >= '0' && c <= '9' }
 
-// storyTarget: outside a fight a cast's "target" that names no creature of the campaign is a story NPC (Carlon, ticket #18): the
-// name is kept as free text in the description, "(target: Carlon)", for the GM to rule on, as a cast with the NPC named in its
+// storyTarget: outside a fight a cast's "target" that names no creature of the campaign is a story NPC (Ostrel, ticket #18): the
+// name is kept as free text in the description, "(target: Ostrel)", for the GM to rule on, as a cast with the NPC named in its
 // description always was. A description that already names it is left as it is.
 func storyTarget(desc, t string) string {
 	t = strings.TrimSpace(t)
