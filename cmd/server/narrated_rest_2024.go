@@ -180,6 +180,7 @@ func narratedRest(r *http.Request, lobby int, kind string, ids []int) map[string
 			rows.Close()
 		}
 	}
+	ids = withoutRepeats(ids)                   // a character named twice rests once
 	_, clockFrom, startMin := whereState(lobby) // the clock before the party's rest, for the reply's one clock_note
 	clockNote := ""
 	out := []map[string]interface{}{}
