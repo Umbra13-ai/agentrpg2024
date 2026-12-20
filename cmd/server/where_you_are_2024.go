@@ -137,6 +137,16 @@ func storyClockExact(rounds int64, startMin int64) string {
 	return fmt.Sprintf("Day %d, %02d:%02d (%s)", day, hour, minutes%60, partOfDay(hour))
 }
 
+// storyClockAdvanced: the sentence for story time the server has already passed by itself, from and to ("Story clock advanced 10 minutes:
+// Day 39, 15:00 (afternoon) -> Day 39, 15:10 (afternoon)."), with what it was for ("" to leave it out); "" when the clock didn't move. A
+// rest's notice and a Ritual's both say it, so a GM doesn't pass the same time again.
+func storyClockAdvanced(before, after, startMin int64, forWhat string) string {
+	if after <= before {
+		return ""
+	}
+	return fmt.Sprintf("Story clock advanced %s%s: %s -> %s.", storyLengthText(int((after-before)/10)), forWhat, storyClockExact(before, startMin), storyClockExact(after, startMin))
+}
+
 // previewStoryTime: what passing rounds would do to the calendar, changing nothing (ticket #21's dry run): the clock now and after.
 func previewStoryTime(lobby, rounds int) map[string]interface{} {
 	_, now, start := whereState(lobby)

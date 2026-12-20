@@ -2521,9 +2521,7 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			if ritualNoSlot {
 				atWillInvocationNote += " [Ritual: 10 minutes longer, no spell slot used]"
 				// the 10 minutes pass on the story clock (100 rounds), and effects age by them, before the spell takes effect (SRD-GL-Ritual-2)
-				if ended := passSpellTime(lobbyOfChar(charID), 100); len(ended) > 0 {
-					atWillInvocationNote += " [10 minutes pass: " + strings.Join(ended, "; ") + "]"
-				}
+				atWillInvocationNote += passRitualTime(lobbyOfChar(charID))
 			}
 			_, readyPaid := readiedPaidSlot.Load(charID) // a readied spell firing: the Ready spent its slot (readied_2024.go)
 			if slotLevel > 0 && fromItem == nil && !chainFamiliar && !ritualNoSlot && !readyPaid {

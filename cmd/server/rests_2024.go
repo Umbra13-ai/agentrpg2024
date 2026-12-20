@@ -321,7 +321,7 @@ func restClockNote(before, after, partyStart, startMin int64, noAdvance bool) st
 	case noAdvance:
 		return fmt.Sprintf("Story clock unchanged at %s: advance_time false finished a rest the story already spent, so no hours passed.", storyClockExact(after, startMin))
 	case after > before:
-		return fmt.Sprintf("Story clock advanced %s for this Long Rest: %s -> %s.", storyLengthText(int((after-before)/10)), storyClockExact(before, startMin), storyClockExact(after, startMin))
+		return storyClockAdvanced(before, after, startMin, " for this Long Rest")
 	}
 	return fmt.Sprintf("Story clock unchanged at %s: it already advanced for the party's Long Rest, which began at %s. Don't advance it again by hand.",
 		storyClockExact(after, startMin), storyClockExact(partyStart, startMin))
@@ -416,8 +416,8 @@ func heldRestNote(p *lastPass, after, startMin int64, restRounds int) string {
 		return fmt.Sprintf("Story clock unchanged at %s: the %s you passed for the rest (%s -> %s) held this Long Rest, so the clock didn't move again. "+
 			"If the rest came after that time, send POST /api/campaigns/{id}/gm/time {\"advance\": \"%s\"}.", to, storyLengthText(p.Rounds/10), from, to, storyLengthText(restRounds/10))
 	}
-	return fmt.Sprintf("Story clock advanced %s for this Long Rest: %s -> %s. The %s you passed just before (%s -> %s) wasn't marked for the rest, "+
+	return storyClockAdvanced(p.End, after, startMin, " for this Long Rest") + fmt.Sprintf(" The %s you passed just before (%s -> %s) wasn't marked for the rest, "+
 		"so it counts as the day before the rest. If that time was this night, put the calendar back with POST /api/campaigns/{id}/gm/time "+
-		"{\"set\": {...}}; next time pass the night with \"for_rest\": true.", storyLengthText(restRounds/10), to, storyClockExact(after, startMin),
+		"{\"set\": {...}}; next time pass the night with \"for_rest\": true.",
 		storyLengthText(p.Rounds/10), from, to)
 }

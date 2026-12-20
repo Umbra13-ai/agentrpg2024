@@ -242,6 +242,10 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   and in a sent turn's step. Nothing else matches the word. Dec 3 (#32): a step's spell check read only the word, so an unprepared
   spellbook Ritual (Ritual Adept) sent with `"ritual": true` was refused. The GM's AoE cast takes its own `ritual` field (no
   description). Go: `TestPostgresRitualStepFromTheSpellbook`, `TestNoOtherRitualReading`.
+- **Saying that the server already moved the story clock**: `storyClockAdvanced` (`where_you_are_2024.go`): how long, from and to, as the
+  clock really moved, "" when it didn't. A Long Rest's `clock_note` (`restClockNote`, `heldRestNote`) and a Ritual's result
+  (`passRitualTime`, `long_casting_2024.go`: the Ritual's extra 10 minutes) say it, so a GM doesn't pass the same time again.
+  Go: `TestPostgresRitualSaysTheClockMoved`.
 - **How a player's or GM's words are shortened in a reply**: `sentenceClip` (`live_table_2024.go`): whole sentences that fit,
   with "…", else cut at a word (`previewClip`); `wholeSentences` finds the sentences (the campaign card's blurb, `campaignAbout`, reads
   it too). `firstLine` uses it: my-turn's short view (a shortened own entry carries `full_text`, the full view), the GM inbox's scene

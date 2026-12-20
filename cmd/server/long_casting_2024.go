@@ -132,6 +132,23 @@ func longCastStep(charID int, spellKey string, spell SRDSpell, ritual bool) (act
 		note, spell.Name, strings.ToLower(spell.CastingTime), needed, needed)), false
 }
 
+// passRitualTime passes a Ritual's extra 10 minutes on the campaign's story clock and returns the cast's note of it: the clock before and
+// after, as it really moved (the result said only that a Ritual takes longer, so a GM could pass the time again), and what
+// ended as the time passed. In no campaign there is no clock and no note.
+func passRitualTime(lobby int) string {
+	before := storyRoundsOf(lobby)
+	ended := passSpellTime(lobby, 100)
+	_, after, startMin := whereState(lobby)
+	note := ""
+	if moved := storyClockAdvanced(before, after, startMin, ""); moved != "" {
+		note = " [" + moved + " No more time needs to pass for this cast.]"
+	}
+	if len(ended) > 0 {
+		note += " [As the Ritual was cast: " + strings.Join(ended, "; ") + "]"
+	}
+	return note
+}
+
 // spellNamedOr: a spell's name from its key, or the key.
 func spellNamedOr(key string) string {
 	if sp, ok := spellNamed(key); ok {
