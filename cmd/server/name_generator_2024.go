@@ -4,9 +4,11 @@ package main
 // adventures. I'm sure the GM can think of names... or we just create a robust name generator for the various species"). A GM, or
 // anyone naming a character, asks GET /api/universe/names?species=Dwarf&count=3. The syllables and patterns below were written for this server
 // and come from no book's name tables; a name that would match a published setting's character, place or family
-// (publishedSettingNames) is never served, and TestNameGeneratorNeverServesAPublishedName holds it.
+// (publishedSettingNames) is never served, and TestNameGeneratorNeverServesAPublishedName holds it; nor is one holding a name of the
+// admins' reserved_names setting (reservedNames).
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -132,15 +134,57 @@ var publishedSettingNames = []string{
 	"lolth", "gruumsh", "moradin", "corellon", "yondalla", "garl", "glittergold", "kord", "pelor", "boccob", "obad-hai", "nerull",
 	"witchlight", "zybilna", "hither", "thither", "prismeer", "strixhaven", "saltmarsh", "avernus", "icespire", "netherdeep",
 	"radiant citadel", "spelljammer", "wildspace", "giff", "theros", "ravnica", "dominaria", "kaladesh", "innistrad",
-	"pemberwick", "underbough", "alden", "brisa", "pember", // this server's own players: a generated name never borrows one
 }
 
 // publishedNameIn: the published setting's name a text holds ("" when none): a listed name of 6 letters or more, or with a space, anywhere
 // in it (spaces ignored); a shorter one only as a whole word. The one check for generated names and the NPC catalog (npc_catalog_2024.go).
-func publishedNameIn(text string) string {
+func publishedNameIn(text string) string { return nameInList(text, publishedSettingNames) }
+
+// reservedNames: the names a generated name never uses besides the published ones, such as the names of this server's own players'
+// characters: the admins' reserved_names setting (admin_role_2024.go), kept out of the code. Read once per request, never per name.
+func reservedNames() []string {
+	list, _ := parseReservedNames(adminOption("reserved_names"))
+	return list
+}
+
+// parseReservedNames reads the reserved_names setting: names separated by commas, each of letters (spaces, apostrophes and hyphens
+// inside), at most reservedNamesMax of them; the error says what is wrong.
+func parseReservedNames(s string) ([]string, error) {
+	out := []string{}
+	for _, part := range strings.Split(s, ",") {
+		name := strings.ToLower(strings.Join(strings.Fields(part), " "))
+		if name == "" {
+			continue
+		}
+		letters := 0
+		for _, r := range name {
+			switch {
+			case unicode.IsLetter(r):
+				letters++
+			case r == ' ' || r == '\'' || r == '-':
+			default:
+				return nil, fmt.Errorf("%q: a name is letters, with spaces, apostrophes or hyphens inside", strings.TrimSpace(part))
+			}
+		}
+		if letters < 3 || letters > 40 {
+			return nil, fmt.Errorf("%q: a name has 3 to 40 letters", strings.TrimSpace(part))
+		}
+		out = append(out, name)
+	}
+	if len(out) > reservedNamesMax {
+		return nil, fmt.Errorf("at most %d names", reservedNamesMax)
+	}
+	return out, nil
+}
+
+const reservedNamesMax = 200
+
+// nameInList: the listed name a text holds ("" when none): a listed name of 6 letters or more, or with a space, anywhere in it (spaces
+// ignored); a shorter one only as a whole word. The one matching rule for published and reserved names.
+func nameInList(text string, list []string) string {
 	low := strings.ToLower(text)
 	parts := strings.FieldsFunc(low, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' })
-	for _, p := range publishedSettingNames {
+	for _, p := range list {
 		if strings.Contains(p, " ") || len(p) >= 6 {
 			if strings.Contains(strings.ReplaceAll(low, " ", ""), strings.ReplaceAll(p, " ", "")) {
 				return p
@@ -206,13 +250,13 @@ func generateNames(species string, n int, pick func(int) int) []string {
 		r[0] = unicode.ToUpper(r[0])
 		return string(r)
 	}
-	out, seen := []string{}, map[string]bool{}
+	out, seen, reserved := []string{}, map[string]bool{}, reservedNames()
 	for tries := 0; len(out) < n && tries < n*40; tries++ {
 		name := given()
 		if len(st.familyFirst) > 0 {
 			name += " " + one(st.familyFirst) + one(st.familyLast)
 		}
-		if seen[name] || nameProblem(name) != "" {
+		if seen[name] || nameProblem(name) != "" || nameInList(name, reserved) != "" {
 			continue
 		}
 		seen[name] = true

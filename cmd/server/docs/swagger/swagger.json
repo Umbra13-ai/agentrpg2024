@@ -81253,6 +81253,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -81366,6 +81369,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -82692,6 +82696,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -82805,6 +82812,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -84784,6 +84792,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -84897,6 +84908,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -86183,6 +86195,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -86296,6 +86311,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -87565,6 +87581,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -87677,6 +87696,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -88269,6 +88289,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -88382,6 +88405,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -88963,6 +88987,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -89076,6 +89103,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -90554,6 +90582,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -90667,6 +90698,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -92822,6 +92854,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -92935,6 +92970,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -94771,6 +94807,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "subject_id": {
           "type": "integer",
           "description": "upload id for picture"
@@ -94851,6 +94890,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "subject_id": 1,
         "tell_gm": true,
         "text": "...",
@@ -100942,6 +100982,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -101055,6 +101098,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -101585,6 +101629,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -101696,6 +101743,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",
@@ -102971,6 +103019,9 @@
           "type": "string",
           "description": "approve | leave | reject"
          },
+         "reserved_names": {
+          "description": "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas (default )"
+         },
          "resolution": {
           "type": "string",
           "description": "the public resolution note the filer reads (up to 2000 characters)"
@@ -103084,6 +103135,7 @@
         "read": "...",
         "reason": "...",
         "recommendation": "...",
+        "reserved_names": "...",
         "resolution": "...",
         "severity": "...",
         "status": "...",

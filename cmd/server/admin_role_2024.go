@@ -343,7 +343,8 @@ type adminOptionDef struct {
 	Key, Default, Says string
 	Allowed            []string
 	Min, Max           int
-	Text               bool // free text checked by its own reader (ticket_team), not a number
+	Text               bool               // free text checked by its own reader (Check), not a number
+	Check              func(string) error // a text setting's reader: nil when the value is fine
 }
 
 var adminOptionDefs = []adminOptionDef{
@@ -393,7 +394,10 @@ var adminOptionDefs = []adminOptionDef{
 	{Key: "gm_vote_minutes", Default: "1440", Min: 5, Max: 10080, Says: "minutes the players have to vote on a GM who accepted a GM-wanted campaign (more yes than no among the votes cast wins; not voting isn't counted)"},
 	{Key: "gm_away_max_hours", Default: "48", Min: 1, Max: 336, Says: "the longest absence a GM may post at once (away until); the absent-GM timers pause meanwhile, and it can be renewed once"},
 	// the ticket board's people besides the admin accounts (owner, Dec 9: roles are settings, never names in the code)
-	{Key: "ticket_team", Default: "the coder: Coder; the coordinator: Coordinator", Text: true, Says: "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue"},
+	{Key: "ticket_team", Default: "the coder: Coder; the coordinator: Coordinator", Text: true, Check: func(s string) error { _, err := parseTicketTeam(s); return err }, Says: "the ticket board's team besides the admin accounts, as \"Name: Role; Name: Role\"; the one whose role is Coder gets the \"With <name> · Fixing\" queue"},
+	// names kept out of the public code (owner, Dec 21 2026): the name generator never serves a name holding one (name_generator_2024.go)
+	{Key: "reserved_names", Default: "", Text: true, Check: func(s string) error { _, err := parseReservedNames(s); return err },
+		Says: "names a generated name never uses, besides the published settings' names (the names of this server's own players' characters, for example), separated by commas"},
 	{Key: "gm_max_campaigns", Default: "3", Min: 1, Max: 100, Says: "active campaigns a GM may run before it can't accept a GM-wanted campaign"},
 }
 
@@ -514,7 +518,7 @@ func adminSetOptions(w http.ResponseWriter, r *http.Request, by adminCaller) {
 			s = strconv.Itoa(int(f))
 		}
 		if d.Text {
-			if _, err := parseTicketTeam(s); err != nil {
+			if err := d.Check(s); err != nil {
 				bad(k + ": " + err.Error() + ".")
 				return
 			}
