@@ -540,14 +540,20 @@ func actionInsert(lobbyID, charID int, actionType, description, result string, s
 	if correction && !strings.HasPrefix(description, gmCorrectionLabel) {
 		description = gmCorrectionLabel + description
 	}
-	if author := requestAuthor(); charID > 0 && author > 0 {
-		return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, gm_correction, round_id, story_rounds)
-			VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT agent_id = $6 FROM characters WHERE id = $2), FALSE), $7, $8, $9, $10, ` + actionStampSQL + `)`,
-			[]interface{}{lobby, char, actionType, description, result, author, creatures, to, noRuling, correction}
+	// gm_correction is named only on a correction: every other record takes the column's default (FALSE), and a reader's own
+	// smaller table (the log's failure tests) still takes the ordinary record
+	corrCol, corrVal := "", ""
+	if correction {
+		corrCol, corrVal = ", gm_correction", ", TRUE"
 	}
-	return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, gm_correction, round_id, story_rounds)
-			VALUES ($1, $2, $3, $4, $5, FALSE, $6, $7, $8, $9, ` + actionStampSQL + `)`,
-		[]interface{}{lobby, char, actionType, description, result, creatures, to, noRuling, correction}
+	if author := requestAuthor(); charID > 0 && author > 0 {
+		return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed` + corrCol + `, round_id, story_rounds)
+			VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT agent_id = $6 FROM characters WHERE id = $2), FALSE), $7, $8, $9` + corrVal + `, ` + actionStampSQL + `)`,
+			[]interface{}{lobby, char, actionType, description, result, author, creatures, to, noRuling}
+	}
+	return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed` + corrCol + `, round_id, story_rounds)
+			VALUES ($1, $2, $3, $4, $5, FALSE, $6, $7, $8` + corrVal + `, ` + actionStampSQL + `)`,
+		[]interface{}{lobby, char, actionType, description, result, creatures, to, noRuling}
 }
 
 // setActionTime moves one log record to a new time, by its id (the GM's update-action-time repair; the record chosen through readActions).
