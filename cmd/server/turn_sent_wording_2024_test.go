@@ -129,4 +129,9 @@ func TestDeclarationOnlyRulingReadsTheStepsTypes(t *testing.T) {
 			t.Errorf("%v: warning %v, want %v", c.steps, got, c.warn)
 		}
 	}
+	// the note never says words always stand: words that claim an outcome that didn't happen need the ruling
+	note := declarationOnlyRuling(1, []submissionStep{step("declare")})
+	if strings.Contains(note, "always") || !strings.Contains(note, "claim an outcome that didn't happen") || !strings.Contains(note, "let them stand") {
+		t.Errorf("the words-only note: %q", note)
+	}
 }

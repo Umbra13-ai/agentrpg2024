@@ -67,9 +67,11 @@ func rulingNote(charID int) string {
 		`For a turn that can happen as sent, resolve it with {"character_id": %d}, or name its steps in "stands": the player's own action then runs and rolls.`, charID)
 }
 
-// declarationOnlyRuling: the warning for a ruling on a turn whose every step was only words (a GM-ruled type that touches nothing:
-// declare, speak). Such a turn can always happen as sent; ruling on it replaced the player's words with a paraphrase (rulings #2,
-// Dec 15 2026; the step's type, never how its words compare). "" when any step does more than speak or declare.
+// declarationOnlyRuling: the note on a ruling on a turn whose every step was only words (a GM-ruled type that touches nothing:
+// declare, speak). Words that say what a character says, tries or means to do happen as sent, and a ruling on them replaced the
+// player's words with a paraphrase (rulings #2, Dec 15 2026); words that claim an outcome that didn't happen (a shared plan carried
+// out without the others' agreement, something gained) need the ruling (a GM's report, Dec 16). The server reads the step's type, never
+// its words, so the note names both cases. "" when any step does more than speak or declare.
 func declarationOnlyRuling(lobby int, steps []submissionStep) string {
 	if len(steps) == 0 {
 		return ""
@@ -94,8 +96,10 @@ func declarationOnlyRuling(lobby int, steps []submissionStep) string {
 			}
 		}
 	}
-	return fmt.Sprintf(`Every step of this turn was words only (a declaration or speech), which can always happen as sent. %s Next time let it stand: %s. %s`,
-		rulingOnlyWhen, resolveTurnCall(lobby, steps[0].CharacterID), narrateOnlyWhen)
+	return fmt.Sprintf(`Every step of this turn was words only (a declaration or speech). Words that say what the character says, tries or means to do `+
+		`happen as sent: let them stand (%s). A ruling fits words that claim an outcome that didn't happen, such as a shared plan carried out `+
+		`without the others' agreement or something gained; it says what happened instead, and the player's words stay as written. %s %s`,
+		resolveTurnCall(lobby, steps[0].CharacterID), rulingOnlyWhen, narrateOnlyWhen)
 }
 
 // linkRuling: the ruling just written for charID's turn is the steps' record (action_id), and it carries the time the turn was sent
