@@ -126,11 +126,7 @@ func openNPCQuestion(lobby, charID, actionID int, since time.Time, npc, words, n
 	if key == "gm" {
 		who = "the GM"
 	}
-	words = strings.TrimSpace(words)
-	if r := []rune(words); len(r) > npcQuestionMaxLen {
-		words = string(r[:npcQuestionMaxLen]) + "…"
-	}
-	title := fmt.Sprintf("%s asked %s: %s", characterNameOf(charID), who, words)
+	title := fmt.Sprintf("%s asked %s: %s", characterNameOf(charID), who, npcQuestionWords(words))
 	id := handOverToGM(gmHandover{Lobby: lobby, Source: charID, Targets: []int{charID}, Kind: "gm", Entry: entry,
 		Title: title, EndKind: endNever, ActionID: actionID, Since: since, KeepFirst: true,
 		Detail: note + `A player's question, waiting on your answer. Answer it in a narration with "answers": [{"id": ID}] (any answer counts, "he ignores you" too), or dismiss it with DELETE /api/campaigns/{id}/gm/open-items {"item_id": ID}.`})
@@ -138,6 +134,16 @@ func openNPCQuestion(lobby, charID, actionID int, since time.Time, npc, words, n
 		return 0, "it could not be saved; ask it again"
 	}
 	return id, ""
+}
+
+// npcQuestionWords: the words a GM question's title shows of the speech that asked it (the title ends with them; an edit of the speech
+// keeps them in step: action_edits_2024.go).
+func npcQuestionWords(words string) string {
+	words = strings.TrimSpace(words)
+	if r := []rune(words); len(r) > npcQuestionMaxLen {
+		words = string(r[:npcQuestionMaxLen]) + "…"
+	}
+	return words
 }
 
 // npcAnswer: one answer a narration gives (narrate's answers).

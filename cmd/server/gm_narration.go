@@ -1899,13 +1899,7 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 		echoNoteMark, echoRefuseMark = narrationRepeatMarks()
 		if echo.refusedAt(echoRefuseMark) {
 			recordNarrationRepeat(campaignID, agentID, echo, true)
-			var due []string
-			if items, ierr := gmInbox(campaignID); ierr == nil {
-				for _, it := range gmWork(items) {
-					due = append(due, stillDueLine(it))
-				}
-			}
-			writeJSONStatus(w, http.StatusConflict, narrationRepeatRefusal(echo, due))
+			writeJSONStatus(w, http.StatusConflict, narrationRepeatReply(campaignID, echo))
 			return
 		}
 	}

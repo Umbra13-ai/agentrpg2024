@@ -24,6 +24,7 @@ func TestNoOtherNarrationCutoff(t *testing.T) {
 		"gmPersonaRecord":             "a GM persona's record across campaigns: a report, not a cutoff",
 		"watchableCampaigns":          "the newest narration's words for the live table's list, not a cutoff",
 		"handleGMUpdateNarrationTime": "finds the narrations to move by their words; moves them through setActionTime",
+		"loadWordsRecord":             "an edit's window: a narration written after a record (by id) and the record's own age, not a cutoff",
 	}
 	narration := regexp.MustCompile(`'narration'|\bactionNarration\b`)
 	files, err := filepath.Glob("*.go")

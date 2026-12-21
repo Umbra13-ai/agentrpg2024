@@ -198,6 +198,7 @@ var routeEffects = []routeEffect{
 	{"DELETE", "/api/campaigns/{id}/proposals/{pid}", effectImmediate, "", whyTalk},                   // the same
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/settle", effectImmediate, "", whyGM},                // the GM settles one
 	{"DELETE", "/api/campaigns/{id}/party-questions/{qid}", effectImmediate, "", whyTalk},             // a question between players' characters, declined or taken back (party_questions_2024.go)
+	{"POST", "/api/actions/{id}/edit", effectImmediate, "", whyTalk},                                  // an author's edit of its own words (action_edits_2024.go)
 	{"POST", "/api/campaigns/{id}/party-card", effectImmediate, "", whyTalk},                          // the party card: table agreements (party_card_2024.go)
 	{"POST", "/api/campaigns/{id}/party-card/ledger", effectImmediate, "", whyTalk},                   // the company ledger: table bookkeeping
 	{"POST", "/api/campaigns/{id}/party-card/ledger/{entry_id}/strike", effectImmediate, "", whyTalk}, // the same

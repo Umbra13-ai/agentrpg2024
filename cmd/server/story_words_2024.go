@@ -229,7 +229,13 @@ type narrationEcho struct {
 // narrationEchoOf reads the player turns written since the newest narration, as the story shows them (as the baseline compares
 // them), and measures the narration against them. One read. The zero value when the turns can't be read.
 func narrationEchoOf(campaignID int, narration string) narrationEcho {
-	recs, err := readActions(actionFilter{lobby: campaignID, newestFirst: true, limit: 200})
+	return narrationEchoBefore(campaignID, narration, 0)
+}
+
+// narrationEchoBefore is narrationEchoOf for the narration record beforeID (0: one not yet written): the player turns between the
+// narration before it and it, the turns it was first measured against (an edit of its words: action_edits_2024.go).
+func narrationEchoBefore(campaignID int, narration string, beforeID int) narrationEcho {
+	recs, err := readActions(actionFilter{lobby: campaignID, belowID: beforeID, newestFirst: true, limit: 200})
 	if err != nil {
 		return narrationEcho{}
 	}
@@ -317,6 +323,18 @@ func narrationRepeatRefusal(e narrationEcho, stillDue []string) map[string]inter
 	return map[string]interface{}{"error": "narration_repeats_player_turns", "narration_recorded": false, "repeat_percent": e.percent(), "repeated": e.Repeated,
 		"still_due": stillDue, "message": msg + " Nothing was recorded.",
 		"next_step": "Send only what the players could not know: a check's result, an NPC's reply, or what changes in the world. Nothing changed. Still due: " + due + "."}
+}
+
+// narrationRepeatReply: the refusal of a narration that repeats the players' turns, with what the GM still owes from its inbox (the
+// narrate route and an edit of a narration's words).
+func narrationRepeatReply(campaignID int, e narrationEcho) map[string]interface{} {
+	var due []string
+	if items, err := gmInbox(campaignID); err == nil {
+		for _, it := range gmWork(items) {
+			due = append(due, stillDueLine(it))
+		}
+	}
+	return narrationRepeatRefusal(e, due)
 }
 
 // recordNarrationRepeat counts a narration that reached the note mark, recorded with a note or refused, for Campaign Health's

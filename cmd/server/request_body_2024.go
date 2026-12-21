@@ -52,6 +52,7 @@ type bodySpec struct {
 	ofWhat      string                 // ... and what that is, for a refusal
 	notGM       string                 // gmRead: added to a not_gm refusal (notGMHint)
 	path        string                 // the request's path (an id in it may be repeated in the body)
+	gmNotes     bool                   // the caller is the GM writing its own words on a route that isn't the GM's (gmNotesKept)
 }
 
 type bodyOpt func(*bodySpec)
@@ -93,6 +94,11 @@ func fieldAliases(m map[string]string) bodyOpt {
 		}
 	}
 }
+
+// gmNotesKept: the body is the GM's own words on a route players use too (an edit of the GM's narration: action_edits_2024.go), so
+// its "[GM" notes are kept as the GM's routes keep them (gmWritesNotes); the handler gives it only after it found the caller is the
+// GM editing its own record.
+func gmNotesKept() bodyOpt { return func(s *bodySpec) { s.gmNotes = true } }
 
 // bodyHint is added to an unknown-field refusal: where a field that isn't this request's goes.
 func bodyHint(h string) bodyOpt { return func(s *bodySpec) { s.hint = h } }
@@ -253,7 +259,7 @@ func parseRequest(raw []byte, v interface{}, spec bodySpec) *bodyProblem {
 		takes = "this request takes " + strings.Join(shown, ", ")
 	}
 
-	trimmed := bytes.TrimSpace(cleanRequestText(raw, gmWritesNotes(spec.path)))
+	trimmed := bytes.TrimSpace(cleanRequestText(raw, spec.gmNotes || gmWritesNotes(spec.path)))
 	if len(trimmed) == 0 || string(trimmed) == "null" {
 		if spec.optional {
 			return nil

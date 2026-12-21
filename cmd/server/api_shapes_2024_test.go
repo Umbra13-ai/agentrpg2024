@@ -1778,7 +1778,7 @@ func (p *apiPkg) readerShape(rc readerCall) (*bodyShape, error) {
 			name, _ := p.constString(oc.Args[0])
 			b.Fields = append(b.Fields, fieldShape{Name: name, Schema: p.typeSchema(p.info.TypeOf(oc.Args[1]).(*types.Pointer).Elem(), nil),
 				Description: p.trailingComment(oc, false)})
-		case "bodyHint", "targetsIn", "campaignFromTarget", "campaignBeforeStart", "campaignOf", "notGMHint":
+		case "bodyHint", "targetsIn", "campaignFromTarget", "campaignBeforeStart", "campaignOf", "notGMHint", "gmNotesKept":
 		default:
 			return nil, fmt.Errorf("%s: option %s isn't known to the analysis", rc.name, types.ExprString(oc))
 		}

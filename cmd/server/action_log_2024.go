@@ -39,6 +39,7 @@ type actionRecord struct {
 	At          time.Time
 	ByPlayer    bool // written by the character's own player (a GM's record under the character's name is not: I-BRI-26)
 	ToGM        bool // a player's speech addressed to the GM (addressed_to 'gm'): the public readers leave it out
+	Edited      bool // its author edited its words after posting it (action_edits_2024.go)
 	// SentAt: when the player sent it, for a scheduled turn the GM applied later (carrySubmission); zero: At, when it was written
 	SentAt    time.Time
 	Creatures []shownCreature // the creatures the record shows (story_creatures_2024.go)
@@ -66,6 +67,7 @@ type actionFilter struct {
 	onlyType   string   // only rows of this action type (the newest narration: newestNarration)
 	types      []string // only rows of these action types (the GM's inbox: the GM-ruled types)
 	ids        []int    // only these rows (the GM's inbox: the turns not yet reviewed, beats_2024.go)
+	belowID    int      // only rows written before this one (a smaller id; 0: no limit): the turns an edited narration followed
 	withPolls  bool     // keep the routine "Checked game status" polls: only "when did the player last look" wants them (a read
 	// is not play: every view of the log leaves them out, I-BRI-19)
 	newestFirst bool
@@ -194,6 +196,9 @@ func (f actionFilter) where() (string, []interface{}) {
 		}
 		q += " AND a.id IN (" + strings.Join(in, ", ") + ")"
 	}
+	if f.belowID > 0 {
+		q += " AND a.id < " + arg(f.belowID)
+	}
 	if f.public {
 		q += " AND " + publicRecordSQL("a")
 	}
@@ -216,7 +221,7 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 	where, args := f.where()
 	q := `SELECT a.id, COALESCE(a.character_id, 0), COALESCE(c.name, g.name, 'GM'), COALESCE(a.action_type, ''),
 		COALESCE(a.description, ''), COALESCE(a.result, ''), a.created_at, ` + byPlayerSQL("a") + `, COALESCE(a.creatures, '[]'::jsonb),
-		COALESCE(a.addressed_to, '') = 'gm', COALESCE(r.number, 0), COALESCE(r.kind, ''), a.story_rounds, ` + storyStartMinSQL("l") + `, a.sent_at,
+		COALESCE(a.addressed_to, '') = 'gm', COALESCE(r.number, 0), COALESCE(r.kind, ''), a.story_rounds, ` + storyStartMinSQL("l") + `, a.sent_at, a.edited_at IS NOT NULL,
 		CASE WHEN a.action_type = 'ruling' THEN COALESCE((SELECT string_agg(rs.what, E'\n' ORDER BY rs.step) FROM round_submissions rs WHERE rs.action_id = a.id), '') ELSE '' END
 		FROM actions a
 		LEFT JOIN characters c ON c.id = a.character_id
@@ -255,7 +260,7 @@ func readActions(f actionFilter) ([]actionRecord, error) {
 		var storyRounds sql.NullInt64
 		var sent sql.NullTime
 		if err := rows.Scan(&a.ID, &a.CharacterID, &a.Actor, &a.Type, &a.Description, &a.Result, &at, &a.ByPlayer, &shown, &a.ToGM,
-			&a.Round, &a.RoundKind, &storyRounds, &a.StartMin, &sent, &a.RuledSteps); err != nil {
+			&a.Round, &a.RoundKind, &storyRounds, &a.StartMin, &sent, &a.Edited, &a.RuledSteps); err != nil {
 			log.Printf("action log: row unreadable: %v", err)
 			continue
 		}
@@ -293,13 +298,24 @@ func (a actionRecord) view() map[string]interface{} {
 	if a.Round > 0 {
 		v["round"] = map[string]interface{}{"number": a.Round, "kind": a.RoundKind}
 	}
+	if a.Edited {
+		v["edited"] = true
+	}
 	return v
 }
 
 // eventLine: the record as one line of a player's recent events (GET /api/my-turn): the GM's narration, or who did what, with the
 // player's own words kept beside the server's result (a Dodge, a Dash or a Help said only its rule before: I-BRI-13); the
-// numbers players don't see are hidden by playerText.
+// numbers players don't see are hidden by playerText. A record whose author edited its words ends " (edited)".
 func (a actionRecord) eventLine() string {
+	if a.Edited {
+		return a.eventWords() + " (edited)"
+	}
+	return a.eventWords()
+}
+
+// eventWords: eventLine without its edited mark.
+func (a actionRecord) eventWords() string {
 	desc, res := strings.TrimSpace(playerText(a.storyDescription())), strings.TrimSpace(playerText(a.Result))
 	switch {
 	case a.Type == "level_up": // posted by the server, not the GM

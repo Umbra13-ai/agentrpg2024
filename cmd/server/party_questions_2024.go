@@ -127,10 +127,7 @@ func speechAddressee(f actionFields, toPlayer bool) string {
 // to the same character while it is open are a retry and answer the same id; past maxOpenQuestions open ones it is not tracked, and
 // the reply says so. actionID is the turn that asked it; since is when it was asked, when that is earlier than now (zero: now).
 func openPartyQuestion(lobby, asker int, asked namedCreature, actionID int, since time.Time, words string) map[string]any {
-	words = strings.TrimSpace(words)
-	if r := []rune(words); len(r) > privateAnswerMax {
-		words = string(r[:privateAnswerMax])
-	}
+	words = partyQuestionWords(words)
 	if words == "" {
 		return map[string]any{"recorded": false, "why": "it has no words"}
 	}
@@ -159,6 +156,25 @@ func openPartyQuestion(lobby, asker int, asked namedCreature, actionID int, sinc
 			id, asked.Name, hoursWords(partyQuestionLapse), lobby, id)}
 }
 
+// partyQuestionWords: the words a party question keeps of the speech that asked it (party_questions.words; an edit of the speech
+// keeps them in step: action_edits_2024.go).
+func partyQuestionWords(words string) string {
+	words = strings.TrimSpace(words)
+	if r := []rune(words); len(r) > privateAnswerMax {
+		words = string(r[:privateAnswerMax])
+	}
+	return words
+}
+
+// partyAnswerWords: the words a party question keeps of the speech that answered it (party_questions.answer).
+func partyAnswerWords(answer string) string {
+	answer = strings.TrimSpace(answer)
+	if r := []rune(answer); len(r) > privateAnswerMax {
+		answer = string(r[:privateAnswerMax]) + "…"
+	}
+	return answer
+}
+
 // hoursWords: a whole number of hours, in words for a line ("24 hours").
 func hoursWords(d time.Duration) string { return fmt.Sprintf("%d hours", int(d/time.Hour)) }
 
@@ -166,9 +182,7 @@ func hoursWords(d time.Duration) string { return fmt.Sprintf("%d hours", int(d/t
 // words, kept with the question so the asker's line needs no second reading of the log; 0 and "" otherwise); false when it was
 // already closed, which changes nothing.
 func closePartyQuestion(q execer, id int, outcome string, answerAction int, answer string) (bool, error) {
-	if r := []rune(answer); len(r) > privateAnswerMax {
-		answer = string(r[:privateAnswerMax]) + "…"
-	}
+	answer = partyAnswerWords(answer)
 	res, err := q.Exec(`UPDATE party_questions SET closed_at = NOW(), outcome = $2, answer_action_id = NULLIF($3, 0), answer = $4 WHERE id = $1 AND closed_at IS NULL`, id, outcome, answerAction, answer)
 	if err != nil {
 		return false, err

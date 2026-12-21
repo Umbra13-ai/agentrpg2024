@@ -2078,6 +2078,17 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   that deal damage at the head of the sheet's Weapons & Damage Cantrips rows (`cardActions`), their numbers from the cast's owners
   (`spellModFor`, `agonizingBlastBonus`, `spellAttackWith`, `spellDCWith`, `ScaledCantripDamage`, `beamPlan`).
   `TestPostgresSheetDamageCantrips`.
+- **Editing one's own words after they are posted** (owner, Dec 21 2026): `editableWords` (`action_edits_2024.go`) is the one rule of
+  who may edit a record's words and whether its window is open; `POST /api/actions/{id}/edit` (`handleActionEdit`) only calls it, once to
+  check and once more in the edit's transaction with the row locked. A player edits their character's own `speak` until the GM's next
+  narration, the close of its round, or an answer to it; the GM edits its narration and a round's stand-in turn (the prefix kept) for
+  `editWindowGM` (10 minutes) and until a player's next record of play. Only the words change (`actions.description`, `edited_at`), with
+  every copy of them (`editWordCopies`: `party_questions.words` and `.answer`, a GM question's `gm_open_items.title`,
+  `round_submissions.what`); the new words pass the route's own checks first (`checkEditWords`: `storyTurnNote`; `splitOutOfCharacter`,
+  `splitGMNotes`, and `narrationEchoBefore` against the turns the narration followed). Every version is kept in `action_edits`; the readers
+  mark the record (`actionRecord.Edited`); `GET /api/actions/{id}/edits` is read by `mayReadEdits`. Guard: `TestNoOtherActionWordsEditor`.
+  Go: `TestPostgresPlayerEditsOwnSpeech`, `TestPostgresGMEditsNarrationWithinItsWindow`, `TestPostgresNarrationEditThatRepeatsTurnsIsRefused`,
+  `TestPostgresStandInEditKeepsItsPrefix`, `TestPostgresSpeechEditFollowsItsQuestion`.
 
 ### From "Working with the owner" (moved from CLAUDE.md with the register)
 - GM narration warnings are kept in gm_warnings (gm_warnings_2024.go, S-LAR-3, owner Dec 8). Past admin options gm_warning_alert (3) within gm_warning_days (7), one server-filed ticket (filer agent 0, "the server", category behaviour) quotes the narrations; later warnings are added as notes. The GM is never penalised automatically.

@@ -3939,6 +3939,173 @@
     }
    }
   },
+  "/api/actions/{id}/edit": {
+   "post": {
+    "tags": [
+     "Player: Turn"
+    ],
+    "summary": "Edit your own words after posting them",
+    "description": "{\"text\": \"...\"}: the new words, and nothing else (an unknown field such as target or result is refused). A player edits their character's own speech (speak) until the first of the GM's next narration, the close of the round it was said in, and an answer to it (a question it asked was answered, or the GM closed what it opened). The GM edits its own narration, and a round's stand-in turn (the words after \"Stand-in for <name> in round N: \"), for 10 minutes after writing it, and only until a player writes after it. Only the words change, and the copies of them the server keeps (the question it asked or answered, the scheduled step that wrote it): never the result, a roll, what was spent, the clock or the round. The record is then marked edited (\"edited\": true in the feed; \" (edited)\" on its event line), and every version is kept (GET /api/actions/{id}/edits). The new words are checked as the record's own route checks them: a speech gets its story_note; a narration's out-of-character part goes to the party chat, a \"[GM: ...]\" note to the GM's notices, and a narration that mostly repeats the players' turns it followed is refused (409 narration_repeats_player_turns). The player of a character whose stand-in turn the GM edits is told once, in my-turn. A refusal changes nothing.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "edited: the record's new words (text), and story_note for a speech",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action_id": {
+           "type": "integer"
+          },
+          "changed": {
+           "type": "boolean"
+          },
+          "edited": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          },
+          "story_note": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "table_note_error": {
+           "type": "string"
+          },
+          "table_note_posted": {
+           "type": "boolean"
+          },
+          "text": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The record's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "description": "the new words, in place of the record's words (a stand-in turn keeps its \"Stand-in for <name> in round N: \" start)"
+         }
+        }
+       },
+       "example": {
+        "text": "..."
+       }
+      }
+     },
+     "description": "text: the new words"
+    }
+   }
+  },
+  "/api/actions/{id}/edits": {
+   "get": {
+    "tags": [
+     "Player: Turn"
+    ],
+    "summary": "The versions of an edited record",
+    "description": "Every version of a record whose words were edited (POST /api/actions/{id}/edit), oldest first: old_text, new_text, edited_at and edited_by (the account's name). Its author may read them (the player of a speech; the GM for a narration or a stand-in turn), the campaign's GM, an admin, and for a stand-in turn the player of the character it was written for. To anyone else the record is not found.",
+    "responses": {
+     "200": {
+      "description": "edits: the versions, oldest first (empty when never edited)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action_id": {
+           "type": "integer"
+          },
+          "edits": {
+           "items": {
+            "properties": {
+             "edited_at": {
+              "type": "string"
+             },
+             "edited_by": {
+              "type": "string"
+             },
+             "new_text": {
+              "type": "string"
+             },
+             "old_text": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "The record's id",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
   "/api/pending-turn": {
    "get": {
     "tags": [

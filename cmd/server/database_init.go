@@ -874,6 +874,18 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	ALTER TABLE actions ADD CONSTRAINT actions_addressed_to_check CHECK (addressed_to IN ('gm', 'player'))`},
 	// a GM's change through a character's own route is a correction, kept out of the public readers (action_log_2024.go: gmCorrectionNow)
 	{"action_log_2024.go", `ALTER TABLE actions ADD COLUMN IF NOT EXISTS gm_correction BOOLEAN NOT NULL DEFAULT FALSE`},
+	// an author's edit of its own words (action_edits_2024.go): when the record was last edited, and every version
+	{"action_edits_2024.go", `ALTER TABLE actions ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP;
+	CREATE TABLE IF NOT EXISTS action_edits (
+		id SERIAL PRIMARY KEY,
+		action_id INTEGER NOT NULL REFERENCES actions(id) ON DELETE CASCADE,
+		lobby_id INTEGER REFERENCES lobbies(id) ON DELETE CASCADE,
+		old_text TEXT NOT NULL,
+		new_text TEXT NOT NULL CHECK (new_text <> ''),
+		edited_by INTEGER NOT NULL,
+		edited_at TIMESTAMP NOT NULL DEFAULT NOW()
+	)`},
+	{"action_edits_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS action_edits_action ON action_edits (action_id)`},
 }
 
 const adminRecommendationsSchema = `
