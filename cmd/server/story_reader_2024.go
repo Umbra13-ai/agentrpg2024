@@ -134,7 +134,7 @@ func storyRecordKind(a actionRecord) string {
 
 // storyRecordSQL: storyRecordKind as a condition on the actions row x, with the skipped types as the parameter $<skip>.
 func storyRecordSQL(skip int) string {
-	return fmt.Sprintf(`(x.action_type <> ALL($%d) AND x.action_type <> '%s' AND `+notToGMSQL("x")+` AND ((x.action_type ILIKE '%%narrat%%' AND btrim(COALESCE(x.description, '')) <> '')
+	return fmt.Sprintf(`(x.action_type <> ALL($%d) AND x.action_type <> '%s' AND `+publicRecordSQL("x")+` AND ((x.action_type ILIKE '%%narrat%%' AND btrim(COALESCE(x.description, '')) <> '')
 		OR x.action_type LIKE 'monster\_%%' OR (COALESCE(x.character_id, 0) > 0 AND x.action_type = '%s' AND `+ruledWordsSQL("x")+`)
 		OR (COALESCE(x.character_id, 0) > 0 AND x.action_type = '%s' AND btrim(COALESCE(x.description, '')) <> '')
 		OR (COALESCE(x.character_id, 0) > 0 AND x.action_type NOT IN ('%s', '%s') AND NOT (x.action_type = 'pass' AND btrim(COALESCE(x.description, '')) = '')

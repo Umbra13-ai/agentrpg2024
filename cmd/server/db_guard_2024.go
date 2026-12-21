@@ -59,6 +59,7 @@ type dbWatch struct {
 	reused     int                    // the reads answered from reads (the reply's Server-Timing)
 	deaths     []int                  // the death triggers this request recorded (pending_death_triggers ids): it resolves only those (monster_death_trigger_2024.go)
 	standIn    []int                  // the characters this request stands in for: their spends ask standInSpendAllowed (stand_in_spend_2024.go)
+	correction int                    // the GM who came in through a player's own route (requireOwnerOrGM): its records are corrections (gmCorrectionNow)
 }
 
 var (

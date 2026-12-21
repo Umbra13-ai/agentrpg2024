@@ -872,6 +872,8 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	{"party_questions_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS party_questions_open ON party_questions (lobby_id) WHERE closed_at IS NULL`},
 	{"party_questions_2024.go", `ALTER TABLE actions DROP CONSTRAINT IF EXISTS actions_addressed_to_check;
 	ALTER TABLE actions ADD CONSTRAINT actions_addressed_to_check CHECK (addressed_to IN ('gm', 'player'))`},
+	// a GM's change through a character's own route is a correction, kept out of the public readers (action_log_2024.go: gmCorrectionNow)
+	{"action_log_2024.go", `ALTER TABLE actions ADD COLUMN IF NOT EXISTS gm_correction BOOLEAN NOT NULL DEFAULT FALSE`},
 }
 
 const adminRecommendationsSchema = `

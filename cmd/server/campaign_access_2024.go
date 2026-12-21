@@ -225,6 +225,7 @@ func requireOwnerOrGM(w http.ResponseWriter, r *http.Request, charID int, what s
 		return 0, false
 	}
 	if gm {
+		markGMCorrection(agentID) // the GM changes a character through its player's own route: a correction, not the character's act (action_log_2024.go)
 		return agentID, gateCampaignRequest(w, r, camp, nil)
 	}
 	writeAccessProblem(w, http.StatusForbidden, "not_your_character", fmt.Sprintf("%s isn't yours: only its player or its campaign's GM can %s.", name, what))

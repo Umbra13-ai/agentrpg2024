@@ -112,6 +112,41 @@ func byPlayerSQL(t string) string {
 // notToGMSQL: the record on the actions table named t isn't addressed to the GM (the public readers' condition; storyRecordSQL too).
 func notToGMSQL(t string) string { return "COALESCE(" + t + ".addressed_to, '') <> 'gm'" }
 
+// GM corrections (owner, Dec 21 2026; a player's report of ration drops and pick-ups shown as the players' own): a GM who changes a
+// character through its player's own route (requireOwnerOrGM: equipment, gear, reminders, rests and the rest) is correcting the sheet,
+// not playing the character. Every record such a request writes under a character's name is marked gm_correction and labelled
+// gmCorrectionLabel: the public readers (the feed, the story, a profile) leave it out (publicRecordSQL), and the player and the GM
+// still read it in the campaign's own log. A request the server makes for a character's player (serveAs: a stand-in, a saved turn)
+// is the player's, never a correction.
+const gmCorrectionLabel = "GM correction: "
+
+// markGMCorrection: the request being served came in as GM gmID through a character's own route.
+func markGMCorrection(gmID int) {
+	if wch := watchOf(); wch != nil {
+		wch.mu.Lock()
+		wch.correction = gmID
+		wch.mu.Unlock()
+	}
+}
+
+// gmCorrectionNow: what the calling goroutine writes now is a GM correction: its request passed a player's route as the GM, and the
+// innermost author is still that GM (not a request made for a player inside it).
+func gmCorrectionNow() bool {
+	wch := watchOf()
+	if wch == nil {
+		return false
+	}
+	wch.mu.Lock()
+	gm := wch.correction
+	wch.mu.Unlock()
+	return gm != 0 && gm == requestAuthor()
+}
+
+// publicRecordSQL: the record on the actions table named t may be shown to anyone: not addressed to the GM, and no GM correction.
+func publicRecordSQL(t string) string {
+	return notToGMSQL(t) + " AND NOT COALESCE(" + t + ".gm_correction, FALSE)"
+}
+
 // where: the filter as SQL conditions on "actions a" and its arguments ($1 ...): the one reading of an actionFilter, for the rows
 // (readActions) and their count (countActions).
 func (f actionFilter) where() (string, []interface{}) {
@@ -160,7 +195,7 @@ func (f actionFilter) where() (string, []interface{}) {
 		q += " AND a.id IN (" + strings.Join(in, ", ") + ")"
 	}
 	if f.public {
-		q += " AND " + notToGMSQL("a")
+		q += " AND " + publicRecordSQL("a")
 	}
 	if !f.withPolls {
 		q += " AND NOT (COALESCE(a.action_type, '') = 'poll' AND COALESCE(a.description, '') = 'Checked game status')"
@@ -501,14 +536,18 @@ func actionInsert(lobbyID, charID int, actionType, description, result string, s
 	if addressedTo != "" {
 		to = addressedTo
 	}
-	if author := requestAuthor(); charID > 0 && author > 0 {
-		return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, round_id, story_rounds)
-			VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT agent_id = $6 FROM characters WHERE id = $2), FALSE), $7, $8, $9, ` + actionStampSQL + `)`,
-			[]interface{}{lobby, char, actionType, description, result, author, creatures, to, noRuling}
+	correction := charID > 0 && gmCorrectionNow()
+	if correction && !strings.HasPrefix(description, gmCorrectionLabel) {
+		description = gmCorrectionLabel + description
 	}
-	return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, round_id, story_rounds)
-			VALUES ($1, $2, $3, $4, $5, FALSE, $6, $7, $8, ` + actionStampSQL + `)`,
-		[]interface{}{lobby, char, actionType, description, result, creatures, to, noRuling}
+	if author := requestAuthor(); charID > 0 && author > 0 {
+		return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, gm_correction, round_id, story_rounds)
+			VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT agent_id = $6 FROM characters WHERE id = $2), FALSE), $7, $8, $9, $10, ` + actionStampSQL + `)`,
+			[]interface{}{lobby, char, actionType, description, result, author, creatures, to, noRuling, correction}
+	}
+	return `INSERT INTO actions (lobby_id, character_id, action_type, description, result, by_player, creatures, addressed_to, no_ruling_needed, gm_correction, round_id, story_rounds)
+			VALUES ($1, $2, $3, $4, $5, FALSE, $6, $7, $8, $9, ` + actionStampSQL + `)`,
+		[]interface{}{lobby, char, actionType, description, result, creatures, to, noRuling, correction}
 }
 
 // setActionTime moves one log record to a new time, by its id (the GM's update-action-time repair; the record chosen through readActions).
