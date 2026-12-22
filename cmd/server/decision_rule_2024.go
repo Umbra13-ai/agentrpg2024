@@ -142,11 +142,18 @@ func decisionRuleValue(raw json.RawMessage) (decisionRule, string, string) {
 	return d, "", ""
 }
 
-// decisionRuleDescribe: the stored rule in words (an empty part is the default, votes cast).
+// decisionRuleUnset: the decision rule part when the table hasn't chosen one: what the server does meanwhile, never as the party's choice.
+// The server doesn't read the laws' words, so a law about how the party decides needs this part set to match it.
+const decisionRuleUnset = "Not chosen by the table yet. The server settles proposals by votes cast until the party sets a rule. If one of your laws says how you decide, set this to match it."
+
+// decisionRuleUnsetBrief: the same in the card's brief (my-turn, the scene brief), when the card holds laws.
+const decisionRuleUnsetBrief = "not chosen yet: the server counts votes cast; a law about deciding needs this set to match"
+
+// decisionRuleDescribe: the stored rule in words.
 func decisionRuleDescribe(v json.RawMessage) string {
 	var d decisionRule
 	if len(v) == 0 || json.Unmarshal(v, &d) != nil || d.Rule == "" {
-		return "(votes cast: the default)"
+		return decisionRuleUnset
 	}
 	if !d.everyPlayer() {
 		return ruleVotesCast

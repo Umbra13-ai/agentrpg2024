@@ -34,6 +34,29 @@ func TestPostgresPartyCard(t *testing.T) {
 		return s
 	}
 
+	// a part nobody has set says so: the decision rule reads as not chosen, never as the table's choice of votes cast
+	setOf := func(field string) interface{} {
+		return card()["card"].(map[string]interface{})[field].(map[string]interface{})["set"]
+	}
+	for _, f := range partyCardFields {
+		if got := setOf(f.Key); got != false {
+			t.Errorf("a new card's %s: set is %v, want false", f.Key, got)
+		}
+	}
+	if got := part(card(), "decision_rule"); got != decisionRuleUnset {
+		t.Errorf("a decision rule nobody chose reads %q", got)
+	}
+	briefRule := func() string {
+		_, sb := pgCall(t, "GET", fmt.Sprintf("/api/gm/scene-brief?campaign_id=%d", camp), gm, nil)
+		_, mt := pgCall(t, "GET", fmt.Sprintf("/api/my-turn?campaign_id=%d", camp), ann, nil)
+		var in []string
+		for _, r := range []map[string]interface{}{sb, mt} {
+			b, _ := r["party_card"].(map[string]interface{})
+			in = append(in, fmt.Sprint(b["decision_rule"]))
+		}
+		return strings.Join(in, " | ")
+	}
+
 	// a free part changes at once
 	if c, j := pgCall(t, "POST", base+"/party-card", ann, map[string]interface{}{"field": "food_line", "value": "Ann carries the bread, Ben the water"}); c != 200 || j["applied"] != true {
 		t.Fatalf("the food line: %d %v", c, j)
@@ -75,6 +98,22 @@ func TestPostgresPartyCard(t *testing.T) {
 	}
 	if got := part(card(), "laws"); got != "Nobody alone; No names to strangers" {
 		t.Errorf("the laws read %q after the vote carried", got)
+	}
+	// the card holds laws and no decision rule: the brief says the rule isn't chosen, until the table chooses one
+	if got := setOf("laws"); got != true {
+		t.Errorf("the laws are set, yet set is %v", got)
+	}
+	if got := briefRule(); got != decisionRuleUnsetBrief+" | "+decisionRuleUnsetBrief {
+		t.Errorf("laws and no decision rule: the scene brief and my-turn say %q", got)
+	}
+	if c, j := pgCall(t, "POST", base+"/party-card", gm, map[string]interface{}{"field": "decision_rule", "value": map[string]interface{}{"rule": "votes cast"}}); c != 200 {
+		t.Fatalf("the GM sets votes cast: %d %v", c, j)
+	}
+	if set, is := setOf("decision_rule"), part(card(), "decision_rule"); set != true || is != ruleVotesCast {
+		t.Errorf("votes cast, chosen: set %v, reads %q", set, is)
+	}
+	if got := briefRule(); got != ruleVotesCast+" | "+ruleVotesCast {
+		t.Errorf("votes cast, chosen: the scene brief and my-turn say %q", got)
 	}
 	var status, outcome string
 	db.QueryRow(`SELECT status, outcome FROM party_proposals WHERE id = $1`, pid).Scan(&status, &outcome)

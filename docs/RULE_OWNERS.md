@@ -326,7 +326,8 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
 - **The party's decision rule** (standing orders spec v3, sections 1 and 2; the owner, Dec 22 2026: each table picks when it adopts the
   rule, the default deadline is two rounds of seats): `decision_rule_2024.go`. A binding party card part, `decision_rule` (votes cast,
   the default, or every player with its at-deadline choice, lapse or fall back to votes cast, refused without it:
-  `at_deadline_required`; `decisionRuleValue` is the one check, through `partyCardValueCode`), and `tie_breaker` (a character, never
+  `at_deadline_required`; `decisionRuleValue` is the one check, through `partyCardValueCode`; unset, it reads `decisionRuleUnset`,
+  not chosen by the table, and every card part says `set`, `partyCardPartSet`), and `tie_breaker` (a character, never
   the GM). `openProposalTx` is the one way a proposal opens (a player's proposal and a binding card change): it stores the rule, the
   at-deadline choice, `reserved` (the request's own field, never read from the words) and the exact deadline (`decisionRule.wait`: one
   round of seats under votes cast; under every player the card's shorter one, else `everyPlayerRounds` x `proposalWait`, never over

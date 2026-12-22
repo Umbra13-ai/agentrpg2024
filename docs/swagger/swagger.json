@@ -36187,6 +36187,9 @@
           "party_card": {
            "description": "the party's agreements: the narration and every stand-in follow them (party_card_2024.go)",
            "properties": {
+            "decision_rule": {
+             "type": "string"
+            },
             "read": {
              "type": "string"
             }
@@ -121145,6 +121148,9 @@
           "party_card": {
            "description": "the party's agreements: the narration and every stand-in follow them (party_card_2024.go)",
            "properties": {
+            "decision_rule": {
+             "type": "string"
+            },
             "read": {
              "type": "string"
             }

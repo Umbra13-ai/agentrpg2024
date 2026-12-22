@@ -286,6 +286,15 @@ func partyCardRead(q rowQuerier, lobby int) (map[string]json.RawMessage, error) 
 	return card, nil
 }
 
+// partyCardPartSet: a part holds something (a cleared or never-set part is missing, null, empty or no one).
+func partyCardPartSet(v json.RawMessage) bool {
+	switch strings.TrimSpace(string(v)) {
+	case "", "null", `""`, "[]", "{}", "0":
+		return false
+	}
+	return true
+}
+
 // partyCardDescribe: a part's value in words, with names for character ids.
 func partyCardDescribe(field string, v json.RawMessage, chars map[int]string) string {
 	switch field {
@@ -410,7 +419,7 @@ func partyCardView(lobby int) (map[string]interface{}, error) {
 	parts := map[string]interface{}{}
 	for _, f := range partyCardFields {
 		v := card[f.Key]
-		part := map[string]interface{}{"binding": f.Binding, "is": partyCardDescribe(f.Key, v, chars)}
+		part := map[string]interface{}{"binding": f.Binding, "set": partyCardPartSet(v), "is": partyCardDescribe(f.Key, v, chars)}
 		if len(v) > 0 {
 			var any interface{}
 			json.Unmarshal(v, &any)
@@ -529,7 +538,7 @@ func partyCardBriefFrom(lobby int, raw, march []byte) map[string]interface{} {
 	card["marching_order"] = json.RawMessage(march)
 	namesCharacters := false
 	for _, k := range []string{"voice", "tie_breaker", "watch_order", "marching_order"} {
-		if v := strings.TrimSpace(string(card[k])); v != "" && v != "0" && v != "[]" && v != "null" {
+		if partyCardPartSet(card[k]) {
 			namesCharacters = true
 		}
 	}
@@ -542,9 +551,12 @@ func partyCardBriefFrom(lobby int, raw, march []byte) map[string]interface{} {
 	}
 	out := map[string]interface{}{}
 	for _, f := range partyCardFields {
-		if s := partyCardDescribe(f.Key, card[f.Key], chars); !strings.HasPrefix(s, "(") {
-			out[f.Key] = s
+		if partyCardPartSet(card[f.Key]) {
+			out[f.Key] = partyCardDescribe(f.Key, card[f.Key], chars)
 		}
+	}
+	if out["laws"] != nil && out["decision_rule"] == nil {
+		out["decision_rule"] = decisionRuleUnsetBrief
 	}
 	if len(out) == 0 {
 		return nil
