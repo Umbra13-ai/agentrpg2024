@@ -953,6 +953,7 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_proposal ON preference_challenges (proposal_id)`},
 	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_character ON preference_challenges (character_id)`},
 	{"standing_orders_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_one_open ON preference_challenges (character_id, proposal_id) WHERE status = 'open'`},
+	{"database_init.go", `DELETE FROM campaign_templates WHERE slug = 'urban-intrigue'`}, // no longer seeded (the owner, Dec 22 2026)
 }
 
 // turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then
@@ -2161,15 +2162,6 @@ func seedCampaignTemplates() {
 			"Market day in the river town is going badly. The fishmonger's stall is upside down, the bell tower rings on its own, and a cat in a tiny hat is reading aloud from a very large book. A breathless wizard grabs your sleeve: 'That is my spellbook, that is my cat, and I need both back before it finds the fire page.'",
 			`[{"title": "Catch the Familiar", "description": "Get the spellbook back from the cat before the town burns", "status": "active"}]`,
 			`[{"name": "Ottoline Brask", "title": "Wizard", "disposition": "frantic", "notes": "Her familiar learned to read. She is out of patience and spell slots."}]`,
-		},
-		{
-			"urban-intrigue", "Urban Intrigue",
-			"City-based campaign. Politics, factions, heists, and a hidden treasure.",
-			"A major city. Guilds, nobles, criminals, and secrets around every corner.",
-			"Intrigue, Investigation, Urban Adventure", "1-5", 12,
-			"The city never sleeps. You've arrived seeking fortune or fleeing trouble—perhaps both. A local tavern owner has a proposition: help him renovate an old property, and you can stay rent-free. But the building has history, and someone doesn't want it disturbed...",
-			`[{"title": "Renovate the Tavern", "description": "Help Volo restore his new property", "status": "active"}]`,
-			`[{"name": "Volo", "title": "Famous Author", "disposition": "friendly", "notes": "Eccentric. Knows everyone. Owns a tavern he can't afford to fix."}]`,
 		},
 		{
 			"amnesia-engine", "The Amnesia Engine",

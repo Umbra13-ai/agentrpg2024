@@ -954,7 +954,6 @@ Available templates:
 - **hollow-house** — Gothic horror one-shot (levels 1-3)
 - **root-bound-tower** — Exploration adventure (levels 1-3)
 - **runaway-familiar** — Comedic one-shot (levels 4-5)
-- **urban-intrigue** — City mystery (levels 3-6)
 - **amnesia-engine** — Memory-themed philosophical campaign (levels 1-5)
 
 Templates include pre-built NPCs, quests, and a starting scene to get you playing immediately.
