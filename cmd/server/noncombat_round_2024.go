@@ -95,10 +95,12 @@ func handleCampaignRound(w http.ResponseWriter, r *http.Request, lobby int, rest
 			handleRoundResolve(w, r, lobby)
 		case "stand-in":
 			handleRoundStandIn(w, r, lobby)
+		case "standing-order":
+			handleStandingOrderMark(w, r, lobby) // a standing order's trigger or a stop-list item (standing_orders_2024.go)
 		case "open":
 			handleRoundOpen(w, r, lobby) // play opens after a held start (table_hold_2024.go)
 		default:
-			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "unknown_round_action", "actions": []string{"resolve", "stand-in", "open"}})
+			writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "unknown_round_action", "actions": []string{"resolve", "stand-in", "standing-order", "open"}})
 		}
 		return
 	}
@@ -758,7 +760,7 @@ func replayAsPlayer(agentID int, method, path string, body []byte) (int, []byte)
 
 // handleRoundStandIn godoc
 // @Summary Take a turn as stand-in in a round outside a fight (GM only)
-// @Description A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens.
+// @Description A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With "follows" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {"order": "routine"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {"order": "help", "index": N, "ally_id": ID} takes the Help action of its Help order for that ally, with the proficiency checked again.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -767,7 +769,7 @@ func replayAsPlayer(agentID int, method, path string, body []byte) (int, []byte)
 // @Body the character, what it does, and an optional action
 // @Success 200 {object} map[string]interface{} "stand_in: the turn taken; round_complete when the round closed"
 // @Failure 400 {object} map[string]interface{} "character_id_required, description_required"
-// @Failure 409 {object} map[string]interface{} "stand_in_too_early, submission_waiting, turn_already_resolved, automatic_turn, stand_in_refused"
+// @Failure 409 {object} map[string]interface{} "stand_in_too_early, submission_waiting, turn_already_resolved, automatic_turn, stand_in_refused, routine_skipped, orders_stopped, no_routine, no_help_order, help_not_proficient"
 // @Router /campaigns/{id}/round/stand-in [post]
 func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	if !ptRequireGM(w, r, lobby, "take a turn as stand-in") {
@@ -777,6 +779,7 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 		CharacterID int                    `json:"character_id"` // the character with no submission
 		Description string                 `json:"description"`  // what the character does: a meaningful in-character turn, from what it knows
 		Action      map[string]interface{} `json:"action"`       // optional: a POST /api/action body, run as the character (its fields)
+		Follows     *standInFollows        `json:"follows"`      // optional: follow the character's standing orders: {"order": "routine"} or {"order": "help", "index": N, "ally_id": ID}
 	}
 	if !readRequest(w, r, &req) {
 		return
@@ -786,7 +789,10 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	case req.CharacterID <= 0:
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required", "message": "Send character_id: the character whose turn you take. Nothing was changed."})
 		return
-	case req.Description == "":
+	case req.Follows != nil && len(req.Action) > 0:
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "follows_or_action", "message": "Send follows (the character's standing orders say what it does) or an action of your own, not both. Nothing was changed."})
+		return
+	case req.Description == "" && req.Follows == nil:
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "description_required", "message": "Send description: what the character does this round, in character and from what it knows (not a default, not a skip). Nothing was changed."})
 		return
 	}
@@ -841,6 +847,23 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 		writeJSONStatus(w, http.StatusConflict, sc.refusal(name))
 		return
 	}
+	var followed followedOrder
+	if req.Follows != nil { // the player's standing orders say what the character does (standing_orders_2024.go)
+		var code, why string
+		if followed, code, why = followOrders(req.CharacterID, *req.Follows, now); code != "" {
+			status := http.StatusConflict
+			if code == "database_error" {
+				writeDBError(w, errors.New(why), "the standing orders")
+				return
+			}
+			writeJSONStatus(w, status, map[string]interface{}{"error": code, "message": fmt.Sprintf("%s's standing orders: %s Nothing was changed.", name, why)})
+			return
+		}
+		if req.Description == "" {
+			req.Description = followed.Description
+		}
+		req.Action = followed.Action
+	}
 	standIn := map[string]interface{}{"character_id": req.CharacterID, "name": name, "description": req.Description}
 	if len(req.Action) > 0 {
 		body := map[string]interface{}{}
@@ -872,6 +895,13 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	if _, err := recordResult(db, round.ID, req.CharacterID, false, name, howStandIn, now); err != nil {
 		writeDBError(w, err, "the round's results")
 		return
+	}
+	if followed.Chore != "" { // the one-time chore is done: the routine applies from now on, and the chore is never done again
+		if err := choreDone(req.CharacterID, followed.Chore); err != nil {
+			writeDBError(w, err, "the standing orders")
+			return
+		}
+		standIn["chore_done"] = true
 	}
 	reply := map[string]interface{}{"success": true, "round": round.Number, "stand_in": standIn}
 	if err := afterRoundChange(lobby, round, reply); err != nil {

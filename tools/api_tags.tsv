@@ -44,6 +44,9 @@ POST	/api/campaigns/{id}/proposals	Player: Party and table
 DELETE	/api/campaigns/{id}/proposals/{pid}	Player: Party and table
 POST	/api/campaigns/{id}/proposals/{pid}/answer	Player: Party and table
 POST	/api/campaigns/{id}/proposals/{pid}/settle	Player: Party and table
+POST	/api/campaigns/{id}/proposals/{pid}/challenge	Player: Party and table
+POST	/api/campaigns/{id}/proposals/{pid}/challenge/{cid}	Player: Party and table
+POST	/api/campaigns/{id}/proposals/{pid}/new-fact	Player: Party and table
 DELETE	/api/campaigns/{id}/party-questions/{qid}	Player: Party and table
 GET	/api/campaigns/{id}/party-card	Player: Party and table
 POST	/api/campaigns/{id}/party-card	Player: Party and table
@@ -188,6 +191,9 @@ POST	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 DELETE	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 GET	/api/characters/{id}/away	Player: Notes and settings
 POST	/api/characters/{id}/away	Player: Notes and settings
+GET	/api/characters/{id}/standing-orders	Player: Notes and settings
+POST	/api/characters/{id}/standing-orders	Player: Notes and settings
+DELETE	/api/characters/{id}/standing-orders	Player: Notes and settings
 GET	/api/characters/{id}/token-crop	Player: Notes and settings
 POST	/api/characters/{id}/token-crop	Player: Notes and settings
 DELETE	/api/characters/{id}/token-crop	Player: Notes and settings
@@ -268,6 +274,7 @@ POST	/api/campaigns/{id}/plan	GM: Fights and rounds
 POST	/api/campaigns/{id}/round/open	GM: Fights and rounds
 POST	/api/campaigns/{id}/round/resolve	GM: Fights and rounds
 POST	/api/campaigns/{id}/round/stand-in	GM: Fights and rounds
+POST	/api/campaigns/{id}/round/standing-order	GM: Fights and rounds
 POST	/api/gm/adjust-monster	GM: Monsters
 POST	/api/gm/aoe-cast	GM: Monsters
 GET	/api/gm/attitude	GM: Monsters

@@ -928,6 +928,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		case "away":
 			handleCharacterAway(w, r, charID) // the player's away note, shown on the seat (seat_state_2024.go)
 			return
+		case "standing-orders":
+			handleStandingOrders(w, r, charID) // what a stand-in follows for the character (standing_orders_2024.go)
+			return
 		case "starting-level":
 			handleStartingLevel(w, r, charID) // a new character starts higher before it joins (campaign_levels_2024.go)
 			return

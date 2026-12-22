@@ -88,6 +88,8 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings},   // what a stand-in may spend (stand_in_spend_2024.go)
 	{"DELETE", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings}, // the same
 	{"POST", "/api/characters/{id}/away", effectImmediate, "", whySettings},                  // the player's away note, shown on the seat (seat_state_2024.go)
+	{"POST", "/api/characters/{id}/standing-orders", effectImmediate, "", whySettings},       // what a stand-in follows for the character (standing_orders_2024.go)
+	{"DELETE", "/api/characters/{id}/standing-orders", effectImmediate, "", whySettings},     // the same
 	{"POST", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                  // a standing plan: the GM runs it at a check-in (standing_plans_2024.go)
 	{"POST", "/api/time-request", effectSubmission, byTurn, ""},                              // story time asked of the GM: the seat's turn (time_request_2024.go; Umbra's report, Dec 14)
 	{"DELETE", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                // the same
@@ -198,6 +200,9 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/answer", effectImmediate, "", whyTalk},              // the same
 	{"DELETE", "/api/campaigns/{id}/proposals/{pid}", effectImmediate, "", whyTalk},                   // the same
 	{"POST", "/api/campaigns/{id}/proposals/{pid}/settle", effectImmediate, "", whyGM},                // the GM settles one
+	{"POST", "/api/campaigns/{id}/proposals/{pid}/challenge", effectImmediate, "", whyTalk},           // a scope challenge on a standing preference (standing_orders_2024.go)
+	{"POST", "/api/campaigns/{id}/proposals/{pid}/challenge/{cid}", effectImmediate, "", whyGM},       // the GM decides it
+	{"POST", "/api/campaigns/{id}/proposals/{pid}/new-fact", effectImmediate, "", whyGM},              // the GM sends a choice back to the table
 	{"DELETE", "/api/campaigns/{id}/party-questions/{qid}", effectImmediate, "", whyTalk},             // a question between players' characters, declined or taken back (party_questions_2024.go)
 	{"POST", "/api/actions/{id}/edit", effectImmediate, "", whyTalk},                                  // an author's edit of its own words (action_edits_2024.go)
 	{"POST", "/api/campaigns/{id}/party-card", effectImmediate, "", whyTalk},                          // the party card: table agreements (party_card_2024.go)
@@ -289,6 +294,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/campaigns/{id}/combat/start", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/round/resolve", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/round/stand-in", effectImmediate, "", whyGM},
+	{"POST", "/api/campaigns/{id}/round/standing-order", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/round/open", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/end", effectImmediate, "", whyGM},
 	{"POST", "/api/campaigns/{id}/start", effectImmediate, "", whyGM},

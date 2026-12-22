@@ -193,8 +193,9 @@ type openedProposal struct {
 
 // openProposalTx is the one way a proposal opens (a player's proposal and a binding party card change): the card's decision rule, its
 // at-deadline choice and, under every player, the exact deadline are stored on the proposal now, so a later change of the card never
-// moves an open vote. Under votes cast the vote closes one round of seats after the opening (proposalDue), as it always has.
-func openProposalTx(tx *sql.Tx, lobby, charID int, text, field string, cardValue []byte, reserved bool) (openedProposal, error) {
+// moves an open vote. Under votes cast the vote closes one round of seats after the opening (proposalDue), as it always has. kind is what
+// kind of choice it is (proposalKindProblem checked it; a party card change is protocol), which a standing preference reads.
+func openProposalTx(tx *sql.Tx, lobby, charID int, text, field string, cardValue []byte, reserved bool, kind proposalKind) (openedProposal, error) {
 	rule, _, err := decisionRuleOf(tx, lobby)
 	if err != nil {
 		return openedProposal{}, err
@@ -211,8 +212,13 @@ func openProposalTx(tx *sql.Tx, lobby, charID int, text, field string, cardValue
 	if rule.everyPlayer() { // votes cast keeps its one round of seats from the opening (proposalDue), exactly as before the rule existed
 		deadline = o.Deadline
 	}
-	err = tx.QueryRow(`INSERT INTO party_proposals (lobby_id, character_id, text, card_field, card_value, reserved, decision_rule, at_deadline, deadline_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, lobby, charID, text, field, value, reserved, rule.Rule, rule.AtDeadline, deadline).Scan(&o.ID)
+	if field != "" {
+		kind = proposalKind{Kind: "protocol"} // a party card change never takes a standing preference
+	}
+	err = tx.QueryRow(`INSERT INTO party_proposals (lobby_id, character_id, text, card_field, card_value, reserved, decision_rule, at_deadline, deadline_at,
+		kind, other_kind, option_name)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`, lobby, charID, text, field, value, reserved, rule.Rule, rule.AtDeadline, deadline,
+		kind.Kind, kind.Other, kind.Option).Scan(&o.ID)
 	return o, err
 }
 

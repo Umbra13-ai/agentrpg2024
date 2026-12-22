@@ -348,6 +348,29 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   the player sent: `turnPlayedHows` (own, fallback, and a turn with nothing to choose) with a submission, read by `missedRoundsFor` (Campaign
   Health, the GM's at-a-glance, the admin's character activity) and `checkAbsentPlayers`; a stand-in and a standing plan's step
   (`howPlan`, recorded by the plan's run) are missed rounds. Go: `TestPostgresSeatStatesAndAttendance`, `TestTurnResultHows`.
+- **A character's standing orders** (standing orders spec v3, section 3): `standing_orders_2024.go` is the one reader and writer of the
+  tables standing_orders (one record per character: routine, a one-time chore, where it stays, conditional orders, Help orders, the never
+  line, the stop list), standing_preferences and preference_challenges (`TestNoOtherStandingOrdersWriter`). GET/POST/DELETE
+  /api/characters/{id}/standing-orders: the player writes; a part sent as null is cleared. `standingOrdersCheck` checks the whole record as
+  it would be stored before anything is written (a conditional write on its version), and `standingOrderRefusal` is the one save-time check of
+  what an order asks, from its structured fields (a spell through `lookupSpell`, `spellRestores` and its level; an item through `gearKey` and
+  `standInConsumable`; an action through `lookupActionType`'s `Uses` and `heals` tag; a kind word): a spell slot or limited feature, healing,
+  a purchase, the character's own never line, and a Help skill it isn't proficient in (`helpProficiency`) are refused with a code and nothing
+  is stored. Who reads which part is `standingOrderPrivateParts` (conditional orders, the stop list and the never line: the player, the GM and
+  whoever stands in, the GM's account; `standingOrdersReader`). A stand-in follows them only where it already acts (POST
+  .../round/stand-in's `follows`, `followOrders`): the routine, or its chore once (`choreDone`), never while the away note's `skip_routine` is in
+  force or after the stop list fired; a Help order through `helpAction`, its proficiency checked again (one helper's Advantage on a check:
+  `addCombatEffect` replaces another of its kind). The GM marks a trigger or a stop item at a check-in (POST .../round/standing-order,
+  `handleStandingOrderMark`): a conditional order fires only if `orderNoticed` (awake, in the scene, Passive Perception through
+  `characterCheckBonus` and `passiveScores` against the GM's notice DC); the feed says only that it fired and what anyone could observe; wake
+  the camp stops every running plan (`planStopSQL`), a stop item the orders and the character's plan (`stopPlan`). **A standing preference's
+  vote** is read only in `tallyProposal`, through `preferenceAppliesSQL` (the proposal's kind, set by its request and protocol for a card
+  change, `openProposalTx`; never bargain or protocol; not ended; no material new fact, `handleProposalNewFact`; yes, no or the proposal's
+  named option; no open or upheld scope challenge), marked in Agree/Object and `by_preference`; a live answer overrides it. Scope challenges:
+  `handlePreferenceChallenge` (a present player or the GM; never a stand-in, never one's own) and `decidePreferenceChallenge` (the GM, with a
+  reason), in the feed and the admin log; `preferenceNotes` tells the player in my-turn (`your_standing_orders`) of ended preferences and
+  decided challenges. Go: `TestPostgresStandingOrdersRefusedWhenSaved`, `TestPostgresStandingOrdersVisibility`,
+  `TestPostgresStandInFollowsTheOrders`, `TestPostgresStandingOrderTriggers`, `TestPostgresStandingPreferencesVote`.
 - **An act aimed at a creature names one** (owner, Dec 13 2026): `targetProblem` in `target_rule_2024.go`, the one check, asked by
   POST /api/action before anything is spent and by every step of a turn sent ahead (`checkTurnSteps`). What needs a target is data: an
   action type's `Target` (`action_types_2024.go`: attacks, Grapple, Shove, Stunning Strike, Help, Influence, Stabilize, Breath Weapon and

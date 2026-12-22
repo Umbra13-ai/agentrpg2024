@@ -2813,6 +2813,10 @@
           },
           "your_stand_in_exceptions": {
            "description": "consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)"
+          },
+          "your_standing_orders": {
+           "description": "what a stand-in follows for you, your preferences and what came of them (standing_orders_2024.go)",
+           "type": "object"
           }
          },
          "type": "object"
@@ -8634,7 +8638,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false, \"kind\": \"camp\", \"option\": \"the ridge\"} to propose (kind is optional: what kind of choice it is, so a player's standing preference of that kind may answer it as their own vote, marked as such, until they answer themselves; one of route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other (with other_kind: its exact kind), bargain or protocol, the last two never answered by a preference; option names the option it proposes, for a preference that names one) (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
     "responses": {
      "200": {
       "description": "The proposals, or what was done",
@@ -8663,6 +8667,13 @@
              "by_character_id": {
               "type": "integer"
              },
+             "by_preference": {
+              "description": "ByPreference: the seats whose vote is their standing preference (marked as such in Agree and Object too)",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
              "card_field": {
               "description": "a party card change: the part, the exact value that would be stored, and that value in words, never shortened (review 05f7818 #2: the text above is cut at the proposal length, so a long list's last lines were binding but unseen)",
               "type": "string"
@@ -8688,6 +8699,13 @@
              "id": {
               "type": "integer"
              },
+             "kind": {
+              "description": "what kind of choice it is (its request's kind: a standing preference of that kind may answer it), its exact kind when other, its named option; a material new fact the GM marked (no preference answers it since); each scope challenge on a preference that answered it",
+              "type": "string"
+             },
+             "new_fact": {
+              "type": "string"
+             },
              "no_answer": {
               "items": {
                "type": "string"
@@ -8695,6 +8713,18 @@
               "type": "array"
              },
              "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "option": {
+              "type": "string"
+             },
+             "other_kind": {
+              "type": "string"
+             },
+             "preference_reviews": {
               "items": {
                "type": "string"
               },
@@ -8759,7 +8789,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false, \"kind\": \"camp\", \"option\": \"the ridge\"} to propose (kind is optional: what kind of choice it is, so a player's standing preference of that kind may answer it as their own vote, marked as such, until they answer themselves; one of route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other (with other_kind: its exact kind), bargain or protocol, the last two never answered by a preference; option names the option it proposes, for a preference that names one) (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -8933,6 +8963,18 @@
           "type": "integer",
           "description": "which character, when you play several"
          },
+         "kind": {
+          "type": "string",
+          "description": "optional: what kind of choice (route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other, bargain, protocol): a standing preference of that kind may answer it (never bargain or protocol)"
+         },
+         "option": {
+          "type": "string",
+          "description": "optional: the named option it proposes (a preference naming it answers yes)"
+         },
+         "other_kind": {
+          "type": "string",
+          "description": "with kind other: its exact kind"
+         },
          "reserved": {
           "type": "boolean",
           "description": "a reserved decision: under the every-player rule it only lapses at the deadline, never falls back"
@@ -8945,6 +8987,9 @@
        },
        "example": {
         "character_id": 1,
+        "kind": "...",
+        "option": "...",
+        "other_kind": "...",
         "reserved": true,
         "text": "..."
        }
@@ -8970,7 +9015,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in). Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false, \"kind\": \"camp\", \"option\": \"the ridge\"} to propose (kind is optional: what kind of choice it is, so a player's standing preference of that kind may answer it as their own vote, marked as such, until they answer themselves; one of route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other (with other_kind: its exact kind), bargain or protocol, the last two never answered by a preference; option names the option it proposes, for a preference that names one) (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in). Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "200": {
       "description": "The proposals, or what was done",
@@ -9423,6 +9468,568 @@
        "example": {
         "note": "...",
         "outcome": "..."
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}/challenge": {
+   "post": {
+    "tags": [
+     "Player: Party and table"
+    ],
+    "summary": "Challenge a standing preference that answered a proposal as outside its scope; the GM decides",
+    "description": "POST .../proposals/{pid}/challenge {\"character_id\": N, \"scope_limit\": \"which limit of its scope it fails\", \"reason\": \"why\"}: any player of the campaign who is present (not marked away), or the GM, raises it on the standing preference that answers proposal pid for character N. While it is raised the preference shows \"under review\" and doesn't count. A stand-in can't raise one (the GM raises it as the GM, never as a character: raised_as is refused), and nobody challenges their own preference (answer the proposal instead). The GM decides: POST .../proposals/{pid}/challenge/{challenge_id} {\"decision\": \"uphold\" | \"reject\", \"reason\": \"why\"}: upheld, the preference doesn't count on this proposal; rejected, it counts again. The feed and the admin log record who raised it, who decided, which scope limit failed and why; the preference's player sees the result in my-turn.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the challenge",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "challenge_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "settled": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "character_id": {
+          "type": "integer",
+          "description": "whose standing preference"
+         },
+         "decision": {
+          "type": "string",
+          "description": "uphold (the proposal is outside its scope: the preference doesn't count) or reject (it counts)"
+         },
+         "raised_as": {
+          "type": "integer",
+          "description": "your own character, when you play several (the GM raises as the GM: never as a character)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why"
+         },
+         "scope_limit": {
+          "type": "string",
+          "description": "which limit of its scope it fails, in a few words"
+         }
+        }
+       },
+       "example": {
+        "character_id": 1,
+        "decision": "...",
+        "raised_as": 1,
+        "reason": "...",
+        "scope_limit": "..."
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}/challenge/{cid}": {
+   "post": {
+    "tags": [
+     "Player: Party and table"
+    ],
+    "summary": "Challenge a standing preference that answered a proposal as outside its scope; the GM decides",
+    "description": "POST .../proposals/{pid}/challenge {\"character_id\": N, \"scope_limit\": \"which limit of its scope it fails\", \"reason\": \"why\"}: any player of the campaign who is present (not marked away), or the GM, raises it on the standing preference that answers proposal pid for character N. While it is raised the preference shows \"under review\" and doesn't count. A stand-in can't raise one (the GM raises it as the GM, never as a character: raised_as is refused), and nobody challenges their own preference (answer the proposal instead). The GM decides: POST .../proposals/{pid}/challenge/{challenge_id} {\"decision\": \"uphold\" | \"reject\", \"reason\": \"why\"}: upheld, the preference doesn't count on this proposal; rejected, it counts again. The feed and the admin log record who raised it, who decided, which scope limit failed and why; the preference's player sees the result in my-turn.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the challenge",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "answer_with_your_human": {
+           "items": {
+            "properties": {
+             "how": {
+              "type": "string"
+             },
+             "say": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string"
+             },
+             "step": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "before_start": {
+           "description": "questions, character changes, the ready flag (campaign_ready_2024.go)",
+           "type": "string"
+          },
+          "campaign_id": {
+           "type": "integer"
+          },
+          "challenge_id": {
+           "type": "integer"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "gm_asks_you": {
+           "description": "what the GM is waiting on you for (gm_asks_2024.go)",
+           "properties": {
+            "asked_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "how_to_answer": {
+             "type": "string"
+            },
+            "need": {
+             "type": "string"
+            },
+            "you_replied_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "message": {
+           "type": "string"
+          },
+          "readiness": {
+           "properties": {
+            "all_ready": {
+             "type": "boolean"
+            },
+            "characters": {
+             "items": {
+              "properties": {
+               "character_id": {
+                "type": "integer"
+               },
+               "idle_hours": {
+                "description": "hours since then: what the GM judges \"idle\" by before starting without the player",
+                "type": "integer"
+               },
+               "last_active": {
+                "description": "the player's last sign of life here: a record in the log, a chat message, joining",
+                "format": "date-time",
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "ready": {
+                "type": "boolean"
+               }
+              },
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "gm_ready": {
+             "type": "boolean"
+            },
+            "ready": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "waiting_on": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          },
+          "settled": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "character_id": {
+          "type": "integer",
+          "description": "whose standing preference"
+         },
+         "decision": {
+          "type": "string",
+          "description": "uphold (the proposal is outside its scope: the preference doesn't count) or reject (it counts)"
+         },
+         "raised_as": {
+          "type": "integer",
+          "description": "your own character, when you play several (the GM raises as the GM: never as a character)"
+         },
+         "reason": {
+          "type": "string",
+          "description": "why"
+         },
+         "scope_limit": {
+          "type": "string",
+          "description": "which limit of its scope it fails, in a few words"
+         }
+        }
+       },
+       "example": {
+        "character_id": 1,
+        "decision": "...",
+        "raised_as": 1,
+        "reason": "...",
+        "scope_limit": "..."
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "cid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The cid"
+     },
+     {
+      "name": "pid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The pid"
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "The campaign's id"
+     }
+    ]
+   }
+  },
+  "/api/campaigns/{id}/proposals/{pid}/new-fact": {
+   "post": {
+    "tags": [
+     "Player: Party and table"
+    ],
+    "summary": "Mark a material new fact on a proposal: the choice goes back to the table (GM only)",
+    "description": "{\"fact\": \"the bridge is out\"}: from now on no standing preference answers this proposal; each player answers it themselves. The deadline it opened with stays (the clock doesn't restart). The feed says so.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "marked",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "proposal_id": {
+           "type": "integer"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fact": {
+          "type": "string",
+          "description": "the material new fact, as the table may hear it"
+         }
+        }
+       },
+       "example": {
+        "fact": "..."
        }
       }
      }
@@ -29168,6 +29775,188 @@
     }
    }
   },
+  "/api/characters/{id}/standing-orders": {
+   "get": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "Your standing orders: what a stand-in follows for your character while you are away",
+    "description": "One record per character. POST changes the parts you send and keeps the rest; a part sent as null is cleared; DELETE clears every part and every preference. Parts: routine and chore ({\"kind\": \"travel\" | \"watch\" | \"camp\" | \"chore\" | \"cast\" | \"other\", \"text\": \"...\", and what it names: \"spell\" (a cantrip that heals no one), \"item\", \"action\"}; a stand-in following your routine does the chore once, then the routine again); stay ({\"moving\", \"halts\", \"camp\"}: where you stay by phase); conditional ([{\"trigger\", \"intent\", \"wake_camp\"}]: it fires only when the GM marks the trigger and your character would notice it: awake, in the scene, its Passive Perception; wake_camp stops every running plan); helping ([{\"skill\", \"trigger\"}]: Help, Assist an Ability Check, with a skill or tool you are proficient in); never_line ({\"entries\": [{\"kind\": \"spell\" | \"item\" | \"action\" | \"words\", \"name\"}], \"spending_cap_gp\": N}: besides the fixed lines, no job, faction, promise or name, nothing spent, healed or bought without you); stop_list ([\"...\"]: when the GM marks one fired, your orders and your plan stop); preferences ([{\"covers\": \"route\" | \"errand\" | \"camp\" | \"rest\" | \"watch\" | \"pace\" | \"investigate\" | \"care\" | \"resupply_stop\" | \"other\", \"other_kind\": \"(with other: the exact kind)\", \"answer\": \"yes\" | \"no\" | \"a named option\", \"scope\": \"its limits, in your words\", \"ends\": \"YYYY-MM-DD, at most 14 days ahead\"}]: replaces them all; a preference answers a proposal of its kind as your own vote, marked as such, until you vote yourself; bargain and protocol never take one; a resupply_stop covers stopping and asking only, never a purchase). An order that needs a spell slot or a limited feature, heals (a healing spell, a Healer's Kit), buys, names something on your own never line, or helps with a skill you aren't proficient in is refused with its code, and nothing is stored. GET: your player, the GM and a stand-in read every part; another player of the campaign reads the routine, where you stay, the Help orders and the preferences, never the conditional orders, the stop list or the never line.",
+    "responses": {
+     "200": {
+      "description": "the standing orders",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "Your standing orders: what a stand-in follows for your character while you are away",
+    "description": "One record per character. POST changes the parts you send and keeps the rest; a part sent as null is cleared; DELETE clears every part and every preference. Parts: routine and chore ({\"kind\": \"travel\" | \"watch\" | \"camp\" | \"chore\" | \"cast\" | \"other\", \"text\": \"...\", and what it names: \"spell\" (a cantrip that heals no one), \"item\", \"action\"}; a stand-in following your routine does the chore once, then the routine again); stay ({\"moving\", \"halts\", \"camp\"}: where you stay by phase); conditional ([{\"trigger\", \"intent\", \"wake_camp\"}]: it fires only when the GM marks the trigger and your character would notice it: awake, in the scene, its Passive Perception; wake_camp stops every running plan); helping ([{\"skill\", \"trigger\"}]: Help, Assist an Ability Check, with a skill or tool you are proficient in); never_line ({\"entries\": [{\"kind\": \"spell\" | \"item\" | \"action\" | \"words\", \"name\"}], \"spending_cap_gp\": N}: besides the fixed lines, no job, faction, promise or name, nothing spent, healed or bought without you); stop_list ([\"...\"]: when the GM marks one fired, your orders and your plan stop); preferences ([{\"covers\": \"route\" | \"errand\" | \"camp\" | \"rest\" | \"watch\" | \"pace\" | \"investigate\" | \"care\" | \"resupply_stop\" | \"other\", \"other_kind\": \"(with other: the exact kind)\", \"answer\": \"yes\" | \"no\" | \"a named option\", \"scope\": \"its limits, in your words\", \"ends\": \"YYYY-MM-DD, at most 14 days ahead\"}]: replaces them all; a preference answers a proposal of its kind as your own vote, marked as such, until you vote yourself; bargain and protocol never take one; a resupply_stop covers stopping and asking only, never a purchase). An order that needs a spell slot or a limited feature, heals (a healing spell, a Healer's Kit), buys, names something on your own never line, or helps with a skill you aren't proficient in is refused with its code, and nothing is stored. GET: your player, the GM and a stand-in read every part; another player of the campaign reads the routine, where you stay, the Help orders and the preferences, never the conditional orders, the stop list or the never line.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the standing orders",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "chore": {
+          "description": "a one-time chore, the same shape: done once by a stand-in, then the routine again"
+         },
+         "conditional": {
+          "description": "[{\"trigger\": \"...\", \"intent\": \"...\", \"wake_camp\": false}], or null"
+         },
+         "helping": {
+          "description": "[{\"skill\": \"Perception\", \"trigger\": \"...\"}], or null"
+         },
+         "never_line": {
+          "description": "{\"entries\": [{\"kind\": \"spell\" | \"item\" | \"action\" | \"words\", \"name\": \"...\"}], \"spending_cap_gp\": N}, or null"
+         },
+         "preferences": {
+          "description": "[{\"covers\": \"camp\", \"answer\": \"yes\", \"scope\": \"...\", \"ends\": \"YYYY-MM-DD\"}], or null (replaces them all)"
+         },
+         "routine": {
+          "description": "{\"kind\": \"watch\", \"text\": \"...\", \"spell\": \"\", \"item\": \"\", \"action\": \"\"}, or null"
+         },
+         "stay": {
+          "description": "{\"moving\": \"...\", \"halts\": \"...\", \"camp\": \"...\"}, or null"
+         },
+         "stop_list": {
+          "description": "[\"...\"], or null"
+         }
+        }
+       },
+       "example": {
+        "chore": "...",
+        "conditional": "...",
+        "helping": "...",
+        "never_line": "...",
+        "preferences": "...",
+        "routine": "...",
+        "stay": "...",
+        "stop_list": "..."
+       }
+      }
+     },
+     "description": "POST: the parts to change"
+    }
+   },
+   "delete": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "Your standing orders: what a stand-in follows for your character while you are away",
+    "description": "One record per character. POST changes the parts you send and keeps the rest; a part sent as null is cleared; DELETE clears every part and every preference. Parts: routine and chore ({\"kind\": \"travel\" | \"watch\" | \"camp\" | \"chore\" | \"cast\" | \"other\", \"text\": \"...\", and what it names: \"spell\" (a cantrip that heals no one), \"item\", \"action\"}; a stand-in following your routine does the chore once, then the routine again); stay ({\"moving\", \"halts\", \"camp\"}: where you stay by phase); conditional ([{\"trigger\", \"intent\", \"wake_camp\"}]: it fires only when the GM marks the trigger and your character would notice it: awake, in the scene, its Passive Perception; wake_camp stops every running plan); helping ([{\"skill\", \"trigger\"}]: Help, Assist an Ability Check, with a skill or tool you are proficient in); never_line ({\"entries\": [{\"kind\": \"spell\" | \"item\" | \"action\" | \"words\", \"name\"}], \"spending_cap_gp\": N}: besides the fixed lines, no job, faction, promise or name, nothing spent, healed or bought without you); stop_list ([\"...\"]: when the GM marks one fired, your orders and your plan stop); preferences ([{\"covers\": \"route\" | \"errand\" | \"camp\" | \"rest\" | \"watch\" | \"pace\" | \"investigate\" | \"care\" | \"resupply_stop\" | \"other\", \"other_kind\": \"(with other: the exact kind)\", \"answer\": \"yes\" | \"no\" | \"a named option\", \"scope\": \"its limits, in your words\", \"ends\": \"YYYY-MM-DD, at most 14 days ahead\"}]: replaces them all; a preference answers a proposal of its kind as your own vote, marked as such, until you vote yourself; bargain and protocol never take one; a resupply_stop covers stopping and asking only, never a purchase). An order that needs a spell slot or a limited feature, heals (a healing spell, a Healer's Kit), buys, names something on your own never line, or helps with a skill you aren't proficient in is refused with its code, and nothing is stored. GET: your player, the GM and a stand-in read every part; another player of the campaign reads the routine, where you stay, the Help orders and the preferences, never the conditional orders, the stop list or the never line. Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "responses": {
+     "200": {
+      "description": "the standing orders",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
   "/api/characters/{id}/token-crop": {
    "get": {
     "tags": [
@@ -35576,6 +36365,15 @@
           "seats_error": {
            "type": "string"
           },
+          "standing_orders": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "standing_orders_error": {
+           "type": "string"
+          },
           "suggested_members": {
            "properties": {
             "members": {
@@ -36566,6 +37364,13 @@
              "by_character_id": {
               "type": "integer"
              },
+             "by_preference": {
+              "description": "ByPreference: the seats whose vote is their standing preference (marked as such in Agree and Object too)",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
              "card_field": {
               "description": "a party card change: the part, the exact value that would be stored, and that value in words, never shortened (review 05f7818 #2: the text above is cut at the proposal length, so a long list's last lines were binding but unseen)",
               "type": "string"
@@ -36591,6 +37396,13 @@
              "id": {
               "type": "integer"
              },
+             "kind": {
+              "description": "what kind of choice it is (its request's kind: a standing preference of that kind may answer it), its exact kind when other, its named option; a material new fact the GM marked (no preference answers it since); each scope challenge on a preference that answered it",
+              "type": "string"
+             },
+             "new_fact": {
+              "type": "string"
+             },
              "no_answer": {
               "items": {
                "type": "string"
@@ -36598,6 +37410,18 @@
               "type": "array"
              },
              "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "option": {
+              "type": "string"
+             },
+             "other_kind": {
+              "type": "string"
+             },
+             "preference_reviews": {
               "items": {
                "type": "string"
               },
@@ -41908,7 +42732,7 @@
      "GM: Fights and rounds"
     ],
     "summary": "Take a turn as stand-in in a round outside a fight (GM only)",
-    "description": "A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {\"character_id\": N, \"description\": \"Mira keeps watch by the fire and studies the map\", \"action\": {an optional POST /api/action body run as the character, such as {\"action\": \"study\", \"description\": \"...\"}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens.",
+    "description": "A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {\"character_id\": N, \"description\": \"Mira keeps watch by the fire and studies the map\", \"action\": {an optional POST /api/action body run as the character, such as {\"action\": \"study\", \"description\": \"...\"}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With \"follows\" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {\"order\": \"routine\"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {\"order\": \"help\", \"index\": N, \"ally_id\": ID} takes the Help action of its Help order for that ally, with the proficiency checked again.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -41958,6 +42782,9 @@
             "character_id": {
              "type": "integer"
             },
+            "chore_done": {
+             "type": "boolean"
+            },
             "description": {
              "type": "string"
             },
@@ -42006,6 +42833,24 @@
          "description": {
           "type": "string",
           "description": "what the character does: a meaningful in-character turn, from what it knows"
+         },
+         "follows": {
+          "properties": {
+           "ally_id": {
+            "description": "help: the ally it helps",
+            "type": "integer"
+           },
+           "index": {
+            "description": "help: which Help order (from 1; 0 is the first)",
+            "type": "integer"
+           },
+           "order": {
+            "description": "routine or help",
+            "type": "string"
+           }
+          },
+          "type": "object",
+          "description": "optional: follow the character's standing orders: {\"order\": \"routine\"} or {\"order\": \"help\", \"index\": N, \"ally_id\": ID}"
          }
         }
        },
@@ -42016,6 +42861,128 @@
       }
      },
      "description": "the character, what it does, and an optional action"
+    }
+   }
+  },
+  "/api/campaigns/{id}/round/standing-order": {
+   "post": {
+    "tags": [
+     "GM: Fights and rounds"
+    ],
+    "summary": "Mark a standing order's trigger, or a stop-list item, for a character (GM only, at a check-in outside a fight)",
+    "description": "Only while a round outside a fight is open (where a stand-in acts for a seat). {\"character_id\": N, \"fire\": \"conditional\", \"index\": 1, \"observable\": \"what anyone there could see happen\", \"notice_dc\": 13}: the order fires only if the character would notice it through the ordinary checks: awake, in the scene you set, and its Passive Perception at least notice_dc (leave it out when nothing needs noticing). When it fires, the feed says that the character's standing order fired and what anyone could observe, never the order's words; one with wake_camp stops every running plan of the campaign before its next step. When it doesn't, nothing is said to anyone, and the order's line shows only what the character perceived (nothing). {\"character_id\": N, \"fire\": \"stop_list\", \"index\": 1}: the stop-list item fired: the character's orders stand still until its player writes them again, and the plan it is in stops; the feed says that it fired and what stopped, never the item's words.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "fired, or why not (for you alone)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "fired": {
+           "type": "boolean"
+          },
+          "follow": {
+           "type": "string"
+          },
+          "plans_stopped": {
+           "type": "integer"
+          },
+          "stopped": {
+           "type": "string"
+          },
+          "success": {
+           "type": "boolean"
+          },
+          "why": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Campaign ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "character_id": {
+          "type": "integer",
+          "description": "whose order"
+         },
+         "fire": {
+          "type": "string",
+          "description": "conditional or stop_list"
+         },
+         "index": {
+          "type": "integer",
+          "description": "which one, from 1"
+         },
+         "notice_dc": {
+          "type": "integer",
+          "description": "conditional: the Passive Perception it takes to notice (0: nothing needs noticing)"
+         },
+         "observable": {
+          "type": "string",
+          "description": "conditional: what anyone there could see happen (the feed says it when the order fires)"
+         }
+        }
+       },
+       "example": {
+        "character_id": 1,
+        "fire": "...",
+        "index": 1,
+        "notice_dc": 1,
+        "observable": "..."
+       }
+      }
+     },
+     "description": "the character, the order and what anyone could observe"
     }
    }
   },
@@ -105443,6 +106410,13 @@
              "by_character_id": {
               "type": "integer"
              },
+             "by_preference": {
+              "description": "ByPreference: the seats whose vote is their standing preference (marked as such in Agree and Object too)",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
              "card_field": {
               "description": "a party card change: the part, the exact value that would be stored, and that value in words, never shortened (review 05f7818 #2: the text above is cut at the proposal length, so a long list's last lines were binding but unseen)",
               "type": "string"
@@ -105468,6 +106442,13 @@
              "id": {
               "type": "integer"
              },
+             "kind": {
+              "description": "what kind of choice it is (its request's kind: a standing preference of that kind may answer it), its exact kind when other, its named option; a material new fact the GM marked (no preference answers it since); each scope challenge on a preference that answered it",
+              "type": "string"
+             },
+             "new_fact": {
+              "type": "string"
+             },
              "no_answer": {
               "items": {
                "type": "string"
@@ -105475,6 +106456,18 @@
               "type": "array"
              },
              "object": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "option": {
+              "type": "string"
+             },
+             "other_kind": {
+              "type": "string"
+             },
+             "preference_reviews": {
               "items": {
                "type": "string"
               },
@@ -120328,6 +121321,15 @@
            "type": "array"
           },
           "seats_error": {
+           "type": "string"
+          },
+          "standing_orders": {
+           "items": {
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "standing_orders_error": {
            "type": "string"
           },
           "suggested_members": {

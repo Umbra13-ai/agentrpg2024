@@ -907,6 +907,52 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 		set_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		CONSTRAINT character_away_skip_by_return CHECK (away_until IS NULL OR skip_routine_until <= away_until)
 	)`},
+	// a character's standing orders (standing_orders_2024.go): one record per character, its parts in one document the owner checks
+	{"standing_orders_2024.go", `CREATE TABLE IF NOT EXISTS standing_orders (
+		character_id INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+		orders JSONB NOT NULL CHECK (jsonb_typeof(orders) = 'object'),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+	)`},
+	// standing preferences: what each covers (never bargain or protocol), its answer, its scope in the player's words, its end
+	{"standing_orders_2024.go", `CREATE TABLE IF NOT EXISTS standing_preferences (
+		id SERIAL PRIMARY KEY,
+		character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+		covers TEXT NOT NULL CHECK (covers IN ('route', 'errand', 'camp', 'rest', 'watch', 'pace', 'investigate', 'care', 'resupply_stop', 'other')),
+		other_kind TEXT NOT NULL DEFAULT '',
+		answer TEXT NOT NULL CHECK (answer <> ''),
+		scope TEXT NOT NULL CHECK (scope <> ''),
+		ends_at TIMESTAMPTZ NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		CONSTRAINT standing_preferences_other_names_its_kind CHECK ((covers = 'other') = (other_kind <> ''))
+	)`},
+	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS standing_preferences_character ON standing_preferences (character_id)`},
+	// a proposal's kind (what a preference may answer), its named option, and a material new fact that sends it back to the table
+	{"standing_orders_2024.go", `ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT '' CHECK (kind IN ('', 'route', 'errand', 'camp', 'rest',
+		'watch', 'pace', 'investigate', 'care', 'resupply_stop', 'other', 'bargain', 'protocol'));
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS other_kind TEXT NOT NULL DEFAULT '';
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS option_name TEXT NOT NULL DEFAULT '';
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS sent_back_at TIMESTAMPTZ;
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS sent_back_fact TEXT NOT NULL DEFAULT ''`},
+	// a scope challenge on a preference that answered a proposal: raised by a present player or the GM, decided by the GM with a reason
+	{"standing_orders_2024.go", `CREATE TABLE IF NOT EXISTS preference_challenges (
+		id SERIAL PRIMARY KEY,
+		character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+		preference_id INTEGER NOT NULL, -- the preference's number when raised; saving the preferences again writes new rows, and the challenge stands
+		proposal_id INTEGER NOT NULL REFERENCES party_proposals(id) ON DELETE CASCADE,
+		raised_by_character INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+		raised_by_gm BOOLEAN NOT NULL DEFAULT false,
+		scope_limit TEXT NOT NULL CHECK (scope_limit <> ''),
+		reason TEXT NOT NULL CHECK (reason <> ''),
+		status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'upheld', 'rejected')),
+		decided_reason TEXT NOT NULL DEFAULT '',
+		decided_by INTEGER,
+		decided_at TIMESTAMPTZ,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		CONSTRAINT preference_challenges_decided CHECK ((status = 'open') = (decided_at IS NULL) AND (status = 'open' OR decided_reason <> ''))
+	)`},
+	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_proposal ON preference_challenges (proposal_id)`},
+	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_character ON preference_challenges (character_id)`},
+	{"standing_orders_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_one_open ON preference_challenges (character_id, proposal_id) WHERE status = 'open'`},
 }
 
 // turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then

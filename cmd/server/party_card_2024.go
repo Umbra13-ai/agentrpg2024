@@ -707,7 +707,7 @@ func changePartyCard(w http.ResponseWriter, r *http.Request, lobby int) {
 			return err
 		}
 		var err error
-		opened, err = openProposalTx(tx, lobby, charID, text, field, newRaw, req.Reserved)
+		opened, err = openProposalTx(tx, lobby, charID, text, field, newRaw, req.Reserved, proposalKind{Kind: "protocol"})
 		return err
 	})
 	if answerDBFailure(w, err, "the proposed change") {

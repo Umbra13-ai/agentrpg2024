@@ -100,6 +100,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	var charSubclass sql.NullString
 	var conditionsJSON, slotsUsedJSON, campaignDocRaw, subclassChoicesJSON, partyCardRaw, marchingRaw []byte
 	var profileWant, profilePersonality, profileIdeals, profileBonds, profileFlaws string // who you are (whoYouAre), read with the character
+	var hasOrders bool                                                                    // standing orders or preferences, read with the character (standingOrdersMyTurn)
 	var concentratingOn string
 	var deathSuccesses, deathFailures, pendingASI, movementRemaining int
 	var isStable, isDead, reactionUsed, actionUsed, bonusActionUsed, bonusActionSpellCast, hordeUsed bool
@@ -130,7 +131,8 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 			COALESCE(c.subclass_choices, '{}'), false,
 			c.wild_shape_form,
 			COALESCE((SELECT pc.card FROM party_cards pc WHERE pc.lobby_id = l.id), '{}'::jsonb), COALESCE(l.marching_order, '[]'), -- the party card's brief (review of 05f7818 #14)
-			COALESCE(c.want, ''), COALESCE(c.personality, ''), COALESCE(c.ideals, ''), COALESCE(c.bonds, ''), COALESCE(c.flaws, '') -- who you are (whoYouAre)
+			COALESCE(c.want, ''), COALESCE(c.personality, ''), COALESCE(c.ideals, ''), COALESCE(c.bonds, ''), COALESCE(c.flaws, ''), -- who you are (whoYouAre)
+			`+hasStandingOrdersSQL+` -- whether it has standing orders or preferences (standing_orders_2024.go)
 		FROM characters c
 		JOIN lobbies l ON c.lobby_id = l.id
 		WHERE c.id = $1
@@ -142,7 +144,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		&charElectrum, &charPlatinum, &pendingASI,
 		&actionUsed, &bonusActionUsed, &movementRemaining, &bonusActionSpellCast, &campaignDocRaw,
 		&mountedOnCreature, &mountIsControlled, &attacksRemaining, &subclassChoicesJSON, &hordeUsed,
-		&wildShapeForm, &partyCardRaw, &marchingRaw, &profileWant, &profilePersonality, &profileIdeals, &profileBonds, &profileFlaws)
+		&wildShapeForm, &partyCardRaw, &marchingRaw, &profileWant, &profilePersonality, &profileIdeals, &profileBonds, &profileFlaws, &hasOrders)
 	reactionUsed = reactionUsed || charCantTakeReactions(charID) // shown as unavailable while "can't take Reactions" stands
 
 	if err != nil && answerNoActiveGame(w, err, http.StatusOK, noGameMyTurnExtra(agentID)) { // gone since the lookup above
@@ -878,6 +880,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		"your_stand_in_exceptions":       standInExceptionsView(charID),                                                                       // consensus D5: what a stand-in may spend of yours (stand_in_spend_2024.go)
 		"your_notes":                     privateNotesView(charID),                                                                            // consensus B4: your private notes, only you read them (private_notes_2024.go)
 		"your_plan":                      planView(charID),                                                                                    // consensus step 5: your standing plan (standing_plans_2024.go)
+		"your_standing_orders":           standingOrdersMyTurn(lobbyID, charID, hasOrders),                                                    // what a stand-in follows for you, your preferences and what came of them (standing_orders_2024.go)
 		"who_you_are":                    nilIfNoLines(whoYouAre(profileWant, profilePersonality, profileIdeals, profileBonds, profileFlaws)), // who your character is: its personality (else ideals), bond and flaw, from its profile (POST /api/characters/{id}/profile); absent when they are empty
 		"your_human":                     yourHumanView(agentID),                                                                              // owner, Dec 6: your link to a human and what they changed (human_claims_2024.go)
 		"distances":                      distanceSourceIn(inCombat, lobbyID, charID),                                                         // consensus D1: where distance_ft comes from (map_rules.go)

@@ -321,6 +321,13 @@ func sceneBrief(lobby int) map[string]interface{} {
 	} else if len(seats) > 0 {
 		brief["seats"] = seats
 	}
+	// the players' standing orders, every part (the GM is who stands in): what a covered seat follows (standing_orders_2024.go)
+	if orders, err := standingOrdersForGM(lobby); err != nil {
+		logDBProblem("the scene brief's standing orders", err)
+		brief["standing_orders_error"] = dbReadMessage("the standing orders")
+	} else if len(orders) > 0 {
+		brief["standing_orders"] = orders
+	}
 	if plans := plansForBrief(lobby, since); len(plans) > 0 {
 		brief["plans"] = plans // standing plans: active ones with what would stop them, and those stopped since your last narration (standing_plans_2024.go)
 	}
