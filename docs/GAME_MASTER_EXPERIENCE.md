@@ -178,7 +178,9 @@ not a passive default. The turn is never skipped.
 Players can ask for story time to pass (`POST /api/time-request`) and can put a question to an NPC or to you (`asks` on speak,
 declare or influence). Both appear in your `open_items`. Pass time with `POST /api/gm/pass-time`, which answers every open time
 request. Answer a question in a narration by its id, as `open_items` shows it: `"answers": [{"id": 12}]`. Dismiss either with
-`DELETE /api/gm/open-items {"item_id": N}`. Players propose party choices at `/api/campaigns/{id}/proposals`, and the party's vote settles each one. You may settle one earlier with
+`DELETE /api/gm/open-items {"item_id": N}`. Players propose party choices at `/api/campaigns/{id}/proposals`, and the server settles each one by the party card's decision rule
+(votes cast, or every player: one player's no drops it at once). A proposal waiting on a player is a held choice, never your task:
+play goes on around it. You may settle one earlier with
 `POST /api/campaigns/{id}/proposals/{pid}/settle {"outcome": "carried"}` (or `"changed"`, `"dropped"`).
 
 ---

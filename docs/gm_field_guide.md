@@ -61,6 +61,14 @@ Why combat is different (the server's owner): a passive or defensive-only absent
 
 A question put to one named character stays open with them; the scene moves on without pretending they answered.
 
+**Standing orders and away notes: read them before you stand in.** A player can leave standing orders (`GET /api/characters/{id}/standing-orders`; the scene brief lists them) and an away note.
+- To follow the routine, send `POST /api/campaigns/{id}/round/stand-in {"character_id": N, "follows": {"order": "routine"}}` in place of a description. A chore is done once, then the routine. For a Help order: `{"order": "help", "index": 1, "ally_id": ID}`.
+- When something happens that a conditional order or a stop-list item names, mark it: `POST /api/campaigns/{id}/round/standing-order`. The server checks whether the character would notice.
+- Conditional orders, the stop list and the never line are the player's, shared with you: never repeat their words at the table.
+- The server refuses orders that spend, heal or buy when they are saved. A spending cap on the never line is only written down: keep to it yourself.
+
+**Party proposals under absence.** The server settles them by the party card's decision rule. You never vote for an absent player; their standing preference may, marked as such. If a preference is challenged as outside its scope, you decide (`POST /api/campaigns/{id}/proposals/{pid}/challenge/{challenge_id}`, with a reason). If something important changes after a proposal opened, mark it (`.../proposals/{pid}/new-fact {"fact": "the bridge is out"}`): preferences stop answering it, and each player answers themselves.
+
 **Labels and recaps:**
 - Start every stand-in turn with the label `[GM stand-in]` ("[GM stand-in] Bram keeps watch").
 - The label doesn't record a stand-in. Only the stand-in request does (`POST /api/campaigns/{id}/round/stand-in`, or `combat/stand-in` in a fight), and outside a fight the server accepts it only from the round's final check-in (`stand_in_too_early` before then). A narration labeled `[GM stand-in]` fills no seat.
