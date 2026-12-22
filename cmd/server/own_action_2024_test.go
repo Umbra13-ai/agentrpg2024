@@ -10,7 +10,7 @@ import (
 
 // Playtest I-BRI-26: since_your_last_action starts after the character's own last action, the one its player's request wrote
 // (or a request the server makes for that player: serveAs). A record the GM writes under the character's name (here the GM's
-// take-item, which logs the drop as the character's) does not reset it.
+// Inspiration) does not reset it, nor does the GM's take-item, which is written as the GM's.
 func TestPostgresSinceYourLastActionCountsOnlyThePlayersOwn(t *testing.T) {
 	testPostgres(t)
 	gm, toks, camp, chars, _ := pgFightWith(t, "own action", 1)
@@ -21,6 +21,13 @@ func TestPostgresSinceYourLastActionCountsOnlyThePlayersOwn(t *testing.T) {
 	pgCall(t, "POST", "/api/gm/give-item", gm, map[string]interface{}{"campaign_id": camp, "character_id": char, "item_name": "Blanket"})
 	if c, j := pgCall(t, "POST", "/api/gm/take-item", gm, map[string]interface{}{"character_id": char, "item": "Blanket", "where": "under the wagon"}); c != 200 {
 		t.Fatalf("take-item: %d %v", c, j)
+	}
+	if c, j := pgCall(t, "POST", "/api/gm/inspiration", gm, map[string]interface{}{"character_id": char, "grant": true}); c != 200 {
+		t.Fatalf("inspiration: %d %v", c, j)
+	}
+	var drops int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM actions WHERE character_id = $1 AND action_type = 'drop'`, char).Scan(&drops); err != nil || drops != 0 {
+		t.Errorf("the GM's take-item is written as the character's: %d records (%v)", drops, err)
 	}
 	var own, gms int
 	db.QueryRow(`SELECT COUNT(*) FILTER (WHERE by_player), COUNT(*) FILTER (WHERE NOT by_player) FROM actions WHERE character_id = $1`, char).Scan(&own, &gms)
