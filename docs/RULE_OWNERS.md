@@ -462,6 +462,11 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   step's fields; `savedObservationView` tells the player at once whether it will be kept); it is recorded when the GM resolves the turn, as
   written (`withActionObservation`) or with a ruling (`keepRuledObservation`). Go: `TestPostgresObservationKeptWithARoundTurn`,
   `TestPostgresObservationProblemNeverRefusesARoundTurn`.
+- **The reminder to write a note about a companion** (owner, Dec 22 2026): `observationCue` (`observation_cue_2024.go`), at the end of
+  `your_round_turn` in every view: every 8th round outside a fight, staggered by character, while the turn is still to send and nothing presses
+  (nobody dying, no ask from the GM, no narration awaited). It is worked out from the round, never marked as shown, so a read can't use it up.
+  `observationCueFor` picks the companion. The prompt after a Long Rest is apart (`partyObservationsForTurn`). Go:
+  `TestObservationCueNamesACompanion`, `TestPostgresObservationCueInMyTurn`.
 - **What the short my-turn keeps**: `shortKeep` (`short_view_2024.go`). A new top-level my-turn key players must see goes there too
   (Dec 3: `your_round_turn` and the time request were in the full view only; the doc audit found it).
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table

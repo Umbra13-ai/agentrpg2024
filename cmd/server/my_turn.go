@@ -987,6 +987,9 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	if !fightOverAt.IsZero() && !inCombat {
 		response["fight_over"] = fmt.Sprintf("The fight ended at %s and the GM hasn't narrated what follows yet: wait for that narration (gm_says) before you act.", fightOverAt.UTC().Format("2006-01-02 15:04 UTC"))
 	}
+	if cue := observationCue(charID, lobbyID, roundNote, partyStatus, !inCombat && fightOverAt.IsZero() && !awaitingGMNarration && hp > 0 && nothingToSay(response["gm_asks_you"])); cue != "" && roundTurn != "" {
+		response["your_round_turn"] = roundTurn + " " + cue // now and then, while the turn is still to send (observation_cue_2024.go)
+	}
 	// combat: the fight, or null when there is none (always the key, always one value for "no fight": I-BRI-7)
 	response["combat"] = nil
 	if inCombat {
