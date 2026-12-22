@@ -113,7 +113,7 @@ func handleGMScene(w http.ResponseWriter, r *http.Request) {
 
 // handleGMSceneBrief godoc
 // @Summary The scene brief: what to read before you narrate (GM only)
-// @Description Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and "no record" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map); rescued_or_resolved: everyone the history records as safe or resolved, and everyone still in danger, with where the record says each is (the history's status and whereabouts facts).
+// @Description Read only. On one screen: the scene you set (place, members) and the members the server suggests (marked suggested, not confirmed: never treated as present); what each character spent and what changed since your last narration; the queued turns and round submissions still open and your open items; for every member, PCs included, the mechanics before a roll as the server holds them (conditions, Concentration, spell and combat effects, resistances), each marked server, never your rulings; every part with its age, and "no record" where the server holds nothing (exits are the history's exit:<name> facts of the place, or the battle map); rescued_or_resolved: everyone the history records as safe or resolved, and everyone still in danger, with where the record says each is (the history's status and whereabouts facts); decision_records: how each party proposal and standing plan came out since your last narration, and each proposal still waiting on a player: decision (group_decided, preference_applied, personal_choice_pending, reserved_consent_wait, plan_interrupted, lapsed_at_deadline) and progress (moved, stopped_at_boundary, unrelated_progress_continues), with the rule applied, who followed, whom it waits on, any cost, the choice still open and what stopped a plan.
 // @Tags GM
 // @Produce json
 // @Param campaign_id query int false "The campaign (optional with one active campaign)"
@@ -167,6 +167,12 @@ func sceneBrief(lobby int) map[string]interface{} {
 	brief["party_observations"] = partyObservationsForGM(lobby)         // the party's newest notes about each other, and those flagged (party_observations_2024.go)
 	if card := partyCardBrief(lobby); card != nil {
 		brief["party_card"] = card // the party's agreements: the narration and every stand-in follow them (party_card_2024.go)
+	}
+	if records, err := decisionRecordsSince(lobby, since); err != nil { // how the party's choices and plans came out, and what still waits (decision_records_2024.go)
+		log.Printf("scene brief %d: the decision records: %v", lobby, err)
+		brief["decision_records"] = dbReadMessage("the decision records")
+	} else if len(records) > 0 {
+		brief["decision_records"] = records
 	}
 	brief["right_now"] = gmRightNow(lobby)                    // what's true right now, the open choice and its age among it (right_now_2024.go)
 	if n, err := attitudeReviewCount(db, lobby); err != nil { // the dispositions to rule on as attitudes (attitudes_2024.go)

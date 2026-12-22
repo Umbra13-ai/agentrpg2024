@@ -341,6 +341,16 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   brief's open turns) and Campaign Health's `held_choices` (`heldChoices`, key `reserved_consent_wait`: shown, never a reason, never a
   wait on the GM) all read it. Go: `TestEveryPlayerDecide`, `TestDecisionRuleValueAndDeadline`, `TestPostgresEveryPlayerDecisionRule`,
   `TestNoOtherProposalSettler`.
+- **How a choice came out, on two axes** (standing orders spec v3, section 4): `decision_records_2024.go`. `decision_records` holds, for a
+  proposal (at most one waiting and one final record) and a standing plan's end (one), how it was decided (`decisionAxis`) and what the
+  story did (`progressAxis`), with the rule applied, who followed, whom it waited on, any cost, the open choice and a plan's trigger.
+  `recordDecision` is the one writer, in the event's own transaction and only from stored state, never a narration's words:
+  `settledRecord` (from `settleProposalByVote`), `settleProposal` (the GM's word), `recordPendingTx` (`openProposalTx`, a new fact, a scope
+  challenge) and `endPlansTx` (`standing_plans_2024.go`), the one writer of a plan's end, with its feed line. A settled proposal's feed line
+  carries the record's words (`decisionRecord.words`, with `refusedPreferences`); a plan's line never
+  repeats the GM's own reason (`planStop.Said`), which may hold a private standing order's words. `decisionRecordsSince` is the scene brief's `decision_records`;
+  Campaign Health's `heldKey` is the axis' word. Go: `TestDecisionRecordWords`, `TestSettledRecord`, `TestNoOtherDecisionRecordWriter`,
+  `TestPostgresDecisionRecordsOfProposals`, `TestPostgresDecisionRecordsOfPlans`.
 - **Who is here this round, and attendance** (standing orders spec v3, section 2): `seat_state_2024.go`. `seatStatesFrom` is the one
   reading of a seat's state this round (turn sent, not yet, covered by stand-in with `standInStreaks`' count, away; and no turn needed,
   covered by the party's plan), from the open round's `checkInAt` status: the GM inbox's at-a-glance party and Campaign Health's

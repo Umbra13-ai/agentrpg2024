@@ -954,6 +954,31 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	{"standing_orders_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_character ON preference_challenges (character_id)`},
 	{"standing_orders_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS preference_challenges_one_open ON preference_challenges (character_id, proposal_id) WHERE status = 'open'`},
 	{"database_init.go", `DELETE FROM campaign_templates WHERE slug = 'urban-intrigue'`}, // no longer seeded (the owner, Dec 22 2026)
+	// how the party's choices came out, on two axes: a proposal's waiting and final records, a plan's end (the words are decisionAxis and
+	// progressAxis, decision_records_2024.go: TestDecisionRecordWords)
+	{"decision_records_2024.go", `CREATE TABLE IF NOT EXISTS decision_records (
+		id SERIAL PRIMARY KEY,
+		lobby_id INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+		proposal_id INTEGER REFERENCES party_proposals(id) ON DELETE CASCADE,
+		plan_id INTEGER REFERENCES standing_plans(id) ON DELETE CASCADE,
+		pending BOOLEAN NOT NULL,
+		decision TEXT NOT NULL CHECK (decision IN ('group_decided', 'preference_applied', 'personal_choice_pending', 'reserved_consent_wait', 'plan_interrupted', 'lapsed_at_deadline')),
+		progress TEXT NOT NULL CHECK (progress IN ('moved', 'stopped_at_boundary', 'unrelated_progress_continues')),
+		rule_applied TEXT NOT NULL CHECK (rule_applied <> ''),
+		followed TEXT[] NOT NULL DEFAULT '{}',
+		waiting_on TEXT[] NOT NULL DEFAULT '{}',
+		cost TEXT NOT NULL DEFAULT '',
+		open_choice TEXT NOT NULL DEFAULT '',
+		trigger TEXT NOT NULL DEFAULT '',
+		at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		CONSTRAINT decision_records_one_source CHECK ((proposal_id IS NULL) <> (plan_id IS NULL)),
+		CONSTRAINT decision_records_pending CHECK (pending = (decision IN ('personal_choice_pending', 'reserved_consent_wait'))),
+		CONSTRAINT decision_records_waits_on_someone CHECK (pending = (cardinality(waiting_on) > 0)),
+		CONSTRAINT decision_records_interrupted_names_its_trigger CHECK (decision <> 'plan_interrupted' OR (plan_id IS NOT NULL AND trigger <> ''))
+	)`},
+	{"decision_records_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS decision_records_one_per_proposal ON decision_records (proposal_id, pending) WHERE proposal_id IS NOT NULL`},
+	{"decision_records_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS decision_records_one_per_plan ON decision_records (plan_id) WHERE plan_id IS NOT NULL`},
+	{"decision_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS decision_records_lobby ON decision_records (lobby_id, id)`},
 }
 
 // turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then

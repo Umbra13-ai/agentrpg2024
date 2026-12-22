@@ -1125,15 +1125,17 @@ func handleStandingOrderMark(w http.ResponseWriter, r *http.Request, lobby int) 
 			return err
 		}
 		if wakeCamp { // every running plan stops before its next step
-			res, err := tx.Exec(planStopSQL(true)+` WHERE lobby_id = $1 AND status = 'active'`, lobby, name+" woke the camp")
+			stopped, err := endPlansTx(tx, lobby, 0, planStop{End: planInterrupted, Why: name + " woke the camp", Told: true})
 			if err != nil {
 				return err
 			}
-			n, _ := res.RowsAffected()
-			reply["plans_stopped"] = n
+			reply["plans_stopped"] = len(stopped)
+			for _, line := range stopped {
+				feed += " " + line
+			}
 		}
 		if ownPlan != 0 {
-			if err := stopPlan(tx, ownPlan, name+"'s stop list fired", true); err != nil {
+			if _, err := endPlansTx(tx, lobby, ownPlan, planStop{End: planInterrupted, Why: name + "'s stop list fired", Told: true}); err != nil {
 				return err
 			}
 		}
@@ -1306,6 +1308,9 @@ func handlePreferenceChallenge(w http.ResponseWriter, r *http.Request, lobby, pi
 		if err := writeAction(tx, lobby, raiserChar, "preference_challenge", "", proposalTableLine(line)); err != nil {
 			return err
 		}
+		if err := recordPendingTx(tx, lobby, pid); err != nil { // without the preference's vote the choice may wait on its player
+			return err
+		}
 		return logAdminChangeIn(tx, "preference_challenge", id, "status", "", challengeOpen, raiser, fmt.Sprintf("raised on %s's preference #%d, proposal #%d; scope limit: %s; why: %s", owner, pref, pid, req.ScopeLimit, req.Reason))
 	})
 	if pe := (*pq.Error)(nil); errors.As(err, &pe) && pe.Code == "23505" { // the one open challenge per character and proposal (its unique index)
@@ -1412,6 +1417,9 @@ func handleProposalNewFact(w http.ResponseWriter, r *http.Request, lobby, pid in
 		if n, _ := res.RowsAffected(); n == 0 {
 			return sql.ErrNoRows
 		}
+		if err := recordPendingTx(tx, lobby, pid); err != nil { // without the preferences' votes the choice may wait on their players
+			return err
+		}
 		return writeAction(tx, lobby, 0, "proposal", "", proposalTableLine(fmt.Sprintf("A new fact on proposal #%d: %s. Standing preferences no longer answer it: the choice is back with the table (its deadline stays).", pid, req.Fact)))
 	})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1422,6 +1430,34 @@ func handleProposalNewFact(w http.ResponseWriter, r *http.Request, lobby, pid in
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "proposal_id": pid, "message": "Marked: the choice is back with the table; no standing preference answers it now."})
+}
+
+// refusedPreferences: the standing preferences that didn't count on a proposal, each with why, for the line that settles it: a scope
+// challenge upheld or never decided, and a new fact that put every preference aside.
+func refusedPreferences(q rowsQuerier, pid int) ([]string, error) {
+	rows, err := q.Query(`SELECT c.name, ch.status, ch.scope_limit FROM preference_challenges ch JOIN characters c ON c.id = ch.character_id
+			WHERE ch.proposal_id = $1 AND ch.status <> 'rejected'
+		UNION ALL SELECT '', '', sent_back_fact FROM party_proposals WHERE id = $1 AND sent_back_at IS NOT NULL`, pid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var name, status, why string
+		if err := rows.Scan(&name, &status, &why); err != nil {
+			return nil, err
+		}
+		switch status {
+		case "":
+			out = append(out, "No standing preference counted after a new fact ("+why+")")
+		case challengeOpen:
+			out = append(out, name+"'s standing preference didn't count (under review: "+why+")")
+		default:
+			out = append(out, name+"'s standing preference didn't count (outside its scope: "+why+")")
+		}
+	}
+	return out, rows.Err()
 }
 
 // preferenceReviews: the open proposals' scope challenges, as every reader of the proposals sees them ("under review" while open).

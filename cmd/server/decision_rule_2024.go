@@ -229,7 +229,10 @@ func openProposalTx(tx *sql.Tx, lobby, charID int, text, field string, cardValue
 		kind, other_kind, option_name)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`, lobby, charID, text, field, value, reserved, rule.Rule, rule.AtDeadline, deadline,
 		kind.Kind, kind.Other, kind.Option).Scan(&o.ID)
-	return o, err
+	if err != nil {
+		return o, err
+	}
+	return o, recordPendingTx(tx, lobby, o.ID) // what it waits on, when it waits on someone (decision_records_2024.go)
 }
 
 // closesText: when an every-player proposal settles, said when it opens.
@@ -353,8 +356,8 @@ func heldLine(waiting []string) string {
 	return "held: " + strings.Join(waiting, "; ")
 }
 
-// heldKey: Campaign Health's name for a proposal held under every player (spec section 4's reserved_consent_wait).
-const heldKey = "reserved_consent_wait"
+// heldKey: Campaign Health's name for a proposal held under every player: the word its decision record holds.
+const heldKey = decisionReservedWait
 
 // heldChoices: Campaign Health's lines for the proposals held under every player (the GM inbox's entries, inboxEntry.Held): shown as
 // held choices, never as a wait on the GM or a stall (campaignHealthReasons never sees them).

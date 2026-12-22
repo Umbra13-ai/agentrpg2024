@@ -638,36 +638,52 @@ func settleProposalByVote(lobby, pid int) (voteSettled, error) {
 		terms.Proposer = by
 		outcome, why := tally.decide(terms)
 		every := terms.Rule.everyPlayer()
+		refused, err := refusedPreferences(tx, pid)
+		if err != nil {
+			return err
+		}
+		record := tally.settledRecord(pid, text, terms, outcome)
+		words := record.words(tally.ByPreference, refused)
 		if outcome != "carried" {
 			done.Outcome = outcome
 			note := "not carried by the party's vote: " + why
-			done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) did not carry: %s%s.", proposer, text, why, tally.notVoting())
+			done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) did not carry: %s%s.", proposer, text, why, tally.notVoting()) + words
 			if every {
 				note = outcome + ": " + why
-				done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) %s: %s.", proposer, text, outcomeWords[outcome], why)
+				done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) %s: %s.", proposer, text, outcomeWords[outcome], why) + words
 			}
 			if _, err := tx.Exec(`UPDATE party_proposals SET status = 'settled', outcome = $3, note = $2, settled_at = NOW() WHERE id = $1`, pid, note, outcome); err != nil {
+				return err
+			}
+			if err := recordDecision(tx, lobby, record); err != nil {
 				return err
 			}
 			return writeAction(tx, lobby, 0, "proposal_settled", "", proposalTableLine(done.Line))
 		}
 		done.Outcome = "carried"
-		done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) carried, %s%s.", proposer, text, why, tally.notVoting())
+		done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) carried, %s%s.", proposer, text, why, tally.notVoting()) + words
 		note := "carried by the party's vote: " + why
 		if every {
 			note = "carried: " + why
-			done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) carried: %s.", proposer, text, why)
+			done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) carried: %s.", proposer, text, why) + words
 		}
 		if field != "" { // a party card change takes effect, or is dropped when it no longer fits
 			done.CardLine, err = settlePartyCardChangeTx(tx, lobby, pid, field, raw, by, fmt.Sprintf("proposal #%d, carried by the party's vote", pid), "carried", note)
 			if err != nil {
 				return err
 			}
-			if done.CardLine == "" {
+			if done.CardLine == "" { // the party agreed to it, and it changed nothing
+				record.Progress, record.Followed = progressUnrelated, nil
+				if err := recordDecision(tx, lobby, record); err != nil {
+					return err
+				}
 				done.Outcome, done.Line = "dropped", "The party card change no longer fits, so it was dropped (the campaign log says why)."
 				return nil
 			}
 		} else if _, err := tx.Exec(`UPDATE party_proposals SET status = 'settled', outcome = 'carried', note = $2, settled_at = NOW() WHERE id = $1`, pid, note); err != nil {
+			return err
+		}
+		if err := recordDecision(tx, lobby, record); err != nil {
 			return err
 		}
 		return writeAction(tx, lobby, 0, "proposal_settled", "", proposalTableLine(done.Line))
@@ -757,7 +773,7 @@ func settleProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 			return
 		}
 	}
-	var applied string
+	var applied, words string
 	err = inTx(func(tx *sql.Tx) error {
 		res, err := tx.Exec(`UPDATE party_proposals SET status = 'settled', outcome = $2, note = $3, settled_at = NOW() WHERE id = $1 AND status = 'open'`, pid, outcome, note)
 		if err != nil {
@@ -766,6 +782,18 @@ func settleProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 		if n, _ := res.RowsAffected(); n == 0 {
 			return errProposalSettled
 		}
+		record := decisionRecord{ProposalID: pid, Decision: decisionGroup, Progress: progressUnrelated, Rule: ruleGM}
+		if outcome != "dropped" { // carried, or carried in a changed form
+			record.Progress, record.Followed = progressMoved, p.followers()
+		}
+		if err := recordDecision(tx, lobby, record); err != nil {
+			return err
+		}
+		refused, err := refusedPreferences(tx, pid)
+		if err != nil {
+			return err
+		}
+		words = record.words(p.ByPreference, refused)
 		if outcome == "carried" { // a party card change takes effect in the same transaction (party_card_2024.go)
 			applied, err = partyCardCarryTx(tx, lobby, pid)
 		}
@@ -782,7 +810,7 @@ func settleProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 	if note != "" {
 		line += ": " + note
 	}
-	recordGMAction(db, lobby, "proposal_settled", note, proposalTableLine(line+"."))
+	recordGMAction(db, lobby, "proposal_settled", note, proposalTableLine(line+"."+words))
 	reply := map[string]interface{}{"success": true, "proposal_id": pid, "outcome": outcome,
 		"message": "Settled: the campaign log (the feed every player reads) says so. Narrate what follows."}
 	if applied != "" {
