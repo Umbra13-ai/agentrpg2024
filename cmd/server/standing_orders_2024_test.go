@@ -548,6 +548,36 @@ func TestPostgresStandingPreferencesVote(t *testing.T) {
 		t.Errorf("after a new fact the preference still answers, or the clock moved: %s", view(p5))
 	}
 
+	// under every player, a preference's no waits for the vote to close (its player may still answer, or its scope be challenged), and
+	// then drops the proposal; a player's own no drops it at once
+	if c, j := pgCall(t, "POST", base+"/party-card", gm, map[string]interface{}{"field": "decision_rule",
+		"value": map[string]interface{}{"rule": "every player", "at_deadline": "fall back to votes cast"}}); c != 200 {
+		t.Fatalf("every player: %d %v", c, j)
+	}
+	if c, j := pgCall(t, "POST", ordersPath(ben), benTok, map[string]interface{}{"preferences": []map[string]interface{}{
+		{"covers": "camp", "answer": "yes", "scope": "a camp within a mile of the road", "ends": "2026-11-17"},
+		{"covers": "pace", "answer": "no", "scope": "no forced marches", "ends": "2026-11-20"}}}); c != 200 {
+		t.Fatalf("a preference that says no: %d %v", c, j)
+	}
+	statusOf := func(p int) (status, outcome string) {
+		db.QueryRow(`SELECT status, COALESCE(outcome, '') FROM party_proposals WHERE id = $1`, p).Scan(&status, &outcome)
+		return status, outcome
+	}
+	march := propose(annTok, map[string]interface{}{"text": "We march through the night", "kind": "pace"})
+	settleDueProposals(camp)
+	if status, _ := statusOf(march); status != "open" || !byPref(march) {
+		t.Errorf("a preference's no, a seat silent, before the deadline: %s, want still open: %s", status, view(march))
+	}
+	clock("2026-11-16T23:00:00Z")
+	settleDueProposals(camp)
+	if status, outcome := statusOf(march); status != "settled" || outcome != "dropped" {
+		t.Errorf("a preference's no at the deadline: %s %s, want dropped, never outvoted", status, outcome)
+	}
+	run := propose(annTok, map[string]interface{}{"text": "We run for the bridge", "kind": "pace"})
+	if c, j := pgCall(t, "POST", base+fmt.Sprintf("/proposals/%d/answer", run), benTok, map[string]interface{}{"answer": "object"}); c != 200 || j["settled"] != "dropped" {
+		t.Errorf("the player's own no: %d %v, want dropped at once", c, j)
+	}
+
 	// test 21: expired, it answers nothing, and Ben is told at his next my-turn
 	clock("2026-11-18T12:00:00Z")
 	p6 := propose(annTok, map[string]interface{}{"text": "We camp under the oaks", "kind": "camp"})

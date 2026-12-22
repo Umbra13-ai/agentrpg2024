@@ -331,8 +331,9 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   at-deadline choice, `reserved` (the request's own field, never read from the words) and the exact deadline (`decisionRule.wait`: one
   round of seats under votes cast; under every player the card's shorter one, else `everyPlayerRounds` x `proposalWait`, never over
   `everyPlayerDeadlineCap`, 24 hours) on the campaign clock. `proposalTally.decide` is the one reading of a closed vote under either
-  rule (every yes carries; all answered and not all yes drops; at the deadline a reserved proposal or a lapse card lapses, a fallback
-  card reads `votesCast`; the tie-breaker settles only a tie of the votes cast, never a missing yes; a lapsed or fallen-back note says
+  rule (every yes carries; any no drops, reserved or not, whoever is silent: the player's own no at once, `proposalTally.ownNo` in
+  `closed`, a standing preference's no when the vote closes; all answered and not all yes drops; at the deadline, with no no, a
+  reserved proposal or a lapse card lapses, a fallback card reads `votesCast`; the tie-breaker settles only a tie of the votes cast, never a missing yes; a lapsed or fallen-back note says
   "no answer from <seats>; <outcome>"); `settleProposalByVote` stays the one settler (`proposalDue` its deadline) and
   `TestNoOtherProposalSettler` guards it. Whom an every-player proposal waits on (`waitingLines`, `heldLine`, with each seat's state) is
   in `openProposals`' view, so GET .../proposals, my-turn's `proposalLines`, the GM inbox entry (`inboxEntry.Held`, in the scene

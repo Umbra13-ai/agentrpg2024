@@ -10,6 +10,9 @@ package main
 //     table's shorter one from the card, else two rounds of seats (everyPlayerRounds x proposalWait), never over 24 hours; the exact
 //     time is stored on the proposal when it opens (openProposalTx). The card can't hold every player without the at-deadline choice
 //     (lapse, or fall back to votes cast): there is no server default (at_deadline_required).
+//     A no from any other player drops the proposal, whoever is still silent: silence never outvotes it. The player's own no drops it at
+//     once (proposalTally.ownNo); a standing preference's no waits for the vote to close, so its player can still answer for themselves
+//     or its scope be challenged.
 //   - A reserved proposal (reserved: true, set by its request, never read from its words) changes only the every-player outcome at
 //     the deadline: it lapses, never falls back. Under votes cast it settles as any other.
 //   - The tie-breaker (a named character, or none: the status quo stands; never the GM) settles only a tie of the votes cast, and
@@ -44,7 +47,7 @@ const (
 )
 
 // decisionRuleAbout: the decision rule part's description (the card's field list and its route's documentation).
-const decisionRuleAbout = `how the party decides together: {"rule": "votes cast"} (the default: the majority of the votes cast) or {"rule": "every player", "at_deadline": "lapse" | "fall back to votes cast", "deadline_minutes": N} (a yes from every player's seat; at_deadline is required, with no default; the deadline is real time, two rounds of seats unless deadline_minutes shortens it, never over 24 hours)`
+const decisionRuleAbout = `how the party decides together: {"rule": "votes cast"} (the default: the majority of the votes cast) or {"rule": "every player", "at_deadline": "lapse" | "fall back to votes cast", "deadline_minutes": N} (a yes from every player's seat, and any player's no drops it at once; at_deadline is what happens when a seat stays silent: it is required, with no default; the deadline is real time, two rounds of seats unless deadline_minutes shortens it, never over 24 hours)`
 
 // decisionRule: the card's decision rule, as stored on the card and copied onto each proposal when it opens.
 type decisionRule struct {
@@ -239,11 +242,11 @@ func everyPlayerClosesText(now, due time.Time, atDeadline string, reserved bool)
 	case atDeadline == atDeadlineFallBack:
 		then = "the votes cast decide it"
 	}
-	return fmt.Sprintf("It carries as soon as every other player has answered yes; if any seat hasn't by the deadline, %s, %s. Only this choice is held: play goes on.", clockText(due), then)
+	return fmt.Sprintf("It carries as soon as every other player has answered yes, and one player's no drops it at once; if a seat is still silent at the deadline, %s, %s. Only this choice is held: play goes on.", clockText(due), then)
 }
 
 // everyPlayerSettlesHow: how a proposal settles under every player, in its view and the reply that opens one.
-const everyPlayerSettlesHow = "The party card's decision rule is every player: a proposal carries only with a yes from every other player's seat (the proposer is one yes); an objection or a comment alone is not a yes. If a seat hasn't said yes by the deadline (real time, stored when it opened), it lapses or the votes cast decide it, as the card says; a reserved decision only lapses. A stand-in never answers for anyone, and the tie-breaker never fills a missing yes. The GM may still settle it earlier."
+const everyPlayerSettlesHow = "The party card's decision rule is every player: a proposal carries only with a yes from every other player's seat (the proposer is one yes), and any player's own no drops it at once (a standing preference's no drops it when the vote closes). A comment alone is not a yes. If a seat is still silent at the deadline (real time, stored when it opened) and nobody said no, it lapses or the votes cast decide it, as the card says; a reserved decision only lapses. A stand-in never answers for anyone, and the tie-breaker never fills a missing yes. The GM may still settle it earlier."
 
 // proposalTerms: what a closed vote is read with, besides its answers.
 type proposalTerms struct {
@@ -254,8 +257,8 @@ type proposalTerms struct {
 }
 
 // decide is the one reading of a closed vote (proposalTally.closed): its outcome (carried, dropped or lapsed) and why, for the
-// proposal's note and the campaign log. Under every player, a lapsed or fallen-back result says who gave no answer, never that every
-// player agreed.
+// proposal's note and the campaign log. Under every player a no drops it, reserved or not, whoever is silent: the at-deadline choice
+// reads only a vote nobody said no to. A lapsed or fallen-back result says who gave no answer, never that every player agreed.
 func (t proposalTally) decide(terms proposalTerms) (outcome, why string) {
 	if !terms.Rule.everyPlayer() {
 		return t.votesCast(terms)
@@ -263,15 +266,11 @@ func (t proposalTally) decide(terms proposalTerms) (outcome, why string) {
 	if len(t.Agree) == t.others {
 		return "carried", "every player agreed"
 	}
-	if len(t.NoAnswer) == 0 { // every seat answered and not every one said yes: an objection is a no
-		var not []string
-		if len(t.Object) > 0 {
-			not = append(not, strings.Join(t.Object, ", ")+" objected")
-		}
-		if n := t.others - len(t.Agree) - len(t.Object); n > 0 {
-			not = append(not, fmt.Sprintf("%d answered with a comment alone", n))
-		}
-		return "dropped", "not every player said yes: " + strings.Join(not, "; ")
+	if len(t.Object) > 0 {
+		return "dropped", "not every player said yes: " + strings.Join(t.Object, ", ") + " objected"
+	}
+	if len(t.NoAnswer) == 0 { // every seat answered, and not every one said yes
+		return "dropped", fmt.Sprintf("not every player said yes: %d answered with a comment alone", t.others-len(t.Agree))
 	}
 	missing := "no answer from " + strings.Join(t.NoAnswer, ", ")
 	switch {

@@ -48,7 +48,10 @@ func TestEveryPlayerDecide(t *testing.T) {
 		{"every player, all yes", map[int]string{ben: "agree", cid: "agree", dee: "agree"}, proposalTerms{Rule: lapse}, "carried", "every player agreed"},
 		{"every player, one short, lapse card", map[int]string{ben: "agree", cid: "agree"}, proposalTerms{Rule: lapse}, outcomeLapsed, "no answer from Dee; lapsed at the deadline"},
 		{"every player, one short, fallback card: the votes cast carry it", map[int]string{ben: "agree", cid: "agree"}, proposalTerms{Rule: fallBack}, "carried", "no answer from Dee; fell back to votes cast: carried, 3 for, 0 against"},
-		{"every player, one short, fallback card: the votes cast drop it", map[int]string{ben: "object", cid: "object"}, proposalTerms{Rule: fallBack}, "dropped", "no answer from Dee; fell back to votes cast: dropped"},
+		{"every player, a no and a silent seat, fallback card: the no drops it, never 2 to 1", map[int]string{ben: "agree", cid: "object"}, proposalTerms{Rule: fallBack}, "dropped", "Cid objected"},
+		{"every player, a no and a silent seat, lapse card: the no drops it", map[int]string{ben: "agree", cid: "object"}, proposalTerms{Rule: lapse}, "dropped", "Cid objected"},
+		{"every player, a no and a silent seat, reserved: the no drops it", map[int]string{ben: "agree", cid: "object"}, proposalTerms{Rule: fallBack, Reserved: true}, "dropped", "Cid objected"},
+		{"every player, a no and a silent seat: the tie-breaker changes nothing", map[int]string{ben: "object"}, proposalTerms{Rule: fallBack, TieBreaker: ann, Proposer: ann}, "dropped", "Ben objected"},
 		{"reserved, one short, fallback card: it only lapses", map[int]string{ben: "agree", cid: "agree"}, proposalTerms{Rule: fallBack, Reserved: true}, outcomeLapsed, "no answer from Dee; lapsed at the deadline"},
 		{"every player, all answered, one objection", map[int]string{ben: "agree", cid: "object", dee: "agree"}, proposalTerms{Rule: fallBack}, "dropped", "Cid objected"},
 		{"every player, a comment alone is not a yes", map[int]string{ben: "agree", cid: "comment", dee: "agree"}, proposalTerms{Rule: lapse}, "dropped", "comment alone"},
@@ -359,7 +362,7 @@ func TestPostgresEveryPlayerDecisionRule(t *testing.T) {
 		t.Errorf("the log of a lapsed proposal: %q", l)
 	}
 
-	// 7. The fallback card: the votes cast decide at the deadline (carried; then a tie, dropped).
+	// 7. The fallback card: the votes cast decide at the deadline, but one no drops a proposal at once, whoever is silent.
 	if c, j := card(gm, "decision_rule", map[string]interface{}{"rule": "every player", "at_deadline": "fall back to votes cast", "deadline_minutes": 30}); c != 200 {
 		t.Fatalf("fallback card: %d %v", c, j)
 	}
@@ -372,7 +375,9 @@ func TestPostgresEveryPlayerDecisionRule(t *testing.T) {
 	answer(p3, ben, "agree")
 	answer(p3, cid, "agree")
 	p4 := propose(ben, "We sell the lantern", false)
-	answer(p4, ann, "object")
+	if c, j := answer(p4, ann, "object"); c != 200 || j["settled"] != "dropped" {
+		t.Errorf("one no under every player, two seats silent: %d %v, want dropped at once", c, j)
+	}
 	// a reserved decision on the fallback card, and an unrelated one that settles meanwhile
 	p5 := propose(cid, "We swear the oath to the warden", true)
 	answer(p5, ann, "agree")
@@ -388,8 +393,8 @@ func TestPostgresEveryPlayerDecisionRule(t *testing.T) {
 	if _, outcome, note := settled(p3); outcome != "carried" || note != "carried: no answer from "+deeName+"; fell back to votes cast: carried, 3 for, 0 against" {
 		t.Errorf("one seat short, fallback card: %s %q", outcome, note)
 	}
-	if _, outcome, note := settled(p4); outcome != "dropped" || !strings.Contains(note, "fell back to votes cast: dropped, a tie") || strings.Contains(note, "every player agreed") {
-		t.Errorf("fallback to a tied vote: %s %q", outcome, note)
+	if _, outcome, note := settled(p4); outcome != "dropped" || !strings.Contains(note, annName+" objected") || strings.Contains(note, "every player agreed") || strings.Contains(note, "votes cast") {
+		t.Errorf("one no: %s %q", outcome, note)
 	}
 	if _, outcome, note := settled(p5); outcome != outcomeLapsed || !strings.Contains(note, "no answer from "+deeName) || !strings.Contains(note, "never falls back") {
 		t.Errorf("a reserved decision one yes short on a fallback card: %s %q", outcome, note)

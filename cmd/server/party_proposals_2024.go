@@ -160,9 +160,20 @@ func (t proposalTally) carries() (carried bool, why string) {
 	return yes > no, fmt.Sprintf("%d for, %d against", yes, no)
 }
 
-// closed: the vote is over: its round of seats has passed (due), or every other player has answered.
-func (t proposalTally) closed(now, due time.Time) bool {
-	return !now.Before(due) || (t.others > 0 && len(t.NoAnswer) == 0)
+// closed: the vote is over: its deadline has passed (due), every other player has answered, or, under every player, one of them has
+// said no.
+func (t proposalTally) closed(now, due time.Time, rule decisionRule) bool {
+	return !now.Before(due) || (t.others > 0 && len(t.NoAnswer) == 0) || (rule.everyPlayer() && t.ownNo())
+}
+
+// ownNo: a player answered no themselves (not by their standing preference).
+func (t proposalTally) ownNo() bool {
+	for id, answer := range t.answers {
+		if _, byPreference := t.preferred[id]; answer == "object" && !byPreference {
+			return true
+		}
+	}
+	return false
 }
 
 // notVoting: who cast no vote (no answer, or a comment alone), for the log line: "; Cid did not vote".
@@ -315,7 +326,7 @@ func proposalTableLine(text string) string { return "(Table, out of character) "
 
 // handleCampaignProposals: the proposals routes (parts: what follows "proposals" in the path).
 // @Summary Party proposals: a choice the whole party makes together
-// @Description GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {"text": "...", "reserved": false, "kind": "camp", "option": "the ridge"} to propose (kind is optional: what kind of choice it is, so a player's standing preference of that kind may answer it as their own vote, marked as such, until they answer themselves; one of route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other (with other_kind: its exact kind), bargain or protocol, the last two never answered by a preference; option names the option it proposes, for a preference that names one) (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {"answer": "agree" | "object", "comment": "..."} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as "no answer from <seat>; <outcome>"; meanwhile waiting_on and held name each seat it waits on ("waiting on <character>, covered by stand-in"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).
+// @Description GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {"text": "...", "reserved": false, "kind": "camp", "option": "the ridge"} to propose (kind is optional: what kind of choice it is, so a player's standing preference of that kind may answer it as their own vote, marked as such, until they answer themselves; one of route, errand, camp, rest, watch, pace, investigate, care, resupply_stop, other (with other_kind: its exact kind), bargain or protocol, the last two never answered by a preference; option names the option it proposes, for a preference that names one) (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {"answer": "agree" | "object", "comment": "..."} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes, and any player's own no drops it at once (a standing preference's no drops it when the vote closes); at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat still silent, when nobody said no, makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as "no answer from <seat>; <outcome>"; meanwhile waiting_on and held name each seat it waits on ("waiting on <character>, covered by stand-in"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -566,7 +577,7 @@ func answerProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 	}
 	if done.Outcome != "" {
 		reply["settled"] = done.Outcome
-		reply["message"] = "Answered, and every other player has now answered, so the vote closed: " + done.Line
+		reply["message"] = "Answered, and that closed the vote: " + done.Line
 		if done.CardLine != "" {
 			reply["party_card_changed"] = done.CardLine
 		}
@@ -614,7 +625,7 @@ func settleProposalByVote(lobby, pid int) (voteSettled, error) {
 			return err
 		}
 		tally, err := tallyProposal(tx, lobby, pid, by, clock.now())
-		if err != nil || !tally.closed(clock.now(), proposalDue(clock, created, deadline)) {
+		if err != nil || !tally.closed(clock.now(), proposalDue(clock, created, deadline), terms.Rule) {
 			return err
 		}
 		var proposer string
