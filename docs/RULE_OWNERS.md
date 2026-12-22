@@ -1449,7 +1449,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   never writes a character's refused request; `readActions` leaves out the my-turn polls unless a reader asks `withPolls` (only
   `lastCheckedIn`: a read is not play, I-BRI-19); a fight's end is a `combat_end` record (my-turn's `fight_over` until the GM narrates).
   Go: `TestPostgresPlayersReadTheLogWithoutHiddenNumbers` (I-BRI-6, 7, 13, 14, 16, 17, 18).
-- **Items a character no longer carries but left somewhere:** `dropToGround` (`cmd/server/dropped_items.go`, through the inventory
+- **Items a character no longer carries but left somewhere:** `dropToGround` (`cmd/server/dropped_items.go`; its `dropBy` says whose act the log writes: a GM's take is the GM's, never the character's own; through the inventory
   writer) with `place`: the player's drop ("" = on the ground) and the GM's `POST /api/gm/take-item` (narration used the item: it stays
   `where` the story left it, `dropped_items.left_where`). `droppedByCharacter` is the one reader (an item the GM claimed off the ground stays listed, `gone` with the GM's note, `was_left` instead of `where`, and no pick-up; a claim or return is logged by `logGroundChange`: I-BRI-20); my-turn's `left_behind`
   (`leftBehindNote`; also the after-battle reminder) reminds the player. **A pick-up is immediate; the GM can veto it** (`.../ground/{id}/veto`: back where it was, through

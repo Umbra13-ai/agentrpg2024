@@ -36,7 +36,7 @@ func interactHandOver(charID int, description string) (actionOutcome, bool) {
 	if dead {
 		return refusedText(fmt.Sprintf("Cannot hand %q to %s: %s is dead. Nothing was moved.", req.Item, toName, toName)), true
 	}
-	drop, code := dropToGround(charID, req.Item, req.Amount, "handed to "+toName)
+	drop, code := dropToGround(charID, req.Item, req.Amount, "handed to "+toName, dropOwn)
 	if code != "" {
 		why := map[string]string{"item_is_lost": "it is in a lost bag", "take_off_your_armor_first": "take the armor off first",
 			"not_enough_in_stack": "you don't have that many"}[code]

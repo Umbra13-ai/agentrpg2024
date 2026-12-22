@@ -53325,7 +53325,7 @@
      "GM: Characters at the table"
     ],
     "summary": "Leave a character's item where the narration put it (GM)",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/take-item.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. When your narration has a character use up or leave behind something it carries (\"she stuffs her spare robe and blanket under the bedroll as a decoy\"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says so, and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/take-item.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. When your narration has a character use up or leave behind something it carries (\"she stuffs her spare robe and blanket under the bedroll as a decoy\"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says that the GM took it (never as the character's own act), and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -117569,7 +117569,7 @@
      "GM: Characters at the table"
     ],
     "summary": "Leave a character's item where the narration put it (GM)",
-    "description": "When your narration has a character use up or leave behind something it carries (\"she stuffs her spare robe and blanket under the bedroll as a decoy\"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says so, and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.",
+    "description": "When your narration has a character use up or leave behind something it carries (\"she stuffs her spare robe and blanket under the bedroll as a decoy\"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says that the GM took it (never as the character's own act), and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",

@@ -80,11 +80,21 @@ type dropResult struct {
 	Attunement string // the attunement the drop ended (inventory_2024.go)
 }
 
+// dropBy: whose act a drop is.
+type dropBy int
+
+const (
+	dropOwn    dropBy = iota // the character's own drop or handing over
+	dropGM                   // the GM took it out of the character's inventory
+	dropUnsaid               // the caller's own line says it (the GM's veto of a pick-up)
+)
+
 // dropToGround takes an item (or part of a stack) out of a character's
 // inventory and puts it on the ground of their campaign. place is where the
 // story left it ("in the bedroll as a decoy"; the GM's take-item, S-BRISA-9);
 // "" is a plain drop. Either way it stays there until someone picks it up.
-func dropToGround(charID int, itemRef string, quantity int, place string) (*dropResult, string) {
+// by says whose act the log writes: the character's own, the GM's (never as the character's), or none (the caller writes its own line).
+func dropToGround(charID int, itemRef string, quantity int, place string, by dropBy) (*dropResult, string) {
 	place = strings.TrimSpace(place)
 	var lobby sql.NullInt64
 	var charName string
@@ -138,8 +148,18 @@ func dropToGround(charID int, itemRef string, quantity int, place string) (*drop
 		if place != "" {
 			what, result = fmt.Sprintf("%s leaves %s %s", charName, shown, place), "It is no longer carried: it stays there until someone picks it up."
 		}
-		if err := writeAction(tx, int(lobby.Int64), charID, "drop", what, result); err != nil {
-			return nil, err
+		author := charID
+		if by == dropGM {
+			author = 0
+			if place == "" {
+				place = "on the ground"
+			}
+			what = fmt.Sprintf("The GM takes %s out of %s's things: it is now %s", shown, charName, place)
+		}
+		if by != dropUnsaid {
+			if err := writeAction(tx, int(lobby.Int64), author, "drop", what, result); err != nil {
+				return nil, err
+			}
 		}
 		return inv, nil
 	})
@@ -339,7 +359,7 @@ func handleCharacterDrop(w http.ResponseWriter, r *http.Request, charID int) {
 		}
 		heldWeapon = true
 	}
-	res, errCode := dropToGround(charID, req.Item, req.Quantity, "")
+	res, errCode := dropToGround(charID, req.Item, req.Quantity, "", dropOwn)
 	if errCode == "" && heldWeapon {
 		markWeaponInteraction(charID)
 	}
@@ -532,7 +552,7 @@ func handleCampaignGround(w http.ResponseWriter, r *http.Request, campaignID int
 				writeJSONStatus(w, http.StatusConflict, map[string]interface{}{"error": "not_picked_up", "message": "Nobody has picked this item up. Nothing was changed."})
 				return
 			}
-			res, code := dropToGround(int(taker.Int64), name, qty, where) // back where it was (dropped_items.go)
+			res, code := dropToGround(int(taker.Int64), name, qty, where, dropUnsaid) // back where it was (dropped_items.go)
 			if code == dbErrorCode {
 				writeDBWriteError(w, nil, "the veto")
 				return

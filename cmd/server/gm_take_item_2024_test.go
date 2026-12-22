@@ -122,4 +122,28 @@ func TestPostgresGMTakeItemLeavesItWhereTheStoryPutIt(t *testing.T) {
 	if lb, _ = json.Marshal(mt["left_behind"]); strings.Contains(string(lb), `"gone"`) || !strings.Contains(string(lb), "equipment/pick-up") {
 		t.Errorf("left_behind after the GM's return: %s", lb)
 	}
+	// whose act each record is: the GM's takes and veto are the GM's, never the character's own; only the pick-ups are the player's
+	recs, err := readActions(actionFilter{lobby: lobby, limit: 200})
+	if err != nil {
+		t.Fatal(err)
+	}
+	takes, vetoes := []string{}, 0
+	for _, a := range recs {
+		switch a.Type {
+		case "drop":
+			takes = append(takes, a.Description)
+			if a.CharacterID != 0 {
+				t.Errorf("the GM's take is written as character %d's own act: %q", a.CharacterID, a.Description)
+			}
+		case "gm_veto":
+			vetoes++
+		}
+	}
+	name := getCharacterName(char)
+	if want := []string{"The GM takes Blanket out of " + name + "'s things: it is now in the bedroll as a decoy", "The GM takes Blanket out of " + name + "'s things: it is now on the ground"}; strings.Join(takes, "|") != strings.Join(want, "|") {
+		t.Errorf("the takes read %q, want %q (oldest first; a veto adds none)", takes, want)
+	}
+	if vetoes != 1 {
+		t.Errorf("%d veto records, want 1", vetoes)
+	}
 }

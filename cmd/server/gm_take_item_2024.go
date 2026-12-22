@@ -7,7 +7,7 @@ import (
 
 // handleGMTakeItem godoc
 // @Summary Leave a character's item where the narration put it (GM)
-// @Description When your narration has a character use up or leave behind something it carries ("she stuffs her spare robe and blanket under the bedroll as a decoy"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says so, and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.
+// @Description When your narration has a character use up or leave behind something it carries ("she stuffs her spare robe and blanket under the bedroll as a decoy"), take it out of the character's inventory here, saying where it is now. It goes on the campaign's ground with that place (GET /api/campaigns/{id}/ground), the log says that the GM took it (never as the character's own act), and the player's GET /api/my-turn lists it under left_behind with the request that picks it back up. An attunement to the item ends. Use it only for what the player declared or agreed to use; never spend a player's gear the player didn't choose to.
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -39,7 +39,7 @@ func handleGMTakeItem(w http.ResponseWriter, r *http.Request) {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "item_required", "message": "Send item: the item the narration used (its name or id). Nothing was changed."})
 		return
 	}
-	res, code := dropToGround(req.CharacterID, req.Item, req.Quantity, req.Where) // dropped_items.go
+	res, code := dropToGround(req.CharacterID, req.Item, req.Quantity, req.Where, dropGM) // dropped_items.go
 	if code == dbErrorCode {
 		writeDBWriteError(w, nil, "the item")
 		return

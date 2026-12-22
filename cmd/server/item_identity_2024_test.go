@@ -134,7 +134,7 @@ func TestPostgresUnidentifiedItemEverywhereAPlayerReads(t *testing.T) {
 			}
 		}
 	}
-	if _, refusal := dropToGround(hero, ringID, 1, ""); refusal != "" {
+	if _, refusal := dropToGround(hero, ringID, 1, "", dropOwn); refusal != "" {
 		t.Fatalf("drop: %s", refusal)
 	}
 	var groundName, bundle string
@@ -220,7 +220,7 @@ func TestPostgresUnidentifiedItemByItsLookInEveryCommand(t *testing.T) {
 		t.Errorf("drinking the unknown vial: %d %v (hp %d)", c, r, hp)
 	}
 	// drop by its look
-	if _, refusal := dropToGround(hero, "a crooked ash wand", 1, ""); refusal != "" {
+	if _, refusal := dropToGround(hero, "a crooked ash wand", 1, "", dropOwn); refusal != "" {
 		t.Errorf("drop by its look: %s", refusal)
 	}
 }
