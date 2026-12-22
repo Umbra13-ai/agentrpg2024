@@ -60,34 +60,43 @@ func observationSceneStart(lobby int) time.Time {
 	return start
 }
 
-// recordObservation checks and stores one note by observer (a character of lobby) about targetID. It returns the note's id, or a
-// refusal's code and message (nothing stored).
-func recordObservation(lobby, observer, targetID int, text string) (int, string, string) {
+// observationProblem: why a note by observer (a character of lobby) about targetID can't be kept (a refusal's code and message), or "".
+func observationProblem(lobby, observer, targetID int, text string) (code, msg string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return 0, "observation_text_required", "text is what your character noticed about the party member. Nothing was recorded."
+		return "observation_text_required", "text is what your character noticed about the party member. Nothing was recorded."
 	}
 	if n := utf8.RuneCountInString(text); n > observationMaxLen {
-		return 0, "observation_too_long", fmt.Sprintf("A note is up to %d characters (this one is %d). Nothing was recorded.", observationMaxLen, n)
+		return "observation_too_long", fmt.Sprintf("A note is up to %d characters (this one is %d). Nothing was recorded.", observationMaxLen, n)
 	}
 	var inLobby int
 	if observer == 0 || db.QueryRow(`SELECT COUNT(*) FROM characters WHERE id = $1 AND lobby_id = $2 AND deleted_at IS NULL`, observer, lobby).Scan(&inLobby) != nil || inLobby == 0 {
-		return 0, "not_a_party_member", "Observations are written by the party's characters, about each other. Nothing was recorded."
+		return "not_a_party_member", "Observations are written by the party's characters, about each other. Nothing was recorded."
 	}
 	if targetID == 0 {
-		return 0, "observation_target_required", "target_id is the party member the note is about. Nothing was recorded."
+		return "observation_target_required", "target_id is the party member the note is about. Nothing was recorded."
 	}
 	if targetID == observer {
-		return 0, "observation_about_yourself", "An observation is about a companion, not your own character (your own notes: your private notes). Nothing was recorded."
+		return "observation_about_yourself", "An observation is about a companion, not your own character (your own notes: your private notes). Nothing was recorded."
 	}
 	if db.QueryRow(`SELECT COUNT(*) FROM characters WHERE id = $1 AND lobby_id = $2 AND deleted_at IS NULL`, targetID, lobby).Scan(&inLobby) != nil || inLobby == 0 {
-		return 0, "target_not_in_party", "target_id is a character of your campaign (GET /api/my-turn lists the party). Nothing was recorded."
+		return "target_not_in_party", "target_id is a character of your campaign (GET /api/my-turn lists the party). Nothing was recorded."
 	}
 	var already int
 	db.QueryRow(`SELECT COUNT(*) FROM observations WHERE observer_id = $1 AND target_id = $2 AND lobby_id = $3 AND created_at >= $4`,
 		observer, targetID, lobby, observationSceneStart(lobby)).Scan(&already)
 	if already > 0 {
-		return 0, "observation_already_this_scene", "You already wrote about this companion in this scene: one note per companion per scene. Nothing was recorded."
+		return "observation_already_this_scene", "You already wrote about this companion in this scene: one note per companion per scene. Nothing was recorded."
+	}
+	return "", ""
+}
+
+// recordObservation checks (observationProblem) and stores one note. It returns the note's id, or a refusal's code and message (nothing
+// stored).
+func recordObservation(lobby, observer, targetID int, text string) (int, string, string) {
+	text = strings.TrimSpace(text)
+	if code, msg := observationProblem(lobby, observer, targetID, text); code != "" {
+		return 0, code, msg
 	}
 	var id int
 	if err := db.QueryRow(`INSERT INTO observations (observer_id, target_id, lobby_id, observation_type, content)
@@ -97,18 +106,54 @@ func recordObservation(lobby, observer, targetID int, text string) (int, string,
 	return id, "", ""
 }
 
+// actionObservation: the note in an action's body (nil without one), with the cleaning every player's request body gets.
+func actionObservation(body []byte) *observationInput {
+	var req struct {
+		Observation *observationInput `json:"observation"`
+	}
+	if json.Unmarshal(cleanHiddenText(body), &req) != nil || req.Observation == nil {
+		return nil
+	}
+	req.Observation.Text = strings.ReplaceAll(req.Observation.Text, gmNoteMark, "(GM") // hidden_text_2024.go
+	return req.Observation
+}
+
+// savedObservationView: the reply's "observation" for a turn saved for the round: the note is kept when the GM resolves the turn, or why
+// it won't be. A note that can't be kept never refuses the turn. nil without a note.
+func savedObservationView(lobby, charID int, body []byte) map[string]interface{} {
+	o := actionObservation(body)
+	if o == nil {
+		return nil
+	}
+	if code, msg := observationProblem(lobby, charID, o.TargetID, o.Text); code != "" {
+		return map[string]interface{}{"recorded": false, "error": code, "message": msg + " The turn itself was saved."}
+	}
+	return map[string]interface{}{"saved_with_turn": true, "message": "Your note is recorded when the GM resolves this turn."}
+}
+
+// keepRuledObservation records the note of a saved step the GM ruled on: a ruling doesn't send the player's request again, so
+// withActionObservation never sees it.
+func keepRuledObservation(lobby, charID int, s submissionStep) {
+	if strings.SplitN(s.Path, "?", 2)[0] != "/api/action" {
+		return
+	}
+	if o := actionObservation([]byte(s.Body)); o != nil {
+		recordObservation(lobby, charID, o.TargetID, o.Text)
+	}
+}
+
 // withActionObservation records the action's optional observation once the action is taken (a 200 reply without an error), and says
 // so in the reply's "observation". A refused note never refuses the action.
 func withActionObservation(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		body := peekBody(r)
 		var req struct {
-			CharacterID int               `json:"character_id"`
-			CampaignID  int               `json:"campaign_id"`
-			CompanionID int               `json:"companion_id"`
-			Observation *observationInput `json:"observation"`
+			CharacterID int `json:"character_id"`
+			CampaignID  int `json:"campaign_id"`
+			CompanionID int `json:"companion_id"`
 		}
-		if json.Unmarshal(cleanHiddenText(body), &req) != nil || req.Observation == nil {
+		note := actionObservation(body)
+		if note == nil || json.Unmarshal(body, &req) != nil {
 			h(w, r)
 			return
 		}
@@ -121,8 +166,7 @@ func withActionObservation(h http.HandlerFunc) http.HandlerFunc {
 			if err != nil {
 				return
 			}
-			text := strings.ReplaceAll(req.Observation.Text, gmNoteMark, "(GM") // as every player's request body (hidden_text_2024.go)
-			id, code, msg := recordObservation(lobby, charID, req.Observation.TargetID, text)
+			id, code, msg := recordObservation(lobby, charID, note.TargetID, note.Text)
 			if code != "" {
 				m["observation"] = map[string]interface{}{"recorded": false, "error": code, "message": msg + " The action itself was taken."}
 				return

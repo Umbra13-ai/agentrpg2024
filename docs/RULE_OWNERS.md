@@ -457,6 +457,11 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   Go: `TestPostgresCharacterRouteTakesItsCampaign`.
 - **The "Action:" prefix of a plain action's result**: `withoutActionPrefix` (`actions.go`), so a description starting "Action:" is not
   doubled (in-game report #2). Go: `TestPostgresActionPrefixOnce`.
+- **A note about a companion sent with a turn** (`party_observations_2024.go`): `observationProblem` is the one check and `recordObservation` the
+  one writer of a player's note. A turn saved for a round outside a fight takes the note beside the step (`submissionCheck` leaves it out of the
+  step's fields; `savedObservationView` tells the player at once whether it will be kept); it is recorded when the GM resolves the turn, as
+  written (`withActionObservation`) or with a ruling (`keepRuledObservation`). Go: `TestPostgresObservationKeptWithARoundTurn`,
+  `TestPostgresObservationProblemNeverRefusesARoundTurn`.
 - **What the short my-turn keeps**: `shortKeep` (`short_view_2024.go`). A new top-level my-turn key players must see goes there too
   (Dec 3: `your_round_turn` and the time request were in the full view only; the doc audit found it).
 - **When a class feature starts**: `classHasFeature(class, level, name)` (`feats_2024.go`) reads the class features table

@@ -622,6 +622,9 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 		if _, err := db.Exec(`UPDATE round_submissions SET status = $2, result = $3, resolved_at = NOW(), action_id = $4 WHERE id = $1`, s.ID, status, result, nullInt(wrote)); err != nil {
 			return nil, err
 		}
+		if status == "ruled" {
+			keepRuledObservation(lobby, charID, s) // the note about a companion that came with the turn (party_observations_2024.go)
+		}
 		if status == ran { // the step wrote its own feed line: the "submits for round N" line would say it twice (ticket #13)
 			dropSubmittedLine(lobby, charID, round.Number, s.What)
 		}

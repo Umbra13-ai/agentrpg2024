@@ -545,6 +545,11 @@ func saveIfSubmission(w http.ResponseWriter, r *http.Request, e routeEffect, pat
 	if note := closesChoicesNote(charID); note != "" && e.Effect == effectSubmission && status < 300 { // the player knows the chance ends (owner, Dec 1)
 		reply["choices_open"] = note
 	}
+	if e.Character == byActor && status < 300 {
+		if note := savedObservationView(sub.Lobby, charID, raw); note != nil {
+			reply["observation"] = note
+		}
+	}
 	var lead []string
 	if recap := lastRoundStandIn(sub.Lobby, charID); recap != "" && status < 300 { // last round's stand-in, first (seat_story_2024.go)
 		reply[standInRecapKey], lead = recap, []string{standInRecapKey}
@@ -777,7 +782,7 @@ func submissionCheck(w http.ResponseWriter, sub *pendingSubmission, raw []byte) 
 		return false, "" // the route answers the malformed body
 	}
 	for k := range step {
-		if kk := game.Key(k); kk == game.Key("character_id") || kk == game.Key("campaign_id") { // a step's own fields: the turn names its character
+		if kk := game.Key(k); kk == game.Key("character_id") || kk == game.Key("campaign_id") || kk == game.Key("observation") { // the request's own fields, not the step's: the turn names its character, a note about a companion rides beside it (party_observations_2024.go)
 			delete(step, k)
 		}
 	}
