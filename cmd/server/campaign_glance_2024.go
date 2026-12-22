@@ -7,7 +7,8 @@ package main
 //   - The admins: GET /api/admin/health lists every running campaign with the same summary, who the GM is and when it last narrated,
 //     the tables that need someone first (the admin console's Health tab).
 // The rounds missed are counted as the absent-player check counts them (absent_players_2024.go): a round counts as played when the
-// seat's own turn, its fallback, a death save or an automatic turn resolved it, or the seat sent something in it.
+// seat's own turn, its fallback, a death save or an automatic turn resolved it (turnPlayedHows), or the seat sent something in it; a
+// stand-in or a standing plan's step is a missed round.
 
 import (
 	"database/sql"
@@ -16,6 +17,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // missedRounds: a seat's rounds since it was seated.
@@ -28,10 +31,10 @@ type missedRounds struct {
 func missedRoundsFor(lobby, charID int, joined time.Time) (missedRounds, error) {
 	var m missedRounds
 	rows, err := db.Query(`SELECT r.closed_at > NOW() - INTERVAL '7 days',
-		EXISTS (SELECT 1 FROM turn_results t WHERE t.round_id = r.id AND t.combatant_id = $2 AND t.how IN ('own', 'fallback', 'death_save', 'automatic'))
+		EXISTS (SELECT 1 FROM turn_results t WHERE t.round_id = r.id AND t.combatant_id = $2 AND t.how = ANY($4))
 			OR EXISTS (SELECT 1 FROM round_submissions s WHERE s.round_id = r.id AND s.character_id = $2),
 		EXISTS (SELECT 1 FROM turn_results t WHERE t.round_id = r.id AND t.combatant_id = $2 AND t.how = 'stand_in')
-		FROM campaign_rounds r WHERE r.lobby_id = $1 AND r.closed_at IS NOT NULL AND r.opened_at >= $3 ORDER BY r.closed_at DESC LIMIT 500`, lobby, charID, joined)
+		FROM campaign_rounds r WHERE r.lobby_id = $1 AND r.closed_at IS NOT NULL AND r.opened_at >= $3 ORDER BY r.closed_at DESC LIMIT 500`, lobby, charID, joined, pq.Array(turnPlayedHows))
 	if err != nil {
 		return m, err
 	}
@@ -75,11 +78,18 @@ type glanceSeat struct {
 	InARow   int    `json:"missed_in_a_row,omitempty"` // rounds missed in a row
 	StandIns int    `json:"stand_ins_7d,omitempty"`    // rounds the GM stood in for it
 	Dead     bool   `json:"dead,omitempty"`
+
+	// SeatState: who is here this round, in a line ("covered by stand-in (4 rounds)", "away until 2026-12-30"; seat_state_2024.go)
+	SeatState string `json:"seat_state,omitempty"`
 }
 
 // campaignParty: the campaign's characters in seat order (unseated ones after), each in a line. status maps a character to its status
-// in the open round.
-func campaignParty(lobby int, status map[int]string) ([]glanceSeat, error) {
+// in the open round, seats are the seats' states (seatStatesFrom; nil: none shown).
+func campaignParty(lobby int, status map[int]string, seats []roundSeat) ([]glanceSeat, error) {
+	seatOf := map[int]roundSeat{}
+	for _, s := range seats {
+		seatOf[s.CharacterID] = s
+	}
 	var maxPlayers int
 	db.QueryRow(`SELECT COALESCE(max_players, 0) FROM lobbies WHERE id = $1`, lobby).Scan(&maxPlayers)
 	sched, schedOK := scheduleOf(maxPlayers)
@@ -113,6 +123,9 @@ func campaignParty(lobby int, status map[int]string) ([]glanceSeat, error) {
 		g := x.g
 		g.Rations = rationsLeft(g.ID)
 		g.Status = status[g.ID]
+		if s, ok := seatOf[g.ID]; ok {
+			g.SeatState = s.stateWords()
+		}
 		if g.Seat > 0 && schedOK {
 			if m, ok := sched.seatMinute(g.Seat); ok {
 				g.CheckIn = minuteText(m)
@@ -390,6 +403,8 @@ func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
 		if line := answersOwedLine(gmWork(items), time.Now()); line != "" {
 			info = append(info, line)
 		}
+		held := heldChoices(items) // a proposal held under every player: a held choice, never a wait on the GM or a stall
+		info = append(info, held...)
 		facts.NarrationRounds, facts.NarrationSinceRound, facts.InFight = stale.Rounds, stale.SinceRound, stale.InFight
 		if c.awayUntil.Valid {
 			t := c.awayUntil.Time
@@ -427,6 +442,7 @@ func campaignHealthListFor(only int) ([]map[string]interface{}, error) {
 			"participation": part,
 			// marks: each reason's key and measure, which a health recommendation's snapshot keeps (health_settled_2024.go)
 			"health":        map[string]interface{}{"color": color, "reasons": reasons, "marks": marks, "info": info},
+			"held_choices":  held,
 			"needs_someone": needsSomeone,
 		}
 		// the GM card's two lines (owner, Dec 10): resolving turns (participation.gm) and narrating, each with its color and why

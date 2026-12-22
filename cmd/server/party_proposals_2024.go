@@ -16,8 +16,12 @@ package main
 //     other player has answered; the proposer is one vote for, and it carries only when more voted for than against and at least one
 //     other player voted. The result goes to the feed every player reads. A proposal is never the GM's work; the GM has the final word
 //     and may still settle one earlier (carried, changed or dropped, with a note; the reply says it was early).
-//   - my-turn: your_open_items leads with "you haven't answered: ..." (and your own proposal's tally), each proposal once. GET
-//     .../proposals has the detail.
+//   - The party card's decision rule (decision_rule_2024.go) may say every player instead: a yes from every other seat, by a real-time
+//     deadline stored when the proposal opens (openProposalTx), then it lapses or falls back to the votes cast as the card says; a
+//     reserved proposal only lapses. proposalTally.decide reads a closed vote under either rule; this file's settleProposalByVote is
+//     still the one settler.
+//   - my-turn: your_open_items leads with "you haven't answered: ..." (and your own proposal's tally), each proposal once; under every
+//     player, each player also sees whom the held choice waits on. GET .../proposals has the detail.
 //
 //   Routes: GET/POST /api/campaigns/{id}/proposals; POST .../proposals/{pid}/answer; POST .../proposals/{pid}/settle (GM);
 //   DELETE .../proposals/{pid} (its proposer withdraws it).
@@ -54,6 +58,14 @@ type proposalView struct {
 	// SettlesHow: how the vote is read, said before anyone proposes (Brisa, Dec 5 item 4: a proposal sank on unanswered seats and
 	// nothing said so beforehand).
 	SettlesHow string `json:"settles_how"`
+	// the decision rule it opened under (votes cast or every player), whether it is reserved, and its deadline (stored when it opened)
+	DecisionRule string    `json:"decision_rule"`
+	AtDeadline   string    `json:"at_deadline,omitempty"`
+	Reserved     bool      `json:"reserved"`
+	DeadlineAt   time.Time `json:"deadline_at"`
+	// under every player: whom the held choice waits on, with each seat's state ("waiting on Bram, covered by stand-in"), and that in a line
+	WaitingOn []string `json:"waiting_on,omitempty"`
+	Held      string   `json:"held,omitempty"`
 	// a party card change: the part, the exact value that would be stored, and that value in words, never shortened (review 05f7818 #2:
 	// the text above is cut at the proposal length, so a long list's last lines were binding but unseen)
 	CardField      string          `json:"card_field,omitempty"`
@@ -70,12 +82,15 @@ type proposalTally struct {
 	Comments []string `json:"comments,omitempty"`
 	NoAnswer []string `json:"no_answer"`
 	answered map[int]bool
-	others   int // the campaign's players other than the proposer
+	answers  map[int]string // each seat's answer: agree, object or comment ("" none)
+	names    map[int]string
+	noAnswer []int // the seats with no answer, in NoAnswer's order
+	others   int   // the campaign's players other than the proposer
 }
 
 // tallyProposal reads a proposal's answers (q: the database, or the transaction that settles it).
 func tallyProposal(q rowsQuerier, lobby, pid, by int) (proposalTally, error) {
-	t := proposalTally{Agree: []string{}, Object: []string{}, NoAnswer: []string{}, answered: map[int]bool{}}
+	t := proposalTally{Agree: []string{}, Object: []string{}, NoAnswer: []string{}, answered: map[int]bool{}, answers: map[int]string{}, names: map[int]string{}}
 	rows, err := q.Query(`SELECT c.id, c.name, COALESCE(a.answer, ''), COALESCE(a.comment, '') FROM characters c
 		LEFT JOIN party_proposal_answers a ON a.proposal_id = $2 AND a.character_id = c.id
 		WHERE c.lobby_id = $1 AND c.agent_id IS NOT NULL AND c.deleted_at IS NULL AND c.id <> $3
@@ -91,9 +106,10 @@ func tallyProposal(q rowsQuerier, lobby, pid, by int) (proposalTally, error) {
 			return t, err
 		}
 		t.others++
+		t.names[id], t.answers[id] = name, answer
 		switch answer {
 		case "":
-			t.NoAnswer = append(t.NoAnswer, name)
+			t.NoAnswer, t.noAnswer = append(t.NoAnswer, name), append(t.noAnswer, id)
 			continue
 		case "agree":
 			t.Agree = append(t.Agree, name)
@@ -153,20 +169,23 @@ func proposalClosesText(now, due time.Time) string {
 
 // openProposals: the campaign's open proposals, oldest first, with who answered what.
 func openProposals(lobby int) ([]proposalView, error) {
-	rows, err := db.Query(`SELECT p.id, p.character_id, COALESCE(c.name, ''), p.text, p.created_at, p.card_field, COALESCE(p.card_value, 'null'::jsonb) FROM party_proposals p
+	rows, err := db.Query(`SELECT p.id, p.character_id, COALESCE(c.name, ''), p.text, p.created_at, p.card_field, COALESCE(p.card_value, 'null'::jsonb),
+		p.decision_rule, p.at_deadline, p.reserved, p.deadline_at FROM party_proposals p
 		LEFT JOIN characters c ON c.id = p.character_id WHERE p.lobby_id = $1 AND p.status = 'open' ORDER BY p.id`, lobby)
 	if err != nil {
 		return nil, err
 	}
 	type raw struct {
-		v       proposalView
-		created time.Time
+		v        proposalView
+		created  time.Time
+		deadline sql.NullTime
 	}
 	var list []raw
 	for rows.Next() {
 		var x raw
 		var cv []byte
-		if err := rows.Scan(&x.v.ID, &x.v.ByCharacter, &x.v.By, &x.v.Text, &x.created, &x.v.CardField, &cv); err != nil {
+		if err := rows.Scan(&x.v.ID, &x.v.ByCharacter, &x.v.By, &x.v.Text, &x.created, &x.v.CardField, &cv,
+			&x.v.DecisionRule, &x.v.AtDeadline, &x.v.Reserved, &x.deadline); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -197,6 +216,7 @@ func openProposals(lobby int) ([]proposalView, error) {
 	}
 	now := clock.now()
 	var out []proposalView
+	var seats map[int]roundSeat // read once, only when an every-player proposal waits on someone
 	for _, x := range list {
 		v := x.v
 		v.since = x.created
@@ -204,8 +224,25 @@ func openProposals(lobby int) ([]proposalView, error) {
 			return nil, err
 		}
 		v.VotesFor, v.VotesAgainst = v.votes()
-		v.SettlesWhen = proposalClosesText(now, clock.at(x.created).Add(proposalWait))
-		v.SettlesHow = proposalSettlesHow
+		due := proposalDue(clock, x.created, x.deadline)
+		v.DeadlineAt = due
+		if v.DecisionRule != ruleEveryPlayer {
+			v.SettlesWhen = proposalClosesText(now, due)
+			v.SettlesHow = proposalSettlesHow
+			out = append(out, v)
+			continue
+		}
+		v.SettlesWhen = everyPlayerClosesText(now, due, v.AtDeadline, v.Reserved)
+		v.SettlesHow = everyPlayerSettlesHow
+		if len(v.noAnswer) > 0 {
+			if seats == nil {
+				if seats, err = seatStatesByID(lobby); err != nil {
+					return nil, err
+				}
+			}
+			v.WaitingOn = waitingLines(v.noAnswer, v.NoAnswer, seats)
+			v.Held = heldLine(v.WaitingOn)
+		}
 		out = append(out, v)
 	}
 	return out, nil
@@ -219,6 +256,16 @@ func proposalLines(lobby, charID int) []string {
 	}
 	var unanswered, own []string
 	for _, p := range list {
+		if p.DecisionRule == ruleEveryPlayer {
+			switch {
+			case p.ByCharacter != charID && !p.answered[charID]:
+				unanswered = append(unanswered, fmt.Sprintf(`You haven't answered a party proposal: #%d, %s proposes %q. Every player must agree (the party card's decision rule): answer with POST /api/campaigns/%d/proposals/%d/answer {"answer": "agree" or "object", "comment": "..."} (a comment alone is not a yes). %s`,
+					p.ID, p.By, p.Text, lobby, p.ID, p.SettlesWhen))
+			case p.Held != "":
+				own = append(own, fmt.Sprintf("Held choice #%d (%q, every player must agree): %s. %s", p.ID, p.Text, p.Held, p.SettlesWhen))
+			}
+			continue
+		}
 		switch {
 		case p.ByCharacter == charID:
 			own = append(own, fmt.Sprintf("Your proposal #%d (%q): %d for (yours counts), %d against, no answer yet from %d; %s.", p.ID, p.Text, p.VotesFor, p.VotesAgainst, len(p.NoAnswer), p.SettlesWhen))
@@ -234,7 +281,7 @@ func proposalTableLine(text string) string { return "(Table, out of character) "
 
 // handleCampaignProposals: the proposals routes (parts: what follows "proposals" in the path).
 // @Summary Party proposals: a choice the whole party makes together
-// @Description GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {"text": "..."} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {"answer": "agree" | "object", "comment": "..."} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal on the votes cast: when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry, and a player who doesn't vote counts neither way. The GM may settle one earlier: POST .../proposals/{pid}/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).
+// @Description GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {"text": "...", "reserved": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {"answer": "agree" | "object", "comment": "..."} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as "no answer from <seat>; <outcome>"; meanwhile waiting_on and held name each seat it waits on ("waiting on <character>, covered by stand-in"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).
 // @Tags Campaigns
 // @Accept json
 // @Produce json
@@ -333,6 +380,7 @@ func propose(w http.ResponseWriter, r *http.Request, lobby int) {
 	var req struct {
 		Text        string `json:"text"`         // the choice the party makes together, in a sentence or two (up to 500 characters)
 		CharacterID int    `json:"character_id"` // which character, when you play several
+		Reserved    bool   `json:"reserved"`     // a reserved decision: under the every-player rule it only lapses at the deadline, never falls back
 	}
 	if !readRequest(w, r, &req) {
 		return
@@ -351,20 +399,28 @@ func propose(w http.ResponseWriter, r *http.Request, lobby int) {
 			"message": fmt.Sprintf("A proposal is the one line the table decides on: up to %d characters (discussion goes in the party chat). Nothing was proposed.", proposalMaxLen)})
 		return
 	}
-	var id int
+	var opened openedProposal
 	err := inTx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE party_proposals SET status = 'withdrawn', settled_at = NOW(), note = 'replaced by a new proposal' WHERE lobby_id = $1 AND character_id = $2 AND status = 'open' AND card_field = ''`, lobby, charID); err != nil {
 			return err
 		}
-		return tx.QueryRow(`INSERT INTO party_proposals (lobby_id, character_id, text) VALUES ($1, $2, $3) RETURNING id`, lobby, charID, text).Scan(&id)
+		var err error
+		opened, err = openProposalTx(tx, lobby, charID, text, "", nil, req.Reserved)
+		return err
 	})
 	if answerDBFailure(w, err, "the proposal") {
 		return
 	}
-	name := characterNameOf(charID)
-	writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes: %s. Vote with POST /api/campaigns/%d/proposals/%d/answer; the party's vote settles it after one round of seats, or once every other player has answered.", name, text, lobby, id)))
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "proposal_id": id,
-		"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer; the party's vote settles it after one full round of seats, or as soon as every other player has answered. A new proposal replaces this one. It isn't your round's story action.", "settles_how": proposalSettlesHow})
+	id, name := opened.ID, characterNameOf(charID)
+	if !opened.Rule.everyPlayer() {
+		writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes: %s. Vote with POST /api/campaigns/%d/proposals/%d/answer; the party's vote settles it after one round of seats, or once every other player has answered.", name, text, lobby, id)))
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "proposal_id": id, "reserved": opened.Reserved,
+			"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer; the party's vote settles it after one full round of seats, or as soon as every other player has answered. A new proposal replaces this one. It isn't your round's story action.", "settles_how": proposalSettlesHow})
+		return
+	}
+	writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes: %s. Every player must agree (the party card's decision rule): answer with POST /api/campaigns/%d/proposals/%d/answer. %s", name, text, lobby, id, opened.closesText())))
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "proposal_id": id, "reserved": opened.Reserved, "deadline_at": opened.Deadline,
+		"message": "Proposed to the table (out of character, in the campaign log). Each player sees it in my-turn until they answer. " + opened.closesText() + " A new proposal replaces this one. It isn't your round's story action.", "settles_how": everyPlayerSettlesHow})
 }
 
 // answerProposal: a player answers another's proposal.
@@ -453,15 +509,18 @@ func answerProposal(w http.ResponseWriter, r *http.Request, lobby, pid int) {
 	writeJSONStatus(w, http.StatusOK, reply)
 }
 
+// outcomeWords: a settled outcome in the campaign log's words.
+var outcomeWords = map[string]string{"carried": "carried", "dropped": "did not carry", outcomeLapsed: "lapsed"}
+
 // voteSettled: what settleProposalByVote did. Outcome is "" when the vote is still open (or someone else settled it).
 type voteSettled struct {
-	Outcome  string // "carried" or "dropped"
+	Outcome  string // "carried", "dropped" or "lapsed" (every player, no yes from every seat by the deadline)
 	Line     string // the result as the campaign log says it
 	CardLine string // a carried party card change, as the card's history says it
 }
 
-// settleProposalByVote: the server settles an open proposal on the votes cast, once its vote has closed (proposalTally.closed). It is
-// the one place the server settles a proposal: an answer calls it, and so does the sweep (settleDueProposals). One transaction with
+// settleProposalByVote: the server settles an open proposal by the decision rule it opened under, once its vote has closed
+// (proposalTally.closed at its stored deadline; proposalTally.decide reads the outcome). It is the one place the server settles a proposal: an answer calls it, and so does the sweep (settleDueProposals). One transaction with
 // the campaign locked, so an answer or a second sweep can't settle it twice. A carried party card change takes effect in the same
 // transaction; one that no longer fits is dropped there (settlePartyCardChangeTx, party_card_2024.go).
 func settleProposalByVote(lobby, pid int) (voteSettled, error) {
@@ -474,8 +533,11 @@ func settleProposalByVote(lobby, pid int) (voteSettled, error) {
 		var text, field string
 		var raw []byte
 		var created time.Time
-		err := tx.QueryRow(`SELECT character_id, text, created_at, card_field, card_value FROM party_proposals WHERE id = $1 AND lobby_id = $2 AND status = 'open' FOR UPDATE`,
-			pid, lobby).Scan(&by, &text, &created, &field, &raw)
+		var deadline sql.NullTime
+		terms := proposalTerms{}
+		err := tx.QueryRow(`SELECT character_id, text, created_at, card_field, card_value, decision_rule, at_deadline, reserved, deadline_at
+			FROM party_proposals WHERE id = $1 AND lobby_id = $2 AND status = 'open' FOR UPDATE`,
+			pid, lobby).Scan(&by, &text, &created, &field, &raw, &terms.Rule.Rule, &terms.Rule.AtDeadline, &terms.Reserved, &deadline)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -487,18 +549,28 @@ func settleProposalByVote(lobby, pid int) (voteSettled, error) {
 			return err
 		}
 		tally, err := tallyProposal(tx, lobby, pid, by)
-		if err != nil || !tally.closed(clock.now(), clock.at(created).Add(proposalWait)) {
+		if err != nil || !tally.closed(clock.now(), proposalDue(clock, created, deadline)) {
 			return err
 		}
 		var proposer string
 		if err := tx.QueryRow(`SELECT name FROM characters WHERE id = $1`, by).Scan(&proposer); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		carried, why := tally.carries()
-		if !carried {
-			done.Outcome = "dropped"
+		if _, terms.TieBreaker, err = decisionRuleOf(tx, lobby); err != nil {
+			return err
+		}
+		terms.Proposer = by
+		outcome, why := tally.decide(terms)
+		every := terms.Rule.everyPlayer()
+		if outcome != "carried" {
+			done.Outcome = outcome
+			note := "not carried by the party's vote: " + why
 			done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) did not carry: %s%s.", proposer, text, why, tally.notVoting())
-			if _, err := tx.Exec(`UPDATE party_proposals SET status = 'settled', outcome = 'dropped', note = $2, settled_at = NOW() WHERE id = $1`, pid, "not carried by the party's vote: "+why); err != nil {
+			if every {
+				note = outcome + ": " + why
+				done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) %s: %s.", proposer, text, outcomeWords[outcome], why)
+			}
+			if _, err := tx.Exec(`UPDATE party_proposals SET status = 'settled', outcome = $3, note = $2, settled_at = NOW() WHERE id = $1`, pid, note, outcome); err != nil {
 				return err
 			}
 			return writeAction(tx, lobby, 0, "proposal_settled", "", proposalTableLine(done.Line))
@@ -506,6 +578,10 @@ func settleProposalByVote(lobby, pid int) (voteSettled, error) {
 		done.Outcome = "carried"
 		done.Line = fmt.Sprintf("The party's vote: %s's proposal (%q) carried, %s%s.", proposer, text, why, tally.notVoting())
 		note := "carried by the party's vote: " + why
+		if every {
+			note = "carried: " + why
+			done.Line = fmt.Sprintf("The party's decision (every player must agree): %s's proposal (%q) carried: %s.", proposer, text, why)
+		}
 		if field != "" { // a party card change takes effect, or is dropped when it no longer fits
 			done.CardLine, err = settlePartyCardChangeTx(tx, lobby, pid, field, raw, by, fmt.Sprintf("proposal #%d, carried by the party's vote", pid), "carried", note)
 			if err != nil {

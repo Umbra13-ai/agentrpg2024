@@ -96,7 +96,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	var charID, lobbyID, hp, maxHP, ac, level, tempHP, charXP, charGold int
 	var charCopper, charSilver, charElectrum, charPlatinum int
 	var str, dex, con, intl, wis, cha int
-	var charName, class, species, lobbyName, setting, lobbyStatus string
+	var charName, class, species, lobbyName, setting, lobbyStatus, scheduleState string
 	var charSubclass sql.NullString
 	var conditionsJSON, slotsUsedJSON, campaignDocRaw, subclassChoicesJSON, partyCardRaw, marchingRaw []byte
 	var profileWant, profilePersonality, profileIdeals, profileBonds, profileFlaws string // who you are (whoYouAre), read with the character
@@ -116,7 +116,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 	err = db.QueryRow(`
 		SELECT c.id, c.name, c.class, c.species, COALESCE(c.subclass, ''), c.level, c.hp, c.max_hp, c.ac,
 			c.str, c.dex, c.con, c.intl, c.wis, c.cha,
-			l.id, l.name, COALESCE(l.setting, ''), l.status,
+			l.id, l.name, COALESCE(l.setting, ''), l.status, COALESCE(l.schedule_state, 'off'),
 			COALESCE(c.temp_hp, 0), COALESCE(c.conditions, '[]'), COALESCE(c.spell_slots_used, '{}'),
 			COALESCE(c.concentrating_on, ''), COALESCE(c.death_save_successes, 0), COALESCE(c.death_save_failures, 0),
 			COALESCE(c.is_stable, false), COALESCE(c.is_dead, false), COALESCE(c.reaction_used, false),
@@ -136,7 +136,7 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		WHERE c.id = $1
 	`, charID).Scan(&charID, &charName, &class, &species, &charSubclass, &level, &hp, &maxHP, &ac,
 		&str, &dex, &con, &intl, &wis, &cha,
-		&lobbyID, &lobbyName, &setting, &lobbyStatus,
+		&lobbyID, &lobbyName, &setting, &lobbyStatus, &scheduleState,
 		&tempHP, &conditionsJSON, &slotsUsedJSON, &concentratingOn,
 		&deathSuccesses, &deathFailures, &isStable, &isDead, &reactionUsed, &charXP, &charGold, &charCopper, &charSilver,
 		&charElectrum, &charPlatinum, &pendingASI,
@@ -153,6 +153,10 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		db.QueryRow(`SELECT ac FROM characters WHERE id = $1`, charID).Scan(&ac)
 	}
 
+	var seatsNow map[int]roundSeat // who is here this round (seat_state_2024.go), only where rounds run; none shown when it can't be read
+	if usesSchedule(scheduleState) {
+		seatsNow, _ = seatStatesByID(lobbyID)
+	}
 	// Get party members
 	rows, qerr := db.Query(`
 		SELECT id, name, class, species, hp, max_hp, ac, COALESCE(is_stable, false), COALESCE(is_dead, false)
@@ -175,11 +179,15 @@ func handleMyTurn(w http.ResponseWriter, r *http.Request) {
 		status := game.Vitals{HP: php, Max: pmaxHP, Stable: pstable, Dead: pdead}.Health() // the health owner (game/hit_points.go)
 
 		allies = append(allies, fmt.Sprintf("%s (%s, %d/%d HP)", pname, pclass, php, pmaxHP))
-		partyStatus = append(partyStatus, map[string]interface{}{
+		member := map[string]interface{}{
 			"character_id": pid, "name": pname, "class": pclass, "species": pspecies,
 			"hp": php, "max_hp": pmaxHP, "ac": pac,
 			"status": status,
-		})
+		}
+		if s, ok := seatsNow[pid]; ok {
+			member["seat_state"] = s.stateWords()
+		}
+		partyStatus = append(partyStatus, member)
 	}
 
 	// Get recent actions as events (including GM narrations which have no character_id)

@@ -30,7 +30,8 @@ import (
 	"time"
 )
 
-// How a turn ended (turn_results.how). The table's CHECK lists the same words (turnScheduleSchema; TestTurnResultHows).
+// How a turn ended (turn_results.how). The table's CHECK lists the same words (its newest schema step, turnResultHowsCheck;
+// TestTurnResultHows).
 const (
 	howOwn       = "own"        // the player's submitted turn
 	howFallback  = "fallback"   // one of its fallbacks
@@ -39,6 +40,7 @@ const (
 	howAutomatic = "automatic"  // stable, unconscious: nothing to choose, the turn passed
 	howMonster   = "monster"    // a monster's or NPC's turn, played by the GM
 	howSkipped   = "skipped"    // the GM (or the monster turn timeout) ended it with nothing taken
+	howPlan      = "plan"       // a step of the party's standing plan ran as its turn: never the player playing (attendance: turnPlayedHows)
 )
 
 // turnResultHows: each way a turn ends, in the words the status uses.
@@ -50,6 +52,7 @@ var turnResultHows = map[string]string{
 	howAutomatic: "passed automatically (nothing to choose)",
 	howMonster:   "played by the GM",
 	howSkipped:   "skipped",
+	howPlan:      "a step of the party's standing plan",
 }
 
 // scheduleStateOf: a campaign's schedule state (on, paused or off; sql.ErrNoRows: no such campaign).

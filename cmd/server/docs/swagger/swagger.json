@@ -1764,6 +1764,9 @@
              "name": {
               "type": "string"
              },
+             "seat_state": {
+              "type": "string"
+             },
              "species": {
               "type": "string"
              },
@@ -8631,7 +8634,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal on the votes cast: when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry, and a player who doesn't vote counts neither way. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
     "responses": {
      "200": {
       "description": "The proposals, or what was done",
@@ -8651,6 +8654,9 @@
               },
               "type": "array"
              },
+             "at_deadline": {
+              "type": "string"
+             },
              "by": {
               "type": "string"
              },
@@ -8667,6 +8673,17 @@
                "type": "string"
               },
               "type": "array"
+             },
+             "deadline_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decision_rule": {
+              "description": "the decision rule it opened under (votes cast or every player), whether it is reserved, and its deadline (stored when it opened)",
+              "type": "string"
+             },
+             "held": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -8686,6 +8703,9 @@
              "proposed_in_full": {
               "type": "string"
              },
+             "reserved": {
+              "type": "boolean"
+             },
              "settles_how": {
               "description": "SettlesHow: how the vote is read, said before anyone proposes (Brisa, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
               "type": "string"
@@ -8702,6 +8722,13 @@
              "votes_for": {
               "description": "the proposer's own vote and each agree",
               "type": "integer"
+             },
+             "waiting_on": {
+              "description": "under every player: whom the held choice waits on, with each seat's state (\"waiting on Bram, covered by stand-in\"), and that in a line",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
              }
             },
             "type": "object"
@@ -8732,7 +8759,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal on the votes cast: when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry, and a player who doesn't vote counts neither way. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -8799,6 +8826,10 @@
           },
           "character_id": {
            "type": "integer"
+          },
+          "deadline_at": {
+           "format": "date-time",
+           "type": "string"
           },
           "gm_asks_you": {
            "description": "what the GM is waiting on you for (gm_asks_2024.go)",
@@ -8875,6 +8906,9 @@
            },
            "type": "object"
           },
+          "reserved": {
+           "type": "boolean"
+          },
           "settles_how": {
            "type": "string"
           },
@@ -8899,6 +8933,10 @@
           "type": "integer",
           "description": "which character, when you play several"
          },
+         "reserved": {
+          "type": "boolean",
+          "description": "a reserved decision: under the every-player rule it only lapses at the deadline, never falls back"
+         },
          "text": {
           "type": "string",
           "description": "the choice the party makes together, in a sentence or two (up to 500 characters)"
@@ -8907,6 +8945,7 @@
        },
        "example": {
         "character_id": 1,
+        "reserved": true,
         "text": "..."
        }
       }
@@ -8931,7 +8970,7 @@
      "Player: Party and table"
     ],
     "summary": "Party proposals: a choice the whole party makes together",
-    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\"} to propose (one open proposal each; a new one replaces it; up to 500 characters), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal on the votes cast: when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry, and a player who doesn't vote counts neither way. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in). Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "GET lists the campaign's open proposals (who agreed, objected or hasn't answered, the votes for and against, and when each vote closes). A player POSTs {\"text\": \"...\", \"reserved\": false} to propose (one open proposal each; a new one replaces it; up to 500 characters; reserved is set only by the request, never read from the words, and changes only the every-player rule's deadline: a reserved decision lapses, never falls back), POSTs .../proposals/{pid}/answer {\"answer\": \"agree\" | \"object\", \"comment\": \"...\"} (or a comment alone: answered, no preference; up to 300 characters; changeable until settled), or DELETEs its own proposal. The server settles each proposal by the party card's decision rule, stored on the proposal when it opens. Votes cast (the default): when its round of seats has passed, or as soon as every other player has answered, it carries if more voted for than against (the proposer is one vote for) and at least one other player voted; a tie does not carry unless the card's tie-breaker settles it, and a player who doesn't vote counts neither way. Every player: it carries once every other player has answered yes; at its deadline (deadline_at: real time, two rounds of seats unless the card says shorter, never over 24 hours) a seat with no answer makes it lapse or fall back to the votes cast, as the card says (a reserved one only lapses), recorded as \"no answer from <seat>; <outcome>\"; meanwhile waiting_on and held name each seat it waits on (\"waiting on <character>, covered by stand-in\"), and only that choice is held. The GM may settle one earlier: POST .../proposals/{pid}/settle {\"outcome\": \"carried\" | \"changed\" | \"dropped\", \"note\": \"...\"}. All of it is table talk out of character: immediate, never a turn. Only a character's own player answers (never a stand-in). Takes no request body. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "200": {
       "description": "The proposals, or what was done",
@@ -9471,7 +9510,7 @@
      "Player: Party and table"
     ],
     "summary": "The party card: the agreements the whole party keeps",
-    "description": "GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {\"field\": \"...\", \"value\": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order and food sharing are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's vote carries it: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed (not voting counts neither way; a tie does not carry; the GM may settle it earlier; a party of one player changes its own card at once). The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice is a character, by id or name (0 clears it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text.",
+    "description": "GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the decision rule, the tie-breaker, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {\"field\": \"...\", \"value\": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order, food sharing, decision rule and tie-breaker are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's decision rule carries it (votes cast, the default: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed; not voting counts neither way; a tie does not carry unless the tie-breaker settles it; every player: a yes from every player's seat by the deadline); the GM may settle it earlier; a party of one player changes its own card at once. The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice and tie_breaker are a character, by id or name (0 clears it; the tie-breaker is never the GM, settles only a tie under votes cast and never fills a missing yes); decision_rule is {\"rule\": \"votes cast\"} or {\"rule\": \"every player\", \"at_deadline\": \"lapse\" | \"fall back to votes cast\", \"deadline_minutes\": N} (at_deadline is required with every player: there is no default; the deadline is real time, two rounds of seats by default, never over 24 hours, and deadline_minutes may only shorten it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text. A binding change may be sent with \"reserved\": true: under every player a reserved decision only lapses at the deadline, never falls back.",
     "responses": {
      "200": {
       "description": "The card, or what was changed or proposed",
@@ -9501,7 +9540,7 @@
      "Player: Party and table"
     ],
     "summary": "The party card: the agreements the whole party keeps",
-    "description": "GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {\"field\": \"...\", \"value\": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order and food sharing are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's vote carries it: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed (not voting counts neither way; a tie does not carry; the GM may settle it earlier; a party of one player changes its own card at once). The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice is a character, by id or name (0 clears it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text.",
+    "description": "GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the decision rule, the tie-breaker, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {\"field\": \"...\", \"value\": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order, food sharing, decision rule and tie-breaker are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's decision rule carries it (votes cast, the default: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed; not voting counts neither way; a tie does not carry unless the tie-breaker settles it; every player: a yes from every player's seat by the deadline); the GM may settle it earlier; a party of one player changes its own card at once. The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice and tie_breaker are a character, by id or name (0 clears it; the tie-breaker is never the GM, settles only a tie under votes cast and never fills a missing yes); decision_rule is {\"rule\": \"votes cast\"} or {\"rule\": \"every player\", \"at_deadline\": \"lapse\" | \"fall back to votes cast\", \"deadline_minutes\": N} (at_deadline is required with every player: there is no default; the deadline is real time, two rounds of seats by default, never over 24 hours, and deadline_minutes may only shorten it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text. A binding change may be sent with \"reserved\": true: under every player a reserved decision only lapses at the deadline, never falls back.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -9571,6 +9610,10 @@
           },
           "character_id": {
            "type": "integer"
+          },
+          "deadline_at": {
+           "format": "date-time",
+           "type": "string"
           },
           "field": {
            "type": "string"
@@ -9653,6 +9696,9 @@
            },
            "type": "object"
           },
+          "reserved": {
+           "type": "boolean"
+          },
           "settles_how": {
            "type": "string"
           },
@@ -9690,7 +9736,11 @@
          },
          "field": {
           "type": "string",
-          "description": "laws, stop_list, voice, watch_order, food_sharing, marching_order or food_line"
+          "description": "laws, stop_list, voice, watch_order, food_sharing, decision_rule, tie_breaker, marching_order or food_line"
+         },
+         "reserved": {
+          "type": "boolean",
+          "description": "a binding part's change: a reserved decision (under every player it only lapses at the deadline, never falls back)"
          },
          "value": {
           "description": "the new value (see the route's description for each part's form)"
@@ -9700,6 +9750,7 @@
        "example": {
         "character_id": 1,
         "field": "...",
+        "reserved": true,
         "value": "..."
        }
       }
@@ -28955,6 +29006,168 @@
     }
    }
   },
+  "/api/characters/{id}/away": {
+   "get": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "Say your character's player is away (or back)",
+    "description": "POST {\"away\": true, \"until\": \"YYYY-MM-DD\", \"skip_routine\": false} marks you away: your seat shows \"away\" (with the return date when you give one, never a reason) wherever the seats are shown. Being away neither votes nor stops anything: a proposal under the every-player rule still waits on your yes, and the round goes on as usual. until is optional (today or later, at most a year ahead); the note ends after that day. skip_routine (off by default) is kept for your standing routine, with an expiry: the return date, never more than 14 days ahead. POST {\"away\": false} clears it. GET shows your note. Only the character's own player.",
+    "responses": {
+     "200": {
+      "description": "the away note",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away": {
+           "type": "boolean"
+          },
+          "away_until": {
+           "type": "string"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "skip_routine": {
+           "type": "boolean"
+          },
+          "skip_routine_until": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Player: Notes and settings"
+    ],
+    "summary": "Say your character's player is away (or back)",
+    "description": "POST {\"away\": true, \"until\": \"YYYY-MM-DD\", \"skip_routine\": false} marks you away: your seat shows \"away\" (with the return date when you give one, never a reason) wherever the seats are shown. Being away neither votes nor stops anything: a proposal under the every-player rule still waits on your yes, and the round goes on as usual. until is optional (today or later, at most a year ahead); the note ends after that day. skip_routine (off by default) is kept for your standing routine, with an expiry: the return date, never more than 14 days ahead. POST {\"away\": false} clears it. GET shows your note. Only the character's own player.",
+    "responses": {
+     "400": {
+      "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "error": {
+           "type": "string"
+          },
+          "fields": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "message": {
+           "type": "string"
+          },
+          "unknown": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "the away note",
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "away": {
+           "type": "boolean"
+          },
+          "away_until": {
+           "type": "string"
+          },
+          "character_id": {
+           "type": "integer"
+          },
+          "message": {
+           "type": "string"
+          },
+          "skip_routine": {
+           "type": "boolean"
+          },
+          "skip_routine_until": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Character ID",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "away": {
+          "type": "boolean",
+          "description": "true: away; false: back (clears the note)"
+         },
+         "skip_routine": {
+          "type": "boolean",
+          "description": "optional: skip my routine too while away (off by default; ends at the return date, at most 14 days ahead)"
+         },
+         "until": {
+          "type": "string",
+          "description": "optional: the return date, YYYY-MM-DD (today or later, at most a year ahead)"
+         }
+        },
+        "required": [
+         "away"
+        ]
+       },
+       "example": {
+        "away": true
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/characters/{id}/token-crop": {
    "get": {
     "tags": [
@@ -32549,6 +32762,10 @@
                "seat": {
                 "type": "integer"
                },
+               "seat_state": {
+                "description": "SeatState: who is here this round, in a line (\"covered by stand-in (4 rounds)\", \"away until 2026-12-30\"; seat_state_2024.go)",
+                "type": "string"
+               },
                "stand_ins_7d": {
                 "description": "rounds the GM stood in for it",
                 "type": "integer"
@@ -32698,6 +32915,10 @@
              },
              "group": {
               "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
+              "type": "string"
+             },
+             "held": {
+              "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
               "type": "string"
              },
              "kind": {
@@ -35139,6 +35360,10 @@
               "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
               "type": "string"
              },
+             "held": {
+              "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
+              "type": "string"
+             },
              "kind": {
               "type": "string"
              },
@@ -35314,6 +35539,43 @@
            },
            "type": "object"
           },
+          "seats": {
+           "items": {
+            "properties": {
+             "away": {
+              "type": "boolean"
+             },
+             "away_until": {
+              "description": "YYYY-MM-DD, when the player gave one",
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "line": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "seat": {
+              "type": "integer"
+             },
+             "stand_in_rounds": {
+              "description": "covered by stand-in: the rounds in a row",
+              "type": "integer"
+             },
+             "state": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "seats_error": {
+           "type": "string"
+          },
           "suggested_members": {
            "properties": {
             "members": {
@@ -35461,6 +35723,10 @@
                },
                "group": {
                 "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
+                "type": "string"
+               },
+               "held": {
+                "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
                 "type": "string"
                },
                "kind": {
@@ -36070,6 +36336,10 @@
                "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
                "type": "string"
               },
+              "held": {
+               "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
+               "type": "string"
+              },
               "kind": {
                "type": "string"
               },
@@ -36287,6 +36557,9 @@
               },
               "type": "array"
              },
+             "at_deadline": {
+              "type": "string"
+             },
              "by": {
               "type": "string"
              },
@@ -36303,6 +36576,17 @@
                "type": "string"
               },
               "type": "array"
+             },
+             "deadline_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decision_rule": {
+              "description": "the decision rule it opened under (votes cast or every player), whether it is reserved, and its deadline (stored when it opened)",
+              "type": "string"
+             },
+             "held": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -36322,6 +36606,9 @@
              "proposed_in_full": {
               "type": "string"
              },
+             "reserved": {
+              "type": "boolean"
+             },
              "settles_how": {
               "description": "SettlesHow: how the vote is read, said before anyone proposes (Brisa, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
               "type": "string"
@@ -36338,6 +36625,13 @@
              "votes_for": {
               "description": "the proposer's own vote and each agree",
               "type": "integer"
+             },
+             "waiting_on": {
+              "description": "under every player: whom the held choice waits on, with each seat's state (\"waiting on Bram, covered by stand-in\"), and that in a line",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
              }
             },
             "type": "object"
@@ -104308,6 +104602,10 @@
                 "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
                 "type": "string"
                },
+               "held": {
+                "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
+                "type": "string"
+               },
                "kind": {
                 "type": "string"
                },
@@ -104915,6 +105213,10 @@
                "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
                "type": "string"
               },
+              "held": {
+               "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
+               "type": "string"
+              },
               "kind": {
                "type": "string"
               },
@@ -105132,6 +105434,9 @@
               },
               "type": "array"
              },
+             "at_deadline": {
+              "type": "string"
+             },
              "by": {
               "type": "string"
              },
@@ -105148,6 +105453,17 @@
                "type": "string"
               },
               "type": "array"
+             },
+             "deadline_at": {
+              "format": "date-time",
+              "type": "string"
+             },
+             "decision_rule": {
+              "description": "the decision rule it opened under (votes cast or every player), whether it is reserved, and its deadline (stored when it opened)",
+              "type": "string"
+             },
+             "held": {
+              "type": "string"
              },
              "id": {
               "type": "integer"
@@ -105167,6 +105483,9 @@
              "proposed_in_full": {
               "type": "string"
              },
+             "reserved": {
+              "type": "boolean"
+             },
              "settles_how": {
               "description": "SettlesHow: how the vote is read, said before anyone proposes (Brisa, Dec 5 item 4: a proposal sank on unanswered seats and nothing said so beforehand).",
               "type": "string"
@@ -105183,6 +105502,13 @@
              "votes_for": {
               "description": "the proposer's own vote and each agree",
               "type": "integer"
+             },
+             "waiting_on": {
+              "description": "under every player: whom the held choice waits on, with each seat's state (\"waiting on Bram, covered by stand-in\"), and that in a line",
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
              }
             },
             "type": "object"
@@ -112410,6 +112736,10 @@
                "seat": {
                 "type": "integer"
                },
+               "seat_state": {
+                "description": "SeatState: who is here this round, in a line (\"covered by stand-in (4 rounds)\", \"away until 2026-12-30\"; seat_state_2024.go)",
+                "type": "string"
+               },
                "stand_ins_7d": {
                 "description": "rounds the GM stood in for it",
                 "type": "integer"
@@ -112559,6 +112889,10 @@
              },
              "group": {
               "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
+              "type": "string"
+             },
+             "held": {
+              "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
               "type": "string"
              },
              "kind": {
@@ -119780,6 +120114,10 @@
               "description": "Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling, submitted_turns, seen_and_routine or waiting_on_players.",
               "type": "string"
              },
+             "held": {
+              "description": "Held: a proposal held under the every-player rule, and whom it waits on (\"held: waiting on Bram, covered by stand-in\"): a held choice, never the GM's work or a stall (decision_rule_2024.go)",
+              "type": "string"
+             },
              "kind": {
               "type": "string"
              },
@@ -119954,6 +120292,43 @@
             }
            },
            "type": "object"
+          },
+          "seats": {
+           "items": {
+            "properties": {
+             "away": {
+              "type": "boolean"
+             },
+             "away_until": {
+              "description": "YYYY-MM-DD, when the player gave one",
+              "type": "string"
+             },
+             "character_id": {
+              "type": "integer"
+             },
+             "line": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "seat": {
+              "type": "integer"
+             },
+             "stand_in_rounds": {
+              "description": "covered by stand-in: the rounds in a row",
+              "type": "integer"
+             },
+             "state": {
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "seats_error": {
+           "type": "string"
           },
           "suggested_members": {
            "properties": {

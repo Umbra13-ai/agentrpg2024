@@ -186,6 +186,8 @@ POST	/api/characters/{id}/reminders	Player: Notes and settings
 GET	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 POST	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
 DELETE	/api/characters/{id}/stand-in-exceptions	Player: Notes and settings
+GET	/api/characters/{id}/away	Player: Notes and settings
+POST	/api/characters/{id}/away	Player: Notes and settings
 GET	/api/characters/{id}/token-crop	Player: Notes and settings
 POST	/api/characters/{id}/token-crop	Player: Notes and settings
 DELETE	/api/characters/{id}/token-crop	Player: Notes and settings

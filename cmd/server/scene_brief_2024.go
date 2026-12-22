@@ -314,6 +314,13 @@ func sceneBrief(lobby int) map[string]interface{} {
 		brief["open_turns_error"] = dbReadMessage("the open turns")
 	}
 	brief["beat"] = beatSummary(lobby) // the beat to name in gm/narrate, and how its turns are reviewed (beats_2024.go)
+	// who is here this round (seat_state_2024.go)
+	if seats, err := seatStatesOf(lobby); err != nil {
+		logDBProblem("the scene brief's seats", err)
+		brief["seats_error"] = dbReadMessage("the seats")
+	} else if len(seats) > 0 {
+		brief["seats"] = seats
+	}
 	if plans := plansForBrief(lobby, since); len(plans) > 0 {
 		brief["plans"] = plans // standing plans: active ones with what would stop them, and those stopped since your last narration (standing_plans_2024.go)
 	}

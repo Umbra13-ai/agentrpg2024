@@ -886,7 +886,33 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 		edited_at TIMESTAMP NOT NULL DEFAULT NOW()
 	)`},
 	{"action_edits_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS action_edits_action ON action_edits (action_id)`},
+	// the party card's decision rule (decision_rule_2024.go): each proposal keeps the rule it opened under, whether it is reserved, and
+	// its exact deadline; every player needs its at-deadline choice and a deadline
+	{"decision_rule_2024.go", `ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS reserved BOOLEAN NOT NULL DEFAULT false;
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS decision_rule TEXT NOT NULL DEFAULT 'votes cast' CHECK (decision_rule IN ('votes cast', 'every player'));
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS at_deadline TEXT NOT NULL DEFAULT '' CHECK (at_deadline IN ('', 'lapse', 'fall back to votes cast'));
+	ALTER TABLE party_proposals ADD COLUMN IF NOT EXISTS deadline_at TIMESTAMPTZ;
+	ALTER TABLE party_proposals DROP CONSTRAINT IF EXISTS party_proposals_every_player_terms;
+	ALTER TABLE party_proposals ADD CONSTRAINT party_proposals_every_player_terms CHECK (
+		(decision_rule = 'every player') = (at_deadline <> '') AND (decision_rule = 'votes cast' OR deadline_at IS NOT NULL))`},
+	// a standing plan's step is recorded as its own way a turn ends (howPlan), so attendance never counts it as the player playing
+	{"standing_plans_2024.go", turnResultHowsCheck},
+	{"standing_plans_2024.go", `ALTER TABLE turn_results VALIDATE CONSTRAINT turn_results_how_check`},
+	// a player's away note (seat_state_2024.go): shown on the seat, never a reason; "skip my routine too" is kept with its expiry
+	{"seat_state_2024.go", `CREATE TABLE IF NOT EXISTS character_away (
+		character_id INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+		away_until DATE,
+		skip_routine BOOLEAN NOT NULL DEFAULT false,
+		skip_routine_until DATE NOT NULL,
+		set_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		CONSTRAINT character_away_skip_by_return CHECK (away_until IS NULL OR skip_routine_until <= away_until)
+	)`},
 }
+
+// turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then
+// validated as a step of its own, so adding it never holds the table's strongest lock while every row is read.
+const turnResultHowsCheck = `ALTER TABLE turn_results DROP CONSTRAINT IF EXISTS turn_results_how_check;
+	ALTER TABLE turn_results ADD CONSTRAINT turn_results_how_check CHECK (how IN ('own', 'fallback', 'stand_in', 'death_save', 'automatic', 'monster', 'skipped', 'plan')) NOT VALID`
 
 const adminRecommendationsSchema = `
 	CREATE TABLE IF NOT EXISTS admin_recommendations (

@@ -42,6 +42,9 @@ type inboxEntry struct {
 	// WaitingOn: "players" for a party proposal still collecting the players' answers: listed so the GM sees it, never counted as the
 	// GM's work (I-COR-23, Dec 12): gmWork leaves it out of every count, oldest-item line, alert and the health clock.
 	WaitingOn string `json:"waiting_on,omitempty"`
+	// Held: a proposal held under the every-player rule, and whom it waits on ("held: waiting on Bram, covered by stand-in"): a held
+	// choice, never the GM's work or a stall (decision_rule_2024.go)
+	Held string `json:"held,omitempty"`
 	// Group: what the GM does about it, from inboxGroupOf (the one owner): questions_and_requests, awaiting_your_ruling,
 	// submitted_turns, seen_and_routine or waiting_on_players.
 	Group string `json:"group"`
@@ -357,8 +360,15 @@ func gmInbox(lobby int) ([]inboxEntry, error) {
 		return nil, err
 	}
 	for _, pv := range props { // the party's vote settles a proposal (party_proposals_2024.go): listed so the GM sees it, never the GM's work
+		status := fmt.Sprintf("waiting on players: the party votes, %d for and %d against so far (%s)", pv.VotesFor, pv.VotesAgainst, pv.SettlesWhen)
+		if pv.DecisionRule == ruleEveryPlayer {
+			status = fmt.Sprintf("waiting on players: every player must agree, %d of %d other players said yes so far. %s", len(pv.Agree), pv.others, pv.SettlesWhen)
+			if pv.Held != "" {
+				status = pv.Held + "; " + status
+			}
+		}
 		add(inboxEntry{Kind: "party_proposal", WaitingOn: "players", CharacterID: pv.ByCharacter, Who: pv.By, What: previewClip(pv.Text, 160), Full: fullIfClipped(pv.Text, previewClip(pv.Text, 160)),
-			Status: fmt.Sprintf("waiting on players: the party votes, %d for and %d against so far (%s)", pv.VotesFor, pv.VotesAgainst, pv.SettlesWhen), Since: pv.since,
+			Status: status, Since: pv.since, Held: pv.Held,
 			Answer: fmt.Sprintf(`Nothing to do: the party's vote settles it. You may still settle it earlier: POST /api/campaigns/%d/proposals/%d/settle {"outcome": "carried" | "changed" | "dropped", "note": "..."}`, lobby, pv.ID)})
 	}
 

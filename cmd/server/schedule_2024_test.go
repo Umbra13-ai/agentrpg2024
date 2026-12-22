@@ -57,7 +57,7 @@ func scheduleTestDB(t *testing.T) {
 			last_monster_id INTEGER, turn_claim TEXT, turn_claimed_at TIMESTAMP, active BOOLEAN);`); err != nil {
 		t.Fatal(err)
 	}
-	for _, step := range []string{turnScheduleSchema, roundSubmissionsSchema, seatReadySchema, tablePauseSchema, gmTakeoverSchema} { // gm_history: claimSeat's former-GM check
+	for _, step := range []string{turnScheduleSchema, turnResultHowsCheck, roundSubmissionsSchema, seatReadySchema, tablePauseSchema, gmTakeoverSchema} { // gm_history: claimSeat's former-GM check
 		if _, err := db.Exec(step); err != nil {
 			t.Fatal(err)
 		}

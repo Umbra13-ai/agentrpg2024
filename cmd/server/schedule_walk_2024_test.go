@@ -84,9 +84,15 @@ func TestPendingRoundFor(t *testing.T) {
 
 // The table's CHECK lists exactly the ways a turn ends that the code knows (turnResultHows).
 func TestTurnResultHows(t *testing.T) {
+	// the newest step that sets the CHECK: the table's, or a later turnResultHowsCheck
 	m := regexp.MustCompile(`how TEXT NOT NULL CHECK \(how IN \(([^)]*)\)\)`).FindStringSubmatch(turnScheduleSchema)
+	for _, step := range schemaSteps {
+		if strings.Contains(step.sql, "turn_results_how_check CHECK") {
+			m = regexp.MustCompile(`CHECK \(how IN \(([^)]*)\)\)`).FindStringSubmatch(step.sql)
+		}
+	}
 	if m == nil {
-		t.Fatal("turn_results.how has no CHECK in turnScheduleSchema")
+		t.Fatal("turn_results.how has no CHECK in the schema steps")
 	}
 	var inDDL, inCode []string
 	for _, w := range strings.Split(m[1], ",") {

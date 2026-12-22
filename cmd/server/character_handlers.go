@@ -925,6 +925,9 @@ func handleCharacterByID(w http.ResponseWriter, r *http.Request) {
 		case "stand-in-exceptions":
 			handleStandInExceptions(w, r, charID) // what a stand-in may spend (consensus D5, stand_in_spend_2024.go)
 			return
+		case "away":
+			handleCharacterAway(w, r, charID) // the player's away note, shown on the seat (seat_state_2024.go)
+			return
 		case "starting-level":
 			handleStartingLevel(w, r, charID) // a new character starts higher before it joins (campaign_levels_2024.go)
 			return

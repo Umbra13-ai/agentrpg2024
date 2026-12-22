@@ -441,7 +441,7 @@ func handleRunPlan(w http.ResponseWriter, r *http.Request, lobby int) {
 			writeDBError(w, err, "the campaign's log")
 			return
 		}
-		if _, err := recordResult(db, round.ID, m.CharacterID, false, m.Name, howOwn, now); err != nil {
+		if _, err := recordResult(db, round.ID, m.CharacterID, false, m.Name, howPlan, now); err != nil { // the plan's step, not the player's own turn
 			writeDBError(w, err, "the round's results")
 			return
 		}

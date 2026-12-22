@@ -323,6 +323,31 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   `openProposals` is the one reader; my-turn lists each proposal once, in `your_open_items` (`proposalLines`); GM status lists them
   under `party_proposals` with no task. The hint that a declaration reads as a vote names only a proposal its words match
   (`proposalAnswerHint`). Go: `TestPostgresPartyVoteSettlesByMajority`, `TestProposalVoteRule`, `TestProposalAnswerHint`.
+- **The party's decision rule** (standing orders spec v3, sections 1 and 2; the owner, Dec 22 2026: each table picks when it adopts the
+  rule, the default deadline is two rounds of seats): `decision_rule_2024.go`. A binding party card part, `decision_rule` (votes cast,
+  the default, or every player with its at-deadline choice, lapse or fall back to votes cast, refused without it:
+  `at_deadline_required`; `decisionRuleValue` is the one check, through `partyCardValueCode`), and `tie_breaker` (a character, never
+  the GM). `openProposalTx` is the one way a proposal opens (a player's proposal and a binding card change): it stores the rule, the
+  at-deadline choice, `reserved` (the request's own field, never read from the words) and the exact deadline (`decisionRule.wait`: one
+  round of seats under votes cast; under every player the card's shorter one, else `everyPlayerRounds` x `proposalWait`, never over
+  `everyPlayerDeadlineCap`, 24 hours) on the campaign clock. `proposalTally.decide` is the one reading of a closed vote under either
+  rule (every yes carries; all answered and not all yes drops; at the deadline a reserved proposal or a lapse card lapses, a fallback
+  card reads `votesCast`; the tie-breaker settles only a tie of the votes cast, never a missing yes; a lapsed or fallen-back note says
+  "no answer from <seats>; <outcome>"); `settleProposalByVote` stays the one settler (`proposalDue` its deadline) and
+  `TestNoOtherProposalSettler` guards it. Whom an every-player proposal waits on (`waitingLines`, `heldLine`, with each seat's state) is
+  in `openProposals`' view, so GET .../proposals, my-turn's `proposalLines`, the GM inbox entry (`inboxEntry.Held`, in the scene
+  brief's open turns) and Campaign Health's `held_choices` (`heldChoices`, key `reserved_consent_wait`: shown, never a reason, never a
+  wait on the GM) all read it. Go: `TestEveryPlayerDecide`, `TestDecisionRuleValueAndDeadline`, `TestPostgresEveryPlayerDecisionRule`,
+  `TestNoOtherProposalSettler`.
+- **Who is here this round, and attendance** (standing orders spec v3, section 2): `seat_state_2024.go`. `seatStatesFrom` is the one
+  reading of a seat's state this round (turn sent, not yet, covered by stand-in with `standInStreaks`' count, away; and no turn needed,
+  covered by the party's plan), from the open round's `checkInAt` status: the GM inbox's at-a-glance party and Campaign Health's
+  (`campaignParty`), the scene brief's `seats`, my-turn's `party_status` and the every-player waiting lines read it (`seatStatesOf`,
+  `seatStatesByID`). Away is the player's own note (POST /api/characters/{id}/away, table character_away: a return date, never a
+  reason; `skip_routine` kept with its expiry for standing orders); it neither votes nor stops anything. Attendance counts only turns
+  the player sent: `turnPlayedHows` (own, fallback, and a turn with nothing to choose) with a submission, read by `missedRoundsFor` (Campaign
+  Health, the GM's at-a-glance, the admin's character activity) and `checkAbsentPlayers`; a stand-in and a standing plan's step
+  (`howPlan`, recorded by the plan's run) are missed rounds. Go: `TestPostgresSeatStatesAndAttendance`, `TestTurnResultHows`.
 - **An act aimed at a creature names one** (owner, Dec 13 2026): `targetProblem` in `target_rule_2024.go`, the one check, asked by
   POST /api/action before anything is spent and by every step of a turn sent ahead (`checkTurnSteps`). What needs a target is data: an
   action type's `Target` (`action_types_2024.go`: attacks, Grapple, Shove, Stunning Strike, Help, Influence, Stabilize, Breath Weapon and
@@ -1621,7 +1646,7 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
   carries the turn's sent time. Go: `TestPostgresRuledTurnIsToldInThePlayersWords`, `TestPostgresRuledStepsLinkBackfill`. **A seat's turn
   outside a fight, as the story and the player are told it** (owner, Dec 15 2026; `seat_story_2024.go`): a seat with no turn when a round
   outside a fight closes leaves one line, "(no turn from Tamsin this round)" (`recordEmptySeats`, called by `closeOpenRound`, the one closer:
-  a seated living character with no turn result in `turnTakenHows`: own, fallback, stand_in, death_save, automatic; skipped is no turn),
+  a seated living character with no turn result in `turnTakenHows`: own, fallback, stand_in, plan, death_save, automatic; skipped is no turn),
   a log record `actionNoTurn` (`notPlayTypes`, never play; the story's passage type "note", the Live Table's Kind "note", last on its
   round's page: `chronicleRoundOrder`); a late turn replaces a stand-in only while its round is open (`saveSubmission` calls
   `standInGivesWay`: the turn result goes through `standInReplaced`, turn_results' file, and the stand-in's record, written through

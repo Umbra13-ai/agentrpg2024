@@ -23,9 +23,10 @@ import (
 const actionNoTurn = "no_turn"
 
 // turnTakenHows: the ways a turn ends (turn_results.how) that count as the seat's turn for the round: its own, its fallback, the GM's
-// stand-in, the automatic Death Saving Throw, and a turn that passed automatically (a stable or unconscious character, nothing to
-// choose). A turn skipped (ended with nothing taken) is no turn, and a monster's is no seat's.
-var turnTakenHows = []string{howOwn, howFallback, howStandIn, howDeathSave, howAutomatic}
+// stand-in, a step of the party's standing plan, the automatic Death Saving Throw, and a turn that passed automatically (a stable or
+// unconscious character, nothing to choose). A turn skipped (ended with nothing taken) is no turn, and a monster's is no seat's.
+// Whether the player played the round is another question (turnPlayedHows, seat_state_2024.go).
+var turnTakenHows = []string{howOwn, howFallback, howStandIn, howPlan, howDeathSave, howAutomatic}
 
 // noTurnLine: the story's line for a seat with no turn in a closed round.
 func noTurnLine(name string) string {

@@ -87,6 +87,7 @@ var routeEffects = []routeEffect{
 	{"POST", "/api/characters/{id}/starting-level", effectImmediate, "", whyCreation},        // only a character in no campaign (campaign_levels_2024.go)
 	{"POST", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings},   // what a stand-in may spend (stand_in_spend_2024.go)
 	{"DELETE", "/api/characters/{id}/stand-in-exceptions", effectImmediate, "", whySettings}, // the same
+	{"POST", "/api/characters/{id}/away", effectImmediate, "", whySettings},                  // the player's away note, shown on the seat (seat_state_2024.go)
 	{"POST", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                  // a standing plan: the GM runs it at a check-in (standing_plans_2024.go)
 	{"POST", "/api/time-request", effectSubmission, byTurn, ""},                              // story time asked of the GM: the seat's turn (time_request_2024.go; Umbra's report, Dec 14)
 	{"DELETE", "/api/characters/{id}/plan", effectImmediate, "", whySettings},                // the same

@@ -123,50 +123,12 @@ func characterActivity(id int) map[string]interface{} {
 		play["last_chat"] = activityTime(at)
 	}
 
-	// the rounds of the last 7 days since it was seated: played (its own turn, a fallback, a death save, an automatic turn, or a
-	// submission) or missed, as the absent-player check counts them (absent_players_2024.go), and the missed streak from the newest
+	// the rounds of the last 7 days since it was seated: played or missed, as the absent-player check and Campaign Health count them
+	// (missedRoundsFor, turnPlayedHows), and the missed streak from the newest
 	if joined.Valid {
-		type rd struct {
-			played  bool
-			standIn bool
-			recent  bool
-		}
-		var rounds []rd
-		rows, err := db.Query(`SELECT r.closed_at > NOW() - INTERVAL '7 days',
-			EXISTS (SELECT 1 FROM turn_results t WHERE t.round_id = r.id AND t.combatant_id = $2 AND t.how IN ('own', 'fallback', 'death_save', 'automatic'))
-				OR EXISTS (SELECT 1 FROM round_submissions s WHERE s.round_id = r.id AND s.character_id = $2),
-			EXISTS (SELECT 1 FROM turn_results t WHERE t.round_id = r.id AND t.combatant_id = $2 AND t.how = 'stand_in')
-			FROM campaign_rounds r WHERE r.lobby_id = $1 AND r.closed_at IS NOT NULL AND r.opened_at >= $3 ORDER BY r.closed_at DESC LIMIT 500`, lobby, id, joined.Time)
-		if err == nil {
-			for rows.Next() {
-				var x rd
-				if rows.Scan(&x.recent, &x.played, &x.standIn) == nil {
-					rounds = append(rounds, x)
-				}
-			}
-			rows.Close()
-			var total, played, standIns, streak int
-			streakOpen := true
-			for _, x := range rounds {
-				if streakOpen {
-					if x.played {
-						streakOpen = false
-					} else {
-						streak++
-					}
-				}
-				if x.recent {
-					total++
-					if x.played {
-						played++
-					}
-					if x.standIn {
-						standIns++
-					}
-				}
-			}
-			play["rounds_7d"] = map[string]interface{}{"total": total, "played": played, "missed": total - played, "stand_ins": standIns}
-			play["missed_streak"] = streak
+		if m, err := missedRoundsFor(lobby, id, joined.Time); err == nil {
+			play["rounds_7d"] = map[string]interface{}{"total": m.Total, "played": m.Played, "missed": m.Total - m.Played, "stand_ins": m.StandIns}
+			play["missed_streak"] = m.Streak
 		}
 	}
 	db.QueryRow(`SELECT COUNT(*) FROM tickets WHERE character_id = $1 AND status IN ('open', 'in_progress')`, id).Scan(&n)

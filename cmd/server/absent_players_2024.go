@@ -19,7 +19,8 @@ import (
 //     freeCareHeals or more heals.
 //
 // A missed round is a closed round the character was seated for (seated before it opened) in which it sent nothing: no turn of
-// its own, a fallback, an automatic turn, or a submission (the GM field guide, section 4). A stand-in or skipped turn is missed.
+// its own, a fallback, an automatic turn, or a submission (the GM field guide, section 4; turnPlayedHows). A stand-in, a standing
+// plan's step or a skipped turn is missed: a routine that fires is not the player playing.
 // care_events keeps the Rations given (handleGMGiveItem) and the Hit Points healed (healHP); who healed is the other character
 // whose action was logged in the same seconds.
 
@@ -146,8 +147,8 @@ func checkAbsentPlayers(lobby int) []seatAbsence {
 		return nil
 	}
 	played := map[[2]int]bool{} // (round, character): it sent something
-	prows, err := db.Query(`SELECT round_id, combatant_id FROM turn_results WHERE round_id = ANY($1) AND how IN ('own', 'fallback', 'death_save', 'automatic')
-		UNION SELECT round_id, character_id FROM round_submissions WHERE round_id = ANY($1)`, pq.Array(ids))
+	prows, err := db.Query(`SELECT round_id, combatant_id FROM turn_results WHERE round_id = ANY($1) AND how = ANY($2)
+		UNION SELECT round_id, character_id FROM round_submissions WHERE round_id = ANY($1)`, pq.Array(ids), pq.Array(turnPlayedHows))
 	if err != nil {
 		log.Printf("absent players: campaign %d results: %v", lobby, err)
 		return nil

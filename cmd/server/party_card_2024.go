@@ -7,7 +7,7 @@ package main
 //   - free parts, changed at once by any player or the GM: the marching order (lobbies.marching_order, the same order the marching
 //     order route sets), the food line (who carries what), and the company ledger (debts, gifts, promises, prices paid);
 //   - binding parts, the table's agreements: the party laws, the party's stop list, who speaks for the party, the watch order (the
-//     party's own order, not the seat order) and the food-sharing rule. A player's change to one of these is a party proposal
+//     party's own order, not the seat order), the food-sharing rule, the decision rule and the tie-breaker (decision_rule_2024.go). A player's change to one of these is a party proposal
 //     (party_proposals_2024.go): it takes effect when the party's vote carries it (the majority of the votes cast, the owner's
 //     decision of Dec 15 2026), or when the GM settles it as carried. Not voting counts neither way, a tie does not carry, and a
 //     stand-in never answers for anyone (Pemberwick, Bracken, Fennick, Lark, Corwin). A party of
@@ -50,6 +50,8 @@ var partyCardFields = []partyCardField{
 	{"voice", true, "who speaks for the party to strangers: a character id (0 clears it)"},
 	{"watch_order", true, "the party's watch order, a list of characters (ids or names), first watch first (the party's own order, not the seat order)"},
 	{"food_sharing", true, "the food-sharing rule, a line (\"rations are pooled and shared evenly\")"},
+	{"decision_rule", true, decisionRuleAbout},
+	{"tie_breaker", true, "who breaks a tie under votes cast: a character, by id or name (0 clears it: a tie leaves things as they are); never the GM, and never a missing yes"},
 	{"marching_order", false, "the marching order, a list of characters (ids or names), front first"},
 	{"food_line", false, "who carries what food and water, a line"},
 }
@@ -90,14 +92,41 @@ func partyCardChars(q rowsQuerier, lobby int) (map[int]string, error) {
 	return out, rows.Err()
 }
 
-// partyCardValue checks a new value for a part of the card and returns it in its stored form, or a refusal's message.
+// partyCardValue checks a new value for a part of the card and returns it in its stored form, or a refusal's message
+// (partyCardValueCode, with the refusal's code).
 func partyCardValue(q rowsQuerier, lobby int, field string, raw json.RawMessage) (interface{}, string) {
+	v, _, msg := partyCardValueCode(q, lobby, field, raw)
+	return v, msg
+}
+
+// partyCardValueCode is the one check of a part's value: its stored form, or a refusal's code and message (invalid_value, or the
+// decision rule's own codes: decisionRuleValue).
+func partyCardValueCode(q rowsQuerier, lobby int, field string, raw json.RawMessage) (interface{}, string, string) {
+	if field == "decision_rule" {
+		if len(raw) == 0 || string(raw) == "null" {
+			raw = json.RawMessage(`{"rule": "votes cast"}`)
+		}
+		d, code, msg := decisionRuleValue(raw)
+		if code != "" {
+			return nil, code, msg
+		}
+		return d, "", ""
+	}
+	v, msg := partyCardPartValue(q, lobby, field, raw)
+	if msg != "" {
+		return nil, "invalid_value", msg
+	}
+	return v, "", ""
+}
+
+// partyCardPartValue: partyCardValueCode for the parts with no refusal code of their own.
+func partyCardPartValue(q rowsQuerier, lobby int, field string, raw json.RawMessage) (interface{}, string) {
 	if len(raw) == 0 || string(raw) == "null" {
 		raw = json.RawMessage(`""`)
 		switch field {
 		case "laws", "stop_list", "watch_order", "marching_order":
 			raw = json.RawMessage(`[]`)
-		case "voice":
+		case "voice", "tie_breaker":
 			raw = json.RawMessage(`0`)
 		}
 	}
@@ -148,14 +177,14 @@ func partyCardValue(q rowsQuerier, lobby int, field string, raw json.RawMessage)
 			ids = append(ids, id)
 		}
 		return ids, ""
-	case "voice":
+	case "voice", "tie_breaker":
 		var id int
 		if json.Unmarshal(raw, &id) == nil && id == 0 {
 			return 0, ""
 		}
 		var name string
 		if json.Unmarshal(raw, &id) != nil && (json.Unmarshal(raw, &name) != nil || strings.TrimSpace(name) == "") {
-			return nil, "voice is a character, by id or name (0 clears it)."
+			return nil, field + " is a character, by id or name (0 clears it)."
 		}
 		chars, err := partyCardChars(q, lobby)
 		if err != nil {
@@ -278,13 +307,18 @@ func partyCardDescribe(field string, v json.RawMessage, chars map[int]string) st
 			names = append(names, nameOr(chars, id))
 		}
 		return strings.Join(names, ", ")
-	case "voice":
+	case "voice", "tie_breaker":
 		var id int
 		json.Unmarshal(v, &id)
 		if id == 0 {
+			if field == "tie_breaker" {
+				return "(none: a tie leaves things as they are)"
+			}
 			return "(no one named)"
 		}
 		return nameOr(chars, id)
+	case "decision_rule":
+		return decisionRuleDescribe(v)
 	}
 	var s string
 	json.Unmarshal(v, &s)
@@ -302,7 +336,7 @@ func nameOr(chars map[int]string, id int) string {
 }
 
 var partyCardLabels = map[string]string{"laws": "Party laws", "stop_list": "Stop list", "voice": "Speaks for the party", "watch_order": "Watch order",
-	"food_sharing": "Food sharing", "marching_order": "Marching order", "food_line": "Food carried"}
+	"food_sharing": "Food sharing", "decision_rule": "Decision rule", "tie_breaker": "Tie-breaker", "marching_order": "Marching order", "food_line": "Food carried"}
 
 // applyPartyCardChange stores a new value in tx, keeps the history, and writes the change to the campaign log. by is the character
 // who changed it (0 for the GM); via says how ("direct", "gm", "proposal #N carried", "proposal #N agreed by every player").
@@ -441,7 +475,7 @@ func partyCardView(lobby int) (map[string]interface{}, error) {
 		charList = append(charList, map[string]interface{}{"id": id, "name": nameOr(chars, id)})
 	}
 	out := map[string]interface{}{"campaign_id": lobby, "card": parts, "characters": charList, "ledger": ledger, "history": history,
-		"how": fmt.Sprintf(`Change a part: POST /api/campaigns/%d/party-card {"field": "<%s>", "value": ...}. The marching order and the food line change at once. The laws, stop list, voice, watch order and food sharing are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's vote carries it: more votes for than against once every other player has answered or one round of seats has passed (not voting counts neither way; a tie does not carry). Add to the ledger: POST /api/campaigns/%d/party-card/ledger {"kind": "debt" | "gift" | "promise" | "price" | "note", "text": "..."}.`,
+		"how": fmt.Sprintf(`Change a part: POST /api/campaigns/%d/party-card {"field": "<%s>", "value": ...}. The marching order and the food line change at once. The laws, stop list, voice, watch order, food sharing, decision rule and tie-breaker are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's decision rule carries it (votes cast, the default: more votes for than against once every other player has answered or one round of seats has passed; not voting counts neither way; a tie does not carry unless the tie-breaker settles it; every player: a yes from every player's seat by the deadline). Add to the ledger: POST /api/campaigns/%d/party-card/ledger {"kind": "debt" | "gift" | "promise" | "price" | "note", "text": "..."}.`,
 			lobby, partyCardFieldNames(), lobby),
 		"for_the_gm_and_stand_ins": "The GM's narration and every stand-in follow the laws, the stop list and who speaks for the party; anything outside them is the players' own decision."}
 	if len(changes) > 0 {
@@ -494,7 +528,7 @@ func partyCardBriefFrom(lobby int, raw, march []byte) map[string]interface{} {
 	json.Unmarshal(raw, &card)
 	card["marching_order"] = json.RawMessage(march)
 	namesCharacters := false
-	for _, k := range []string{"voice", "watch_order", "marching_order"} {
+	for _, k := range []string{"voice", "tie_breaker", "watch_order", "marching_order"} {
 		if v := strings.TrimSpace(string(card[k])); v != "" && v != "0" && v != "[]" && v != "null" {
 			namesCharacters = true
 		}
@@ -537,13 +571,13 @@ func partyCardOrNil(b map[string]interface{}) interface{} {
 
 // handlePartyCard godoc
 // @Summary The party card: the agreements the whole party keeps
-// @Description GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {"field": "...", "value": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order and food sharing are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's vote carries it: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed (not voting counts neither way; a tie does not carry; the GM may settle it earlier; a party of one player changes its own card at once). The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice is a character, by id or name (0 clears it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text.
+// @Description GET reads the card: the party laws, the stop list, who speaks for the party, the watch order (the party's own, not the seat order), the food-sharing rule, the decision rule, the tie-breaker, the marching order and the food line, with the open changes, the last 20 changes and the company ledger. POST {"field": "...", "value": ...} changes one part. The marching order and the food line change at once. The laws, stop list, voice, watch order, food sharing, decision rule and tie-breaker are the table's agreements: a player's change goes to the party as a proposal and takes effect when the party's decision rule carries it (votes cast, the default: more votes for than against, the proposer counted as one for, once every other player has answered or one round of seats has passed; not voting counts neither way; a tie does not carry unless the tie-breaker settles it; every player: a yes from every player's seat by the deadline); the GM may settle it earlier; a party of one player changes its own card at once. The GM changes any part directly. Every change is kept in the history and written to the campaign log. Values: laws and stop_list are lists of lines; voice and tie_breaker are a character, by id or name (0 clears it; the tie-breaker is never the GM, settles only a tie under votes cast and never fills a missing yes); decision_rule is {"rule": "votes cast"} or {"rule": "every player", "at_deadline": "lapse" | "fall back to votes cast", "deadline_minutes": N} (at_deadline is required with every player: there is no default; the deadline is real time, two rounds of seats by default, never over 24 hours, and deadline_minutes may only shorten it); watch_order and marching_order are lists of characters, by id or name; the reply lists the party's characters with their ids; food_sharing and food_line are lines of text. A binding change may be sent with "reserved": true: under every player a reserved decision only lapses at the deadline, never falls back.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
 // @Param id path int true "Campaign ID"
 // @Success 200 {object} map[string]interface{} "The card, or what was changed or proposed"
-// @Failure 400 {object} map[string]interface{} "invalid_field, invalid_value"
+// @Failure 400 {object} map[string]interface{} "invalid_field, invalid_value, value_required, at_deadline_required, invalid_decision_rule"
 // @Router /campaigns/{id}/party-card [get]
 // @Router /campaigns/{id}/party-card [post]
 func handlePartyCard(w http.ResponseWriter, r *http.Request, lobby int, parts []string) {
@@ -590,9 +624,10 @@ func handlePartyCard(w http.ResponseWriter, r *http.Request, lobby int, parts []
 
 func changePartyCard(w http.ResponseWriter, r *http.Request, lobby int) {
 	var req struct {
-		Field       string          `json:"field"`        // laws, stop_list, voice, watch_order, food_sharing, marching_order or food_line
+		Field       string          `json:"field"`        // laws, stop_list, voice, watch_order, food_sharing, decision_rule, tie_breaker, marching_order or food_line
 		Value       json.RawMessage `json:"value"`        // the new value (see the route's description for each part's form)
 		CharacterID int             `json:"character_id"` // which character, when you play several
+		Reserved    bool            `json:"reserved"`     // a binding part's change: a reserved decision (under every player it only lapses at the deadline, never falls back)
 	}
 	if !readRequest(w, r, &req) {
 		return
@@ -608,12 +643,12 @@ func changePartyCard(w http.ResponseWriter, r *http.Request, lobby int) {
 		return
 	}
 	if len(req.Value) == 0 || string(req.Value) == "null" { // a missing value never clears a part (review 05f7818 #5): clearing is explicit
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "value_required", "message": "value is required. To clear a part, send its empty form: [] for laws, stop_list, watch_order and marching_order, 0 for voice, \"\" for food_sharing and food_line. Nothing was changed."})
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "value_required", "message": "value is required. To clear a part, send its empty form: [] for laws, stop_list, watch_order and marching_order, 0 for voice and tie_breaker, {\"rule\": \"votes cast\"} for decision_rule, \"\" for food_sharing and food_line. Nothing was changed."})
 		return
 	}
-	value, problem := partyCardValue(db, lobby, field, req.Value)
-	if problem != "" {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "invalid_value", "message": problem + " Nothing was changed."})
+	value, code, problem := partyCardValueCode(db, lobby, field, req.Value)
+	if code != "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": code, "message": problem + " Nothing was changed."})
 		return
 	}
 	if role == "gm" {
@@ -665,22 +700,32 @@ func changePartyCard(w http.ResponseWriter, r *http.Request, lobby int) {
 	if len([]rune(text)) > proposalMaxLen {
 		text = string([]rune(text)[:proposalMaxLen-1]) + "…"
 	}
-	var id int
+	var opened openedProposal
 	err = inTx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE party_proposals SET status = 'withdrawn', settled_at = NOW(), note = 'replaced by a new change to the same part'
 			WHERE lobby_id = $1 AND character_id = $2 AND status = 'open' AND card_field = $3`, lobby, charID, field); err != nil {
 			return err
 		}
-		return tx.QueryRow(`INSERT INTO party_proposals (lobby_id, character_id, text, card_field, card_value) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-			lobby, charID, text, field, newRaw).Scan(&id)
+		var err error
+		opened, err = openProposalTx(tx, lobby, charID, text, field, newRaw, req.Reserved)
+		return err
 	})
 	if answerDBFailure(w, err, "the proposed change") {
 		return
 	}
-	writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes a change to the party card: %s. Vote with POST /api/campaigns/%d/proposals/%d/answer; it takes effect when the party's vote carries it, after one round of seats or once every other player has answered.",
-		nameOr(chars, charID), strings.TrimPrefix(text, "Party card: "), lobby, id)))
-	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "field": field, "applied": false, "proposal_id": id,
-		"message": "This part is the table's agreement, so your change went to the party as a proposal. It takes effect when the party's vote carries it: more votes for than against, yours counted as one for, once every other player has answered or one round of seats has passed. Not voting counts neither way, and a tie does not carry. A new change to the same part replaces this one.", "settles_how": proposalSettlesHow})
+	id := opened.ID
+	if !opened.Rule.everyPlayer() {
+		writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes a change to the party card: %s. Vote with POST /api/campaigns/%d/proposals/%d/answer; it takes effect when the party's vote carries it, after one round of seats or once every other player has answered.",
+			nameOr(chars, charID), strings.TrimPrefix(text, "Party card: "), lobby, id)))
+		writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "field": field, "applied": false, "proposal_id": id,
+			"message": "This part is the table's agreement, so your change went to the party as a proposal. It takes effect when the party's vote carries it: more votes for than against, yours counted as one for, once every other player has answered or one round of seats has passed. Not voting counts neither way, and a tie does not carry. A new change to the same part replaces this one.", "settles_how": proposalSettlesHow})
+		return
+	}
+	writeAction(db, lobby, charID, "proposal", text, proposalTableLine(fmt.Sprintf("%s proposes a change to the party card: %s. Every player must agree (the party card's decision rule): answer with POST /api/campaigns/%d/proposals/%d/answer; %s",
+		nameOr(chars, charID), strings.TrimPrefix(text, "Party card: "), lobby, id, opened.closesText())))
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{"success": true, "field": field, "applied": false, "proposal_id": id, "reserved": opened.Reserved,
+		"deadline_at": opened.Deadline, "message": "This part is the table's agreement, so your change went to the party as a proposal. " + opened.closesText() + " A new change to the same part replaces this one.",
+		"settles_how": everyPlayerSettlesHow})
 }
 
 // settlePartyCardChangeTx applies a card change from a proposal and settles the proposal, in tx. A value that no longer fits (a

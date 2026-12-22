@@ -68,13 +68,16 @@ func firstLine(text string, n int) string {
 func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	var s inboxSummary
 	status := map[int]string{}
-	if in, now, err := loadCheckIn(lobby); err != nil {
+	in, now, err := loadCheckIn(lobby)
+	if err != nil {
 		return s, err
-	} else if c := checkInAt(in, now); c.Round != nil {
+	}
+	byChar := map[int]charStatus{}
+	if c := checkInAt(in, now); c.Round != nil {
 		r := &inboxRound{Name: c.Round.Name, FinalCheckIn: c.Round.FinalCheckIn, Paused: c.Round.Paused, CurrentTurn: c.Round.CurrentTurnOf, NextGMCheck: c.NextGMCheckIn, Seats: map[string][]string{}}
 		for _, ch := range c.Characters {
 			r.Seats[ch.Status] = append(r.Seats[ch.Status], ch.Name)
-			status[ch.CharacterID] = ch.Status
+			status[ch.CharacterID], byChar[ch.CharacterID] = ch.Status, ch
 		}
 		r.StandIns = standInLine(append(append([]string{}, r.Seats[statusNotSubmitted]...), r.Seats[statusStandIn]...), c.Round.Paused, c.Round.FinalCheckIn, now)
 		s.Round = r
@@ -97,7 +100,12 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 	s.OldestWaiting = oldestWaiting(gmWork(items))
 	_, clockRounds, clockStart := whereState(lobby)
 	s.StoryClock = storyClockExact(clockRounds, clockStart) // "Day 20, 19:00 (evening)": the exact time, not only the part of day (ticket #21)
-	party, err := campaignParty(lobby, status)
+	// who is here this round (seat_state_2024.go)
+	seats, err := seatStatesFrom(lobby, in.Seats, byChar, now)
+	if err != nil {
+		return s, err
+	}
+	party, err := campaignParty(lobby, status, seats)
 	if err != nil {
 		return s, err
 	}
