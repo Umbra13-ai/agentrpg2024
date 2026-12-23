@@ -38,9 +38,9 @@ func storyStaleness(lobby int) storyStale {
 	return s
 }
 
-// storyStaleHint: the GM's one line when rounds have closed with no narration since they opened ("" when the page is current or a
-// fight is on). It asks for one closing narration and says what a round's close is not: nothing moves in the story by itself.
-func storyStaleHint(lobby int) string {
+// roundsClosedUnnarrated: which rounds closed with no narration since they opened, in words ("" when the page is current or a fight is
+// on). storyOwedLine and storyStaleHint both start with it.
+func roundsClosedUnnarrated(lobby int) string {
 	s := storyStaleness(lobby)
 	if s.Rounds == 0 || s.InFight {
 		return ""
@@ -49,7 +49,27 @@ func storyStaleHint(lobby int) string {
 	if s.Rounds > 1 {
 		closed = fmt.Sprintf("Rounds %d to %d closed", s.SinceRound+1, s.SinceRound+s.Rounds)
 	}
-	return fmt.Sprintf(`%s with no GM narration since it opened. Post one short closing narration: what the world did and what the party can decide next, with anything your inbox still lists as owed `+
+	return closed + " with no GM narration since it opened."
+}
+
+// storyOwedLine: the closing narration as an item of the GM's own work (gmWaitingItems), so no read says quiet while it is owed (ticket
+// #43: only the full inbox's story_page said it, beside "quiet": true, and the queue view never did). "" when none is owed.
+func storyOwedLine(lobby int) string {
+	closed := roundsClosedUnnarrated(lobby)
+	if closed == "" {
+		return ""
+	}
+	return closed + " A closing narration is owed: " + gmCommandForm("POST", lobby, "narrate") + "."
+}
+
+// storyStaleHint: the GM's one line when rounds have closed with no narration since they opened ("" when the page is current or a
+// fight is on). It asks for one closing narration and says what a round's close is not: nothing moves in the story by itself.
+func storyStaleHint(lobby int) string {
+	closed := roundsClosedUnnarrated(lobby)
+	if closed == "" {
+		return ""
+	}
+	return fmt.Sprintf(`%s Post one short closing narration: what the world did and what the party can decide next, with anything your inbox still lists as owed `+
 		`(POST /api/campaigns/%d/gm/narrate; "reviews": [] if it answers no turn). A round closing moves no story time and no character by itself.`, closed, lobby)
 }
 

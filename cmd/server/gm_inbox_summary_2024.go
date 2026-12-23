@@ -150,7 +150,8 @@ func inboxOpenItems(lobby int) []string {
 }
 
 // gmWaitingItems: what players wait on the GM for that never enters the inbox (Bracken, Brisa, Teodor, Lark and Corwin, Dec 7): the open
-// round's own GM work (a stand-in due once the final check-in has passed, an overdue turn, submitted turns: scheduleTasks), and outside
+// round's own GM work (a stand-in due once the final check-in has passed, an overdue turn, submitted turns: scheduleTasks), the closing
+// narration of a round that closed without one (storyOwedLine), and outside
 // a fight without the schedule, each character who acted since the newest narration, with how long ago (a rolled search or study check
 // resolved at once, yet "No DC was applied" leaves its ruling to the GM). The inbox top lists them and the heartbeat's needs_you says so.
 // actedWait: a character who acted since the newest narration and waits on the GM's (outside a fight, without the schedule).
@@ -208,6 +209,9 @@ func gmWaitingItems(lobby int) []string {
 	if len(acted) > 0 {
 		out = append(out, "Waiting on your narration, having acted since the last one: "+strings.Join(acted, "; ")+
 			". A rolled check that says \"No DC was applied\" still needs your DC and what the total finds: read them in the feed, then "+gmCommandForm("POST", lobby, "narrate")+".")
+	}
+	if owed := storyOwedLine(lobby); owed != "" { // last: what players sent comes before the round's closing narration
+		out = append(out, owed)
 	}
 	return out
 }
