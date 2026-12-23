@@ -9,7 +9,7 @@ package main
 // Concentration) and nothing else is spent. Each later turn the player sends the same cast again (the Magic action); the last turn's cast
 // is the spell itself, spending its slot and its materials as any cast does. One minute is 10 turns (a round is 6 seconds). The casting
 // fails, with nothing spent, when the Concentration is no longer "Casting <spell>" (broken, or another spell's), when a round of the
-// fight passes without the cast, or when the fight ends. Outside a fight the time passes on the story clock as before.
+// fight passes without the cast, or when the fight ends. Outside a fight the time passes on the story clock (passCastTime).
 
 import (
 	"fmt"
@@ -74,12 +74,9 @@ func longCastingFailure(charID int, l longCasting, round int) string {
 // when the cast goes on as an ordinary cast: outside a fight, a casting time under a minute, or the casting's last turn. Otherwise the
 // outcome is this turn's: the casting begun or continued (the action is taken), or a refusal.
 func longCastStep(charID int, spellKey string, spell SRDSpell, ritual bool) (actionOutcome, bool) {
-	minutes := castingMinutes(spell.CastingTime)
-	if ritual {
-		minutes += 10
-	}
+	needed := castRounds(spell.CastingTime, ritual) // a turn each round
 	lobby := lobbyOfChar(charID)
-	if db == nil || lobby == 0 || minutes < 1 {
+	if db == nil || lobby == 0 || needed == 0 {
 		return actionOutcome{}, true
 	}
 	round := 0
@@ -122,7 +119,6 @@ func longCastStep(charID int, spellKey string, spell SRDSpell, ritual bool) (act
 				spell.Name, done, prior.TurnsNeeded, prior.TurnsNeeded)), false
 		}
 	}
-	needed := minutes * 10 // a round is 6 seconds
 	db.Exec(`INSERT INTO long_castings (character_id, lobby_id, spell_slug, turns_needed, turns_done, last_round, concentration) VALUES ($1, $2, $3, $4, 1, $5, $6)
 		ON CONFLICT (character_id) DO UPDATE SET lobby_id = $2, spell_slug = $3, turns_needed = $4, turns_done = 1, last_round = $5, concentration = $6, started_at = NOW()`,
 		charID, lobby, spellKey, needed, round, name)
@@ -132,19 +128,34 @@ func longCastStep(charID int, spellKey string, spell SRDSpell, ritual bool) (act
 		note, spell.Name, strings.ToLower(spell.CastingTime), needed, needed)), false
 }
 
-// passRitualTime passes a Ritual's extra 10 minutes on the campaign's story clock and returns the cast's note of it: the clock before and
-// after, as it really moved (the result said only that a Ritual takes longer, so a GM could pass the time again), and what
-// ended as the time passed. In no campaign there is no clock and no note.
-func passRitualTime(lobby int) string {
+// castRounds: the story time a cast takes, in rounds: its casting time in minutes or hours, and 10 minutes more as a Ritual (2024 PHB,
+// Rituals and Longer Casting Times). 0 for a spell cast as an Action, a Bonus Action or a Reaction.
+func castRounds(castingTime string, ritual bool) int {
+	minutes := castingMinutes(castingTime)
+	if ritual {
+		minutes += 10
+	}
+	return minutes * 10
+}
+
+// passCastTime passes a cast's own time (castRounds) on the campaign's story clock and returns the cast's note of it: the clock before
+// and after, as it really moved, so a GM doesn't pass the time again, and what ended as the time passed. In a fight the turns are the
+// time (longCastStep), and in no campaign there is no clock: no note. Call it once nothing can refuse the cast any more.
+func passCastTime(lobby int, spellName, castingTime string, ritual bool) string {
+	rounds := castRounds(castingTime, ritual)
+	if lobby == 0 || rounds == 0 || inActiveCombat(lobby) {
+		return ""
+	}
 	before := storyRoundsOf(lobby)
-	ended := passSpellTime(lobby, 100)
+	ended := passSpellTime(lobby, rounds)
 	_, after, startMin := whereState(lobby)
 	note := ""
 	if moved := storyClockAdvanced(before, after, startMin, ""); moved != "" {
 		note = " [" + moved + " No more time needs to pass for this cast.]"
+		ended = append(ended, dawnsPassed(lobby, rounds)...) // a casting time of 24 hours (Hallow)
 	}
 	if len(ended) > 0 {
-		note += " [As the Ritual was cast: " + strings.Join(ended, "; ") + "]"
+		note += " [As " + spellName + " was cast: " + strings.Join(ended, "; ") + "]"
 	}
 	return note
 }

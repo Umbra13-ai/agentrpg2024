@@ -1088,14 +1088,17 @@ func passStoryTime(campaignID, rounds int, note string, forRest bool) (map[strin
 	}
 	// the table sees the clock move
 	recordGMAction(db, campaignID, "pass_time", note, passed+" of story time pass.")
-	if days := rounds / 14400; days > 0 { // 24 hours: a dawn has passed, magic items regain charges (once per day, up to a week)
-		var recharged []string
-		for i := 0; i < days && i < 7; i++ {
-			recharged = append(recharged, rechargeCampaignAtDawn(campaignID)...)
-		}
-		if len(recharged) > 0 {
-			resp["magic_items_recharged"] = recharged
-		}
+	if recharged := dawnsPassed(campaignID, rounds); len(recharged) > 0 {
+		resp["magic_items_recharged"] = recharged
 	}
 	return resp, "", ""
+}
+
+// dawnsPassed: for each full 24 hours in rounds a dawn has passed and magic items regain charges (once per day, up to a week); what did.
+func dawnsPassed(campaignID, rounds int) []string {
+	var recharged []string
+	for i := 0; i < rounds/14400 && i < 7; i++ {
+		recharged = append(recharged, rechargeCampaignAtDawn(campaignID)...)
+	}
+	return recharged
 }

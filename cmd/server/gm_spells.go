@@ -11,7 +11,7 @@ import (
 
 // handleGMAoECast godoc
 // @Summary Cast an area of effect spell on multiple targets
-// @Description GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw.
+// @Description GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw. With "ritual": true, outside a fight, the story clock moves by the spell's casting time and 10 minutes more, and story_clock says from and to; a cast with a slot moves no clock here, because the route also resolves a spell cast earlier that goes off now (a Glyph of Warding).
 // @Tags GM
 // @Accept json
 // @Produce json
@@ -61,16 +61,16 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get spell info (added school for Sculpt Spells/Empowered Evocation)
-	var spellName, damageDice, damageType, savingThrow, description, spellSchool string
+	var spellName, damageDice, damageType, savingThrow, description, spellSchool, castingTime string
 	var damageAtSlotLevelJSON []byte
 	var spellLevel int
 	var isRitual bool
 	err = db.QueryRow(`
 		SELECT name, COALESCE(damage_dice, ''), COALESCE(damage_type, ''), COALESCE(saving_throw, ''), 
 		       COALESCE(description, ''), level, COALESCE(is_ritual, false), COALESCE(damage_at_slot_level, '{}'),
-		       COALESCE(school, '')
+		       COALESCE(school, ''), COALESCE(casting_time, '')
 		FROM spells WHERE slug = $1
-	`, req.SpellSlug).Scan(&spellName, &damageDice, &damageType, &savingThrow, &description, &spellLevel, &isRitual, &damageAtSlotLevelJSON, &spellSchool)
+	`, req.SpellSlug).Scan(&spellName, &damageDice, &damageType, &savingThrow, &description, &spellLevel, &isRitual, &damageAtSlotLevelJSON, &spellSchool, &castingTime)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "spell_not_found", "slug": req.SpellSlug})
@@ -123,6 +123,11 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+	}
+
+	clockNote := ""
+	if req.Ritual { // its casting time and 10 minutes more pass before it takes effect (long_casting_2024.go)
+		clockNote = strings.TrimSpace(passCastTime(campaignID, spellName, castingTime, true))
 	}
 
 	// Calculate DC if not provided
@@ -376,6 +381,9 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 
 	actionDesc := fmt.Sprintf("%s %s (AoE) targeting %s", castType, spellName, strings.Join(targetNames, ", "))
 	resultStr := fmt.Sprintf("DC %d %s save. Base damage: %d. Targets: %d", dc, savingThrow, baseDamage, len(results))
+	if clockNote != "" {
+		resultStr += " " + clockNote
+	}
 
 	writeAction(db, campaignID, req.CasterID, "aoe_cast", actionDesc, resultStr)
 
@@ -391,6 +399,10 @@ func handleGMAoECast(w http.ResponseWriter, r *http.Request) {
 		"dc":           dc,
 		"targets":      results,
 		"total_damage": totalDamageDealt,
+	}
+
+	if clockNote != "" {
+		response["story_clock"] = clockNote
 	}
 
 	// Add Evocation Wizard feature info

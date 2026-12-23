@@ -43321,7 +43321,7 @@
      "GM: Monsters"
     ],
     "summary": "Cast an area of effect spell on multiple targets",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/aoe-cast.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/aoe-cast.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw. With \"ritual\": true, outside a fight, the story clock moves by the spell's casting time and 10 minutes more, and story_clock says from and to; a cast with a slot moves no clock here, because the route also resolves a spell cast earlier that goes off now (a Glyph of Warding).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -43429,6 +43429,9 @@
            "type": "string"
           },
           "spell_school": {
+           "type": "string"
+          },
+          "story_clock": {
            "type": "string"
           },
           "success": {
@@ -117100,7 +117103,7 @@
      "GM: Monsters"
     ],
     "summary": "Cast an area of effect spell on multiple targets",
-    "description": "GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw.",
+    "description": "GM resolves an AoE spell (like Fireball) against multiple targets. Each target makes a saving throw. With \"ritual\": true, outside a fight, the story clock moves by the spell's casting time and 10 minutes more, and story_clock says from and to; a cast with a slot moves no clock here, because the route also resolves a spell cast earlier that goes off now (a Glyph of Warding).",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -117208,6 +117211,9 @@
            "type": "string"
           },
           "spell_school": {
+           "type": "string"
+          },
+          "story_clock": {
            "type": "string"
           },
           "success": {

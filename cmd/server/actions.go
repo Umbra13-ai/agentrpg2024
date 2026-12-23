@@ -2495,8 +2495,10 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 
 			// SRD-GL-Magic-2/3: a casting time of 1 minute or longer in a fight takes the Magic action each turn, nothing spent until its last
 			// (Pact of the Chain casts Find Familiar as a Magic action; a readied spell's casting time is an action)
-			if _, firing := readiedPaidSlot.Load(charID); !firing && !(spellKey == "find-familiar" && hasPactBoon(charID, "chain")) {
-				ritual := ritualNoSlot || isRitualCast
+			ownCastingTime := false // the cast takes the spell's own casting time
+			ritual := ritualNoSlot || isRitualCast
+			if _, firing := readiedPaidSlot.Load(charID); !firing && !(spellKey == "find-familiar" && !ritual && hasPactBoon(charID, "chain")) {
+				ownCastingTime = true
 				if spell.Level > 0 && fromItem == nil && !ritual && castingMinutes(spell.CastingTime) > 0 && inActiveCombat(lobbyOfChar(charID)) {
 					if _, total, used := castSlot(charID, class, level, slotLevel); total == 0 || used >= total { // refused at the start, not after ten turns
 						return refusedText(fmt.Sprintf("Cannot cast %s - no level %d spell slot left for it. Nothing was spent.", spell.Name, slotLevel))
@@ -2520,8 +2522,6 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 			chainFamiliar := spellKey == "find-familiar" && hasPactBoon(charID, "chain")
 			if ritualNoSlot {
 				atWillInvocationNote += " [Ritual: 10 minutes longer, no spell slot used]"
-				// the 10 minutes pass on the story clock (100 rounds), and effects age by them, before the spell takes effect (SRD-GL-Ritual-2)
-				atWillInvocationNote += passRitualTime(lobbyOfChar(charID))
 			}
 			_, readyPaid := readiedPaidSlot.Load(charID) // a readied spell firing: the Ready spent its slot (readied_2024.go)
 			if slotLevel > 0 && fromItem == nil && !chainFamiliar && !ritualNoSlot && !readyPaid {
@@ -2561,6 +2561,9 @@ func resolveActionWithBonusDash(action, description string, charID int, bonusDas
 				if _, _, err := changeSpent(charID, extras.spendIn); err != nil {
 					return spendRefusal(err, "Sorcery Points")
 				}
+			}
+			if ownCastingTime { // every refusal is behind it: a casting time of 1 minute or more (a Ritual's 10 more) passes, and effects age by it, before the spell takes effect
+				atWillInvocationNote += passCastTime(lobbyOfChar(charID), spell.Name, spell.CastingTime, ritualNoSlot)
 			}
 
 			// Handle concentration

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestPostgresRitualSaysTheClockMoved: a Ritual's 10 minutes pass on the story clock by themselves, so every Ritual's result
+// TestPostgresRitualSaysTheClockMoved: a Ritual's casting time and its 10 minutes more pass on the story clock by themselves, so every Ritual's result
 // says the clock already moved, from and to (the day too, across midnight), on POST /api/action and in the turn the GM resolves. A cast
 // that moves no clock says nothing of it.
 func TestPostgresRitualSaysTheClockMoved(t *testing.T) {
@@ -37,7 +37,7 @@ func TestPostgresRitualSaysTheClockMoved(t *testing.T) {
 			inventory = $4::jsonb WHERE id = $1`, ann, class, known, string(inv))
 	}
 	want := func(before, after, start int64) string {
-		return fmt.Sprintf("Story clock advanced 10 minutes: %s -> %s.", storyClockExact(before, start), storyClockExact(after, start))
+		return fmt.Sprintf("Story clock advanced %s: %s -> %s.", storyLengthText(int(after-before)/10), storyClockExact(before, start), storyClockExact(after, start))
 	}
 
 	for _, slug := range slugs {
@@ -45,8 +45,8 @@ func TestPostgresRitualSaysTheClockMoved(t *testing.T) {
 		before, start := clock()
 		out := fmt.Sprint(resolveAction("cast", "as a Ritual", ann, slug))
 		after, _ := clock()
-		if after-before != 100 {
-			t.Errorf("%s as a Ritual moved the clock %d rounds, want 100: %.300s", slug, after-before, out)
+		if rounds := int64(100 + 10*castingMinutes(srdSpellsMemory[slug].CastingTime)); after-before != rounds {
+			t.Errorf("%s as a Ritual moved the clock %d rounds, want %d: %.300s", slug, after-before, rounds, out)
 		} else if !strings.Contains(out, want(before, after, start)) {
 			t.Errorf("%s: the result doesn't say %q: %.300s", slug, want(before, after, start), out)
 		}
