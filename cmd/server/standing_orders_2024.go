@@ -88,6 +88,18 @@ var proposalKindsNoPreference = []string{"bargain", "protocol"}
 
 // orderAct: what an order has the character do: a kind and words, with what it names kept structured, so the save-time check reads
 // fields, never the words.
+// standingOrderShapes: one right example of each part, as a request of its own. A part sent in another shape is refused with its example,
+// and the player guide shows the same ones (TestPostgresStandingOrderShapes).
+var standingOrderShapes = map[string]string{
+	"routine":     `{"routine": {"kind": "watch", "text": "I check the ropes, then keep the first watch"}}`,
+	"chore":       `{"chore": {"kind": "chore", "text": "I mend the torn tent"}}`,
+	"stay":        `{"stay": {"moving": "at the back", "halts": "by the wagon", "camp": "near the fire"}}`,
+	"conditional": `{"conditional": [{"trigger": "someone screams", "intent": "I wake the others", "wake_camp": true}]}`,
+	"helping":     `{"helping": [{"skill": "Medicine", "trigger": "someone tends a wound"}]}`,
+	"never_line":  `{"never_line": {"entries": [{"kind": "item", "name": "Potion of Healing"}, {"kind": "words", "name": "never split from the party"}], "spending_cap_gp": 0}}`,
+	"stop_list":   `{"stop_list": ["a fight starts", "anyone is hurt"]}`,
+}
+
 type orderAct struct {
 	Kind   string `json:"kind"`             // one of orderKinds
 	Text   string `json:"text"`             // in the player's words
@@ -688,7 +700,7 @@ func handleStandingOrders(w http.ResponseWriter, r *http.Request, charID int) {
 			continue
 		}
 		if err := part.set(part.raw); err != nil {
-			refuse(codeInvalidOrders, part.name+" is not in its shape (the route's description gives each part's fields).")
+			refuse(codeInvalidOrders, fmt.Sprintf("%s is not in its shape. Send it like this: %s (or null to clear it).", part.name, standingOrderShapes[part.name]))
 			return
 		}
 	}

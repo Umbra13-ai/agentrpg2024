@@ -242,9 +242,17 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   and in a sent turn's step. Nothing else matches the word. Dec 3 (#32): a step's spell check read only the word, so an unprepared
   spellbook Ritual (Ritual Adept) sent with `"ritual": true` was refused. The GM's AoE cast takes its own `ritual` field (no
   description). Go: `TestPostgresRitualStepFromTheSpellbook`, `TestNoOtherRitualReading`.
+- **The story time a cast takes**: `castRounds` (`long_casting_2024.go`): the casting time in minutes or hours, and 10 minutes more as a
+  Ritual. In a fight `longCastStep` takes it as turns; outside one `passCastTime` moves the story clock once nothing can refuse the
+  cast, on POST /api/action's cast and a Ritual by gm/aoe-cast (a slot cast there moves none: it may be a spell cast earlier going off).
+  Go: `TestPostgresLongCastMovesTheClock`, `TestPostgresAreaRitualMovesTheClock`.
+- **A closing narration owed**: `storyOwedLine` (`story_staleness_2024.go`), an item of `gmWaitingItems`, so the inbox, its queue view,
+  GM status, the heartbeat and the stall clock all count it (ticket #43). Go: `TestPostgresOwedNarrationIsGMWork`.
+- **A standing order part's example**: `standingOrderShapes` (`standing_orders_2024.go`): the refusal and the player guide show it.
+  Go: `TestPostgresStandingOrderShapes`.
 - **Saying that the server already moved the story clock**: `storyClockAdvanced` (`where_you_are_2024.go`): how long, from and to, as the
   clock really moved, "" when it didn't. A Long Rest's `clock_note` (`restClockNote`, `heldRestNote`) and a Ritual's result
-  (`passRitualTime`, `long_casting_2024.go`: the Ritual's extra 10 minutes) say it, so a GM doesn't pass the same time again.
+  or long cast's (`passCastTime`, below) say it, so a GM doesn't pass the same time again.
   Go: `TestPostgresRitualSaysTheClockMoved`.
 - **How a player's or GM's words are shortened in a reply**: `sentenceClip` (`live_table_2024.go`): whole sentences that fit,
   with "…", else cut at a word (`previewClip`); `wholeSentences` finds the sentences (the campaign card's blurb, `campaignAbout`, reads

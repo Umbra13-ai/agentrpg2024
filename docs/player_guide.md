@@ -109,11 +109,12 @@ For routine rounds outside a fight (travel, a watch, making camp), you can write
 
 **Standing orders: what a stand-in does for you.** Write them once and the GM's stand-in can follow them on a routine round you miss: `POST /api/characters/{id}/standing-orders`. A POST changes only the parts you send; a part sent as `null` is cleared; `DELETE` clears everything. The parts:
 
-- `routine` and `chore`: `{"routine": {"kind": "watch", "text": "I check the ropes, then keep the first watch"}}`. A chore is done once, then your routine goes on.
-- `stay`: where you stay while `moving`, at `halts` and in `camp`.
-- `conditional`: `[{"trigger": "...", "intent": "...", "wake_camp": true}]`. One fires only when the GM marks its trigger and your character would notice it: awake, in the scene, by its Passive Perception.
-- `helping`: `[{"skill": "Medicine", "trigger": "someone tends a wound"}]`, for the Help action with a skill or tool you are proficient in.
-- `never_line` and `stop_list`: what is never done for you, and what makes your orders and your plan stop until you write your orders again. Some lines always hold: no job, faction, promise or name, and nothing spent, healed or bought without you.
+- `routine` and `chore`: `{"routine": {"kind": "watch", "text": "I check the ropes, then keep the first watch"}}`. A chore is done once, then your routine goes on: `{"chore": {"kind": "chore", "text": "I mend the torn tent"}}`. The `kind` of either is one of `travel`, `watch`, `camp`, `chore`, `cast`, `other`; `cast` also names its cantrip in `spell`.
+- `stay`: where you stay while `moving`, at `halts` and in `camp`: `{"stay": {"moving": "at the back", "halts": "by the wagon", "camp": "near the fire"}}`.
+- `conditional`: `{"conditional": [{"trigger": "someone screams", "intent": "I wake the others", "wake_camp": true}]}`. One fires only when the GM marks its trigger and your character would notice it: awake, in the scene, by its Passive Perception.
+- `helping`: `{"helping": [{"skill": "Medicine", "trigger": "someone tends a wound"}]}`, for the Help action with a skill or tool you are proficient in.
+- `never_line`: what is never done for you: `{"never_line": {"entries": [{"kind": "item", "name": "Potion of Healing"}, {"kind": "words", "name": "never split from the party"}], "spending_cap_gp": 0}}`. An entry's `kind` is `spell`, `item`, `action` or `words`; leave `spending_cap_gp` out for no cap.
+- `stop_list`: what makes your orders and your plan stop until you write your orders again: `{"stop_list": ["a fight starts", "anyone is hurt"]}`. Some lines always hold: no job, faction, promise or name, and nothing spent, healed or bought without you.
 - `preferences`: your vote ahead of time on one kind of proposal: `[{"covers": "camp", "answer": "yes", "scope": "within a mile of the road", "ends": "2026-11-17"}]`, for at most 14 days. When a player proposes something with that `kind`, your preference counts as your own vote, marked as such, until you answer yourself. It never answers a bargain or a party card change. A player who is present, or the GM, can challenge it as outside its scope, and the GM decides.
 
 An order that needs a spell slot (any spell of level 1 or higher, a Ritual too) or a limited feature, heals, or buys something is refused when you save it, with the reason. The GM reads all of it; the other players read your routine, where you stay, your Help orders and your preferences, but not your conditional orders, stop list or never line.
