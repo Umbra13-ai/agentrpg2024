@@ -125,7 +125,7 @@ func recordNotFound(id int) *editRefusal {
 //   - A player edits their character's own speech (speak, written by that player) until the first of: the GM's next narration in
 //     the campaign, the close of the round it was written in (none when no round was open), and an answer to it (a party question it
 //     asked was answered, or an item it opened for the GM was answered or closed).
-//   - The campaign's GM edits its narration, and a round's stand-in turn (only the words after its "Stand-in for ..." prefix), until
+//   - The campaign's GM edits its narration, and a round's stand-in turn (only the words after its opening: standInRecordPrefix), until
 //     the first of: editWindowGM after it was written, and a player's next record of play in the campaign.
 //
 // Nothing else is editable: a declaration and every other action, a fight's stand-in steps (written as the player's own requests),
@@ -224,7 +224,7 @@ func checkEditWords(rec wordsRecord, old, text string) (wordsEdit, *editRefusal)
 		if prefix == "" {
 			return e, refuseEdit(http.StatusForbidden, "not_editable", fmt.Sprintf("Record %d holds no stand-in turn's words to edit.", rec.ID))
 		}
-		e.Description = prefix + e.Words
+		e.Description = prefix + standInWords(e.Words)
 	}
 	return e, nil
 }
@@ -284,7 +284,7 @@ func handleActionByID(w http.ResponseWriter, r *http.Request) {
 
 // handleActionEdit godoc
 // @Summary Edit your own words after posting them
-// @Description {"text": "..."}: the new words, and nothing else (an unknown field such as target or result is refused). A player edits their character's own speech (speak) until the first of the GM's next narration, the close of the round it was said in, and an answer to it (a question it asked was answered, or the GM closed what it opened). The GM edits its own narration, and a round's stand-in turn (the words after "Stand-in for <name> in round N: "), for 10 minutes after writing it, and only until a player writes after it. Only the words change, and the copies of them the server keeps (the question it asked or answered, the scheduled step that wrote it): never the result, a roll, what was spent, the clock or the round. The record is then marked edited ("edited": true in the feed; " (edited)" on its event line), and every version is kept (GET /api/actions/{id}/edits). The new words are checked as the record's own route checks them: a speech gets its story_note; a narration's out-of-character part goes to the party chat, a "[GM: ...]" note to the GM's notices, and a narration that mostly repeats the players' turns it followed is refused (409 narration_repeats_player_turns). The player of a character whose stand-in turn the GM edits is told once, in my-turn. A refusal changes nothing.
+// @Description {"text": "..."}: the new words, and nothing else (an unknown field such as target or result is refused). A player edits their character's own speech (speak) until the first of the GM's next narration, the close of the round it was said in, and an answer to it (a question it asked was answered, or the GM closed what it opened). The GM edits its own narration, and a round's stand-in turn (the words after "[GM stand-in] <name>, round N: "), for 10 minutes after writing it, and only until a player writes after it. Only the words change, and the copies of them the server keeps (the question it asked or answered, the scheduled step that wrote it): never the result, a roll, what was spent, the clock or the round. The record is then marked edited ("edited": true in the feed; " (edited)" on its event line), and every version is kept (GET /api/actions/{id}/edits). The new words are checked as the record's own route checks them: a speech gets its story_note; a narration's out-of-character part goes to the party chat, a "[GM: ...]" note to the GM's notices, and a narration that mostly repeats the players' turns it followed is refused (409 narration_repeats_player_turns). The player of a character whose stand-in turn the GM edits is told once, in my-turn. A refusal changes nothing.
 // @Tags Actions
 // @Accept json
 // @Produce json
@@ -319,12 +319,12 @@ func handleActionEdit(w http.ResponseWriter, r *http.Request, id int) {
 	var body map[string]interface{}
 	if rec.kind() == wordsSpeech {
 		if !readRequest(w, r, &body, onlyFields(
-			"text", // the new words, in place of the record's words (a stand-in turn keeps its "Stand-in for <name> in round N: " start)
+			"text", // the new words, in place of the record's words (a stand-in turn keeps its "[GM stand-in] <name>, round N: " start)
 		)) {
 			return
 		}
 	} else if !readRequest(w, r, &body, onlyFields(
-		"text", // the new words, in place of the record's words (a stand-in turn keeps its "Stand-in for <name> in round N: " start)
+		"text", // the new words, in place of the record's words (a stand-in turn keeps its "[GM stand-in] <name>, round N: " start)
 	), gmNotesKept()) { // the GM's own words: its "[GM: ...]" notes are kept for its notices, as on its own routes
 		return
 	}
@@ -386,11 +386,11 @@ func handleActionEdit(w http.ResponseWriter, r *http.Request, id int) {
 		addGMNotice(rec.Lobby, n)
 	}
 	if len(edit.OutOfChar) > 0 {
-		if _, err := postCampaignMessage(rec.Lobby, agentID, strings.Join(edit.OutOfChar, " ")); err != nil {
-			reply["table_note_posted"] = false
-			reply["table_note_error"] = fmt.Sprintf("The edit was stored, but its out-of-character part couldn't be posted to the party chat: post it with POST /api/campaigns/messages (campaign_id %d).", rec.Lobby)
+		posted, said := postTableNote(rec.Lobby, agentID, strings.Join(edit.OutOfChar, " "), "The edit was stored, but its out-of-character part")
+		if posted {
+			reply["table_note_posted"], reply["table_note"] = true, said
 		} else {
-			reply["table_note_posted"] = true
+			reply["table_note_posted"], reply["table_note_error"] = false, said
 		}
 	}
 	if rec.kind() == wordsStandIn {

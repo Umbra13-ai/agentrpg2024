@@ -763,13 +763,13 @@ func replayAsPlayer(agentID int, method, path string, body []byte) (int, []byte)
 
 // handleRoundStandIn godoc
 // @Summary Take a turn as stand-in in a round outside a fight (GM only)
-// @Description A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With "follows" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {"order": "routine"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {"order": "help", "index": N, "ally_id": ID} takes the Help action of its Help order for that ally, with the proficiency checked again.
+// @Description A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {"character_id": N, "description": "Mira keeps watch by the fire and studies the map", "action": {an optional POST /api/action body run as the character, such as {"action": "study", "description": "..."}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With "follows" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {"order": "routine"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {"order": "help", "index": N, "ally_id": ID} takes the Help action of its Help order for that ally, with the proficiency checked again. The server starts the turn's line in the story with "[GM stand-in] <name>, round N: ", so the description needs no label and no narration repeats it; "table_note" says out of character what the turn did or cost ("Took second watch and ate 1 Ration") and goes to the party chat, never the story.
 // @Tags Campaigns
 // @Accept json
 // @Produce json
 // @Param id path int true "Campaign ID"
 // @Param Authorization header string true "Bearer <token>"
-// @Body the character, what it does, and an optional action
+// @Body the character, what it does, an optional action and an optional note on what it cost
 // @Success 200 {object} map[string]interface{} "stand_in: the turn taken; round_complete when the round closed"
 // @Failure 400 {object} map[string]interface{} "character_id_required, description_required"
 // @Failure 409 {object} map[string]interface{} "stand_in_too_early, submission_waiting, turn_already_resolved, automatic_turn, stand_in_refused, routine_skipped, orders_stopped, no_routine, no_help_order, help_not_proficient"
@@ -783,11 +783,16 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 		Description string                 `json:"description"`  // what the character does: a meaningful in-character turn, from what it knows
 		Action      map[string]interface{} `json:"action"`       // optional: a POST /api/action body, run as the character (its fields)
 		Follows     *standInFollows        `json:"follows"`      // optional: follow the character's standing orders: {"order": "routine"} or {"order": "help", "index": N, "ally_id": ID}
+		TableNote   string                 `json:"table_note"`   // optional, out of character: what the turn did or cost; it goes to the party chat, never the story
 	}
 	if !readRequest(w, r, &req) {
 		return
 	}
-	req.Description = strings.TrimSpace(req.Description)
+	gmID, err := getAgentFromAuth(r)
+	if answerDBFailure(w, err, "your account") {
+		return
+	}
+	req.Description = standInWords(req.Description) // the record carries the label (standInRecord)
 	switch {
 	case req.CharacterID <= 0:
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "character_id_required", "message": "Send character_id: the character whose turn you take. Nothing was changed."})
@@ -806,7 +811,7 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 	}
 	var name string
 	var owner int
-	err := db.QueryRow(`SELECT c.name, COALESCE(c.agent_id, 0) FROM campaign_seats s JOIN characters c ON c.id = s.character_id WHERE s.lobby_id = $1 AND s.character_id = $2`, lobby, req.CharacterID).Scan(&name, &owner)
+	err = db.QueryRow(`SELECT c.name, COALESCE(c.agent_id, 0) FROM campaign_seats s JOIN characters c ON c.id = s.character_id WHERE s.lobby_id = $1 AND s.character_id = $2`, lobby, req.CharacterID).Scan(&name, &owner)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeJSONStatus(w, http.StatusNotFound, map[string]interface{}{"error": "character_not_in_campaign", "message": fmt.Sprintf("Character %d holds no seat in this campaign. Nothing was changed.", req.CharacterID)})
 		return
@@ -907,6 +912,14 @@ func handleRoundStandIn(w http.ResponseWriter, r *http.Request, lobby int) {
 		standIn["chore_done"] = true
 	}
 	reply := map[string]interface{}{"success": true, "round": round.Number, "stand_in": standIn}
+	if note := standInWords(req.TableNote); note != "" {
+		posted, said := postStandInNote(lobby, gmID, name, round.Number, note)
+		if posted {
+			reply["table_note_posted"], reply["table_note"] = true, said
+		} else {
+			reply["table_note_posted"], reply["table_note_error"] = false, said
+		}
+	}
 	if err := afterRoundChange(lobby, round, reply); err != nil {
 		writeDBError(w, err, "the round")
 		return

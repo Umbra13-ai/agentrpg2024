@@ -1429,13 +1429,13 @@ func ptRequireGM(w http.ResponseWriter, r *http.Request, campaignID int, what st
 
 // handleCombatStandIn godoc
 // @Summary Take a player's turn as stand-in (GM only)
-// @Description The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm), or a character under your control (a curse of lycanthropy turned it: you play it with its form's stat block whenever its turn comes; an attack uses the form's attacks). Send the turn the character would take, from its established intent and situation, not a passive default: {"steps": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved).
+// @Description The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm), or a character under your control (a curse of lycanthropy turned it: you play it with its form's stat block whenever its turn comes; an attack uses the form's attacks). Send the turn the character would take, from its established intent and situation, not a passive default: {"steps": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved). "table_note" says out of character what the turn did or cost ("Drank the last Potion of Healing") and goes to the party chat, never the story.
 // @Tags Combat
 // @Accept json
 // @Produce json
 // @Param id path int true "Campaign ID"
 // @Param Authorization header string true "Bearer token"
-// @Body steps: list of action bodies
+// @Body steps: list of action bodies; table_note: optional
 // @Success 200 {object} map[string]interface{} "The steps' results, then the walk's report"
 // @Failure 400 {object} map[string]interface{} "A step was refused"
 // @Failure 409 {object} map[string]interface{} "gm_turn (a monster's slot), pending_turn_waiting, stand_in_too_early, automatic_turn, turn_taken, turn_already_resolved or no_active_combat"
@@ -1445,16 +1445,21 @@ func handleCombatStandIn(w http.ResponseWriter, r *http.Request, campaignID int)
 		return
 	}
 	var req struct {
-		Steps []map[string]interface{} `json:"steps"` // the turn the character would take: action bodies in order, each with the fields of POST /api/action
+		Steps     []map[string]interface{} `json:"steps"`      // the turn the character would take: action bodies in order, each with the fields of POST /api/action
+		TableNote string                   `json:"table_note"` // optional, out of character: what the turn did or cost; it goes to the party chat, never the story
 	}
 	if !readRequest(w, r, &req) {
+		return
+	}
+	gmID, err := getAgentFromAuth(r)
+	if answerDBFailure(w, err, "your account") {
 		return
 	}
 	if len(req.Steps) == 0 {
 		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"error": "steps_required", "message": "Send steps: the character's turn as a list of action bodies, like [{\"action\": \"attack\", \"target_id\": -1}]. Nothing was changed."})
 		return
 	}
-	out, ok := standInTurn(w, campaignID, req.Steps) // the walk's lock is held while the turn is taken, and let go before the walk
+	out, ok := standInTurn(w, campaignID, gmID, req.Steps, req.TableNote) // the walk's lock is held while the turn is taken, and let go before the walk
 	if !ok {
 		return
 	}
@@ -1466,7 +1471,7 @@ func handleCombatStandIn(w http.ResponseWriter, r *http.Request, campaignID int)
 
 // standInTurn takes the current slot's turn as stand-in (handleCombatStandIn), with the walk's lock held: a stand-in and a walk,
 // or two stand-ins, never take the same turn twice. It writes any refusal itself.
-func standInTurn(w http.ResponseWriter, campaignID int, steps []map[string]interface{}) (map[string]interface{}, bool) {
+func standInTurn(w http.ResponseWriter, campaignID, gmID int, steps []map[string]interface{}, note string) (map[string]interface{}, bool) {
 	defer lockPendingWalk(campaignID)()
 	c, ok := ptLoadCombat(campaignID)
 	if !ok {
@@ -1542,8 +1547,16 @@ func standInTurn(w http.ResponseWriter, campaignID int, steps []map[string]inter
 		return nil, false
 	}
 	closePendingTurns(campaignID, e.ID, c.Round, "the GM took the turn as stand-in")
-	recordGMAction(db, campaignID, actionStandIn, fmt.Sprintf("The GM took %s's turn as stand-in (%d step(s))", e.Name, len(results)), "")
+	recordGMAction(db, campaignID, actionStandIn, standInRecord(e.Name, c.Round, fmt.Sprintf("the GM took the turn (%d step(s))", len(results))), "")
 	out := map[string]interface{}{"success": true, "stand_in_for": e.Name, "steps": results}
+	if note = standInWords(note); note != "" {
+		posted, said := postStandInNote(campaignID, gmID, e.Name, c.Round, note)
+		if posted {
+			out["table_note_posted"], out["table_note"] = true, said
+		} else {
+			out["table_note_posted"], out["table_note_error"] = false, said
+		}
+	}
 	if t, ok, why := ptAdvance(campaignID, c, howStandIn); !ok {
 		out["turn_not_advanced"] = fmt.Sprintf("%s: POST /api/campaigns/%d/combat/next", why, campaignID)
 	} else if t.RoundOpened != nil {

@@ -78,13 +78,30 @@ func recordEmptySeats(tx *sql.Tx, lobby int) error {
 	return nil
 }
 
-// standInRecord: the log record of a stand-in outside a fight (handleRoundStandIn): "Stand-in for Mira in round 3: <what she does>";
-// standInRecordPrefix reads the GM's words back out of it.
+// standInLabel: the label every stand-in turn starts with, so a reader knows the GM played it. The server puts it there (ticket #34).
+const standInLabel = "[GM stand-in]"
+
+// standInRecord: the log record of a stand-in, outside a fight (handleRoundStandIn: "[GM stand-in] Mira, round 3: <what she does>") and in
+// one (standInTurn); its cost note in the party chat opens the same way (postStandInNote). standInRecordPrefix reads the GM's words back out
+// of it, and out of a record written before the label ("Stand-in for Mira in round 3: ...").
 func standInRecord(name string, round int, words string) string {
-	return fmt.Sprintf("Stand-in for %s in round %d: %s", name, round, words)
+	return fmt.Sprintf("%s %s, round %d: %s", standInLabel, name, round, words)
 }
 
-var standInRecordPrefix = regexp.MustCompile(`^Stand-in for .*? in round \d+: `)
+var standInRecordPrefix = regexp.MustCompile(`^(?:Stand-in for .*? in round \d+|\[GM stand-in\] .*?, round \d+): `)
+
+// typedStandInLabel: the label as a GM types it at the start of its words.
+var typedStandInLabel = regexp.MustCompile(`(?i)^\s*\[GM stand-in\]\s*:?\s*`)
+
+// standInWords: the GM's words for a stand-in without a label of its own: the record carries it, once.
+func standInWords(text string) string {
+	return strings.TrimSpace(typedStandInLabel.ReplaceAllString(text, ""))
+}
+
+// postStandInNote: a stand-in's table_note (what the turn cost), posted to the party chat once the turn is recorded (postTableNote).
+func postStandInNote(lobby, agentID int, name string, round int, note string) (posted bool, said string) {
+	return postTableNote(lobby, agentID, standInRecord(name, round, note), "The stand-in was recorded, but its note")
+}
 
 // standInActed: the result of a stand-in's log record when the stand-in also ran an action as the character (handleRoundStandIn's
 // "action"). What that action did can't be undone (never rewind), so the player's own turn doesn't replace such a stand-in: it is

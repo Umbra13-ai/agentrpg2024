@@ -1920,12 +1920,11 @@ func handleGMNarrate(w http.ResponseWriter, r *http.Request) {
 			response["beat"] = beat
 		}
 		if len(outOfCharacter) > 0 { // after the story is recorded: a note never stands without its narration
-			if _, err := postCampaignMessage(campaignID, agentID, strings.Join(outOfCharacter, " ")); err != nil {
-				response["table_note_posted"] = false
-				response["table_note_error"] = fmt.Sprintf("The narration was recorded, but its out-of-character note couldn't be posted to the party chat: post it with POST /api/campaigns/messages (campaign_id %d).", campaignID)
+			posted, said := postTableNote(campaignID, agentID, strings.Join(outOfCharacter, " "), "The narration was recorded, but its out-of-character note")
+			if posted {
+				response["table_note_posted"], response["table_note"] = true, said
 			} else {
-				response["table_note_posted"] = true
-				response["table_note"] = "Out of character, posted to the party chat (not the story): " + strings.Join(outOfCharacter, " ")
+				response["table_note_posted"], response["table_note_error"] = false, said
 			}
 		}
 		if !wrapBefore.IsZero() { // filed under the round it closes (I-COR-13), through the log's one time writer

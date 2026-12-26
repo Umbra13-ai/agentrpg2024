@@ -99,7 +99,7 @@ func TestPostgresRoundGMLabels(t *testing.T) {
 		route, field, label string
 		id                  int
 	}{
-		{"stand-in", "description", "[GM stand-in] Keeps watch at the gate.", absent},
+		{"stand-in", "description", "Keeps watch at the gate.", absent},
 		{"resolve", "ruling", "[GM ruling] The latch opens.", actor},
 	} {
 		code, j := pgCall(t, "POST", base+"/round/"+turn.route, gm, map[string]any{"character_id": turn.id, turn.field: turn.label})

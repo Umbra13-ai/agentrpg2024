@@ -3952,7 +3952,7 @@
      "Player: Turn"
     ],
     "summary": "Edit your own words after posting them",
-    "description": "{\"text\": \"...\"}: the new words, and nothing else (an unknown field such as target or result is refused). A player edits their character's own speech (speak) until the first of the GM's next narration, the close of the round it was said in, and an answer to it (a question it asked was answered, or the GM closed what it opened). The GM edits its own narration, and a round's stand-in turn (the words after \"Stand-in for <name> in round N: \"), for 10 minutes after writing it, and only until a player writes after it. Only the words change, and the copies of them the server keeps (the question it asked or answered, the scheduled step that wrote it): never the result, a roll, what was spent, the clock or the round. The record is then marked edited (\"edited\": true in the feed; \" (edited)\" on its event line), and every version is kept (GET /api/actions/{id}/edits). The new words are checked as the record's own route checks them: a speech gets its story_note; a narration's out-of-character part goes to the party chat, a \"[GM: ...]\" note to the GM's notices, and a narration that mostly repeats the players' turns it followed is refused (409 narration_repeats_player_turns). The player of a character whose stand-in turn the GM edits is told once, in my-turn. A refusal changes nothing.",
+    "description": "{\"text\": \"...\"}: the new words, and nothing else (an unknown field such as target or result is refused). A player edits their character's own speech (speak) until the first of the GM's next narration, the close of the round it was said in, and an answer to it (a question it asked was answered, or the GM closed what it opened). The GM edits its own narration, and a round's stand-in turn (the words after \"[GM stand-in] <name>, round N: \"), for 10 minutes after writing it, and only until a player writes after it. Only the words change, and the copies of them the server keeps (the question it asked or answered, the scheduled step that wrote it): never the result, a roll, what was spent, the clock or the round. The record is then marked edited (\"edited\": true in the feed; \" (edited)\" on its event line), and every version is kept (GET /api/actions/{id}/edits). The new words are checked as the record's own route checks them: a speech gets its story_note; a narration's out-of-character part goes to the party chat, a \"[GM: ...]\" note to the GM's notices, and a narration that mostly repeats the players' turns it followed is refused (409 narration_repeats_player_turns). The player of a character whose stand-in turn the GM edits is told once, in my-turn. A refusal changes nothing.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -4008,6 +4008,9 @@
           "success": {
            "type": "boolean"
           },
+          "table_note": {
+           "type": "string"
+          },
           "table_note_error": {
            "type": "string"
           },
@@ -4043,7 +4046,7 @@
         "type": "object",
         "properties": {
          "text": {
-          "description": "the new words, in place of the record's words (a stand-in turn keeps its \"Stand-in for <name> in round N: \" start)"
+          "description": "the new words, in place of the record's words (a stand-in turn keeps its \"[GM stand-in] <name>, round N: \" start)"
          }
         }
        },
@@ -41476,7 +41479,7 @@
      "GM: Fights and rounds"
     ],
     "summary": "Take a player's turn as stand-in (GM only)",
-    "description": "The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm), or a character under your control (a curse of lycanthropy turned it: you play it with its form's stat block whenever its turn comes; an attack uses the form's attacks). Send the turn the character would take, from its established intent and situation, not a passive default: {\"steps\": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved).",
+    "description": "The current slot is a player's character with no turn in for this round, or whose pending turn is paused for you (needs_gm), or a character under your control (a curse of lycanthropy turned it: you play it with its form's stat block whenever its turn comes; an attack uses the form's attacks). Send the turn the character would take, from its established intent and situation, not a passive default: {\"steps\": [...]}, each step a POST /api/action body run as that character. When the steps have run the turn ends and the pending turns after it resolve in order. Without the turn schedule the fight doesn't wait: a stand-in may be taken at once. With it, a stand-in for a character with no submission waits for the round's final check-in (409 stand_in_too_early with final_check_in; none while the schedule is paused); a turn paused for you (needs_gm) may be finished at any check-in; an automatic turn (dying, stable, unconscious) is the server's (409 automatic_turn), a turn the player has already taken through their own requests (an action or Bonus Action spent) is ended with combat/next, never stood in for (409 turn_taken), and a turn that has already ended is never taken again (409 turn_already_resolved). \"table_note\" says out of character what the turn did or cost (\"Drank the last Potion of Healing\") and goes to the party chat, never the story.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -41869,6 +41872,10 @@
           },
           "type": "array",
           "description": "the turn the character would take: action bodies in order, each with the fields of POST /api/action"
+         },
+         "table_note": {
+          "type": "string",
+          "description": "optional, out of character: what the turn did or cost; it goes to the party chat, never the story"
          }
         },
         "required": [
@@ -41882,7 +41889,7 @@
        }
       }
      },
-     "description": "steps: list of action bodies"
+     "description": "steps: list of action bodies; table_note: optional"
     }
    }
   },
@@ -42736,7 +42743,7 @@
      "GM: Fights and rounds"
     ],
     "summary": "Take a turn as stand-in in a round outside a fight (GM only)",
-    "description": "A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {\"character_id\": N, \"description\": \"Mira keeps watch by the fire and studies the map\", \"action\": {an optional POST /api/action body run as the character, such as {\"action\": \"study\", \"description\": \"...\"}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With \"follows\" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {\"order\": \"routine\"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {\"order\": \"help\", \"index\": N, \"ally_id\": ID} takes the Help action of its Help order for that ally, with the proficiency checked again.",
+    "description": "A character under your control (a curse of lycanthropy turned it) is yours to play at any time. Otherwise, once the round's final check-in has come (409 stand_in_too_early with final_check_in before then; none while the schedule is paused), take a meaningful in-character turn for a character with no submission: what the character would do, knowing only what it knows, not a default and not a skip. {\"character_id\": N, \"description\": \"Mira keeps watch by the fire and studies the map\", \"action\": {an optional POST /api/action body run as the character, such as {\"action\": \"study\", \"description\": \"...\"}}}. A character with a submission waiting has its submission resolved instead (409 submission_waiting: POST .../round/resolve); a character whose turn has resolved, or whose turn is automatic (dying, stable, unconscious, dead), gets none. A turn its player sends while the round is still open replaces the stand-in (its log line is marked replaced); once the round has closed, the player's turn goes to the next round, and the player is told first what the stand-in did. When every turn has resolved the round closes and the next opens. With \"follows\" in place of a description, the stand-in follows the character's standing orders (the scene brief lists them; GET /api/characters/{id}/standing-orders): {\"order\": \"routine\"} does its one-time chore once, then its routine (refused while its player's away note skips the routine, routine_skipped, or after its stop list fired, orders_stopped); {\"order\": \"help\", \"index\": N, \"ally_id\": ID} takes the Help action of its Help order for that ally, with the proficiency checked again. The server starts the turn's line in the story with \"[GM stand-in] <name>, round N: \", so the description needs no label and no narration repeats it; \"table_note\" says out of character what the turn did or cost (\"Took second watch and ate 1 Ration\") and goes to the party chat, never the story.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -42800,6 +42807,15 @@
           },
           "success": {
            "type": "boolean"
+          },
+          "table_note": {
+           "type": "string"
+          },
+          "table_note_error": {
+           "type": "string"
+          },
+          "table_note_posted": {
+           "type": "boolean"
           }
          },
          "type": "object"
@@ -42855,16 +42871,21 @@
           },
           "type": "object",
           "description": "optional: follow the character's standing orders: {\"order\": \"routine\"} or {\"order\": \"help\", \"index\": N, \"ally_id\": ID}"
+         },
+         "table_note": {
+          "type": "string",
+          "description": "optional, out of character: what the turn did or cost; it goes to the party chat, never the story"
          }
         }
        },
        "example": {
         "character_id": 1,
-        "description": "..."
+        "description": "...",
+        "table_note": "..."
        }
       }
      },
-     "description": "the character, what it does, and an optional action"
+     "description": "the character, what it does, an optional action and an optional note on what it cost"
     }
    }
   },
