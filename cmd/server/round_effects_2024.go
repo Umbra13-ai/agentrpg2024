@@ -774,7 +774,8 @@ func submissionWhat(method, path string, raw []byte) string {
 // its slot, a feature's uses, an item carried, the target, the fields) before it is saved, so what can't work is refused now, in the
 // player's window, and not first at the GM's resolution (I-PEM-17: a cast with no slot of its level left was saved, then refused
 // and the turn lost). B1, never lose a turn: what a rest would cure (a slot or a feature's uses spent) is saved with a warning instead
-// when the character's own rest waits earlier in this round. It writes a refusal (refused true), or answers the warning to save with it.
+// when the character's own rest waits earlier in this round, and so is a heal aimed at a creature that is dead now (it may live again by
+// then). It writes a refusal (refused true), or answers the warning to save with it.
 func submissionCheck(w http.ResponseWriter, sub *pendingSubmission, raw []byte) (refused bool, warning string) {
 	lobby, charID := sub.Lobby, sub.CharacterID
 	var step map[string]interface{}
@@ -791,7 +792,7 @@ func submissionCheck(w http.ResponseWriter, sub *pendingSubmission, raw []byte) 
 			"message": fmt.Sprintf("You cannot take actions while %s. Nothing was saved.", why), "hint": cantActNote(why)})
 		return true, ""
 	}
-	problems, _, restable := checkTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
+	problems, _, restable, dead := checkTurnSteps(lobby, charID, []map[string]interface{}{step}, true, false)
 	if len(restable) > 0 && restWaitsInRound(sub.Round.ID, charID) {
 		cured := map[string]bool{}
 		for _, p := range restable {
@@ -807,8 +808,11 @@ func submissionCheck(w http.ResponseWriter, sub *pendingSubmission, raw []byte) 
 		}
 		problems = left
 		if len(problems) == 0 {
-			return false, "will fail unless your rest saved earlier in this round gives it back first: " + strings.Join(warn, "; ")
+			return false, "will fail unless your rest saved earlier in this round gives it back first: " + strings.Join(append(warn, dead...), "; ")
 		}
+	}
+	if len(problems) == 0 && len(dead) > 0 {
+		return false, "will fail as things stand now: " + strings.Join(dead, "; ")
 	}
 	if len(problems) == 0 {
 		return false, ""

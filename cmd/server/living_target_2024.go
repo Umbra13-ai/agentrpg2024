@@ -18,7 +18,9 @@ import (
 //   - whom a spell that helps is aimed at: spellAllyTargets, which the healing spells (applySpellHealing), Lesser and Greater
 //     Restoration and Spare the Dying read too;
 //   - the refusal: livingTargetRefusal, asked once at the start of resolveAction (every route: POST /api/action, a pending turn's
-//     step, a readied action, the GM's stand-in), and deadTargetRefusal, which the potion given to an ally asks.
+//     step, a readied action, the GM's stand-in), and deadTargetRefusal, which the potion given to an ally asks;
+//   - the same answer when a turn is sent ahead (checkTurnSteps), from the step's own targets: castAimProblem for what can never work,
+//     deadTargetRefusal and healFeatureAim for a target that is dead now and may live again when the turn resolves.
 
 // restoringSpells: spells without a healing amount that restore a creature (end a condition, a curse, stabilize, ward it).
 var restoringSpells = map[string]bool{
@@ -48,8 +50,7 @@ type allyAim struct {
 // (empty, "myself", or the spell's own words): a description that names creatures the server doesn't know (rescued prisoners)
 // is never turned into a heal on the caster (playtest I-BRI-24).
 func spellAllyAim(charID int, description string) allyAim {
-	var a allyAim
-	a.IDs = spellCharacterTargets(charID)
+	a := allyAim{IDs: spellCharacterTargets(charID)}
 	if v, ok := castTargets.Load(charID); ok {
 		for _, id := range v.([]int) {
 			if id < 0 {
@@ -62,10 +63,30 @@ func spellAllyAim(charID int, description string) allyAim {
 			a.Combatants = append(a.Combatants, id)
 		}
 	}
+	v, ok := storyTargets.Load(charID)
+	return a.orDescribed(charID, ok && v.(string) != "", description)
+}
+
+// stepAllyAim: spellAllyAim for a step of a turn sent ahead: its targets are the step's own ids, not the running request's. story: the
+// step's "target" is a story character.
+func stepAllyAim(charID int, targets []int, story bool, description string) allyAim {
+	var a allyAim
+	for _, id := range withoutRepeats(targets) {
+		if id > 0 {
+			a.IDs = append(a.IDs, id)
+		} else if id < 0 {
+			a.Combatants = append(a.Combatants, id)
+		}
+	}
+	return a.orDescribed(charID, story, description)
+}
+
+// orDescribed: the aim as the request's targets give it, or, when it names none, as its story target or its description does.
+func (a allyAim) orDescribed(charID int, story bool, description string) allyAim {
 	if len(a.IDs) > 0 || len(a.Combatants) > 0 {
 		return a
 	}
-	if v, ok := storyTargets.Load(charID); ok && v.(string) != "" { // the request's "target" is a story character: the GM applies it to them
+	if story { // the request's "target" is a story character: the GM applies it to them
 		a.Others = true
 		return a
 	}
@@ -198,12 +219,21 @@ func describesOthers(description string) bool {
 // healFeatureTarget: the character a feature that heals is aimed at: the request's target_character_id (or a positive target_id),
 // else, when the request aims at no monster, a character the description names (0: none, the feature's own default).
 func healFeatureTarget(charID int, description string) int {
+	named := 0
 	if v, ok := aimedTargets.Load(charID); ok {
-		if id, _ := v.(int); id > 0 {
-			return id
-		}
+		named, _ = v.(int)
 	}
-	if _, _, atMonster := attackedMonster(charID); atMonster {
+	_, _, atMonster := attackedMonster(charID)
+	return healFeatureAim(charID, named, atMonster, description)
+}
+
+// healFeatureAim: healFeatureTarget from what a request holds: the character it names (0: none) and whether it aims at a monster. A step
+// of a turn sent ahead asks it with its own fields (checkTurnSteps).
+func healFeatureAim(charID, named int, atMonster bool, description string) int {
+	if named > 0 {
+		return named
+	}
+	if atMonster {
 		return 0 // Divine Spark at an enemy: the names in the description aren't its target
 	}
 	return characterNamedIn(description, charID)
@@ -222,17 +252,18 @@ func livingTargetRefusal(action, description string, charID int, castSpellSlug .
 		}
 		key = normalizeSpellSlug(key)
 		sp, ok := srdSpellsMemory[key]
-		if ok && isSmite(sp) { // a smite is cast on the hit, from the attack's words (smite_2024.go): a cast of its own would spend a slot on nothing
-			return featureRefusal(sp.Name, "it is cast on a hit: name it in the words of your melee attack, for example {\"action\": \"attack\", \"description\": \""+strings.ToLower(sp.Name)+" 2\"} (a level 2 slot), and it is cast if the attack hits. Nothing was spent.")
-		}
-		if !ok || !spellRestores(key, sp) {
+		if !ok {
 			return ""
 		}
+		var aim allyAim
+		if spellRestores(key, sp) {
+			aim = spellAllyAim(charID, description)
+		}
 		// a cast that names no one was refused before this by targetProblem (target_rule_2024.go, consensus D2)
-		if r := allyAimRefusal(charID, sp, description); r != "" {
+		if r := castAimProblem(charID, key, sp, aim); r != "" {
 			return r
 		}
-		return deadTargetRefusal("cast "+sp.Name, spellAllyTargets(charID, description))
+		return deadTargetRefusal("cast "+sp.Name, aim.IDs)
 	}
 	t, ok := lookupActionType(action)
 	if !ok || !t.hasTag("heals") {
@@ -242,6 +273,20 @@ func livingTargetRefusal(action, description string, charID int, castSpellSlug .
 		return deadTargetRefusal("use "+t.Title, []int{id})
 	}
 	return ""
+}
+
+// castAimProblem: the refusal of a cast that can never work as it is aimed, whoever is alive: a smite sent as a cast, and a spell that
+// heals or restores aimed at more creatures than it reaches. Asked when the cast resolves (livingTargetRefusal) and when a turn is sent
+// ahead (checkTurnSteps), each with its own aim (read only for a spell that restores), so a turn is refused in its player's window and
+// not first at the GM's resolution (ticket #48).
+func castAimProblem(charID int, key string, sp SRDSpell, aim allyAim) string {
+	if isSmite(sp) { // a smite is cast on the hit, from the attack's words (smite_2024.go): a cast of its own would spend a slot on nothing
+		return featureRefusal(sp.Name, "it is cast on a hit: name it in the words of your melee attack, for example {\"action\": \"attack\", \"description\": \""+strings.ToLower(sp.Name)+" 2\"} (a level 2 slot), and it is cast if the attack hits. Nothing was spent.")
+	}
+	if !spellRestores(key, sp) {
+		return ""
+	}
+	return allyAimRefusal(charID, sp, aim)
 }
 
 // deadTargetRefusal: "Cannot cast Healing Word: Doran Ashwake is dead ..." for the first dead character of ids ("" when none is).
@@ -270,9 +315,8 @@ func deadTargetRefusal(what string, ids []int) string {
 // Wounds one, Mass Healing Word six), made before anything is spent: the creatures the request names, or the characters the description
 // names when it names none (I-BRI-31: a Cure Wounds whose description named the caster, an ally and an NPC guard healed both
 // characters). "" when the aim fits.
-func allyAimRefusal(charID int, sp SRDSpell, description string) string {
+func allyAimRefusal(charID int, sp SRDSpell, aim allyAim) string {
 	limit := healTargetLimit(sp)
-	aim := spellAllyAim(charID, description)
 	if limit == 0 || len(aim.IDs)+len(aim.Combatants) <= limit {
 		return ""
 	}

@@ -284,23 +284,24 @@ func validatePendingSteps(lobbyID, charID int, steps []map[string]interface{}, s
 // resolution). Outside a fight the rules of a fight's turn are left out (a Reaction, the Bonus Action count, the battle map, a creature
 // target named only in the description: an NPC the GM rules on), and a target id is a character of the campaign.
 func validateTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings []string) {
-	problems, warnings, _ = checkTurnSteps(lobbyID, charID, steps, strict, inFight)
+	problems, warnings, _, _ = checkTurnSteps(lobbyID, charID, steps, strict, inFight)
 	return problems, warnings
 }
 
 // checkTurnSteps is validateTurnSteps with restable: the problems a rest would cure (a spell slot or a feature's uses all spent), which a
 // round submission keeps as a warning when the same character has a rest waiting earlier in the round (submissionCheck: B1, never lose a
-// turn). Each restable problem is in problems too.
-func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings, restable []string) {
+// turn). Each restable problem is in problems too. dead: the heals aimed at a creature that is dead now, which the turn's resolution refuses
+// unless it lives again by then; each is in warnings too.
+func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict, inFight bool) (problems, warnings, restable, dead []string) {
 	spent := func(msg string) {
 		problems = append(problems, msg)
 		restable = append(restable, msg)
 	}
 	if len(steps) == 0 {
-		return []string{"a turn needs at least one step (an action body, like {\"action\": \"attack\", \"target_id\": -1})"}, nil, nil
+		return []string{"a turn needs at least one step (an action body, like {\"action\": \"attack\", \"target_id\": -1})"}, nil, nil, nil
 	}
 	if len(steps) > ptMaxSteps {
-		return []string{fmt.Sprintf("a turn has at most %d steps (you sent %d)", ptMaxSteps, len(steps))}, nil, nil
+		return []string{fmt.Sprintf("a turn has at most %d steps (you sent %d)", ptMaxSteps, len(steps))}, nil, nil, nil
 	}
 	hasMap := ptMapToken(lobbyID, charID)
 	moved := false // a step that moves the character came earlier: a later range can't be judged from where it stands now
@@ -442,6 +443,22 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 				warnings = append(warnings, at+": "+why+" (as things stand now; it is checked again when the turn resolves)")
 			}
 		}
+		deadNow := func(why string) { // a heal aimed at the dead (living_target_2024.go): a warning, the creature may live again when the turn resolves
+			if why == "" {
+				return
+			}
+			why = at + ": " + unspentReason(why)
+			warnings, dead = append(warnings, why+" (as things stand now; it is checked again when the turn resolves)"), append(dead, why)
+		}
+		if t, ok := lookupActionType(s.Action); ok && s.Action != "cast" && t.hasTag("heals") {
+			named := s.TargetCharacterID
+			if named == 0 && targetID > 0 {
+				named = targetID
+			}
+			if id := healFeatureAim(charID, named, targetID < 0, actionNarrative(s.Description, s.Result)); id > 0 {
+				deadNow(deadTargetRefusal("use "+t.Title, []int{id}))
+			}
+		}
 		switch s.Action {
 		case "attack", "offhand_attack":
 			if targetID != 0 {
@@ -467,8 +484,7 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 				continue
 			}
 			if why := ptSlotProblem(charID, sp, normalizeSpellSlug(slug), s); why != "" {
-				spent(at + ": " + why)
-				continue
+				spent(at + ": " + why) // a rest would cure it, so what a rest wouldn't is still checked
 			}
 			if why := ptHandsProblem(lobbyID, charID, sp, normalizeSpellSlug(slug), s); why != "" {
 				problems = append(problems, at+": "+why)
@@ -481,6 +497,7 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 			if s.TargetCharacterID > 0 {
 				targets = append(targets, s.TargetCharacterID)
 			}
+			missing := false
 			if len(targets) > 0 {
 				known, where := map[int]bool{}, "in this fight (see situation in GET /api/my-turn)"
 				for _, e := range combatEntries(lobbyID) {
@@ -494,7 +511,6 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 						}
 					}
 				}
-				missing := false
 				for _, id := range targets {
 					if !known[id] {
 						problems = append(problems, fmt.Sprintf("%s: no creature with id %d %s", at, id, where))
@@ -520,10 +536,22 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 					rangeNote(spellRangeProblem(lobbyID, charID, sp, targets))
 				}
 			}
+			if missing {
+				continue
+			}
+			key, aim := normalizeSpellSlug(slug), allyAim{} // whom it is aimed at: the owner the cast asks when it resolves (living_target_2024.go)
+			if spellRestores(key, sp) {
+				aim = stepAllyAim(charID, targets, storyName != "", actionNarrative(s.Description, s.Result))
+			}
+			if why := castAimProblem(charID, key, sp, aim); why != "" {
+				problems = append(problems, at+": "+unspentReason(why))
+				continue
+			}
+			deadNow(deadTargetRefusal("cast "+sp.Name, aim.IDs))
 		}
 	}
 	if !inFight {
-		return problems, warnings, restable
+		return problems, warnings, restable, dead
 	}
 	if len(uses["bonus_action"]) > 1 {
 		problems = append(problems, fmt.Sprintf("a turn has one Bonus Action; this one has %d steps that take it (%s)", len(uses["bonus_action"]), strings.Join(uses["bonus_action"], ", ")))
@@ -531,7 +559,12 @@ func checkTurnSteps(lobbyID, charID int, steps []map[string]interface{}, strict,
 	if w := actionBudgetWarning(charID, uses["action"], surgeQueued(steps)); w != "" {
 		warnings = append(warnings, w)
 	}
-	return problems, warnings, restable
+	return problems, warnings, restable, dead
+}
+
+// unspentReason: a refusal's words as a line of a saved turn's problems: the list's own reply says that nothing was saved.
+func unspentReason(why string) string {
+	return strings.TrimSuffix(strings.TrimSuffix(why, " Nothing was spent."), ".")
 }
 
 // surgeQueued: the turn's steps include Action Surge.
