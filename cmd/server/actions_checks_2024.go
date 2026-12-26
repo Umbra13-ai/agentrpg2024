@@ -329,7 +329,7 @@ func resolveCheckAction(action, description string, charID int, class string, le
 		return refusedText(refusal)
 	}
 	said := description // what the player said the check is for: ticket #8 compares it with the checks before (scene_repeat_2024.go)
-	defer func() { noteRepeatedCheckForGM(lobbyOfChar(charID), charID, c.skill, said) }()
+	defer func() { noteRepeatedCheck(lobbyOfChar(charID), charID, c.skill, said) }()
 	description = strings.TrimSpace(description + fmt.Sprintf(" (Skill: %s; the GM may rule another skill fits.)", how))
 	ab := strings.ToUpper(c.ability)
 	mod, prof, profNote, reliable := checkBonus(charID, class, level, c.skill, scores[c.ability])

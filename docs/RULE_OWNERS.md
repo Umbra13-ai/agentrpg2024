@@ -317,9 +317,10 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   in the same round replaces it (`saveSubmission`); resolving the step runs the route, so the open item is made then.
   In-game report #3, Dec 3 2026. Go: `TestPostgresTimeRequestGoesToTheGM`, `TestPostgresRestAnswersTimeRequests`,
   `TestPostgresTimeRequestIsTheRoundTurn`.
-- **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_hint_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
-  fight, 4 of the party's last 6 actions the same check (Search, Study, Influence). A hint only. In-game report #6, Dec 3 2026.
-  Go: `TestPostgresSceneLoopHint`.
+- **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_repeat_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
+  fight, 3 or more checks with the same skill about the same thing in 48 hours, until the party does 3 other things. A hint only, never
+  saved as a GM notice (ticket #51). In-game report #6, Dec 3 2026.
+  Go: `TestPostgresSceneLoopHint`, `TestPostgresRepeatedCheckHint`, `TestPostgresOldSceneHintLeavesTheGMStatus`.
 - **Party proposals and the party's vote** (owner, Dec 15 2026: majority of the votes cast, a tie fails, a seat that doesn't vote
   abstains): `party_proposals_2024.go` (tables party_proposals, party_proposal_answers). Players propose and answer (agree, object,
   comment alone); the GM's account never answers and a stand-in never votes. `tallyProposal` is the one reading of a vote and

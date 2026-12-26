@@ -49846,7 +49846,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Call for a skill check",
-    "description": "**Moved to POST /api/campaigns/{id}/gm/skill-check.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. The same hint reaches gm/status as a GM notice (at most once per skill every 6 hours). A hint only; no player sees it.",
+    "description": "**Moved to POST /api/campaigns/{id}/gm/skill-check.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. GET gm/status carries the same hint as scene_hint until the party moves on. A hint only; no player sees it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -110931,7 +110931,7 @@
      "GM: Rolls and rulings"
     ],
     "summary": "Call for a skill check",
-    "description": "GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. The same hint reaches gm/status as a GM notice (at most once per skill every 6 hours). A hint only; no player sees it.",
+    "description": "GM calls for a skill check. Server rolls d20 + modifier and compares to DC. When the same skill has been checked 3 or more times in this campaign in the last 48 hours about the same thing (the descriptions share a subject word, players' Search, Study and Influence included), the reply adds scene_hint: the checks, who made them and when, and ways to move the scene on. GET gm/status carries the same hint as scene_hint until the party moves on. A hint only; no player sees it.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",

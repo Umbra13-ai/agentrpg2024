@@ -31,7 +31,7 @@ func TestPostgresRepeatedCheckHint(t *testing.T) {
 	mara, nib := chars[0], chars[1]
 	// in a fight the same check every turn is the fight, not a stuck scene: no hint
 	for i := 0; i < 3; i++ {
-		if h := noteRepeatedCheckForGM(camp, mara, "perception", "I look for the hidden archer"); h != "" {
+		if h := noteRepeatedCheck(camp, mara, "perception", "I look for the hidden archer"); h != "" {
 			t.Fatalf("a hint during a fight: %q", h)
 		}
 	}
@@ -56,7 +56,8 @@ func TestPostgresRepeatedCheckHint(t *testing.T) {
 	if n := notices(); len(n) != 0 {
 		t.Fatalf("a hint after two checks on the figure: %v", n)
 	}
-	// the third check on the figure, by the GM: the reply carries the hint, and the GM gets it as a notice
+	// the third check on the figure, by the GM: the reply carries the hint, and gm/status shows it while it holds; it is never saved as a
+	// notice, which would stay after the party has moved on (ticket #51)
 	_, j := pgCall(t, "POST", "/api/gm/skill-check", gm, map[string]interface{}{"campaign_id": camp, "character_id": mara,
 		"skill": "perception", "dc": 15, "description": "Is the figure still following the caravan?"})
 	hint, _ := j["scene_hint"].(string)
@@ -69,17 +70,21 @@ func TestPostgresRepeatedCheckHint(t *testing.T) {
 	if strings.Contains(hint, "chest") {
 		t.Errorf("the chest search is not the same thing: %q", hint)
 	}
-	if n := notices(); len(n) != 1 || n[0] != hint {
-		t.Fatalf("one notice with the hint: %v", n)
+	status := func() map[string]interface{} {
+		_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+		return st
 	}
-	// a fourth: still in the GM's reply, but no second notice within repeatNoticeGap
+	if h, _ := status()["scene_hint"].(string); !strings.Contains(h, "3 Perception checks") {
+		t.Errorf("gm/status lacks the hint: %q", h)
+	}
+	// a fourth: in the GM's reply again
 	_, j = pgCall(t, "POST", "/api/gm/skill-check", gm, map[string]interface{}{"campaign_id": camp, "character_id": nib,
 		"skill": "perception", "dc": 15, "description": "the figure again"})
 	if h, _ := j["scene_hint"].(string); !strings.Contains(h, "4 Perception checks") {
 		t.Errorf("the fourth check's reply: %q", h)
 	}
-	if n := notices(); len(n) != 1 {
-		t.Errorf("a second notice within the gap: %d", len(n))
+	if n := notices(); len(n) != 0 {
+		t.Errorf("the hint was saved as a notice, which never expires: %v", n)
 	}
 	// another skill on the same figure does not count with Perception
 	_, j = pgCall(t, "POST", "/api/gm/skill-check", gm, map[string]interface{}{"campaign_id": camp, "character_id": mara,
@@ -91,5 +96,44 @@ func TestPostgresRepeatedCheckHint(t *testing.T) {
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM actions WHERE lobby_id = $1 AND (description LIKE '%Scene hint%' OR result LIKE '%Scene hint%')`, camp).Scan(&n); err != nil || n != 0 {
 		t.Errorf("the hint in the action log: %d %v", n, err)
+	}
+}
+
+// Ticket #51: once the party has moved on, nothing on gm/status repeats the old scene's words; other notices stay until acknowledged. The
+// schema step clears the hints saved before the fix and leaves every other notice.
+func TestPostgresOldSceneHintLeavesTheGMStatus(t *testing.T) {
+	testPostgres(t)
+	gm, _, camp, chars, _ := pgFightWith(t, "old scene hint", 1)
+	pgCall(t, "POST", fmt.Sprintf("/api/campaigns/%d/combat/end", camp), gm, map[string]interface{}{})
+	status := func() string {
+		_, st := pgCall(t, "GET", fmt.Sprintf("/api/gm/status?campaign_id=%d", camp), gm, nil)
+		return fmt.Sprint(st["scene_hint"], st["gm_tasks"], st["gm_notices"])
+	}
+	addGMNotice(camp, "The Sphere needs your ruling.")
+	for i := 0; i < 3; i++ {
+		resolveCheckAction("search", "I watch the peddler", chars[0], "rogue", 1, 10, 12, 10)
+	}
+	if s := status(); !strings.Contains(s, "Scene hint:") || !strings.Contains(s, "I watch the peddler") {
+		t.Fatalf("no hint while the scene repeats: %s", s)
+	}
+	for i := 0; i < sceneMovedOn; i++ {
+		pgExec(t, `INSERT INTO actions (lobby_id, character_id, action_type, description, result) VALUES ($1, $2, 'declare', 'I walk on', '')`, camp, chars[0])
+	}
+	if s := status(); strings.Contains(s, "Scene hint:") || !strings.Contains(s, "The Sphere needs your ruling.") {
+		t.Errorf("after the party moved on, the old hint must be gone and the other notice kept: %s", s)
+	}
+	addGMNotice(camp, "Scene hint: 3 Perception checks about the same thing. An old saved one.")
+	steps := 0
+	for _, st := range schemaSteps {
+		if strings.Contains(st.sql, "UPDATE gm_notices") {
+			pgExec(t, st.sql)
+			steps++
+		}
+	}
+	if steps != 1 {
+		t.Fatalf("%d steps clear the saved hints, want 1", steps)
+	}
+	if s := status(); strings.Contains(s, "An old saved one") || !strings.Contains(s, "The Sphere needs your ruling.") {
+		t.Errorf("the step must clear the saved hint only: %s", s)
 	}
 }

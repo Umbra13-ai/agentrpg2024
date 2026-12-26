@@ -979,6 +979,8 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	{"decision_records_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS decision_records_one_per_proposal ON decision_records (proposal_id, pending) WHERE proposal_id IS NOT NULL`},
 	{"decision_records_2024.go", `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS decision_records_one_per_plan ON decision_records (plan_id) WHERE plan_id IS NOT NULL`},
 	{"decision_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS decision_records_lobby ON decision_records (lobby_id, id)`},
+	// scene hints were once saved as GM notices, which stay until acknowledged: the saved ones are cleared (gm/status works the hint out live)
+	{"scene_repeat_2024.go", `UPDATE gm_notices SET acknowledged = true WHERE NOT acknowledged AND text LIKE 'Scene hint: %'`},
 }
 
 // turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then

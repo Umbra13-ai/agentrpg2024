@@ -17,9 +17,9 @@ import (
 //   - noteRepeatedCheck records each check (a player's Search, Study or Influence, and the GM's skill check) in scene_checks, then counts
 //     the checks in the same campaign, with the same skill, in the last repeatWindow, whose words share at least one subject word with
 //     this one ("the figure", "the caravan"). At repeatThreshold or more it returns the hint.
-//   - The GM gets it as a GM notice (gm_notices_2024.go: private, read on gm/status, kept until acknowledged), at most once per skill per
-//     campaign in repeatNoticeGap, and inline as "scene_hint" in the GM's own skill-check reply.
-//   - GET gm/status carries the newest check's hint as "scene_hint" while it holds (sceneLoopHint, scene_hint_2024.go): this replaced the
+//   - The GM's own skill-check reply carries it as "scene_hint".
+//   - GET gm/status carries the newest check's hint as "scene_hint" while it holds (sceneLoopHint). It is never saved as a GM notice: a
+//     notice stays until acknowledged, so an old scene's words would come back long after the party moved on (ticket #51). This replaced the
 //     Dec 3 hint that counted the party's last actions by kind alone, which fired on checks about different things (Fennick, survey Dec 10).
 //     No hint during a fight.
 //   - The hint says why it fired (owner, Dec 9: never flag without saying why): the skill, how many checks and over how long, the words
@@ -28,7 +28,6 @@ import (
 const (
 	repeatThreshold = 3
 	repeatWindow    = 48 * time.Hour
-	repeatNoticeGap = 6 * time.Hour
 	repeatShown     = 6 // the checks listed in the hint, newest first
 	sceneMovedOn    = 3 // gm/status drops the hint after this many other party actions since the last check
 )
@@ -191,27 +190,6 @@ func repeatHintText(skill string, same []repeatedCheck, common map[string]int) s
 		"have the NPC or creature act, reveal something new, give the players a clear choice, or tell them that more searching will not find more. "+
 		"A hint only: nothing in the game changed.",
 		len(same), titleSkill(skill), about, span, strings.Join(list, "; "))
-}
-
-// noteRepeatedCheckForGM records the check and, when it repeats, sends the GM the hint as a notice (at most once per skill per campaign in
-// repeatNoticeGap). It returns the hint ("" when none) for a reply the GM itself receives.
-func noteRepeatedCheckForGM(lobbyID, charID int, skill, description string) string {
-	hint := noteRepeatedCheck(lobbyID, charID, skill, description)
-	if hint == "" {
-		return ""
-	}
-	res, err := db.Exec(`INSERT INTO scene_check_hints (lobby_id, skill) VALUES ($1, $2)
-		ON CONFLICT (lobby_id, skill) DO UPDATE SET sent_at = now() WHERE scene_check_hints.sent_at < now() - make_interval(secs => $3)`,
-		lobbyID, strings.ToLower(skill), repeatNoticeGap.Seconds())
-	if err != nil {
-		log.Printf("ERROR scene_check_hints (campaign %d): %v", lobbyID, err)
-		handledDBError(err)
-		return hint
-	}
-	if n, _ := res.RowsAffected(); n > 0 {
-		addGMNotice(lobbyID, hint)
-	}
-	return hint
 }
 
 // shortText: s cut to at most n runes, with an ellipsis when cut.
