@@ -272,7 +272,10 @@ func shortScene(full map[string]interface{}, since []actionRecord, after string,
 	for _, e := range events[first:] {
 		entry := map[string]interface{}{"id": e.ID, "at": cursorTime(e.At), "line": e.eventLine()}
 		if charID > 0 && e.CharacterID == charID && !e.isNarration() { // the character's own (a step the server or the GM ran for it): its first line, the player wrote it (Brisa, smaller wakes)
-			entry["line"], entry["yours"] = firstLine(e.eventLine(), ownLineChars), true
+			entry["yours"] = true
+			if !e.isRefusedTurn() { // why its turn was refused is the server's word to the player, who needs it whole (ticket #49)
+				entry["line"] = firstLine(e.eventLine(), ownLineChars)
+			}
 			if entry["line"] != e.eventLine() { // cut at a sentence's end: where the whole of it is (pulse Dec 13, Pemberwick)
 				entry["full_text"] = ownLineFullText
 			}

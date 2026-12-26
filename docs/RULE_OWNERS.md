@@ -1513,7 +1513,8 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **my-turn's short view** (`?view=short`; S-LAR-1, Brisa's answers, Nov 24): `shortTurn` (`cmd/server/short_view_2024.go`) BUILDS it from a fixed list
   (`shortKeep`, `shortScene`, `shortYou`), never the full reply with cuts: a key my-turn gains reaches it only by being placed there. The events since
   the character's last action are entries `{id, at, line}` (`eventLine` the one wording), every one within `shortEventBytes` from the newest, `?since=<id>`
-  for only the new ones; the menu's examples are the character's own (`sceneFacts.ownGear`). Go: `TestShortTurnIsBuiltNotTrimmed`.
+  for only the new ones; the menu's examples are the character's own (`sceneFacts.ownGear`). Go: `TestShortTurnIsBuiltNotTrimmed`. The character's
+  own entries are cut to a first line (`ownLineChars`), except why its sent turn was refused (`isRefusedTurn`), which is whole (ticket #49).
 - **How to act (`GET /api/my-turn`'s `how_to_act`):** `actionHowTo` (`cmd/server/actions.go`), made from `actionRequest`'s
   fields and the character's real enemies.
 - **The equipped hands:** `changeHands` (`cmd/server/equipped_weapons.go`) is the one writer of `equipped_main_hand` /

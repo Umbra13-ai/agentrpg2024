@@ -644,7 +644,7 @@ func resolveSubmission(lobby int, round *roundRecord, charID int, steps []submis
 				why = append(why, w)
 			}
 		}
-		return out, writeAction(db, lobby, charID, actionSubmission, fmt.Sprintf("%s's submission for round %d was refused at resolution", name, round.Number), strings.Join(why, " "))
+		return out, writeAction(db, lobby, charID, actionSubmission, fmt.Sprintf("%s's submission for round %d %s", name, round.Number, refusedAtResolution), strings.Join(why, " "))
 	}
 	now, err := campaignNow(db, lobby)
 	if err != nil {

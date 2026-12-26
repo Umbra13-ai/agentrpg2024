@@ -41,6 +41,14 @@ const (
 // before the resolve, and what it wrote after.
 const actionSubmission = "submission"
 
+// refusedAtResolution: how the record of a sent turn whose every step was refused at the GM's resolution ends (its result says why).
+const refusedAtResolution = "was refused at resolution"
+
+// isRefusedTurn: the record says the character's sent turn was refused at resolution, and why.
+func (a actionRecord) isRefusedTurn() bool {
+	return a.Type == actionSubmission && strings.HasSuffix(a.Description, refusedAtResolution)
+}
+
 // How a route names the character it acts for.
 const (
 	byPath  = "path"  // /api/characters/{id}/...
