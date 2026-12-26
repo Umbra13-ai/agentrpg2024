@@ -270,12 +270,27 @@ func rationsLeft(charID int) int {
 	return n
 }
 
-// rationLine: the player's open item when its food runs short (Brisa, Dec 5 item 5), "" otherwise. Only a character who carries rations.
-func rationLine(charID int) string {
-	if n := rationsLeft(charID); n == 1 {
-		return "Food: one ration left. A Long Rest the GM applies eats one; buy or find more before the next."
+// rationEater: what eats a ration under a food rule, as the reminders of low food say it ("" where food is assumed: no reminder shows).
+func rationEater(rule string) string {
+	switch {
+	case rule == "assumed":
+		return ""
+	case rationDays(rule) == 1:
+		return "each story day"
+	case rationDays(rule) == 3:
+		return "every third story day"
 	}
-	return ""
+	return "a Long Rest"
+}
+
+// rationLine: the player's open item when its food runs short (Brisa, Dec 5 item 5), "" otherwise. Only a character who carries rations,
+// and only where the campaign's food rule eats them (ticket #50).
+func rationLine(charID int) string {
+	eats := rationEater(tableRule(lobbyOfChar(charID), "food_and_water"))
+	if eats == "" || rationsLeft(charID) != 1 {
+		return ""
+	}
+	return "Food: one ration left. " + strings.ToUpper(eats[:1]) + eats[1:] + " eats one; buy or find more before the next."
 }
 
 // roundWrapTime: the time a round's closing narration is filed at, just before the open round opened, so it reads under the round it

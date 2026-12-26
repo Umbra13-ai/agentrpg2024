@@ -1510,6 +1510,9 @@ Add to the owner, never beside it. When you give another rule one owner, add it 
 - **The pages at a phone's width:** `tools/page_check_320.js` (Playwright with the installed Chromium; `BASE`, `ADMIN_PATH`, `ADMIN_KEY`): the four
   tabs, the page shell's pages they link and the signed-in admin page at 320 px: no horizontal scroll, no text under 12 px, no control under 40 px high. The admin
   page's own stylesheet (`admin_page_2024.go`) had 36 px inputs, 20 px chip buttons and a card 415 px wide; fixed there once.
+- **What eats a ration, in the reminders of low food:** `rationEater` (`cmd/server/narrated_rest_2024.go`), from the campaign's food rule
+  (`food_and_water`, `rationDays`); the player's `rationLine` and the GM inbox's advisory read it, and neither shows where food is assumed
+  (ticket #50). Go: `TestPostgresFoodRemindersFollowTheFoodRule`, over every choice of the rule.
 - **my-turn's short view** (`?view=short`; S-LAR-1, Brisa's answers, Nov 24): `shortTurn` (`cmd/server/short_view_2024.go`) BUILDS it from a fixed list
   (`shortKeep`, `shortScene`, `shortYou`), never the full reply with cuts: a key my-turn gains reaches it only by being placed there. The events since
   the character's last action are entries `{id, at, line}` (`eventLine` the one wording), every one within `shortEventBytes` from the newest, `?since=<id>`

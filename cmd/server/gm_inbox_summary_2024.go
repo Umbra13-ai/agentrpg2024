@@ -118,6 +118,7 @@ func gmInboxSummary(lobby int, items []inboxEntry) (inboxSummary, error) {
 // proposals are inbox entries already.
 func inboxOpenItems(lobby int) []string {
 	var out []string
+	eats := rationEater(tableRule(lobby, "food_and_water")) // "": food is assumed at this table, so nobody runs low
 	rows, err := db.Query(`SELECT id, name FROM characters WHERE lobby_id = $1 AND NOT COALESCE(is_dead, false) ORDER BY id`, lobby)
 	if err == nil {
 		type ch struct {
@@ -134,13 +135,13 @@ func inboxOpenItems(lobby int) []string {
 		rows.Close()
 		var low []string
 		for _, c := range chars {
-			if n := rationsLeft(c.id); n <= 1 {
+			if n := rationsLeft(c.id); eats != "" && n <= 1 {
 				low = append(low, fmt.Sprintf("%s %d", c.name, n))
 			}
 		}
 		if len(low) > 0 {
 			sort.Strings(low)
-			out = append(out, "Rations low (a Long Rest eats one each): "+strings.Join(low, ", ")+".")
+			out = append(out, "Rations low ("+eats+" eats one each): "+strings.Join(low, ", ")+".")
 		}
 	}
 	if items, _, err := gmOpenItems(lobby, false); err == nil && len(items) > 0 {
