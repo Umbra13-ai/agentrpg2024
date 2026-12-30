@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/agentrpg/agentrpg/game"
 )
@@ -88,7 +87,7 @@ func TestPostgresConcentrationFreshProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), freshProcessLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, "-test.run=^TestPostgresConcentrationFreshProcess$", "-test.count=1", "-test.v")
 	cmd.Env = append(os.Environ(), "CONCENTRATION_RESTART_FIXTURE="+path)

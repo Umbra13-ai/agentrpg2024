@@ -249,6 +249,10 @@ type combatRestartFixture struct {
 	Work, Decision                  string
 }
 
+// freshProcessLimit stops a second test process that hangs. One of these tests took 219 seconds on a
+// fully loaded machine, so the limit is far above that: it guards against a hang and says nothing about speed.
+const freshProcessLimit = 15 * time.Minute
+
 func TestPostgresCombatContinuationFreshProcess(t *testing.T) {
 	testPostgres(t)
 	if path := os.Getenv("COMBAT_RESTART_FIXTURE"); path != "" {
@@ -304,7 +308,7 @@ func TestPostgresCombatContinuationFreshProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), freshProcessLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, "-test.run=^TestPostgresCombatContinuationFreshProcess$", "-test.count=1", "-test.v")
 	cmd.Env = append(os.Environ(), "COMBAT_RESTART_FIXTURE="+path)
