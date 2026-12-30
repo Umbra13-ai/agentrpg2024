@@ -16,6 +16,9 @@ import (
 //   - addGMNotice stores a notice for the campaign. Nothing about it enters a player's reply or the action log.
 //   - The GM reads them in GET /api/campaigns/{id}/gm/status ("gm_notices", unacknowledged ones) and GET /api/campaigns/{id}/gm/notices, and acknowledges them with
 //     DELETE /api/campaigns/{id}/gm/notices ({"ids":[...]} or {"all":true}). They stay until acknowledged, so a missed read does not lose one.
+//   - A notice about something that passes (gmNoticeKind) also goes by itself once that has passed (ticket #55): "your players have waited"
+//     at the GM's next resolve or narration (gmLastActedSQL), a journey's numbers when the journey ends (endTravelNotices). gmNoticePassedSQL
+//     is the one test of it: the reads leave a passed notice out, and the absent-GM sweep acknowledges it (settlePassedGMNotices).
 //
 // A reply the GM itself receives (the GM conditions route, a turn change) may still carry its own notice inline; those never reach a player.
 // A notice is stored only while the campaign exists; there is no push to the GM: the GM sees it at its next status check.
@@ -25,12 +28,50 @@ import (
 // places. The action that produced it (a hit, a condition) has already been saved and is not undone: the notice is a reminder and the
 // game state does not depend on it. A failure to READ the table is answered as a database error by GET /api/campaigns/{id}/gm/notices and reported in
 // GET /api/campaigns/{id}/gm/status as "gm_notices_error"; it is never reported as "no notices".
-func addGMNotice(lobbyID int, text string) {
+func addGMNotice(lobbyID int, text string) { addGMNoticeOf(lobbyID, gmNoticeStays, text) }
+
+// gmNoticeKind: what ends a GM notice besides the GM's acknowledgment (gm_notices.kind).
+type gmNoticeKind string
+
+const (
+	gmNoticeStays   gmNoticeKind = ""        // nothing: it stays until acknowledged
+	gmNoticeWaiting gmNoticeKind = "waiting" // "your players have waited": the GM's next resolve or narration
+	gmNoticeTravel  gmNoticeKind = "travel"  // a journey's DCs and encounter distance: the journey's end, or a new journey
+)
+
+// gmNotesKind: the kind of the private notes split off a record of this action type.
+func gmNotesKind(actionType string) gmNoticeKind {
+	if actionType == "travel" {
+		return gmNoticeTravel
+	}
+	return gmNoticeStays
+}
+
+// gmNoticePassedSQL: whether the notice n is about something that has passed. (A travel notice is acknowledged by the journey's end itself.)
+var gmNoticePassedSQL = "(n.kind = '" + string(gmNoticeWaiting) + "' AND COALESCE(" + gmLastActedSQL("n.lobby_id") + " > n.created_at, false))"
+
+// settlePassedGMNotices acknowledges the notices whose matter has passed (lobbyID 0: every campaign), so they are kept only as long as
+// any acknowledged one.
+func settlePassedGMNotices(lobbyID int) {
+	if _, err := db.Exec(`UPDATE gm_notices n SET acknowledged = true WHERE NOT n.acknowledged AND ($1 = 0 OR n.lobby_id = $1) AND `+gmNoticePassedSQL, lobbyID); err != nil {
+		log.Printf("gm notices: settling the passed ones: %v", err)
+	}
+}
+
+// endTravelNotices: the journey is over (or a new one starts), so its numbers are no longer news to the GM.
+func endTravelNotices(lobbyID int) {
+	if _, err := db.Exec(`UPDATE gm_notices SET acknowledged = true WHERE lobby_id = $1 AND NOT acknowledged AND kind = $2`, lobbyID, string(gmNoticeTravel)); err != nil {
+		log.Printf("gm notices: the journey's end in campaign %d: %v", lobbyID, err)
+	}
+}
+
+// addGMNoticeOf is addGMNotice for a notice something else than the GM's acknowledgment also ends.
+func addGMNoticeOf(lobbyID int, kind gmNoticeKind, text string) {
 	text = strings.TrimSpace(text)
 	if lobbyID == 0 || text == "" {
 		return
 	}
-	if _, err := db.Exec(`INSERT INTO gm_notices (lobby_id, text) VALUES ($1, $2)`, lobbyID, text); err != nil {
+	if _, err := db.Exec(`INSERT INTO gm_notices (lobby_id, kind, text) VALUES ($1, $2, $3)`, lobbyID, string(kind), text); err != nil {
 		log.Printf("ERROR gm notice for campaign %d not stored in the database (held in memory for the GM): %v", lobbyID, err)
 		// The action that wrote this notice is ALREADY committed (every caller writes the notice after the HP or condition change is saved,
 		// never inside a transaction that can still roll back). Letting this failure turn the action's reply into database_error would make
@@ -91,14 +132,14 @@ type gmNotice struct {
 	HeldInMemory bool   `json:"held_in_memory,omitempty"` // the database write failed: kept in memory until acknowledged or a restart
 }
 
-// pendingGMNotices: the campaign's notices the GM has not acknowledged (the held ones first, then the table's, oldest first). Only this
+// pendingGMNotices: the campaign's notices the GM has not acknowledged and that haven't passed (the held ones first, then the table's, oldest first). Only this
 // campaign's. err is a failed read of the table: the held ones are still returned.
 func pendingGMNotices(lobbyID int) ([]gmNotice, error) {
 	out := heldGMNotices.list(lobbyID)
 	if out == nil {
 		out = []gmNotice{}
 	}
-	rows, err := db.Query(`SELECT id, text, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM gm_notices WHERE lobby_id = $1 AND NOT acknowledged ORDER BY id LIMIT 200`, lobbyID)
+	rows, err := db.Query(`SELECT id, text, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM gm_notices n WHERE lobby_id = $1 AND NOT acknowledged AND NOT `+gmNoticePassedSQL+` ORDER BY id LIMIT 200`, lobbyID)
 	if err != nil {
 		return out, err
 	}
@@ -121,7 +162,7 @@ type gmNoticesRequest struct {
 
 // handleGMNotices godoc
 // @Summary List or acknowledge the GM's private notices
-// @Description GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {"ids":[1,2]} or {"all":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.
+// @Description GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {"ids":[1,2]} or {"all":true}. A notice about something that passes also goes by itself: "your players have waited" once you narrate or resolve a turn, a journey's DCs once the journey ends. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.
 // @Tags GM
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"

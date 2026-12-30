@@ -66,7 +66,9 @@ func travelPaceEffect(lobbyID int, skill string) (adv, dis bool, note string) {
 	return
 }
 
+// setTravelPace: a journey starts at this pace, or ends (""). Either way the last journey's numbers leave the GM's notices.
 func setTravelPace(lobbyID int, pace string) {
+	endTravelNotices(lobbyID)
 	db.Exec(`UPDATE lobbies SET travel_pace = $1 WHERE id = $2`, pace, lobbyID)
 }
 

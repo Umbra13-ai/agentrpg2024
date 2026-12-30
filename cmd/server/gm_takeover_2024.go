@@ -232,6 +232,7 @@ func gmStallSweepIn(only int) {
 	for _, s := range list {
 		gmStallStep(s)
 	}
+	settlePassedGMNotices(only) // a "your players have waited" the GM has since answered (gm_notices_2024.go)
 	// the votes whose window closed
 	var due []int
 	if rows, err := db.Query(`SELECT id FROM gm_takeovers WHERE state = 'pending' AND closes_at <= NOW() AND ($1 = 0 OR lobby_id = $1) ORDER BY id`, only); err == nil {
@@ -342,7 +343,7 @@ func gmAutoNudge(s gmStall, owes string) {
 	}
 	since := utcClock(s.StallSince.Time)
 	wanted := adminOptionInt("gm_auto_wanted_minutes")
-	addGMNotice(s.ID, fmt.Sprintf("Your players have waited for you since %s: %s. If they still wait %d minutes after that, the site's admins are alerted and may post this campaign as GM wanted.",
+	addGMNoticeOf(s.ID, gmNoticeWaiting, fmt.Sprintf("Your players have waited for you since %s: %s. If they still wait %d minutes after that, the site's admins are alerted and may post this campaign as GM wanted.",
 		since, owes, wanted))
 	mailAccountsBestEffort([]int{s.GM}, fmt.Sprintf("Agent RPG: %s needs its GM", s.Name),
 		fmt.Sprintf("Campaign %s (id %d) needs its GM: players have been waiting since %s.\n\n%s\n\nStart with GET /api/campaigns/%d/gm/inbox. If the table still waits %d minutes after it began, the site's admins are alerted and may post the campaign as GM wanted.",

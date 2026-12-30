@@ -532,7 +532,7 @@ func actionInsert(lobbyID, charID int, actionType, description, result string, s
 		}
 	}
 	for _, n := range held {
-		addGMNotice(lobbyID, n)
+		addGMNoticeOf(lobbyID, gmNotesKind(actionType), n)
 	}
 	var char interface{}
 	if charID > 0 {

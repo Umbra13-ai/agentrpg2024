@@ -317,6 +317,12 @@ changing it, and add to it when you give a rule one owner (`CLAUDE.md`, "How to 
   in the same round replaces it (`saveSubmission`); resolving the step runs the route, so the open item is made then.
   In-game report #3, Dec 3 2026. Go: `TestPostgresTimeRequestGoesToTheGM`, `TestPostgresRestAnswersTimeRequests`,
   `TestPostgresTimeRequestIsTheRoundTurn`.
+- **When a notice stops asking for attention** (ticket #55): a GM notice stays until acknowledged unless its kind (`gmNoticeKind`,
+  `addGMNoticeOf`, `gm_notices_2024.go`) says what else ends it: "your players have waited" at the GM's next resolve or narration
+  (`gmNoticePassedSQL`, by `gmLastActedSQL`), a journey's numbers at the journey's end or the next journey (`endTravelNotices`, called by
+  `setTravelPace` and a cleared travel note in `setWhere`). A late warning keeps its round (`account_notices.round_id`) and stops setting
+  needs_you once that round has closed; its line and an admin's message stay until acknowledged. Go: `TestPostgresWaitingNoticeGoesWhenTheGMActs`,
+  `TestPostgresTravelNoticeGoesWithTheJourney`, `TestPostgresPastTimingNoticeIsNoLongerNeedsYou`, `TestPostgresSavedNoticesGetTheirKind`.
 - **The GM's "scene is looping" hint**: `sceneLoopHint` (`scene_repeat_2024.go`), in GET /api/gm/status as `scene_hint`: outside a
   fight, 3 or more checks with the same skill about the same thing in 48 hours, until the party does 3 other things. A hint only, never
   saved as a GM notice (ticket #51). In-game report #6, Dec 3 2026.

@@ -375,6 +375,11 @@ func TestPostgresStuckGM(t *testing.T) {
 			t.Fatalf("%s: %d %v", a, c, j)
 		}
 	}
+	var nudges int // the nudge goes once the GM acts (gm_notices_2024.go)
+	db.QueryRow(`SELECT COUNT(*) FROM gm_notices WHERE lobby_id = $1 AND kind = $2`, camp, string(gmNoticeWaiting)).Scan(&nudges)
+	if nudges != 1 {
+		t.Errorf("the nudge's notice: %d of the waiting kind, want 1", nudges)
+	}
 	if c, j := pgCall(t, "POST", path, admin, map[string]interface{}{"action": "remove"}); c != 202 || j["proposed"] != true {
 		t.Fatalf("an agent admin's removal: %d %v", c, j)
 	}

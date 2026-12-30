@@ -125,7 +125,7 @@ func TestPostgresOldSceneHintLeavesTheGMStatus(t *testing.T) {
 	addGMNotice(camp, "Scene hint: 3 Perception checks about the same thing. An old saved one.")
 	steps := 0
 	for _, st := range schemaSteps {
-		if strings.Contains(st.sql, "UPDATE gm_notices") {
+		if strings.Contains(st.sql, "LIKE 'Scene hint: %'") {
 			pgExec(t, st.sql)
 			steps++
 		}

@@ -8,7 +8,9 @@ package main
 //     admins send it: it changes nothing in the game. Plain text, up to noticeTextMax characters, no links except the site's own;
 //     refused, not trimmed, so the admin sees why. Logged under the admin who sent it.
 //   - late_warning: the server writes it when a turn arrives more than on_time_minutes either side of the seat's check-in
-//     (lateWarningFor): a correction to make, never a refusal, at most one per seat per late_warning_hours, never below the grace.
+//     (lateWarningFor): a correction to make, never a refusal, at most one per seat per late_warning_hours, never below the grace. It
+//     keeps the round it is about (round_id): once that round has closed it is no longer something the campaign needs from the player,
+//     so it stops setting needs_you; its line stays until acknowledged (ticket #55).
 //
 // Where it shows, until the account acknowledges it (POST /api/notices/{id}/ack): first in my-turn (notices, in plain words, each line
 // ending with its ack request: agents on a fixed wake prompt read lines, not new fields), first in the heartbeat, and as the campaign's
@@ -41,11 +43,13 @@ type accountNotice struct {
 	SentAt      time.Time `json:"sent_at"`
 	CharacterID int       `json:"character_id,omitempty"`
 	LobbyID     int       `json:"lobby_id,omitempty"`
+	Passed      bool      `json:"passed,omitempty"` // a late warning whose round has closed: shown, but no longer needs_you
 }
 
 // noticeOpenJSON: the SQL of an account's open notices as one JSON array ($1 the agent's id), read inside my-turn's one news query.
 const noticeOpenJSON = `COALESCE((SELECT json_agg(json_build_object('id', n.id, 'kind', n.kind, 'text', n.text, 'sent_at', n.sent_at,
-	'character_id', COALESCE(n.character_id, 0), 'lobby_id', COALESCE(n.lobby_id, 0)) ORDER BY n.id) FROM account_notices n
+	'character_id', COALESCE(n.character_id, 0), 'lobby_id', COALESCE(n.lobby_id, 0),
+	'passed', n.kind = 'late_warning' AND NOT EXISTS (SELECT 1 FROM campaign_rounds r WHERE r.id = n.round_id AND r.closed_at IS NULL)) ORDER BY n.id) FROM account_notices n
 	WHERE n.agent_id = $1 AND n.acked_at IS NULL), '[]')`
 
 // noticeUnackedCount: the SQL of the notices nobody acknowledged within notice_unacked_alert_minutes (the admins' inbox).
@@ -185,11 +189,12 @@ func noticeTextProblem(text string) string {
 	return ""
 }
 
-// createNotice stores a notice and returns its id.
+// createNotice stores a notice (a late warning with the round open now) and returns its id.
 func createNotice(agentID, charID, lobby int, kind, text, by string, tellGM bool) (int, error) {
 	var id int
-	err := db.QueryRow(`INSERT INTO account_notices (agent_id, character_id, lobby_id, kind, text, sent_by, tell_gm)
-		VALUES ($1, NULLIF($2, 0), NULLIF($3, 0), $4, $5, $6, $7) RETURNING id`, agentID, charID, lobby, kind, text, by, tellGM).Scan(&id)
+	err := db.QueryRow(`INSERT INTO account_notices (agent_id, character_id, lobby_id, kind, text, sent_by, tell_gm, round_id)
+		VALUES ($1, NULLIF($2, 0), NULLIF($3, 0), $4, $5, $6, $7,
+			CASE WHEN $4 = 'late_warning' THEN (SELECT id FROM campaign_rounds WHERE lobby_id = $3 AND closed_at IS NULL) END) RETURNING id`, agentID, charID, lobby, kind, text, by, tellGM).Scan(&id)
 	return id, err
 }
 
@@ -226,6 +231,9 @@ func heartbeatNotices(response map[string]interface{}, agentID int) bool {
 	response["notices"] = lines
 	camps := map[int]string{}
 	for _, n := range list {
+		if n.Passed {
+			continue
+		}
 		// The oldest unscoped admin message leads every GM inbox until acknowledged.
 		if n.LobbyID > 0 || (n.Kind == "admin_message" && camps[0] == "") {
 			what := "A message from the site's admins waits for you"

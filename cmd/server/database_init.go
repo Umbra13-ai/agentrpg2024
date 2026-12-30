@@ -981,6 +981,14 @@ CREATE INDEX IF NOT EXISTS influence_waiting_open ON influence_waiting (lobby_id
 	{"decision_records_2024.go", `CREATE INDEX CONCURRENTLY IF NOT EXISTS decision_records_lobby ON decision_records (lobby_id, id)`},
 	// scene hints were once saved as GM notices, which stay until acknowledged: the saved ones are cleared (gm/status works the hint out live)
 	{"scene_repeat_2024.go", `UPDATE gm_notices SET acknowledged = true WHERE NOT acknowledged AND text LIKE 'Scene hint: %'`},
+	// ticket #55: a notice about something that passes says what ends it, and a late warning says which round it is about. The saved ones
+	// get their kind; a saved journey's numbers stay only if they are the campaign's newest and that journey is still under way.
+	{"gm_notices_2024.go", `ALTER TABLE gm_notices ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT '' CHECK (kind IN ('', 'waiting', 'travel'));
+	UPDATE gm_notices SET kind = 'waiting' WHERE NOT acknowledged AND (text LIKE 'Your players have waited for you since %' OR text LIKE 'From the site''s admins: your players have waited %');
+	UPDATE gm_notices SET kind = 'travel' WHERE NOT acknowledged AND text LIKE 'GM: encounter distance % foraging DC %';
+	UPDATE gm_notices n SET acknowledged = true WHERE NOT n.acknowledged AND n.kind = 'travel' AND (EXISTS (SELECT 1 FROM gm_notices m
+		WHERE m.lobby_id = n.lobby_id AND m.kind = 'travel' AND m.id > n.id) OR NOT EXISTS (SELECT 1 FROM lobbies l WHERE l.id = n.lobby_id AND COALESCE(l.travel_pace, '') <> ''))`},
+	{"account_notices_2024.go", `ALTER TABLE account_notices ADD COLUMN IF NOT EXISTS round_id INTEGER REFERENCES campaign_rounds(id) ON DELETE SET NULL`},
 }
 
 // turnResultHowsCheck: turn_results.how's CHECK, the words of turnResultHows (TestTurnResultHows reads the newest). NOT VALID, then

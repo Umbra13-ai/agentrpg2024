@@ -223,6 +223,9 @@ func setWhere(lobby int, u whereUpdate) bool {
 			at = at.UTC()
 			rec.TravelAt = &at
 		}
+		if rec.Travel == "" { // the GM cleared the travel note: the journey is over
+			endTravelNotices(lobby)
+		}
 	}
 	raw, _ := json.Marshal(rec)
 	if u.StartHour != nil {

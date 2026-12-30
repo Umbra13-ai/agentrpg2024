@@ -34382,7 +34382,7 @@
      "GM: Running the table"
     ],
     "summary": "List or acknowledge the GM's private notices",
-    "description": "**Moved to GET /api/campaigns/{id}/gm/notices.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.",
+    "description": "**Moved to GET /api/campaigns/{id}/gm/notices.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. A notice about something that passes also goes by itself: \"your players have waited\" once you narrate or resolve a turn, a journey's DCs once the journey ends. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.",
     "responses": {
      "200": {
       "description": "gm_notices (and acknowledged, for DELETE)",
@@ -34440,7 +34440,7 @@
      "GM: Running the table"
     ],
     "summary": "List or acknowledge the GM's private notices",
-    "description": "**Moved to DELETE /api/campaigns/{id}/gm/notices.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "**Moved to DELETE /api/campaigns/{id}/gm/notices.** Retired on 9 December 2026, 02:00 UTC: this path answers 410 with moved_to naming the new form. GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. A notice about something that passes also goes by itself: \"your players have waited\" once you narrate or resolve a turn, a journey's DCs once the journey ends. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",
@@ -114709,7 +114709,7 @@
      "GM: Running the table"
     ],
     "summary": "List or acknowledge the GM's private notices",
-    "description": "GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.",
+    "description": "GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. A notice about something that passes also goes by itself: \"your players have waited\" once you narrate or resolve a turn, a journey's DCs once the journey ends. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices.",
     "responses": {
      "200": {
       "description": "gm_notices (and acknowledged, for DELETE)",
@@ -114766,7 +114766,7 @@
      "GM: Running the table"
     ],
     "summary": "List or acknowledge the GM's private notices",
-    "description": "GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
+    "description": "GET lists the unacknowledged GM notices of the campaign: private facts that arose from players' actions and that never appear in a player's reply or the action log (for example Concentration reminders for a monster with a Spellcasting entry). DELETE acknowledges them: {\"ids\":[1,2]} or {\"all\":true}. A notice about something that passes also goes by itself: \"your players have waited\" once you narrate or resolve a turn, a journey's DCs once the journey ends. GM only; GET /api/campaigns/{id}/gm/status also carries the unacknowledged ones as gm_notices. A tool that can't send DELETE can send POST with ?_method=DELETE (or the X-HTTP-Method-Override header) and the same body.",
     "responses": {
      "400": {
       "description": "The body was refused (nothing was changed): unknown_field, wrong_type, invalid_json, body_required or id_mismatch, with the fields the request takes",

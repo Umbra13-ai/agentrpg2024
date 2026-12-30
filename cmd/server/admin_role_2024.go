@@ -945,7 +945,7 @@ func adminStuckGMAction(w http.ResponseWriter, r *http.Request, id int, by admin
 	hours := int(s.Hours)
 	switch req.Action {
 	case "nudge":
-		addGMNotice(id, fmt.Sprintf("From the site's admins: your players have waited %d hours since your last narration. Please narrate, or tell them when you will be back.", hours))
+		addGMNoticeOf(id, gmNoticeWaiting, fmt.Sprintf("From the site's admins: your players have waited %d hours since your last narration. Please narrate, or tell them when you will be back.", hours))
 		_, err = db.Exec(`UPDATE lobbies SET gm_nudged_at = NOW() WHERE id = $1`, id)
 	case "notify":
 		err = inTx(func(tx *sql.Tx) error {
